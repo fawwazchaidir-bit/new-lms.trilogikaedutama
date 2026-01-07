@@ -12,7 +12,46 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Open Sans', 'Inter', ...defaultTheme.fontFamily.sans],
+            },
+            colors: {
+                maroon: {
+                    50: '#fef8f6',
+                    100: '#fde8e3',
+                    200: '#fbd7cc',
+                    300: '#f8b8ab',
+                    400: '#f39179',
+                    500: '#ed5d3a',
+                    600: '#c9361f',
+                    700: '#a0143a',
+                    800: '#800020',
+                    900: '#5c0017',
+                },
+                cream: {
+                    50: '#fefbf6',
+                    100: '#fef5ed',
+                },
+            },
+            fontSize: {
+                base: ['18px', { lineHeight: '1.875rem', letterSpacing: '0.025em' }],
+                lg: ['20px', { lineHeight: '1.875rem', letterSpacing: '0.025em' }],
+                xl: ['24px', { lineHeight: '1.875rem', letterSpacing: '0.025em' }],
+                '2xl': ['28px', { lineHeight: '2rem', letterSpacing: '0.025em' }],
+                '3xl': ['32px', { lineHeight: '2.25rem', letterSpacing: '0.025em' }],
+                '4xl': ['40px', { lineHeight: '2.75rem', letterSpacing: '0.025em' }],
+                '5xl': ['48px', { lineHeight: '3rem', letterSpacing: '0.025em' }],
+            },
+            letterSpacing: {
+                wide: '0.025em',
+            },
+            lineHeight: {
+                loose: '1.875',
+            },
+            minHeight: {
+                touch: '44px',
+            },
+            minWidth: {
+                touch: '44px',
             },
         },
     },

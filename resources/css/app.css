@@ -1,3 +1,69 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply antialiased;
+    }
+
+    /* Accessible Focus States */
+    *:focus {
+        @apply outline-none;
+    }
+
+    *:focus-visible {
+        @apply ring-4 ring-maroon-300;
+    }
+
+    /* Reduced Motion Support */
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            @apply !scroll-smooth;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    /* Senior-Friendly Minimum Touch Target (44x44px) */
+    .touch-target {
+        @apply min-h-touch min-w-touch;
+    }
+
+    /* Accessible Button Base */
+    .btn-base {
+        @apply inline-flex items-center justify-center px-6 py-3 rounded-lg font-semibold text-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-4 min-h-touch;
+    }
+
+    /* Primary Button - Maroon */
+    .btn-primary {
+        @apply btn-base bg-maroon-800 text-white hover:bg-maroon-900 active:bg-maroon-950 focus:ring-maroon-300;
+    }
+
+    /* Secondary Button - White with Maroon Border */
+    .btn-secondary {
+        @apply btn-base bg-white text-maroon-800 border-2 border-maroon-800 hover:bg-cream-50 active:bg-gray-100 focus:ring-maroon-300;
+    }
+
+    /* Large Text for Senior Readability */
+    .text-senior {
+        @apply text-lg lg:text-xl leading-loose tracking-wide;
+    }
+
+    /* Senior-Friendly Card */
+    .card-senior {
+        @apply bg-white rounded-2xl shadow-md hover:shadow-lg transition-shadow p-8 border-2 border-maroon-800;
+    }
+
+    /* Section Padding */
+    .section-padding {
+        @apply py-16 lg:py-24;
+    }
+}
