@@ -25,6 +25,16 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'birth_date' => ['nullable', 'date'],
+            'gender' => ['nullable', 'in:male,female,other'],
+            'bio' => ['nullable', 'string', 'max:500'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'province' => ['nullable', 'string', 'max:100'],
+            'postal_code' => ['nullable', 'string', 'max:10'],
+            'occupation' => ['nullable', 'string', 'max:100'],
+            'company' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

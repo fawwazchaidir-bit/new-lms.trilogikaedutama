@@ -23,6 +23,16 @@ class User extends Authenticatable
         'password',
         'role',
         'avatar',
+        'phone',
+        'birth_date',
+        'gender',
+        'address',
+        'city',
+        'province',
+        'postal_code',
+        'occupation',
+        'company',
+        'bio',
     ];
 
     /**

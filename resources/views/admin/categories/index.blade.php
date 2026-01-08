@@ -9,9 +9,8 @@
     </div>
 
     @if(session('success'))
-        <div class="mb-6 bg-green-50 border-l-4 border-green-500 p-4 rounded flex items-center">
-            <i class="fad fa-check-circle text-green-500 mr-3 text-lg"></i>
-            <span class="text-green-700 font-medium">{{ session('success') }}</span>
+        <div class="alert alert-success mb-6">
+            {{ session('success') }}
         </div>
     @endif
 
@@ -99,7 +98,6 @@
         <div class="px-6 py-4 border-t border-gray-200 bg-gray-50">
             {{ $categories->links() }}
         </div>
-        @endif
     </div>
 
     
