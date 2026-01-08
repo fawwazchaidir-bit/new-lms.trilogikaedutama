@@ -6,6 +6,7 @@
   <link rel="shortcut icon" href="{{ asset('img/fav.png') }}" type="image/x-icon">  
   <link rel="stylesheet" href="https://kit-pro.fontawesome.com/releases/v5.12.1/css/pro.min.css">
   <link rel="stylesheet" type="text/css" href="{{ asset('css/cleopatra.css') }}">  
+  @livewireStyles
   <title>{{ config('app.name', 'LMS') }}</title>
 </head>
 <body class="bg-gray-100">
@@ -167,6 +168,7 @@
 <!-- script -->
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script src="{{ asset('js/cleopatra.js') }}"></script>
+@livewireScripts
 <!-- end script -->
 
 </body>

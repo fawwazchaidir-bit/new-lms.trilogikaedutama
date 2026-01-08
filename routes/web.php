@@ -69,8 +69,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('admin.dashboard');
 
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::resource('categories', App\Http\Controllers\Admin\CategoryController::class);
-        Route::resource('courses', App\Http\Controllers\Admin\CourseController::class);
+        // Categories Management (Livewire)
+        Route::get('categories', \App\Livewire\Admin\CategoryManager::class)->name('categories.index');
+        
+        // Courses Management (Livewire for list, Controller for edit with curriculum)
+        Route::get('courses', \App\Livewire\Admin\CourseManager::class)->name('courses.index');
+        Route::get('courses/{course}/edit', [App\Http\Controllers\Admin\CourseController::class, 'edit'])->name('courses.edit');
+        Route::put('courses/{course}', [App\Http\Controllers\Admin\CourseController::class, 'update'])->name('courses.update');
+        
         Route::resource('users', App\Http\Controllers\Admin\UserController::class);
         
         // Module routes (nested under courses)

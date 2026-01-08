@@ -155,11 +155,11 @@
                         </div>
                         <span style="font-weight: 500; color: #374151;">Add New Course</span>
                     </a>
-                    <a href="{{ route('admin.categories.create') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
+                    <a href="{{ route('admin.categories.index') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
                         <div style="width: 2.5rem; height: 2.5rem; background-color: #d1fae5; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
                             <i class="fad fa-folder-plus" style="color: #059669;"></i>
                         </div>
-                        <span style="font-weight: 500; color: #374151;">Add Category</span>
+                        <span style="font-weight: 500; color: #374151;">Manage Categories</span>
                     </a>
                     <a href="{{ route('admin.users.create') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
                         <div style="width: 2.5rem; height: 2.5rem; background-color: #fef3c7; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
