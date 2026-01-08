@@ -1429,6 +1429,11 @@ div.code-toolbar .toolbar button:hover {
   width: 100%;
 }
 
+.w-90{
+  width: 90%;
+  padding: 10px;
+}
+
 .flex-1{
   flex: 1 1 0%;
 }
@@ -1503,6 +1508,10 @@ div.code-toolbar .toolbar button:hover {
 
 .justify-between{
   justify-content: space-between;
+}
+
+.justify-around{
+  justify-content: space-around;
 }
 
 .gap-5{

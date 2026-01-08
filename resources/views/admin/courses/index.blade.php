@@ -1,7 +1,7 @@
 <x-cleopatra-layout>
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="h5">Courses</h1>
-        <a href="{{ route('admin.courses.create') }}" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="h5 font-bold text-gray-800">Courses</h1>
+        <a href="{{ route('admin.courses.create') }}">
             <i class="fad fa-plus mr-2"></i> Add Course
         </a>
     </div>

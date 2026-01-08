@@ -134,14 +134,12 @@
       @if(Auth::user()->role === 'admin')
       <!-- link -->
       <a href="{{ route('admin.categories.index') }}" class="mb-3 capitalize font-medium text-sm hover:text-teal-600 transition ease-in-out duration-500">
-        <i class="fad fa-tags text-xs mr-2"></i>
-        Categories
+        <i class="fad fa-tags text-xs mr-2"></i>Categories
       </a>
 
       <!-- link -->
       <a href="{{ route('admin.courses.index') }}" class="mb-3 capitalize font-medium text-sm hover:text-teal-600 transition ease-in-out duration-500">
-        <i class="fad fa-book text-xs mr-2"></i>
-        Courses
+        <i class="fad fa-book text-xs mr-2"></i>Courses
       </a>
       
        <!-- link -->

@@ -8,9 +8,11 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4" role="alert">
-            {{ session('success') }}
+    <div class="card">
+        <div class="card-body">
+    {{-- <div class="bg-white rounded-lg shadow-md overflow-hidden"> --}}
+        <div class="bg-gradient-to-r from-teal-500 to-cyan-600 px-6 py-4">
+            <h2 class="text-black font-semibold"><i class="fad fa-edit mr-2"></i>Edit Course Information</h2>
         </div>
     @endif
 
@@ -251,12 +253,15 @@
                     <textarea name="description" id="description" rows="5" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50 p-2 border" required>{{ $course->description }}</textarea>
                 </div>
 
-                <div class="flex items-center justify-end mt-4">
-                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition">
-                        Update Course
-                    </button>
-                </div>
-            </form>
-        </div>
-    @endif
+            <div class="flex items-center justify-end mt-8 pt-6 border-t border-gray-200">
+                <a href="{{ route('admin.courses.index') }}" class="px-6 py-3 text-gray-600 hover:text-gray-800 font-medium transition mr-4">
+                    Cancel
+                </a>
+                <button type="submit" class="btn-gray">
+                    <i class="fad fa-save mr-2"></i> Update Course
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 </x-cleopatra-layout>

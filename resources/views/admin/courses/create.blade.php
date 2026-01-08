@@ -3,8 +3,14 @@
         <h1 class="h5">Create Course</h1>
     </div>
 
-    <div class="card p-6">
-        <form action="{{ route('admin.courses.store') }}" method="POST" enctype="multipart/form-data">
+     <div class="card">
+        <div class="card-body">
+    {{-- <div class="bg-white rounded-lg shadow-md overflow-hidden"> --}}
+        <div class="bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-4">
+            <h2 class="text-black font-semibold"><i class="fad fa-book-open mr-2"></i>Course Information</h2>
+        </div>
+        
+        <form action="{{ route('admin.courses.store') }}" method="POST" enctype="multipart/form-data" class="p-6">
             @csrf
             
             <div class="grid grid-cols-2 gap-6">
@@ -46,4 +52,5 @@
             </div>
         </form>
     </div>
+        </div>
 </x-cleopatra-layout>
