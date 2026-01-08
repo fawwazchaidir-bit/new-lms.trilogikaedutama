@@ -6,9 +6,11 @@
         </a>
     </div>
 
-    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="card">
+        <div class="card-body">
+    {{-- <div class="bg-white rounded-lg shadow-md overflow-hidden"> --}}
         <div class="bg-gradient-to-r from-teal-500 to-cyan-600 px-6 py-4">
-            <h2 class="text-white font-semibold"><i class="fad fa-edit mr-2"></i>Edit Course Information</h2>
+            <h2 class="text-black font-semibold"><i class="fad fa-edit mr-2"></i>Edit Course Information</h2>
         </div>
         
         <form action="{{ route('admin.courses.update', $course->id) }}" method="POST" enctype="multipart/form-data" class="p-6">
@@ -138,10 +140,11 @@
                 <a href="{{ route('admin.courses.index') }}" class="px-6 py-3 text-gray-600 hover:text-gray-800 font-medium transition mr-4">
                     Cancel
                 </a>
-                <button type="submit" class="px-6 py-3 bg-gradient-to-r from-teal-600 to-cyan-600 text-white font-semibold rounded-lg hover:from-teal-700 hover:to-cyan-700 shadow-md hover:shadow-lg transition duration-200">
+                <button type="submit" class="btn-gray">
                     <i class="fad fa-save mr-2"></i> Update Course
                 </button>
             </div>
         </form>
     </div>
+</div>
 </x-cleopatra-layout>

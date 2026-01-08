@@ -116,7 +116,7 @@
       <p class="uppercase text-xs text-gray-600 mb-4 tracking-wider">homes</p>
 
       <!-- link -->
-      <a href="{{ url('/dashboard') }}" class="mb-3 capitalize font-medium text-sm hover:text-teal-600 transition ease-in-out duration-500">
+      <a href="{{ url('/admin/dashboard') }}" class="mb-3 capitalize font-medium text-sm hover:text-teal-600 transition ease-in-out duration-500">
         <i class="fad fa-chart-pie text-xs mr-2"></i>                
         Dashboard
       </a>
@@ -127,20 +127,17 @@
       @if(Auth::user()->role === 'admin')
       <!-- link -->
       <a href="{{ route('admin.categories.index') }}" class="mb-3 capitalize font-medium text-sm hover:text-teal-600 transition ease-in-out duration-500">
-        <i class="fad fa-tags text-xs mr-2"></i>
-        Categories
+        <i class="fad fa-tags text-xs mr-2"></i>Categories
       </a>
 
       <!-- link -->
       <a href="{{ route('admin.courses.index') }}" class="mb-3 capitalize font-medium text-sm hover:text-teal-600 transition ease-in-out duration-500">
-        <i class="fad fa-book text-xs mr-2"></i>
-        Courses
+        <i class="fad fa-book text-xs mr-2"></i>Courses
       </a>
       
        <!-- link -->
         <a href="#" class="mb-3 capitalize font-medium text-sm hover:text-teal-600 transition ease-in-out duration-500">
-            <i class="fad fa-users text-xs mr-2"></i>
-            Users
+            <i class="fad fa-users text-xs mr-2"></i>Users
         </a>
       @endif
 

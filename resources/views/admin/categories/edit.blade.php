@@ -1,14 +1,16 @@
 <x-cleopatra-layout>
     <div class="flex items-center justify-between mb-6">
         <h1 class="h5 font-bold text-gray-800">Edit Category</h1>
-        <a href="{{ route('admin.categories.index') }}" class="text-gray-600 hover:text-gray-800 transition">
+        <a href="{{ route('admin.categories.index') }}">
             <i class="fad fa-arrow-left mr-1"></i> Back to List
         </a>
     </div>
 
-    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="card">
+        <div class="card-body">
+    {{-- <div class="bg-white rounded-lg shadow-md overflow-hidden"> --}}
         <div class="bg-gradient-to-r from-teal-500 to-cyan-600 px-6 py-4">
-            <h2 class="text-white font-semibold"><i class="fad fa-edit mr-2"></i>Edit Category Information</h2>
+            <h2 class="text-black font-semibold"><i class="fad fa-edit mr-2"></i>Edit Category Information</h2>
         </div>
         
         <form action="{{ route('admin.categories.update', $category->id) }}" method="POST" class="p-6">
@@ -45,6 +47,7 @@
                         <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
+                <br>
 
                 <div>
                     <label for="description" class="block text-sm font-semibold text-gray-700 mb-2">
@@ -63,10 +66,11 @@
                 <a href="{{ route('admin.categories.index') }}" class="px-6 py-3 text-gray-600 hover:text-gray-800 font-medium transition mr-4">
                     Cancel
                 </a>
-                <button type="submit" class="px-6 py-3 bg-gradient-to-r from-teal-600 to-cyan-600 text-white font-semibold rounded-lg hover:from-teal-700 hover:to-cyan-700 shadow-md hover:shadow-lg transition duration-200">
+                <button type="submit" class="btn-gray">
                     <i class="fad fa-save mr-2"></i> Update Category
                 </button>
             </div>
         </form>
     </div>
+        </div>
 </x-cleopatra-layout>

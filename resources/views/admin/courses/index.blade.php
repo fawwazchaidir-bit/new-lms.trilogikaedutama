@@ -1,7 +1,7 @@
 <x-cleopatra-layout>
     <div class="flex items-center justify-between mb-6">
         <h1 class="h5 font-bold text-gray-800">Courses</h1>
-        <a href="{{ route('admin.courses.create') }}" class="px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-lg hover:from-indigo-700 hover:to-purple-700 shadow-md hover:shadow-lg transition duration-200">
+        <a href="{{ route('admin.courses.create') }}">
             <i class="fad fa-plus mr-2"></i> Add Course
         </a>
     </div>
@@ -13,10 +13,12 @@
         </div>
     @endif
 
-    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="card">
+        <div class="card-body">
+    {{-- <div class="bg-white rounded-lg shadow-md overflow-hidden"> --}}
         <div class="bg-gradient-to-r from-gray-700 to-gray-800 px-6 py-4 flex items-center justify-between">
-            <h2 class="text-white font-semibold"><i class="fad fa-book mr-2"></i>All Courses</h2>
-            <span class="px-3 py-1 bg-white/20 text-white text-sm rounded-full">{{ $courses->total() }} items</span>
+            <h2 class="text-black font-semibold"><i class="fad fa-book mr-2"></i>All Courses</h2>
+            <span class="px-3 py-1 bg-white/20 text-black text-sm rounded-full">{{ $courses->total() }} items</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -76,7 +78,7 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center">
-                            <div class="flex items-center justify-center space-x-2">
+                            <div class="flex items-center justify-around space-x-2">
                                 <a href="{{ route('admin.courses.edit', $course->id) }}" 
                                    class="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" 
                                    title="Edit">
@@ -111,6 +113,8 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+        </div>
         </div>
 
         @if($courses->hasPages())
