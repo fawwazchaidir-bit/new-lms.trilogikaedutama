@@ -18,6 +18,6 @@ class CourseModule extends Model
 
     public function lessons()
     {
-        return $this->hasMany(Lesson::class)->orderBy('order');
+        return $this->hasMany(Lesson::class, 'module_id')->orderBy('order');
     }
 }
