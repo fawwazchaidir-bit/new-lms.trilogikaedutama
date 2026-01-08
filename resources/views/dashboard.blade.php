@@ -111,7 +111,7 @@
                                     <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mb-3">
                                         <div class="bg-primary h-2 rounded-full transition-all" style="width: {{ $enrollment->progress ?? 0 }}%"></div>
                                     </div>
-                                    <a href="#" class="inline-flex items-center gap-2 w-full justify-center bg-primary text-white py-2 px-4 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
+                                    <a href="{{ route('classroom.show', $enrollment->course->slug) }}" class="inline-flex items-center gap-2 w-full justify-center bg-primary text-white py-2 px-4 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
                                         Lanjutkan Belajar
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>

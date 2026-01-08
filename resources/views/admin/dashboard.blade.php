@@ -1,4 +1,8 @@
-<x-cleopatra-layout>
+@extends('layouts.admin')
+
+@section('title', 'Dashboard')
+
+@section('content')
     <!-- Page Header -->
     <div style="margin-bottom: 2rem;">
         <h1 class="h5" style="margin-bottom: 0.5rem;">Dashboard</h1>
@@ -11,7 +15,7 @@
         <div class="card" style="padding: 1.5rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
                 <div style="width: 3rem; height: 3rem; background-color: #e0e7ff; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
-                    <i class="fad fa-book" style="color: #4f46e5; font-size: 1.25rem;"></i>
+                    <svg style="width: 1.5rem; height: 1.5rem; color: #4f46e5;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                 </div>
                 <span style="font-size: 0.75rem; font-weight: 500; color: #059669; background-color: #d1fae5; padding: 0.25rem 0.5rem; border-radius: 9999px;">
                     +{{ rand(5, 15) }}%
@@ -25,7 +29,7 @@
         <div class="card" style="padding: 1.5rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
                 <div style="width: 3rem; height: 3rem; background-color: #d1fae5; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
-                    <i class="fad fa-users" style="color: #059669; font-size: 1.25rem;"></i>
+                    <svg style="width: 1.5rem; height: 1.5rem; color: #059669;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                 </div>
                 <span style="font-size: 0.75rem; font-weight: 500; color: #059669; background-color: #d1fae5; padding: 0.25rem 0.5rem; border-radius: 9999px;">
                     +{{ rand(3, 10) }}%
@@ -39,7 +43,7 @@
         <div class="card" style="padding: 1.5rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
                 <div style="width: 3rem; height: 3rem; background-color: #fef3c7; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
-                    <i class="fad fa-clipboard-list-check" style="color: #d97706; font-size: 1.25rem;"></i>
+                    <svg style="width: 1.5rem; height: 1.5rem; color: #d97706;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
                 </div>
                 <span style="font-size: 0.75rem; font-weight: 500; color: #059669; background-color: #d1fae5; padding: 0.25rem 0.5rem; border-radius: 9999px;">
                     +{{ rand(8, 20) }}%
@@ -53,7 +57,7 @@
         <div class="card" style="padding: 1.5rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
                 <div style="width: 3rem; height: 3rem; background-color: #ede9fe; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
-                    <i class="fad fa-money-bill-wave" style="color: #7c3aed; font-size: 1.25rem;"></i>
+                    <svg style="width: 1.5rem; height: 1.5rem; color: #7c3aed;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 </div>
                 <span style="font-size: 0.75rem; font-weight: 500; color: #059669; background-color: #d1fae5; padding: 0.25rem 0.5rem; border-radius: 9999px;">
                     +{{ rand(10, 25) }}%
@@ -93,7 +97,7 @@
                                             <img src="{{ Storage::url($course->thumbnail) }}" style="width: 2.5rem; height: 2.5rem; border-radius: 0.25rem; object-fit: cover;">
                                         @else
                                             <div style="width: 2.5rem; height: 2.5rem; background-color: #e0e7ff; border-radius: 0.25rem; display: flex; align-items: center; justify-content: center;">
-                                                <i class="fad fa-book" style="color: #4f46e5;"></i>
+                                                <svg style="width: 1.25rem; height: 1.25rem; color: #4f46e5;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                                             </div>
                                         @endif
                                         <span style="font-weight: 500; color: #1f2937;">{{ Str::limit($course->title, 25) }}</span>
@@ -151,19 +155,19 @@
                 <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                     <a href="{{ route('admin.courses.create') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
                         <div style="width: 2.5rem; height: 2.5rem; background-color: #e0e7ff; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
-                            <i class="fad fa-plus" style="color: #4f46e5;"></i>
+                            <svg style="width: 1.25rem; height: 1.25rem; color: #4f46e5;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                         </div>
                         <span style="font-weight: 500; color: #374151;">Add New Course</span>
                     </a>
                     <a href="{{ route('admin.categories.index') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
                         <div style="width: 2.5rem; height: 2.5rem; background-color: #d1fae5; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
-                            <i class="fad fa-folder-plus" style="color: #059669;"></i>
+                            <svg style="width: 1.25rem; height: 1.25rem; color: #059669;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg>
                         </div>
                         <span style="font-weight: 500; color: #374151;">Manage Categories</span>
                     </a>
                     <a href="{{ route('admin.users.create') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
                         <div style="width: 2.5rem; height: 2.5rem; background-color: #fef3c7; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
-                            <i class="fad fa-user-plus" style="color: #d97706;"></i>
+                            <svg style="width: 1.25rem; height: 1.25rem; color: #d97706;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
                         </div>
                         <span style="font-weight: 500; color: #374151;">Add User</span>
                     </a>
@@ -207,4 +211,4 @@
             </div>
         </div>
     </div>
-</x-cleopatra-layout>
+@endsection

@@ -1,4 +1,8 @@
-<x-cleopatra-layout>
+@extends('layouts.admin')
+
+@section('title', 'Courses')
+
+@section('content')
     <div class="flex items-center justify-between mb-6">
         <h1 class="h5 font-bold text-gray-800">Courses</h1>
         <a href="{{ route('admin.courses.create') }}">
@@ -59,4 +63,4 @@
             {{ $courses->links() }}
         </div>
     </div>
-</x-cleopatra-layout>
+@endsection

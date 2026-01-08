@@ -1,0 +1,124 @@
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <!-- Header -->
+    <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-slate-50 to-gray-50">
+        <h2 class="font-bold text-gray-900 flex items-center gap-2">
+            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+            Edit Course Information
+        </h2>
+    </div>
+
+    <!-- Success Alert -->
+    @if(session()->has('success'))
+        <div class="mx-6 mt-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-3 animate-fade-in-down">
+            <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <p class="font-medium">{{ session('success') }}</p>
+        </div>
+    @endif
+
+    <form wire:submit.prevent="update">
+        <div class="p-6 space-y-6 max-w-4xl">
+            <!-- Title -->
+            <div>
+                <label for="title" class="block text-sm font-semibold text-gray-700 mb-2">
+                    Course Title <span class="text-red-500">*</span>
+                </label>
+                <input type="text" wire:model="title" id="title"
+                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
+                @error('title') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+            </div>
+
+            <!-- Category & Status -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="category_id" class="block text-sm font-semibold text-gray-700 mb-2">
+                        Category <span class="text-red-500">*</span>
+                    </label>
+                    <select wire:model="category_id" id="category_id"
+                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
+                        <option value="">Select Category</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('category_id') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="status" class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+                    <select wire:model="status" id="status"
+                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
+                        <option value="draft">📝 Draft</option>
+                        <option value="published">✅ Published</option>
+                    </select>
+                    @error('status') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <!-- Price -->
+            <div class="max-w-xs">
+                <label for="price" class="block text-sm font-semibold text-gray-700 mb-2">
+                    Price (Rp) <span class="text-red-500">*</span>
+                </label>
+                <input type="number" wire:model="price" id="price"
+                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
+                @error('price') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+            </div>
+
+            <!-- Thumbnail -->
+            <div>
+                <label for="thumbnail" class="block text-sm font-semibold text-gray-700 mb-2">Thumbnail</label>
+                <div class="flex items-start gap-4">
+                    @if($thumbnail)
+                        <!-- Preview New Upload -->
+                        <img src="{{ $thumbnail->temporaryUrl() }}" class="w-32 h-20 object-cover rounded-xl ring-1 ring-gray-200">
+                    @elseif($existingThumbnail)
+                        <!-- Existing Thumbnail -->
+                        <img src="{{ Storage::url($existingThumbnail) }}" class="w-32 h-20 object-cover rounded-xl ring-1 ring-gray-200">
+                    @else
+                        <!-- Placeholder -->
+                        <div class="w-32 h-20 bg-gray-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        </div>
+                    @endif
+
+                    <div class="flex-1">
+                        <label class="cursor-pointer inline-block">
+                            <div class="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-100 transition text-center flex items-center gap-2">
+                                <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                Choose new thumbnail
+                            </div>
+                            <input type="file" wire:model="thumbnail" class="hidden" accept="image/*">
+                        </label>
+                        <div wire:loading wire:target="thumbnail" class="text-xs text-indigo-600 mt-2 font-medium">Uploading...</div>
+                        <p class="text-xs text-gray-500 mt-2">PNG, JPG, or GIF. Max 2MB.</p>
+                        @error('thumbnail') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label for="description" class="block text-sm font-semibold text-gray-700 mb-2">
+                    Description <span class="text-red-500">*</span>
+                </label>
+                <textarea wire:model="description" id="description" rows="5"
+                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"></textarea>
+                @error('description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-3">
+            <a href="{{ route('admin.courses.index') }}"
+                class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
+                Cancel
+            </a>
+            <button type="submit"
+                class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all flex items-center">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                Update Course
+            </button>
+        </div>
+    </form>
+</div>

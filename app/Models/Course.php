@@ -44,4 +44,9 @@ class Course extends Model
     {
         return $this->hasMany(Certificate::class);
     }
+
+    public function lessons()
+    {
+        return $this->hasManyThrough(Lesson::class, CourseModule::class, 'course_id', 'module_id');
+    }
 }

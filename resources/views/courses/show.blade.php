@@ -42,12 +42,31 @@
                     
                     <div class="mt-6">
                         @auth
-                            <button class="bg-primary text-white py-4 px-8 rounded-lg font-medium hover:bg-primary/90 transition w-full md:w-auto">
-                                Enroll Sekarang
-                            </button>
+                            @php
+                                $isEnrolled = \App\Models\Enrollment::where('user_id', auth()->id())
+                                    ->where('course_id', $course->id)
+                                    ->exists();
+                            @endphp
+                            
+                            @if($isEnrolled)
+                                <a href="{{ route('classroom.show', $course->slug) }}" class="inline-flex items-center justify-center gap-2 bg-emerald-600 text-white py-4 px-8 rounded-lg font-medium hover:bg-emerald-700 transition w-full md:w-auto">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    Lanjutkan Belajar
+                                </a>
+                            @else
+                                <a href="{{ route('checkout.show', $course->slug) }}" class="inline-flex items-center justify-center gap-2 bg-primary text-white py-4 px-8 rounded-lg font-medium hover:bg-primary/90 transition w-full md:w-auto">
+                                    @if($course->price > 0)
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                                        Beli Sekarang
+                                    @else
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                                        Bergabung Gratis
+                                    @endif
+                                </a>
+                            @endif
                         @else
                             <a href="{{ route('login') }}" class="inline-block bg-primary text-white py-4 px-8 rounded-lg font-medium hover:bg-primary/90 transition w-full md:w-auto text-center">
-                                Login untuk Enroll
+                                Login untuk Bergabung
                             </a>
                         @endauth
                     </div>

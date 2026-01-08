@@ -59,7 +59,7 @@ class CategoryManager extends Component
             'description' => $this->description,
         ]);
 
-        session()->flash('success', 
+        session()->flash('success',
             $this->categoryId ? 'Category Updated Successfully.' : 'Category Created Successfully.');
 
         $this->closeModal();
@@ -90,6 +90,6 @@ class CategoryManager extends Component
 
         return view('livewire.admin.category-manager', [
             'categories' => $categories
-        ])->layout('layouts.cleopatra');
+        ])->layout('layouts.admin');
     }
 }

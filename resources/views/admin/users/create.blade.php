@@ -1,12 +1,15 @@
-<x-cleopatra-layout>
+@extends('layouts.admin')
+
+@section('title', 'Create User')
+
+@section('content')
     <div class="mb-6">
         <h1 class="h5">Create User</h1>
     </div>
-
     <div class="card p-6">
         <form action="{{ route('admin.users.store') }}" method="POST">
             @csrf
-            
+
             <div class="grid grid-cols-2 gap-6">
                 <div class="mb-4">
                     <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
@@ -56,4 +59,4 @@
             </div>
         </form>
     </div>
-</x-cleopatra-layout>
+@endsection

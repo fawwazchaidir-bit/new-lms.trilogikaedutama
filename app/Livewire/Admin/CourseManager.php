@@ -89,7 +89,7 @@ class CourseManager extends Component
         } else {
             $rules['title'] = 'required|min:3|max:255|unique:courses,title';
         }
-        
+
         $this->validate($rules);
 
         $data = [
@@ -180,6 +180,6 @@ class CourseManager extends Component
         return view('livewire.admin.course-manager', [
             'courses' => $courses,
             'categories' => $categories,
-        ])->layout('layouts.cleopatra');
+        ])->layout('layouts.admin');
     }
 }

@@ -1,9 +1,9 @@
 <div class="space-y-6">
     <!-- Success Alert -->
     @if(session()->has('success'))
-        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-3">
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-3 animate-fade-in-down">
             <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0">
-                <i class="fad fa-check text-emerald-600"></i>
+                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
             </div>
             <p class="font-medium">{{ session('success') }}</p>
         </div>
@@ -17,7 +17,8 @@
         </div>
         <button wire:click="openModuleModal()" 
             class="inline-flex items-center px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all text-sm">
-            <i class="fad fa-layer-plus mr-2"></i> Add Module
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+            Add Module
         </button>
     </div>
 
@@ -33,8 +34,9 @@
                     </div>
                     <div>
                         <h3 class="font-bold text-gray-900 text-lg">{{ $module->title }}</h3>
-                        <p class="text-sm text-gray-500 mt-0.5">
-                            <i class="fad fa-book-open mr-1"></i> {{ $module->lessons->count() }} lessons
+                        <p class="text-sm text-gray-500 mt-0.5 flex items-center">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                            {{ $module->lessons->count() }} lessons
                         </p>
                     </div>
                 </div>
@@ -42,13 +44,13 @@
                     <button wire:click="openModuleModal({{ $module->id }})" 
                         class="w-10 h-10 flex items-center justify-center rounded-xl text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all" 
                         title="Edit Module">
-                        <i class="fad fa-pen"></i>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                     </button>
                     <button onclick="confirm('Delete this module and all its lessons?') || event.stopImmediatePropagation()" 
                         wire:click="deleteModule({{ $module->id }})" 
                         class="w-10 h-10 flex items-center justify-center rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all" 
                         title="Delete Module">
-                        <i class="fad fa-trash"></i>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     </button>
                 </div>
             </div>
@@ -63,15 +65,19 @@
                     <!-- Lesson Type Icon -->
                     @if($lesson->type === 'video')
                         <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-rose-600 rounded-xl flex items-center justify-center shadow-lg shadow-red-500/20 flex-shrink-0">
-                            <i class="fad fa-play text-white"></i>
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                    @elseif($lesson->type === 'document')
+                        <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 flex-shrink-0">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
                         </div>
                     @elseif($lesson->type === 'text')
-                        <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 flex-shrink-0">
-                            <i class="fad fa-file-alt text-white"></i>
+                        <div class="w-12 h-12 bg-gradient-to-br from-slate-500 to-gray-600 rounded-xl flex items-center justify-center shadow-lg shadow-gray-500/20 flex-shrink-0">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
                         </div>
                     @else
                         <div class="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/20 flex-shrink-0">
-                            <i class="fad fa-question text-white"></i>
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                         </div>
                     @endif
                     
@@ -79,19 +85,19 @@
                         <h4 class="font-semibold text-gray-900">{{ $lesson->title }}</h4>
                         <div class="flex items-center gap-3 mt-1">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium 
-                                {{ $lesson->type === 'video' ? 'bg-red-100 text-red-700' : ($lesson->type === 'text' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700') }}">
-                                <i class="fad {{ $lesson->type === 'video' ? 'fa-video' : ($lesson->type === 'text' ? 'fa-file-alt' : 'fa-question-circle') }} mr-1 text-[10px]"></i>
+                                {{ $lesson->type === 'video' ? 'bg-red-100 text-red-700' : ($lesson->type === 'document' ? 'bg-blue-100 text-blue-700' : ($lesson->type === 'text' ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-700')) }}">
                                 {{ ucfirst($lesson->type) }}
                             </span>
                             @if($lesson->duration)
-                                <span class="text-xs text-gray-500">
-                                    <i class="fad fa-clock mr-1"></i>
+                                <span class="text-xs text-gray-500 flex items-center">
+                                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                     {{ floor($lesson->duration / 60) }}:{{ str_pad($lesson->duration % 60, 2, '0', STR_PAD_LEFT) }}
                                 </span>
                             @endif
                             @if($lesson->is_preview)
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700">
-                                    <i class="fad fa-eye mr-1"></i> Preview
+                                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                    Preview
                                 </span>
                             @endif
                         </div>
@@ -103,13 +109,13 @@
                     <button wire:click="openLessonModal({{ $module->id }}, {{ $lesson->id }})" 
                         class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 hover:text-indigo-600 hover:bg-indigo-100 transition-all" 
                         title="Edit Lesson">
-                        <i class="fad fa-pen text-sm"></i>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                     </button>
                     <button onclick="confirm('Delete this lesson?') || event.stopImmediatePropagation()" 
                         wire:click="deleteLesson({{ $lesson->id }})" 
                         class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-100 transition-all" 
                         title="Delete Lesson">
-                        <i class="fad fa-trash text-sm"></i>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     </button>
                 </div>
             </div>
@@ -118,7 +124,7 @@
             <!-- Add Lesson Button -->
             <button wire:click="openLessonModal({{ $module->id }})" 
                 class="w-full flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-200 rounded-xl text-gray-400 hover:border-indigo-300 hover:text-indigo-600 hover:bg-indigo-50/50 transition-all group">
-                <i class="fad fa-plus-circle text-lg group-hover:scale-110 transition-transform"></i>
+                <svg class="w-6 h-6 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 <span class="font-medium">Add Lesson to "{{ $module->title }}"</span>
             </button>
         </div>
@@ -128,13 +134,14 @@
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-16 text-center">
         <div class="flex flex-col items-center">
             <div class="w-20 h-20 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-2xl flex items-center justify-center mb-6">
-                <i class="fad fa-layer-group text-indigo-500 text-3xl"></i>
+                <svg class="w-10 h-10 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
             </div>
             <h3 class="text-lg font-bold text-gray-900 mb-2">No content yet</h3>
             <p class="text-gray-500 mb-6 max-w-sm">Start building your curriculum by adding modules. Each module can contain multiple lessons.</p>
             <button wire:click="openModuleModal()" 
                 class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all">
-                <i class="fad fa-plus mr-2"></i> Add First Module
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                Add First Module
             </button>
         </div>
     </div>
@@ -164,7 +171,8 @@
                     <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
                         <button type="button" wire:click="closeModuleModal()" class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">Cancel</button>
                         <button type="submit" class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 transition-all">
-                            <i class="fad fa-save mr-2"></i> Save Module
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                            Save Module
                         </button>
                     </div>
                 </form>
@@ -177,17 +185,17 @@
     @if($isLessonModalOpen)
     <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; overflow-y: auto;">
         <div wire:click="closeLessonModal()" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9998;"></div>
-        <div style="position: relative; z-index: 9999; width: 100%; max-width: 640px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-            <div class="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl">
+        <div style="position: relative; z-index: 9999; width: 100%; max-width: 720px; margin: 20px; max-height: 90vh; overflow-y: auto;">
+            <div class="relative w-full bg-white rounded-2xl shadow-2xl">
                 <div class="px-6 py-5 border-b border-gray-100">
                     <h3 class="text-xl font-bold text-gray-900">
                         {{ $lessonId ? 'Edit Lesson' : 'Add New Lesson' }}
                     </h3>
-                    <p class="text-sm text-gray-500 mt-1">Fill in the lesson details below</p>
+                    <p class="text-sm text-gray-500 mt-1">Select the lesson type and fill in the details</p>
                 </div>
                 <form wire:submit.prevent="saveLesson()">
-                    <div class="p-6 space-y-5">
-                        <!-- Title -->
+                    <div class="p-6 space-y-6">
+                        <!-- Lesson Title -->
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-2">
                                 Lesson Title <span class="text-red-500">*</span>
@@ -198,38 +206,145 @@
                             @error('lessonTitle') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                         </div>
 
-                        <!-- Type & Duration -->
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Lesson Type <span class="text-red-500">*</span>
+                        <!-- Visual Type Selector -->
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-3">Lesson Content Type</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <!-- Video -->
+                                <label class="cursor-pointer relative">
+                                    <input type="radio" wire:model.live="lessonType" value="video" class="peer sr-only">
+                                    <div class="p-4 rounded-xl border-2 border-gray-100 hover:border-indigo-200 bg-white peer-checked:border-indigo-500 peer-checked:bg-indigo-50/50 transition-all text-center">
+                                        <div class="w-10 h-10 mx-auto bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-2 peer-checked:bg-red-500 peer-checked:text-white transition-colors">
+                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        </div>
+                                        <span class="font-bold text-gray-800 text-sm block">Video</span>
+                                    </div>
                                 </label>
-                                <select wire:model="lessonType" 
-                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                                    <option value="video">🎬 Video</option>
-                                    <option value="text">📄 Text Content</option>
-                                    <option value="quiz">❓ Quiz</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Duration <span class="text-gray-400 font-normal">(seconds)</span>
+                                <!-- Document -->
+                                <label class="cursor-pointer relative">
+                                    <input type="radio" wire:model.live="lessonType" value="document" class="peer sr-only">
+                                    <div class="p-4 rounded-xl border-2 border-gray-100 hover:border-indigo-200 bg-white peer-checked:border-indigo-500 peer-checked:bg-indigo-50/50 transition-all text-center">
+                                        <div class="w-10 h-10 mx-auto bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-2 peer-checked:bg-blue-500 peer-checked:text-white transition-colors">
+                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                                        </div>
+                                        <span class="font-bold text-gray-800 text-sm block">Document</span>
+                                    </div>
                                 </label>
-                                <input type="number" wire:model="lessonDuration" 
-                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" 
-                                    placeholder="e.g. 300">
+                                <!-- Text -->
+                                <label class="cursor-pointer relative">
+                                    <input type="radio" wire:model.live="lessonType" value="text" class="peer sr-only">
+                                    <div class="p-4 rounded-xl border-2 border-gray-100 hover:border-indigo-200 bg-white peer-checked:border-indigo-500 peer-checked:bg-indigo-50/50 transition-all text-center">
+                                        <div class="w-10 h-10 mx-auto bg-gray-100 text-gray-600 rounded-full flex items-center justify-center mb-2 peer-checked:bg-gray-700 peer-checked:text-white transition-colors">
+                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                                        </div>
+                                        <span class="font-bold text-gray-800 text-sm block">Text/Article</span>
+                                    </div>
+                                </label>
                             </div>
                         </div>
 
-                        <!-- Content -->
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                Content <span class="text-gray-400 font-normal">(URL or text)</span>
-                            </label>
-                            <textarea wire:model="lessonContent" rows="4" 
-                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-mono focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none" 
-                                placeholder="Paste video URL or enter text content..."></textarea>
+                        <!-- Dynamic Content Fields -->
+                        
+                        <!-- VIDEO -->
+                        @if($lessonType === 'video')
+                        <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                            <label class="block text-sm font-semibold text-gray-700 mb-3">Video Source</label>
+                            <div class="flex items-center gap-4 mb-4">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" wire:model.live="lessonVideoSource" value="url" class="text-indigo-600 focus:ring-indigo-500">
+                                    <span class="text-sm font-medium text-gray-700">External URL (YouTube/Vimeo)</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" wire:model.live="lessonVideoSource" value="upload" class="text-indigo-600 focus:ring-indigo-500">
+                                    <span class="text-sm font-medium text-gray-700">Upload Video File</span>
+                                </label>
+                            </div>
+
+                            @if($lessonVideoSource === 'url')
+                                <input type="text" wire:model="lessonContent" 
+                                    class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" 
+                                    placeholder="https://www.youtube.com/watch?v=...">
+                                @error('lessonContent') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            @else
+                                <div class="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition-colors relative">
+                                    <input type="file" wire:model="lessonFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept="video/mp4,video/quicktime">
+                                    <div class="pointer-events-none">
+                                        <svg class="mx-auto h-10 w-10 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                                        <p class="text-sm font-medium text-gray-900">Click or drag video here</p>
+                                        <p class="text-xs text-gray-500 mt-1">MP4 or MOV, max 50MB</p>
+                                    </div>
+                                </div>
+                                <div wire:loading wire:target="lessonFile" class="w-full mt-2">
+                                    <div class="h-1 w-full bg-gray-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-indigo-500 animate-pulse w-full"></div>
+                                    </div>
+                                    <p class="text-xs text-center text-indigo-600 mt-1">Uploading video...</p>
+                                </div>
+                                @if($lessonFile)
+                                    <div class="mt-2 text-sm text-emerald-600 flex items-center">
+                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                        Ready to upload: {{ $lessonFile->getClientOriginalName() }}
+                                    </div>
+                                @endif
+                                @error('lessonFile') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            @endif
+
+                            <div class="mt-4">
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Duration (Seconds)</label>
+                                <input type="number" wire:model="lessonDuration" 
+                                    class="w-full sm:w-1/3 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" 
+                                    placeholder="e.g. 300">
+                            </div>
                         </div>
+                        @endif
+
+                        <!-- DOCUMENT (PDF) -->
+                        @if($lessonType === 'document')
+                        <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                            <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Document</label>
+                            
+                            <div class="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition-colors relative">
+                                <input type="file" wire:model="lessonFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept="application/pdf">
+                                <div class="pointer-events-none">
+                                    <svg class="mx-auto h-10 w-10 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                    <p class="text-sm font-medium text-gray-900">Click or drag PDF here</p>
+                                    <p class="text-xs text-gray-500 mt-1">PDF only, max 10MB</p>
+                                </div>
+                            </div>
+                            <div wire:loading wire:target="lessonFile" class="text-xs text-center text-indigo-600 mt-2">Uploading document...</div>
+                            
+                            @if($lessonFile)
+                                <div class="mt-2 text-sm text-emerald-600 flex items-center">
+                                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                    {{ $lessonFile->getClientOriginalName() }}
+                                </div>
+                            @elseif($lessonId && $lessonType == 'document' && !Str::startsWith($lessonContent, 'http'))
+                                <div class="mt-2 text-sm text-gray-600 flex items-center">
+                                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                    Current file: ...{{ substr($lessonContent, -20) }}
+                                </div>
+                            @endif
+                            @error('lessonFile') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                        </div>
+                        @endif
+
+                        <!-- TEXT -->
+                        @if($lessonType === 'text')
+                        <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Lesson Content</label>
+                            <textarea wire:model="lessonContent" rows="6" 
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none" 
+                                placeholder="Write your lesson content here using Markdown or HTML..."></textarea>
+                            @error('lessonContent') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            
+                            <div class="mt-4">
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Est. Read Time (Seconds)</label>
+                                <input type="number" wire:model="lessonDuration" 
+                                    class="w-full sm:w-1/3 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" 
+                                    placeholder="e.g. 120">
+                            </div>
+                        </div>
+                        @endif
 
                         <!-- Preview Toggle -->
                         <div class="flex items-center gap-3 p-4 bg-gray-50 rounded-xl">
@@ -246,7 +361,8 @@
                     <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
                         <button type="button" wire:click="closeLessonModal()" class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">Cancel</button>
                         <button type="submit" class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 transition-all">
-                            <i class="fad fa-save mr-2"></i> Save Lesson
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                            Save Lesson
                         </button>
                     </div>
                 </form>

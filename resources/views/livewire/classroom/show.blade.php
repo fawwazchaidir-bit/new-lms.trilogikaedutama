@@ -1,0 +1,145 @@
+<div class="flex-1 flex overflow-hidden" x-data="{ sidebarOpen: true }">
+    <!-- Sidebar (Curriculum) -->
+    <aside 
+        :class="sidebarOpen ? 'w-80 translate-x-0' : 'w-0 -translate-x-full'"
+        class="bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex-shrink-0 transition-all duration-300 ease-in-out flex flex-col overflow-hidden relative">
+        
+        <!-- Sidebar Toggle (Mobile/Desktop) -->
+        <button @click="sidebarOpen = !sidebarOpen" class="absolute -right-3 top-4 bg-white border border-gray-200 rounded-full p-1 shadow-md z-10 hidden lg:block hover:bg-gray-50">
+             <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+        </button>
+
+        <div class="p-5 border-b border-gray-200 dark:border-gray-700">
+            <h2 class="font-bold text-gray-900 dark:text-white line-clamp-2">{{ $course->title }}</h2>
+            <div class="mt-3 w-full bg-gray-200 rounded-full h-1.5 dark:bg-gray-700">
+                @php
+                    $totalLessons = $course->lessons->count();
+                    $completedLessons = count($progress);
+                    $percent = $totalLessons > 0 ? ($completedLessons / $totalLessons) * 100 : 0;
+                @endphp
+                <div class="bg-indigo-600 h-1.5 rounded-full transition-all duration-500" style="width: {{ $percent }}%"></div>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">{{ $completedLessons }} of {{ $totalLessons }} lessons completed ({{ round($percent) }}%)</p>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar">
+            <div class="px-2 py-4 space-y-4">
+                @foreach($course->modules()->orderBy('order')->get() as $module)
+                    <div x-data="{ open: true }">
+                        <button @click="open = !open" class="flex items-center justify-between w-full px-3 py-2 text-left text-sm font-semibold text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg">
+                            <span>{{ $module->title }}</span>
+                            <svg class="w-4 h-4 text-gray-500 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        
+                        <div x-show="open" class="mt-1 space-y-1">
+                            @foreach($module->lessons()->orderBy('order')->get() as $lesson)
+                                @php
+                                    $isActive = $activeLesson && $activeLesson->id === $lesson->id;
+                                    $isCompleted = isset($progress[$lesson->id]);
+                                @endphp
+                                <a href="{{ route('classroom.show', [$course->slug, $lesson->slug]) }}" 
+                                    class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group relative
+                                    {{ $isActive ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                    
+                                    <!-- Status Icon -->
+                                    <div class="mt-0.5 flex-shrink-0">
+                                        @if($isActive)
+                                             <div class="w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center">
+                                                <div class="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></div>
+                                             </div>
+                                        @elseif($isCompleted)
+                                            <div class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                            </div>
+                                        @else
+                                            <div class="w-5 h-5 rounded-full border-2 border-gray-300 group-hover:border-gray-400"></div>
+                                        @endif
+                                    </div>
+
+                                    <div class="flex-1">
+                                        <p class="{{ $isCompleted && !$isActive ? 'line-through text-gray-400' : '' }}">{{ $lesson->title }}</p>
+                                        <div class="flex items-center gap-2 mt-1 text-xs opacity-70">
+                                            @if($lesson->type === 'video')
+                                                <span class="flex items-center"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path></svg> {{ floor($lesson->duration / 60) }} min</span>
+                                            @elseif($lesson->type === 'document')
+                                                <span class="flex items-center"><svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg> PDF</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-gray-900 relative">
+        <button @click="sidebarOpen = !sidebarOpen" x-show="!sidebarOpen" class="absolute left-4 top-4 bg-white border border-gray-200 rounded-full p-2 shadow-md z-10 hover:bg-gray-50 transition-opacity">
+            <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+        </button>
+
+        @if($activeLesson)
+            <!-- Viewer -->
+            <div class="flex-1 overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
+                <div class="w-full max-w-[1600px] space-y-6 flex-1 flex flex-col">
+                    
+                    <!-- Media Player / Content Area -->
+                    @if($activeLesson->type === 'video')
+                        <div class="bg-black rounded-2xl shadow-2xl overflow-hidden aspect-video relative group w-full max-w-6xl mx-auto">
+                            @if(\Illuminate\Support\Str::startsWith($activeLesson->content, 'http'))
+                                <iframe src="{{ str_replace('watch?v=', 'embed/', $activeLesson->content) }}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                            @else
+                                <video controls class="w-full h-full object-contain">
+                                    <source src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}" type="video/mp4">
+                                    Your browser does not support the video tag.
+                                </video>
+                            @endif
+                        </div>
+                    @elseif($activeLesson->type === 'document')
+                         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full">
+                            <iframe src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}" class="w-full h-full"></iframe>
+                        </div>
+                    @elseif($activeLesson->type === 'text')
+                        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 lg:p-12 w-full max-w-5xl mx-auto">
+                            <div class="prose dark:prose-invert prose-lg max-w-none">
+                                {!! \Illuminate\Support\Str::markdown($activeLesson->content) !!}
+                            </div>
+                        </div>
+                    @endif
+
+                    <!-- Lesson Footer -->
+                    <div class="flex items-start justify-between gap-6 pb-20 w-full max-w-6xl mx-auto">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ $activeLesson->title }}</h1>
+                            <p class="text-gray-500 mt-1">Module: {{ $activeLesson->module->title }}</p>
+                        </div>
+                        
+                        <button wire:click="toggleComplete" 
+                            class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
+                            {{ isset($progress[$activeLesson->id]) 
+                                ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' 
+                                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
+                            @if(isset($progress[$activeLesson->id]))
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                Completed
+                            @else
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                Mark Complete
+                            @endif
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @else
+            <div class="flex-1 flex items-center justify-center text-gray-500">
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    <h3 class="text-lg font-medium">Select a lesson to start learning</h3>
+                </div>
+            </div>
+        @endif
+    </div>
+</div>

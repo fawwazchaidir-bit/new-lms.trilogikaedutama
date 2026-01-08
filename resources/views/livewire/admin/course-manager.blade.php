@@ -5,8 +5,8 @@
             <h1 class="text-2xl font-bold text-gray-900">Course Management</h1>
             <p class="text-gray-500 text-sm mt-1">Manage your courses, content, and curriculum</p>
         </div>
-        <button wire:click="create()" class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:from-indigo-500 hover:to-indigo-600 transition-all duration-200">
-            <i class="fad fa-plus mr-2"></i> Add Course
+        <button wire:click="create()" style="display: inline-flex;" class="items-center px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg transition-all duration-200">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Add Course
         </button>
     </div>
 
@@ -14,7 +14,7 @@
     @if(session()->has('success'))
         <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl mb-6 flex items-center gap-3 animate-fade-in">
             <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0">
-                <i class="fad fa-check text-emerald-600"></i>
+                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
             </div>
             <p class="font-medium">{{ session('success') }}</p>
         </div>
@@ -26,10 +26,10 @@
             <!-- Search -->
             <div class="relative flex-1 min-w-[280px]">
                 <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <i class="fad fa-search text-gray-400"></i>
+                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </div>
-                <input wire:model.live.debounce.300ms="search" type="text" 
-                    class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" 
+                <input wire:model.live.debounce.300ms="search" type="text"
+                    class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                     placeholder="Search courses by title...">
             </div>
             <!-- Status Filter -->
@@ -66,13 +66,13 @@
                                     <img src="{{ Storage::url($course->thumbnail) }}" class="w-20 h-12 object-cover rounded-lg shadow-sm ring-1 ring-gray-100">
                                 @else
                                     <div class="w-20 h-12 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center">
-                                        <i class="fad fa-image text-gray-400"></i>
+                                        <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                                     </div>
                                 @endif
                                 <div class="min-w-0">
                                     <h3 class="font-semibold text-gray-900 truncate max-w-[300px]">{{ $course->title }}</h3>
-                                    <p class="text-xs text-gray-500 mt-0.5">
-                                        <i class="fad fa-user-tie mr-1"></i> {{ $course->instructor->name ?? 'Unknown' }}
+                                    <p class="text-xs text-gray-500 mt-0.5 flex items-center">
+                                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg> {{ $course->instructor->name ?? 'Unknown' }}
                                     </p>
                                 </div>
                             </div>
@@ -80,7 +80,7 @@
                         <!-- Category -->
                         <td class="px-6 py-4">
                             <span class="inline-flex items-center px-3 py-1.5 bg-indigo-50 text-indigo-700 rounded-lg text-xs font-semibold">
-                                <i class="fad fa-folder mr-1.5"></i>
+                                <svg class="w-3 h-3 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
                                 {{ $course->category->name ?? '-' }}
                             </span>
                         </td>
@@ -90,7 +90,7 @@
                         </td>
                         <!-- Status -->
                         <td class="px-6 py-4 text-center">
-                            <button wire:click="toggleStatus({{ $course->id }})" 
+                            <button wire:click="toggleStatus({{ $course->id }})"
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 {{ $course->status == 'published' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200' }}">
                                 @if($course->status == 'published')
                                     <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
@@ -102,22 +102,26 @@
                         </td>
                         <!-- Actions -->
                         <td class="px-6 py-4">
-                            <div class="flex items-center justify-center gap-1">
-                                <button wire:click="edit({{ $course->id }})" 
-                                    class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all" 
+                            <div style="display: flex; align-items: center; justify-content: center; gap: 0.25rem;">
+                                <button wire:click="edit({{ $course->id }})"
+                                    style="display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #6b7280; cursor: pointer; transition: all 0.2s;"
+                                    onmouseover="this.style.color='#4f46e5'; this.style.background='#f0f4ff';"
+                                    onmouseout="this.style.color='#6b7280'; this.style.background='transparent';"
                                     title="Quick Edit">
-                                    <i class="fad fa-pen text-sm"></i>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                                 </button>
-                                <a href="{{ route('admin.courses.edit', $course->id) }}" 
-                                    class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 hover:text-teal-600 hover:bg-teal-50 transition-all" 
+                                <a href="{{ route('admin.courses.edit', $course->id) }}"
+                                    style="display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #6b7280; cursor: pointer; transition: all 0.2s; text-decoration: none;"
                                     title="Edit + Curriculum">
-                                    <i class="fad fa-book-open text-sm"></i>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                                 </a>
-                                <button onclick="confirm('Delete this course permanently?') || event.stopImmediatePropagation()" 
-                                    wire:click="delete({{ $course->id }})" 
-                                    class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all" 
+                                <button onclick="confirm('Delete this course permanently?') || event.stopImmediatePropagation()"
+                                    wire:click="delete({{ $course->id }})"
+                                    style="display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #6b7280; cursor: pointer; transition: all 0.2s;"
+                                    onmouseover="this.style.color='#dc2626'; this.style.background='#fee2e2';"
+                                    onmouseout="this.style.color='#6b7280'; this.style.background='transparent';"
                                     title="Delete">
-                                    <i class="fad fa-trash text-sm"></i>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                 </button>
                             </div>
                         </td>
@@ -127,7 +131,7 @@
                         <td colspan="5" class="px-6 py-16 text-center">
                             <div class="flex flex-col items-center">
                                 <div class="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mb-4">
-                                    <i class="fad fa-graduation-cap text-gray-400 text-2xl"></i>
+                                    <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 14l9-5-9-5-9 5 9 5z"></path><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path></svg>
                                 </div>
                                 <p class="text-gray-500 font-medium mb-1">No courses found</p>
                                 <p class="text-gray-400 text-sm">Get started by creating your first course</p>
@@ -149,10 +153,10 @@
 
     <!-- Modal -->
     @if($isOpen)
-    <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; overflow-y: auto;">
+    <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; display: flex !important; align-items: center; justify-content: center; overflow-y: auto;">
         <!-- Backdrop -->
-        <div wire:click="closeModal()" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9998;"></div>
-        
+        <div wire:click="closeModal()" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 40;"></div>
+
         <!-- Modal Panel -->
         <div style="position: relative; z-index: 9999; width: 100%; max-width: 640px; margin: 20px; max-height: 90vh; overflow-y: auto;">
             <div class="bg-white rounded-2xl shadow-2xl">
@@ -163,7 +167,7 @@
                     </h3>
                     <p class="text-sm text-gray-500 mt-1">Fill in the details below</p>
                 </div>
-                
+
                 <form wire:submit.prevent="store()">
                     <div class="p-6 space-y-5">
                         <!-- Title -->
@@ -171,8 +175,8 @@
                             <label class="block text-sm font-semibold text-gray-700 mb-2">
                                 Course Title <span class="text-red-500">*</span>
                             </label>
-                            <input type="text" wire:model="title" 
-                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" 
+                            <input type="text" wire:model="title"
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                 placeholder="e.g. Complete Web Development Bootcamp">
                             @error('title') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                         </div>
@@ -183,7 +187,7 @@
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
                                     Category <span class="text-red-500">*</span>
                                 </label>
-                                <select wire:model="category_id" 
+                                <select wire:model="category_id"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
                                     <option value="">Select Category</option>
                                     @foreach($categories as $category)
@@ -196,8 +200,8 @@
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
                                     Price (Rp) <span class="text-red-500">*</span>
                                 </label>
-                                <input type="number" wire:model="price" 
-                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" 
+                                <input type="number" wire:model="price"
+                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                     placeholder="0">
                                 @error('price') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
@@ -207,7 +211,7 @@
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
-                                <select wire:model="status" 
+                                <select wire:model="status"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
                                     <option value="draft">📝 Draft</option>
                                     <option value="published">✅ Published</option>
@@ -222,18 +226,21 @@
                                         <img src="{{ $thumbnail->temporaryUrl() }}" class="w-16 h-10 object-cover rounded-lg ring-2 ring-indigo-400">
                                     @else
                                         <div class="w-16 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
-                                            <i class="fad fa-image text-gray-400 text-xs"></i>
+                                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                                         </div>
                                     @endif
                                     <label class="flex-1 cursor-pointer">
-                                        <div class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-600 hover:bg-gray-100 transition text-center">
-                                            <i class="fad fa-upload mr-1"></i> Upload
+                                        <div class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-600 hover:bg-gray-100 transition text-center flex items-center justify-center">
+                                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg> Upload
                                         </div>
                                         <input type="file" wire:model="thumbnail" class="hidden" accept="image/*">
                                     </label>
                                 </div>
-                                <div wire:loading wire:target="thumbnail" class="text-xs text-indigo-600 mt-1">
-                                    <i class="fad fa-spinner-third fa-spin mr-1"></i> Uploading...
+                                <div wire:loading wire:target="thumbnail" class="text-xs text-indigo-600 mt-1 flex items-center">
+                                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg> Uploading...
                                 </div>
                                 @error('thumbnail') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                             </div>
@@ -244,8 +251,8 @@
                             <label class="block text-sm font-semibold text-gray-700 mb-2">
                                 Description <span class="text-red-500">*</span>
                             </label>
-                            <textarea wire:model="description" rows="4" 
-                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none" 
+                            <textarea wire:model="description" rows="4"
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
                                 placeholder="Describe what students will learn..."></textarea>
                             @error('description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                         </div>
@@ -253,17 +260,20 @@
 
                     <!-- Footer -->
                     <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
-                        <button type="button" wire:click="closeModal()" 
+                        <button type="button" wire:click="closeModal()"
                             class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
                             Cancel
                         </button>
-                        <button type="submit" 
+                        <button type="submit"
                             class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all">
                             <span wire:loading.remove wire:target="store">
-                                <i class="fad fa-save mr-2"></i> Save Course
+                                <svg class="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg> Save Course
                             </span>
                             <span wire:loading wire:target="store">
-                                <i class="fad fa-spinner-third fa-spin mr-2"></i> Saving...
+                                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg> Saving...
                             </span>
                         </button>
                     </div>
