@@ -1,123 +1,115 @@
 <x-cleopatra-layout>
     <!-- Page Header -->
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Dashboard</h1>
-        <p class="text-gray-500 text-sm">Welcome back, {{ Auth::user()->name }}! Here's what's happening with your LMS.</p>
+    <div style="margin-bottom: 2rem;">
+        <h1 class="h5" style="margin-bottom: 0.5rem;">Dashboard</h1>
+        <p style="color: #6b7280; font-size: 0.875rem;">Welcome back, {{ Auth::user()->name }}! Here's what's happening with your LMS.</p>
     </div>
 
-    <!-- Stats Cards -->
-    <div class="grid grid-cols-4 gap-6 xl:grid-cols-2 lg:grid-cols-1 mb-8">
+    <!-- Stats Cards - Using inline flex for guaranteed layout -->
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
         <!-- Total Courses -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <div class="flex items-center justify-between">
-                <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
-                    <i class="fad fa-book text-indigo-600 text-xl"></i>
+        <div class="card" style="padding: 1.5rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                <div style="width: 3rem; height: 3rem; background-color: #e0e7ff; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
+                    <i class="fad fa-book" style="color: #4f46e5; font-size: 1.25rem;"></i>
                 </div>
-                <span class="text-xs font-medium text-green-600 bg-green-100 px-2 py-1 rounded-full">
+                <span style="font-size: 0.75rem; font-weight: 500; color: #059669; background-color: #d1fae5; padding: 0.25rem 0.5rem; border-radius: 9999px;">
                     +{{ rand(5, 15) }}%
                 </span>
             </div>
-            <div class="mt-4">
-                <h3 class="text-3xl font-bold text-gray-800">{{ $stats['courses'] }}</h3>
-                <p class="text-gray-500 text-sm">Total Courses</p>
-            </div>
+            <h3 style="font-size: 2rem; font-weight: 700; color: #1f2937;">{{ $stats['courses'] }}</h3>
+            <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Courses</p>
         </div>
 
         <!-- Total Students -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <div class="flex items-center justify-between">
-                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                    <i class="fad fa-users text-green-600 text-xl"></i>
+        <div class="card" style="padding: 1.5rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                <div style="width: 3rem; height: 3rem; background-color: #d1fae5; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
+                    <i class="fad fa-users" style="color: #059669; font-size: 1.25rem;"></i>
                 </div>
-                <span class="text-xs font-medium text-green-600 bg-green-100 px-2 py-1 rounded-full">
+                <span style="font-size: 0.75rem; font-weight: 500; color: #059669; background-color: #d1fae5; padding: 0.25rem 0.5rem; border-radius: 9999px;">
                     +{{ rand(3, 10) }}%
                 </span>
             </div>
-            <div class="mt-4">
-                <h3 class="text-3xl font-bold text-gray-800">{{ number_format($stats['students']) }}</h3>
-                <p class="text-gray-500 text-sm">Total Students</p>
-            </div>
+            <h3 style="font-size: 2rem; font-weight: 700; color: #1f2937;">{{ number_format($stats['students']) }}</h3>
+            <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Students</p>
         </div>
 
         <!-- Total Enrollments -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <div class="flex items-center justify-between">
-                <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
-                    <i class="fad fa-clipboard-list-check text-yellow-600 text-xl"></i>
+        <div class="card" style="padding: 1.5rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                <div style="width: 3rem; height: 3rem; background-color: #fef3c7; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
+                    <i class="fad fa-clipboard-list-check" style="color: #d97706; font-size: 1.25rem;"></i>
                 </div>
-                <span class="text-xs font-medium text-green-600 bg-green-100 px-2 py-1 rounded-full">
+                <span style="font-size: 0.75rem; font-weight: 500; color: #059669; background-color: #d1fae5; padding: 0.25rem 0.5rem; border-radius: 9999px;">
                     +{{ rand(8, 20) }}%
                 </span>
             </div>
-            <div class="mt-4">
-                <h3 class="text-3xl font-bold text-gray-800">{{ number_format($stats['enrollments']) }}</h3>
-                <p class="text-gray-500 text-sm">Total Enrollments</p>
-            </div>
+            <h3 style="font-size: 2rem; font-weight: 700; color: #1f2937;">{{ number_format($stats['enrollments']) }}</h3>
+            <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Enrollments</p>
         </div>
 
         <!-- Revenue -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <div class="flex items-center justify-between">
-                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <i class="fad fa-money-bill-wave text-purple-600 text-xl"></i>
+        <div class="card" style="padding: 1.5rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                <div style="width: 3rem; height: 3rem; background-color: #ede9fe; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
+                    <i class="fad fa-money-bill-wave" style="color: #7c3aed; font-size: 1.25rem;"></i>
                 </div>
-                <span class="text-xs font-medium text-green-600 bg-green-100 px-2 py-1 rounded-full">
+                <span style="font-size: 0.75rem; font-weight: 500; color: #059669; background-color: #d1fae5; padding: 0.25rem 0.5rem; border-radius: 9999px;">
                     +{{ rand(10, 25) }}%
                 </span>
             </div>
-            <div class="mt-4">
-                <h3 class="text-3xl font-bold text-gray-800">Rp {{ number_format($stats['revenue'] / 1000000, 1) }}M</h3>
-                <p class="text-gray-500 text-sm">Total Revenue</p>
-            </div>
+            <h3 style="font-size: 2rem; font-weight: 700; color: #1f2937;">Rp {{ number_format($stats['revenue'] / 1000000, 1) }}M</h3>
+            <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Revenue</p>
         </div>
     </div>
 
-    <!-- Main Content Grid -->
-    <div class="grid grid-cols-3 gap-6 xl:grid-cols-1">
-        <!-- Left Column - 2/3 -->
-        <div class="col-span-2 xl:col-span-1 space-y-6">
+    <!-- Main Content - 2 column layout -->
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+        <!-- Left Column -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
             <!-- Recent Courses -->
-            <div class="bg-white rounded-lg shadow">
-                <div class="p-4 border-b flex items-center justify-between">
-                    <h2 class="font-bold text-gray-800">Recent Courses</h2>
-                    <a href="{{ route('admin.courses.index') }}" class="text-sm text-indigo-600 hover:underline">View All →</a>
+            <div class="card">
+                <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between;">
+                    <h2 style="font-weight: 700; color: #1f2937;">Recent Courses</h2>
+                    <a href="{{ route('admin.courses.index') }}" style="font-size: 0.875rem; color: #4f46e5;">View All →</a>
                 </div>
-                <div class="p-4">
-                    <table class="w-full">
-                        <thead>
-                            <tr class="text-left text-xs text-gray-500 uppercase">
-                                <th class="pb-3">Course</th>
-                                <th class="pb-3">Category</th>
-                                <th class="pb-3">Status</th>
-                                <th class="pb-3">Enrollments</th>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%;">
+                        <thead style="background-color: #f9fafb;">
+                            <tr>
+                                <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; color: #6b7280; text-transform: uppercase;">Course</th>
+                                <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; color: #6b7280; text-transform: uppercase;">Category</th>
+                                <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; color: #6b7280; text-transform: uppercase;">Status</th>
+                                <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; color: #6b7280; text-transform: uppercase;">Enrollments</th>
                             </tr>
                         </thead>
-                        <tbody class="text-sm">
+                        <tbody>
                             @forelse($recentCourses as $course)
-                            <tr class="border-t">
-                                <td class="py-3">
-                                    <div class="flex items-center gap-3">
+                            <tr style="border-top: 1px solid #e5e7eb;">
+                                <td style="padding: 0.75rem 1rem;">
+                                    <div style="display: flex; align-items: center; gap: 0.75rem;">
                                         @if($course->thumbnail)
-                                            <img src="{{ Storage::url($course->thumbnail) }}" class="w-10 h-10 rounded object-cover">
+                                            <img src="{{ Storage::url($course->thumbnail) }}" style="width: 2.5rem; height: 2.5rem; border-radius: 0.25rem; object-fit: cover;">
                                         @else
-                                            <div class="w-10 h-10 bg-indigo-100 rounded flex items-center justify-center">
-                                                <i class="fad fa-book text-indigo-600"></i>
+                                            <div style="width: 2.5rem; height: 2.5rem; background-color: #e0e7ff; border-radius: 0.25rem; display: flex; align-items: center; justify-content: center;">
+                                                <i class="fad fa-book" style="color: #4f46e5;"></i>
                                             </div>
                                         @endif
-                                        <span class="font-medium text-gray-800">{{ Str::limit($course->title, 30) }}</span>
+                                        <span style="font-weight: 500; color: #1f2937;">{{ Str::limit($course->title, 25) }}</span>
                                     </div>
                                 </td>
-                                <td class="py-3 text-gray-600">{{ $course->category->name ?? '-' }}</td>
-                                <td class="py-3">
-                                    <span class="px-2 py-1 text-xs rounded-full {{ $course->status === 'published' ? 'bg-green-100 text-green-600' : 'bg-yellow-100 text-yellow-600' }}">
+                                <td style="padding: 0.75rem 1rem; color: #6b7280;">{{ $course->category->name ?? '-' }}</td>
+                                <td style="padding: 0.75rem 1rem;">
+                                    <span style="padding: 0.25rem 0.5rem; font-size: 0.75rem; border-radius: 9999px; {{ $course->status === 'published' ? 'background-color: #d1fae5; color: #059669;' : 'background-color: #fef3c7; color: #d97706;' }}">
                                         {{ ucfirst($course->status) }}
                                     </span>
                                 </td>
-                                <td class="py-3 text-gray-600">{{ $course->enrollments_count ?? 0 }}</td>
+                                <td style="padding: 0.75rem 1rem; color: #6b7280;">{{ $course->enrollments_count ?? 0 }}</td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="4" class="py-4 text-center text-gray-500">No courses yet</td>
+                                <td colspan="4" style="padding: 2rem; text-align: center; color: #6b7280;">No courses yet</td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -126,92 +118,92 @@
             </div>
 
             <!-- Recent Enrollments -->
-            <div class="bg-white rounded-lg shadow">
-                <div class="p-4 border-b flex items-center justify-between">
-                    <h2 class="font-bold text-gray-800">Recent Enrollments</h2>
+            <div class="card">
+                <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h2 style="font-weight: 700; color: #1f2937;">Recent Enrollments</h2>
                 </div>
-                <div class="p-4">
+                <div style="padding: 1rem 1.5rem;">
                     @forelse($recentEnrollments as $enrollment)
-                    <div class="flex items-center justify-between py-3 {{ !$loop->last ? 'border-b' : '' }}">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-600 font-bold">
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; {{ !$loop->last ? 'border-bottom: 1px solid #e5e7eb;' : '' }}">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <div style="width: 2.5rem; height: 2.5rem; background-color: #e5e7eb; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #6b7280;">
                                 {{ substr($enrollment->user->name ?? 'U', 0, 1) }}
                             </div>
                             <div>
-                                <p class="font-medium text-gray-800">{{ $enrollment->user->name ?? 'Unknown' }}</p>
-                                <p class="text-xs text-gray-500">enrolled in {{ Str::limit($enrollment->course->title ?? '-', 25) }}</p>
+                                <p style="font-weight: 500; color: #1f2937;">{{ $enrollment->user->name ?? 'Unknown' }}</p>
+                                <p style="font-size: 0.75rem; color: #6b7280;">enrolled in {{ Str::limit($enrollment->course->title ?? '-', 20) }}</p>
                             </div>
                         </div>
-                        <span class="text-xs text-gray-400">{{ $enrollment->created_at->diffForHumans() }}</span>
+                        <span style="font-size: 0.75rem; color: #9ca3af;">{{ $enrollment->created_at->diffForHumans() }}</span>
                     </div>
                     @empty
-                    <p class="text-center text-gray-500 py-4">No enrollments yet</p>
+                    <p style="text-align: center; color: #6b7280; padding: 1rem;">No enrollments yet</p>
                     @endforelse
                 </div>
             </div>
         </div>
 
-        <!-- Right Column - 1/3 -->
-        <div class="space-y-6">
+        <!-- Right Column -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
             <!-- Quick Actions -->
-            <div class="bg-white rounded-lg shadow p-4">
-                <h2 class="font-bold text-gray-800 mb-4">Quick Actions</h2>
-                <div class="space-y-2">
-                    <a href="{{ route('admin.courses.create') }}" class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition">
-                        <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
-                            <i class="fad fa-plus text-indigo-600"></i>
+            <div class="card" style="padding: 1.5rem;">
+                <h2 style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">Quick Actions</h2>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <a href="{{ route('admin.courses.create') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
+                        <div style="width: 2.5rem; height: 2.5rem; background-color: #e0e7ff; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
+                            <i class="fad fa-plus" style="color: #4f46e5;"></i>
                         </div>
-                        <span class="font-medium text-gray-700">Add New Course</span>
+                        <span style="font-weight: 500; color: #374151;">Add New Course</span>
                     </a>
-                    <a href="{{ route('admin.categories.create') }}" class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition">
-                        <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                            <i class="fad fa-folder-plus text-green-600"></i>
+                    <a href="{{ route('admin.categories.create') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
+                        <div style="width: 2.5rem; height: 2.5rem; background-color: #d1fae5; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
+                            <i class="fad fa-folder-plus" style="color: #059669;"></i>
                         </div>
-                        <span class="font-medium text-gray-700">Add Category</span>
+                        <span style="font-weight: 500; color: #374151;">Add Category</span>
                     </a>
-                    <a href="{{ route('admin.users.create') }}" class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition">
-                        <div class="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
-                            <i class="fad fa-user-plus text-yellow-600"></i>
+                    <a href="{{ route('admin.users.create') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
+                        <div style="width: 2.5rem; height: 2.5rem; background-color: #fef3c7; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
+                            <i class="fad fa-user-plus" style="color: #d97706;"></i>
                         </div>
-                        <span class="font-medium text-gray-700">Add User</span>
+                        <span style="font-weight: 500; color: #374151;">Add User</span>
                     </a>
                 </div>
             </div>
 
-            <!-- Course Status Breakdown -->
-            <div class="bg-white rounded-lg shadow p-4">
-                <h2 class="font-bold text-gray-800 mb-4">Course Status</h2>
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-600">Published</span>
-                        <span class="font-bold text-green-600">{{ $stats['published_courses'] }}</span>
+            <!-- Course Status -->
+            <div class="card" style="padding: 1.5rem;">
+                <h2 style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">Course Status</h2>
+                <div style="margin-bottom: 1rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.875rem; color: #6b7280;">Published</span>
+                        <span style="font-size: 0.875rem; font-weight: 700; color: #059669;">{{ $stats['published_courses'] }}</span>
                     </div>
-                    <div class="w-full bg-gray-200 rounded-full h-2">
-                        <div class="bg-green-500 h-2 rounded-full" style="width: {{ $stats['courses'] > 0 ? ($stats['published_courses'] / $stats['courses']) * 100 : 0 }}%"></div>
+                    <div style="width: 100%; background-color: #e5e7eb; border-radius: 9999px; height: 0.5rem;">
+                        <div style="background-color: #10b981; height: 0.5rem; border-radius: 9999px; width: {{ $stats['courses'] > 0 ? ($stats['published_courses'] / $stats['courses']) * 100 : 0 }}%;"></div>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-600">Draft</span>
-                        <span class="font-bold text-yellow-600">{{ $stats['draft_courses'] }}</span>
+                </div>
+                <div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.875rem; color: #6b7280;">Draft</span>
+                        <span style="font-size: 0.875rem; font-weight: 700; color: #d97706;">{{ $stats['draft_courses'] }}</span>
                     </div>
-                    <div class="w-full bg-gray-200 rounded-full h-2">
-                        <div class="bg-yellow-500 h-2 rounded-full" style="width: {{ $stats['courses'] > 0 ? ($stats['draft_courses'] / $stats['courses']) * 100 : 0 }}%"></div>
+                    <div style="width: 100%; background-color: #e5e7eb; border-radius: 9999px; height: 0.5rem;">
+                        <div style="background-color: #f59e0b; height: 0.5rem; border-radius: 9999px; width: {{ $stats['courses'] > 0 ? ($stats['draft_courses'] / $stats['courses']) * 100 : 0 }}%;"></div>
                     </div>
                 </div>
             </div>
 
             <!-- Top Categories -->
-            <div class="bg-white rounded-lg shadow p-4">
-                <h2 class="font-bold text-gray-800 mb-4">Top Categories</h2>
-                <div class="space-y-3">
-                    @forelse($topCategories as $category)
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-600">{{ $category->name }}</span>
-                        <span class="text-sm text-gray-500">{{ $category->courses_count }} courses</span>
-                    </div>
-                    @empty
-                    <p class="text-center text-gray-500">No categories yet</p>
-                    @endforelse
+            <div class="card" style="padding: 1.5rem;">
+                <h2 style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">Top Categories</h2>
+                @forelse($topCategories as $category)
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; {{ !$loop->last ? 'border-bottom: 1px solid #e5e7eb;' : '' }}">
+                    <span style="font-size: 0.875rem; color: #6b7280;">{{ $category->name }}</span>
+                    <span style="font-size: 0.75rem; color: #6b7280; background-color: #f3f4f6; padding: 0.25rem 0.5rem; border-radius: 0.25rem;">{{ $category->courses_count }} courses</span>
                 </div>
+                @empty
+                <p style="text-align: center; color: #6b7280; font-size: 0.875rem;">No categories yet</p>
+                @endforelse
             </div>
         </div>
     </div>
