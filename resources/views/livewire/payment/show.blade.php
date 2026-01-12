@@ -83,7 +83,7 @@
                         Klik tombol di bawah ini untuk memilih metode pembayaran melalui Midtrans (Transfer Bank, E-Wallet, QRIS, dll).
                     </p>
 
-                    <button id="pay-button" class="w-full bg-primary text-white py-3 px-6 rounded-lg font-bold hover:bg-primary/90 transition shadow-lg shadow-primary/30 flex items-center justify-center gap-2">
+                    <button id="pay-button" class="w-full bg-green-600 text-black py-3 px-6 rounded-lg font-bold hover:bg-green-700 transition shadow-lg shadow-green-500/30 flex items-center justify-center gap-2">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
                         </svg>

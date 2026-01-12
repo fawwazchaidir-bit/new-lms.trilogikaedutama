@@ -111,7 +111,7 @@
                                     <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mb-3">
                                         <div class="bg-primary h-2 rounded-full transition-all" style="width: {{ $enrollment->progress ?? 0 }}%"></div>
                                     </div>
-                                    <a href="{{ route('classroom.show', $enrollment->course->slug) }}" class="inline-flex items-center gap-2 w-full justify-center bg-primary text-white py-2 px-4 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
+                                    <a href="{{ route('classroom.show', $enrollment->course->slug) }}" class="inline-flex items-center gap-2 w-full justify-center bg-green-100 dark:bg-green-900/30 py-2 px-4 rounded-lg text-green-600 text-sm font-medium hover:bg-green-600 hover:text-white transition">
                                         Lanjutkan Belajar
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
@@ -220,10 +220,10 @@
                     </div>
 
                     <!-- Butuh Bantuan -->
-                    <div class="bg-gradient-to-br from-primary to-blue-600 rounded-xl p-6 text-white">
+                    <div class="bg-gray-50 from-primary to-blue-600 rounded-xl p-6 text-black">
                         <h3 class="font-bold mb-2">Butuh Bantuan?</h3>
-                        <p class="text-white/80 text-sm mb-4">Tim support kami siap membantu Anda 24/7</p>
-                        <a href="#" class="inline-flex items-center gap-2 bg-white text-primary py-2 px-4 rounded-lg text-sm font-medium hover:bg-gray-100 transition">
+                        <p class="text-black/80 text-sm mb-4">Tim support kami siap membantu Anda 24/7</p>
+                        <a href="#" class="inline-flex items-center gap-2 bg-gray-100 py-2 px-4 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
                             Hubungi Support
                         </a>
                     </div>

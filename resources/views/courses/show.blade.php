@@ -3,15 +3,15 @@
     <section class="pt-32 pb-12 bg-gradient-to-br from-white to-blue-50 dark:from-darkmode dark:to-secondary">
         <div class="container mx-auto px-7 max-w-[75rem]">
             <div class="grid lg:grid-cols-2 gap-12">
-                <!-- Course Info -->
+                <!-- Course Info --> 
                 <div>
                     <a href="{{ url('/courses') }}" class="inline-flex items-center text-primary mb-4 hover:underline">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                         </svg>
                         Kembali ke Catalog
-                    </a>
-                    <span class="text-primary font-medium">{{ $course->category->name ?? 'Uncategorized' }}</span>
+                    </a><br>
+                    <span class="text-primary font-medium text-end">{{ $course->category->name ?? 'Uncategorized' }}</span>
                     <h1 class="text-3xl md:text-4xl font-bold text-midnight-navy dark:text-white mt-2 mb-4">{{ $course->title }}</h1>
                     <p class="text-slate-blue dark:text-white/70 text-lg mb-6">{{ $course->description }}</p>
                     

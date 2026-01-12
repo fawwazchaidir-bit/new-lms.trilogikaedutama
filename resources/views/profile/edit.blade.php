@@ -67,7 +67,7 @@
                     </div>
                     
                     <div class="pt-4">
-                        <button type="submit" class="bg-primary text-white py-2 px-6 rounded-lg font-medium hover:bg-primary/90 transition">
+                        <button type="submit" class="bg-gray-100 py-2 px-6 rounded-lg font-medium hover:bg-gray-200 transition">
                             Simpan Perubahan
                         </button>
                     </div>
@@ -105,7 +105,7 @@
                     </div>
                     
                     <div class="pt-4">
-                        <button type="submit" class="bg-primary text-white py-2 px-6 rounded-lg font-medium hover:bg-primary/90 transition">
+                        <button type="submit" class="bg-gray-100 text-gray-800 py-2 px-6 rounded-lg font-medium hover:bg-gray-200 transition">
                             Simpan Alamat
                         </button>
                     </div>
@@ -133,7 +133,7 @@
                     </div>
                     
                     <div class="pt-4">
-                        <button type="submit" class="bg-primary text-white py-2 px-6 rounded-lg font-medium hover:bg-primary/90 transition">
+                        <button type="submit" class="bg-gray-100 text-gray-800 py-2 px-6 rounded-lg font-medium hover:bg-gray-200 transition">
                             Simpan Pekerjaan
                         </button>
                     </div>
@@ -145,7 +145,7 @@
         <div class="space-y-6">
             <!-- Profile Picture -->
             <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm text-center">
-                <div class="w-24 h-24 bg-primary rounded-full flex items-center justify-center text-white text-3xl font-bold mx-auto mb-4">
+                <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center text-white text-3xl font-bold mx-auto mb-4">
                     {{ substr($user->name, 0, 1) }}
                 </div>
                 <h3 class="font-bold text-midnight-navy dark:text-white">{{ $user->name }}</h3>
@@ -178,7 +178,7 @@
                         <input type="password" name="password_confirmation" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:text-white">
                     </div>
                     
-                    <button type="submit" class="w-full bg-primary text-white py-2 px-4 rounded-lg font-medium hover:bg-primary/90 transition">
+                    <button type="submit" class="w-full bg-gray-100 text-gray-800 py-2 px-4 rounded-lg font-medium hover:bg-gray-200 transition">
                         Ubah Password
                     </button>
                 </form>
