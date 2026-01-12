@@ -141,13 +141,35 @@
         });
 
         // Midtrans Snap Action
-        document.getElementById('pay-button').addEventListener('click', function () {
-            snap.pay('{{ $transaction->snap_token }}', {
+        const payButton = document.getElementById('pay-button');
+        
+        payButton.addEventListener('click', function () {
+            let snapToken = '{{ $transaction->snap_token }}';
+            
+            if (!snapToken) {
+                // If token logic is needed, call Livewire
+                @this.regenerateToken();
+                return;
+            }
+
+            startSnap(snapToken);
+        });
+
+        // Listen for regenerated token
+        document.addEventListener('livewire:initialized', () => {
+            @this.on('token-regenerated', (event) => {
+                startSnap(event.token);
+            });
+        });
+
+        function startSnap(token) {
+            console.log('Starting Snap with token:', token);
+            snap.pay(token, {
                 onSuccess: function(result) {
-                    window.location.reload();
+                    window.location.href = "{{ route('checkout.success', $transaction->code) }}";
                 },
                 onPending: function(result) {
-                    window.location.reload();
+                    window.location.href = "{{ route('checkout.success', $transaction->code) }}";
                 },
                 onError: function(result) {
                     alert('Pembayaran gagal. Silakan coba lagi.');
@@ -156,7 +178,7 @@
                     console.log('Popup closed.');
                 }
             });
-        });
+        }
     </script>
     @endpush
 </x-user-layout>
