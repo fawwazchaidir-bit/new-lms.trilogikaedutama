@@ -19,7 +19,7 @@ class Show extends Component
         $this->expiryTime = $transaction->created_at->addHours(24);
     }
 
-    #[Layout('layouts.symposium')]
+    #[Layout('layouts.app')]
     public function render()
     {
         return view('livewire.payment.show');

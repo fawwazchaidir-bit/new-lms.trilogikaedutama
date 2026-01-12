@@ -7,7 +7,9 @@ use App\Models\Enrollment;
 use App\Models\LessonProgress;
 use App\Models\Certificate;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
 
+#[Layout('layouts.app')]
 class Dashboard extends Component
 {
     public function render()
