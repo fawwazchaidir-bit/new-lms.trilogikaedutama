@@ -17,38 +17,7 @@ Route::get('/courses', [App\Http\Controllers\CourseController::class, 'index'])-
 Route::get('/courses/{slug}', [App\Http\Controllers\CourseController::class, 'show'])->name('courses.show');
 
 Route::get('/dashboard', function () {
-    $user = auth()->user();
-
-    // Get enrolled courses with progress calculation
-    $enrolledCourses = \App\Models\Enrollment::with(['course.category', 'course.lessons'])
-        ->where('user_id', $user->id)
-        ->latest()
-        ->get();
-
-    // Calculate progress for each enrollment
-    foreach ($enrolledCourses as $enrollment) {
-        $totalLessons = $enrollment->course->lessons->count();
-        $completedLessons = \App\Models\LessonProgress::where('user_id', $user->id)
-            ->whereIn('lesson_id', $enrollment->course->lessons->pluck('id'))
-            ->count();
-        $enrollment->progress = $totalLessons > 0 ? round(($completedLessons / $totalLessons) * 100) : 0;
-    }
-
-    // Calculate real stats
-    $totalMinutesLearned = \App\Models\LessonProgress::where('user_id', $user->id)
-        ->join('lessons', 'lesson_progress.lesson_id', '=', 'lessons.id')
-        ->sum('lessons.duration');
-    $hoursLearned = round($totalMinutesLearned / 60);
-
-    $stats = [
-        'enrolled' => $enrolledCourses->count(),
-        'hours' => $hoursLearned,
-        'certificates' => \App\Models\Certificate::where('user_id', $user->id)->count(),
-        'streak' => 0, // Placeholder for future gamification
-        'points' => 0, // Placeholder for future gamification
-    ];
-
-    return view('dashboard', compact('enrolledCourses', 'stats'));
+    return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware(['auth', 'verified'])->group(function () {

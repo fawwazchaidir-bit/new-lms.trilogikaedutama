@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Livewire\User;
+
+use Livewire\Component;
+use App\Models\Enrollment;
+use App\Models\LessonProgress;
+use App\Models\Certificate;
+use Illuminate\Support\Facades\Auth;
+
+class Dashboard extends Component
+{
+    public function render()
+    {
+        $user = Auth::user();
+
+        // Get enrolled courses with progress calculation
+        $enrolledCourses = Enrollment::with(['course.category', 'course.lessons'])
+            ->where('user_id', $user->id)
+            ->latest()
+            ->get();
+
+        // Calculate progress for each enrollment
+        foreach ($enrolledCourses as $enrollment) {
+            $totalLessons = $enrollment->course->lessons->count();
+            $completedLessons = LessonProgress::where('user_id', $user->id)
+                ->whereIn('lesson_id', $enrollment->course->lessons->pluck('id'))
+                ->count();
+            $enrollment->progress = $totalLessons > 0 ? round(($completedLessons / $totalLessons) * 100) : 0;
+        }
+
+        // Calculate real stats
+        $totalMinutesLearned = LessonProgress::where('user_id', $user->id)
+            ->join('lessons', 'lesson_progress.lesson_id', '=', 'lessons.id')
+            ->sum('lessons.duration');
+        $hoursLearned = round($totalMinutesLearned / 60);
+
+        $stats = [
+            'enrolled' => $enrolledCourses->count(),
+            'hours' => $hoursLearned,
+            'certificates' => Certificate::where('user_id', $user->id)->count(),
+            'streak' => 0, // Placeholder for future gamification
+            'points' => 0, // Placeholder for future gamification
+        ];
+
+        return view('livewire.user.dashboard', compact('enrolledCourses', 'stats'));
+    }
+}
