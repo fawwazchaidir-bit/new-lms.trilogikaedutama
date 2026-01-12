@@ -91,8 +91,8 @@
                         @if(isset($enrolledCourses) && $enrolledCourses->count() > 0)
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             @foreach($enrolledCourses as $enrollment)
-                            <div class="bg-white dark:bg-secondary rounded-xl overflow-hidden shadow-sm">
-                                <div class="relative h-32">
+                            <div class="bg-white dark:bg-secondary rounded-xl shadow-sm">
+                                <div class="relative h-32 rounded-t-xl overflow-hidden">
                                     @if($enrollment->course->thumbnail)
                                         <img src="{{ Storage::url($enrollment->course->thumbnail) }}" alt="{{ $enrollment->course->title }}" class="w-full h-full object-cover">
                                     @else
