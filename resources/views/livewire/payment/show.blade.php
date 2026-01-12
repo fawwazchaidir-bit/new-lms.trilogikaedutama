@@ -1,4 +1,4 @@
-<x-user-layout>
+
     <div class="max-w-4xl mx-auto" x-data="paymentTimer('{{ $expiryTime->toIso8601String() }}')">
         <!-- Header -->
         <div class="mb-8">
@@ -181,4 +181,4 @@
         }
     </script>
     @endpush
-</x-user-layout>
+
