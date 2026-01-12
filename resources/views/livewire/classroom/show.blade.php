@@ -124,7 +124,7 @@
                             <p class="text-gray-500 mt-1">Module: {{ $activeLesson->module->title }}</p>
                         </div>
                         
-                        @if(\App\Models\Enrollment::where('user_id', auth()->id())->where('course_id', $activeLesson->course_id)->exists())
+                        @if($isEnrolled)
                             <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }"
                                  x-init="
                                     if (videoId) {

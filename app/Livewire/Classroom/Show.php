@@ -13,6 +13,7 @@ class Show extends Component
     public Course $course;
     public ?Lesson $activeLesson = null;
     public $progress = [];
+    public bool $isEnrolled = false;
 
     public function mount(Course $course, $lesson = null)
     {
@@ -20,7 +21,7 @@ class Show extends Component
         $userId = auth()->id();
 
         // Check if already enrolled
-        $isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
+        $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
             ->where('course_id', $this->course->id)
             ->exists();
 
@@ -36,7 +37,7 @@ class Show extends Component
         }
 
         // Access Control Logic
-        if (!$isEnrolled) {
+        if (!$this->isEnrolled) {
             // If strictly not enrolled, check if active lesson allows preview
             if ($this->activeLesson && !$this->activeLesson->is_preview) {
                 session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses materi ini.');
