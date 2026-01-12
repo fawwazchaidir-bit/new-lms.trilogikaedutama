@@ -69,6 +69,9 @@ Route::middleware('auth')->group(function () {
     // Checkout Routes
     Route::get('/checkout/{course:slug}', [App\Http\Controllers\CheckoutController::class, 'show'])->name('checkout.show');
     Route::get('/checkout/success/{transaction}', [App\Http\Controllers\CheckoutController::class, 'success'])->name('checkout.success');
+    
+    // Payment (New)
+    Route::get('/payment/{transaction:code}', \App\Livewire\Payment\Show::class)->name('payment.show');
 });
 
 // Midtrans Webhook (no auth required, uses signature verification)

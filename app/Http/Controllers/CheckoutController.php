@@ -23,6 +23,9 @@ class CheckoutController extends Controller
     /**
      * Show checkout page with Midtrans Snap popup
      */
+    /**
+     * Show checkout page with Midtrans Snap popup
+     */
     public function show(Course $course)
     {
         $user = auth()->user();
@@ -46,6 +49,17 @@ class CheckoutController extends Controller
             ]);
             session()->flash('success', 'Selamat! Anda berhasil bergabung ke course gratis ini.');
             return redirect()->route('classroom.show', $course->slug);
+        }
+
+        // Check for existing pending transaction
+        $existingTransaction = Transaction::where('user_id', $user->id)
+            ->where('course_id', $course->id)
+            ->where('status', 'pending')
+            ->latest()
+            ->first();
+
+        if ($existingTransaction) {
+             return redirect()->route('payment.show', $existingTransaction->code);
         }
 
         // Create pending transaction
@@ -85,7 +99,7 @@ class CheckoutController extends Controller
             return back()->with('error', 'Gagal memuat pembayaran: ' . $e->getMessage());
         }
 
-        return view('checkout.show', compact('course', 'transaction', 'snapToken'));
+        return redirect()->route('payment.show', $transaction->code);
     }
 
     /**

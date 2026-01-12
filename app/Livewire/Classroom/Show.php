@@ -19,21 +19,10 @@ class Show extends Component
         $this->course = $course;
         $userId = auth()->id();
 
-        // Check if user is enrolled in this course
+        // Check if already enrolled
         $isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
             ->where('course_id', $this->course->id)
             ->exists();
-
-        if (!$isEnrolled) {
-            session()->flash('error', 'Anda harus bergabung ke course ini terlebih dahulu.');
-            return redirect()->route('courses.show', $this->course->slug);
-        }
-
-        // Load progress for this user and course
-        $this->progress = LessonProgress::where('user_id', $userId)
-            ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
-            ->pluck('is_completed', 'lesson_id')
-            ->toArray();
 
         // Determine active lesson
         if ($lesson) {
@@ -45,6 +34,25 @@ class Show extends Component
                  $this->activeLesson = $firstModule->lessons()->orderBy('order')->first();
             }
         }
+
+        // Access Control Logic
+        if (!$isEnrolled) {
+            // If strictly not enrolled, check if active lesson allows preview
+            if ($this->activeLesson && !$this->activeLesson->is_preview) {
+                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses materi ini.');
+                return redirect()->route('courses.show', $this->course->slug);
+            }
+            // If it is a preview, allow access but maybe show a banner?
+        }
+
+        // Load progress for this user and course (only if enrolled or maybe guest progress?)
+        // For now, only load progress if logged in.
+        if ($userId) {
+            $this->progress = LessonProgress::where('user_id', $userId)
+                ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                ->pluck('is_completed', 'lesson_id')
+                ->toArray();
+        }
     }
 
     public function toggleComplete()
@@ -53,6 +61,16 @@ class Show extends Component
 
         $userId = auth()->id();
         $lessonId = $this->activeLesson->id;
+
+        // Verify enrollment before tracking
+        $isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
+            ->where('course_id', $this->course->id)
+            ->exists();
+
+        if (!$isEnrolled) {
+            // Do not track progress for previews if not enrolled
+            return;
+        }
 
         if (isset($this->progress[$lessonId]) && $this->progress[$lessonId]) {
             // Mark incomplete

@@ -90,7 +90,14 @@
                     @if($activeLesson->type === 'video')
                         <div class="bg-black rounded-2xl shadow-2xl overflow-hidden aspect-video relative group w-full max-w-6xl mx-auto">
                             @if(\Illuminate\Support\Str::startsWith($activeLesson->content, 'http'))
-                                <iframe src="{{ str_replace('watch?v=', 'embed/', $activeLesson->content) }}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                @php
+                                    // Extract YouTube ID using regex to support various URL formats
+                                    $pattern = '/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i';
+                                    $hasMatch = preg_match($pattern, $activeLesson->content, $matches);
+                                    $videoId = $hasMatch ? $matches[1] : null;
+                                    $embedUrl = $videoId ? "https://www.youtube.com/embed/{$videoId}?enablejsapi=1" : $activeLesson->content;
+                                @endphp
+                                <iframe id="youtube-player" src="{{ $embedUrl }}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                             @else
                                 <video controls class="w-full h-full object-contain">
                                     <source src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}" type="video/mp4">
@@ -117,19 +124,66 @@
                             <p class="text-gray-500 mt-1">Module: {{ $activeLesson->module->title }}</p>
                         </div>
                         
-                        <button wire:click="toggleComplete" 
-                            class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
-                            {{ isset($progress[$activeLesson->id]) 
-                                ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' 
-                                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
-                            @if(isset($progress[$activeLesson->id]))
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                                Completed
-                            @else
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                Mark Complete
-                            @endif
-                        </button>
+                        @if(\App\Models\Enrollment::where('user_id', auth()->id())->where('course_id', $activeLesson->course_id)->exists())
+                            <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }"
+                                 x-init="
+                                    if (videoId) {
+                                        if (!window.YT) {
+                                            var tag = document.createElement('script');
+                                            tag.src = 'https://www.youtube.com/iframe_api';
+                                            var firstScriptTag = document.getElementsByTagName('script')[0];
+                                            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+                                            
+                                            window.onYouTubeIframeAPIReady = () => {
+                                                player = new YT.Player('youtube-player', {
+                                                    events: {
+                                                        'onStateChange': (event) => {
+                                                            if (event.data === YT.PlayerState.ENDED) {
+                                                                canComplete = true;
+                                                            }
+                                                        }
+                                                    }
+                                                });
+                                            }
+                                        } else {
+                                           player = new YT.Player('youtube-player', {
+                                                events: {
+                                                    'onStateChange': (event) => {
+                                                        if (event.data === YT.PlayerState.ENDED) {
+                                                            canComplete = true;
+                                                        }
+                                                    }
+                                                }
+                                            });
+                                        }
+                                    } else {
+                                        // For non-video lessons, allow always
+                                        canComplete = true; 
+                                    }
+                                 ">
+                                <button wire:click="toggleComplete" 
+                                    :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
+                                    :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
+                                    class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
+                                    {{ isset($progress[$activeLesson->id]) 
+                                        ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' 
+                                        : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
+                                    @if(isset($progress[$activeLesson->id]))
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                        Completed
+                                    @else
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
+                                    @endif
+                                </button>
+                            </div>
+                        @else
+                            <a href="{{ route('checkout.show', $course->slug) }}" 
+                                class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/30 animate-pulse">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                Beli Full Course
+                            </a>
+                        @endif
                     </div>
                 </div>
             </div>

@@ -72,7 +72,7 @@
                 <div class="course-card bg-white dark:bg-secondary/50 rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:-translate-y-2">
                     <div class="h-48 overflow-hidden">
                         @if($course->thumbnail)
-                            <img src="{{ Storage::url($course->thumbnail) }}" alt="{{ $course->title }}" class="w-full h-full object-cover">
+                            <img src="{{ str_starts_with($course->thumbnail, 'http') ? $course->thumbnail : Storage::url($course->thumbnail) }}" alt="{{ $course->title }}" class="w-full h-full object-cover">
                         @else
                             <div class="w-full h-full bg-gradient-to-br from-primary to-electric-aqua flex items-center justify-center">
                                 <svg class="w-16 h-16 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
