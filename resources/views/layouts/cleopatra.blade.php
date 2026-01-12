@@ -7,6 +7,25 @@
   <link rel="stylesheet" href="https://kit-pro.fontawesome.com/releases/v5.12.1/css/pro.min.css">
   <link rel="stylesheet" type="text/css" href="{{ asset('css/cleopatra.css') }}">  
   @livewireStyles
+  <!-- Temporary: force light-mode text colors to avoid OS-level dark mode applying Tailwind dark: variants -->
+  <style>
+    /* If the site is being rendered in dark mode (prefers-color-scheme: dark or .dark class),
+       some components use `dark:text-white` which can make text unreadable on light cards.
+       This override forces primary text classes to a dark color so the UI remains readable.
+       It's a small, safe temporary fix — recommended permanent fix is to update Tailwind
+       dark mode strategy or rebuild CSS without dark variants for these components. */
+    .dark .text-midnight-navy,
+    .dark .text-slate-blue,
+    .dark .text-gray-500,
+    .dark .text-gray-800,
+    .dark .text-white,
+    .dark h1,
+    .dark p,
+    .dark label,
+    .dark a {
+      color: #1f2937 !important;
+    }
+  </style>
   <title>{{ config('app.name', 'LMS') }}</title>
 </head>
 <body class="bg-gray-100">

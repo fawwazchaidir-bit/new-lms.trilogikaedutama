@@ -3,6 +3,9 @@ import forms from '@tailwindcss/forms';
 
 /** @type {import('tailwindcss').Config} */
 export default {
+    // Use class strategy for dark mode so it's deterministic and controlled by a `.dark` class
+    // (prevents automatic OS/browser 'prefers-color-scheme' from flipping dark styles)
+    darkMode: 'class',
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
