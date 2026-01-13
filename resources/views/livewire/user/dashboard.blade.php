@@ -76,7 +76,7 @@
     </section>
 
     <!-- Main Content -->
-    <section class="py-8 bg-gray-50 dark:bg-darkmode">
+    <section class="py-8 bg-gray-50 dark:bg-darkmode rounded-xl">
         <div class="container mx-auto px-7 max-w-[75rem]"> <!-- Removed min-h-screen/container adjustment for dashboard partial -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <!-- Left Column (2/3) -->
