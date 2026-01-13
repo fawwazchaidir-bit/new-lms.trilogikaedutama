@@ -41,19 +41,19 @@
                     </div>
                     
                     <div class="mt-6">
-                        @auth
-                            @php
-                                $isEnrolled = \App\Models\Enrollment::where('user_id', auth()->id())
-                                    ->where('course_id', $course->id)
-                                    ->exists();
-                            @endphp
-                            
-                            @if($isEnrolled)
-                                <a href="{{ route('classroom.show', $course->slug) }}" class="inline-flex items-center justify-center gap-2 bg-emerald-600 text-white py-4 px-8 rounded-lg font-medium hover:bg-emerald-700 transition w-full md:w-auto">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                    Lanjutkan Belajar
-                                </a>
-                            @else
+                        @php
+                            $isEnrolled = auth()->check() && \App\Models\Enrollment::where('user_id', auth()->id())
+                                ->where('course_id', $course->id)
+                                ->exists();
+                        @endphp
+                        
+                        @if($isEnrolled)
+                            <a href="{{ route('classroom.show', $course->slug) }}" class="inline-flex items-center justify-center gap-2 bg-emerald-600 text-white py-4 px-8 rounded-lg font-medium hover:bg-emerald-700 transition w-full md:w-auto">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                Lanjutkan Belajar
+                            </a>
+                        @else
+                            @auth
                                 <a href="{{ route('checkout.show', $course->slug) }}" class="inline-flex items-center justify-center gap-2 bg-primary text-white py-4 px-8 rounded-lg font-medium hover:bg-primary/90 transition w-full md:w-auto">
                                     @if($course->price > 0)
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
@@ -63,13 +63,46 @@
                                         Bergabung Gratis
                                     @endif
                                 </a>
-                            @endif
-                        @else
-                            <a href="{{ route('login') }}" class="inline-block bg-primary text-white py-4 px-8 rounded-lg font-medium hover:bg-primary/90 transition w-full md:w-auto text-center">
-                                Login untuk Bergabung
-                            </a>
-                        @endauth
+                            @else
+                                <button x-data x-on:click="$dispatch('open-modal', 'auth-modal')" class="inline-flex items-center justify-center gap-2 bg-primary text-white py-4 px-8 rounded-lg font-medium hover:bg-primary/90 transition w-full md:w-auto">
+                                    @if($course->price > 0)
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                                        Beli Sekarang
+                                    @else
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                                        Bergabung Gratis
+                                    @endif
+                                </button>
+                            @endauth
+                        @endif
                     </div>
+
+    <!-- Auth Modal -->
+    <x-modal name="auth-modal" :show="false" focusable>
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-midnight-navy dark:text-white">
+                    Masuk atau Daftar
+                </h2>
+                <button x-on:click="$dispatch('close-modal', 'auth-modal')" class="text-slate-blue hover:text-midnight-navy dark:hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <p class="text-slate-blue dark:text-gray-300 mb-6">
+                Untuk membeli atau bergabung dengan kursus <strong>{{ $course->title }}</strong>, Anda perlu memiliki akun. Silakan masuk jika sudah punya akun, atau daftar gratis.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-4 justify-end">
+                <a href="{{ route('login') }}" class="inline-flex justify-center items-center px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md font-semibold text-xs text-gray-700 dark:text-gray-300 uppercase tracking-widest shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-25 transition">
+                    Masuk
+                </a>
+                <a href="{{ route('register') }}" class="inline-flex justify-center items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary/90 focus:bg-primary/90 active:bg-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition">
+                    Daftar Gratis
+                </a>
+            </div>
+        </div>
+    </x-modal>
                 </div>
                 
                 <!-- Course Thumbnail -->

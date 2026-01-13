@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="{{ asset('css/symposium.css') }}">
     
     <title>{{ $title ?? config('app.name', 'LMS Trilogi') }}</title>
+    @livewireStyles
 </head>
 <body class="font-sans antialiased bg-white dark:bg-darkmode">
     
@@ -227,5 +228,6 @@
         });
     </script>
     @stack('scripts')
+    @livewireScripts
 </body>
 </html>
