@@ -167,16 +167,22 @@
             console.log('Starting Snap with token:', token);
             snap.pay(token, {
                 onSuccess: function(result) {
+                    // Pembayaran berhasil, redirect ke halaman sukses
                     window.location.href = "{{ route('checkout.success', $transaction->code) }}";
                 },
                 onPending: function(result) {
-                    window.location.href = "{{ route('checkout.success', $transaction->code) }}";
+                    // Pembayaran pending (menunggu transfer bank/e-wallet)
+                    // Tetap di halaman ini dan refresh untuk update status
+                    alert('Pembayaran dalam proses. Silakan selesaikan pembayaran sesuai instruksi yang diberikan.');
+                    window.location.reload();
                 },
                 onError: function(result) {
                     alert('Pembayaran gagal. Silakan coba lagi.');
                 },
                 onClose: function() {
-                    console.log('Popup closed.');
+                    // User menutup popup tanpa menyelesaikan pembayaran
+                    // Tidak redirect, biarkan user tetap di halaman pembayaran
+                    console.log('Popup ditutup tanpa pembayaran.');
                 }
             });
         }

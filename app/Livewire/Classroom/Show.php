@@ -5,6 +5,7 @@ namespace App\Livewire\Classroom;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
+use App\Models\QuizAttempt;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 
@@ -14,6 +15,7 @@ class Show extends Component
     public ?Lesson $activeLesson = null;
     public $progress = [];
     public bool $isEnrolled = false;
+    public bool $quizPassed = false;
 
     public function mount(Course $course, $lesson = null)
     {
@@ -54,6 +56,23 @@ class Show extends Component
                 ->pluck('is_completed', 'lesson_id')
                 ->toArray();
         }
+        
+        // Check if current lesson is a quiz and if user has passed it
+        $this->loadQuizStatus();
+    }
+    
+    public function loadQuizStatus()
+    {
+        $this->quizPassed = false;
+        
+        if ($this->activeLesson && $this->activeLesson->type === 'quiz') {
+            $passingAttempt = QuizAttempt::where('user_id', auth()->id())
+                ->where('lesson_id', $this->activeLesson->id)
+                ->where('passed', true)
+                ->exists();
+            
+            $this->quizPassed = $passingAttempt;
+        }
     }
 
     public function toggleComplete()
@@ -71,6 +90,19 @@ class Show extends Component
         if (!$isEnrolled) {
             // Do not track progress for previews if not enrolled
             return;
+        }
+        
+        // For quiz lessons, check if user has passed
+        if ($this->activeLesson->type === 'quiz') {
+            $hasPassed = QuizAttempt::where('user_id', $userId)
+                ->where('lesson_id', $lessonId)
+                ->where('passed', true)
+                ->exists();
+                
+            if (!$hasPassed) {
+                session()->flash('error', 'Anda harus lulus quiz ini terlebih dahulu sebelum bisa menyelesaikan materi.');
+                return;
+            }
         }
 
         if (isset($this->progress[$lessonId]) && $this->progress[$lessonId]) {

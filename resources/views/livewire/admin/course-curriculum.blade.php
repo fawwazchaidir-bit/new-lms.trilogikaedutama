@@ -209,7 +209,7 @@
                         <!-- Visual Type Selector -->
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-3">Lesson Content Type</label>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 <!-- Video -->
                                 <label class="cursor-pointer relative">
                                     <input type="radio" wire:model.live="lessonType" value="video" class="peer sr-only">
@@ -238,6 +238,16 @@
                                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
                                         </div>
                                         <span class="font-bold text-gray-800 text-sm block">Text/Article</span>
+                                    </div>
+                                </label>
+                                <!-- Quiz -->
+                                <label class="cursor-pointer relative">
+                                    <input type="radio" wire:model.live="lessonType" value="quiz" class="peer sr-only">
+                                    <div class="p-4 rounded-xl border-2 border-gray-100 hover:border-indigo-200 bg-white peer-checked:border-indigo-500 peer-checked:bg-indigo-50/50 transition-all text-center">
+                                        <div class="w-10 h-10 mx-auto bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-2 peer-checked:bg-amber-500 peer-checked:text-white transition-colors">
+                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        </div>
+                                        <span class="font-bold text-gray-800 text-sm block">Quiz</span>
                                     </div>
                                 </label>
                             </div>
@@ -342,6 +352,29 @@
                                 <input type="number" wire:model="lessonDuration" 
                                     class="w-full sm:w-1/3 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" 
                                     placeholder="e.g. 120">
+                            </div>
+                        </div>
+                        @endif
+
+                        <!-- QUIZ -->
+                        @if($lessonType === 'quiz')
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-amber-800">Quiz Lesson</h4>
+                                    @if($lessonId)
+                                        <p class="text-sm text-amber-700 mt-1">Klik tombol di bawah untuk mengelola pertanyaan quiz.</p>
+                                        <a href="{{ route('admin.lessons.questions', $lessonId) }}" target="_blank" class="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-medium hover:bg-amber-700 transition">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                            Kelola Pertanyaan Quiz
+                                        </a>
+                                    @else
+                                        <p class="text-sm text-amber-700 mt-1">Simpan lesson terlebih dahulu, kemudian Anda dapat menambahkan pertanyaan quiz.</p>
+                                    @endif
+                                </div>
                             </div>
                         </div>
                         @endif

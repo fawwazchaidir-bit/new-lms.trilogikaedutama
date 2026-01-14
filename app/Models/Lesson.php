@@ -18,6 +18,7 @@ class Lesson extends Model
         'duration',
         'order',
         'is_preview',
+        'passing_score',
     ];
 
     public function module()
@@ -28,5 +29,15 @@ class Lesson extends Model
     public function progress()
     {
         return $this->hasMany(LessonProgress::class);
+    }
+
+    public function questions()
+    {
+        return $this->hasMany(Question::class)->orderBy('order');
+    }
+
+    public function quizAttempts()
+    {
+        return $this->hasMany(QuizAttempt::class);
     }
 }
