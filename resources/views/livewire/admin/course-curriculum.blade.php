@@ -56,12 +56,33 @@
             </div>
         </div>
         
-        <!-- Lessons List -->
-        <div class="p-4 space-y-3">
+        <!-- Lessons List (Sortable) -->
+        <div class="p-4 space-y-3" 
+             x-data
+             x-init="
+                new Sortable($el, {
+                    handle: '.drag-handle',
+                    animation: 150,
+                    ghostClass: 'sortable-ghost',
+                    chosenClass: 'sortable-chosen',
+                    onEnd: function(evt) {
+                        let items = [...evt.from.querySelectorAll('[data-lesson-id]')].map(el => el.dataset.lessonId);
+                        $wire.updateLessonOrder(items);
+                    }
+                });
+             ">
             @foreach($module->lessons()->orderBy('order')->get() as $lesson)
-            <div wire:key="lesson-{{ $lesson->id }}" 
+            <div wire:key="lesson-{{ $lesson->id }}" data-lesson-id="{{ $lesson->id }}"
                 class="flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100/80 border border-gray-100 rounded-xl transition-all group">
-                <div class="flex items-center gap-4">
+                
+                <!-- Drag Handle -->
+                <div class="drag-handle flex items-center justify-center w-8 h-8 text-gray-300 hover:text-gray-500 flex-shrink-0 mr-2" title="Drag to reorder">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"></path>
+                    </svg>
+                </div>
+
+                <div class="flex items-center gap-4 flex-1">
                     <!-- Lesson Type Icon -->
                     @if($lesson->type === 'video')
                         <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-rose-600 rounded-xl flex items-center justify-center shadow-lg shadow-red-500/20 flex-shrink-0">
@@ -105,17 +126,32 @@
                 </div>
                 
                 <!-- Lesson Actions -->
-                <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div class="flex items-center gap-1">
+                    <!-- Arrow Up/Down Buttons (always visible) -->
+                    <button wire:click="moveLessonUp({{ $lesson->id }})" 
+                        class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all" 
+                        title="Move Up">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+                    </button>
+                    <button wire:click="moveLessonDown({{ $lesson->id }})" 
+                        class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all" 
+                        title="Move Down">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    
+                    <div class="w-px h-6 bg-gray-200 mx-1"></div>
+                    
+                    <!-- Edit & Delete (show on hover) -->
                     <button wire:click="openLessonModal({{ $module->id }}, {{ $lesson->id }})" 
-                        class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 hover:text-indigo-600 hover:bg-indigo-100 transition-all" 
+                        class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all opacity-0 group-hover:opacity-100" 
                         title="Edit Lesson">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                     </button>
                     <button onclick="confirm('Delete this lesson?') || event.stopImmediatePropagation()" 
                         wire:click="deleteLesson({{ $lesson->id }})" 
-                        class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-100 transition-all" 
+                        class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-all opacity-0 group-hover:opacity-100" 
                         title="Delete Lesson">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     </button>
                 </div>
             </div>
@@ -341,10 +377,105 @@
                         <!-- TEXT -->
                         @if($lessonType === 'text')
                         <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
-                            <label class="block text-sm font-semibold text-gray-700 mb-2">Lesson Content</label>
-                            <textarea wire:model="lessonContent" rows="6" 
-                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none" 
-                                placeholder="Write your lesson content here using Markdown or HTML..."></textarea>
+                            <!-- Image Upload Section -->
+                            <div class="mb-6 p-4 bg-white border border-dashed border-indigo-200 rounded-xl">
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Insert Image into Article</label>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex-1">
+                                        <input type="file" wire:model="articleImage" 
+                                            class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-all"
+                                            accept="image/*">
+                                    </div>
+                                    <button type="button" wire:click="uploadArticleImage" wire:loading.attr="disabled"
+                                        class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                                        <svg wire:loading.remove wire:target="uploadArticleImage" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                        <svg wire:loading wire:target="uploadArticleImage" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                        Upload & Insert
+                                    </button>
+                                </div>
+                                
+                                <!-- Validation Error -->
+                                @error('articleImage') <p class="text-red-500 text-xs mt-2">{{ $message }}</p> @enderror
+                                
+                                <!-- Success Message -->
+                                @if(session()->has('success_upload'))
+                                    <p class="text-emerald-600 text-xs mt-2 flex items-center">
+                                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                        {{ session('success_upload') }}
+                                    </p>
+                                @endif
+                                
+                                <p class="text-xs text-gray-500 mt-2">
+                                    <span class="font-medium text-indigo-600">Note:</span> Gambar akan otomatis di-resize (max 1200px) dan dikonversi ke format <strong>WebP</strong> untuk menghemat bandwidth.
+                                </p>
+                            </div>
+
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Lesson Content (Rich Text)</label>
+                            
+                            <!-- Uploaded Images Preview Section -->
+                            @php
+                                preg_match_all('/<img[^>]+src=["\']([^"\']+)["\']/', $lessonContent ?? '', $matches);
+                                $existingImages = $matches[1] ?? [];
+                            @endphp
+                            @if(count($existingImages) > 0)
+                            <div class="mb-4 p-3 bg-gray-100 rounded-xl">
+                                <p class="text-xs font-semibold text-gray-600 mb-2 flex items-center gap-1">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                    Gambar dalam Artikel ({{ count($existingImages) }})
+                                </p>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach($existingImages as $imgUrl)
+                                    <div class="relative group">
+                                        <img src="{{ $imgUrl }}" class="w-20 h-20 object-cover rounded-lg border border-gray-200 shadow-sm">
+                                        <button type="button" wire:click="removeArticleImage('{{ $imgUrl }}')" 
+                                            class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center shadow-lg"
+                                            title="Hapus gambar">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                        </button>
+                                    </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                            @endif
+
+                            <!-- Trix Editor Setup -->
+                            <div wire:ignore 
+                                 x-data="{ 
+                                    value: @entangle('lessonContent'),
+                                    isUpdating: false,
+                                    editorInitialized: false
+                                 }"
+                                 x-init="
+                                    // Initialize editor on first load
+                                    $nextTick(() => {
+                                        if ($refs.trix && $refs.trix.editor && value) {
+                                            $refs.trix.editor.loadHTML(value);
+                                            editorInitialized = true;
+                                        }
+                                    });
+                                    
+                                    // Watch for external value changes
+                                    $watch('value', val => {
+                                        if (!isUpdating && $refs.trix && $refs.trix.editor) {
+                                            $refs.trix.editor.loadHTML(val || '');
+                                        }
+                                    });
+                                 ">
+                                <!-- Hidden input for Trix -->
+                                <input id="lesson-trix-input" type="hidden" :value="value">
+                                <trix-editor x-ref="trix" input="lesson-trix-input" 
+                                    @trix-initialize="if(value) { $refs.trix.editor.loadHTML(value); }"
+                                    @trix-change="isUpdating = true; $wire.set('lessonContent', $event.target.value); setTimeout(() => isUpdating = false, 100)"
+                                    class="trix-content prose max-w-none w-full border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm min-h-[300px]"
+                                    placeholder="Start writing nicely formatted content here...">
+                                </trix-editor>
+                                
+                                <p class="text-xs text-gray-500 mt-2">
+                                    <span class="font-bold">Tips:</span> Gunakan toolbar di atas untuk H1, Bold, Quote, List, dll. Gambar yang diupload di atas akan otomatis muncul di baris pertama editor.
+                                </p>
+                            </div>
+
+                            
                             @error('lessonContent') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             
                             <div class="mt-4">
@@ -393,8 +524,10 @@
                     </div>
                     <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
                         <button type="button" wire:click="closeLessonModal()" class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">Cancel</button>
-                        <button type="submit" class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 transition-all">
-                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                        <button type="submit" wire:loading.attr="disabled" 
+                            class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center">
+                            <svg wire:loading wire:target="saveLesson" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            <svg wire:loading.remove wire:target="saveLesson" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
                             Save Lesson
                         </button>
                     </div>

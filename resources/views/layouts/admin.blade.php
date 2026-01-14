@@ -10,7 +10,28 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 
-
+    <!-- Trix Editor Assets (for Article Lessons) -->
+    <link rel="stylesheet" type="text/css" href="https://unpkg.com/trix@2.0.8/dist/trix.css">
+    <script type="text/javascript" src="https://unpkg.com/trix@2.0.8/dist/trix.umd.min.js"></script>
+    
+    <!-- SortableJS for Drag & Drop -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    
+    <style>
+        /* Trix Editor Customization */
+        .trix-content { min-height: 300px; font-size: 1rem; }
+        trix-toolbar .trix-button--icon { transform: scale(1.1); }
+        trix-editor { background: white; border: 1px solid #e5e7eb; border-radius: 0.75rem; }
+        trix-editor:empty:not(:focus)::before { color: #9ca3af; }
+        trix-editor .attachment { display: inline-block; }
+        trix-editor .attachment img { max-width: 100%; border-radius: 0.5rem; }
+        
+        /* Sortable Drag Styles */
+        .sortable-ghost { opacity: 0.4; background: #c8ebfb; }
+        .sortable-chosen { box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+        .drag-handle { cursor: grab; }
+        .drag-handle:active { cursor: grabbing; }
+    </style>
 
     <style>
         [x-cloak] { display: none !important; }

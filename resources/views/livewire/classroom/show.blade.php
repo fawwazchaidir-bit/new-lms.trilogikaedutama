@@ -112,9 +112,17 @@
                             <iframe src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}" class="w-full h-full"></iframe>
                         </div>
                     @elseif($activeLesson->type === 'text')
-                        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 lg:p-12 w-full max-w-5xl mx-auto">
-                            <div class="prose dark:prose-invert prose-lg max-w-none">
-                                {!! \Illuminate\Support\Str::markdown($activeLesson->content) !!}
+                        <div class="w-full max-w-3xl mx-auto">
+                            <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 p-8 md:p-12 lg:p-16">
+                                <article class="prose prose-lg prose-indigo dark:prose-invert max-w-none 
+                                    prose-img:rounded-2xl prose-img:shadow-lg prose-img:mx-auto prose-img:border prose-img:border-gray-100
+                                    prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-gray-900 dark:prose-headings:text-white
+                                    prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-p:leading-relaxed
+                                    prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
+                                    prose-blockquote:border-indigo-500 prose-blockquote:bg-indigo-50/50 prose-blockquote:py-2 prose-blockquote:px-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
+                                    prose-li:text-gray-600 dark:prose-li:text-gray-300">
+                                    {!! $activeLesson->content !!}
+                                </article>
                             </div>
                         </div>
                     @elseif($activeLesson->type === 'quiz')
