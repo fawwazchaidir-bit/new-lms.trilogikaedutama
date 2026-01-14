@@ -38,7 +38,7 @@
                     <!-- Logo -->
                     <a href="{{ url('/') }}" class="flex items-center space-x-2">
                         <img src="{{ asset('img/TE.png') }}" alt="Logo" class="w-10 h-10">
-                        <span class="text-xl font-bold text-midnight-navy dark:text-white">LMS Trilogika</span>
+                        <span class="font-bold text-midnight-navy dark:text-white">LMS Trilogika Edutama</span>
                     </a>
 
                 </div>

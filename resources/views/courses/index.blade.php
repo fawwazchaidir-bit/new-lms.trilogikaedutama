@@ -1,4 +1,5 @@
 <x-symposium-layout>
+{{-- <div> --}}
     <!-- Header -->
     <section class="pt-32 pb-12 bg-gradient-to-br from-white to-blue-50 dark:from-darkmode dark:to-secondary">
         <div class="container mx-auto px-7 max-w-[75rem]">
@@ -76,3 +77,4 @@
         </div>
     </section>
 </x-symposium-layout>
+{{-- </div> --}}
