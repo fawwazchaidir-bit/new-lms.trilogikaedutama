@@ -24,28 +24,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Classroom Route
     Route::get('/courses/{course:slug}/learn/{lesson?}', \App\Livewire\Classroom\Show::class)->name('classroom.show');
 
-    Route::get('/admin/dashboard', \App\Livewire\Admin\Dashboard::class)->name('admin.dashboard')->middleware(['role:admin']);
+    // Admin & Instructor Dashboard
+    Route::get('/admin/dashboard', \App\Livewire\Admin\Dashboard::class)->name('admin.dashboard')->middleware(['role:admin|instructor']);
 
-    Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
+    // Routes accessible by both Admin and Instructor
+    Route::prefix('admin')->name('admin.')->middleware(['role:admin|instructor'])->group(function () {
         // Categories Management (Livewire)
         Route::get('categories', \App\Livewire\Admin\CategoryManager::class)->name('categories.index');
 
-        // Courses Management (Livewire for list, Controller for edit with curriculum)
+        // Courses Management
         Route::get('courses', \App\Livewire\Admin\CourseManager::class)->name('courses.index');
         Route::get('courses/create', [App\Http\Controllers\Admin\CourseController::class, 'create'])->name('courses.create');
         Route::post('courses', [App\Http\Controllers\Admin\CourseController::class, 'store'])->name('courses.store');
         Route::get('courses/{course}/edit', [App\Http\Controllers\Admin\CourseController::class, 'edit'])->name('courses.edit');
         Route::put('courses/{course}', [App\Http\Controllers\Admin\CourseController::class, 'update'])->name('courses.update');
         Route::delete('courses/{course}', [App\Http\Controllers\Admin\CourseController::class, 'destroy'])->name('courses.destroy');
-
-    // User Management (Livewire)
-    Route::get('users', \App\Livewire\Admin\UserManager::class)->name('users.index');
-    Route::get('users/create', function() {
-        return redirect()->route('admin.users.index');
-    })->name('users.create');
-    Route::get('users/{user}/edit', function() {
-        return redirect()->route('admin.users.index');
-    })->name('users.edit');
 
         // Module routes (nested under courses)
         Route::post('courses/{course}/modules', [App\Http\Controllers\Admin\ModuleController::class, 'store'])->name('modules.store');
@@ -65,6 +58,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Course Submissions Management
         Route::get('courses/{course}/submissions', \App\Livewire\Admin\SubmissionManager::class)->name('courses.submissions');
     });
+
+    // Routes only accessible by Admin
+    Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
+        // User Management (Admin only)
+        Route::get('users', \App\Livewire\Admin\UserManager::class)->name('users.index');
+        Route::get('users/create', function() {
+            return redirect()->route('admin.users.index');
+        })->name('users.create');
+        Route::get('users/{user}/edit', function() {
+            return redirect()->route('admin.users.index');
+        })->name('users.edit');
+    });
+
+
 });
 
 Route::middleware('auth')->group(function () {

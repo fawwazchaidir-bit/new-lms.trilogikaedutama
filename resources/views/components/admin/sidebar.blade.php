@@ -76,6 +76,7 @@
             </a>
 
             <!-- Users -->
+            @role('admin')
             <a href="{{ route('admin.users.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.users.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.users.*') ? 'text-white' : 'text-gray-500' }}"
@@ -85,6 +86,7 @@
                 </svg>
                 <span class="mx-8 text-sm">Users</span>
             </a>
+            @endrole
 
             <!-- Settings (Placeholder) -->
             <a href="#"

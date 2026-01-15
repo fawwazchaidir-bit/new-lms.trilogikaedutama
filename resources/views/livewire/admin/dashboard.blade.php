@@ -8,7 +8,7 @@
     </div>
 
     <!-- Stats Cards - Using inline flex for guaranteed layout -->
-    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+    <div style="display: grid; grid-template-columns: repeat({{ $isInstructor ? 3 : 4 }}, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
         <!-- Total Courses -->
         {{-- <div class="card" style="padding: 1.5rem;"> --}}
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-6" style="padding: 1.5rem;">
@@ -54,7 +54,8 @@
             <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Enrollments</p>
         </div>
 
-        <!-- Revenue -->
+        <!-- Revenue (Admin only) -->
+        @if(!$isInstructor)
         {{-- <div class="card" style="padding: 1.5rem;"> --}}
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-6" style="padding: 1.5rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
@@ -68,6 +69,7 @@
             <h3 style="font-size: 2rem; font-weight: 700; color: #1f2937;">Rp {{ number_format($stats['revenue'] / 1000000, 1) }}M</h3>
             <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Revenue</p>
         </div>
+        @endif
     </div>
 
     <!-- Main Content - 2 column layout -->
@@ -171,12 +173,14 @@
                         </div>
                         <span style="font-weight: 500; color: #374151;">Manage Categories</span>
                     </a>
+                    @if(!$isInstructor)
                     <a href="{{ route('admin.users.index') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
                         <div style="width: 2.5rem; height: 2.5rem; background-color: #fef3c7; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
                             <svg style="width: 1.25rem; height: 1.25rem; color: #d97706;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
                         </div>
                         <span style="font-weight: 500; color: #374151;">Manage Users</span>
                     </a>
+                    @endif
                 </div>
             </div>
 
