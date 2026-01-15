@@ -19,30 +19,37 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // 0. Create Roles
+        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+
+        $roleAdmin = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin']);
+        $roleInstructor = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'instructor']);
+        $roleStudent = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'student']);
+
         // 1. Create Admin
-        User::create([
+        $admin = User::create([
             'name' => 'Super Admin',
             'email' => 'admin@lms.com',
             'password' => Hash::make('password'),
-            'role' => 'admin',
         ]);
+        $admin->assignRole($roleAdmin);
 
         // 2. Create Instructor
         $instructor = User::create([
             'name' => 'Mr. Instructor',
             'email' => 'instructor@lms.com',
             'password' => Hash::make('password'),
-            'role' => 'instructor',
         ]);
+        $instructor->assignRole($roleInstructor);
 
         // 3. Create Students
         for ($i = 1; $i <= 5; $i++) {
-            User::create([
+            $student = User::create([
                 'name' => 'Student ' . $i,
                 'email' => 'student' . $i . '@lms.com',
                 'password' => Hash::make('password'),
-                'role' => 'student',
             ]);
+            $student->assignRole($roleStudent);
         }
 
         // 4. Create Categories
