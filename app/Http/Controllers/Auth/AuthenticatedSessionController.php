@@ -29,7 +29,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         // Role-based redirect
-        if ($request->user()->hasRole('admin')) {
+        if ($request->user()->hasRole(['admin', 'instructor'])) {
             return redirect()->route('admin.dashboard');
         }
 

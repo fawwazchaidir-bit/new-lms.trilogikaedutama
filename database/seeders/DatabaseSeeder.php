@@ -20,29 +20,29 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. Create Admin
-        User::create([
+        $admin = User::create([
             'name' => 'Super Admin',
             'email' => 'admin@lms.com',
             'password' => Hash::make('password'),
-            'role' => 'admin',
         ]);
+        $admin->assignRole('admin');
 
         // 2. Create Instructor
         $instructor = User::create([
             'name' => 'Mr. Instructor',
             'email' => 'instructor@lms.com',
             'password' => Hash::make('password'),
-            'role' => 'instructor',
         ]);
+        $instructor->assignRole('instructor');
 
         // 3. Create Students
         for ($i = 1; $i <= 5; $i++) {
-            User::create([
+            $student = User::create([
                 'name' => 'Student ' . $i,
                 'email' => 'student' . $i . '@lms.com',
                 'password' => Hash::make('password'),
-                'role' => 'student',
             ]);
+            $student->assignRole('student');
         }
 
         // 4. Create Categories
