@@ -16,9 +16,17 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Open Sans', 'Inter', ...defaultTheme.fontFamily.sans],
+                sans: ['Inter', 'sans-serif', ...defaultTheme.fontFamily.sans],
             },
             colors: {
+                primary: '#2F73F2',
+                secondary: '#102C46',
+                'electric-aqua': '#46C4FF',
+                'light-yellow': '#FFE15A',
+                'aquamarine': '#7DF9C2',
+                'midnight-navy': '#102D47',
+                'slate-blue': '#547593',
+                'darkmode': '#011120',
                 maroon: {
                     50: '#fef8f6',
                     100: '#fde8e3',

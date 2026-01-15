@@ -1,0 +1,87 @@
+<header id="header" class="fixed top-0 left-0 w-full z-50 transition-all duration-300 py-4" x-data="{ 
+        scrolled: false,
+        mobileMenuOpen: false, 
+        userDropdownOpen: false 
+    }" @scroll.window="scrolled = (window.pageYOffset > 80)"
+    :class="{ 'bg-white shadow-lg dark:bg-secondary': scrolled }">
+    <div class="container mx-auto px-7 max-w-[75rem]">
+        <div class="flex items-center justify-between">
+            <!-- Logo -->
+            <a href="{{ url('/') }}" class="flex items-center space-x-2">
+                <img src="{{ asset('img/TE.png') }}" alt="Logo" class="w-10 h-10">
+                <span class="text-md font-bold text-midnight-navy dark:text-white">LMS Trilogika</span>
+            </a>
+
+            <!-- Navigation -->
+            <nav class="hidden lg:flex items-center space-x-8">
+                <a href="{{ url('/') }}"
+                    class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Home</a>
+                <a href="{{ url('/courses') }}"
+                    class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Courses</a>
+                <a href="#"
+                    class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">About</a>
+                <a href="#"
+                    class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Contact</a>
+            </nav>
+
+            <!-- Auth Buttons -->
+            <div class="flex items-center space-x-4">
+                @auth
+                    <!-- User Dropdown -->
+                    <div class="relative">
+                        <button @click="userDropdownOpen = !userDropdownOpen" @click.away="userDropdownOpen = false"
+                            class="flex items-center gap-2 text-midnight-navy dark:text-white font-medium hover:text-primary transition">
+                            <div
+                                class="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-white text-sm font-bold">
+                                {{ substr(Auth::user()->name, 0, 1) }}
+                            </div>
+                            <span class="hidden md:block">{{ Auth::user()->name }}</span>
+                            <svg class="w-4 h-4 ml-1" :class="{'rotate-180': userDropdownOpen}" fill="none"
+                                stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7">
+                                </path>
+                            </svg>
+                        </button>
+                        <div x-show="userDropdownOpen" x-transition:enter="transition ease-out duration-100"
+                            x-transition:enter-start="transform opacity-0 scale-95"
+                            x-transition:enter-end="transform opacity-100 scale-100"
+                            x-transition:leave="transition ease-in duration-75"
+                            x-transition:leave-start="transform opacity-100 scale-100"
+                            x-transition:leave-end="transform opacity-0 scale-95"
+                            class="absolute right-0 mt-2 w-48 bg-white dark:bg-secondary rounded-lg shadow-lg py-2 z-50">
+                            @if(Auth::user()->role === 'admin')
+                                <a href="{{ route('admin.dashboard') }}"
+                                    class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Dashboard</a>
+                            @else
+                                <a href="{{ url('/dashboard') }}"
+                                    class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Dashboard</a>
+                            @endif
+                            <a href="{{ route('profile.edit') }}"
+                                class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Edit
+                                Profile</a>
+                            <hr class="my-1 border-gray-200 dark:border-gray-700">
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit"
+                                    class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <a href="{{ route('login') }}"
+                        class="text-primary font-medium hover:text-primary/80 transition hidden lg:block">Sign In</a>
+                    <a href="{{ route('register') }}" class="btn-primary text-sm py-2 px-4 rounded-lg">Sign Up</a>
+                @endauth
+
+                <!-- Mobile Menu Toggle -->
+                <button @click="$dispatch('open-mobile-menu')" class="lg:hidden p-2">
+                    <svg class="w-6 h-6 text-midnight-navy dark:text-white" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</header>

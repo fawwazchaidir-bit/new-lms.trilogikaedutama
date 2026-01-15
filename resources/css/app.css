@@ -67,3 +67,246 @@
         @apply py-16 lg:py-24;
     }
 }
+/* Symposium Theme CSS for LMS */
+
+/* Base Reset */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+/* Custom Colors */
+:root {
+    --primary: #2F73F2;
+    --secondary: #102C46;
+    --electric-aqua: #46C4FF;
+    --light-yellow: #FFE15A;
+    --aquamarine: #7DF9C2;
+    --midnight-navy: #102D47;
+    --slate-blue: #547593;
+    --dark-mode: #011120;
+}
+
+/* Container */
+.container {
+    width: 100%;
+    max-width: 75rem;
+    margin: 0 auto;
+    padding: 0 1.75rem;
+}
+
+/* Typography */
+h1 {
+    font-size: 3.3125rem;
+    line-height: 3.875rem;
+    font-weight: 700;
+    color: var(--midnight-navy);
+}
+
+h2 {
+    font-size: 2.5rem;
+    line-height: 3.4375rem;
+    font-weight: 700;
+    color: var(--midnight-navy);
+}
+
+@media (max-width: 768px) {
+    h1 {
+        font-size: 2.5rem;
+        line-height: 3rem;
+    }
+    h2 {
+        font-size: 1.75rem;
+        line-height: 2.25rem;
+    }
+}
+
+/* Section */
+section {
+    padding: 5rem 0;
+}
+
+@media (max-width: 768px) {
+    section {
+        padding: 2.5rem 0;
+    }
+}
+
+/* Buttons */
+.btn-primary {
+    display: inline-block;
+    background-color: var(--primary);
+    color: white;
+    padding: 1rem 2rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    text-decoration: none;
+}
+
+.btn-primary:hover {
+    background-color: #1e5ac7;
+    transform: translateY(-2px);
+}
+
+.btn-outline {
+    display: inline-block;
+    background-color: transparent;
+    color: var(--primary);
+    padding: 1rem 2rem;
+    border: 1px solid var(--primary);
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    text-decoration: none;
+}
+
+.btn-outline:hover {
+    background-color: var(--primary);
+    color: white;
+}
+
+/* Header */
+.header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 50;
+    transition: all 0.3s ease;
+    padding: 1rem 0;
+}
+
+.header.sticky {
+    background-color: white;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.header .nav-link {
+    color: var(--midnight-navy);
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.header .nav-link:hover {
+    color: var(--primary);
+}
+
+/* Hero Section */
+.hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding-top: 6rem;
+}
+
+.hero-title {
+    margin-bottom: 1.5rem;
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    color: var(--slate-blue);
+    margin-bottom: 2rem;
+}
+
+/* Course Cards */
+.course-card {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+}
+
+.course-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.course-card-image {
+    height: 200px;
+    object-fit: cover;
+    width: 100%;
+}
+
+.course-card-body {
+    padding: 1.5rem;
+}
+
+.course-card-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--midnight-navy);
+    margin-bottom: 0.5rem;
+}
+
+.course-card-category {
+    font-size: 0.875rem;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+}
+
+.course-card-price {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+/* Footer */
+.footer {
+    background-color: var(--secondary);
+    color: white;
+    padding: 4rem 0 2rem;
+}
+
+.footer a {
+    color: rgba(255, 255, 255, 0.7);
+    transition: color 0.3s ease;
+}
+
+.footer a:hover {
+    color: white;
+}
+
+/* Grid */
+.grid-courses {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+}
+
+@media (max-width: 1024px) {
+    .grid-courses {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .grid-courses {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Dark Mode */
+.dark body {
+    background-color: var(--dark-mode);
+}
+
+.dark h1,
+.dark h2 {
+    color: white;
+}
+
+.dark .course-card {
+    background-color: #0d1a2c;
+}
+
+.dark .course-card-title {
+    color: white;
+}
