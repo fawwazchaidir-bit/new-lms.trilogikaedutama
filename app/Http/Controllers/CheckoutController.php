@@ -108,10 +108,9 @@ class CheckoutController extends Controller
      */
     public function success(Request $request, Transaction $transaction)
     {
-        // If already paid (webhook processed first), just redirect
+        // If already paid (webhook processed first), return success view
         if ($transaction->status === 'paid') {
-            session()->flash('success', 'Pembayaran berhasil! Selamat belajar.');
-            return redirect()->route('classroom.show', $transaction->course->slug);
+            return view('checkout.success', compact('transaction'));
         }
 
         // Verify transaction status with Midtrans API directly
@@ -156,8 +155,7 @@ class CheckoutController extends Controller
                         ]
                     );
 
-                    session()->flash('success', 'Pembayaran berhasil! Selamat belajar.');
-                    return redirect()->route('classroom.show', $transaction->course->slug);
+                    return view('checkout.success', compact('transaction'));
                 }
             }
         } catch (\Exception $e) {
@@ -165,7 +163,7 @@ class CheckoutController extends Controller
         }
 
         // If verification fails or still pending, redirect to dashboard with info
-        session()->flash('info', 'Menunggu konfirmasi pembayaran. Silakan cek beberapa saat lagi.');
+        session()->flash('info', 'Menunggu konfirmasi pembayaran. Silakan cek status di dashboard beberapa saat lagi.');
         return redirect()->route('dashboard');
     }
 }
