@@ -152,18 +152,5 @@
     </div>
 
     @livewireScripts
-    <script>
-        Livewire.hook('commit.response', ({ respond, skip }) => {
-            respond();
-            setTimeout(() => {
-                // Ensure modals and overlays are rendered on top
-                document.querySelectorAll('[style*="z-index"]').forEach(el => {
-                    if(el.style.zIndex) {
-                        el.style.zIndex = Math.max(el.style.zIndex, 9999);
-                    }
-                });
-            }, 0);
-        });
-    </script>
 </body>
 </html>

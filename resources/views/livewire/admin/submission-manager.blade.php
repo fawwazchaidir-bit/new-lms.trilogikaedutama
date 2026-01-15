@@ -140,11 +140,20 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             <button wire:click="openGradingModal({{ $submission->id }})" 
-                                class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                wire:loading.attr="disabled"
+                                wire:target="openGradingModal({{ $submission->id }})"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition disabled:opacity-50">
+                                <span wire:loading.remove wire:target="openGradingModal({{ $submission->id }})">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    </svg>
+                                </span>
+                                <svg wire:loading wire:target="openGradingModal({{ $submission->id }})" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
                                 </svg>
-                                Beri Nilai
+                                <span wire:loading.remove wire:target="openGradingModal({{ $submission->id }})">Beri Nilai</span>
+                                <span wire:loading wire:target="openGradingModal({{ $submission->id }})">Loading...</span>
                             </button>
                         </td>
                     </tr>
