@@ -19,13 +19,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // 0. Create Roles
+        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+
+        $roleAdmin = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin']);
+        $roleInstructor = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'instructor']);
+        $roleStudent = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'student']);
+
         // 1. Create Admin
         $admin = User::create([
             'name' => 'Super Admin',
             'email' => 'admin@lms.com',
             'password' => Hash::make('password'),
         ]);
-        $admin->assignRole('admin');
+        $admin->assignRole($roleAdmin);
 
         // 2. Create Instructor
         $instructor = User::create([
@@ -33,7 +40,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'instructor@lms.com',
             'password' => Hash::make('password'),
         ]);
-        $instructor->assignRole('instructor');
+        $instructor->assignRole($roleInstructor);
 
         // 3. Create Students
         for ($i = 1; $i <= 5; $i++) {
@@ -42,7 +49,7 @@ class DatabaseSeeder extends Seeder
                 'email' => 'student' . $i . '@lms.com',
                 'password' => Hash::make('password'),
             ]);
-            $student->assignRole('student');
+            $student->assignRole($roleStudent);
         }
 
         // 4. Create Categories
