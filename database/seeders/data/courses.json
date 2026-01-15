@@ -1,0 +1,333 @@
+[
+  {
+    "title": "Full Stack Web Development with React & Node.js",
+    "slug": "full-stack-web-dev-react-node",
+    "description": "Become a full-stack developer by mastering React for frontend and Node.js for backend. Build real-world applications.",
+    "category": "Programming",
+    "price": 950000,
+    "thumbnail": "https://images.unsplash.com/photo-1633356122544-f134324a6cee?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Introduction to Full Stack",
+        "lessons": [
+          {
+            "title": "What is Full Stack Development?",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=nu_pCVPKzTk",
+            "duration": 10
+          },
+          {
+            "title": "Setting up the Environment",
+            "type": "text",
+            "content": "Install Node.js, VS Code, and Git to get started.",
+            "duration": 15
+          }
+        ]
+      },
+      {
+        "title": "React Fundamentals",
+        "lessons": [
+          {
+            "title": "Components and Props",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=k3aK5D3_5vY",
+            "duration": 20
+          },
+          {
+            "title": "State and Hooks",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=4ORZ1GmjaMc",
+            "duration": 25
+          },
+          {
+            "title": "React Basics Quiz",
+            "type": "quiz",
+            "content": "Test your knowledge on React Basics.",
+            "duration": 15,
+            "passing_score": 70,
+            "questions": [
+              {
+                "question_text": "What is the entry point of a React application?",
+                "options": [
+                  { "option_text": "index.js", "is_correct": true },
+                  { "option_text": "app.js", "is_correct": false },
+                  { "option_text": "main.html", "is_correct": false },
+                  { "option_text": "server.js", "is_correct": false }
+                ]
+              },
+              {
+                "question_text": "Which hook is used to manage state in functional components?",
+                "options": [
+                  { "option_text": "useEffect", "is_correct": false },
+                  { "option_text": "useState", "is_correct": true },
+                  { "option_text": "useContext", "is_correct": false },
+                  { "option_text": "useReducer", "is_correct": false }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Node.js Backend",
+        "lessons": [
+          {
+            "title": "Introduction to Express.js",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=Oe421EPjeBE",
+            "duration": 20
+          },
+          {
+            "title": "Building RESTful APIs",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=pKd0Rpw7O48",
+            "duration": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Graphic Design Masterclass: Photoshop & Illustrator",
+    "slug": "graphic-design-masterclass",
+    "description": "Learn the essential tools for graphic design. Create stunning visuals, logos, and branding materials.",
+    "category": "Design",
+    "price": 600000,
+    "thumbnail": "https://images.unsplash.com/photo-1626785774573-4b799312c95d?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Photoshop Basics",
+        "lessons": [
+          {
+            "title": "Understanding Layers",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=p19J8u5_4qM",
+            "duration": 15
+          },
+          {
+            "title": "Selection Tools",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=2TdK_1_4x8k",
+            "duration": 18
+          }
+        ]
+      },
+      {
+        "title": "Illustrator Essentials",
+        "lessons": [
+          {
+            "title": "Pen Tool Mastery",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=18aGL1Q8tO8",
+            "duration": 25
+          },
+          {
+            "title": "Vector vs Raster",
+            "type": "text",
+            "content": "Vectors are scalable without losing quality, while rasters are pixel-based.",
+            "duration": 10
+          },
+          {
+            "title": "Design Theory Quiz",
+            "type": "quiz",
+            "content": "Check your understanding of design principles.",
+            "duration": 10,
+            "passing_score": 80,
+            "questions": [
+              {
+                "question_text": "Which software is best for logo design?",
+                "options": [
+                  { "option_text": "Photoshop", "is_correct": false },
+                  { "option_text": "Illustrator", "is_correct": true },
+                  { "option_text": "InDesign", "is_correct": false },
+                  { "option_text": "Lightroom", "is_correct": false }
+                ]
+              },
+              {
+                "question_text": "What does CMYK stand for?",
+                "options": [
+                  { "option_text": "Cyan, Magenta, Yellow, Key (Black)", "is_correct": true },
+                  { "option_text": "Color, Mode, Yellow, Key", "is_correct": false },
+                  { "option_text": "Computer, Mouse, Yes, Keyboard", "is_correct": false }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Digital Marketing Fundamentals 2026",
+    "slug": "digital-marketing-fundamentals-2026",
+    "description": "Master SEO, Social Media, and Email Marketing to grow your business online.",
+    "category": "Business",
+    "price": 500000,
+    "thumbnail": "https://images.unsplash.com/photo-1533750516457-a7f992034fec?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "SEO Basics",
+        "lessons": [
+          {
+            "title": "Keyword Research",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=8-YmQi5WhjE",
+            "duration": 20
+          },
+          {
+            "title": "On-Page Optimization",
+            "type": "text",
+            "content": "Optimize your title tags, meta descriptions, and headers.",
+            "duration": 15
+          }
+        ]
+      },
+      {
+        "title": "Social Media Strategy",
+        "lessons": [
+          {
+            "title": "Content Calendar Creation",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=KpyGhpMyBpA",
+            "duration": 20
+          },
+          {
+            "title": "Marketing Quiz",
+            "type": "quiz",
+            "content": "Test your marketing knowledge.",
+            "duration": 10,
+            "passing_score": 60,
+            "questions": [
+              {
+                "question_text": "What is SEO?",
+                "options": [
+                  { "option_text": "Search Engine Optimization", "is_correct": true },
+                  { "option_text": "Social Engagement Organization", "is_correct": false },
+                  { "option_text": "Sales Engine Operation", "is_correct": false }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Python for Data Science Bootcamp",
+    "slug": "python-data-science-bootcamp",
+    "description": "Learn Python, Pandas, NumPy, and Matplotlib to analyze data and create visualizations.",
+    "category": "Data Science",
+    "price": 850000,
+    "thumbnail": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Python Basics",
+        "lessons": [
+          {
+            "title": "Variables and Data Types",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=_uQrJ0TkZlc",
+            "duration": 15
+          },
+          {
+            "title": "Loops and Functions",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=f79mrLQSJb8",
+            "duration": 20
+          }
+        ]
+      },
+      {
+        "title": "Data Analysis with Pandas",
+        "lessons": [
+          {
+            "title": "DataFrames and Series",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=vmEHCJofslg",
+            "duration": 25
+          },
+          {
+            "title": "Data Science Quiz",
+            "type": "quiz",
+            "content": "Challenge your data skills.",
+            "duration": 20,
+            "passing_score": 75,
+            "questions": [
+              {
+                "question_text": "Which library is used for data manipulation in Python?",
+                "options": [
+                  { "option_text": "Pandas", "is_correct": true },
+                  { "option_text": "Numpy", "is_correct": false },
+                  { "option_text": "Matplotlib", "is_correct": false }
+                ]
+              },
+               {
+                "question_text": "What is the standard convention for importing NumPy?",
+                "options": [
+                  { "option_text": "import numpy as np", "is_correct": true },
+                  { "option_text": "import numpy as n", "is_correct": false },
+                  { "option_text": "import numpy", "is_correct": false }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Mobile App Development with Flutter",
+    "slug": "mobile-app-dev-flutter",
+    "description": "Build beautiful native apps for iOS and Android using Google's Flutter framework.",
+    "category": "Programming",
+    "price": 700000,
+    "thumbnail": "https://images.unsplash.com/photo-1551650975-87deedd944c3?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Dart Programming",
+        "lessons": [
+          {
+            "title": "Dart Basics",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=Ej_02ICOIgs",
+            "duration": 15
+          },
+          {
+            "title": "OOP in Dart",
+            "type": "text",
+            "content": "Object Oriented Programming is key in Dart.",
+            "duration": 10
+          }
+        ]
+      },
+      {
+        "title": "Flutter Widgets",
+        "lessons": [
+          {
+            "title": "Stateless vs Stateful Widgets",
+            "type": "video",
+            "content": "https://www.youtube.com/watch?v=wE7khGHVkYY",
+            "duration": 20
+          },
+          {
+            "title": "Flutter Quiz",
+            "type": "quiz",
+            "content": "Flutter knowledge check.",
+            "duration": 10,
+            "passing_score": 70,
+            "questions": [
+              {
+                "question_text": "Who developed Flutter?",
+                "options": [
+                  { "option_text": "Google", "is_correct": true },
+                  { "option_text": "Facebook", "is_correct": false },
+                  { "option_text": "Apple", "is_correct": false }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

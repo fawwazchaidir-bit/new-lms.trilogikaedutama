@@ -16,7 +16,7 @@ class Dashboard extends Component
     {
         $stats = [
             'courses' => Course::count(),
-            'students' => User::where('role', 'student')->count(),
+            'students' => User::role('student')->count(),
             'enrollments' => Enrollment::count(),
             'revenue' => Transaction::where('status', 'paid')->sum('amount'),
             'published_courses' => Course::where('status', 'published')->count(),

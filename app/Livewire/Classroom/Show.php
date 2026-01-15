@@ -16,6 +16,7 @@ class Show extends Component
     public $progress = [];
     public bool $isEnrolled = false;
     public bool $quizPassed = false;
+    public bool $showSubmission = false; // Flag to show submission page
 
     public function mount(Course $course, $lesson = null)
     {
@@ -26,6 +27,31 @@ class Show extends Component
         $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
             ->where('course_id', $this->course->id)
             ->exists();
+
+        // Check if viewing final assignment page
+        if ($lesson === 'final-assignment') {
+            if (!$this->isEnrolled) {
+                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses tugas akhir.');
+                return redirect()->route('courses.show', $this->course->slug);
+            }
+            
+            if (!$this->course->submission_enabled) {
+                session()->flash('error', 'Tugas akhir belum diaktifkan untuk course ini.');
+                return redirect()->route('classroom.show', $this->course->slug);
+            }
+            
+            $this->showSubmission = true;
+            $this->activeLesson = null;
+            
+            // Still load progress for sidebar
+            if ($userId) {
+                $this->progress = LessonProgress::where('user_id', $userId)
+                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->pluck('is_completed', 'lesson_id')
+                    ->toArray();
+            }
+            return;
+        }
 
         // Determine active lesson
         if ($lesson) {

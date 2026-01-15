@@ -49,7 +49,7 @@
                             x-transition:leave-start="transform opacity-100 scale-100"
                             x-transition:leave-end="transform opacity-0 scale-95"
                             class="absolute right-0 mt-2 w-48 bg-white dark:bg-secondary rounded-lg shadow-lg py-2 z-50">
-                            @if(Auth::user()->role === 'admin')
+                            @if(Auth::user()->hasRole('admin'))
                                 <a href="{{ route('admin.dashboard') }}"
                                     class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Dashboard</a>
                             @else

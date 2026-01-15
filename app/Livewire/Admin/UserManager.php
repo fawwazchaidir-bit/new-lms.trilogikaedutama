@@ -67,7 +67,7 @@ class UserManager extends Component
         $this->userId = $user->id;
         $this->name = $user->name;
         $this->email = $user->email;
-        $this->role = $user->role;
+        $this->role = $user->roles->first()->name ?? 'student';
         $this->password = '';
         $this->password_confirmation = '';
         
@@ -81,7 +81,6 @@ class UserManager extends Component
         $data = [
             'name' => $this->name,
             'email' => $this->email,
-            'role' => $this->role,
         ];
 
         if ($this->password) {
@@ -89,10 +88,13 @@ class UserManager extends Component
         }
 
         if ($this->userId) {
-            User::find($this->userId)->update($data);
+            $user = User::find($this->userId);
+            $user->update($data);
+            $user->syncRoles([$this->role]);
             session()->flash('success', 'User updated successfully.');
         } else {
-            User::create($data);
+            $user = User::create($data);
+            $user->assignRole($this->role);
             session()->flash('success', 'User created successfully.');
         }
 
@@ -144,7 +146,7 @@ class UserManager extends Component
         }
 
         if ($this->roleFilter) {
-            $query->where('role', $this->roleFilter);
+            $query->role($this->roleFilter);
         }
 
         $users = $query->latest()->paginate(10);

@@ -39,12 +39,12 @@ class UserController extends Controller
             'role' => 'required|in:student,admin',
         ]);
 
-        User::create([
+        $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role' => $request->role,
         ]);
+        $user->assignRole($request->role);
 
         return redirect()->route('admin.users.index')->with('success', 'User created successfully.');
     }
@@ -80,7 +80,6 @@ class UserController extends Controller
         $data = [
             'name' => $request->name,
             'email' => $request->email,
-            'role' => $request->role,
         ];
 
         if ($request->filled('password')) {
@@ -88,6 +87,7 @@ class UserController extends Controller
         }
 
         $user->update($data);
+        $user->syncRoles([$request->role]);
 
         return redirect()->route('admin.users.index')->with('success', 'User updated successfully.');
     }

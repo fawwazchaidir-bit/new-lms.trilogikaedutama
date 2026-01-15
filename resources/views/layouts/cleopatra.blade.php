@@ -136,7 +136,7 @@
       <p class="uppercase text-xs text-gray-600 mb-4 tracking-wider">homes</p>
 
       <!-- link -->
-      @if(Auth::user()->role === 'admin')
+      @if(Auth::user()->hasRole('admin'))
       <a href="{{ route('admin.dashboard') }}" class="mb-3 capitalize font-medium text-sm hover:text-teal-600 transition ease-in-out duration-500">
         <i class="fad fa-chart-pie text-xs mr-2"></i>                
         Dashboard
@@ -151,7 +151,7 @@
 
       <p class="uppercase text-xs text-gray-600 mb-4 mt-4 tracking-wider">Management</p>
 
-      @if(Auth::user()->role === 'admin')
+      @if(Auth::user()->hasRole('admin'))
       <!-- link -->
       <a href="{{ route('admin.categories.index') }}" class="mb-3 capitalize font-medium text-sm hover:text-teal-600 transition ease-in-out duration-500">
         <i class="fad fa-tags text-xs mr-2"></i>Categories

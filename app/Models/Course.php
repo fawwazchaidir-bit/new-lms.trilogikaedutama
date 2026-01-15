@@ -18,6 +18,14 @@ class Course extends Model
         'price',
         'thumbnail',
         'status',
+        'submission_enabled',
+        'submission_deadline',
+        'submission_instructions',
+    ];
+
+    protected $casts = [
+        'submission_enabled' => 'boolean',
+        'submission_deadline' => 'datetime',
     ];
 
     public function category()
@@ -48,5 +56,29 @@ class Course extends Model
     public function lessons()
     {
         return $this->hasManyThrough(Lesson::class, CourseModule::class, 'course_id', 'module_id');
+    }
+
+    public function submissions()
+    {
+        return $this->hasMany(Submission::class);
+    }
+
+    /**
+     * Check if submission deadline has passed.
+     */
+    public function isSubmissionDeadlinePassed()
+    {
+        if (!$this->submission_deadline) {
+            return false;
+        }
+        return now()->isAfter($this->submission_deadline);
+    }
+
+    /**
+     * Get submission for a specific user.
+     */
+    public function getSubmissionForUser($userId)
+    {
+        return $this->submissions()->where('user_id', $userId)->first();
     }
 }

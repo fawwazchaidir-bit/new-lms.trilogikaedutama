@@ -24,6 +24,11 @@ class CourseEdit extends Component
     public $thumbnail;
     public $existingThumbnail;
 
+    // Submission settings
+    public $submission_enabled;
+    public $submission_deadline;
+    public $submission_instructions;
+
     protected $rules = [
         'title' => 'required|min:3|max:255',
         'category_id' => 'required|exists:categories,id',
@@ -31,6 +36,9 @@ class CourseEdit extends Component
         'price' => 'required|numeric|min:0',
         'status' => 'required|in:draft,published',
         'thumbnail' => 'nullable|image|max:2048',
+        'submission_enabled' => 'boolean',
+        'submission_deadline' => 'nullable|date',
+        'submission_instructions' => 'nullable|string|max:5000',
     ];
 
     public function mount(Course $course)
@@ -42,6 +50,11 @@ class CourseEdit extends Component
         $this->price = $course->price;
         $this->status = $course->status;
         $this->existingThumbnail = $course->thumbnail;
+
+        // Submission settings
+        $this->submission_enabled = $course->submission_enabled ?? false;
+        $this->submission_deadline = $course->submission_deadline ? $course->submission_deadline->format('Y-m-d\TH:i') : '';
+        $this->submission_instructions = $course->submission_instructions ?? '';
     }
 
     public function update()
@@ -59,6 +72,9 @@ class CourseEdit extends Component
             'description' => $this->description,
             'price' => $this->price,
             'status' => $this->status,
+            'submission_enabled' => $this->submission_enabled,
+            'submission_deadline' => $this->submission_deadline ?: null,
+            'submission_instructions' => $this->submission_instructions,
         ];
 
         if ($this->thumbnail) {
@@ -85,3 +101,4 @@ class CourseEdit extends Component
         ]);
     }
 }
+

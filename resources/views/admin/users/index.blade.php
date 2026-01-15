@@ -66,11 +66,11 @@
                             <span class="text-sm text-gray-600">{{ $user->email }}</span>
                         </td>
                         <td class="px-6 py-4">
-                            @if($user->role == 'admin')
+                            @if($user->hasRole('admin'))
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-100 text-purple-700">
                                     <i class="fad fa-crown mr-1"></i> Admin
                                 </span>
-                            @elseif($user->role == 'instructor')
+                            @elseif($user->hasRole('instructor'))
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-100 text-blue-700">
                                     <i class="fad fa-chalkboard-teacher mr-1"></i> Instructor
                                 </span>

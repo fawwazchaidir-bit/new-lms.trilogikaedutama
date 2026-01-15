@@ -34,7 +34,7 @@
             <a href="#" class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Contact</a>
             <hr class="my-4 border-gray-200 dark:border-gray-700">
             @auth
-                @if(Auth::user()->role === 'admin')
+                @if(Auth::user()->hasRole('admin'))
                     <a href="{{ route('admin.dashboard') }}" class="btn-primary text-center">Dashboard</a>
                 @else
                     <a href="{{ url('/dashboard') }}" class="btn-primary text-center">Dashboard</a>

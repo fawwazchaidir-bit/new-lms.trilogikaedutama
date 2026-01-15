@@ -24,9 +24,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Classroom Route
     Route::get('/courses/{course:slug}/learn/{lesson?}', \App\Livewire\Classroom\Show::class)->name('classroom.show');
 
-    Route::get('/admin/dashboard', \App\Livewire\Admin\Dashboard::class)->name('admin.dashboard');
+    Route::get('/admin/dashboard', \App\Livewire\Admin\Dashboard::class)->name('admin.dashboard')->middleware(['role:admin']);
 
-    Route::prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
         // Categories Management (Livewire)
         Route::get('categories', \App\Livewire\Admin\CategoryManager::class)->name('categories.index');
 
@@ -61,6 +61,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Lesson Quiz Questions
         Route::get('lessons/{lesson}/questions', \App\Livewire\Admin\QuestionManager::class)->name('lessons.questions');
+
+        // Course Submissions Management
+        Route::get('courses/{course}/submissions', \App\Livewire\Admin\SubmissionManager::class)->name('courses.submissions');
     });
 });
 

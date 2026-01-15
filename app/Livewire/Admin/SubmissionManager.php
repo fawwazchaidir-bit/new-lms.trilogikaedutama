@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Livewire\Admin;
+
+use App\Models\Course;
+use App\Models\Submission;
+use Livewire\Component;
+use Livewire\WithPagination;
+use Livewire\Attributes\Layout;
+
+class SubmissionManager extends Component
+{
+    use WithPagination;
+
+    public Course $course;
+    public string $statusFilter = 'all';
+    public string $search = '';
+
+    // Grading Modal
+    public bool $showGradingModal = false;
+    public ?int $gradingSubmissionId = null;
+    public ?float $gradingScore = null;
+    public string $gradingFeedback = '';
+    public string $gradingStatus = 'graded';
+
+    public function mount(Course $course)
+    {
+        $this->course = $course;
+    }
+
+    public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingStatusFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function openGradingModal($submissionId)
+    {
+        $submission = Submission::find($submissionId);
+        if (!$submission) return;
+
+        $this->gradingSubmissionId = $submission->id;
+        $this->gradingScore = $submission->score;
+        $this->gradingFeedback = $submission->feedback ?? '';
+        $this->gradingStatus = $submission->status === 'pending' ? 'graded' : $submission->status;
+        $this->showGradingModal = true;
+    }
+
+    public function closeGradingModal()
+    {
+        $this->showGradingModal = false;
+        $this->gradingSubmissionId = null;
+        $this->gradingScore = null;
+        $this->gradingFeedback = '';
+        $this->gradingStatus = 'graded';
+    }
+
+    public function saveGrading()
+    {
+        $this->validate([
+            'gradingScore' => 'nullable|numeric|min:0|max:100',
+            'gradingFeedback' => 'nullable|string|max:5000',
+            'gradingStatus' => 'required|in:graded,revision',
+        ]);
+
+        $submission = Submission::find($this->gradingSubmissionId);
+        if (!$submission) {
+            session()->flash('error', 'Submission tidak ditemukan.');
+            return;
+        }
+
+        $submission->update([
+            'score' => $this->gradingScore,
+            'feedback' => $this->gradingFeedback,
+            'status' => $this->gradingStatus,
+            'graded_at' => now(),
+            'graded_by' => auth()->id(),
+        ]);
+
+        $this->closeGradingModal();
+        session()->flash('success', 'Grading berhasil disimpan.');
+    }
+
+    public function downloadFile($submissionId)
+    {
+        $submission = Submission::find($submissionId);
+        if (!$submission) {
+            session()->flash('error', 'Submission tidak ditemukan.');
+            return;
+        }
+
+        return response()->download(
+            storage_path('app/public/' . $submission->file_path),
+            $submission->file_name
+        );
+    }
+
+    #[Layout('layouts.admin')]
+    public function render()
+    {
+        $query = Submission::where('course_id', $this->course->id)
+            ->with(['user', 'grader']);
+
+        if ($this->statusFilter !== 'all') {
+            $query->where('status', $this->statusFilter);
+        }
+
+        if ($this->search) {
+            $query->whereHas('user', function ($q) {
+                $q->where('name', 'like', '%' . $this->search . '%')
+                  ->orWhere('email', 'like', '%' . $this->search . '%');
+            });
+        }
+
+        $submissions = $query->latest()->paginate(15);
+
+        return view('livewire.admin.submission-manager', [
+            'submissions' => $submissions,
+        ]);
+    }
+}

@@ -47,8 +47,9 @@
             <div class="mb-4">
                 <label for="role" class="block text-sm font-medium text-gray-700">Role</label>
                 <select name="role" id="role" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-500 focus:ring-opacity-50 p-2 border" required>
-                    <option value="student" {{ $user->role == 'student' ? 'selected' : '' }}>Student</option>
-                    <option value="admin" {{ $user->role == 'admin' ? 'selected' : '' }}>Admin</option>
+                    <option value="student" {{ $user->hasRole('student') ? 'selected' : '' }}>Student</option>
+                    <option value="instructor" {{ $user->hasRole('instructor') ? 'selected' : '' }}>Instructor</option>
+                    <option value="admin" {{ $user->hasRole('admin') ? 'selected' : '' }}>Admin</option>
                 </select>
             </div>
 
