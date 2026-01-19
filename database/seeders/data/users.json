@@ -1,0 +1,86 @@
+[
+  {
+    "name": "Super Admin",
+    "email": "admin@lms.com",
+    "password": "password",
+    "role": "admin"
+  },
+  {
+    "name": "Mr. Instructor",
+    "email": "instructor@lms.com",
+    "password": "password",
+    "role": "instructor"
+  },
+  {
+    "name": "Sarah Designer",
+    "email": "sarah@lms.com",
+    "password": "password",
+    "role": "instructor"
+  },
+  {
+    "name": "Mike Tech",
+    "email": "mike@lms.com",
+    "password": "password",
+    "role": "instructor"
+  },
+  {
+    "name": "Student 1",
+    "email": "student1@lms.com",
+    "password": "password",
+    "role": "student"
+  },
+  {
+    "name": "Student 2",
+    "email": "student2@lms.com",
+    "password": "password",
+    "role": "student"
+  },
+  {
+    "name": "Student 3",
+    "email": "student3@lms.com",
+    "password": "password",
+    "role": "student"
+  },
+  {
+    "name": "Student 4",
+    "email": "student4@lms.com",
+    "password": "password",
+    "role": "student"
+  },
+  {
+    "name": "Student 5",
+    "email": "student5@lms.com",
+    "password": "password",
+    "role": "student"
+  },
+  {
+    "name": "Alice Wonderland",
+    "email": "alice@lms.com",
+    "password": "password",
+    "role": "student"
+  },
+  {
+    "name": "Bob Builder",
+    "email": "bob@lms.com",
+    "password": "password",
+    "role": "student"
+  },
+  {
+    "name": "Charlie Chaplin",
+    "email": "charlie@lms.com",
+    "password": "password",
+    "role": "student"
+  },
+  {
+    "name": "David Copperfield",
+    "email": "david@lms.com",
+    "password": "password",
+    "role": "student"
+  },
+  {
+    "name": "Eve Polastri",
+    "email": "eve@lms.com",
+    "password": "password",
+    "role": "student"
+  }
+]

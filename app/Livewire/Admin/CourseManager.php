@@ -32,6 +32,9 @@ class CourseManager extends Component
 
     // Modal State
     public $isOpen = false;
+    public $showStudentsModal = false;
+    public $selectedCourseStudents = [];
+    public $selectedCourseTitle = '';
 
     protected $rules = [
         'title' => 'required|min:3|max:255',
@@ -51,6 +54,53 @@ class CourseManager extends Component
     public function updatedStatusFilter()
     {
         $this->resetPage();
+    }
+
+    // Students Modal
+    public function viewStudents($courseId)
+    {
+        $course = Course::with(['enrollments.user', 'modules.lessons'])->find($courseId);
+        
+        if (!$course) return;
+
+        // Authorization
+        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $this->selectedCourseTitle = $course->title;
+        $totalLessons = $course->lessons()->count();
+
+        $this->selectedCourseStudents = $course->enrollments->map(function ($enrollment) use ($totalLessons) {
+            $completedLessons = \App\Models\LessonProgress::where('user_id', $enrollment->user_id)
+                ->whereIn('lesson_id', function($q) use ($enrollment) {
+                    $q->select('id')->from('lessons')->whereIn('module_id', function($sq) use ($enrollment) {
+                        $sq->select('id')->from('course_modules')->where('course_id', $enrollment->course_id);
+                    });
+                })
+                ->where('is_completed', true)
+                ->count();
+
+            $progress = $totalLessons > 0 ? round(($completedLessons / $totalLessons) * 100) : 0;
+
+            return [
+                'name' => $enrollment->user->name,
+                'email' => $enrollment->user->email,
+                'joined_at' => $enrollment->enrolled_at->format('d M Y'),
+                'progress' => $progress,
+                'status' => $enrollment->status, // active, completed, etc.
+                'avatar' => $enrollment->user->avatar ?? null
+            ];
+        });
+
+        $this->showStudentsModal = true;
+    }
+
+    public function closeStudentsModal()
+    {
+        $this->showStudentsModal = false;
+        $this->selectedCourseStudents = [];
+        $this->selectedCourseTitle = '';
     }
 
     public function create()
@@ -192,7 +242,7 @@ class CourseManager extends Component
 
     public function render()
     {
-        $query = Course::with('category', 'instructor');
+        $query = Course::with('category', 'instructor')->withCount('enrollments');
 
         // Role-based filtering
         if (!Auth::user()->hasRole('admin')) {

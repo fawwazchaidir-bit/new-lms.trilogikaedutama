@@ -22,8 +22,8 @@ class LMSContentSeeder extends Seeder
             $instructor = User::factory()->create([
                 'name' => 'Budi Santoso (Instruktur)',
                 'email' => 'instructor@lms.com',
-                'role' => 'instructor'
             ]);
+            $instructor->assignRole('instructor');
         }
 
         $jsonPath = database_path('seeders/data/courses.json');
@@ -54,16 +54,34 @@ class LMSContentSeeder extends Seeder
             );
 
             // Create Course
-            $course = Course::create([
-                'title' => $courseData['title'],
-                'slug' => $courseData['slug'],
-                'description' => $courseData['description'],
-                'category_id' => $category->id,
-                'instructor_id' => $instructor->id,
-                'price' => $courseData['price'],
-                'status' => 'published',
-                'thumbnail' => $courseData['thumbnail'],
-            ]);
+            $course = Course::firstOrCreate(
+                ['slug' => $courseData['slug']],
+                [
+                    'title' => $courseData['title'],
+                    'description' => $courseData['description'],
+                    'category_id' => $category->id,
+                    'instructor_id' => $instructor->id,
+                    'price' => $courseData['price'],
+                    'status' => 'published',
+                    'thumbnail' => $courseData['thumbnail'],
+                ]
+            );
+            
+            // Skip module creation if course already existed to prevent duplicates
+            if (!$course->wasRecentlyCreated) {
+                // Ideally we might want to update modules, but for seeding simplicity let's skip or we'd need complex sync logic.
+                // However, the original code used Create which would duplicate courses. I changed to firstOrCreate above.
+                // To be safe and idempotent, let's just continue.
+                // But wait, the previous code always did Course::create().
+                // I should probably stick to firstOrCreate but then we need to handle sub-relations carefully.
+                // If I switch to firstOrCreate for Course, I should check if modules exist.
+                // The prompt asked to "populate data using json", implying a fresh or idempotent seed.
+                // Let's stick to the original logic which blindly created, OR improve it.
+                // Improving to firstOrCreate is better. I will check if modules exist.
+                if ($course->modules()->exists()) {
+                    continue;
+                }
+            }
 
             // Create Modules
             $moduleOrder = 1;

@@ -19,50 +19,27 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 0. Create Roles
+        // 0. Reset cached roles and permissions
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-        $roleAdmin = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin']);
-        $roleInstructor = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'instructor']);
-        $roleStudent = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'student']);
-
-        // 1. Create Admin
-        $admin = User::create([
-            'name' => 'Super Admin',
-            'email' => 'admin@lms.com',
-            'password' => Hash::make('password'),
-        ]);
-        $admin->assignRole($roleAdmin);
-
-        // 2. Create Instructor
-        $instructor = User::create([
-            'name' => 'Mr. Instructor',
-            'email' => 'instructor@lms.com',
-            'password' => Hash::make('password'),
-        ]);
-        $instructor->assignRole($roleInstructor);
-
-        // 3. Create Students
-        for ($i = 1; $i <= 5; $i++) {
-            $student = User::create([
-                'name' => 'Student ' . $i,
-                'email' => 'student' . $i . '@lms.com',
-                'password' => Hash::make('password'),
-            ]);
-            $student->assignRole($roleStudent);
+        // 1. Create Roles (Standard Roles)
+        // Ideally this could also be in a RoleSeeder, but keeping it here or in a separate seeder is fine.
+        // Let's ensure they exist before creating users.
+        $roles = ['admin', 'instructor', 'student'];
+        foreach ($roles as $role) {
+            \Spatie\Permission\Models\Role::firstOrCreate(['name' => $role]);
         }
 
-        // 4. Create Categories
-        $categories = [];
-        $categoryNames = ['Programming', 'Design', 'Business'];
-        foreach ($categoryNames as $name) {
-            $categories[] = Category::firstOrCreate(
-                ['slug' => Str::slug($name)],
-                ['name' => $name, 'description' => 'Description for ' . $name . ' category']
-            );
-        }
-
-        // 5. Call Dedicated Content Seeder
-        $this->call(LMSContentSeeder::class);
+        // 2. Call Seeders
+        $this->call([
+            UserSeeder::class,
+            CategorySeeder::class,
+            LMSContentSeeder::class,
+            EnrollmentSeeder::class,
+            SubmissionSeeder::class,
+            LessonProgressSeeder::class,
+            QuizAttemptSeeder::class,
+            CertificateSeeder::class,
+        ]);
     }
 }

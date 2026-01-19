@@ -1,0 +1,29 @@
+[
+  {
+    "user_email": "student1@lms.com",
+    "course_slug": "full-stack-web-dev-react-node",
+    "file_name": "final_project.zip",
+    "notes": "Here is my final project submission.",
+    "status": "graded",
+    "score": 95,
+    "feedback": "Excellent work on the React components!"
+  },
+  {
+    "user_email": "student2@lms.com",
+    "course_slug": "graphic-design-masterclass",
+    "file_name": "portfolio.pdf",
+    "notes": "Attached is my design portfolio.",
+    "status": "pending",
+    "score": null,
+    "feedback": null
+  },
+  {
+    "user_email": "alice@lms.com",
+    "course_slug": "digital-photography-masterclass",
+    "file_name": "album.zip",
+    "notes": "Submission for photography module.",
+    "status": "graded",
+    "score": 88,
+    "feedback": "Great use of natural light."
+  }
+]

@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Programming",
+    "description": "Learn to code with our programming courses."
+  },
+  {
+    "name": "Design",
+    "description": "Master the art of design."
+  },
+  {
+    "name": "Business",
+    "description": "Grow your business skills."
+  },
+  {
+    "name": "Data Science",
+    "description": "Analyze data and extract insights."
+  },
+  {
+    "name": "Personal Development",
+    "description": "Unlock your full potential and achieve your goals."
+  },
+  {
+    "name": "Health & Fitness",
+    "description": "Courses for a healthier and happier you."
+  },
+  {
+    "name": "Music",
+    "description": "Learn to play instruments and produce music."
+  },
+  {
+    "name": "Photography",
+    "description": "Capture the world through your lens."
+  }
+]

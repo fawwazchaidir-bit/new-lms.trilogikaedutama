@@ -1,0 +1,72 @@
+[
+  {
+    "user_email": "student1@lms.com",
+    "course_slug": "full-stack-web-dev-react-node",
+    "status": "active"
+  },
+  {
+    "user_email": "student1@lms.com",
+    "course_slug": "python-data-science-bootcamp",
+    "status": "completed"
+  },
+  {
+    "user_email": "student2@lms.com",
+    "course_slug": "graphic-design-masterclass",
+    "status": "active"
+  },
+  {
+    "user_email": "student3@lms.com",
+    "course_slug": "digital-marketing-fundamentals-2026",
+    "status": "active"
+  },
+  {
+    "user_email": "student4@lms.com",
+    "course_slug": "mobile-app-dev-flutter",
+    "status": "active"
+  },
+  {
+    "user_email": "student5@lms.com",
+    "course_slug": "complete-guitar-guide",
+    "status": "active"
+  },
+  {
+    "user_email": "alice@lms.com",
+    "course_slug": "digital-photography-masterclass",
+    "status": "active"
+  },
+  {
+    "user_email": "alice@lms.com",
+    "course_slug": "graphic-design-masterclass",
+    "status": "completed"
+  },
+  {
+    "user_email": "bob@lms.com",
+    "course_slug": "advanced-excel-business",
+    "status": "active"
+  },
+  {
+    "user_email": "bob@lms.com",
+    "course_slug": "personal-finance-mastery",
+    "status": "active"
+  },
+  {
+    "user_email": "charlie@lms.com",
+    "course_slug": "yoga-for-beginners",
+    "status": "active"
+  },
+  {
+    "user_email": "david@lms.com",
+    "course_slug": "python-data-science-bootcamp",
+    "status": "completed"
+  },
+  {
+    "user_email": "david@lms.com",
+    "course_slug": "advanced-excel-business",
+    "status": "active"
+  },
+  {
+    "user_email": "eve@lms.com",
+    "course_slug": "full-stack-web-dev-react-node",
+    "status": "active"
+  }
+]

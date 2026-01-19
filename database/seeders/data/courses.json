@@ -10,204 +10,28 @@
       {
         "title": "Introduction to Full Stack",
         "lessons": [
-          {
-            "title": "What is Full Stack Development?",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=nu_pCVPKzTk",
-            "duration": 10
-          },
-          {
-            "title": "Setting up the Environment",
-            "type": "text",
-            "content": "Install Node.js, VS Code, and Git to get started.",
-            "duration": 15
-          }
+          { "title": "What is Full Stack Development?", "type": "video", "content": "https://www.youtube.com/watch?v=nu_pCVPKzTk", "duration": 10 },
+          { "title": "Setting up the Environment", "type": "text", "content": "Install Node.js, VS Code, and Git to get started.", "duration": 15 },
+          { "title": "Understanding Client-Server Architecture", "type": "video", "content": "https://www.youtube.com/watch?v=hJbRpHZr_d0", "duration": 12 },
+          { "title": "Intro Quiz", "type": "quiz", "content": "Test your basic understanding.", "duration": 10, "passing_score": 70, "questions": [ { "question_text": "What does a backend do?", "options": [ { "option_text": "Handles server-side logic", "is_correct": true }, { "option_text": "Displays UI", "is_correct": false } ] } ] }
         ]
       },
       {
         "title": "React Fundamentals",
         "lessons": [
-          {
-            "title": "Components and Props",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=k3aK5D3_5vY",
-            "duration": 20
-          },
-          {
-            "title": "State and Hooks",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=4ORZ1GmjaMc",
-            "duration": 25
-          },
-          {
-            "title": "React Basics Quiz",
-            "type": "quiz",
-            "content": "Test your knowledge on React Basics.",
-            "duration": 15,
-            "passing_score": 70,
-            "questions": [
-              {
-                "question_text": "What is the entry point of a React application?",
-                "options": [
-                  { "option_text": "index.js", "is_correct": true },
-                  { "option_text": "app.js", "is_correct": false },
-                  { "option_text": "main.html", "is_correct": false },
-                  { "option_text": "server.js", "is_correct": false }
-                ]
-              },
-              {
-                "question_text": "Which hook is used to manage state in functional components?",
-                "options": [
-                  { "option_text": "useEffect", "is_correct": false },
-                  { "option_text": "useState", "is_correct": true },
-                  { "option_text": "useContext", "is_correct": false },
-                  { "option_text": "useReducer", "is_correct": false }
-                ]
-              }
-            ]
-          }
+          { "title": "Components and Props", "type": "video", "content": "https://www.youtube.com/watch?v=k3aK5D3_5vY", "duration": 20 },
+          { "title": "State and Hooks", "type": "video", "content": "https://www.youtube.com/watch?v=4ORZ1GmjaMc", "duration": 25 },
+          { "title": "Handling Events in React", "type": "text", "content": "Learn how to handle clicks and form submissions.", "duration": 15 },
+          { "title": "React Basics Quiz", "type": "quiz", "content": "Test your knowledge on React Basics.", "duration": 15, "passing_score": 70, "questions": [ { "question_text": "What is the entry point of a React application?", "options": [ { "option_text": "index.js", "is_correct": true }, { "option_text": "app.js", "is_correct": false } ] }, { "question_text": "Which hook manages state?", "options": [ { "option_text": "useState", "is_correct": true }, { "option_text": "useEffect", "is_correct": false } ] } ] }
         ]
       },
       {
         "title": "Node.js Backend",
         "lessons": [
-          {
-            "title": "Introduction to Express.js",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=Oe421EPjeBE",
-            "duration": 20
-          },
-          {
-            "title": "Building RESTful APIs",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=pKd0Rpw7O48",
-            "duration": 30
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "title": "Graphic Design Masterclass: Photoshop & Illustrator",
-    "slug": "graphic-design-masterclass",
-    "description": "Learn the essential tools for graphic design. Create stunning visuals, logos, and branding materials.",
-    "category": "Design",
-    "price": 600000,
-    "thumbnail": "https://images.unsplash.com/photo-1626785774573-4b799312c95d?auto=format&fit=crop&w=800&q=80",
-    "modules": [
-      {
-        "title": "Photoshop Basics",
-        "lessons": [
-          {
-            "title": "Understanding Layers",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=p19J8u5_4qM",
-            "duration": 15
-          },
-          {
-            "title": "Selection Tools",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=2TdK_1_4x8k",
-            "duration": 18
-          }
-        ]
-      },
-      {
-        "title": "Illustrator Essentials",
-        "lessons": [
-          {
-            "title": "Pen Tool Mastery",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=18aGL1Q8tO8",
-            "duration": 25
-          },
-          {
-            "title": "Vector vs Raster",
-            "type": "text",
-            "content": "Vectors are scalable without losing quality, while rasters are pixel-based.",
-            "duration": 10
-          },
-          {
-            "title": "Design Theory Quiz",
-            "type": "quiz",
-            "content": "Check your understanding of design principles.",
-            "duration": 10,
-            "passing_score": 80,
-            "questions": [
-              {
-                "question_text": "Which software is best for logo design?",
-                "options": [
-                  { "option_text": "Photoshop", "is_correct": false },
-                  { "option_text": "Illustrator", "is_correct": true },
-                  { "option_text": "InDesign", "is_correct": false },
-                  { "option_text": "Lightroom", "is_correct": false }
-                ]
-              },
-              {
-                "question_text": "What does CMYK stand for?",
-                "options": [
-                  { "option_text": "Cyan, Magenta, Yellow, Key (Black)", "is_correct": true },
-                  { "option_text": "Color, Mode, Yellow, Key", "is_correct": false },
-                  { "option_text": "Computer, Mouse, Yes, Keyboard", "is_correct": false }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "title": "Digital Marketing Fundamentals 2026",
-    "slug": "digital-marketing-fundamentals-2026",
-    "description": "Master SEO, Social Media, and Email Marketing to grow your business online.",
-    "category": "Business",
-    "price": 500000,
-    "thumbnail": "https://images.unsplash.com/photo-1533750516457-a7f992034fec?auto=format&fit=crop&w=800&q=80",
-    "modules": [
-      {
-        "title": "SEO Basics",
-        "lessons": [
-          {
-            "title": "Keyword Research",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=8-YmQi5WhjE",
-            "duration": 20
-          },
-          {
-            "title": "On-Page Optimization",
-            "type": "text",
-            "content": "Optimize your title tags, meta descriptions, and headers.",
-            "duration": 15
-          }
-        ]
-      },
-      {
-        "title": "Social Media Strategy",
-        "lessons": [
-          {
-            "title": "Content Calendar Creation",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=KpyGhpMyBpA",
-            "duration": 20
-          },
-          {
-            "title": "Marketing Quiz",
-            "type": "quiz",
-            "content": "Test your marketing knowledge.",
-            "duration": 10,
-            "passing_score": 60,
-            "questions": [
-              {
-                "question_text": "What is SEO?",
-                "options": [
-                  { "option_text": "Search Engine Optimization", "is_correct": true },
-                  { "option_text": "Social Engagement Organization", "is_correct": false },
-                  { "option_text": "Sales Engine Operation", "is_correct": false }
-                ]
-              }
-            ]
-          }
+          { "title": "Introduction to Express.js", "type": "video", "content": "https://www.youtube.com/watch?v=Oe421EPjeBE", "duration": 20 },
+          { "title": "Building RESTful APIs", "type": "video", "content": "https://www.youtube.com/watch?v=pKd0Rpw7O48", "duration": 30 },
+          { "title": "Middleware in Express", "type": "text", "content": "Understanding how middleware functions work.", "duration": 15 },
+          { "title": "Backend Quiz", "type": "quiz", "content": "Check your Node.js skills.", "duration": 15, "passing_score": 70, "questions": [ { "question_text": "What is Express.js?", "options": [ { "option_text": "A web framework for Node.js", "is_correct": true }, { "option_text": "A database", "is_correct": false } ] } ] }
         ]
       }
     ]
@@ -223,54 +47,65 @@
       {
         "title": "Python Basics",
         "lessons": [
-          {
-            "title": "Variables and Data Types",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=_uQrJ0TkZlc",
-            "duration": 15
-          },
-          {
-            "title": "Loops and Functions",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=f79mrLQSJb8",
-            "duration": 20
-          }
+          { "title": "Variables and Data Types", "type": "video", "content": "https://www.youtube.com/watch?v=_uQrJ0TkZlc", "duration": 15 },
+          { "title": "Loops and Functions", "type": "video", "content": "https://www.youtube.com/watch?v=f79mrLQSJb8", "duration": 20 },
+          { "title": "Lists and Dictionaries", "type": "text", "content": "Mastering Python's core data structures.", "duration": 15 },
+          { "title": "Python Basics Quiz", "type": "quiz", "content": "Review your Python knowledge.", "duration": 10, "passing_score": 70, "questions": [ { "question_text": "How do you define a function in Python?", "options": [ { "option_text": "def my_func():", "is_correct": true }, { "option_text": "function my_func() {}", "is_correct": false } ] } ] }
         ]
       },
       {
         "title": "Data Analysis with Pandas",
         "lessons": [
-          {
-            "title": "DataFrames and Series",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=vmEHCJofslg",
-            "duration": 25
-          },
-          {
-            "title": "Data Science Quiz",
-            "type": "quiz",
-            "content": "Challenge your data skills.",
-            "duration": 20,
-            "passing_score": 75,
-            "questions": [
-              {
-                "question_text": "Which library is used for data manipulation in Python?",
-                "options": [
-                  { "option_text": "Pandas", "is_correct": true },
-                  { "option_text": "Numpy", "is_correct": false },
-                  { "option_text": "Matplotlib", "is_correct": false }
-                ]
-              },
-               {
-                "question_text": "What is the standard convention for importing NumPy?",
-                "options": [
-                  { "option_text": "import numpy as np", "is_correct": true },
-                  { "option_text": "import numpy as n", "is_correct": false },
-                  { "option_text": "import numpy", "is_correct": false }
-                ]
-              }
-            ]
-          }
+          { "title": "DataFrames and Series", "type": "video", "content": "https://www.youtube.com/watch?v=vmEHCJofslg", "duration": 25 },
+          { "title": "Reading CSV Files", "type": "text", "content": "How to import data into Pandas.", "duration": 10 },
+          { "title": "Cleaning Data", "type": "video", "content": "https://www.youtube.com/watch?v=bDhvCp3_lYw", "duration": 20 },
+          { "title": "Pandas Quiz", "type": "quiz", "content": "Challenge your data manipulation skills.", "duration": 20, "passing_score": 75, "questions": [ { "question_text": "Which library is used for data manipulation?", "options": [ { "option_text": "Pandas", "is_correct": true }, { "option_text": "Numpy", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Data Visualization",
+        "lessons": [
+          { "title": "Intro to Matplotlib", "type": "video", "content": "https://www.youtube.com/watch?v=DAQNHzOcO5A", "duration": 18 },
+          { "title": "Creating Bar Charts", "type": "text", "content": "Visualizing categorical data.", "duration": 12 },
+          { "title": "Seaborn for Statistical Plots", "type": "video", "content": "https://www.youtube.com/watch?v=GcXcXk0JqsY", "duration": 22 },
+          { "title": "Viz Quiz", "type": "quiz", "content": "Test your visualization knowledge.", "duration": 10, "passing_score": 70, "questions": [ { "question_text": "What is Matplotlib used for?", "options": [ { "option_text": "Plotting graphs", "is_correct": true }, { "option_text": "Machine Learning", "is_correct": false } ] } ] }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Digital Marketing Fundamentals 2026",
+    "slug": "digital-marketing-fundamentals-2026",
+    "description": "Master SEO, Social Media, and Email Marketing to grow your business online.",
+    "category": "Business",
+    "price": 500000,
+    "thumbnail": "https://images.unsplash.com/photo-1533750516457-a7f992034fec?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "SEO Mastery",
+        "lessons": [
+          { "title": "Keyword Research", "type": "video", "content": "https://www.youtube.com/watch?v=8-YmQi5WhjE", "duration": 20 },
+          { "title": "On-Page Optimization", "type": "text", "content": "Optimizing meta tags and content.", "duration": 15 },
+          { "title": "Backlink Strategy", "type": "video", "content": "https://www.youtube.com/watch?v=l0cT5-1s1sA", "duration": 18 },
+          { "title": "SEO Quiz", "type": "quiz", "content": "Test your SEO knowledge.", "duration": 10, "passing_score": 70, "questions": [ { "question_text": "What does SEO stand for?", "options": [ { "option_text": "Search Engine Optimization", "is_correct": true }, { "option_text": "Social Engagement Online", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Social Media Strategy",
+        "lessons": [
+          { "title": "Content Calendar Creation", "type": "video", "content": "https://www.youtube.com/watch?v=KpyGhpMyBpA", "duration": 20 },
+          { "title": "Instagram Marketing", "type": "video", "content": "https://www.youtube.com/watch?v=d56mG7DezGs", "duration": 15 },
+          { "title": "LinkedIn for B2B", "type": "text", "content": "Networking and lead generation.", "duration": 12 },
+          { "title": "Social Media Quiz", "type": "quiz", "content": "Check your social media skills.", "duration": 10, "passing_score": 70, "questions": [ { "question_text": "Which platform is best for B2B?", "options": [ { "option_text": "LinkedIn", "is_correct": true }, { "option_text": "TikTok", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Email Marketing",
+        "lessons": [
+          { "title": "Building a Subscriber List", "type": "video", "content": "https://www.youtube.com/watch?v=v5WkJ_0wF5w", "duration": 15 },
+          { "title": "Writing Compelling Copy", "type": "text", "content": "Subject lines that get opened.", "duration": 10 },
+          { "title": "Automation Sequences", "type": "video", "content": "https://www.youtube.com/watch?v=0s5e9J9_xHw", "duration": 20 },
+          { "title": "Email Quiz", "type": "quiz", "content": "Test your email marketing knowledge.", "duration": 10, "passing_score": 70, "questions": [ { "question_text": "What is an open rate?", "options": [ { "option_text": "Percentage of people who open your email", "is_correct": true }, { "option_text": "Percentage of people who reply", "is_correct": false } ] } ] }
         ]
       }
     ]
@@ -284,48 +119,241 @@
     "thumbnail": "https://images.unsplash.com/photo-1551650975-87deedd944c3?auto=format&fit=crop&w=800&q=80",
     "modules": [
       {
-        "title": "Dart Programming",
+        "title": "Dart Basics",
         "lessons": [
-          {
-            "title": "Dart Basics",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=Ej_02ICOIgs",
-            "duration": 15
-          },
-          {
-            "title": "OOP in Dart",
-            "type": "text",
-            "content": "Object Oriented Programming is key in Dart.",
-            "duration": 10
-          }
+          { "title": "Introduction to Dart", "type": "video", "content": "https://www.youtube.com/watch?v=Ej_02ICOIgs", "duration": 15 },
+          { "title": "Variables and Functions", "type": "text", "content": "Dart syntax fundamentals.", "duration": 10 },
+          { "title": "Object-Oriented Dart", "type": "video", "content": "https://www.youtube.com/watch?v=5xl5d8F8i8g", "duration": 20 },
+          { "title": "Dart Quiz", "type": "quiz", "content": "Dart knowledge check.", "duration": 10, "passing_score": 70, "questions": [ { "question_text": "Is Dart strictly typed?", "options": [ { "option_text": "Yes, but with type inference", "is_correct": true }, { "option_text": "No, it is purely dynamic", "is_correct": false } ] } ] }
         ]
       },
       {
         "title": "Flutter Widgets",
         "lessons": [
-          {
-            "title": "Stateless vs Stateful Widgets",
-            "type": "video",
-            "content": "https://www.youtube.com/watch?v=wE7khGHVkYY",
-            "duration": 20
-          },
-          {
-            "title": "Flutter Quiz",
-            "type": "quiz",
-            "content": "Flutter knowledge check.",
-            "duration": 10,
-            "passing_score": 70,
-            "questions": [
-              {
-                "question_text": "Who developed Flutter?",
-                "options": [
-                  { "option_text": "Google", "is_correct": true },
-                  { "option_text": "Facebook", "is_correct": false },
-                  { "option_text": "Apple", "is_correct": false }
-                ]
-              }
-            ]
-          }
+          { "title": "Stateless vs Stateful Widgets", "type": "video", "content": "https://www.youtube.com/watch?v=wE7khGHVkYY", "duration": 20 },
+          { "title": "Building Layouts", "type": "video", "content": "https://www.youtube.com/watch?v=T4KyLNRPy2w", "duration": 25 },
+          { "title": "Handling User Input", "type": "text", "content": "Forms and buttons.", "duration": 15 },
+          { "title": "Flutter Quiz", "type": "quiz", "content": "Flutter widgets check.", "duration": 10, "passing_score": 70, "questions": [ { "question_text": "Which widget is used for scrolling?", "options": [ { "option_text": "ListView", "is_correct": true }, { "option_text": "Container", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "State Management",
+        "lessons": [
+          { "title": "Why State Management?", "type": "text", "content": "Understanding the problem.", "duration": 10 },
+          { "title": "Provider Pattern", "type": "video", "content": "https://www.youtube.com/watch?v=8sAyPD5cW7s", "duration": 30 },
+          { "title": "Riverpod Basics", "type": "video", "content": "https://www.youtube.com/watch?v=ZpNC00F6z90", "duration": 25 },
+          { "title": "State Quiz", "type": "quiz", "content": "Test your state management skills.", "duration": 10, "passing_score": 70, "questions": [ { "question_text": "What is Provider?", "options": [ { "option_text": "A wrapper around InheritedWidget", "is_correct": true }, { "option_text": "A database", "is_correct": false } ] } ] }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Advanced Excel for Business",
+    "slug": "advanced-excel-business",
+    "description": "Master VLOOKUP, Pivot Tables, and Macros to boost your productivity.",
+    "category": "Business",
+    "price": 450000,
+    "thumbnail": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Excel Functions",
+        "lessons": [
+          { "title": "VLOOKUP & HLOOKUP", "type": "video", "content": "https://www.youtube.com/watch?v=8qW1q8j0x28", "duration": 15 },
+          { "title": "INDEX and MATCH", "type": "video", "content": "https://www.youtube.com/watch?v=J8y8b9s1_9o", "duration": 20 },
+          { "title": "IF and Nested IFs", "type": "text", "content": "Logical functions explained.", "duration": 15 },
+          { "title": "Formula Quiz", "type": "quiz", "content": "Test your formula knowledge.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "What does VLOOKUP search for?", "options": [ { "option_text": "Value in the first column", "is_correct": true }, { "option_text": "Value in the last row", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Data Visualization",
+        "lessons": [
+          { "title": "Creating Charts", "type": "video", "content": "https://www.youtube.com/watch?v=8qW1q8j0x28", "duration": 15 },
+          { "title": "Pivot Tables Explained", "type": "video", "content": "https://www.youtube.com/watch?v=9pwD6fM9hCg", "duration": 20 },
+          { "title": "Slicers and Timelines", "type": "text", "content": "Interactive dashboards.", "duration": 12 },
+          { "title": "Chart Quiz", "type": "quiz", "content": "Test your charting skills.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "What is a Pivot Table used for?", "options": [ { "option_text": "Summarizing data", "is_correct": true }, { "option_text": "Writing code", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Automation with Macros",
+        "lessons": [
+          { "title": "Recording Macros", "type": "video", "content": "https://www.youtube.com/watch?v=3k1j9k9j1j8", "duration": 18 },
+          { "title": "Introduction to VBA", "type": "text", "content": "Writing your first script.", "duration": 15 },
+          { "title": "Macro Quiz", "type": "quiz", "content": "Test your Macro skills.", "duration": 15, "passing_score": 80, "questions": [ { "question_text": "What language do Excel Macros use?", "options": [ { "option_text": "VBA", "is_correct": true }, { "option_text": "Python", "is_correct": false } ] } ] }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Digital Photography Masterclass",
+    "slug": "digital-photography-masterclass",
+    "description": "Learn how to take amazing photos with any camera.",
+    "category": "Photography",
+    "price": 650000,
+    "thumbnail": "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Camera Settings",
+        "lessons": [
+          { "title": "Exposure Triangle", "type": "video", "content": "https://www.youtube.com/watch?v=3eN0j3o4mXo", "duration": 12 },
+          { "title": "Understanding ISO", "type": "text", "content": "Managing sensor sensitivity.", "duration": 10 },
+          { "title": "Aperture and Depth of Field", "type": "video", "content": "https://www.youtube.com/watch?v=_Y3sWq8rX8s", "duration": 15 },
+          { "title": "Settings Quiz", "type": "quiz", "content": "Test your camera settings knowledge.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "What affects depth of field?", "options": [ { "option_text": "Aperture", "is_correct": true }, { "option_text": "Shutter Speed", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Composition",
+        "lessons": [
+          { "title": "Rule of Thirds", "type": "video", "content": "https://www.youtube.com/watch?v=VArISvUuyr0", "duration": 15 },
+          { "title": "Leading Lines", "type": "video", "content": "https://www.youtube.com/watch?v=M9pZ_y_V6Yg", "duration": 10 },
+          { "title": "Framing Subjects", "type": "text", "content": "Using natural frames.", "duration": 12 },
+          { "title": "Composition Quiz", "type": "quiz", "content": "Test your composition skills.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "What is the Rule of Thirds?", "options": [ { "option_text": "A composition guideline", "is_correct": true }, { "option_text": "A camera setting", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Lighting & Post-Processing",
+        "lessons": [
+          { "title": "Golden Hour Photography", "type": "video", "content": "https://www.youtube.com/watch?v=9_pYvP0iF_Y", "duration": 12 },
+          { "title": "Lightroom Basics", "type": "video", "content": "https://www.youtube.com/watch?v=nO3t99J9d9c", "duration": 25 },
+          { "title": "Editing Quiz", "type": "quiz", "content": "Test your editing knowledge.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "What does saturation control?", "options": [ { "option_text": "Color intensity", "is_correct": true }, { "option_text": "Image brightness", "is_correct": false } ] } ] }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Complete Guitar Guide: Beginner to Advanced",
+    "slug": "complete-guitar-guide",
+    "description": "Learn chords, scales, and songs.",
+    "category": "Music",
+    "price": 550000,
+    "thumbnail": "https://images.unsplash.com/photo-1510915361408-9b2c04a4ad75?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Basics",
+        "lessons": [
+          { "title": "Parts of the Guitar", "type": "text", "content": "Anatomy of an acoustic and electric guitar.", "duration": 10 },
+          { "title": "Holding the Guitar", "type": "video", "content": "https://www.youtube.com/watch?v=jZ-v9S_m8O0", "duration": 8 },
+          { "title": "First Chords: E, A, D", "type": "video", "content": "https://www.youtube.com/watch?v=BBz-Jyr23M4", "duration": 25 },
+          { "title": "Basics Quiz", "type": "quiz", "content": "Guitar basics check.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "How many strings does a standard guitar have?", "options": [ { "option_text": "6", "is_correct": true }, { "option_text": "4", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Rhythm and Strumming",
+        "lessons": [
+          { "title": "Basic Strumming Patterns", "type": "video", "content": "https://www.youtube.com/watch?v=9_pYvP0iF_Y", "duration": 15 },
+          { "title": "Understanding Time Signatures", "type": "text", "content": "4/4 vs 3/4 time.", "duration": 10 },
+          { "title": "Playing Your First Song", "type": "video", "content": "https://www.youtube.com/watch?v=nu_pCVPKzTk", "duration": 20 },
+          { "title": "Rhythm Quiz", "type": "quiz", "content": "Rhythm check.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "What is the most common time signature?", "options": [ { "option_text": "4/4", "is_correct": true }, { "option_text": "7/8", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Scales and Lead",
+        "lessons": [
+          { "title": "Pentatonic Scale", "type": "video", "content": "https://www.youtube.com/watch?v=J8y8b9s1_9o", "duration": 20 },
+          { "title": "Hammer-ons and Pull-offs", "type": "video", "content": "https://www.youtube.com/watch?v=k3aK5D3_5vY", "duration": 18 },
+          { "title": "Solo Quiz", "type": "quiz", "content": "Lead guitar check.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "What is a hammer-on?", "options": [ { "option_text": "Playing a note without picking", "is_correct": true }, { "option_text": "Hitting the guitar body", "is_correct": false } ] } ] }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Yoga for Beginners",
+    "slug": "yoga-for-beginners",
+    "description": "Find your inner peace and improve flexibility.",
+    "category": "Health & Fitness",
+    "price": 300000,
+    "thumbnail": "https://images.unsplash.com/photo-1544367563-12123d895951?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Introduction",
+        "lessons": [
+          { "title": "What is Yoga?", "type": "text", "content": "History and philosophy.", "duration": 10 },
+          { "title": "Breathing Techniques", "type": "video", "content": "https://www.youtube.com/watch?v=hJbRpHZr_d0", "duration": 10 },
+          { "title": "Safety Tips", "type": "video", "content": "https://www.youtube.com/watch?v=nO3t99J9d9c", "duration": 10 },
+          { "title": "Yoga Quiz", "type": "quiz", "content": "Yoga knowledge check.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "What does 'Namaste' mean?", "options": [ { "option_text": "A respectful greeting", "is_correct": true }, { "option_text": "Goodbye", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Basic Poses",
+        "lessons": [
+          { "title": "Mountain Pose", "type": "video", "content": "https://www.youtube.com/watch?v=2TdK_1_4x8k", "duration": 8 },
+          { "title": "Downward Dog", "type": "video", "content": "https://www.youtube.com/watch?v=8qW1q8j0x28", "duration": 12 },
+          { "title": "Poses Quiz", "type": "quiz", "content": "Check your poses.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "Which pose is a resting pose?", "options": [ { "option_text": "Child's Pose", "is_correct": true }, { "option_text": "Warrior III", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Flow and Relaxation",
+        "lessons": [
+          { "title": "Sun Salutation A", "type": "video", "content": "https://www.youtube.com/watch?v=nO3t99J9d9c", "duration": 20 },
+          { "title": "Gentle Flow Routine", "type": "video", "content": "https://www.youtube.com/watch?v=hJbRpHZr_d0", "duration": 25 },
+          { "title": "Relaxation Quiz", "type": "quiz", "content": "Check your understanding.", "duration": 10, "passing_score": 75, "questions": [ { "question_text": "What is Savasana?", "options": [ { "option_text": "Corpse Pose", "is_correct": true }, { "option_text": "Tree Pose", "is_correct": false } ] } ] }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Personal Finance Mastery",
+    "slug": "personal-finance-mastery",
+    "description": "Learn how to budget, save, and invest for your future.",
+    "category": "Personal Development",
+    "price": 400000,
+    "thumbnail": "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Budgeting Basics",
+        "lessons": [
+          { "title": "Tracking Expenses", "type": "text", "content": "Where is your money going?", "duration": 15 },
+          { "title": "Needs vs Wants", "type": "video", "content": "https://www.youtube.com/watch?v=8jJ7h3X7j7k", "duration": 12 },
+          { "title": "Budgeting Quiz", "type": "quiz", "content": "Test your budgeting skills.", "duration": 10, "passing_score": 80, "questions": [ { "question_text": "What is a fixed expense?", "options": [ { "option_text": "Rent/Mortgage", "is_correct": true }, { "option_text": "Dining Out", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Debt Management",
+        "lessons": [
+          { "title": "Good Debt vs Bad Debt", "type": "video", "content": "https://www.youtube.com/watch?v=pKd0Rpw7O48", "duration": 15 },
+          { "title": "Snowball Method", "type": "text", "content": "Paying off smallest debts first.", "duration": 12 },
+          { "title": "Debt Quiz", "type": "quiz", "content": "Test your debt knowledge.", "duration": 10, "passing_score": 80, "questions": [ { "question_text": "High interest debt should be prioritized in which method?", "options": [ { "option_text": "Avalanche", "is_correct": true }, { "option_text": "Snowball", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Investing 101",
+        "lessons": [
+          { "title": "Stocks vs Bonds", "type": "video", "content": "https://www.youtube.com/watch?v=8jJ7h3X7j7k", "duration": 20 },
+          { "title": "Compound Interest", "type": "video", "content": "https://www.youtube.com/watch?v=Oe421EPjeBE", "duration": 15 },
+          { "title": "Investment Quiz", "type": "quiz", "content": "Test your financial literacy.", "duration": 15, "passing_score": 80, "questions": [ { "question_text": "What is diversification?", "options": [ { "option_text": "Spreading investments", "is_correct": true }, { "option_text": "Buying one stock", "is_correct": false } ] } ] }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Graphic Design Masterclass: Photoshop & Illustrator",
+    "slug": "graphic-design-masterclass",
+    "description": "Learn the essential tools for graphic design.",
+    "category": "Design",
+    "price": 600000,
+    "thumbnail": "https://images.unsplash.com/photo-1626785774573-4b799312c95d?auto=format&fit=crop&w=800&q=80",
+    "modules": [
+      {
+        "title": "Photoshop Fundamentals",
+        "lessons": [
+          { "title": "Interface Overview", "type": "video", "content": "https://www.youtube.com/watch?v=p19J8u5_4qM", "duration": 10 },
+          { "title": "Understanding Layers", "type": "video", "content": "https://www.youtube.com/watch?v=p19J8u5_4qM", "duration": 15 },
+          { "title": "Ps Quiz", "type": "quiz", "content": "Test your Photoshop knowledge.", "duration": 10, "passing_score": 80, "questions": [ { "question_text": "What file format preserves layers?", "options": [ { "option_text": "PSD", "is_correct": true }, { "option_text": "JPG", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Illustrator Essentials",
+        "lessons": [
+          { "title": "Vector vs Raster", "type": "text", "content": "Difference between pixels and paths.", "duration": 10 },
+          { "title": "Pen Tool Mastery", "type": "video", "content": "https://www.youtube.com/watch?v=18aGL1Q8tO8", "duration": 25 },
+          { "title": "Ai Quiz", "type": "quiz", "content": "Test your Illustrator knowledge.", "duration": 10, "passing_score": 80, "questions": [ { "question_text": "What is a vector image made of?", "options": [ { "option_text": "Mathematical paths", "is_correct": true }, { "option_text": "Pixels", "is_correct": false } ] } ] }
+        ]
+      },
+      {
+        "title": "Design Theory",
+        "lessons": [
+          { "title": "Color Theory", "type": "video", "content": "https://www.youtube.com/watch?v=_2LLXnUdUIc", "duration": 20 },
+          { "title": "Typography Basics", "type": "text", "content": "Choosing the right fonts.", "duration": 15 },
+          { "title": "Design Quiz", "type": "quiz", "content": "Check your design knowledge.", "duration": 10, "passing_score": 80, "questions": [ { "question_text": "What color represents passion?", "options": [ { "option_text": "Red", "is_correct": true }, { "option_text": "Blue", "is_correct": false } ] } ] }
         ]
       }
     ]
