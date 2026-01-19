@@ -75,7 +75,7 @@
             <!-- Recent Courses -->
             <div class="card">
                 <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between;">
-                    <h2 style="font-weight: 700; color: #1f2937;">Recent Courses</h2>
+                    <h2 style="font-weight: 700; color: #1f2937; ">Recent Courses</h2>
                     <a href="{{ route('admin.courses.index') }}" style="font-size: 0.875rem; color: #4f46e5;">View All →</a>
                 </div>
                 <div style="overflow-x: auto;">

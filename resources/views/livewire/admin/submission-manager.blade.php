@@ -14,7 +14,7 @@
     {{-- Header --}}
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-            <h2 class="text-xl font-bold text-gray-900">Tugas Akhir - {{ $course->title }}</h2>
+            <h2 class="text-lg font-bold text-gray-900">Tugas Akhir - {{ $course->title }}</h2>
             <p class="text-sm text-gray-500 mt-1">
                 Kelola submission tugas akhir dari siswa
                 @if($course->submission_deadline)
@@ -24,8 +24,16 @@
                 @endif
             </p>
         </div>
-        <a href="{{ route('admin.courses.edit', $course) }}" class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+
+        <a href="{{ route('admin.courses.edit', $course) }}"
+            class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z">
+                </path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
             Pengaturan Tugas Akhir
         </a>
     </div>
@@ -33,11 +41,12 @@
     {{-- Filters --}}
     <div class="flex flex-col sm:flex-row gap-3 mb-4">
         <div class="flex-1">
-            <input type="text" wire:model.live.debounce.300ms="search" 
+            <input type="text" wire:model.live.debounce.300ms="search"
                 class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 placeholder="Cari nama atau email siswa...">
         </div>
-        <select wire:model.live="statusFilter" class="border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+        <select wire:model.live="statusFilter"
+            class="border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
             <option value="all">Semua Status</option>
             <option value="pending">Pending</option>
             <option value="graded">Sudah Dinilai</option>
@@ -73,180 +82,200 @@
 
     {{-- Submissions Table --}}
     @if($submissions->count() > 0)
-    <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full">
-                <thead class="bg-gray-50 border-b border-gray-200">
-                    <tr>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Siswa</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">File</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal Submit</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nilai</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    @foreach($submissions as $submission)
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3">
-                            <div>
-                                <p class="font-medium text-gray-900 text-sm">{{ $submission->user->name }}</p>
-                                <p class="text-xs text-gray-500">{{ $submission->user->email }}</p>
-                            </div>
-                        </td>
-                        <td class="px-4 py-3">
-                            <a href="{{ Storage::url($submission->file_path) }}" target="_blank" 
-                               class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                </svg>
-                                {{ Str::limit($submission->file_name, 25) }}
-                            </a>
-                            <p class="text-xs text-gray-400 mt-1">{{ $submission->file_size_formatted }}</p>
-                        </td>
-                        <td class="px-4 py-3">
-                            <p class="text-sm text-gray-900">{{ $submission->created_at->format('d M Y') }}</p>
-                            <p class="text-xs text-gray-500">{{ $submission->created_at->format('H:i') }}</p>
-                            @if($submission->is_late)
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700 mt-1">
-                                    Terlambat
-                                </span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-3">
-                            @if($submission->status === 'pending')
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                    Pending
-                                </span>
-                            @elseif($submission->status === 'graded')
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                    Dinilai
-                                </span>
-                            @else
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
-                                    Revisi
-                                </span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-3">
-                            @if($submission->score !== null)
-                                <span class="text-lg font-bold {{ $submission->score >= 70 ? 'text-green-600' : 'text-red-600' }}">
-                                    {{ number_format($submission->score, 0) }}
-                                </span>
-                            @else
-                                <span class="text-gray-400 text-sm">-</span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-3 text-right">
-                            <button wire:click="openGradingModal({{ $submission->id }})" 
-                                wire:loading.attr="disabled"
-                                wire:target="openGradingModal({{ $submission->id }})"
-                                class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition disabled:opacity-50">
-                                <span wire:loading.remove wire:target="openGradingModal({{ $submission->id }})">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                                    </svg>
-                                </span>
-                                <svg wire:loading wire:target="openGradingModal({{ $submission->id }})" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                                </svg>
-                                <span wire:loading.remove wire:target="openGradingModal({{ $submission->id }})">Beri Nilai</span>
-                                <span wire:loading wire:target="openGradingModal({{ $submission->id }})">Loading...</span>
-                            </button>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Siswa</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">File</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal Submit</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nilai</th>
+                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        @foreach($submissions as $submission)
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3">
+                                    <div>
+                                        <p class="font-medium text-gray-900 text-sm">{{ $submission->user->name }}</p>
+                                        <p class="text-xs text-gray-500">{{ $submission->user->email }}</p>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <a href="{{ Storage::url($submission->file_path) }}" target="_blank"
+                                        class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                                            </path>
+                                        </svg>
+                                        {{ Str::limit($submission->file_name, 25) }}
+                                    </a>
+                                    <p class="text-xs text-gray-400 mt-1">{{ $submission->file_size_formatted }}</p>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <p class="text-sm text-gray-900">{{ $submission->created_at->format('d M Y') }}</p>
+                                    <p class="text-xs text-gray-500">{{ $submission->created_at->format('H:i') }}</p>
+                                    @if($submission->is_late)
+                                        <span
+                                            class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700 mt-1">
+                                            Terlambat
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3">
+                                    @if($submission->status === 'pending')
+                                        <span
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                            Pending
+                                        </span>
+                                    @elseif($submission->status === 'graded')
+                                        <span
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                            Dinilai
+                                        </span>
+                                    @else
+                                        <span
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                                            Revisi
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3">
+                                    @if($submission->score !== null)
+                                        <span
+                                            class="text-lg font-bold {{ $submission->score >= 70 ? 'text-green-600' : 'text-red-600' }}">
+                                            {{ number_format($submission->score, 0) }}
+                                        </span>
+                                    @else
+                                        <span class="text-gray-400 text-sm">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-right">
+                                    <button wire:click="openGradingModal({{ $submission->id }})" wire:loading.attr="disabled"
+                                        wire:target="openGradingModal({{ $submission->id }})"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition disabled:opacity-50">
+                                        <span wire:loading.remove wire:target="openGradingModal({{ $submission->id }})">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
+                                                </path>
+                                            </svg>
+                                        </span>
+                                        <svg wire:loading wire:target="openGradingModal({{ $submission->id }})"
+                                            class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor"
+                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                        </svg>
+                                        <span wire:loading.remove wire:target="openGradingModal({{ $submission->id }})">Beri
+                                            Nilai</span>
+                                        <span wire:loading
+                                            wire:target="openGradingModal({{ $submission->id }})">Loading...</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
 
-        {{-- Pagination --}}
-        @if($submissions->hasPages())
-        <div class="px-4 py-3 border-t border-gray-200">
-            {{ $submissions->links() }}
+            {{-- Pagination --}}
+            @if($submissions->hasPages())
+                <div class="px-4 py-3 border-t border-gray-200">
+                    {{ $submissions->links() }}
+                </div>
+            @endif
         </div>
-        @endif
-    </div>
     @else
-    <div class="text-center py-12 bg-gray-50 rounded-lg">
-        <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-        </svg>
-        <h3 class="text-lg font-medium text-gray-900 mb-1">Belum Ada Submission</h3>
-        <p class="text-gray-500 text-sm">Siswa belum ada yang mengumpulkan tugas akhir.</p>
-    </div>
+        <div class="text-center py-12 bg-gray-50 rounded-lg">
+            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                </path>
+            </svg>
+            <h3 class="text-lg font-medium text-gray-900 mb-1">Belum Ada Submission</h3>
+            <p class="text-gray-500 text-sm">Siswa belum ada yang mengumpulkan tugas akhir.</p>
+        </div>
     @endif
 
     {{-- Grading Modal --}}
     @if($showGradingModal)
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeGradingModal">
-        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
-            <div class="p-6">
-                <h3 class="text-lg font-bold text-gray-900 mb-4">Beri Nilai Submission</h3>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeGradingModal">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="p-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">Beri Nilai Submission</h3>
 
-                @php
-                    $currentSubmission = \App\Models\Submission::with('user')->find($gradingSubmissionId);
-                @endphp
+                    @php
+                        $currentSubmission = \App\Models\Submission::with('user')->find($gradingSubmissionId);
+                    @endphp
 
-                @if($currentSubmission)
-                <div class="bg-gray-50 rounded-lg p-3 mb-4">
-                    <p class="text-sm font-medium text-gray-900">{{ $currentSubmission->user->name }}</p>
-                    <p class="text-xs text-gray-500">{{ $currentSubmission->user->email }}</p>
-                    <a href="{{ Storage::url($currentSubmission->file_path) }}" target="_blank" 
-                       class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-700 text-sm mt-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                        </svg>
-                        Download File
-                    </a>
-                    @if($currentSubmission->notes)
-                    <div class="mt-2 pt-2 border-t border-gray-200">
-                        <p class="text-xs text-gray-500">Catatan Siswa:</p>
-                        <p class="text-sm text-gray-700">{{ $currentSubmission->notes }}</p>
-                    </div>
+                    @if($currentSubmission)
+                        <div class="bg-gray-50 rounded-lg p-3 mb-4">
+                            <p class="text-sm font-medium text-gray-900">{{ $currentSubmission->user->name }}</p>
+                            <p class="text-xs text-gray-500">{{ $currentSubmission->user->email }}</p>
+                            <a href="{{ Storage::url($currentSubmission->file_path) }}" target="_blank"
+                                class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-700 text-sm mt-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                                    </path>
+                                </svg>
+                                Download File
+                            </a>
+                            @if($currentSubmission->notes)
+                                <div class="mt-2 pt-2 border-t border-gray-200">
+                                    <p class="text-xs text-gray-500">Catatan Siswa:</p>
+                                    <p class="text-sm text-gray-700">{{ $currentSubmission->notes }}</p>
+                                </div>
+                            @endif
+                        </div>
                     @endif
-                </div>
-                @endif
 
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Nilai (0-100)</label>
-                        <input type="number" wire:model="gradingScore" min="0" max="100" step="0.5"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                            placeholder="Contoh: 85">
-                        @error('gradingScore') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nilai (0-100)</label>
+                            <input type="number" wire:model="gradingScore" min="0" max="100" step="0.5"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="Contoh: 85">
+                            @error('gradingScore') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                            <select wire:model="gradingStatus"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="graded">Selesai Dinilai</option>
+                                <option value="revision">Perlu Revisi</option>
+                            </select>
+                            @error('gradingStatus') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Feedback untuk Siswa</label>
+                            <textarea wire:model="gradingFeedback" rows="4"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="Berikan feedback atau catatan untuk siswa..."></textarea>
+                            @error('gradingFeedback') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                        </div>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                        <select wire:model="gradingStatus" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                            <option value="graded">Selesai Dinilai</option>
-                            <option value="revision">Perlu Revisi</option>
-                        </select>
-                        @error('gradingStatus') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                    <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
+                        <button wire:click="closeGradingModal"
+                            class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
+                            Batal
+                        </button>
+                        <button wire:click="saveGrading"
+                            class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                            Simpan Nilai
+                        </button>
                     </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Feedback untuk Siswa</label>
-                        <textarea wire:model="gradingFeedback" rows="4"
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                            placeholder="Berikan feedback atau catatan untuk siswa..."></textarea>
-                        @error('gradingFeedback') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
-                    <button wire:click="closeGradingModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
-                        Batal
-                    </button>
-                    <button wire:click="saveGrading" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
-                        Simpan Nilai
-                    </button>
                 </div>
             </div>
         </div>
-    </div>
     @endif
 </div>
