@@ -4,16 +4,18 @@
 
 @section('content')
     <!-- Header -->
-    <div class="mb-8">
+    <div class="mb-8 pt-6">
         <div class="flex items-center justify-between">
             <div>
-                <a href="{{ route('admin.courses.index') }}" class="inline-flex items-center text-sm text-gray-500 hover:text-indigo-600 transition mb-2">
+                <a href="{{ route('admin.courses.index') }}"
+                    class="inline-flex items-center text-sm text-gray-500 hover:text-indigo-600 transition mb-2">
                     <i class="fad fa-arrow-left mr-2"></i> Back to Courses
                 </a>
-                <h1 class="text-2xl font-bold text-gray-900">{{ $course->title }}</h1>
+                <h1 class="text-2xl font-bold text-gray-900 pt-6">{{ $course->title }}</h1>
             </div>
             <div class="flex items-center gap-2">
-                <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold {{ $course->status == 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                <span
+                    class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold {{ $course->status == 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
                     @if($course->status == 'published')
                         <span class="w-2 h-2 bg-emerald-500 rounded-full mr-1.5"></span>
                     @else
@@ -29,29 +31,28 @@
     <div class="mb-6">
         <div class="border-b border-gray-200">
             <nav class="-mb-px flex space-x-1">
-                <a href="{{ route('admin.courses.edit', $course) }}"
-                    class="inline-flex items-center gap-2 py-3 px-4 border-b-2 font-medium text-sm transition-all {{ !in_array(request('tab'), ['curriculum', 'submissions'])
-                        ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}">
+                <a href="{{ route('admin.courses.edit', $course) }}" class="inline-flex items-center gap-2 py-3 px-4 border-b-2 font-medium text-sm transition-all {{ !in_array(request('tab'), ['curriculum', 'submissions'])
+        ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
+        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}">
                     <i class="fad fa-info-circle"></i>
                     Course Info
                 </a>
-                <a href="{{ route('admin.courses.edit', ['course' => $course, 'tab' => 'curriculum']) }}"
-                    class="inline-flex items-center gap-2 py-3 px-4 border-b-2 font-medium text-sm transition-all {{ request('tab') === 'curriculum'
-                        ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}">
+                <a href="{{ route('admin.courses.edit', ['course' => $course, 'tab' => 'curriculum']) }}" class="inline-flex items-center gap-2 py-3 px-4 border-b-2 font-medium text-sm transition-all {{ request('tab') === 'curriculum'
+        ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
+        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}">
                     <i class="fad fa-book-open"></i>
                     Curriculum
-                    <span class="inline-flex items-center justify-center w-6 h-6 text-xs bg-gray-200 text-gray-600 rounded-full font-bold">{{ $course->modules->count() }}</span>
+                    <span
+                        class="inline-flex items-center justify-center w-6 h-6 text-xs bg-gray-200 text-gray-600 rounded-full font-bold">{{ $course->modules->count() }}</span>
                 </a>
-                <a href="{{ route('admin.courses.edit', ['course' => $course, 'tab' => 'submissions']) }}"
-                    class="inline-flex items-center gap-2 py-3 px-4 border-b-2 font-medium text-sm transition-all {{ request('tab') === 'submissions'
-                        ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}">
+                <a href="{{ route('admin.courses.edit', ['course' => $course, 'tab' => 'submissions']) }}" class="inline-flex items-center gap-2 py-3 px-4 border-b-2 font-medium text-sm transition-all {{ request('tab') === 'submissions'
+        ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
+        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}">
                     <i class="fad fa-file-upload"></i>
                     Tugas Akhir
                     @if($course->submission_enabled)
-                        <span class="inline-flex items-center justify-center w-6 h-6 text-xs bg-indigo-100 text-indigo-600 rounded-full font-bold">{{ $course->submissions->count() }}</span>
+                        <span
+                            class="inline-flex items-center justify-center w-6 h-6 text-xs bg-indigo-100 text-indigo-600 rounded-full font-bold">{{ $course->submissions->count() }}</span>
                     @endif
                 </a>
             </nav>

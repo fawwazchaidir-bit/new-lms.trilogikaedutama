@@ -1,17 +1,26 @@
 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
     <!-- Header -->
     <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-slate-50 to-gray-50">
-        <h2 class="font-bold text-gray-900 flex items-center gap-2">
-            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+        <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
+                </path>
+            </svg>
             Edit Course Information
-        </h2>
+        </h3>
     </div>
+
+
 
     <!-- Success Alert -->
     @if(session()->has('success'))
-        <div class="mx-6 mt-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-3 animate-fade-in-down">
+        <div
+            class="mx-6 mt-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-3 animate-fade-in-down">
             <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
             </div>
             <p class="font-medium">{{ session('success') }}</p>
         </div>
@@ -71,26 +80,38 @@
                 <div class="flex items-start gap-4">
                     @if($thumbnail)
                         <!-- Preview New Upload -->
-                        <img src="{{ $thumbnail->temporaryUrl() }}" class="w-32 h-20 object-cover rounded-xl ring-1 ring-gray-200">
+                        <img src="{{ $thumbnail->temporaryUrl() }}"
+                            class="w-32 h-20 object-cover rounded-xl ring-1 ring-gray-200">
                     @elseif($existingThumbnail)
                         <!-- Existing Thumbnail -->
-                        <img src="{{ Storage::url($existingThumbnail) }}" class="w-32 h-20 object-cover rounded-xl ring-1 ring-gray-200">
+                        <img src="{{ Storage::url($existingThumbnail) }}"
+                            class="w-32 h-20 object-cover rounded-xl ring-1 ring-gray-200">
                     @else
                         <!-- Placeholder -->
                         <div class="w-32 h-20 bg-gray-100 rounded-xl flex items-center justify-center">
-                            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
+                                </path>
+                            </svg>
                         </div>
                     @endif
 
                     <div class="flex-1">
                         <label class="cursor-pointer inline-block">
-                            <div class="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-100 transition text-center flex items-center gap-2">
-                                <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            <div
+                                class="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-100 transition text-center flex items-center gap-2">
+                                <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                </svg>
                                 Choose new thumbnail
                             </div>
                             <input type="file" wire:model="thumbnail" class="hidden" accept="image/*">
                         </label>
-                        <div wire:loading wire:target="thumbnail" class="text-xs text-indigo-600 mt-2 font-medium">Uploading...</div>
+                        <div wire:loading wire:target="thumbnail" class="text-xs text-indigo-600 mt-2 font-medium">
+                            Uploading...</div>
                         <p class="text-xs text-gray-500 mt-2">PNG, JPG, or GIF. Max 2MB.</p>
                         @error('thumbnail') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                     </div>
@@ -111,7 +132,9 @@
             <div class="border-t border-gray-200 pt-6 mt-6">
                 <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                     <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                        </path>
                     </svg>
                     Tugas Akhir (Final Assignment)
                 </h3>
@@ -120,42 +143,47 @@
                 <div class="flex items-center gap-3 mb-4">
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" wire:model.live="submission_enabled" class="sr-only peer">
-                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-100 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        <div
+                            class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-100 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                        </div>
                     </label>
                     <span class="text-sm font-medium text-gray-700">Aktifkan Tugas Akhir</span>
                 </div>
 
                 @if($submission_enabled)
-                <div class="bg-indigo-50 rounded-xl p-4 space-y-4">
-                    <!-- Deadline -->
-                    <div>
-                        <label for="submission_deadline" class="block text-sm font-semibold text-gray-700 mb-2">
-                            Deadline Pengumpulan
-                        </label>
-                        <input type="datetime-local" wire:model="submission_deadline" id="submission_deadline"
-                            class="w-full max-w-xs px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
-                        @error('submission_deadline') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
-                        <p class="text-xs text-gray-500 mt-1">Kosongkan jika tidak ada deadline.</p>
-                    </div>
+                    <div class="bg-indigo-50 rounded-xl p-4 space-y-4">
+                        <!-- Deadline -->
+                        <div>
+                            <label for="submission_deadline" class="block text-sm font-semibold text-gray-700 mb-2">
+                                Deadline Pengumpulan
+                            </label>
+                            <input type="datetime-local" wire:model="submission_deadline" id="submission_deadline"
+                                class="w-full max-w-xs px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
+                            @error('submission_deadline') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                            @enderror
+                            <p class="text-xs text-gray-500 mt-1">Kosongkan jika tidak ada deadline.</p>
+                        </div>
 
-                    <!-- Instructions -->
-                    <div>
-                        <label for="submission_instructions" class="block text-sm font-semibold text-gray-700 mb-2">
-                            Instruksi untuk Siswa
-                        </label>
-                        <textarea wire:model="submission_instructions" id="submission_instructions" rows="4"
-                            class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
-                            placeholder="Jelaskan tugas akhir yang harus dikumpulkan, format file, dll..."></textarea>
-                        @error('submission_instructions') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
-                    </div>
+                        <!-- Instructions -->
+                        <div>
+                            <label for="submission_instructions" class="block text-sm font-semibold text-gray-700 mb-2">
+                                Instruksi untuk Siswa
+                            </label>
+                            <textarea wire:model="submission_instructions" id="submission_instructions" rows="4"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
+                                placeholder="Jelaskan tugas akhir yang harus dikumpulkan, format file, dll..."></textarea>
+                            @error('submission_instructions') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                            @enderror
+                        </div>
 
-                    <div class="flex items-center gap-2 text-sm text-indigo-700 bg-indigo-100 px-3 py-2 rounded-lg">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        Siswa yang sudah enroll akan melihat form pengumpulan tugas di halaman materi.
+                        <div class="flex items-center gap-2 text-sm text-indigo-700 bg-indigo-100 px-3 py-2 rounded-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Siswa yang sudah enroll akan melihat form pengumpulan tugas di halaman materi.
+                        </div>
                     </div>
-                </div>
                 @endif
             </div>
         </div>
@@ -168,7 +196,11 @@
             </a>
             <button type="submit"
                 class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all flex items-center">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4">
+                    </path>
+                </svg>
                 Update Course
             </button>
         </div>

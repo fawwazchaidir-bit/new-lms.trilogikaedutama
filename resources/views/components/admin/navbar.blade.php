@@ -11,19 +11,18 @@
 
         <!-- Navbar Links (Desktop) -->
         <div class="hidden lg:flex items-center space-x-8 ml-4">
-            <a href="#" class="text-gray-900 font-medium hover:text-primary transition">Home</a>
-            <div class="relative group" x-data="{ open: false }">
-                <button @click="open = !open" @click.away="open = false"
-                    class="flex items-center text-gray-900 font-medium hover:text-primary transition">
-                    Learning
-                    <svg class="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                </button>
-            </div>
-            <a href="#" class="text-gray-900 font-medium hover:text-primary transition">Events</a>
-            <a href="#" class="text-gray-900 font-medium hover:text-primary transition">Blogs</a>
-            <a href="#" class="text-gray-900 font-medium hover:text-primary transition">About</a>
+            <!-- <a href="{{ url('/') }}" class="text-gray-900 font-medium hover:text-primary transition">Home</a>
+        
+            <a href="#" class="text-gray-900 font-medium hover:text-primary transition">Learning</a>
+            <a href="#" class="text-gray-900 font-medium hover:text-primary transition">Webinar</a>
+            <a href="#" class="text-gray-900 font-medium hover:text-primary transition">About</a> -->
+
+            <a href="{{ url('/') }}"
+                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Home</a>
+            <a href="{{ url('/courses') }}"
+                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Courses</a>
+            <a href="#" class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">About</a>
+            <a href="#" class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Contact</a>
         </div>
     </div>
 
@@ -58,11 +57,11 @@
                         class="w-full h-full rounded-full object-cover">
                 @else
                     <!-- <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                            clip-rule="evenodd"></path>
-                    </svg> -->
+                                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                                        clip-rule="evenodd"></path>
+                                </svg> -->
                     <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
-                    class="w-full h-full rounded-full object-cover">
+                        class="w-full h-full rounded-full object-cover">
                 @endif
             </button>
 
