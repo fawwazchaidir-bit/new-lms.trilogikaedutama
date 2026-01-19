@@ -26,6 +26,7 @@ class CourseManager extends Component
     public $description = '';
     public $price = '';
     public $status = 'draft';
+    public $submission_validity_days = 30;
     public $thumbnail;
     public $existingThumbnail = '';
 
@@ -38,6 +39,7 @@ class CourseManager extends Component
         'description' => 'required|min:10',
         'price' => 'required|numeric|min:0',
         'status' => 'required|in:draft,published',
+        'submission_validity_days' => 'nullable|integer|min:1',
         'thumbnail' => 'nullable|image|max:2048',
     ];
 
@@ -76,6 +78,7 @@ class CourseManager extends Component
         $this->description = '';
         $this->price = '';
         $this->status = 'draft';
+        $this->submission_validity_days = 30;
         $this->thumbnail = null;
         $this->existingThumbnail = '';
     }
@@ -99,6 +102,7 @@ class CourseManager extends Component
             'description' => $this->description,
             'price' => $this->price,
             'status' => $this->status,
+            'submission_validity_days' => $this->submission_validity_days,
         ];
 
         // Handle thumbnail upload
@@ -111,7 +115,14 @@ class CourseManager extends Component
         }
 
         if ($this->courseId) {
-            Course::find($this->courseId)->update($data);
+            $course = Course::find($this->courseId);
+            
+            // Authorization Check
+            if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+                abort(403, 'Unauthorized action.');
+            }
+
+            $course->update($data);
             session()->flash('success', 'Course Updated Successfully.');
         } else {
             $data['instructor_id'] = Auth::id();
@@ -126,12 +137,19 @@ class CourseManager extends Component
     public function edit($id)
     {
         $course = Course::findOrFail($id);
+        
+        // Authorization Check
+        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $this->courseId = $id;
         $this->title = $course->title;
         $this->category_id = $course->category_id;
         $this->description = $course->description;
         $this->price = $course->price;
         $this->status = $course->status;
+        $this->submission_validity_days = $course->submission_validity_days;
         $this->existingThumbnail = $course->thumbnail;
         $this->thumbnail = null;
 
@@ -141,7 +159,13 @@ class CourseManager extends Component
     public function delete($id)
     {
         $course = Course::find($id);
+        
         if ($course) {
+            // Authorization Check
+            if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+                abort(403, 'Unauthorized action.');
+            }
+
             if ($course->thumbnail) {
                 Storage::disk('public')->delete($course->thumbnail);
             }
@@ -153,7 +177,13 @@ class CourseManager extends Component
     public function toggleStatus($id)
     {
         $course = Course::find($id);
+        
         if ($course) {
+            // Authorization Check
+            if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+                abort(403, 'Unauthorized action.');
+            }
+
             $course->status = $course->status === 'published' ? 'draft' : 'published';
             $course->save();
             session()->flash('success', 'Course status updated to ' . ucfirst($course->status) . '.');
@@ -163,6 +193,11 @@ class CourseManager extends Component
     public function render()
     {
         $query = Course::with('category', 'instructor');
+
+        // Role-based filtering
+        if (!Auth::user()->hasRole('admin')) {
+            $query->where('instructor_id', Auth::id());
+        }
 
         // Search filter
         if ($this->search) {

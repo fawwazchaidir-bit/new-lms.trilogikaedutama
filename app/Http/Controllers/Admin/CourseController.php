@@ -17,7 +17,13 @@ class CourseController extends Controller
      */
     public function index()
     {
-        $courses = Course::with('category', 'instructor')->latest()->paginate(10);
+        $query = Course::with('category', 'instructor');
+
+        if (!Auth::user()->hasRole('admin')) {
+            $query->where('instructor_id', Auth::id());
+        }
+
+        $courses = $query->latest()->paginate(10);
         return view('admin.courses.index', compact('courses'));
     }
 
@@ -61,6 +67,10 @@ class CourseController extends Controller
      */
     public function show(Course $course)
     {
+        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
         return view('admin.courses.show', compact('course'));
     }
 
@@ -69,6 +79,10 @@ class CourseController extends Controller
      */
     public function edit(Course $course)
     {
+        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $categories = Category::all();
         return view('admin.courses.edit', compact('course', 'categories'));
     }
@@ -78,6 +92,10 @@ class CourseController extends Controller
      */
     public function update(Request $request, Course $course)
     {
+        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $request->validate([
             'title' => 'required|string|max:255|unique:courses,title,'.$course->id,
             'category_id' => 'required|exists:categories,id',
@@ -108,6 +126,10 @@ class CourseController extends Controller
      */
     public function destroy(Course $course)
     {
+        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if ($course->thumbnail) {
             Storage::disk('public')->delete($course->thumbnail);
         }

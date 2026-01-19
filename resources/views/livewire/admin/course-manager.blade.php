@@ -264,6 +264,18 @@
                                 </div>
                             </div>
 
+                            <!-- Validity Days -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Masa Berlaku Tugas (Hari)
+                                </label>
+                                <input type="number" wire:model="submission_validity_days" min="1"
+                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                    placeholder="30">
+                                <p class="text-xs text-gray-400 mt-1">Batas waktu pengumpulan tugas dihitung dari tanggal mulai kursus.</p>
+                                @error('submission_validity_days') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            </div>
+
                             <!-- Status & Thumbnail -->
                             <div class="grid grid-cols-2 gap-4">
                                 <div>

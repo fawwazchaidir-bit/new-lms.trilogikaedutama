@@ -28,19 +28,24 @@
 
     <div class="p-5">
         {{-- Deadline Info --}}
-        @if($course->submission_deadline)
-        <div class="flex items-center gap-3 p-3 rounded-lg mb-4 {{ $course->isSubmissionDeadlinePassed() ? 'bg-red-50 border border-red-200' : 'bg-blue-50 border border-blue-200' }}">
-            <svg class="w-5 h-5 {{ $course->isSubmissionDeadlinePassed() ? 'text-red-500' : 'text-blue-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        @php
+            $deadline = $course->getUserSubmissionDeadline(auth()->id());
+            $isExpired = $course->isSubmissionExpiredForUser(auth()->id());
+        @endphp
+
+        @if($deadline)
+        <div class="flex items-center gap-3 p-3 rounded-lg mb-4 {{ $isExpired ? 'bg-red-50 border border-red-200' : 'bg-blue-50 border border-blue-200' }}">
+            <svg class="w-5 h-5 {{ $isExpired ? 'text-red-500' : 'text-blue-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
             </svg>
             <div>
-                <p class="text-sm font-medium {{ $course->isSubmissionDeadlinePassed() ? 'text-red-700' : 'text-blue-700' }}">
-                    Deadline: {{ $course->submission_deadline->format('d M Y, H:i') }} WIB
+                <p class="text-sm font-medium {{ $isExpired ? 'text-red-700' : 'text-blue-700' }}">
+                    Batas Waktu: {{ $deadline->format('d M Y, H:i') }} WIB
                 </p>
-                @if($course->isSubmissionDeadlinePassed())
-                    <p class="text-xs text-red-600 mt-0.5">⚠️ Deadline sudah lewat. Submission akan ditandai terlambat.</p>
+                @if($isExpired)
+                    <p class="text-xs text-red-600 mt-0.5">⚠️ Batas waktu pengumpulan sudah lewat.</p>
                 @else
-                    <p class="text-xs text-blue-600 mt-0.5">{{ $course->submission_deadline->diffForHumans() }}</p>
+                    <p class="text-xs text-blue-600 mt-0.5">Sisa waktu: {{ $deadline->diffForHumans() }}</p>
                 @endif
             </div>
         </div>

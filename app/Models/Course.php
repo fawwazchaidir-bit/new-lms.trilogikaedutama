@@ -20,12 +20,14 @@ class Course extends Model
         'status',
         'submission_enabled',
         'submission_deadline',
+        'submission_validity_days',
         'submission_instructions',
     ];
 
     protected $casts = [
         'submission_enabled' => 'boolean',
         'submission_deadline' => 'datetime',
+        'submission_validity_days' => 'integer',
     ];
 
     public function category()
@@ -64,7 +66,7 @@ class Course extends Model
     }
 
     /**
-     * Check if submission deadline has passed.
+     * Check if submission deadline has passed for the course (global fixed date).
      */
     public function isSubmissionDeadlinePassed()
     {
@@ -72,6 +74,46 @@ class Course extends Model
             return false;
         }
         return now()->isAfter($this->submission_deadline);
+    }
+
+    /**
+     * Get the effective submission deadline for a specific user.
+     * Takes into account both global deadline and relative enrollment-based deadline.
+     */
+    public function getUserSubmissionDeadline($userId)
+    {
+        // 1. Check global deadline first
+        $globalDeadline = $this->submission_deadline;
+
+        // 2. Check relative deadline based on enrollment
+        $relativeDeadline = null;
+        if ($this->submission_validity_days) {
+            $enrollment = $this->enrollments()->where('user_id', $userId)->first();
+            if ($enrollment) {
+                $relativeDeadline = $enrollment->enrolled_at->addDays($this->submission_validity_days);
+            }
+        }
+
+        // Return the earliest deadline if both exist, or whichever exists
+        if ($globalDeadline && $relativeDeadline) {
+            return $globalDeadline->min($relativeDeadline);
+        }
+
+        return $relativeDeadline ?? $globalDeadline;
+    }
+
+    /**
+     * Check if submission is expired for a specific user.
+     */
+    public function isSubmissionExpiredForUser($userId)
+    {
+        $deadline = $this->getUserSubmissionDeadline($userId);
+        
+        if (!$deadline) {
+            return false;
+        }
+
+        return now()->isAfter($deadline);
     }
 
     /**

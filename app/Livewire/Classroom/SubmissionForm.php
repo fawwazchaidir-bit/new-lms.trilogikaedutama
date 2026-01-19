@@ -53,7 +53,7 @@ class SubmissionForm extends Component
         $this->validate();
 
         $userId = auth()->id();
-        $isLate = $this->course->isSubmissionDeadlinePassed();
+        $isLate = $this->course->isSubmissionExpiredForUser($userId);
 
         // Store the file
         $originalName = $this->file->getClientOriginalName();
