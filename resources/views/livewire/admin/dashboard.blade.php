@@ -1,6 +1,6 @@
 @section('title', 'Dashboard')
 
-<div class="space-y-6 pt-6">
+<div class="space-y-6 py-6">
     <!-- Page Header -->
     <div style="margin-bottom: 2rem;">
         <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>

@@ -1,4 +1,4 @@
-<div class="pt-6">
+<div class="py-6">
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
         <div>

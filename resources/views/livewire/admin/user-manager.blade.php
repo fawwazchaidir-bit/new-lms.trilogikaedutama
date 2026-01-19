@@ -1,6 +1,6 @@
 @section('title', 'User Management')
 
-<div class="pt-6">
+<div class="py-6">
     <!-- Header & Controls -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
