@@ -126,6 +126,36 @@
                     </a>
                 </div>
                 @endif
+
+                {{-- Course Completion Button - Shows when all lessons are completed --}}
+                @php
+                    $totalLessonsCount = $course->lessons->count();
+                    $completedLessonsCount = count($progress);
+                    $progressPercent = $totalLessonsCount > 0 ? ($completedLessonsCount / $totalLessonsCount) * 100 : 0;
+                    $hasCertificate = \App\Models\Certificate::where('user_id', auth()->id())
+                        ->where('course_id', $course->id)
+                        ->exists();
+                @endphp
+                
+                @if($progressPercent >= 100 && $isEnrolled)
+                <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4 px-3">
+                    @if($hasCertificate)
+                        {{-- Already has certificate --}}
+                        <a href="{{ route('course.completed', $course->slug) }}" 
+                           class="flex items-center justify-center gap-2 w-full py-3 px-4 bg-gradient-to-r from-yellow-400 to-amber-500 text-white rounded-xl font-semibold hover:from-yellow-500 hover:to-amber-600 transition shadow-lg">
+                            <span class="text-lg">🏆</span>
+                            Lihat Sertifikat
+                        </a>
+                    @else
+                        {{-- Ready to get certificate --}}
+                        <a href="{{ route('course.completed', $course->slug) }}" 
+                           class="flex items-center justify-center gap-2 w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl font-semibold hover:from-emerald-600 hover:to-teal-600 transition shadow-lg animate-pulse">
+                            <span class="text-lg">🎉</span>
+                            Selesai & Dapatkan Sertifikat
+                        </a>
+                    @endif
+                </div>
+                @endif
             </div>
         </div>
     </aside>
@@ -286,4 +316,126 @@
             </div>
         @endif
     </div>
+
+    {{-- Completion Celebration Modal --}}
+    @if($showCompletionModal && $certificateData)
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" x-data="{ show: true }" x-show="show" x-cloak>
+        {{-- Backdrop --}}
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="$wire.closeCompletionModal()"></div>
+        
+        {{-- Modal Content --}}
+        <div class="relative bg-white dark:bg-gray-800 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden animate-bounce-in">
+            {{-- Confetti Animation --}}
+            <div class="absolute inset-0 pointer-events-none overflow-hidden">
+                @for($i = 0; $i < 50; $i++)
+                    <div class="confetti" style="
+                        left: {{ rand(0, 100) }}%;
+                        animation-delay: {{ rand(0, 30) / 10 }}s;
+                        background: {{ ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444'][rand(0, 5)] }};
+                    "></div>
+                @endfor
+            </div>
+            
+            {{-- Header with Celebration --}}
+            <div class="relative bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 px-8 py-12 text-center text-white">
+                <div class="absolute inset-0 bg-white/10"></div>
+                <div class="relative">
+                    {{-- Trophy Icon --}}
+                    <div class="w-20 h-20 mx-auto mb-4 bg-yellow-400 rounded-full flex items-center justify-center shadow-lg animate-bounce">
+                        <svg class="w-12 h-12 text-yellow-800" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M5 4h14v2h-1v6a7 7 0 01-6 6.92V21h3v2H9v-2h3v-2.08A7 7 0 016 12V6H5V4zm7 10a5 5 0 005-5V6H7v3a5 5 0 005 5z"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-bold mb-2">🎉 Selamat!</h2>
+                    <p class="text-lg opacity-90">Anda telah menyelesaikan kursus</p>
+                    <p class="text-xl font-semibold mt-2">"{{ $course->title }}"</p>
+                </div>
+            </div>
+            
+            {{-- Certificate Info --}}
+            <div class="px-8 py-6 border-b border-gray-100 dark:border-gray-700">
+                <div class="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 rounded-2xl p-6 text-center">
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">Sertifikat Anda telah diterbitkan dengan nomor:</p>
+                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                        {{ $certificateData['certificate_code'] ?? 'N/A' }}
+                    </p>
+                    
+                    @if(isset($certificateData['validation_url']))
+                    <a href="{{ $certificateData['validation_url'] }}" target="_blank"
+                       class="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Lihat Sertifikat
+                    </a>
+                    @endif
+                </div>
+            </div>
+            
+            {{-- Recommended Courses --}}
+            @if($recommendedCourses && count($recommendedCourses) > 0)
+            <div class="px-8 py-6">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Lanjutkan Belajar 🚀</h3>
+                <div class="grid gap-4">
+                    @foreach($recommendedCourses as $recCourse)
+                    <a href="{{ route('courses.show', $recCourse->slug) }}" 
+                       class="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group">
+                        @if($recCourse->thumbnail)
+                        <img src="{{ Storage::url($recCourse->thumbnail) }}" alt="{{ $recCourse->title }}" 
+                             class="w-16 h-16 object-cover rounded-lg flex-shrink-0">
+                        @else
+                        <div class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                            </svg>
+                        </div>
+                        @endif
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 truncate">
+                                {{ $recCourse->title }}
+                            </p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">
+                                {{ $recCourse->category?->name ?? 'Uncategorized' }}
+                            </p>
+                        </div>
+                        <svg class="w-5 h-5 text-gray-400 group-hover:text-indigo-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+            
+            {{-- Footer --}}
+            <div class="px-8 py-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700 flex justify-end">
+                <button wire:click="closeCompletionModal" 
+                        class="px-6 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 font-medium transition-colors">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <style>
+        @keyframes bounce-in {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-bounce-in {
+            animation: bounce-in 0.5s ease-out;
+        }
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            animation: confetti-fall 4s linear infinite;
+        }
+    </style>
+    @endif
 </div>

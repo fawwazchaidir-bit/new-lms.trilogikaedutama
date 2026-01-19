@@ -8,10 +8,13 @@
     "require": {
         "php": "^8.2",
         "laravel/framework": "^11.31",
+        "laravel/sanctum": "^4.2",
         "laravel/tinker": "^2.9",
         "livewire/livewire": "^3.7",
         "midtrans/midtrans-php": "^2.6",
-        "spatie/laravel-permission": "^6.24"
+        "simplesoftwareio/simple-qrcode": "^4.2",
+        "spatie/laravel-permission": "^6.24",
+        "spipu/html2pdf": "^5.3"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

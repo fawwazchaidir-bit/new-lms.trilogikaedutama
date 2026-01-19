@@ -19,6 +19,18 @@ class Dashboard extends Component
         // Get enrolled courses with progress calculation
         $enrolledCourses = Enrollment::with(['course.category', 'course.lessons'])
             ->where('user_id', $user->id)
+            ->whereDoesntHave('course.certificates', function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })
+            ->latest()
+            ->get();
+
+        // Get completed courses (with certificates)
+        $completedCourses = Enrollment::with(['course.category', 'course.lessons'])
+            ->where('user_id', $user->id)
+            ->whereHas('course.certificates', function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })
             ->latest()
             ->get();
 
@@ -45,6 +57,6 @@ class Dashboard extends Component
             'points' => 0, // Placeholder for future gamification
         ];
 
-        return view('livewire.user.dashboard', compact('enrolledCourses', 'stats'));
+        return view('livewire.user.dashboard', compact('enrolledCourses', 'completedCourses', 'stats'));
     }
 }

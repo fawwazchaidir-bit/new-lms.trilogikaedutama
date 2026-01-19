@@ -46,4 +46,15 @@ return [
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Trilogika Main Website API
+    |--------------------------------------------------------------------------
+    | Used for certificate integration with main website.
+    */
+    'trilogika' => [
+        'api_url' => env('TRILOGIKA_API_URL', 'http://trilogikaedutama.test/api'),
+        'api_key' => env('TRILOGIKA_API_KEY', ''),
+    ],
+
 ];

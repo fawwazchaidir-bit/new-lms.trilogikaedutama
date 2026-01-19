@@ -1,0 +1,120 @@
+<div class="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 flex items-center justify-center p-4">
+    {{-- Confetti Animation --}}
+    <div class="fixed inset-0 pointer-events-none overflow-hidden">
+        @for($i = 0; $i < 50; $i++)
+        <div class="absolute animate-confetti" style="left: {{ rand(0, 100) }}%; animation-delay: {{ rand(0, 3000) }}ms; animation-duration: {{ rand(3000, 6000) }}ms;">
+            <div class="w-3 h-3 {{ ['bg-yellow-400', 'bg-pink-400', 'bg-blue-400', 'bg-green-400', 'bg-purple-400'][rand(0, 4)] }} rounded-sm transform rotate-{{ rand(0, 360) }}"></div>
+        </div>
+        @endfor
+    </div>
+
+    <div class="relative z-10 max-w-2xl w-full">
+        {{-- Main Card --}}
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden">
+            {{-- Trophy Header --}}
+            <div class="bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 p-8 text-center relative overflow-hidden">
+                {{-- Decorative circles --}}
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2"></div>
+                <div class="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2"></div>
+                
+                {{-- Trophy Icon --}}
+                <div class="mx-auto w-24 h-24 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg animate-bounce-slow">
+                    <span class="text-5xl">🏆</span>
+                </div>
+                
+                <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">Selamat!</h1>
+                <p class="text-white/90 text-lg">Anda telah menyelesaikan kursus</p>
+            </div>
+
+            {{-- Content --}}
+            <div class="p-8 text-center">
+                {{-- Course Title --}}
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">{{ $course->title }}</h2>
+
+                {{-- Certificate Details --}}
+                @if($certificate)
+                <div class="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-6 mb-6 border border-indigo-100">
+                    <p class="text-sm text-gray-500 mb-1">Nomor Sertifikat</p>
+                    <p class="text-xl font-mono font-bold text-indigo-600 mb-4">{{ $certificate->certificate_code }}</p>
+                    
+                    <div class="flex items-center justify-center gap-4 text-sm text-gray-600">
+                        <span class="flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                            </svg>
+                            {{ auth()->user()->name }}
+                        </span>
+                        <span class="flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            {{ $certificate->issued_at->translatedFormat('d F Y') }}
+                        </span>
+                    </div>
+                </div>
+
+                {{-- Action Buttons --}}
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <a href="{{ route('certificate.show', $certificate->uuid) }}" 
+                       class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-semibold hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Lihat Sertifikat
+                    </a>
+                    
+                    <a href="{{ route('dashboard') }}" 
+                       class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                        Ke Dashboard
+                    </a>
+                </div>
+                @endif
+            </div>
+        </div>
+
+        {{-- Recommended Courses --}}
+        @if(count($recommendedCourses) > 0)
+        <div class="mt-8">
+            <h3 class="text-xl font-bold text-white mb-4 text-center">🚀 Lanjutkan Perjalanan Belajarmu</h3>
+            <div class="grid gap-4">
+                @foreach($recommendedCourses as $rec)
+                <a href="{{ route('courses.show', $rec['slug']) }}" 
+                   class="flex items-center gap-4 bg-white/10 backdrop-blur rounded-xl p-4 hover:bg-white/20 transition group">
+                    @if($rec['thumbnail'])
+                    <img src="{{ Storage::url($rec['thumbnail']) }}" 
+                         alt="{{ $rec['title'] }}" 
+                         class="w-16 h-16 object-cover rounded-lg flex-shrink-0">
+                    @else
+                    <div class="w-16 h-16 bg-gradient-to-br from-indigo-400 to-purple-400 rounded-lg flex-shrink-0"></div>
+                    @endif
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-semibold text-white truncate group-hover:text-yellow-300 transition">{{ $rec['title'] }}</h4>
+                        <p class="text-sm text-white/70">Mulai belajar sekarang →</p>
+                    </div>
+                </a>
+                @endforeach
+            </div>
+        </div>
+        @endif
+    </div>
+
+    <style>
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .animate-confetti {
+            animation: confetti-fall 5s linear infinite;
+        }
+        .animate-bounce-slow {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(0); }
+        }
+    </style>
+</div>

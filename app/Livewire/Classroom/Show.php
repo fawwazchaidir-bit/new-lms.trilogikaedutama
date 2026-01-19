@@ -17,6 +17,8 @@ class Show extends Component
     public bool $isEnrolled = false;
     public bool $quizPassed = false;
     public bool $showSubmission = false; // Flag to show submission page
+    public bool $showCompletionModal = false;
+    public ?array $certificateData = null;
 
     public function mount(Course $course, $lesson = null)
     {
@@ -143,8 +145,39 @@ class Show extends Component
             );
             $this->progress[$lessonId] = true;
             
+            // Check for course completion
+            $this->checkCourseCompletion();
+            
             // Optional: Auto redirect to next lesson?
         }
+    }
+
+    public function checkCourseCompletion()
+    {
+        $certService = app(\App\Services\CertificateService::class);
+        $userId = auth()->id();
+        
+        if ($certService->hasCompletedCourse($userId, $this->course->id)) {
+            // Generate or retrieve certificate
+            $certificate = $certService->issueCertificateIfCompleted($userId, $this->course->id);
+            
+            if ($certificate) {
+                $this->certificateData = [
+                    'code' => $certificate->certificate_code,
+                    'uuid' => $certificate->uuid,
+                    'issued_at' => $certificate->issued_at->format('d F Y'),
+                    'download_url' => route('certificate.show', $certificate->uuid),
+                ];
+                $this->showCompletionModal = true;
+            }
+        }
+    }
+
+    public function closeCompletionModal()
+    {
+        $this->showCompletionModal = false;
+        // Opsional: redirect ke halaman course completed?
+        // return redirect()->route('course.completed', $this->course->slug);
     }
 
     #[Layout('layouts.classroom')] 

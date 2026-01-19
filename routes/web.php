@@ -23,6 +23,9 @@ Route::get('/dashboard', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     // Classroom Route
     Route::get('/courses/{course:slug}/learn/{lesson?}', \App\Livewire\Classroom\Show::class)->name('classroom.show');
+    
+    // Course Completion Page
+    Route::get('/courses/{course:slug}/completed', \App\Livewire\Course\Completion::class)->name('course.completed');
 
     // Admin & Instructor Dashboard
     Route::get('/admin/dashboard', \App\Livewire\Admin\Dashboard::class)->name('admin.dashboard')->middleware(['role:admin|instructor']);
@@ -89,5 +92,8 @@ Route::middleware('auth')->group(function () {
 
 // Midtrans Webhook (no auth required, uses signature verification)
 Route::post('/api/midtrans/callback', [App\Http\Controllers\Api\MidtransWebhookController::class, 'handle'])->name('midtrans.callback');
+
+// Certificate Validation (public - no auth required)
+Route::get('/certificate/{uuid}', \App\Livewire\Certificate\Show::class)->name('certificate.show');
 
 require __DIR__.'/auth.php';
