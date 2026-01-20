@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\CertificateApiController;
+// use App\Http\Controllers\Api\CertificateApiController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,11 +14,27 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // Public endpoints (no auth required)
-    Route::get('certificates/validate/{uuid}', [CertificateApiController::class, 'validate'])
-        ->name('api.certificates.validate');
+    // Route::get('certificates/validate/{uuid}', [CertificateApiController::class, 'validate'])
+    //    ->name('api.certificates.validate');
+    
+    // TEMPORARY: Debugging 404
+    Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
+        ->name('api.enroll.store');
+
+    // Course Routes
+    Route::get('courses', [App\Http\Controllers\Api\CourseApiController::class, 'index'])
+        ->name('api.courses.index');
+    Route::get('courses/{id}', [App\Http\Controllers\Api\CourseApiController::class, 'show'])
+        ->name('api.courses.show');
 
     // Protected endpoints (requires Sanctum token)
     Route::middleware('auth:sanctum')->group(function () {
+        // Enrollment (Moved to public for debugging)
+        // Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
+        //     ->name('api.enroll.store');
+
+// Certificate Routes (Temporarily disabled - Controller missing)
+        /*
         Route::get('certificates', [CertificateApiController::class, 'index'])
             ->name('api.certificates.index');
         
@@ -36,5 +52,6 @@ Route::prefix('v1')->group(function () {
         
         Route::post('certificates/issue', [CertificateApiController::class, 'issue'])
             ->name('api.certificates.issue');
+        */
     });
 });

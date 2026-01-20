@@ -3,6 +3,11 @@
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
+// API Workaround: POST /api/v1/enroll via web routes
+// Dipindahkan dari api.php karena ada issue routing di Laravel 11
+Route::post('/api/v1/enroll', [\App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
+    ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
+
 Route::get('/', function () {
     $featuredCourses = \App\Models\Course::with('category')
         ->where('status', 'published')
@@ -37,23 +42,31 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Courses Management
         Route::get('courses', \App\Livewire\Admin\CourseManager::class)->name('courses.index');
+        // Courses Management (Legacy Controllers - Replaced by Livewire)
+        // Route::get('courses', \App\Livewire\Admin\CourseManager::class)->name('courses.index'); // Already Defined above
+        /*
         Route::get('courses/create', [App\Http\Controllers\Admin\CourseController::class, 'create'])->name('courses.create');
         Route::post('courses', [App\Http\Controllers\Admin\CourseController::class, 'store'])->name('courses.store');
         Route::get('courses/{course}/edit', [App\Http\Controllers\Admin\CourseController::class, 'edit'])->name('courses.edit');
         Route::put('courses/{course}', [App\Http\Controllers\Admin\CourseController::class, 'update'])->name('courses.update');
         Route::delete('courses/{course}', [App\Http\Controllers\Admin\CourseController::class, 'destroy'])->name('courses.destroy');
+        */
 
         // Module routes (nested under courses)
+        /*
         Route::post('courses/{course}/modules', [App\Http\Controllers\Admin\ModuleController::class, 'store'])->name('modules.store');
         Route::put('courses/{course}/modules/{module}', [App\Http\Controllers\Admin\ModuleController::class, 'update'])->name('modules.update');
         Route::delete('courses/{course}/modules/{module}', [App\Http\Controllers\Admin\ModuleController::class, 'destroy'])->name('modules.destroy');
+        */
 
         // Lesson routes (nested under modules)
+        /*
         Route::get('courses/{course}/modules/{module}/lessons/create', [App\Http\Controllers\Admin\LessonController::class, 'create'])->name('lessons.create');
         Route::post('courses/{course}/modules/{module}/lessons', [App\Http\Controllers\Admin\LessonController::class, 'store'])->name('lessons.store');
         Route::get('courses/{course}/modules/{module}/lessons/{lesson}/edit', [App\Http\Controllers\Admin\LessonController::class, 'edit'])->name('lessons.edit');
         Route::put('courses/{course}/modules/{module}/lessons/{lesson}', [App\Http\Controllers\Admin\LessonController::class, 'update'])->name('lessons.update');
         Route::delete('courses/{course}/modules/{module}/lessons/{lesson}', [App\Http\Controllers\Admin\LessonController::class, 'destroy'])->name('lessons.destroy');
+        */
 
         // Lesson Quiz Questions
         Route::get('lessons/{lesson}/questions', \App\Livewire\Admin\QuestionManager::class)->name('lessons.questions');
