@@ -14,6 +14,8 @@ class Completion extends Component
     public Course $course;
     public ?Certificate $certificate = null;
     public array $recommendedCourses = [];
+    public bool $showBnspRecommendation = false;
+    public ?string $bnspLink = null;
 
     public function mount(Course $course)
     {
@@ -46,6 +48,9 @@ class Completion extends Component
 
         // Load recommended courses
         $this->loadRecommendedCourses();
+
+        // Check BNSP recommendation eligibility
+        $this->checkBnspEligibility($userId);
     }
 
     protected function loadRecommendedCourses()
@@ -78,6 +83,33 @@ class Completion extends Component
                 ->toArray();
             
             $this->recommendedCourses = array_merge($this->recommendedCourses, $popular);
+        }
+    }
+
+    protected function checkBnspEligibility($userId)
+    {
+        // Check if course has BNSP link
+        if (empty($this->course->bnsp_certification_link)) {
+            return;
+        }
+
+        // Check if submission is enabled for this course
+        if (!$this->course->submission_enabled) {
+            // If no submission required, show BNSP recommendation directly
+            $this->showBnspRecommendation = true;
+            $this->bnspLink = $this->course->bnsp_certification_link;
+            return;
+        }
+
+        // Check if user has an approved submission
+        $submission = $this->course->submissions()
+            ->where('user_id', $userId)
+            ->where('status', 'approved')
+            ->first();
+
+        if ($submission) {
+            $this->showBnspRecommendation = true;
+            $this->bnspLink = $this->course->bnsp_certification_link;
         }
     }
 

@@ -22,6 +22,7 @@ class Course extends Model
         'submission_deadline',
         'submission_validity_days',
         'submission_instructions',
+        'bnsp_certification_link',
     ];
 
     protected $casts = [

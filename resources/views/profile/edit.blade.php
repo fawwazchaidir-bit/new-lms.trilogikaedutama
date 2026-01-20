@@ -154,7 +154,7 @@
             </div>
 
             <!-- Update Password -->
-            <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm">
+            <div id="password" class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm">
                 <h3 class="font-bold text-midnight-navy dark:text-white mb-4">Ubah Password</h3>
                 
                 <form method="post" action="{{ route('password.update') }}" class="space-y-4">

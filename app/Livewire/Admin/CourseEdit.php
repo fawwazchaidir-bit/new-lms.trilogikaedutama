@@ -28,6 +28,7 @@ class CourseEdit extends Component
     public $submission_enabled;
     public $submission_deadline;
     public $submission_instructions;
+    public $bnsp_certification_link;
 
     protected $rules = [
         'title' => 'required|min:3|max:255',
@@ -39,6 +40,7 @@ class CourseEdit extends Component
         'submission_enabled' => 'boolean',
         'submission_deadline' => 'nullable|date',
         'submission_instructions' => 'nullable|string|max:5000',
+        'bnsp_certification_link' => 'nullable|url|max:500',
     ];
 
     public function mount(Course $course)
@@ -55,6 +57,7 @@ class CourseEdit extends Component
         $this->submission_enabled = $course->submission_enabled ?? false;
         $this->submission_deadline = $course->submission_deadline ? $course->submission_deadline->format('Y-m-d\TH:i') : '';
         $this->submission_instructions = $course->submission_instructions ?? '';
+        $this->bnsp_certification_link = $course->bnsp_certification_link ?? '';
     }
 
     public function update()
@@ -75,6 +78,7 @@ class CourseEdit extends Component
             'submission_enabled' => $this->submission_enabled,
             'submission_deadline' => $this->submission_deadline ?: null,
             'submission_instructions' => $this->submission_instructions,
+            'bnsp_certification_link' => $this->bnsp_certification_link ?: null,
         ];
 
         if ($this->thumbnail) {

@@ -73,8 +73,9 @@
                 x-transition:leave-start="scale-100 opacity-100" x-transition:leave-end="scale-95 opacity-0"
                 class="absolute right-0 z-20 w-48 py-2 mt-2 bg-white rounded-md shadow-xl border border-gray-100">
                 <a href="{{ route('dashboard') }}"
-                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Student Dashboard</a>
-                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Dashboard</a>
+                <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+                <a href="{{ route('profile.edit') }}#password" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Change Password</a>
                 <hr class="my-1 border-gray-100">
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

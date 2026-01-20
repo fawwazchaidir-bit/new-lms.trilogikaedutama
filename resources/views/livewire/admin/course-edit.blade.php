@@ -176,6 +176,19 @@
                             @enderror
                         </div>
 
+                        <!-- BNSP Certification Link -->
+                        <div>
+                            <label for="bnsp_certification_link" class="block text-sm font-semibold text-gray-700 mb-2">
+                                Link Sertifikasi BNSP
+                            </label>
+                            <input type="url" wire:model="bnsp_certification_link" id="bnsp_certification_link"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="https://lsp.trilogika.id/register/...">
+                            @error('bnsp_certification_link') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                            @enderror
+                            <p class="text-xs text-gray-500 mt-1">Opsional. Link pendaftaran sertifikasi BNSP yang akan ditampilkan setelah siswa menyelesaikan tugas.</p>
+                        </div>
+
                         <div class="flex items-center gap-2 text-sm text-indigo-700 bg-indigo-100 px-3 py-2 rounded-lg">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
