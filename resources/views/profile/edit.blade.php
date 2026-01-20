@@ -1,4 +1,5 @@
 <x-user-layout>
+<div class="py-6">
     <!-- Profile Header -->
     <div class="bg-gradient-to-br from-white to-blue-50 dark:from-darkmode dark:to-secondary rounded-xl p-6 mb-6 shadow-sm">
         <div class="flex items-center gap-4">
@@ -200,5 +201,6 @@
             </div>
         </div>
     </div>
+</div>
 </x-user-layout>
 
