@@ -65,7 +65,8 @@
                     </div>
                     <div>
                         <p class="text-2xl font-bold text-midnight-navy dark:text-white">
-                            {{ $stats['certificates'] ?? 0 }}</p>
+                            {{ $stats['certificates'] ?? 0 }}
+                        </p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Sertifikat</p>
                     </div>
                 </div>
@@ -88,7 +89,7 @@
     </section>
 
     <!-- Main Content -->
-    <section class="py-8 bg-gray-50 dark:bg-darkmode rounded-xl">
+    <section class="py-6 bg-gray-50 dark:bg-darkmode rounded-xl">
         <div class="container mx-auto px-7 max-w-[75rem]">
             <!-- Removed min-h-screen/container adjustment for dashboard partial -->
             <div class="grid grid-cols-1 gap-8">
@@ -124,7 +125,8 @@
                                         </div>
                                         <div class="p-4">
                                             <h3 class="font-bold text-midnight-navy dark:text-white mb-2 line-clamp-1">
-                                                {{ $enrollment->course->title }}</h3>
+                                                {{ $enrollment->course->title }}
+                                            </h3>
                                             <!-- Progress Bar -->
                                             <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mb-3">
                                                 <div class="bg-primary h-2 rounded-full transition-all"
@@ -165,7 +167,7 @@
 
                     <!-- Program Diselesaikan -->
                     <div>
-                        <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center justify-between mt-12 mb-4">
                             <h2 class="text-xl font-bold text-midnight-navy dark:text-white">🎓 Program Diselesaikan
                             </h2>
                         </div>
@@ -188,7 +190,8 @@
                                         </div>
                                         <div class="p-4">
                                             <h3 class="font-bold text-midnight-navy dark:text-white mb-2 line-clamp-1">
-                                                {{ $enrollment->course->title }}</h3>
+                                                {{ $enrollment->course->title }}
+                                            </h3>
 
                                             @php
                                                 $certificate = \App\Models\Certificate::where('user_id', auth()->id())
@@ -225,7 +228,7 @@
 
                     <!-- Pencapaian -->
                     <div>
-                        <h2 class="text-xl font-bold text-midnight-navy dark:text-white mb-4">🏆 Pencapaian</h2>
+                        <h2 class="text-xl font-bold text-midnight-navy dark:text-white mb-4 mt-12">🏆 Pencapaian</h2>
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div class="bg-white dark:bg-secondary rounded-xl p-4 text-center">
                                 <div
