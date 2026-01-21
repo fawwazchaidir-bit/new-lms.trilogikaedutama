@@ -94,7 +94,7 @@
                                         </div>
                                     @endif
                                     <div class="min-w-0">
-                                        <a href="{{ route('admin.courses.edit', $course->id) }}" 
+                                        <a href="#" wire:click.prevent="edit({{ $course->id }})" 
                                            class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] block transition-colors duration-150">
                                             {{ $course->title }}
                                         </a>

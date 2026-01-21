@@ -153,11 +153,11 @@
             <div class="card" style="padding: 1.5rem;">
                 <h2 style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">Quick Actions</h2>
                 <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                    <a href="{{ route('admin.courses.create') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
+                    <a href="{{ route('admin.courses.index') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
                         <div style="width: 2.5rem; height: 2.5rem; background-color: #e0e7ff; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
                             <svg style="width: 1.25rem; height: 1.25rem; color: #4f46e5;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                         </div>
-                        <span style="font-weight: 500; color: #374151;">Add New Course</span>
+                        <span style="font-weight: 500; color: #374151;">Go to Courses</span>
                     </a>
                     <a href="{{ route('admin.categories.index') }}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
                         <div style="width: 2.5rem; height: 2.5rem; background-color: #d1fae5; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
