@@ -19,7 +19,7 @@ class Show extends Component
         $this->expiryTime = $transaction->created_at->addHours(24);
     }
 
-    #[Layout('layouts.app')]
+    #[Layout('layouts.symposium')]
     public function render()
     {
         return view('livewire.payment.show');
@@ -48,7 +48,7 @@ class Show extends Component
 
             $snapToken = \Midtrans\Snap::getSnapToken($params);
             $this->transaction->update(['snap_token' => $snapToken]);
-            
+
             $this->dispatch('token-regenerated', token: $snapToken);
         } catch (\Exception $e) {
             session()->flash('error', 'Gagal memuat ulang pembayaran: ' . $e->getMessage());
