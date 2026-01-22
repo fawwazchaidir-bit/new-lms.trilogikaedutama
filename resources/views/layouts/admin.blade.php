@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,53 +14,159 @@
     <!-- Trix Editor Assets (for Article Lessons) -->
     <link rel="stylesheet" type="text/css" href="https://unpkg.com/trix@2.0.8/dist/trix.css">
     <script type="text/javascript" src="https://unpkg.com/trix@2.0.8/dist/trix.umd.min.js"></script>
-    
+
     <!-- SortableJS for Drag & Drop -->
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-    
+
     <style>
         /* Trix Editor Customization */
-        .trix-content { min-height: 300px; font-size: 1rem; }
-        trix-toolbar .trix-button--icon { transform: scale(1.1); }
-        trix-editor { background: white; border: 1px solid #e5e7eb; border-radius: 0.75rem; }
-        trix-editor:empty:not(:focus)::before { color: #9ca3af; }
-        trix-editor .attachment { display: inline-block; }
-        trix-editor .attachment img { max-width: 100%; border-radius: 0.5rem; }
-        
+        .trix-content {
+            min-height: 300px;
+            font-size: 1rem;
+        }
+
+        trix-toolbar .trix-button--icon {
+            transform: scale(1.1);
+        }
+
+        trix-editor {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+        }
+
+        trix-editor:empty:not(:focus)::before {
+            color: #9ca3af;
+        }
+
+        trix-editor .attachment {
+            display: inline-block;
+        }
+
+        trix-editor .attachment img {
+            max-width: 100%;
+            border-radius: 0.5rem;
+        }
+
         /* Sortable Drag Styles */
-        .sortable-ghost { opacity: 0.4; background: #c8ebfb; }
-        .sortable-chosen { box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
-        .drag-handle { cursor: grab; }
-        .drag-handle:active { cursor: grabbing; }
+        .sortable-ghost {
+            opacity: 0.4;
+            background: #c8ebfb;
+        }
+
+        .sortable-chosen {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .drag-handle {
+            cursor: grab;
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        /* 
     </style>
 
     <style>
-        [x-cloak] { display: none !important; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif; }
+        */ [x-cloak] {
+            display: none !important;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
+        }
+
+        /* Preloader Styles */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            overflow: hidden;
+            background-color: #f3f4f6;
+            /* bg-gray-200 to match body */
+            transition: all 0.6s ease-out;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #preloader:before,
+        #preloader:after {
+            content: "";
+            position: absolute;
+            border: 4px solid #4f46e5;
+            /* indigo-600 */
+            border-radius: 50%;
+            animation: animate-preloader 2s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+        }
+
+        #preloader:after {
+            animation-delay: -0.5s;
+        }
+
+        @keyframes animate-preloader {
+            0% {
+                width: 10px;
+                height: 10px;
+                opacity: 1;
+            }
+
+            100% {
+                width: 72px;
+                height: 72px;
+                opacity: 0;
+            }
+        }
     </style>
 </head>
+
 <body class="bg-gray-50 font-sans antialiased">
+    <!-- Preloader -->
+    <div id="preloader"></div>
+
     <div class="flex h-screen overflow-hidden" x-data="{ sidebarOpen: false }" x-cloak>
         <!-- Backdrop for mobile -->
-        <div x-show="sidebarOpen" @click="sidebarOpen = false" x-transition:enter="transition-opacity ease-linear duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-linear duration-300" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 z-20 bg-black opacity-50 lg:hidden"></div>
+        <div x-show="sidebarOpen" @click="sidebarOpen = false"
+            x-transition:enter="transition-opacity ease-linear duration-300" x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-linear duration-300"
+            x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+            class="fixed inset-0 z-20 bg-black opacity-50 lg:hidden"></div>
 
         <!-- Sidebar Component -->
         <x-admin.sidebar />
-        
+
         <div class="flex-1 flex flex-col overflow-hidden relative">
             <!-- Navbar Component -->
             <x-admin.navbar />
-            
+
             <!-- Main Content Area -->
             <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50">
                 <div class="container mx-auto px-6 py-8">
-                     @yield('content')
-                     {{ $slot ?? '' }}
+                    @yield('content')
+                    {{ $slot ?? '' }}
                 </div>
             </main>
         </div>
     </div>
 
     @livewireScripts
+    <script>
+        // Preloader Logic
+        window.addEventListener('load', function () {
+            const preloader = document.getElementById('preloader');
+            if (preloader) {
+                preloader.style.opacity = '0';
+                setTimeout(function () {
+                    preloader.style.display = 'none';
+                    preloader.remove();
+                }, 600); // Wait for transition to finish
+            }
+        });
+    </script>
 </body>
+
 </html>

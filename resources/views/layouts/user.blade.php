@@ -19,10 +19,57 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
         }
+
+        /* Preloader Styles */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            overflow: hidden;
+            background-color: #f3f4f6;
+            /* bg-gray-200 to match body */
+            transition: all 0.6s ease-out;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #preloader:before,
+        #preloader:after {
+            content: "";
+            position: absolute;
+            border: 4px solid #4f46e5;
+            /* indigo-600 */
+            border-radius: 50%;
+            animation: animate-preloader 2s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+        }
+
+        #preloader:after {
+            animation-delay: -0.5s;
+        }
+
+        @keyframes animate-preloader {
+            0% {
+                width: 10px;
+                height: 10px;
+                opacity: 1;
+            }
+
+            100% {
+                width: 72px;
+                height: 72px;
+                opacity: 0;
+            }
+        }
     </style>
 </head>
 
 <body class="bg-gray-50 font-sans antialiased">
+    <!-- Preloader -->
+    <div id="preloader"></div>
+
     <div class="flex h-screen overflow-hidden" x-data="{ sidebarOpen: false }" x-cloak>
         <!-- Backdrop for mobile -->
         <div x-show="sidebarOpen" @click="sidebarOpen = false"
@@ -49,6 +96,19 @@
     </div>
 
     @livewireScripts
+    <script>
+        // Preloader Logic
+        window.addEventListener('load', function () {
+            const preloader = document.getElementById('preloader');
+            if (preloader) {
+                preloader.style.opacity = '0';
+                setTimeout(function () {
+                    preloader.style.display = 'none';
+                    preloader.remove();
+                }, 600); // Wait for transition to finish
+            }
+        });
+    </script>
 </body>
 
 </html>
