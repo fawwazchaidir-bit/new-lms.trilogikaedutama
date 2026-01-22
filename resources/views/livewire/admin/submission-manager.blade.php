@@ -25,7 +25,7 @@
             </p>
         </div>
 
-        <a href="{{ route('admin.courses.edit', $course) }}"
+        <a href="{{ route('admin.courses.index') }}"
             class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

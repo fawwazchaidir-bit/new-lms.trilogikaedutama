@@ -94,10 +94,10 @@
                                         </div>
                                     @endif
                                     <div class="min-w-0">
-                                        <a href="{{ route('admin.courses.edit', $course->id) }}" 
-                                           class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] block transition-colors duration-150">
+                                        <button wire:click="edit({{ $course->id }})" 
+                                           class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] block transition-colors duration-150 cursor-pointer text-left">
                                             {{ $course->title }}
-                                        </a>
+                                        </button>
                                         <p class="text-xs text-gray-500 mt-0.5 flex items-center">
                                             <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -148,6 +148,17 @@
                             <!-- Actions -->
                             <td class="px-6 py-4">
                                 <div style="display: flex; align-items: center; justify-content: center; gap: 0.25rem;">
+                                    <a href="{{ route('admin.courses.curriculum', $course->id) }}"
+                                        style="display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #6b7280; cursor: pointer; transition: all 0.2s; text-decoration: none;"
+                                        onmouseover="this.style.color='#059669'; this.style.background='#d1fae5';"
+                                        onmouseout="this.style.color='#6b7280'; this.style.background='transparent';"
+                                        title="Manage Curriculum (Modules & Lessons)">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
+                                            </path>
+                                        </svg>
+                                    </a>
                                     <button wire:click="edit({{ $course->id }})"
                                         style="display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #6b7280; cursor: pointer; transition: all 0.2s;"
                                         onmouseover="this.style.color='#4f46e5'; this.style.background='#f0f4ff';"

@@ -241,7 +241,7 @@
                                                 style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">Quick
                                                 Actions</h2>
                                             <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                                                <a href="{{ route('admin.courses.create') }}"
+                                                <a href="{{ route('admin.courses.index') }}"
                                                     style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
                                                     <div
                                                         style="width: 2.5rem; height: 2.5rem; background-color: #e0e7ff; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">

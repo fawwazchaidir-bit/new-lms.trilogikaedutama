@@ -406,6 +406,7 @@ class CourseCurriculum extends Component
 
     public function render()
     {
-        return view('livewire.admin.course-curriculum');
+        return view('livewire.admin.course-curriculum')
+            ->layout('layouts.admin');
     }
 }

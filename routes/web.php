@@ -42,6 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Courses Management
         Route::get('courses', \App\Livewire\Admin\CourseManager::class)->name('courses.index');
+        Route::get('courses/{course}/curriculum', \App\Livewire\Admin\CourseCurriculum::class)->name('courses.curriculum');
         // Courses Management (Legacy Controllers - Replaced by Livewire)
         // Route::get('courses', \App\Livewire\Admin\CourseManager::class)->name('courses.index'); // Already Defined above
         /*
