@@ -1,4 +1,4 @@
-<div>
+<div class="py-6">
     @if (session()->has('message'))
         <div class="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm">
             {{ session('message') }}
@@ -9,6 +9,13 @@
             {{ session('error') }}
         </div>
     @endif
+
+    <a href="{{ route('admin.courses.curriculum', $lesson->module->course_id) }}" class="inline-flex items-center text-indigo-600 mb-4 hover:underline">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+        </svg>
+        Back to Curriculum
+    </a>
 
     <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-bold text-gray-900">Kelola Pertanyaan Quiz</h3>

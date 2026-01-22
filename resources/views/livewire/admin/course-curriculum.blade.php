@@ -1,4 +1,4 @@
-<div class="space-y-6">
+<div class="space-y-6 py-6">
     <!-- Success Alert -->
     @if(session()->has('success'))
         <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-3 animate-fade-in-down">
@@ -12,8 +12,15 @@
     <!-- Header -->
     <div class="flex items-center justify-between">
         <div>
-            <h2 class="text-lg font-bold text-gray-900">Course Curriculum</h2>
-            <p class="text-sm text-gray-500 mt-0.5">Organize your course into modules and lessons</p>
+            <a href="{{ route('admin.courses.index') }}" class="inline-flex items-center text-primary mb-4 hover:underline">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+                Back to Courses
+            </a><br>
+
+            <h1 class="text-base font-bold text-gray-900">Course Curriculum</h1>
+            <p class="text-gray-500 text-sm mt-1">Organize your course into modules and lessons</p>
         </div>
         <button wire:click="openModuleModal()" 
             class="inline-flex items-center px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all text-sm">
@@ -128,7 +135,7 @@
                 <!-- Lesson Actions -->
                 <div class="flex items-center gap-1">
                     <!-- Arrow Up/Down Buttons (always visible) -->
-                    <button wire:click="moveLessonUp({{ $lesson->id }})" 
+                    <!-- <button wire:click="moveLessonUp({{ $lesson->id }})" 
                         class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all" 
                         title="Move Up">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
@@ -139,7 +146,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </button>
                     
-                    <div class="w-px h-6 bg-gray-200 mx-1"></div>
+                    <div class="w-px h-6 bg-gray-200 mx-1"></div> -->
                     
                     <!-- Edit & Delete (show on hover) -->
                     <button wire:click="openLessonModal({{ $module->id }}, {{ $lesson->id }})" 
