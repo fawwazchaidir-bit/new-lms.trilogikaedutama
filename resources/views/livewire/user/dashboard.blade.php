@@ -6,7 +6,7 @@
             <!-- Greeting -->
             <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
                 <div>
-                    <h1 class="text-2xl md:text-3xl font-bold text-midnight-navy dark:text-white mb-2">
+                    <h1 class="text-xl md:text-xl font-bold text-midnight-navy dark:text-white mb-2">
                         Halo, {{ Auth::user()->name }}! 👋
                     </h1>
                     <p class="text-slate-blue dark:text-white/70">Terus semangat dalam perjalanan belajarmu</p>
@@ -98,51 +98,64 @@
                     <!-- Program Berlangsung -->
                     <div>
                         <div class="flex items-center justify-between mb-4">
-                            <h2 class="text-xl font-bold text-midnight-navy dark:text-white">📚 Program Berlangsung</h2>
+                            <h2 class="text-sm font-bold text-midnight-navy dark:text-white">Program Berlangsung</h2>
                             <a href="{{ url('/courses') }}" class="text-primary hover:underline text-sm">Jelajahi
                                 Program →</a>
                         </div>
 
                         @if(isset($enrolledCourses) && $enrolledCourses->count() > 0)
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                                 @foreach($enrolledCourses as $enrollment)
-                                    <div class="bg-white dark:bg-secondary rounded-xl shadow-sm">
-                                        <div class="relative h-32 rounded-t-xl overflow-hidden">
+                                    <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
+                                        class="group bg-white hover:bg-midnight-navy dark:bg-secondary rounded-3xl shadow-sm hover:bg-midnight-navy hover:shadow-xl transition-all duration-300 block overflow-hidden relative border border-gray-100 dark:border-gray-700 hover:border-midnight-navy">
+
+                                        <!-- Image Section -->
+                                        <div class="relative h-48 overflow-hidden">
                                             @if($enrollment->course->thumbnail)
                                                 <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
-                                                    alt="{{ $enrollment->course->title }}" class="w-full h-full object-cover">
+                                                    alt="{{ $enrollment->course->title }}"
+                                                    class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
                                             @else
                                                 <div class="w-full h-full bg-gradient-to-br from-primary to-electric-aqua"></div>
                                             @endif
-                                            <span
-                                                class="absolute top-2 left-2 bg-primary text-white text-xs px-2 py-1 rounded">{{ $enrollment->course->category->name ?? 'Course' }}</span>
-                                            <!-- Progress Badge -->
-                                            <div
-                                                class="absolute bottom-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded flex items-center gap-1">
-                                                <span>Progress</span>
-                                                <span class="font-bold">{{ $enrollment->progress ?? 0 }}%</span>
+
+                                            <!-- Badges -->
+                                            <div class="absolute top-4 left-4 flex gap-2">
+                                                <span class="bg-orange-500 text-white text-xs px-3 py-1.5 rounded-lg">
+                                                    {{ $enrollment->course->category->name ?? 'Course' }}
+                                                </span>
                                             </div>
                                         </div>
-                                        <div class="p-4">
-                                            <h3 class="font-bold text-midnight-navy dark:text-white mb-2 line-clamp-1">
+
+                                        <!-- Content Section -->
+                                        <div class="p-6">
+                                            <!-- Label -->
+                                            <h3
+                                                class="text-md font-bold text-midnight-navy dark:text-white group-hover:text-white mb-6 line-clamp-2 leading-tight">
                                                 {{ $enrollment->course->title }}
                                             </h3>
-                                            <!-- Progress Bar -->
-                                            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mb-3">
-                                                <div class="bg-primary h-2 rounded-full transition-all"
-                                                    style="width: {{ $enrollment->progress ?? 0 }}%"></div>
+
+                                            <!-- Progress Section -->
+                                            <div>
+                                                <div class="flex justify-between text-sm mb-2">
+                                                    <span class="text-gray-500 font-semibold group-hover:text-gray-400">Progress
+                                                        Kelas</span>
+                                                </div>
+
+                                                <div class="flex items-center gap-4">
+                                                    <div
+                                                        class="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
+                                                        <div class="bg-primary h-full rounded-full transition-all duration-500 group-hover:bg-primary"
+                                                            style="width: {{ $enrollment->progress ?? 0 }}%"></div>
+                                                    </div>
+                                                    <span
+                                                        class="text-midnight-navy dark:text-white font-bold text-lg group-hover:text-white w-12 text-right">
+                                                        {{ $enrollment->progress ?? 0 }}%
+                                                    </span>
+                                                </div>
                                             </div>
-                                            {{-- Continue Learning --}}
-                                            <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
-                                                class="inline-flex items-center gap-2 w-full justify-center bg-green-100 dark:bg-green-900/30 py-2 px-4 rounded-lg text-green-600 text-sm font-medium hover:bg-green-600 hover:text-white transition">
-                                                Lanjutkan Belajar
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-                                                </svg>
-                                            </a>
                                         </div>
-                                    </div>
+                                    </a>
                                 @endforeach
                             </div>
                         @else
@@ -168,15 +181,14 @@
                     <!-- Program Diselesaikan -->
                     <div>
                         <div class="flex items-center justify-between mt-12 mb-4">
-                            <h2 class="text-xl font-bold text-midnight-navy dark:text-white">🎓 Program Diselesaikan
+                            <h2 class="text-sm font-bold text-midnight-navy dark:text-white">Program Diselesaikan
                             </h2>
                         </div>
 
                         @if(isset($completedCourses) && $completedCourses->count() > 0)
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 @foreach($completedCourses as $enrollment)
-                                    <div
-                                        class="bg-white dark:bg-secondary rounded-xl shadow-sm opacity-90 hover:opacity-100 transition">
+                                    <div class="bg-white rounded-xl shadow-sm opacity-90 hover:opacity-100 transition">
                                         <div
                                             class="relative h-32 rounded-t-xl overflow-hidden grayscale hover:grayscale-0 transition duration-500">
                                             @if($enrollment->course->thumbnail)
@@ -202,10 +214,6 @@
                                             @if($certificate)
                                                 <a href="{{ route('certificate.show', $certificate->uuid) }}" target="_blank"
                                                     class="inline-flex items-center gap-2 w-full justify-center bg-gradient-to-r from-yellow-400 to-amber-500 py-2 px-4 rounded-lg text-black text-sm font-medium hover:from-yellow-500 hover:to-amber-600 transition shadow-sm">
-                                                    <!-- <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                        d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
-                                                                </svg> -->
                                                     Lihat Sertifikat
                                                 </a>
                                             @else
@@ -228,7 +236,7 @@
 
                     <!-- Pencapaian -->
                     <div>
-                        <h2 class="text-xl font-bold text-midnight-navy dark:text-white mb-4 mt-12">🏆 Pencapaian</h2>
+                        <h2 class="text-sm font-bold text-midnight-navy dark:text-white mb-4 mt-12">Pencapaian</h2>
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div class="bg-white dark:bg-secondary rounded-xl p-4 text-center">
                                 <div
