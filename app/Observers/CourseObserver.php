@@ -28,6 +28,7 @@ class CourseObserver
                 'price' => $course->price ?? 0,
                 'thumbnail' => $course->thumbnail,
                 'status' => $course->status,
+                'category_name' => $course->category?->name,
             ],
         ];
 

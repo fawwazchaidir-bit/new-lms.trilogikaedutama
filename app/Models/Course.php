@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[ObservedBy([CourseObserver::class])]
+// DISABLED: Webhook sync now moved to manual linking via Main Site Admin
+// #[ObservedBy([CourseObserver::class])]
 class Course extends Model
 {
     use HasFactory;
