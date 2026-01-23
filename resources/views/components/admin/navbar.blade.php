@@ -18,11 +18,13 @@
             <a href="#" class="text-gray-900 font-medium hover:text-primary transition">About</a> -->
 
             <a href="{{ url('/') }}"
-                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Home</a>
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Home</a>
             <a href="{{ url('/courses') }}"
-                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Courses</a>
-            <a href="#" class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">About</a>
-            <a href="#" class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Contact</a>
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Courses</a>
+            <a href="#"
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">About</a>
+            <a href="#"
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Contact</a>
         </div>
     </div>
 
@@ -57,9 +59,9 @@
                         class="w-full h-full rounded-full object-cover">
                 @else
                     <!-- <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                                        clip-rule="evenodd"></path>
-                                </svg> -->
+                                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                                                clip-rule="evenodd"></path>
+                                        </svg> -->
                     <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
                         class="w-full h-full rounded-full object-cover">
                 @endif
@@ -74,8 +76,10 @@
                 class="absolute right-0 z-20 w-48 py-2 mt-2 bg-white rounded-md shadow-xl border border-gray-100">
                 <a href="{{ route('dashboard') }}"
                     class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Dashboard</a>
-                <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
-                <a href="{{ route('profile.edit') }}#password" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Change Password</a>
+                <a href="{{ route('profile.edit') }}"
+                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+                <a href="{{ route('profile.edit') }}#password"
+                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Change Password</a>
                 <hr class="my-1 border-gray-100">
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

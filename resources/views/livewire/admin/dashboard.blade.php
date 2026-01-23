@@ -3,7 +3,7 @@
 <div class="space-y-6 py-6">
     <!-- Page Header -->
     <div style="margin-bottom: 2rem;">
-        <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+        <h1 class="text-base font-bold text-gray-900">Dashboard</h1>
         <p class="text-gray-500 text-sm mt-1">Welcome back, <strong>{{ Auth::user()->name }}</strong>! Here's what's
             happening with your LMS.</p>
     </div>
@@ -122,7 +122,7 @@
                                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                                     <div
                                         style="padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between;">
-                                        <h2 class="text-base" style="font-weight: 700; color: #1f2937;">Recent Courses
+                                        <h2 class="text-sm" style="font-weight: 700; color: #1f2937;">Recent Courses
                                         </h2>
                                         <a href="{{ route('admin.courses.index') }}"
                                             style="font-size: 0.875rem; color: #4f46e5;">View All →</a>
@@ -199,7 +199,7 @@
                                 {{-- <div class="card"> --}}
                                     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                                         <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
-                                            <h2 class="text-base" style="font-weight: 700; color: #1f2937;">Recent
+                                            <h2 class="text-sm" style="font-weight: 700; color: #1f2937;">Recent
                                                 Enrollments</h2>
                                         </div>
                                         <div style="padding: 1rem 1.5rem;">
@@ -237,7 +237,7 @@
                                     {{-- <div class="card" style="padding: 1.5rem;"> --}}
                                         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
                                             style="padding: 1.5rem;">
-                                            <h2 class="text-base"
+                                            <h2 class="text-sm"
                                                 style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">Quick
                                                 Actions</h2>
                                             <div style="display: flex; flex-direction: column; gap: 0.5rem;">
@@ -292,7 +292,7 @@
                                         {{-- <div class="card" style="padding: 1.5rem;"> --}}
                                             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
                                                 style="padding: 1.5rem;">
-                                                <h2 class="text-base"
+                                                <h2 class="text-sm"
                                                     style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">
                                                     Course Status</h2>
                                                 <div style="margin-bottom: 1rem;">
@@ -330,7 +330,7 @@
                                             {{-- <div class="card" style="padding: 1.5rem;"> --}}
                                                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
                                                     style="padding: 1.5rem;">
-                                                    <h2 class="text-base"
+                                                    <h2 class="text-sm"
                                                         style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">
                                                         Top Categories</h2>
                                                     @forelse($topCategories as $category)
