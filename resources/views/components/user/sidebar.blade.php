@@ -4,6 +4,7 @@
     <!-- Header / Logo -->
     <div class="flex items-center justify-center mt-8 relative">
         <div class="flex items-center flex-col">
+
             <img src="{{ asset('img/TE.png') }}" alt="Logo" class="w-14 h-14 object-contain mb-2">
             <!-- Toggle Button for Mobile (Top Right of Sidebar) -->
             <button @click="sidebarOpen = false"
@@ -24,8 +25,11 @@
                 <img src="{{ Storage::url(Auth::user()->profile_photo_path) }}" alt="{{ Auth::user()->name }}"
                     class="w-full h-full rounded-full object-cover">
             @else
-                <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
-                    class="w-full h-full rounded-full object-cover">
+
+                <div
+                    class="w-full h-full bg-red-500 rounded-full object-cover flex items-center justify-center text-white text-xl font-bold">
+                    {{ substr(Auth::user()->name, 0, 1) }}
+                </div>
             @endif
         </div>
         <h3 class="text-gray-900 font-bold text-center text-sm leading-tight">{{ Auth::user()->name }}</h3>
