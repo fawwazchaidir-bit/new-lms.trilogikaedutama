@@ -194,12 +194,12 @@
                         @if(isset($completedCourses) && $completedCourses->count() > 0)
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 @foreach($completedCourses as $enrollment)
-                                    <div
-                                        class="bg-white grayscale hover:grayscale-0 transition duration-500 rounded-xl shadow-sm opacity-90 hover:opacity-100 transition">
+                                    <div class="bg-white rounded-xl shadow-sm opacity-90 hover:opacity-100 transition">
                                         <div class="relative h-32 rounded-t-xl overflow-hidden ">
                                             @if($enrollment->course->thumbnail)
                                                 <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
-                                                    alt="{{ $enrollment->course->title }}" class="w-full h-full object-cover">
+                                                    alt="{{ $enrollment->course->title }}"
+                                                    class="w-full h-full object-cover grayscale hover:grayscale-0 transition duration-300">
                                             @else
                                                 <div class="w-full h-full bg-gradient-to-br from-primary to-electric-aqua"></div>
                                             @endif
