@@ -2,7 +2,7 @@
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">Category Management</h1>
+            <h1 class="text-base font-bold text-gray-900">Category Management</h1>
             <p class="text-gray-500 text-sm mt-1">Organize your courses into categories</p>
         </div>
         <button wire:click="create()"

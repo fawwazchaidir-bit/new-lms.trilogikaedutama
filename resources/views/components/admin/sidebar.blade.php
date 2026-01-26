@@ -4,7 +4,7 @@
     <!-- Header / Logo -->
     <div class="flex items-center justify-center mt-8 relative">
         <div class="flex items-center flex-col">
-            <img src="{{ asset('img/TE.png') }}" alt="Logo" class="w-16 h-16 object-contain mb-2">
+            <img src="{{ asset('img/TE.png') }}" alt="Logo" class="w-14 h-14 object-contain mb-2">
             <!-- Toggle Button for Mobile (Top Right of Sidebar) -->
             <button @click="sidebarOpen = false"
                 class="absolute top-0 right-0 text-gray-500 hover:text-gray-900 lg:hidden focus:outline-none">
@@ -17,29 +17,25 @@
     </div>
 
     <!-- User Profile Section -->
-    <div class="flex flex-col items-center mt-6 px-6">
+    <div class="flex flex-col items-center mt-4 px-4">
         <div
-            class="w-16 h-16 bg-cyan-500 rounded-full flex items-center justify-center text-white text-3xl font-bold mb-4 shadow-sm">
+            class="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center text-white text-xl font-bold mb-2 shadow-sm">
             @if(Auth::user()->profile_photo_path)
                 <img src="{{ Storage::url(Auth::user()->profile_photo_path) }}" alt="{{ Auth::user()->name }}"
                     class="w-full h-full rounded-full object-cover">
             @else
-                <!-- <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd">
-                    </path>
-                </svg> -->
                 <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
                     class="w-full h-full rounded-full object-cover">
             @endif
         </div>
-        <h3 class="text-gray-900 font-bold text-center text-base leading-tight">{{ Auth::user()->name }}</h3>
-        <p class="text-gray-500 text-sm mt-1 capitalize">{{ Auth::user()->roles->pluck('name')->first() ?? 'Admin' }}
+        <h3 class="text-gray-900 font-bold text-center text-sm leading-tight">{{ Auth::user()->name }}</h3>
+        <p class="text-gray-500 text-xs mt-1 capitalize">{{ Auth::user()->roles->pluck('name')->first() ?? 'Admin' }}
         </p>
     </div>
 
     <!-- Navigation -->
     <div class="px-4 mt-8 flex-1">
-        <h4 class="text-sm font-bold text-gray-900 mb-4 px-4 uppercase tracking-wider">Menu</h4>
+        <h4 class="text-xs text-gray-900 mb-4 px-4 uppercase tracking-wider">Menu</h4>
         <nav class="space-y-2">
 
             <!-- Dashboard -->

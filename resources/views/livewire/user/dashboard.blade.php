@@ -6,18 +6,19 @@
             <!-- Greeting -->
             <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
                 <div>
-                    <h1 class="text-xl md:text-xl font-bold text-midnight-navy dark:text-white mb-2">
+                    <h1 class="text-base md:text-base font-bold text-midnight-navy dark:text-white mb-2">
                         Halo, {{ Auth::user()->name }}! 👋
                     </h1>
-                    <p class="text-slate-blue dark:text-white/70">Terus semangat dalam perjalanan belajarmu</p>
+                    <p class="text-sm md:text-sm text-slate-blue dark:text-white/70">Terus semangat dalam perjalanan
+                        belajarmu</p>
                 </div>
                 <div class="flex items-center gap-6 mt-4 md:mt-0">
                     <div class="text-center">
-                        <p class="text-3xl font-bold text-primary">{{ $stats['points'] ?? 0 }}</p>
+                        <p class="text-xl md:text-xl font-bold text-primary">{{ $stats['points'] ?? 0 }}</p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Poin</p>
                     </div>
                     <div class="text-center">
-                        <p class="text-3xl font-bold text-orange-500">{{ $stats['streak'] ?? 0 }} 🔥</p>
+                        <p class="text-xl md:text-xl font-bold text-orange-500">{{ $stats['streak'] ?? 0 }} 🔥</p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Hari Streak</p>
                     </div>
                 </div>
@@ -34,7 +35,8 @@
                         </svg>
                     </div>
                     <div>
-                        <p class="text-2xl font-bold text-midnight-navy dark:text-white">{{ $stats['enrolled'] ?? 0 }}
+                        <p class="text-xl md:text-xl font-bold text-midnight-navy dark:text-white">
+                            {{ $stats['enrolled'] ?? 0 }}
                         </p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Program Aktif</p>
                     </div>
@@ -49,7 +51,9 @@
                         </svg>
                     </div>
                     <div>
-                        <p class="text-2xl font-bold text-midnight-navy dark:text-white">{{ $stats['hours'] ?? 0 }}</p>
+                        <p class="text-xl md:text-xl font-bold text-midnight-navy dark:text-white">
+                            {{ $stats['hours'] ?? 0 }}
+                        </p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Jam Belajar</p>
                     </div>
                 </div>
@@ -64,7 +68,7 @@
                         </svg>
                     </div>
                     <div>
-                        <p class="text-2xl font-bold text-midnight-navy dark:text-white">
+                        <p class="text-xl md:text-xl font-bold text-midnight-navy dark:text-white">
                             {{ $stats['certificates'] ?? 0 }}
                         </p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Sertifikat</p>
@@ -80,7 +84,9 @@
                         </svg>
                     </div>
                     <div>
-                        <p class="text-2xl font-bold text-midnight-navy dark:text-white">{{ $stats['streak'] ?? 0 }}</p>
+                        <p class="text-xl md:text-xl font-bold text-midnight-navy dark:text-white">
+                            {{ $stats['streak'] ?? 0 }}
+                        </p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Streak Hari</p>
                     </div>
                 </div>
@@ -189,16 +195,24 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 @foreach($completedCourses as $enrollment)
                                     <div class="bg-white rounded-xl shadow-sm opacity-90 hover:opacity-100 transition">
-                                        <div
-                                            class="relative h-32 rounded-t-xl overflow-hidden grayscale hover:grayscale-0 transition duration-500">
+                                        <div class="relative h-32 rounded-t-xl overflow-hidden ">
                                             @if($enrollment->course->thumbnail)
                                                 <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
-                                                    alt="{{ $enrollment->course->title }}" class="w-full h-full object-cover">
+                                                    alt="{{ $enrollment->course->title }}"
+                                                    class="w-full h-full object-cover grayscale hover:grayscale-0 transition duration-300">
                                             @else
                                                 <div class="w-full h-full bg-gradient-to-br from-primary to-electric-aqua"></div>
                                             @endif
+
+
                                             <span
-                                                class="absolute top-2 left-2 bg-green-600 text-white text-xs px-2 py-1 rounded">Selesai</span>
+                                                class="absolute top-2 left-2 flex bg-orange-500 text-white text-xs px-3 py-1.5 rounded-lg">
+                                                {{ $enrollment->course->category->name ?? 'Course' }}
+                                            </span>
+
+                                            <span
+                                                class="absolute top-2 right-1 flex bg-green-600 text-white text-xs px-3 py-1.5 rounded-lg">Selesai</span>
+
                                         </div>
                                         <div class="p-4">
                                             <h3 class="font-bold text-midnight-navy dark:text-white mb-2 line-clamp-1">

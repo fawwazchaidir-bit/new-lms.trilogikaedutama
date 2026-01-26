@@ -12,11 +12,13 @@
         <!-- Navbar Links (Desktop) -->
         <div class="hidden lg:flex items-center space-x-8 ml-4">
             <a href="{{ url('/') }}"
-                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Home</a>
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Home</a>
             <a href="{{ url('/courses') }}"
-                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Courses</a>
-            <a href="#" class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">About</a>
-            <a href="#" class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Contact</a>
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Courses</a>
+            <a href="#"
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">About</a>
+            <a href="#"
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Contact</a>
         </div>
     </div>
 

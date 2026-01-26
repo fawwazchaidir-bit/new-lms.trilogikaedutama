@@ -8,7 +8,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                 </svg>
             </a>
-            <h1 class="text-2xl md:text-3xl font-bold text-midnight-navy dark:text-white">Edit Profile</h1>
+            <h1 class="text-base md:text-base font-bold text-midnight-navy dark:text-white">Edit Profile</h1>
         </div>
     </div>
 
@@ -18,7 +18,7 @@
         <div class="lg:col-span-2 space-y-6">
             <!-- Profile Information -->
             <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm">
-                <h2 class="text-lg font-bold text-midnight-navy dark:text-white mb-4">Informasi Profil</h2>
+                <h2 class="text-sm font-bold text-midnight-navy dark:text-white mb-4">Informasi Profil</h2>
                 
                 <form method="post" action="{{ route('profile.update') }}" class="space-y-4">
                     @csrf
@@ -77,7 +77,7 @@
 
             <!-- Address Information -->
             <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm">
-                <h2 class="text-lg font-bold text-midnight-navy dark:text-white mb-4">Alamat</h2>
+                <h2 class="text-sm font-bold text-midnight-navy dark:text-white mb-4">Alamat</h2>
                 
                 <form method="post" action="{{ route('profile.update') }}" class="space-y-4">
                     @csrf
@@ -115,7 +115,7 @@
 
             <!-- Work Information -->
             <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm">
-                <h2 class="text-lg font-bold text-midnight-navy dark:text-white mb-4">Pekerjaan</h2>
+                <h2 class="text-sm font-bold text-midnight-navy dark:text-white mb-4">Pekerjaan</h2>
                 
                 <form method="post" action="{{ route('profile.update') }}" class="space-y-4">
                     @csrf
@@ -146,7 +146,7 @@
         <div class="space-y-6">
             <!-- Profile Picture -->
             <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm text-center">
-                <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center text-white text-3xl font-bold mx-auto mb-4">
+                <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center text-white text-xl font-bold mx-auto mb-4">
                     {{ substr($user->name, 0, 1) }}
                 </div>
                 <h3 class="font-bold text-midnight-navy dark:text-white">{{ $user->name }}</h3>
@@ -156,7 +156,7 @@
 
             <!-- Update Password -->
             <div id="password" class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm">
-                <h3 class="font-bold text-midnight-navy dark:text-white mb-4">Ubah Password</h3>
+                <h3 class="text-sm font-bold text-midnight-navy dark:text-white mb-4">Ubah Password</h3>
                 
                 <form method="post" action="{{ route('password.update') }}" class="space-y-4">
                     @csrf
