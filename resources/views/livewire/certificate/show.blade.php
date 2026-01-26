@@ -43,6 +43,15 @@
                     <h3 class="text-2xl md:text-3xl font-serif text-slate-800 font-bold max-w-3xl mx-auto leading-relaxed">
                         {{ $certificate->course->title }}
                     </h3>
+
+                    @if($certificate->grade)
+                        <div class="mt-6">
+                            <p class="text-slate-500 font-serif italic text-lg">Dengan Predikat</p>
+                            <p class="text-2xl font-serif font-bold text-slate-800 mt-1">
+                                "{{ $certificate->grade }}"
+                            </p>
+                        </div>
+                    @endif
                 </div>
 
                 {{-- Footer: Certificate Info, Signature & Verification --}}

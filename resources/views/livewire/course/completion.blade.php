@@ -46,6 +46,27 @@
                         <p class="text-sm text-gray-500 mb-1">Nomor Sertifikat</p>
                         <p class="text-xl font-mono font-bold text-indigo-600 mb-4">{{ $certificate->certificate_code }}</p>
 
+                        {{-- Grade Display --}}
+                        @if($certificate->final_score)
+                            <div class="grid grid-cols-2 gap-4 mb-4 p-4 bg-white rounded-lg border border-indigo-200">
+                                <div class="text-center">
+                                    <p class="text-xs text-gray-500 uppercase tracking-wide">Nilai Akhir</p>
+                                    <p class="text-3xl font-bold text-indigo-600">{{ number_format($certificate->final_score, 1) }}</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-xs text-gray-500 uppercase tracking-wide">Predikat</p>
+                                    <p class="text-2xl font-bold 
+                                        @if($certificate->grade === 'Sangat Kompeten') text-emerald-600
+                                        @elseif($certificate->grade === 'Kompeten') text-green-600
+                                        @elseif($certificate->grade === 'Cukup Kompeten') text-amber-600
+                                        @else text-red-600
+                                        @endif">
+                                        {{ $certificate->grade ?? 'N/A' }}
+                                    </p>
+                                </div>
+                            </div>
+                        @endif
+
                         <div class="flex items-center justify-center gap-4 text-sm text-gray-600">
                             <span class="flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

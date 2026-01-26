@@ -20,6 +20,34 @@ class Show extends Component
             ->first();
 
         $this->isValid = $this->certificate !== null;
+        
+        // Backfill grade if missing (for legacy certificates)
+        if ($this->isValid && $this->certificate->grade === null) {
+            $this->backfillGrade();
+        }
+    }
+    
+    protected function backfillGrade()
+    {
+        try {
+            // Calculate grade
+            $gradingService = app(\App\Services\GradingService::class);
+            $gradeData = $gradingService->updateCourseGrade(
+                $this->certificate->user_id, 
+                $this->certificate->course_id
+            );
+            
+            // Update certificate
+            $this->certificate->update([
+                'final_score' => $gradeData['final_score'] ?? 0,
+                'grade' => $gradeData['grade'] ?? 'N/A',
+            ]);
+            
+            // Refresh model
+            $this->certificate->refresh();
+        } catch (\Exception $e) {
+            // Silent fail, just don't show grade
+        }
     }
 
     public function render()

@@ -138,6 +138,52 @@
                             </div>
                         @endforeach
 
+                        {{-- Post-Test Section --}}
+                        @php
+                            $coursePostTest = $course->postTest;
+                            $hasPassedPostTest = $coursePostTest && $coursePostTest->hasUserPassed(auth()->id());
+                        @endphp
+                        @if($coursePostTest && $coursePostTest->is_active && $isEnrolled)
+                            <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+                                <div class="px-3 pb-2">
+                                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Post-Test</p>
+                                </div>
+                                <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}"
+                                    class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
+                                   {{ $showPostTest ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                    <div class="mt-0.5 flex-shrink-0">
+                                        @if($showPostTest)
+                                            <div class="w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center">
+                                                <div class="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></div>
+                                            </div>
+                                        @elseif($hasPassedPostTest)
+                                            <div class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                                </svg>
+                                            </div>
+                                        @else
+                                            <div class="w-5 h-5 rounded-full border-2 border-amber-400 bg-amber-50 flex items-center justify-center">
+                                                <svg class="w-3 h-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                                                </svg>
+                                            </div>
+                                        @endif
+                                    </div>
+                                    <div class="flex-1">
+                                        <p>{{ $coursePostTest->title }}</p>
+                                        <p class="text-xs text-gray-400 mt-0.5">
+                                            @if($hasPassedPostTest)
+                                                ✅ Lulus
+                                            @else
+                                                {{ $coursePostTest->questions->count() }} soal • Min: {{ $coursePostTest->passing_score }}%
+                                            @endif
+                                        </p>
+                                    </div>
+                                </a>
+                            </div>
+                        @endif
+
                         {{-- Final Assignment Section --}}
                         @if($course->submission_enabled && $isEnrolled)
                             <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
@@ -267,6 +313,13 @@
                     <div class="flex-1 overflow-y-auto bg-white dark:bg-gray-800 p-4 lg:p-8 flex flex-col items-center">
                         <div class="w-full max-w-3xl space-y-6">
                             <livewire:classroom.submission-form :course="$course" />
+                        </div>
+                    </div>
+                @elseif($showPostTest && $postTest)
+                    {{-- Dedicated Post-Test Page --}}
+                    <div class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
+                        <div class="w-full max-w-3xl space-y-6">
+                            <livewire:classroom.post-test-player :postTest="$postTest" :key="$postTest->id" />
                         </div>
                     </div>
                 @elseif($activeLesson)

@@ -74,6 +74,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Course Submissions Management
         Route::get('courses/{course}/submissions', \App\Livewire\Admin\SubmissionManager::class)->name('courses.submissions');
+        
+        // Post-Test Management
+        Route::get('courses/{course}/post-test', \App\Livewire\Admin\PostTestManager::class)->name('courses.post-test');
+        
+        // Course Grades Viewer
+        Route::get('courses/{course}/grades', \App\Livewire\Admin\CourseGradeViewer::class)->name('courses.grades');
     });
 
     // Routes only accessible by Admin

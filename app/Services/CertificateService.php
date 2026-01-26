@@ -6,6 +6,7 @@ use App\Models\Certificate;
 use App\Models\User;
 use App\Models\Course;
 use App\Models\LessonProgress;
+use App\Services\GradingService;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -93,6 +94,13 @@ class CertificateService
         // Generate UUID for validation
         $uuid = Str::uuid()->toString();
 
+        // Calculate grade using GradingService
+        $gradingService = app(GradingService::class);
+        $gradeData = $gradingService->updateCourseGrade($userId, $courseId);
+        
+        $finalScore = $gradeData['final_score'] ?? 0;
+        $grade = $gradeData['grade'] ?? 'Tidak Kompeten';
+
         $certificate = Certificate::create([
             'user_id' => $userId,
             'course_id' => $courseId,
@@ -100,6 +108,8 @@ class CertificateService
             'uuid' => $uuid,
             'status' => 'published',
             'issued_at' => Carbon::now(),
+            'final_score' => $finalScore,
+            'grade' => $grade,
         ]);
 
         Log::info('Certificate generated', [
@@ -107,6 +117,8 @@ class CertificateService
             'user_id' => $userId,
             'course_id' => $courseId,
             'code' => $certificateCode,
+            'final_score' => $finalScore,
+            'grade' => $grade,
         ]);
 
         return $certificate;

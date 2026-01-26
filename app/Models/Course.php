@@ -27,6 +27,9 @@ class Course extends Model
         'submission_validity_days',
         'submission_instructions',
         'bnsp_certification_link',
+        'quiz_weight',
+        'post_test_weight',
+        'passing_grade',
     ];
 
     protected $casts = [
@@ -68,6 +71,33 @@ class Course extends Model
     public function submissions()
     {
         return $this->hasMany(Submission::class);
+    }
+
+    public function postTest()
+    {
+        return $this->hasOne(PostTest::class);
+    }
+
+    public function grades()
+    {
+        return $this->hasMany(CourseGrade::class);
+    }
+
+    /**
+     * Get grade for a specific user
+     */
+    public function getGradeForUser($userId)
+    {
+        return $this->grades()->where('user_id', $userId)->first();
+    }
+
+    /**
+     * Check if user has passed the course
+     */
+    public function hasUserPassed($userId)
+    {
+        $grade = $this->getGradeForUser($userId);
+        return $grade && $grade->passed;
     }
 
     /**
