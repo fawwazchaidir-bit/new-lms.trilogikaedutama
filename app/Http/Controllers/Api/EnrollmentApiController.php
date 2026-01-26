@@ -103,4 +103,48 @@ class EnrollmentApiController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Reset user password
+     */
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email|exists:users,email',
+        ]);
+
+        try {
+            $user = User::where('email', $request->email)->first();
+
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found'
+                ], 404);
+            }
+
+            // Generate new random password
+            $newPassword = Str::random(10);
+            
+            // Update user password
+            $user->update([
+                'password' => Hash::make($newPassword)
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Password berhasil direset',
+                'credentials' => [
+                    'email' => $user->email,
+                    'password' => $newPassword
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Reset password failed: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

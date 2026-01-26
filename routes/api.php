@@ -21,6 +21,11 @@ Route::prefix('v1')->group(function () {
     Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
         ->name('api.enroll.store');
 
+    // Reset Password for enrolled users
+    Route::post('reset-password', [App\Http\Controllers\Api\EnrollmentApiController::class, 'resetPassword'])
+        ->name('api.reset-password');
+
+
     // Course Routes
     Route::get('courses', [App\Http\Controllers\Api\CourseApiController::class, 'index'])
         ->name('api.courses.index');
