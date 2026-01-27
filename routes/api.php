@@ -1,6 +1,7 @@
 <?php
 
 // use App\Http\Controllers\Api\CertificateApiController;
+use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,10 +14,11 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->group(function () {
+    Route::get('/auth', [AuthController::class, 'login']);
     // Public endpoints (no auth required)
     // Route::get('certificates/validate/{uuid}', [CertificateApiController::class, 'validate'])
     //    ->name('api.certificates.validate');
-    
+
     // TEMPORARY: Debugging 404
     Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
         ->name('api.enroll.store');
@@ -33,23 +35,23 @@ Route::prefix('v1')->group(function () {
         // Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
         //     ->name('api.enroll.store');
 
-// Certificate Routes (Temporarily disabled - Controller missing)
+        // Certificate Routes (Temporarily disabled - Controller missing)
         /*
         Route::get('certificates', [CertificateApiController::class, 'index'])
             ->name('api.certificates.index');
-        
+
         Route::get('certificates/user/{userId}', [CertificateApiController::class, 'byUser'])
             ->name('api.certificates.byUser');
-        
+
         Route::get('certificates/{id}', [CertificateApiController::class, 'show'])
             ->name('api.certificates.show');
-        
+
         Route::get('certificates/{id}/download', [CertificateApiController::class, 'download'])
             ->name('api.certificates.download');
-        
+
         Route::post('certificates', [CertificateApiController::class, 'store'])
             ->name('api.certificates.store');
-        
+
         Route::post('certificates/issue', [CertificateApiController::class, 'issue'])
             ->name('api.certificates.issue');
         */

@@ -28,7 +28,7 @@ Route::get('/dashboard', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     // Classroom Route
     Route::get('/courses/{course:slug}/learn/{lesson?}', \App\Livewire\Classroom\Show::class)->name('classroom.show');
-    
+
     // Course Completion Page
     Route::get('/courses/{course:slug}/completed', \App\Livewire\Course\Completion::class)->name('course.completed');
 
@@ -80,10 +80,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
         // User Management (Admin only)
         Route::get('users', \App\Livewire\Admin\UserManager::class)->name('users.index');
-        Route::get('users/create', function() {
+        Route::get('users/create', function () {
             return redirect()->route('admin.users.index');
         })->name('users.create');
-        Route::get('users/{user}/edit', function() {
+        Route::get('users/{user}/edit', function () {
             return redirect()->route('admin.users.index');
         })->name('users.edit');
     });
@@ -99,7 +99,7 @@ Route::middleware('auth')->group(function () {
     // Checkout Routes
     Route::get('/checkout/{course:slug}', [App\Http\Controllers\CheckoutController::class, 'show'])->name('checkout.show');
     Route::get('/checkout/success/{transaction:code}', [App\Http\Controllers\CheckoutController::class, 'success'])->name('checkout.success');
-    
+
     // Payment (New)
     Route::get('/payment/{transaction:code}', \App\Livewire\Payment\Show::class)->name('payment.show');
 });
@@ -110,4 +110,4 @@ Route::post('/api/midtrans/callback', [App\Http\Controllers\Api\MidtransWebhookC
 // Certificate Validation (public - no auth required)
 Route::get('/certificate/{uuid}', \App\Livewire\Certificate\Show::class)->name('certificate.show');
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';
