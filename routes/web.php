@@ -74,10 +74,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Course Submissions Management
         Route::get('courses/{course}/submissions', \App\Livewire\Admin\SubmissionManager::class)->name('courses.submissions');
-        
+
         // Post-Test Management
         Route::get('courses/{course}/post-test', \App\Livewire\Admin\PostTestManager::class)->name('courses.post-test');
-        
+
         // Course Grades Viewer
         Route::get('courses/{course}/grades', \App\Livewire\Admin\CourseGradeViewer::class)->name('courses.grades');
     });
@@ -114,6 +114,7 @@ Route::middleware('auth')->group(function () {
 Route::post('/api/midtrans/callback', [App\Http\Controllers\Api\MidtransWebhookController::class, 'handle'])->name('midtrans.callback');
 
 // Certificate Validation (public - no auth required)
+Route::get('/certificate/validate/{uuid?}', \App\Livewire\Certificate\Validate::class)->name('certificate.validate');
 Route::get('/certificate/{uuid}', \App\Livewire\Certificate\Show::class)->name('certificate.show');
 
 require __DIR__ . '/auth.php';

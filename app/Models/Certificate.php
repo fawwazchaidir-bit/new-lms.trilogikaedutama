@@ -30,7 +30,7 @@ class Certificate extends Model
      */
     public function getValidationUrlAttribute(): string
     {
-        return url("/api/v1/certificates/validate/{$this->uuid}");
+        return route('certificate.validate', $this->uuid);
     }
 
     /**
