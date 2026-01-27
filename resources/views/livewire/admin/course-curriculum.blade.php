@@ -511,22 +511,103 @@
 
                         <!-- QUIZ -->
                         @if($lessonType === 'quiz')
-                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
-                            <div class="flex items-start gap-3">
-                                <div class="w-10 h-10 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center flex-shrink-0">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <div class="space-y-4">
+                            <!-- Quiz Info Box -->
+                            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-10 h-10 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-amber-800">Quiz Lesson</h4>
+                                        @if($lessonId)
+                                            <p class="text-sm text-amber-700 mt-1">Klik tombol di bawah untuk mengelola pertanyaan quiz.</p>
+                                            <a href="{{ route('admin.lessons.questions', $lessonId) }}" target="_blank" class="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-medium hover:bg-amber-700 transition">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                                Kelola Pertanyaan Quiz
+                                            </a>
+                                        @else
+                                            <p class="text-sm text-amber-700 mt-1">Simpan lesson terlebih dahulu, kemudian Anda dapat menambahkan pertanyaan quiz.</p>
+                                        @endif
+                                    </div>
                                 </div>
-                                <div>
-                                    <h4 class="font-bold text-amber-800">Quiz Lesson</h4>
-                                    @if($lessonId)
-                                        <p class="text-sm text-amber-700 mt-1">Klik tombol di bawah untuk mengelola pertanyaan quiz.</p>
-                                        <a href="{{ route('admin.lessons.questions', $lessonId) }}" target="_blank" class="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-medium hover:bg-amber-700 transition">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-                                            Kelola Pertanyaan Quiz
-                                        </a>
-                                    @else
-                                        <p class="text-sm text-amber-700 mt-1">Simpan lesson terlebih dahulu, kemudian Anda dapat menambahkan pertanyaan quiz.</p>
+                            </div>
+                            
+                            <!-- Quiz Settings -->
+                            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
+                                <h4 class="font-bold text-indigo-800 mb-4 flex items-center gap-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                    Pengaturan Quiz
+                                </h4>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <!-- Passing Score -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Nilai Minimum Lulus (%)</label>
+                                        <input type="number" wire:model="quizPassingScore" min="0" max="100" 
+                                            class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                            placeholder="70">
+                                    </div>
+                                    
+                                    <!-- Time Limit -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Batas Waktu (menit)</label>
+                                        <input type="number" wire:model="quizTimeLimit" min="0" 
+                                            class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                            placeholder="0 = tanpa batas">
+                                        <p class="text-xs text-gray-500 mt-1">Kosongkan atau 0 untuk tanpa batas waktu</p>
+                                    </div>
+                                    
+                                    <!-- Retry Policy -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Kebijakan Pengulangan</label>
+                                        <select wire:model.live="quizRetryPolicy" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                            <option value="unlimited">Boleh Diulang (Tanpa Batas)</option>
+                                            <option value="limited">Batas Maksimal Percobaan</option>
+                                            <option value="no_retry">Tidak Boleh Diulang (1x Saja)</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <!-- Max Attempts (show only if limited) -->
+                                    @if($quizRetryPolicy === 'limited')
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Maksimal Percobaan</label>
+                                        <input type="number" wire:model="quizMaxAttempts" min="1" max="10" 
+                                            class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                            placeholder="3">
+                                    </div>
                                     @endif
+                                    
+                                    <!-- Complete On -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Tandai Selesai Saat</label>
+                                        <select wire:model="quizCompleteOn" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                            <option value="pass">Lulus (Score >= Nilai Minimum)</option>
+                                            <option value="submission">Submit (Apapun Skornya)</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <!-- Show Answers -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Tampilkan Jawaban Benar</label>
+                                        <select wire:model="quizShowAnswers" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                            <option value="show">Tampilkan Setelah Submit</option>
+                                            <option value="hide">Sembunyikan (Hanya Benar/Salah)</option>
+                                            <option value="hide_until_pass">Tampilkan Hanya Jika Lulus</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <!-- Shuffle Questions Toggle -->
+                                <div class="mt-4 flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" wire:model="quizShuffleQuestions" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-gray-300 peer-focus:ring-4 peer-focus:ring-indigo-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                                    </label>
+                                    <div>
+                                        <span class="font-medium text-gray-900 text-sm">Acak Urutan Soal</span>
+                                        <p class="text-xs text-gray-500">Setiap peserta akan mendapat urutan soal yang berbeda</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>

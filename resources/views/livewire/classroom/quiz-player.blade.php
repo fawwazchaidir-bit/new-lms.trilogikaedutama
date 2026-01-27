@@ -1,5 +1,48 @@
-<div
-    class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 lg:p-12 w-full max-w-4xl mx-auto">
+<div 
+    class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 lg:p-12 w-full max-w-4xl mx-auto"
+    x-data="{
+        quizStarted: @entangle('quizStarted'),
+        remainingTime: {{ $remainingTime ?? 'null' }},
+        timeLimit: {{ $timeLimit ?? 'null' }},
+        timerInterval: null,
+        
+        init() {
+            if (this.quizStarted && this.timeLimit && this.remainingTime > 0) {
+                this.startTimer();
+            }
+            
+            // Listen for quiz started event
+            Livewire.on('quiz-started', () => {
+                if (this.timeLimit) {
+                    this.remainingTime = this.timeLimit;
+                    this.startTimer();
+                }
+            });
+        },
+        
+        startTimer() {
+            if (this.timerInterval) clearInterval(this.timerInterval);
+            
+            this.timerInterval = setInterval(() => {
+                if (this.remainingTime > 0) {
+                    this.remainingTime--;
+                } else {
+                    clearInterval(this.timerInterval);
+                    $wire.timeExpired();
+                }
+            }, 1000);
+        },
+        
+        formatTime(seconds) {
+            if (!seconds) return '00:00';
+            seconds = Math.floor(seconds);
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+    }"
+    x-init="init()"
+>
 
     @if (session()->has('error'))
         <div class="mb-6 p-4 bg-red-100 text-red-700 rounded-lg">
@@ -7,15 +50,81 @@
         </div>
     @endif
 
+    <!-- Countdown Timer (Fixed Position) -->
+    @if($timeLimit && $quizStarted && !$submitted)
+    <div class="fixed top-4 right-4 z-50 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 border border-gray-200 dark:border-gray-700">
+        <div class="flex items-center gap-3">
+            <svg class="w-6 h-6" :class="remainingTime < 60 ? 'text-red-500' : 'text-amber-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span class="font-bold text-xl transition-colors" 
+                  :class="remainingTime < 60 ? 'text-red-600 animate-pulse' : 'text-gray-900 dark:text-white'"
+                  x-text="formatTime(remainingTime)"></span>
+        </div>
+        <template x-if="remainingTime <= 60 && remainingTime > 0">
+            <p class="text-xs text-red-500 mt-1">⚠️ Waktu hampir habis!</p>
+        </template>
+    </div>
+    @endif
+
     <!-- Quiz Header -->
     <div class="mb-8 text-center">
         <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-2">{{ $lesson->title }}</h2>
         <p class="text-gray-600 dark:text-gray-400">
-            {{ $questions->count() }} pertanyaan • Nilai minimum: {{ $lesson->passing_score }}%
+            {{ count($questions) }} pertanyaan • Nilai minimum: {{ $lesson->passing_score ?? 70 }}%
+            @if($lesson->quiz_time_limit)
+                • Waktu: {{ $lesson->quiz_time_limit }} menit
+            @endif
         </p>
+        
+        <!-- Remaining Attempts -->
+        @if($remainingAttempts !== null && !$submitted)
+            <div class="mt-2 inline-block px-3 py-1 rounded-full text-sm 
+                        {{ $remainingAttempts <= 1 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700' }}">
+                ⚠️ Sisa kesempatan: {{ $remainingAttempts }}x
+            </div>
+        @endif
     </div>
 
-    @if($submitted)
+    @if($noMoreAttempts && !$passed && !$quizStarted)
+        <!-- No More Attempts -->
+        <div class="text-center py-12">
+            <svg class="w-20 h-20 mx-auto text-red-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+            <h3 class="text-lg font-bold text-red-600 mb-2">Kesempatan Mengerjakan Quiz Telah Habis</h3>
+            <p class="text-gray-500">Skor terbaik Anda: {{ $lastAttempt?->score ?? 0 }}%</p>
+        </div>
+    @elseif(!$quizStarted && !$submitted)
+        <!-- Start Quiz Screen -->
+        <div class="text-center py-12">
+            <svg class="w-24 h-24 mx-auto text-indigo-400 mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Siap Mengerjakan Quiz?</h3>
+            <div class="text-gray-500 mb-6 space-y-1">
+                <p>📋 {{ $lesson->questions()->count() }} pertanyaan</p>
+                @if($lesson->quiz_time_limit)
+                    <p>⏱️ Batas waktu: {{ $lesson->quiz_time_limit }} menit</p>
+                @else
+                    <p>⏱️ Tidak ada batas waktu</p>
+                @endif
+                @if($remainingAttempts !== null)
+                    <p>🔄 Sisa kesempatan: {{ $remainingAttempts }}x</p>
+                @else
+                    <p>🔄 Boleh diulang tanpa batas</p>
+                @endif
+                @if($lesson->quiz_shuffle_questions)
+                    <p>🔀 Urutan soal akan diacak</p>
+                @endif
+            </div>
+            <button wire:click="startQuiz" wire:loading.attr="disabled"
+                class="px-8 py-4 bg-indigo-600 text-white rounded-xl font-bold text-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/30">
+                <span wire:loading.remove>Mulai Quiz</span>
+                <span wire:loading>Mempersiapkan...</span>
+            </button>
+        </div>
+    @elseif($submitted)
         <!-- Results -->
         <div class="text-center py-8">
             <div class="w-32 h-32 mx-auto mb-6 rounded-full flex items-center justify-center text-xl font-bold
@@ -39,77 +148,82 @@
                             d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>
                     <h3 class="text-base font-bold text-red-600 mb-2">Belum Lulus</h3>
-                    <p class="text-gray-600 dark:text-gray-400">Skor Anda belum mencapai {{ $lesson->passing_score }}%. Silakan
-                        coba lagi.</p>
+                    <p class="text-gray-600 dark:text-gray-400">Skor Anda belum mencapai {{ $lesson->passing_score ?? 70 }}%.</p>
                 </div>
-                <button wire:click="retryQuiz"
-                    class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
-                    Coba Lagi
-                </button>
+                
+                @if($canRetry)
+                    <button wire:click="retryQuiz" wire:loading.attr="disabled"
+                        class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
+                        <span wire:loading.remove>
+                            Coba Lagi
+                            @if($remainingAttempts !== null)
+                                ({{ $remainingAttempts }}x tersisa)
+                            @endif
+                        </span>
+                        <span wire:loading>Mempersiapkan...</span>
+                    </button>
+                @else
+                    <p class="text-red-500 font-medium">Kesempatan mengerjakan quiz telah habis.</p>
+                @endif
             @endif
 
             <!-- Answer Review -->
-            <div class="mt-8 text-left">
-                <h4 class="font-bold text-gray-900 dark:text-white mb-4">Review Jawaban:</h4>
-                <div class="space-y-4">
-                    @foreach($questions as $index => $question)
-                        @php
-                            $selectedId = $answers[$question->id] ?? null;
-                            $correctOption = $question->options->where('is_correct', true)->first();
-                            $isCorrect = $selectedId == $correctOption?->id;
-                        @endphp
-                        <div
-                            class="p-4 rounded-lg {{ $isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200' }}">
-                            <p class="font-medium text-gray-900 mb-2">{{ $index + 1 }}. {{ $question->question_text }}</p>
-                            <div class="text-sm">
-                                <span class="{{ $isCorrect ? 'text-green-600' : 'text-red-600' }}">
-                                    Jawaban Anda:
-                                    {{ $question->options->where('id', $selectedId)->first()?->option_text ?? '-' }}
-                                </span>
-                                @if(!$isCorrect)
-                                    <!-- <span class="text-green-600 ml-4">
-                                                    Jawaban Benar: {{ $correctOption?->option_text }}
-                                                </span> -->
-                                @endif
+            @if($showAnswers || !$passed)
+                <div class="mt-8 text-left">
+                    <h4 class="font-bold text-gray-900 dark:text-white mb-4">Review Jawaban:</h4>
+                    <div class="space-y-4">
+                        @foreach($questions as $index => $question)
+                            @php
+                                $selectedId = $answers[$question->id] ?? null;
+                                $correctOption = $question->options->where('is_correct', true)->first();
+                                $isCorrect = $selectedId && $selectedId == $correctOption?->id;
+                            @endphp
+                            <div class="p-4 rounded-lg {{ $isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200' }}">
+                                <p class="font-medium text-gray-900 mb-2">{{ $index + 1 }}. {{ $question->question_text }}</p>
+                                <div class="text-sm">
+                                    <span class="{{ $isCorrect ? 'text-green-600' : 'text-red-600' }}">
+                                        Jawaban Anda:
+                                        {{ $question->options->where('id', $selectedId)->first()?->option_text ?? 'Tidak dijawab' }}
+                                    </span>
+                                    @if(!$isCorrect && $showAnswers)
+                                        <span class="text-green-600 ml-4">
+                                            Jawaban Benar: {{ $correctOption?->option_text }}
+                                        </span>
+                                    @endif
+                                </div>
                             </div>
-                        </div>
-                    @endforeach
+                        @endforeach
+                    </div>
                 </div>
-            </div>
+            @endif
         </div>
     @else
         <!-- Paginated Quiz with Alpine.js -->
         <div x-data="{ 
                                 currentQuestion: 0,
                                 totalQuestions: {{ $questions->count() }},
-                                answers: {},
+                                answers: @js($answers),
                                 questionIds: @js($questions->pluck('id')->toArray()),
-                                storageKey: 'quiz_answers_{{ $lesson->id }}',
+                                storageKey: 'quiz_answers_{{ $lesson->id }}_{{ $currentAttempt?->id ?? 'new' }}',
 
                                 init() {
                                     // Load saved answers from localStorage
                                     const saved = localStorage.getItem(this.storageKey);
                                     if (saved) {
                                         try {
-                                            this.answers = JSON.parse(saved);
-                                            // Sync saved answers to Livewire
-                                            Object.keys(this.answers).forEach(qId => {
-                                                if (this.answers[qId]) {
-                                                    $wire.set('answers.' + qId, this.answers[qId], false);
-                                                }
-                                            });
+                                            const savedAnswers = JSON.parse(saved);
+                                            // Merge with existing answers
+                                            this.answers = {...this.answers, ...savedAnswers};
                                         } catch (e) {
-                                            this.answers = @js($answers);
+                                            console.error('Error loading saved answers:', e);
                                         }
-                                    } else {
-                                        this.answers = @js($answers);
                                     }
                                 },
 
                                 selectAnswer(questionId, optionId) {
                                     this.answers[questionId] = optionId;
                                     localStorage.setItem(this.storageKey, JSON.stringify(this.answers));
-                                    $wire.set('answers.' + questionId, optionId, false);
+                                    $wire.selectOption(questionId, optionId);
                                 },
 
                                 goToQuestion(index) {

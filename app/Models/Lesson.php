@@ -19,6 +19,17 @@ class Lesson extends Model
         'order',
         'is_preview',
         'passing_score',
+        'quiz_retry_policy',
+        'quiz_max_attempts',
+        'quiz_time_limit',
+        'quiz_complete_on',
+        'quiz_shuffle_questions',
+        'quiz_show_answers',
+    ];
+
+    protected $casts = [
+        'is_preview' => 'boolean',
+        'quiz_shuffle_questions' => 'boolean',
     ];
 
     public function module()
@@ -40,4 +51,71 @@ class Lesson extends Model
     {
         return $this->hasMany(QuizAttempt::class);
     }
+
+    /**
+     * Check if user can retry the quiz
+     */
+    public function userCanRetry($userId): bool
+    {
+        $retryPolicy = $this->quiz_retry_policy ?? 'unlimited';
+        
+        if ($retryPolicy === 'unlimited') {
+            return true;
+        }
+        
+        $attemptCount = $this->quizAttempts()
+            ->where('user_id', $userId)
+            ->whereNotNull('completed_at')
+            ->count();
+        
+        if ($retryPolicy === 'no_retry') {
+            return $attemptCount === 0;
+        }
+        
+        // limited
+        return $attemptCount < ($this->quiz_max_attempts ?? 1);
+    }
+
+    /**
+     * Get remaining attempts for user
+     */
+    public function getRemainingAttempts($userId): ?int
+    {
+        $retryPolicy = $this->quiz_retry_policy ?? 'unlimited';
+        
+        if ($retryPolicy === 'unlimited') {
+            return null; // unlimited
+        }
+        
+        $attemptCount = $this->quizAttempts()
+            ->where('user_id', $userId)
+            ->whereNotNull('completed_at')
+            ->count();
+        
+        $maxAttempts = $retryPolicy === 'no_retry' 
+            ? 1 
+            : ($this->quiz_max_attempts ?? 1);
+        
+        return max(0, $maxAttempts - $attemptCount);
+    }
+
+    /**
+     * Check if correct answers should be shown to user
+     */
+    public function shouldShowAnswers($passed): bool
+    {
+        $showAnswers = $this->quiz_show_answers ?? 'show';
+        
+        if ($showAnswers === 'show') {
+            return true;
+        }
+        
+        if ($showAnswers === 'hide') {
+            return false;
+        }
+        
+        // hide_until_pass
+        return $passed;
+    }
 }
+
