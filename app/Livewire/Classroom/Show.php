@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\QuizAttempt;
+use App\Models\PostTest;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 
@@ -17,6 +18,8 @@ class Show extends Component
     public bool $isEnrolled = false;
     public bool $quizPassed = false;
     public bool $showSubmission = false; // Flag to show submission page
+    public bool $showPostTest = false; // Flag to show post-test page
+    public ?PostTest $postTest = null;
     public bool $showCompletionModal = false;
     public ?array $certificateData = null;
 
@@ -43,6 +46,32 @@ class Show extends Component
             }
             
             $this->showSubmission = true;
+            $this->activeLesson = null;
+            
+            // Still load progress for sidebar
+            if ($userId) {
+                $this->progress = LessonProgress::where('user_id', $userId)
+                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->pluck('is_completed', 'lesson_id')
+                    ->toArray();
+            }
+            return;
+        }
+        
+        // Check if viewing Post-Test page
+        if ($lesson === 'post-test') {
+            if (!$this->isEnrolled) {
+                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses Post-Test.');
+                return redirect()->route('courses.show', $this->course->slug);
+            }
+            
+            $this->postTest = $this->course->postTest;
+            if (!$this->postTest || !$this->postTest->is_active) {
+                session()->flash('error', 'Post-Test belum tersedia untuk course ini.');
+                return redirect()->route('classroom.show', $this->course->slug);
+            }
+            
+            $this->showPostTest = true;
             $this->activeLesson = null;
             
             // Still load progress for sidebar

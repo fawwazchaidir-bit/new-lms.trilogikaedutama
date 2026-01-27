@@ -12,6 +12,8 @@ class QuizAttempt extends Model
     protected $fillable = [
         'user_id',
         'lesson_id',
+        'started_at',
+        'question_order',
         'score',
         'passed',
         'completed_at',
@@ -19,7 +21,9 @@ class QuizAttempt extends Model
 
     protected $casts = [
         'passed' => 'boolean',
+        'started_at' => 'datetime',
         'completed_at' => 'datetime',
+        'question_order' => 'array',
     ];
 
     public function user()

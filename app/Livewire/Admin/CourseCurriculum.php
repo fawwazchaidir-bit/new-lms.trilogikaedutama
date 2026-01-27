@@ -27,6 +27,15 @@ class CourseCurriculum extends Component
     public $lessonFile; // For PDF or Video upload
     public $articleImage; // For Text/Article image insertion
     
+    // Quiz settings
+    public $quizPassingScore = 70;
+    public $quizRetryPolicy = 'unlimited';
+    public $quizMaxAttempts = 3;
+    public $quizTimeLimit = null;
+    public $quizCompleteOn = 'pass';
+    public $quizShuffleQuestions = false;
+    public $quizShowAnswers = 'show';
+    
     public $isLessonModalOpen = false;
     public $activeModuleId;
 
@@ -156,6 +165,17 @@ class CourseCurriculum extends Component
                 $this->lessonVideoSource = 'upload';
             } else {
                 $this->lessonVideoSource = 'url';
+            }
+            
+            // Load quiz settings if quiz type
+            if ($lesson->type === 'quiz') {
+                $this->quizPassingScore = $lesson->passing_score ?? 70;
+                $this->quizRetryPolicy = $lesson->quiz_retry_policy ?? 'unlimited';
+                $this->quizMaxAttempts = $lesson->quiz_max_attempts ?? 3;
+                $this->quizTimeLimit = $lesson->quiz_time_limit;
+                $this->quizCompleteOn = $lesson->quiz_complete_on ?? 'pass';
+                $this->quizShuffleQuestions = $lesson->quiz_shuffle_questions ?? false;
+                $this->quizShowAnswers = $lesson->quiz_show_answers ?? 'show';
             }
         }
         $this->isLessonModalOpen = true;
@@ -316,6 +336,15 @@ class CourseCurriculum extends Component
         $this->lessonVideoSource = 'url';
         $this->lessonFile = null;
         $this->articleImage = null;
+        
+        // Reset quiz settings
+        $this->quizPassingScore = 70;
+        $this->quizRetryPolicy = 'unlimited';
+        $this->quizMaxAttempts = 3;
+        $this->quizTimeLimit = null;
+        $this->quizCompleteOn = 'pass';
+        $this->quizShuffleQuestions = false;
+        $this->quizShowAnswers = 'show';
     }
 
     public function saveLesson()
@@ -368,6 +397,17 @@ class CourseCurriculum extends Component
             'duration' => $this->lessonDuration ?? 0,
             'is_preview' => $this->lessonIsPreview,
         ];
+        
+        // Add quiz-specific settings
+        if ($this->lessonType === 'quiz') {
+            $data['passing_score'] = $this->quizPassingScore;
+            $data['quiz_retry_policy'] = $this->quizRetryPolicy;
+            $data['quiz_max_attempts'] = $this->quizRetryPolicy === 'limited' ? $this->quizMaxAttempts : null;
+            $data['quiz_time_limit'] = $this->quizTimeLimit ?: null;
+            $data['quiz_complete_on'] = $this->quizCompleteOn;
+            $data['quiz_shuffle_questions'] = $this->quizShuffleQuestions;
+            $data['quiz_show_answers'] = $this->quizShowAnswers;
+        }
 
         if ($this->lessonId) {
             // Delete old file if new one uploaded and it was a file path (not URL)

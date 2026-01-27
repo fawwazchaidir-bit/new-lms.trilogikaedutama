@@ -4,7 +4,7 @@
     <!-- Header & Controls -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">User Management</h1>
+            <h1 class="text-base font-bold text-gray-900">User Management</h1>
             <p class="text-gray-500 text-sm mt-1">Manage platform users and their roles</p>
         </div>
         <div class="flex flex-col sm:flex-row gap-4">

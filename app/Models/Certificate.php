@@ -16,6 +16,8 @@ class Certificate extends Model
         'uuid',
         'qr_code_path',
         'status',
+        'final_score',
+        'grade',
         'issued_at',
     ];
 

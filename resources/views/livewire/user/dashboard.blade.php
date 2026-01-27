@@ -113,7 +113,7 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                                 @foreach($enrolledCourses as $enrollment)
                                     <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
-                                        class="group bg-white hover:bg-midnight-navy dark:bg-secondary rounded-3xl shadow-sm hover:bg-midnight-navy hover:shadow-xl transition-all duration-300 block overflow-hidden relative border border-gray-100 dark:border-gray-700 hover:border-midnight-navy">
+                                        class="group bg-white hover:bg-midnight-navy dark:bg-secondary rounded-3xl shadow-sm hover:bg-midnight-navy hover:shadow-xl transition-all duration-300 block overflow-hidden relative">
 
                                         <!-- Image Section -->
                                         <div class="relative h-48 overflow-hidden">
@@ -192,30 +192,39 @@
                         </div>
 
                         @if(isset($completedCourses) && $completedCourses->count() > 0)
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 @foreach($completedCourses as $enrollment)
                                     <div
-                                        class="bg-white grayscale hover:grayscale-0 transition duration-500 rounded-xl shadow-sm opacity-90 hover:opacity-100 transition">
-                                        <div class="relative h-32 rounded-t-xl overflow-hidden ">
+                                        class="relative group bg-white dark:bg-secondary rounded-3xl shadow-sm hover:bg-midnight-navy hover:shadow-xl transition-all duration-300 block overflow-hidden ">
+
+                                        <!-- Main Card Link -->
+                                        <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
+                                            class="absolute inset-0 z-10 w-full h-full"></a>
+
+                                        <!-- Image Section -->
+                                        <div class="relative h-48 overflow-hidden">
                                             @if($enrollment->course->thumbnail)
                                                 <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
-                                                    alt="{{ $enrollment->course->title }}" class="w-full h-full object-cover">
+                                                    alt="{{ $enrollment->course->title }}"
+                                                    class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
                                             @else
                                                 <div class="w-full h-full bg-gradient-to-br from-primary to-electric-aqua"></div>
                                             @endif
 
-
-                                            <span
-                                                class="absolute top-2 left-2 flex bg-orange-500 text-white text-xs px-3 py-1.5 rounded-lg">
-                                                {{ $enrollment->course->category->name ?? 'Course' }}
-                                            </span>
-
-                                            <span
-                                                class="absolute top-2 right-1 flex bg-green-600 text-white text-xs px-3 py-1.5 rounded-lg">Selesai</span>
-
+                                            <!-- Badges -->
+                                            <div class="absolute top-4 left-4 flex gap-2">
+                                                <span class="bg-orange-500 text-white text-xs px-3 py-1.5 rounded-lg">
+                                                    {{ $enrollment->course->category->name ?? 'Course' }}
+                                                </span>
+                                                <span
+                                                    class="bg-green-600 text-white text-xs px-3 py-1.5 rounded-lg">Selesai</span>
+                                            </div>
                                         </div>
-                                        <div class="p-4">
-                                            <h3 class="font-bold text-midnight-navy dark:text-white mb-2 line-clamp-1">
+
+                                        <!-- Content Section -->
+                                        <div class="p-6">
+                                            <h3
+                                                class="text-md font-bold text-midnight-navy dark:text-white group-hover:text-white mb-6 line-clamp-2 leading-tight">
                                                 {{ $enrollment->course->title }}
                                             </h3>
 
@@ -225,17 +234,19 @@
                                                     ->first();
                                             @endphp
 
-                                            @if($certificate)
-                                                <a href="{{ route('certificate.show', $certificate->uuid) }}" target="_blank"
-                                                    class="inline-flex items-center gap-2 w-full justify-center bg-gradient-to-r from-yellow-400 to-amber-500 py-2 px-4 rounded-lg text-black text-sm font-medium hover:from-yellow-500 hover:to-amber-600 transition shadow-sm">
-                                                    Lihat Sertifikat
-                                                </a>
-                                            @else
-                                                <button disabled
-                                                    class="inline-flex items-center gap-2 w-full justify-center bg-gray-100 text-gray-400 py-2 px-4 rounded-lg text-sm font-medium cursor-not-allowed">
-                                                    Sertifikat Belum Tersedia
-                                                </button>
-                                            @endif
+                                            <div class="relative z-20">
+                                                @if($certificate)
+                                                    <a href="{{ route('certificate.show', $certificate->uuid) }}" target="_blank"
+                                                        class="inline-flex items-center gap-2 w-full justify-center bg-gradient-to-r from-yellow-400 to-amber-500 py-2 px-4 rounded-lg text-black text-sm font-medium hover:from-yellow-500 hover:to-amber-600 transition shadow-sm">
+                                                        Lihat Sertifikat
+                                                    </a>
+                                                @else
+                                                    <button disabled
+                                                        class="inline-flex items-center gap-2 w-full justify-center bg-gray-100 text-gray-400 py-2 px-4 rounded-lg text-sm font-medium cursor-not-allowed">
+                                                        Sertifikat Belum Tersedia
+                                                    </button>
+                                                @endif
+                                            </div>
                                         </div>
                                     </div>
                                 @endforeach

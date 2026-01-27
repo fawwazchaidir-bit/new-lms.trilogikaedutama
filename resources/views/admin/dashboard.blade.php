@@ -5,8 +5,8 @@
 @section('content')
     <!-- Page Header -->
     <div style="margin-bottom: 2rem;">
-        <h1 class="h5" style="margin-bottom: 0.5rem;">Dashboard</h1>
-        <p style="color: #6b7280; font-size: 0.875rem;">Welcome back, {{ Auth::user()->name }}! Here's what's happening with your LMS.</p>
+        <h1 class="text-sm" style="margin-bottom: 0.5rem;">Dashboards</h1>
+        <p class="text-sm" style="color: #6b7280;">Welcome back, {{ Auth::user()->name }}! Here's what's happening with your LMS.</p>
     </div>
 
     <!-- Stats Cards - Using inline flex for guaranteed layout -->
