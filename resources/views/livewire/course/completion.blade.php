@@ -1,5 +1,4 @@
-<div
-    class="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 flex items-center justify-center p-4">
+<div class="min-h-screen flex items-center justify-center py-4">
     {{-- Confetti Animation --}}
     <div class="fixed inset-0 pointer-events-none overflow-hidden">
         @for($i = 0; $i < 50; $i++)
@@ -51,16 +50,18 @@
                             <div class="grid grid-cols-2 gap-4 mb-4 p-4 bg-white rounded-lg border border-indigo-200">
                                 <div class="text-center">
                                     <p class="text-xs text-gray-500 uppercase tracking-wide">Nilai Akhir</p>
-                                    <p class="text-3xl font-bold text-indigo-600">{{ number_format($certificate->final_score, 1) }}</p>
+                                    <p class="text-xl font-bold text-indigo-600">
+                                        {{ number_format($certificate->final_score, 1) }}
+                                    </p>
                                 </div>
                                 <div class="text-center">
                                     <p class="text-xs text-gray-500 uppercase tracking-wide">Predikat</p>
-                                    <p class="text-2xl font-bold 
-                                        @if($certificate->grade === 'Sangat Kompeten') text-emerald-600
-                                        @elseif($certificate->grade === 'Kompeten') text-green-600
-                                        @elseif($certificate->grade === 'Cukup Kompeten') text-amber-600
-                                        @else text-red-600
-                                        @endif">
+                                    <p class="text-base md:text-xs font-bold 
+                                                        @if($certificate->grade === 'Sangat Kompeten') text-emerald-600
+                                                        @elseif($certificate->grade === 'Kompeten') text-green-600
+                                                        @elseif($certificate->grade === 'Cukup Kompeten') text-amber-600
+                                                        @else text-red-600
+                                                        @endif">
                                         {{ $certificate->grade ?? 'N/A' }}
                                     </p>
                                 </div>
@@ -173,7 +174,7 @@
         {{-- Recommended Courses --}}
         @if(count($recommendedCourses) > 0)
             <div class="mt-8">
-                <h3 class="text-xl font-bold text-black mb-4 text-center">🚀 Lanjutkan Perjalanan Belajarmu</h3>
+                <h3 class="text-xl font-bold text-black mb-4 text-center">Lanjutkan Perjalanan Belajarmu</h3>
                 <div class="grid gap-4">
                     @foreach($recommendedCourses as $rec)
                         <a href="{{ route('courses.show', $rec['slug']) }}"
@@ -187,7 +188,8 @@
                             @endif
                             <div class="flex-1 min-w-0">
                                 <h4 class="font-semibold text-black truncate group-hover:text-yellow-300 transition">
-                                    {{ $rec['title'] }}</h4>
+                                    {{ $rec['title'] }}
+                                </h4>
                                 <p class="text-sm text-black/70">Mulai belajar sekarang →</p>
                             </div>
                         </a>
