@@ -13,12 +13,12 @@
             <div class="container mx-auto px-7 max-w-[75rem]">
                 <!-- Filters -->
                 <div class="flex flex-wrap gap-4 mb-8">
-                    <form action="{{ url('/courses') }}" method="GET" class="flex flex-wrap gap-4 w-full md:w-auto">
+                    <form action="{{ url('/courses') }}" method="GET" class="flex flex-col md:flex-row gap-4 w-full">
                         <input type="text" name="search" placeholder="Cari course..." value="{{ request('search') }}"
-                            class="px-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-secondary dark:border-gray-600 dark:text-white">
+                            class="w-full md:w-64 px-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-secondary dark:border-gray-600 dark:text-white">
 
                         <select name="category"
-                            class="px-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-secondary dark:border-gray-600 dark:text-white">
+                            class="w-full md:w-48 px-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-secondary dark:border-gray-600 dark:text-white">
                             <option value="">Semua Kategori</option>
                             @foreach($categories as $category)
                                 <option value="{{ $category->id }}" {{ request('category') == $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
@@ -26,7 +26,7 @@
                         </select>
 
                         <button type="submit"
-                            class="px-6 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary/90 transition">
+                            class="w-full md:w-auto px-6 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary/90 transition">
                             Filter
                         </button>
                     </form>
