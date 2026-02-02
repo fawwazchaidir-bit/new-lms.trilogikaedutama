@@ -1,6 +1,7 @@
 <?php
 
 // use App\Http\Controllers\Api\CertificateApiController;
+use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,29 +13,52 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::prefix('v1')->middleware('api.key')->group(function () {
-    // Public endpoints (no auth required)
-    // Route::get('certificates/validate/{uuid}', [CertificateApiController::class, 'validate'])
-    //    ->name('api.certificates.validate')
-    //    ->withoutMiddleware('api.key'); // Contoh jika ingin mengecualikan
+Route::prefix('v1')->group(function () {
+    // 1. Public Routes (No Auth / User Login)
+    Route::get('/auth', [AuthController::class, 'login']);
     
-    // TEMPORARY: Debugging 404
-    Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
-        ->name('api.enroll.store');
+    // Route::get('certificates/validate/{uuid}', [CertificateApiController::class, 'validate'])
+    //    ->name('api.certificates.validate');
+    
+    // 2. Server-to-Server Integration (Protected by API Key)
+    // Used for synchronization from Main Web to LMS
+    Route::middleware('api.key')->group(function() {
+        // Enroll User from Main Web
+        Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
+            ->name('api.enroll.store');
+    
+        // Reset Password from Main Web
+        Route::post('reset-password', [App\Http\Controllers\Api\EnrollmentApiController::class, 'resetPassword'])
+            ->name('api.reset-password');
+            
+        // Sync Courses to Main Web
+        Route::get('courses', [App\Http\Controllers\Api\CourseApiController::class, 'index'])
+            ->name('api.courses.index');
+        Route::get('courses/{id}', [App\Http\Controllers\Api\CourseApiController::class, 'show'])
+            ->name('api.courses.show');
+    });
 
-    // Reset Password for enrolled users
-    Route::post('reset-password', [App\Http\Controllers\Api\EnrollmentApiController::class, 'resetPassword'])
-        ->name('api.reset-password');
-
-
-    // Course Routes
-    Route::get('courses', [App\Http\Controllers\Api\CourseApiController::class, 'index'])
-        ->name('api.courses.index');
-    Route::get('courses/{id}', [App\Http\Controllers\Api\CourseApiController::class, 'show'])
-        ->name('api.courses.show');
-
-    // Protected endpoints (requires Sanctum token)
+    // 3. Authenticated User Routes (Access Token / Sanctum)
     Route::middleware('auth:sanctum')->group(function () {
-        // ... routes requiring user authentication ...
+        // Certificate Routes (Temporarily disabled - Controller missing)
+        /*
+        Route::get('certificates', [CertificateApiController::class, 'index'])
+            ->name('api.certificates.index');
+        
+        Route::get('certificates/user/{userId}', [CertificateApiController::class, 'byUser'])
+            ->name('api.certificates.byUser');
+        
+        Route::get('certificates/{id}', [CertificateApiController::class, 'show'])
+            ->name('api.certificates.show');
+        
+        Route::get('certificates/{id}/download', [CertificateApiController::class, 'download'])
+            ->name('api.certificates.download');
+        
+        Route::post('certificates', [CertificateApiController::class, 'store'])
+            ->name('api.certificates.store');
+        
+        Route::post('certificates/issue', [CertificateApiController::class, 'issue'])
+            ->name('api.certificates.issue');
+        */
     });
 });

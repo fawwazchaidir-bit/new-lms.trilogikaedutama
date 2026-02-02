@@ -92,7 +92,7 @@
                     <div
                         class="text-center md:text-right print:text-right order-3 flex flex-col items-center md:items-end print:items-end">
                         <div class="bg-white p-1.5 border border-slate-200 inline-block shadow-sm">
-                            {!! QrCode::size(70)->color(30, 41, 59)->generate(route('certificate.show', $certificate->uuid)) !!}
+                            {!! QrCode::size(70)->color(30, 41, 59)->generate(route('certificate.validate', $certificate->uuid)) !!}
                         </div>
                         <p class="text-[9px] text-slate-400 mt-2 font-medium uppercase tracking-wide">
                             Scan untuk validasi

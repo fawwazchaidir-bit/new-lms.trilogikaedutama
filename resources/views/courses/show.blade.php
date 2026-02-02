@@ -11,7 +11,7 @@
                         </svg>
                         Kembali ke Courses
                     </a><br>
-                    <span class="text-primary font-medium text-end">{{ $course->category->name ?? 'Uncategorized' }}</span>
+                    <span class="text-secondary font-medium text-end">{{ $course->category->name ?? 'Uncategorized' }}</span>
                     <h1 class="text-3xl md:text-4xl font-bold text-midnight-navy dark:text-white mt-2 mb-4">{{ $course->title }}</h1>
                     <p class="text-slate-blue dark:text-white/70 text-lg mb-6">{{ $course->description }}</p>
                     
@@ -126,7 +126,7 @@
     <!-- Course Curriculum -->
     <section class="py-16 bg-white dark:bg-darkmode">
         <div class="container mx-auto px-7 max-w-[75rem]">
-            <h2 class="text-2xl font-bold text-midnight-navy dark:text-white mb-8">Kurikulum</h2>
+            <h2 class="text-base font-bold text-midnight-navy dark:text-white mb-8">Silabus Materi</h2>
             
             @forelse($course->modules as $index => $module)
             <div class="mb-4">
