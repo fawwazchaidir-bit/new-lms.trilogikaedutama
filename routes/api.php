@@ -12,10 +12,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::prefix('v1')->group(function () {
+Route::prefix('v1')->middleware('api.key')->group(function () {
     // Public endpoints (no auth required)
     // Route::get('certificates/validate/{uuid}', [CertificateApiController::class, 'validate'])
-    //    ->name('api.certificates.validate');
+    //    ->name('api.certificates.validate')
+    //    ->withoutMiddleware('api.key'); // Contoh jika ingin mengecualikan
     
     // TEMPORARY: Debugging 404
     Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
@@ -34,29 +35,6 @@ Route::prefix('v1')->group(function () {
 
     // Protected endpoints (requires Sanctum token)
     Route::middleware('auth:sanctum')->group(function () {
-        // Enrollment (Moved to public for debugging)
-        // Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
-        //     ->name('api.enroll.store');
-
-// Certificate Routes (Temporarily disabled - Controller missing)
-        /*
-        Route::get('certificates', [CertificateApiController::class, 'index'])
-            ->name('api.certificates.index');
-        
-        Route::get('certificates/user/{userId}', [CertificateApiController::class, 'byUser'])
-            ->name('api.certificates.byUser');
-        
-        Route::get('certificates/{id}', [CertificateApiController::class, 'show'])
-            ->name('api.certificates.show');
-        
-        Route::get('certificates/{id}/download', [CertificateApiController::class, 'download'])
-            ->name('api.certificates.download');
-        
-        Route::post('certificates', [CertificateApiController::class, 'store'])
-            ->name('api.certificates.store');
-        
-        Route::post('certificates/issue', [CertificateApiController::class, 'issue'])
-            ->name('api.certificates.issue');
-        */
+        // ... routes requiring user authentication ...
     });
 });
