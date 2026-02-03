@@ -115,6 +115,7 @@ Route::post('/api/midtrans/callback', [App\Http\Controllers\Api\MidtransWebhookC
 
 // Certificate Validation (public - no auth required)
 Route::get('/certificate/validate/{uuid?}', \App\Livewire\Certificate\Validate::class)->name('certificate.validate');
-Route::get('/certificate/{uuid}', \App\Livewire\Certificate\Show::class)->name('certificate.show');
+Route::get('/certificate/{certificate:uuid}/pdf', [App\Http\Controllers\CertificatePdfController::class, 'download'])->name('certificate.pdf');
+Route::get('/certificate/{certificate:uuid}', [App\Http\Controllers\CertificatePdfController::class, 'download'])->name('certificate.show');
 
 require __DIR__ . '/auth.php';
