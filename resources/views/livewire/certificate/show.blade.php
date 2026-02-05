@@ -153,6 +153,7 @@
 
                     {{-- Center: Signature --}}
                     <td align="center" style="width: 34%; vertical-align: bottom;">
+                        <img src="{{ public_path('img/ttd.png') }}" class="lpk-qr" style="width:140px;">
                         <p style="font-weight: bold; font-size: 12pt; color: #1e293b; margin: 0; padding-bottom: 5px;">
                             Fawwaz Chaidir, S.Psi.
                         </p>
