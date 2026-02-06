@@ -75,8 +75,8 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 @forelse($featuredCourses ?? [] as $course)
-                    <div
-                        class="course-card bg-white dark:bg-secondary/50 rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:-translate-y-2">
+                    <a href="{{ url('/courses/' . $course->slug) }}"
+                        class="course-card block bg-white dark:bg-secondary/50 rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:-translate-y-2">
                         <div class="h-48 overflow-hidden">
                             @if($course->thumbnail)
                                 <img src="{{ str_starts_with($course->thumbnail, 'http') ? $course->thumbnail : Storage::url($course->thumbnail) }}"
@@ -108,13 +108,12 @@
                                         Gratis
                                     @endif
                                 </span>
-                                <a href="{{ url('/courses/' . $course->slug) }}"
-                                    class="text-primary hover:text-primary/80 font-medium text-sm">
+                                <span class="text-primary hover:text-primary/80 font-medium text-sm">
                                     Lihat Detail →
-                                </a>
+                                </span>
                             </div>
                         </div>
-                    </div>
+                    </a>
                 @empty
                     <div class="col-span-3 text-center py-12">
                         <p class="text-slate-blue">Belum ada course tersedia.</p>
