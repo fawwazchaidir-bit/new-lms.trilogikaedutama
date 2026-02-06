@@ -135,7 +135,7 @@
     </section>
 
     <!-- Learning Path Section -->
-    <section class="py-20 bg-gradient-to-b from-blue-50 to-white dark:from-secondary dark:to-darkmode">
+    <!-- <section class="py-20 bg-gradient-to-b from-blue-50 to-white dark:from-secondary dark:to-darkmode">
         <div class="container mx-auto px-7 max-w-[75rem]">
             <div class="text-center mb-12">
                 <h2 class="text-3xl md:text-4xl font-bold text-midnight-navy dark:text-white mb-4">Learning Path</h2>
@@ -146,7 +146,7 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-                <!-- Path 1 -->
+                
                 <div
                     class="bg-white dark:bg-darkmode p-6 rounded-xl shadow-md hover:shadow-lg transition group cursor-pointer">
                     <div
@@ -161,7 +161,7 @@
                         Node.js</p>
                 </div>
 
-                <!-- Path 2 -->
+                
                 <div
                     class="bg-white dark:bg-darkmode p-6 rounded-xl shadow-md hover:shadow-lg transition group cursor-pointer">
                     <div
@@ -176,7 +176,7 @@
                     <p class="text-slate-blue dark:text-white/60 text-sm">Python, TensorFlow, Data Science, dan AI</p>
                 </div>
 
-                <!-- Path 3 -->
+                
                 <div
                     class="bg-white dark:bg-darkmode p-6 rounded-xl shadow-md hover:shadow-lg transition group cursor-pointer">
                     <div
@@ -190,7 +190,7 @@
                     <p class="text-slate-blue dark:text-white/60 text-sm">Flutter, React Native, Android, dan iOS</p>
                 </div>
 
-                <!-- Path 4 -->
+                
                 <div
                     class="bg-white dark:bg-darkmode p-6 rounded-xl shadow-md hover:shadow-lg transition group cursor-pointer">
                     <div
@@ -217,18 +217,18 @@
                 </a>
             </div>
         </div>
-    </section>
+    </section> -->
 
     <!-- Partners Section -->
-    <section class="py-16 bg-white dark:bg-darkmode overflow-hidden">
+    <!-- <section class="py-16 bg-white dark:bg-darkmode overflow-hidden">
         <div class="container mx-auto px-7 max-w-[75rem]">
             <p class="text-center text-slate-blue dark:text-white/50 mb-8">Bekerja sama dengan tech principal global</p>
         </div>
 
-        <!-- Marquee Partners -->
+        
         <div class="relative">
             <div class="flex animate-marquee space-x-12">
-                <!-- Partner Logos -->
+                
                 <div
                     class="flex-shrink-0 flex items-center justify-center px-8 py-4 bg-gray-50 dark:bg-secondary rounded-lg min-w-[200px]">
                     <span class="text-slate-blue dark:text-white/70 font-medium">Meta Tech Provider</span>
@@ -250,7 +250,7 @@
                     class="flex-shrink-0 flex items-center justify-center px-8 py-4 bg-gray-50 dark:bg-secondary rounded-lg min-w-[200px]">
                     <span class="text-midnight-navy dark:text-white font-medium">AWS Authorized Training Partner</span>
                 </div>
-                <!-- Duplicate for seamless loop -->
+                
                 <div
                     class="flex-shrink-0 flex items-center justify-center px-8 py-4 bg-gray-50 dark:bg-secondary rounded-lg min-w-[200px]">
                     <span class="text-slate-blue dark:text-white/70 font-medium">Meta Tech Provider</span>
@@ -266,10 +266,10 @@
                 </div>
             </div>
         </div>
-    </section>
+    </section> -->
 
     <!-- Alumni Stories Section -->
-    <section class="py-20 bg-gradient-to-b from-white to-blue-50 dark:from-darkmode dark:to-secondary">
+    <!-- <section class="py-20 bg-gradient-to-b from-white to-blue-50 dark:from-darkmode dark:to-secondary">
         <div class="container mx-auto px-7 max-w-[75rem]">
             <div class="text-center mb-12">
                 <h2 class="text-3xl md:text-4xl font-bold text-midnight-navy dark:text-white mb-4">Kisah Alumni</h2>
@@ -278,7 +278,7 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <!-- Alumni 1 -->
+                
                 <div class="bg-white dark:bg-secondary rounded-xl overflow-hidden shadow-lg">
                     <div class="relative aspect-video bg-gray-900">
                         <img src="{{ asset('img/symposium/images/testimonials/testimonials-01.png') }}"
@@ -300,7 +300,7 @@
                     </div>
                 </div>
 
-                <!-- Alumni 2 -->
+                
                 <div class="bg-white dark:bg-secondary rounded-xl overflow-hidden shadow-lg">
                     <div class="relative aspect-video bg-gray-900">
                         <img src="{{ asset('img/symposium/images/testimonials/testimonials-02.png') }}"
@@ -322,7 +322,7 @@
                     </div>
                 </div>
 
-                <!-- Alumni 3 -->
+                
                 <div class="bg-white dark:bg-secondary rounded-xl overflow-hidden shadow-lg">
                     <div class="relative aspect-video bg-gray-900">
                         <img src="{{ asset('img/symposium/images/testimonials/testimonials-03.png') }}"
@@ -345,10 +345,10 @@
                 </div>
             </div>
         </div>
-    </section>
+    </section> -->
 
     <!-- CSS for Marquee Animation -->
-    <style>
+    <!-- <style>
         @keyframes marquee {
             0% {
                 transform: translateX(0);
@@ -366,5 +366,5 @@
         .animate-marquee:hover {
             animation-play-state: paused;
         }
-    </style>
+    </style> -->
 </x-symposium-layout>
