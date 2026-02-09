@@ -11,7 +11,6 @@ class CategoryManager extends Component
 
     public $name, $slug, $icon, $order = 0, $categoryId;
     public $isOpen = false;
-    public $confirmingDeletion = false;
 
     protected $rules = [
         'name' => 'required|string|max:255',
@@ -70,7 +69,7 @@ class CategoryManager extends Component
             'order' => $this->order,
         ]);
 
-        session()->flash('message', $this->categoryId ? 'Category Updated Successfully.' : 'Category Created Successfully.');
+        session()->flash('success', $this->categoryId ? 'Category Updated Successfully.' : 'Category Created Successfully.');
 
         $this->closeModal();
     }
@@ -89,17 +88,7 @@ class CategoryManager extends Component
 
     public function delete($id)
     {
-        $this->categoryId = $id;
-        $this->confirmingDeletion = true;
-    }
-
-    public function destroy()
-    {
-        if ($this->categoryId) {
-            HelpCategory::find($this->categoryId)->delete();
-            session()->flash('message', 'Category Deleted Successfully.');
-            $this->confirmingDeletion = false;
-            $this->categoryId = null;
-        }
+        HelpCategory::find($id)->delete();
+        session()->flash('success', 'Category Deleted Successfully.');
     }
 }

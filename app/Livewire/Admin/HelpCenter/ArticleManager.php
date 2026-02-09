@@ -13,7 +13,6 @@ class ArticleManager extends Component
     public $search, $filterCategory;
     public $title, $slug, $content, $category_id, $is_published = true, $articleId;
     public $isOpen = false;
-    public $confirmingDeletion = false;
 
     public function render()
     {
@@ -85,7 +84,7 @@ class ArticleManager extends Component
             'is_published' => $this->is_published,
         ]);
 
-        session()->flash('message', $this->articleId ? 'Article Updated Successfully.' : 'Article Created Successfully.');
+        session()->flash('success', $this->articleId ? 'Article Updated Successfully.' : 'Article Created Successfully.');
 
         $this->closeModal();
     }
@@ -105,17 +104,7 @@ class ArticleManager extends Component
 
     public function delete($id)
     {
-        $this->articleId = $id;
-        $this->confirmingDeletion = true;
-    }
-
-    public function destroy()
-    {
-        if ($this->articleId) {
-            HelpArticle::find($this->articleId)->delete();
-            session()->flash('message', 'Article Deleted Successfully.');
-            $this->confirmingDeletion = false;
-            $this->articleId = null;
-        }
+        HelpArticle::find($id)->delete();
+        session()->flash('success', 'Article Deleted Successfully.');
     }
 }
