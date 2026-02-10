@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-gradient-to-br from-white to-blue-50 pt-32 pb-32">
     <!-- <div class="bg-gradient-to-br from-white to-blue-50 mx-auto pt-32 pb-12"> -->
-    <div class="mx-auto px-7 max-w-2xl pb-12">
+    <div class="mx-auto px-7 max-w-3xl pb-12">
         <!-- <div class="max-w-2xl mx-auto"> -->
 
         {{-- Header Section --}}
@@ -68,56 +68,56 @@
 
                     {{-- Certificate Preview (PDF.js) --}}
                     <div x-data="{
-                                                        pdfUrl: '{{ route('certificate.pdf', $certificate->uuid) }}',
-                                                        loading: true,
-                                                        error: null,
-                                                        init() {
-                                                            this.loadPdfLib();
-                                                        },
-                                                        loadPdfLib() {
-                                                            if (window.pdfjsLib) {
-                                                                this.renderPdf();
-                                                            } else {
-                                                                const script = document.createElement('script');
-                                                                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-                                                                script.onload = () => {
-                                                                    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-                                                                    this.renderPdf();
-                                                                };
-                                                                document.head.appendChild(script);
-                                                            }
-                                                        },
-                                                        renderPdf() {
-                                                            const canvas = this.$refs.canvas;
-                                                            if (!canvas) return;
-                                                            const ctx = canvas.getContext('2d');
+                                                                    pdfUrl: '{{ route('certificate.pdf', $certificate->uuid) }}',
+                                                                    loading: true,
+                                                                    error: null,
+                                                                    init() {
+                                                                        this.loadPdfLib();
+                                                                    },
+                                                                    loadPdfLib() {
+                                                                        if (window.pdfjsLib) {
+                                                                            this.renderPdf();
+                                                                        } else {
+                                                                            const script = document.createElement('script');
+                                                                            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+                                                                            script.onload = () => {
+                                                                                window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                                                                                this.renderPdf();
+                                                                            };
+                                                                            document.head.appendChild(script);
+                                                                        }
+                                                                    },
+                                                                    renderPdf() {
+                                                                        const canvas = this.$refs.canvas;
+                                                                        if (!canvas) return;
+                                                                        const ctx = canvas.getContext('2d');
 
-                                                            window.pdfjsLib.getDocument(this.pdfUrl).promise.then(pdf => {
-                                                                return pdf.getPage(1);
-                                                            }).then(page => {
-                                                                // Calculate scale to fit container width
-                                                                const containerWidth = this.$el.clientWidth - 48; // padding consideration
-                                                                const viewport = page.getViewport({ scale: 1 });
-                                                                const scale = Math.min(containerWidth / viewport.width, 2); 
-                                                                const scaledViewport = page.getViewport({ scale: scale });
+                                                                        window.pdfjsLib.getDocument(this.pdfUrl).promise.then(pdf => {
+                                                                            return pdf.getPage(1);
+                                                                        }).then(page => {
+                                                                            // Calculate scale to fit container width
+                                                                            const containerWidth = this.$el.clientWidth - 48; // padding consideration
+                                                                            const viewport = page.getViewport({ scale: 1 });
+                                                                            const scale = Math.min(containerWidth / viewport.width, 2); 
+                                                                            const scaledViewport = page.getViewport({ scale: scale });
 
-                                                                canvas.width = scaledViewport.width;
-                                                                canvas.height = scaledViewport.height;
+                                                                            canvas.width = scaledViewport.width;
+                                                                            canvas.height = scaledViewport.height;
 
-                                                                const renderContext = {
-                                                                    canvasContext: ctx,
-                                                                    viewport: scaledViewport
-                                                                };
-                                                                return page.render(renderContext).promise;
-                                                            }).then(() => {
-                                                                this.loading = false;
-                                                            }).catch(err => {
-                                                                console.error('PDF Render Error:', err);
-                                                                this.error = err.message;
-                                                                this.loading = false;
-                                                            });
-                                                        }
-                                                    }"
+                                                                            const renderContext = {
+                                                                                canvasContext: ctx,
+                                                                                viewport: scaledViewport
+                                                                            };
+                                                                            return page.render(renderContext).promise;
+                                                                        }).then(() => {
+                                                                            this.loading = false;
+                                                                        }).catch(err => {
+                                                                            console.error('PDF Render Error:', err);
+                                                                            this.error = err.message;
+                                                                            this.loading = false;
+                                                                        });
+                                                                    }
+                                                                }"
                         class="bg-white rounded-2xl shadow-xl p-6 mb-6 min-h-[300px] flex flex-col items-center justify-center relative overflow-hidden"
                         @contextmenu.prevent>
                         {{-- Loading State --}}
@@ -142,8 +142,8 @@
 
                         {{-- Watermark Overlay --}}
                         <!-- <div x-show="!loading && !error" class="pointer-events-none absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 -rotate-45 text-6xl md:text-8xl text-slate-900/5 font-bold select-none z-0 whitespace-nowrap">
-                                                        TERVERIFIKASI
-                                                    </div> -->
+                                                                    TERVERIFIKASI
+                                                                </div> -->
                     </div>
 
                     {{-- Share Section --}}
