@@ -42,11 +42,28 @@ class CheckoutController extends Controller
         // Check if free course
         if ($course->price <= 0) {
             // Auto enroll for free courses
-            Enrollment::create([
+            $enrollment = Enrollment::create([
                 'user_id' => $user->id,
                 'course_id' => $course->id,
                 'status' => 'active',
             ]);
+
+            // Notify student
+            try {
+                $user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('Failed to send enrollment notification: ' . $e->getMessage());
+            }
+
+            // Notify instructor
+            try {
+                if ($course->instructor) {
+                    $course->instructor->notify(new \App\Notifications\InstructorNewEnrollmentNotification($user, $course));
+                }
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('Failed to send instructor notification: ' . $e->getMessage());
+            }
+
             session()->flash('success', 'Selamat! Anda berhasil bergabung ke course gratis ini.');
             return redirect()->route('classroom.show', $course->slug);
         }
@@ -145,7 +162,7 @@ class CheckoutController extends Controller
                     ]);
 
                     // Create enrollment if not exists
-                    \App\Models\Enrollment::firstOrCreate(
+                    $enrollment = \App\Models\Enrollment::firstOrCreate(
                         [
                             'user_id' => $transaction->user_id,
                             'course_id' => $transaction->course_id,
@@ -154,6 +171,40 @@ class CheckoutController extends Controller
                             'status' => 'active',
                         ]
                     );
+
+                    // Send Invoice Email
+                    try {
+                        $transaction->user->notify(new \App\Notifications\PaymentInvoiceNotification($transaction));
+                    } catch (\Exception $e) {
+                        \Illuminate\Support\Facades\Log::error('Failed to send invoice notification: ' . $e->getMessage());
+                    }
+
+                    // Send Enrollment Notification
+                    try {
+                        $transaction->user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
+                    } catch (\Exception $e) {
+                        \Illuminate\Support\Facades\Log::error('Failed to send enrollment notification: ' . $e->getMessage());
+                    }
+
+                    // Notify Instructor about new enrollment
+                    try {
+                        $course = $transaction->course;
+                        if ($course->instructor) {
+                            $course->instructor->notify(new \App\Notifications\InstructorNewEnrollmentNotification($transaction->user, $course));
+                        }
+                    } catch (\Exception $e) {
+                        \Illuminate\Support\Facades\Log::error('Failed to send instructor enrollment notification: ' . $e->getMessage());
+                    }
+
+                    // Notify Admins about payment received
+                    try {
+                        $admins = \App\Models\User::role('admin')->get();
+                        foreach ($admins as $admin) {
+                            $admin->notify(new \App\Notifications\AdminPaymentReceivedNotification($transaction));
+                        }
+                    } catch (\Exception $e) {
+                        \Illuminate\Support\Facades\Log::error('Failed to send admin payment notification: ' . $e->getMessage());
+                    }
 
                     return view('checkout.success', compact('transaction'));
                 }

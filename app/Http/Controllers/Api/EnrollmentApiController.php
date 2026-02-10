@@ -66,6 +66,13 @@ class EnrollmentApiController extends Controller
                     'progress' => 0,
                     // You might want to store payment ref if you add a column for it in enrollments
                 ]);
+
+                // Send Notification
+                try {
+                    $user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
+                } catch (\Exception $e) {
+                    \Illuminate\Support\Facades\Log::error('Failed to send enrollment notification (API): ' . $e->getMessage());
+                }
             }
 
             DB::commit();
