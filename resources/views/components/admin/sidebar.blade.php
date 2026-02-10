@@ -17,7 +17,7 @@
     </div>
 
     <!-- User Profile Section -->
-    <div class="flex flex-col items-center mt-4 px-4">
+    <!-- <div class="flex flex-col items-center mt-4 px-4">
         <div
             class="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center text-white text-xl font-bold mb-2 shadow-sm">
             @if(Auth::user()->profile_photo_path)
@@ -31,7 +31,7 @@
         <h3 class="text-gray-900 font-bold text-center text-sm leading-tight">{{ Auth::user()->name }}</h3>
         <p class="text-gray-500 text-xs mt-1 capitalize">{{ Auth::user()->roles->pluck('name')->first() ?? 'Admin' }}
         </p>
-    </div>
+    </div> -->
 
     <!-- Navigation -->
     <div class="px-4 mt-8 flex-1">
@@ -96,6 +96,70 @@
                 <span class="mx-8 text-sm">Notifikasi</span>
             </a>
             @endrole
+
+            <!-- Settings Group -->
+            <div x-data="{ open: {{ request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'true' : 'false' }} }"
+                class="space-y-1">
+                <button @click="open = !open"
+                    class="flex items-center w-full space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 focus:outline-none"
+                    :class="request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'">
+                    <svg class="w-5 h-5 flex-shrink-0"
+                        :class="request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'text-white' : 'text-gray-500'"
+                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span class="mx-8 text-sm flex-1 text-left">Settings</span>
+                    <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'transform rotate-180' : ''"
+                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+
+                <div x-show="open" class="space-y-1" style="display: none;">
+
+                    <!-- Help Center (Nested Dropdown) -->
+                    <div x-data="{ openHelp: {{ request()->routeIs('admin.help.*') ? 'true' : 'false' }} }"
+                        class="space-y-1">
+                        <button @click="openHelp = !openHelp"
+                            class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200 pl-14 hover:bg-gray-100 focus:outline-none"
+                            :class="request()->routeIs('admin.help.*') ? 'text-indigo-600 font-semibold' : 'text-gray-600'">
+                            <svg class="w-5 h-5 flex-shrink-0"
+                                :class="request()->routeIs('admin.help.*') ? 'text-indigo-600' : 'text-gray-500'"
+                                fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span class="ml-3 text-sm flex-1 text-left">Help Center</span>
+                            <svg class="w-4 h-4 transition-transform duration-200"
+                                :class="openHelp ? 'transform rotate-180' : ''" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <!-- Help Center Submenu -->
+                        <div x-show="openHelp" class="space-y-1" style="display: none;">
+                            <a href="{{ route('admin.help.categories') }}"
+                                class="flex items-center px-4 py-2 text-sm rounded-lg transition-colors duration-200 pl-20 hover:text-gray-900 {{ request()->routeIs('admin.help.categories') ? 'text-indigo-600 font-semibold' : 'text-gray-500' }}">
+                                <span
+                                    class="w-1.5 h-1.5 rounded-full mr-2 {{ request()->routeIs('admin.help.categories') ? 'bg-indigo-600' : 'bg-gray-400' }}"></span>
+                                Categories
+                            </a>
+                            <a href="{{ route('admin.help.articles') }}"
+                                class="flex items-center px-4 py-2 text-sm rounded-lg transition-colors duration-200 pl-20 hover:text-gray-900 {{ request()->routeIs('admin.help.articles') ? 'text-indigo-600 font-semibold' : 'text-gray-500' }}">
+                                <span
+                                    class="w-1.5 h-1.5 rounded-full mr-2 {{ request()->routeIs('admin.help.articles') ? 'bg-indigo-600' : 'bg-gray-400' }}"></span>
+                                Articles
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
 
         </nav>
     </div>

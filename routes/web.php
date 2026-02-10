@@ -17,6 +17,9 @@ Route::get('/', function () {
     return view('welcome', compact('featuredCourses'));
 });
 
+// Help Center public route
+Route::get('/help-center', \App\Livewire\HelpCenter\Index::class)->name('help-center.index');
+
 // Public Course Routes
 Route::get('/courses', [App\Http\Controllers\CourseController::class, 'index'])->name('courses.index');
 Route::get('/courses/{slug}', [App\Http\Controllers\CourseController::class, 'show'])->name('courses.show');
@@ -79,7 +82,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('courses/{course}/post-test', \App\Livewire\Admin\PostTestManager::class)->name('courses.post-test');
 
         // Course Grades Viewer
+        // Course Grades Viewer
         Route::get('courses/{course}/grades', \App\Livewire\Admin\CourseGradeViewer::class)->name('courses.grades');
+
+        // Help Center Management
+        Route::get('help-center/categories', \App\Livewire\Admin\HelpCenter\CategoryManager::class)->name('help.categories');
+        Route::get('help-center/articles', \App\Livewire\Admin\HelpCenter\ArticleManager::class)->name('help.articles');
     });
 
     // Routes only accessible by Admin

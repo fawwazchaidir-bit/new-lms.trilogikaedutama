@@ -375,106 +375,148 @@
                             @endif
 
                             <!-- Lesson Footer -->
-                            <div
-                                class="flex items-start justify-between gap-6 pb-20 w-full max-w-6xl mx-auto pt-6 border-t border-gray-200 dark:border-gray-700 mt-6">
-                                <div>
-                                    <h1 class="text-base font-bold text-gray-900 dark:text-white">{{ $activeLesson->title }}
-                                    </h1>
-                                    <p class="text-gray-500 mt-1">Module: {{ $activeLesson->module->title }}</p>
-                                </div>
+                            <div class="pb-20 w-full max-w-6xl mx-auto pt-6 border-t border-gray-200 dark:border-gray-700 mt-6">
+                                <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
+                                    <div class="flex-1">
+                                        <h1 class="text-base font-bold text-gray-900 dark:text-white">{{ $activeLesson->title }}
+                                        </h1>
+                                        <p class="text-gray-500 mt-1">Module: {{ $activeLesson->module->title }}</p>
+                                    </div>
 
-                                @if($isEnrolled)
-                                    @if($activeLesson->type === 'quiz')
-                                        @if($quizPassed || isset($progress[$activeLesson->id]))
-                                            <div
-                                                class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-emerald-100 text-emerald-700">
-                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M5 13l4 4L19 7"></path>
-                                                </svg>
-                                                Quiz Lulus
-                                            </div>
+                                    <div class="flex-shrink-0">
+                                        @if($isEnrolled)
+                                            @if($activeLesson->type === 'quiz')
+                                                @if($quizPassed || isset($progress[$activeLesson->id]))
+                                                    <div
+                                                        class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-emerald-100 text-emerald-700">
+                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M5 13l4 4L19 7"></path>
+                                                        </svg>
+                                                        Quiz Lulus
+                                                    </div>
+                                                @else
+                                                    <div
+                                                        class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-100 text-amber-700">
+                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                                                            </path>
+                                                        </svg>
+                                                        Selesaikan Quiz
+                                                    </div>
+                                                @endif
+                                            @else
+                                                                                {{-- For non-quiz lessons --}}
+                                                                                <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }" x-init="
+                                                                                                    if (videoId) {
+                                                                                                        if (!window.YT) {
+                                                                                                            var tag = document.createElement('script');
+                                                                                                            tag.src = 'https://www.youtube.com/iframe_api';
+                                                                                                            var firstScriptTag = document.getElementsByTagName('script')[0];
+                                                                                                            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+                                                                                                            window.onYouTubeIframeAPIReady = () => {
+                                                                                                                player = new YT.Player('youtube-player', {
+                                                                                                                    events: {
+                                                                                                                        'onStateChange': (event) => {
+                                                                                                                            if (event.data === YT.PlayerState.ENDED) {
+                                                                                                                                canComplete = true;
+                                                                                                                            }
+                                                                                                                        }
+                                                                                                                    }
+                                                                                                                });
+                                                                                                            }
+                                                                                                        } else {
+                                                                                                            player = new YT.Player('youtube-player', {
+                                                                                                                events: {
+                                                                                                                    'onStateChange': (event) => {
+                                                                                                                        if (event.data === YT.PlayerState.ENDED) {
+                                                                                                                            canComplete = true;
+                                                                                                                        }
+                                                                                                                    }
+                                                                                                                }
+                                                                                                            });
+                                                                                                        }
+                                                                                                    } else {
+                                                                                                        canComplete = true; 
+                                                                                                    }
+                                                                                                    ">
+                                                                                    <button wire:click="toggleComplete"
+                                                                                        :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
+                                                                                        :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
+                                                                                        class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
+                                                                                                    {{ isset($progress[$activeLesson->id])
+                                                ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                                                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
+                                                                                        @if(isset($progress[$activeLesson->id]))
+                                                                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                                                    d="M5 13l4 4L19 7"></path>
+                                                                                            </svg>
+                                                                                            Completed
+                                                                                        @else
+                                                                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                                                            </svg>
+                                                                                            <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
+                                                                                        @endif
+                                                                                    </button>
+                                                                                </div>
+                                            @endif
                                         @else
-                                            <div
-                                                class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-100 text-amber-700">
+                                            <a href="{{ route('checkout.show', $course->slug) }}"
+                                                class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/30 animate-pulse">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                                                        d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z">
                                                     </path>
                                                 </svg>
-                                                Selesaikan Quiz
-                                            </div>
+                                                Beli Full Course
+                                            </a>
                                         @endif
-                                    @else
-                                                    {{-- For non-quiz lessons --}}
-                                                    <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }" x-init="
-                                                                        if (videoId) {
-                                                                            if (!window.YT) {
-                                                                                var tag = document.createElement('script');
-                                                                                tag.src = 'https://www.youtube.com/iframe_api';
-                                                                                var firstScriptTag = document.getElementsByTagName('script')[0];
-                                                                                firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+                                    </div>
+                                </div>
 
-                                                                                window.onYouTubeIframeAPIReady = () => {
-                                                                                    player = new YT.Player('youtube-player', {
-                                                                                        events: {
-                                                                                            'onStateChange': (event) => {
-                                                                                                if (event.data === YT.PlayerState.ENDED) {
-                                                                                                    canComplete = true;
-                                                                                                }
-                                                                                            }
-                                                                                        }
-                                                                                    });
-                                                                                }
-                                                                            } else {
-                                                                               player = new YT.Player('youtube-player', {
-                                                                                    events: {
-                                                                                        'onStateChange': (event) => {
-                                                                                            if (event.data === YT.PlayerState.ENDED) {
-                                                                                                canComplete = true;
-                                                                                            }
-                                                                                        }
-                                                                                    }
-                                                                                });
-                                                                            }
-                                                                        } else {
-                                                                            canComplete = true; 
-                                                                        }
-                                                                     ">
-                                                        <button wire:click="toggleComplete"
-                                                            :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
-                                                            :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
-                                                            class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
-                                                                        {{ isset($progress[$activeLesson->id])
-                                        ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
-                                        : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
-                                                            @if(isset($progress[$activeLesson->id]))
-                                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                        d="M5 13l4 4L19 7"></path>
-                                                                </svg>
-                                                                Completed
-                                                            @else
-                                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                                </svg>
-                                                                <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
-                                                            @endif
-                                                        </button>
-                                                    </div>
+                                {{-- Navigation Buttons --}}
+                                <div class="flex items-center justify-between gap-4 mt-8 pt-6 border-t border-gray-100 dark:border-gray-800">
+                                    {{-- Back Button --}}
+                                    @if($previousLesson)
+                                        <a href="{{ route('classroom.show', [$course->slug, $previousLesson->slug]) }}"
+                                           class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 transition-colors">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                                            </svg>
+                                            Previous Lesson
+                                        </a>
+                                    @else
+                                        <div></div> {{-- Spacer --}}
                                     @endif
-                                @else
-                                    <a href="{{ route('checkout.show', $course->slug) }}"
-                                        class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/30 animate-pulse">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z">
-                                            </path>
-                                        </svg>
-                                        Beli Full Course
-                                    </a>
-                                @endif
+
+                                    {{-- Next Button --}}
+                                    @if($nextLesson)
+                                        @if(isset($progress[$activeLesson->id]) || $activeLesson->is_preview) 
+                                            {{-- Only show active link if current lesson is completed or if it is preview? 
+                                                 Requirement: "jika sudah complete" --}}
+                                            <a href="{{ route('classroom.show', [$course->slug, $nextLesson->slug]) }}"
+                                               class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors shadow-lg shadow-indigo-500/30">
+                                                Next Lesson
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                                </svg>
+                                            </a>
+                                        @else
+                                            <button disabled
+                                                class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-400 bg-gray-100 border border-gray-200 rounded-lg cursor-not-allowed dark:bg-gray-800 dark:text-gray-500 dark:border-gray-700">
+                                                Next Lesson
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                                </svg>
+                                            </button>
+                                        @endif
+                                    @endif
+                                </div>
                             </div>
                         </div>
                     </div>
