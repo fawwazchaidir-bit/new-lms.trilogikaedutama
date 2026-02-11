@@ -89,6 +89,17 @@ class SubmissionForm extends Component
         $this->file = null;
         $this->notes = '';
 
+        // Notify instructor about new submission
+        try {
+            $instructor = $this->course->instructor;
+            if ($instructor) {
+                $this->submission->load(['user', 'course']);
+                $instructor->notify(new \App\Notifications\InstructorNewSubmissionNotification($this->submission));
+            }
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to send instructor submission notification: ' . $e->getMessage());
+        }
+
         session()->flash('success', 'Tugas akhir berhasil dikumpulkan' . ($isLate ? ' (terlambat)' : '') . '!');
     }
 

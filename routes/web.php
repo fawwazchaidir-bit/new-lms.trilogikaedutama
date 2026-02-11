@@ -100,6 +100,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('users/{user}/edit', function () {
             return redirect()->route('admin.users.index');
         })->name('users.edit');
+
+        // Notification Settings (Admin only)
+        Route::get('notification-settings', function () {
+            return view('admin.notification-settings');
+        })->name('notification-settings');
     });
 
 
@@ -125,5 +130,66 @@ Route::post('/api/midtrans/callback', [App\Http\Controllers\Api\MidtransWebhookC
 Route::get('/certificate/validate/{uuid?}', \App\Livewire\Certificate\Validate::class)->name('certificate.validate');
 Route::get('/certificate/{certificate:uuid}/pdf', [App\Http\Controllers\CertificatePdfController::class, 'download'])->name('certificate.pdf');
 Route::get('/certificate/{certificate:uuid}', [App\Http\Controllers\CertificatePdfController::class, 'download'])->name('certificate.show');
+
+// ===== TEMPORARY: Test Notification Route (HAPUS setelah testing) =====
+Route::get('/test-notification', function () {
+    $user = auth()->user();
+    if (!$user) return redirect('/login');
+
+    $results = [];
+
+    // 1. Simulasi enrollment notification
+    $enrollment = \App\Models\Enrollment::where('user_id', $user->id)->with('course')->first();
+    if ($enrollment) {
+        try {
+            // Gunakan sendNow untuk bypass queue (testing langsung)
+            \Illuminate\Support\Facades\Notification::sendNow($user, new \App\Notifications\NewEnrollmentNotification($enrollment));
+            $results[] = '✅ Enrollment notification berhasil dikirim untuk kursus: ' . $enrollment->course->title;
+        } catch (\Exception $e) {
+            $results[] = '❌ Enrollment notification GAGAL: ' . $e->getMessage();
+        }
+    } else {
+        $results[] = '⚠️ User ini tidak punya enrollment.';
+    }
+
+    // Jeda 3 detik untuk menghindari rate limit Mailtrap
+    sleep(3);
+
+    // 2. Simulasi notification sertifikat (jika ada)
+    $certificate = \App\Models\Certificate::where('user_id', $user->id)->with('course')->first();
+    if ($certificate) {
+        try {
+            \Illuminate\Support\Facades\Notification::sendNow($user, new \App\Notifications\CourseCompletedNotification($certificate->course, $certificate));
+            $results[] = '✅ Certificate notification berhasil dikirim untuk kursus: ' . $certificate->course->title;
+        } catch (\Exception $e) {
+            $results[] = '❌ Certificate notification GAGAL: ' . $e->getMessage();
+        }
+    } else {
+        $results[] = '⚠️ User ini belum punya sertifikat.';
+    }
+
+    // Jeda 3 detik
+    sleep(3);
+
+    // 3. Simulasi invoice notification (jika ada transaksi)
+    $transaction = \App\Models\Transaction::where('user_id', $user->id)->where('status', 'paid')->with('course')->first();
+    if ($transaction) {
+        try {
+            \Illuminate\Support\Facades\Notification::sendNow($user, new \App\Notifications\PaymentInvoiceNotification($transaction));
+            $results[] = '✅ Invoice notification berhasil dikirim untuk transaksi: ' . $transaction->code;
+        } catch (\Exception $e) {
+            $results[] = '❌ Invoice notification GAGAL: ' . $e->getMessage();
+        }
+    } else {
+        $results[] = '⚠️ User ini belum punya transaksi yang sudah dibayar.';
+    }
+
+    // 3. Cek jumlah notifikasi di database
+    $notifCount = $user->unreadNotifications()->count();
+    $results[] = '📊 Total notifikasi unread di database: ' . $notifCount;
+
+    return '<pre>' . implode("\n", $results) . '</pre>';
+})->middleware('auth');
+// ===== END TEMPORARY =====
 
 require __DIR__ . '/auth.php';

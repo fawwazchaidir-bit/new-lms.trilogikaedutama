@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+
+class NotificationSetting extends Model
+{
+    protected $fillable = ['key', 'value', 'type', 'group', 'label', 'description'];
+
+    /**
+     * Get a setting value by key
+     */
+    public static function getValue(string $key, $default = null)
+    {
+        $setting = Cache::remember('notif_setting_' . $key, 3600, function () use ($key) {
+            return static::where('key', $key)->first();
+        });
+
+        if (!$setting) return $default;
+
+        return match ($setting->type) {
+            'boolean' => (bool) $setting->value,
+            'integer' => (int) $setting->value,
+            default => $setting->value,
+        };
+    }
+
+    /**
+     * Set a setting value by key
+     */
+    public static function setValue(string $key, $value): void
+    {
+        static::where('key', $key)->update(['value' => (string) $value]);
+        Cache::forget('notif_setting_' . $key);
+    }
+
+    /**
+     * Check if a notification type is enabled
+     */
+    public static function isEnabled(string $key): bool
+    {
+        return (bool) static::getValue($key, true);
+    }
+}
