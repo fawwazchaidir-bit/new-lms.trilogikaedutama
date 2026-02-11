@@ -17,8 +17,8 @@
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Courses</a>
             <a href="#"
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">About</a>
-            <a href="#"
-                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Contact</a>
+            <a href="{{ url('/help-center') }}"
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Help</a>
         </div>
     </div>
 
@@ -34,8 +34,12 @@
                     <img src="{{ Storage::url(Auth::user()->profile_photo_path) }}" alt="{{ Auth::user()->name }}"
                         class="w-full h-full rounded-full object-cover">
                 @else
-                    <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
-                        class="w-full h-full rounded-full object-cover">
+                    <!-- <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
+                                class="w-full h-full rounded-full object-cover"> -->
+                    <div
+                        class="w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white text-xs font-bold">
+                        {{ substr(Auth::user()->name, 0, 1) }}
+                    </div>
                 @endif
             </button>
 

@@ -63,7 +63,7 @@
 
             <!-- 2. Tentang Kami -->
             <div>
-                <h4 class="font-bold text-lg mb-6">Tentang Kami</h4>
+                <h4 class="font-bold text-lg mb-6">About Us</h4>
                 <ul class="space-y-4">
                     <li><a href="#" class="text-white/70 hover:text-white transition text-sm">Tentang Kami</a></li>
                     <li><a href="{{ url('/certificate/validate') }}"

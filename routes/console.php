@@ -9,5 +9,13 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Kirim notifikasi pengingat setiap hari (jam diatur dari panel admin)
-$sendTime = \App\Models\NotificationSetting::getValue('reminder_send_time', '08:00');
+$sendTime = '08:00';
+try {
+    if (\Illuminate\Support\Facades\Schema::hasTable('notification_settings')) {
+        $sendTime = \App\Models\NotificationSetting::getValue('reminder_send_time', '08:00');
+    }
+} catch (\Throwable $e) {
+    // Ignore error (e.g. valid DB connection but table not found yet)
+}
+
 Schedule::command('notifications:send-reminders')->dailyAt($sendTime);

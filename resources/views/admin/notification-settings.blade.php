@@ -3,8 +3,8 @@
 @section('title', 'Pengaturan Notifikasi')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-900">Pengaturan Notifikasi</h1>
+    <div class="py-6">
+        <h1 class="text-base font-bold text-gray-900">Pengaturan Notifikasi</h1>
         <p class="text-gray-500 text-sm mt-1">Konfigurasi jenis notifikasi dan pengaturan reminder otomatis</p>
     </div>
 

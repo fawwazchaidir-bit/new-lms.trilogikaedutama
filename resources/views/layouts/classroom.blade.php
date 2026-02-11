@@ -40,9 +40,13 @@
                     <button @click="open = !open"
                         class="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors">
                         <span>{{ Auth::user()->name }}</span>
-                        <img class="w-8 h-8 rounded-full object-cover border border-gray-200"
+                        <!-- <img class="w-8 h-8 rounded-full object-cover border border-gray-200"
                             src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=random"
-                            alt="Avatar">
+                            alt="Avatar"> -->
+                        <div
+                            class="w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white text-xs font-bold">
+                            {{ substr(Auth::user()->name, 0, 1) }}
+                        </div>
                     </button>
                     <div x-show="open" @click.away="open = false"
                         class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700 py-1 z-50 overflow-hidden"
@@ -67,10 +71,10 @@
                 <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
                     class="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 transition-all duration-300"
                     :class="{
-                            'bg-emerald-500 text-white': '{{ session('success') }}',
-                            'bg-red-500 text-white': '{{ session('error') }}',
-                            'bg-blue-500 text-white': '{{ session('info') }}'
-                        }">
+                                'bg-emerald-500 text-white': '{{ session('success') }}',
+                                'bg-red-500 text-white': '{{ session('error') }}',
+                                'bg-blue-500 text-white': '{{ session('info') }}'
+                            }">
 
                     @if(session('success'))
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
