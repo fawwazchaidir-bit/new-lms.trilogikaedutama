@@ -157,15 +157,15 @@
     <!-- Modal -->
     @if($isOpen)
         <div
-            style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;">
+            style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; overflow-y: auto;">
             <!-- Backdrop -->
             <div wire:click="closeModal()"
                 style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9998;">
             </div>
 
             <!-- Modal Panel -->
-            <div style="position: relative; z-index: 9999; width: 100%; max-width: 672px; margin: 20px;">
-                <div class="bg-white rounded-2xl shadow-2xl">
+            <div style="position: relative; z-index: 9999; width: 100%; max-width: 720px; margin: 20px; max-height: 90vh; overflow-y: auto;">
+                <div class="relative w-full bg-white rounded-2xl shadow-2xl">
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
@@ -218,9 +218,105 @@
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
                                     Content <span class="text-red-500">*</span>
                                 </label>
-                                <textarea wire:model="content" rows="8"
-                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-y"
-                                    placeholder="Write your article content here..."></textarea>
+                                
+                                <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                                    <!-- Image Upload Section -->
+                                    <div class="mb-6 p-4 bg-white border border-dashed border-indigo-200 rounded-xl">
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Insert Image into Article</label>
+                                        <div class="flex items-center gap-3">
+                                            <div class="flex-1">
+                                                <input type="file" wire:model="articleImage" 
+                                                    class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-all"
+                                                    accept="image/*">
+                                            </div>
+                                            <button type="button" wire:click="uploadArticleImage" wire:loading.attr="disabled"
+                                                class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                                                <svg wire:loading.remove wire:target="uploadArticleImage" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                                <svg wire:loading wire:target="uploadArticleImage" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                                Upload & Insert
+                                            </button>
+                                        </div>
+                                        
+                                        <!-- Validation Error -->
+                                        @error('articleImage') <p class="text-red-500 text-xs mt-2">{{ $message }}</p> @enderror
+                                        
+                                        <!-- Success Message -->
+                                        @if(session()->has('success_upload'))
+                                            <p class="text-emerald-600 text-xs mt-2 flex items-center">
+                                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                                {{ session('success_upload') }}
+                                            </p>
+                                        @endif
+                                        
+                                        <p class="text-xs text-gray-500 mt-2">
+                                            <span class="font-medium text-indigo-600">Note:</span> Gambar akan otomatis di-resize (max 1200px) dan dikonversi ke format <strong>WebP</strong> untuk menghemat bandwidth.
+                                        </p>
+                                    </div>
+
+                                    <!-- Uploaded Images Preview Section -->
+                                    @php
+                                        preg_match_all('/<img[^>]+src=["\']([^"\']+)["\']/', $content ?? '', $matches);
+                                        $existingImages = $matches[1] ?? [];
+                                    @endphp
+                                    @if(count($existingImages) > 0)
+                                    <div class="mb-4 p-3 bg-gray-100 rounded-xl">
+                                        <p class="text-xs font-semibold text-gray-600 mb-2 flex items-center gap-1">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                            Gambar dalam Artikel ({{ count($existingImages) }})
+                                        </p>
+                                        <div class="flex flex-wrap gap-2">
+                                            @foreach($existingImages as $imgUrl)
+                                            <div class="relative group">
+                                                <img src="{{ $imgUrl }}" class="w-20 h-20 object-cover rounded-lg border border-gray-200 shadow-sm">
+                                                <button type="button" wire:click="removeArticleImage('{{ $imgUrl }}')" 
+                                                    class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center shadow-lg"
+                                                    title="Hapus gambar">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                                </button>
+                                            </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                    @endif
+
+                                    <!-- Trix Editor Setup -->
+                                    <div wire:ignore 
+                                         x-data="{ 
+                                            value: @entangle('content'),
+                                            isUpdating: false,
+                                            editorInitialized: false
+                                         }"
+                                         x-init="
+                                            // Initialize editor on first load
+                                            $nextTick(() => {
+                                                if ($refs.trix && $refs.trix.editor && value) {
+                                                    $refs.trix.editor.loadHTML(value);
+                                                    editorInitialized = true;
+                                                }
+                                            });
+                                            
+                                            // Watch for external value changes
+                                            $watch('value', val => {
+                                                if (!isUpdating && $refs.trix && $refs.trix.editor) {
+                                                    $refs.trix.editor.loadHTML(val || '');
+                                                }
+                                            });
+                                         ">
+                                        <!-- Hidden input for Trix -->
+                                        <input id="article-trix-input" type="hidden" :value="value">
+                                        <trix-editor x-ref="trix" input="article-trix-input" 
+                                            @trix-initialize="if(value) { $refs.trix.editor.loadHTML(value); }"
+                                            @trix-change="isUpdating = true; $wire.set('content', $event.target.value); setTimeout(() => isUpdating = false, 100)"
+                                            class="trix-content prose max-w-none w-full border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm min-h-[300px]"
+                                            placeholder="Start writing nicely formatted content here...">
+                                        </trix-editor>
+                                        
+                                        <p class="text-xs text-gray-500 mt-2">
+                                            <span class="font-bold">Tips:</span> Gunakan toolbar di atas untuk H1, Bold, Quote, List, dll. Gambar yang diupload di atas akan otomatis muncul di baris pertama editor.
+                                        </p>
+                                    </div>
+                                </div>
+                                
                                 @error('content') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
 

@@ -1,6 +1,6 @@
 <div class="bg-gradient-to-br from-white to-blue-50 mx-auto pt-32 pb-12">
     <!-- <div class="container mx-auto px-7 max-w-[75rem]"> -->
-    <div class="mx-auto px-7 max-w-3xl pb-12">
+    <div class="mx-auto px-7 max-w-4xl pb-12">
         <div class="mb-8 relative">
             <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari Bantuan"
                 class="w-full pl-4 pr-12 py-3 border-none rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none text-gray-700">
@@ -44,9 +44,20 @@
                 <!-- <div class="w-full md:w-3/4"> -->
                 <div class="bg-white rounded-lg shadow-sm">
                     @if($articles->count() > 0)
-                        <div class="divide-y divide-gray-100" x-data="{ active: null }">
+                        <div class="divide-y divide-gray-100" x-data="{ active: {{ $targetArticleId ?? 'null' }} }" x-init="
+                                        if(active) {
+                                            $nextTick(() => {
+                                                const el = document.getElementById('article-' + active);
+                                                if(el) {
+                                                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                    el.classList.add('bg-blue-50/50');
+                                                    setTimeout(() => el.classList.remove('bg-blue-50/50'), 2000);
+                                                }
+                                            });
+                                        }
+                                     ">
                             @foreach($articles as $article)
-                                <div class="px-6 py-4">
+                                <div id="article-{{ $article->id }}" class="px-6 py-4 transition-colors duration-500">
                                     <button @click="active = active === {{ $article->id }} ? null : {{ $article->id }}"
                                         class="w-full flex justify-between items-center text-left focus:outline-none group">
                                         <span class="text-blue-500 font-medium hover:text-blue-600 transition-colors">
@@ -62,8 +73,8 @@
                                         </span>
                                     </button>
                                     <div x-show="active === {{ $article->id }}" x-collapse x-cloak
-                                        class="mt-4 text-gray-600 text-sm leading-relaxed wysiwyg-content">
-                                        {!! nl2br(e($article->content)) !!}
+                                        class="mt-4 text-gray-600 text-sm leading-relaxed wysiwyg-content prose prose-sm max-w-none">
+                                        {!! $article->content !!}
                                     </div>
                                 </div>
                             @endforeach

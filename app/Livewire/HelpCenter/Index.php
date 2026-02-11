@@ -12,17 +12,26 @@ class Index extends Component
 
     public $search = '';
     public $activeCategoryId = null;
+    public $articleSlug = null;
+    public $targetArticleId = null;
 
     protected $queryString = [
         'search' => ['except' => ''],
         'activeCategoryId' => ['except' => null, 'as' => 'category'],
+        'articleSlug' => ['except' => null, 'as' => 'article'],
     ];
 
     public function mount()
     {
-        if (request()->has('category')) {
-            $this->activeCategoryId = request('category');
-        } else {
+        if ($this->articleSlug) {
+            $article = HelpArticle::where('slug', $this->articleSlug)->first();
+            if ($article) {
+                $this->activeCategoryId = $article->category_id;
+                $this->targetArticleId = $article->id;
+            }
+        }
+
+        if (!$this->activeCategoryId) {
             // Default to "Umum" or first category if exists
             $firstCategory = HelpCategory::orderBy('order')->first();
             if ($firstCategory) {
