@@ -70,6 +70,37 @@ class CheckoutController extends Controller
             ->first();
 
         if ($existingTransaction) {
+            // If existing transaction exists but has no token, try to regenerate it 
+            if (empty($existingTransaction->snap_token)) {
+                $transactionCode = $existingTransaction->code;
+                $params = [
+                    'transaction_details' => [
+                        'order_id' => $transactionCode,
+                        'gross_amount' => (int) $existingTransaction->amount,
+                    ],
+                    'customer_details' => [
+                        'first_name' => $user->name,
+                        'email' => $user->email,
+                    ],
+                    'item_details' => [
+                        [
+                            'id' => $course->id,
+                            'price' => (int) $existingTransaction->amount,
+                            'quantity' => 1,
+                            'name' => substr($course->title, 0, 50),
+                        ]
+                    ],
+                ];
+
+                try {
+                    $snapToken = Snap::getSnapToken($params);
+                    $existingTransaction->update(['snap_token' => $snapToken]);
+                } catch (\Exception $e) {
+                    // Start fresh if regeneration fails
+                    $existingTransaction->delete();
+                    return back()->with('error', 'Gagal memuat ulang pembayaran. Silakan coba lagi.');
+                }
+            }
              return redirect()->route('payment.show', $existingTransaction->code);
         }
 
@@ -107,6 +138,7 @@ class CheckoutController extends Controller
             $snapToken = Snap::getSnapToken($params);
             $transaction->update(['snap_token' => $snapToken]);
         } catch (\Exception $e) {
+            $transaction->delete(); // Delete failed transaction
             return back()->with('error', 'Gagal memuat pembayaran: ' . $e->getMessage());
         }
 
@@ -141,6 +173,12 @@ class CheckoutController extends Controller
             ->first();
 
         if ($existingTransaction) {
+             if (empty($existingTransaction->snap_token)) {
+                 // Regenerate token logic for bundle... roughly same as new creation
+                 // Ideally extract this to a method but inline is safer for now to avoid breaking scope
+                 $existingTransaction->delete(); // Simpler to just delete and recreate for bundles to ensure item details are correct
+                 return redirect()->route('checkout.bundle', $bundle->slug);
+             }
             return redirect()->route('payment.show', $existingTransaction->code);
         }
 
@@ -186,6 +224,7 @@ class CheckoutController extends Controller
             $snapToken = Snap::getSnapToken($params);
             $transaction->update(['snap_token' => $snapToken]);
         } catch (\Exception $e) {
+            $transaction->delete(); // Delete failed transaction
             return back()->with('error', 'Gagal memuat pembayaran: ' . $e->getMessage());
         }
 

@@ -23,7 +23,7 @@
                         <div class="flex gap-4">
                             <div class="w-24 h-24 rounded-lg overflow-hidden flex-shrink-0 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
                                 @if($transaction->bundle->thumbnail)
-                                    <img src="{{ Storage::url($transaction->bundle->thumbnail) }}"
+                                    <img src="{{ str_starts_with($transaction->bundle->thumbnail, 'http') ? $transaction->bundle->thumbnail : Storage::url($transaction->bundle->thumbnail) }}"
                                         alt="{{ $transaction->bundle->title }}" class="w-full h-full object-cover">
                                 @else
                                     <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -63,7 +63,7 @@
                         <div class="flex gap-4">
                             <div class="w-24 h-24 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 dark:bg-gray-700">
                                 @if($transaction->course->thumbnail)
-                                    <img src="{{ Storage::url($transaction->course->thumbnail) }}"
+                                    <img src="{{ str_starts_with($transaction->course->thumbnail, 'http') ? $transaction->course->thumbnail : Storage::url($transaction->course->thumbnail) }}"
                                         alt="{{ $transaction->course->title }}" class="w-full h-full object-cover">
                                 @endif
                             </div>
@@ -215,13 +215,17 @@
                     </p>
 
                         <button id="pay-button"
-                            class="w-full px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all flex items-center justify-center gap-2">
+                            class="w-full px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z">
                                 </path>
                             </svg>
-                            Bayar Sekarang
+                            <span id="pay-button-text">Bayar Sekarang</span>
+                            <svg id="pay-loader" class="animate-spin h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
                         </button>
 
                         <div class="mt-4 flex items-center justify-center gap-2 opacity-50">
@@ -352,11 +356,19 @@
 
         // Midtrans Snap Action
         const payButton = document.getElementById('pay-button');
+        const payButtonText = document.getElementById('pay-button-text');
+        const payLoader = document.getElementById('pay-loader');
 
         payButton.addEventListener('click', function () {
+            // Disable button and show loader
+            payButton.disabled = true;
+            payButtonText.classList.add('hidden');
+            payLoader.classList.remove('hidden');
+
             let snapToken = '{{ $transaction->snap_token }}';
 
             if (!snapToken) {
+                console.log('Token missing, regenerating...');
                 @this.regenerateToken();
                 return;
             }
@@ -367,11 +379,31 @@
         // Listen for regenerated token
         document.addEventListener('livewire:initialized', () => {
             @this.on('token-regenerated', (event) => {
+                console.log('Token regenerated:', event.token);
                 startSnap(event.token);
+            });
+
+            @this.on('token-regeneration-failed', (event) => {
+                console.error('Token regeneration failed:', event.message);
+                alert('Gagal memuat pembayaran: ' + event.message);
+                // Reset button state
+                payButton.disabled = false;
+                payButtonText.classList.remove('hidden');
+                payLoader.classList.add('hidden');
             });
         });
 
         function startSnap(token) {
+            // Re-enable button
+            payButton.disabled = false;
+            payButtonText.classList.remove('hidden');
+            payLoader.classList.add('hidden');
+
+            if (typeof snap === 'undefined') {
+                alert('Sistem pembayaran belum siap. Silakan refresh halaman.');
+                return;
+            }
+
             console.log('Starting Snap with token:', token);
             snap.pay(token, {
                 onSuccess: function (result) {
@@ -382,6 +414,7 @@
                     window.location.reload();
                 },
                 onError: function (result) {
+                    console.error('Payment error:', result);
                     alert('Pembayaran gagal. Silakan coba lagi.');
                 },
                 onClose: function () {

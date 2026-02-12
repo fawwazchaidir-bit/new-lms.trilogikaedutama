@@ -51,6 +51,8 @@ class Show extends Component
 
             $this->dispatch('token-regenerated', token: $snapToken);
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Midtrans Token Error: ' . $e->getMessage());
+            $this->dispatch('token-regeneration-failed', message: $e->getMessage());
             session()->flash('error', 'Gagal memuat ulang pembayaran: ' . $e->getMessage());
         }
     }

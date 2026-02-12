@@ -71,7 +71,7 @@
                 <span class="mx-8 text-sm">Categories</span>
             </a>
 
-            <!-- Bundles -->
+            {{-- Bundles (disabled - belum diminta atasan)
             <a href="{{ route('admin.bundles.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.bundles.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.bundles.*') ? 'text-white' : 'text-gray-500' }}"
@@ -81,8 +81,9 @@
                 </svg>
                 <span class="mx-8 text-sm">Bundles</span>
             </a>
+            --}}
 
-            <!-- Promo Codes -->
+            {{-- Promo Codes (disabled - belum diminta atasan)
             <a href="{{ route('admin.promo-codes.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.promo-codes.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.promo-codes.*') ? 'text-white' : 'text-gray-500' }}"
@@ -91,6 +92,18 @@
                         d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
                 </svg>
                 <span class="mx-8 text-sm">Promo Codes</span>
+            </a>
+            --}}
+
+            <!-- Pembayaran -->
+            <a href="{{ route('admin.transactions.index') }}"
+                class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.transactions.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                <svg class="w-5 h-5 {{ request()->routeIs('admin.transactions.*') ? 'text-white' : 'text-gray-500' }}"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                </svg>
+                <span class="mx-8 text-sm">Pembayaran</span>
             </a>
 
             <!-- Users -->
@@ -106,7 +119,7 @@
             </a>
             @endrole
 
-            <!-- Notification Settings (Admin Only) -->
+            {{-- Notification Settings (disabled - belum diminta atasan)
             @role('admin')
             <a href="{{ route('admin.notification-settings') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.notification-settings') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
@@ -118,6 +131,7 @@
                 <span class="mx-8 text-sm">Notifikasi</span>
             </a>
             @endrole
+            --}}
 
             <!-- Settings Group -->
             <div x-data="{ open: {{ request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'true' : 'false' }} }"

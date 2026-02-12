@@ -89,11 +89,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('help-center/categories', \App\Livewire\Admin\HelpCenter\CategoryManager::class)->name('help.categories');
         Route::get('help-center/articles', \App\Livewire\Admin\HelpCenter\ArticleManager::class)->name('help.articles');
 
-        // Bundle Management
-        Route::get('bundles', \App\Livewire\Admin\BundleManager::class)->name('bundles.index');
+        // Bundle Management (disabled - belum diminta atasan)
+        // Route::get('bundles', \App\Livewire\Admin\BundleManager::class)->name('bundles.index');
 
-        // Promo Code Management
-        Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
+        // Promo Code Management (disabled - belum diminta atasan)
+        // Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
+
+        // Transaction / Payment Management
+        Route::get('transactions', \App\Livewire\Admin\TransactionManager::class)->name('transactions.index');
     });
 
     // Routes only accessible by Admin
@@ -107,10 +110,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return redirect()->route('admin.users.index');
         })->name('users.edit');
 
-        // Notification Settings (Admin only)
-        Route::get('notification-settings', function () {
-            return view('admin.notification-settings');
-        })->name('notification-settings');
+        // Notification Settings (disabled - belum diminta atasan)
+        // Route::get('notification-settings', function () {
+        //     return view('admin.notification-settings');
+        // })->name('notification-settings');
     });
 
 
