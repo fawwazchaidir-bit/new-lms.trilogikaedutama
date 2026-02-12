@@ -88,6 +88,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Help Center Management
         Route::get('help-center/categories', \App\Livewire\Admin\HelpCenter\CategoryManager::class)->name('help.categories');
         Route::get('help-center/articles', \App\Livewire\Admin\HelpCenter\ArticleManager::class)->name('help.articles');
+
+        // Bundle Management
+        Route::get('bundles', \App\Livewire\Admin\BundleManager::class)->name('bundles.index');
+
+        // Promo Code Management
+        Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
     });
 
     // Routes only accessible by Admin
@@ -117,7 +123,12 @@ Route::middleware('auth')->group(function () {
 
     // Checkout Routes
     Route::get('/checkout/{course:slug}', [App\Http\Controllers\CheckoutController::class, 'show'])->name('checkout.show');
+    Route::get('/checkout/bundle/{bundle:slug}', [App\Http\Controllers\CheckoutController::class, 'showBundle'])->name('checkout.bundle');
     Route::get('/checkout/success/{transaction:code}', [App\Http\Controllers\CheckoutController::class, 'success'])->name('checkout.success');
+
+    // Promo Code AJAX
+    Route::post('/promo/validate', [App\Http\Controllers\CheckoutController::class, 'validatePromo'])->name('promo.validate');
+    Route::post('/promo/remove', [App\Http\Controllers\CheckoutController::class, 'removePromo'])->name('promo.remove');
 
     // Payment (New)
     Route::get('/payment/{transaction:code}', \App\Livewire\Payment\Show::class)->name('payment.show');

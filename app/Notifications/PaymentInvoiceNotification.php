@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Transaction;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -13,7 +14,7 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
 
     protected $transaction;
 
-    public function __construct($transaction)
+    public function __construct(Transaction $transaction)
     {
         $this->transaction = $transaction;
     }
@@ -26,32 +27,52 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $transaction = $this->transaction;
-        $course = $transaction->course;
+
+        // Determine item name and CTA URL
+        if ($transaction->bundle_id && $transaction->bundle) {
+            $itemName = $transaction->bundle->title;
+            $firstCourse = $transaction->bundle->courses->first();
+            $ctaUrl = $firstCourse ? url('/classroom/' . $firstCourse->slug) : url('/courses');
+        } else {
+            $itemName = $transaction->course->title ?? 'Kursus';
+            $ctaUrl = $transaction->course ? url('/classroom/' . $transaction->course->slug) : url('/courses');
+        }
 
         return (new MailMessage)
-            ->subject('Invoice Pembayaran - ' . $transaction->code)
-            ->greeting('Halo, ' . $notifiable->name . '!')
-            ->line('Terima kasih atas pembayaran Anda. Berikut adalah detail invoice:')
-            ->line('---')
-            ->line('**No. Invoice:** ' . $transaction->code)
-            ->line('**Kursus:** ' . $course->title)
-            ->line('**Jumlah:** Rp ' . number_format($transaction->amount, 0, ',', '.'))
-            ->line('**Metode Pembayaran:** ' . ucfirst(str_replace('_', ' ', $transaction->payment_type ?? 'N/A')))
-            ->line('**Status:** ✅ Lunas')
-            ->line('**Tanggal:** ' . $transaction->updated_at->format('d M Y, H:i') . ' WIB')
-            ->line('---')
-            ->action('Mulai Belajar', url('/classroom/' . $course->slug))
-            ->line('Selamat belajar dan semoga sukses!');
+            ->subject('✅ Invoice Pembayaran - ' . $transaction->code)
+            ->view('emails.invoice', [
+                'transaction' => $transaction,
+                'itemName' => $itemName,
+                'ctaUrl' => $ctaUrl,
+            ]);
     }
 
     public function toArray(object $notifiable): array
     {
+        $transaction = $this->transaction;
+
+        // Build the notification URL
+        if ($transaction->bundle_id && $transaction->bundle) {
+            $firstCourse = $transaction->bundle->courses->first();
+            $url = $firstCourse ? '/classroom/' . $firstCourse->slug : '/courses';
+            $itemLabel = $transaction->bundle->title;
+        } else {
+            $url = $transaction->course ? '/classroom/' . $transaction->course->slug : '/courses';
+            $itemLabel = $transaction->course->title ?? 'Kursus';
+        }
+
+        $message = 'Invoice ' . $transaction->code . ' — ' . $itemLabel . ' — Rp ' . number_format($transaction->amount, 0, ',', '.');
+
+        if ($transaction->discount_amount > 0 && $transaction->promoCode) {
+            $message .= ' (Diskon ' . $transaction->promoCode->discount_label . ')';
+        }
+
         return [
             'title' => 'Pembayaran Berhasil',
-            'message' => 'Invoice ' . $this->transaction->code . ' - Rp ' . number_format($this->transaction->amount, 0, ',', '.'),
-            'url' => '/classroom/' . $this->transaction->course->slug,
+            'message' => $message,
+            'url' => $url,
             'type' => 'payment_invoice',
-            'transaction_id' => $this->transaction->id,
+            'transaction_id' => $transaction->id,
         ];
     }
 }

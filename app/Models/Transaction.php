@@ -12,8 +12,12 @@ class Transaction extends Model
     protected $fillable = [
         'user_id',
         'course_id',
+        'bundle_id',
+        'promo_code_id',
         'code',
+        'original_amount',
         'amount',
+        'discount_amount',
         'status',
         'snap_token',
         'payment_type',
@@ -22,6 +26,8 @@ class Transaction extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'original_amount' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
         'raw_response' => 'json',
     ];
 
@@ -33,5 +39,26 @@ class Transaction extends Model
     public function course()
     {
         return $this->belongsTo(Course::class);
+    }
+
+    public function bundle()
+    {
+        return $this->belongsTo(Bundle::class);
+    }
+
+    public function promoCode()
+    {
+        return $this->belongsTo(PromoCode::class);
+    }
+
+    /**
+     * Get the item name (course or bundle title).
+     */
+    public function getItemNameAttribute()
+    {
+        if ($this->bundle_id) {
+            return $this->bundle?->title ?? 'Bundle';
+        }
+        return $this->course?->title ?? 'Course';
     }
 }
