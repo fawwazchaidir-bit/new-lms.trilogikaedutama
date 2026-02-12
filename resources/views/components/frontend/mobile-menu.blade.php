@@ -31,7 +31,8 @@
             <a href="{{ url('/courses') }}"
                 class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Courses</a>
             <a href="#" class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">About</a>
-            <a href="#" class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Contact</a>
+            <a href="{{ url('/help-center') }}"
+                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Help</a>
             <hr class="my-4 border-gray-200 dark:border-gray-700">
             @auth
                 @if(Auth::user()->hasRole(['admin', 'instructor']))
