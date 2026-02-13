@@ -103,6 +103,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
         // User Management (Admin only)
         Route::get('users', \App\Livewire\Admin\UserManager::class)->name('users.index');
+
+        // Manual Enrollment (Admin only)
+        Route::get('enrollments', \App\Livewire\Admin\ManualEnrollment::class)->name('enrollments.index');
         Route::get('users/create', function () {
             return redirect()->route('admin.users.index');
         })->name('users.create');

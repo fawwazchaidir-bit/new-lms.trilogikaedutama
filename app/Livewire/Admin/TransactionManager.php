@@ -178,8 +178,27 @@ class TransactionManager extends Component
                 session()->flash('info', "Status transaksi {$transaction->code} sudah sinkron ({$newStatus}).");
             }
         } catch (\Exception $e) {
-            Log::error('Midtrans sync failed for ' . $transaction->code . ': ' . $e->getMessage());
-            session()->flash('error', 'Gagal sinkronisasi Midtrans: ' . $e->getMessage());
+            $errorMsg = $e->getMessage();
+
+            // Handle Midtrans 404 — transaction not found (common for old/expired sandbox transactions)
+            if (str_contains($errorMsg, '404') || str_contains($errorMsg, "doesn't exist")) {
+                $oldStatus = $transaction->status;
+
+                // Auto-mark as expired if still pending
+                if (in_array($oldStatus, ['pending'])) {
+                    $transaction->status = 'expired';
+                    $transaction->save();
+                    session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans (kemungkinan sudah expired). Status diubah: {$oldStatus} → expired");
+                } else {
+                    session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans. Kemungkinan transaksi sudah lama expired atau belum pernah diproses di payment gateway. Status lokal tetap: {$oldStatus}");
+                }
+
+                Log::warning("Midtrans 404 for {$transaction->code}: transaction not found on Midtrans. Local status: {$oldStatus}");
+                return;
+            }
+
+            Log::error('Midtrans sync failed for ' . $transaction->code . ': ' . $errorMsg);
+            session()->flash('error', 'Gagal sinkronisasi Midtrans: ' . $errorMsg);
         }
     }
 

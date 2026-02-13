@@ -1,0 +1,315 @@
+<?php
+
+namespace App\Livewire\Admin;
+
+use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\User;
+use Livewire\Component;
+use Livewire\WithPagination;
+use Livewire\Attributes\Layout;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+class ManualEnrollment extends Component
+{
+    use WithPagination;
+
+    // Enrollment form
+    public $searchUser = '';
+    public $selectedUserId = null;
+    public $selectedUserName = '';
+    public $searchCourse = '';
+    public $selectedCourseId = null;
+    public $selectedCourseName = '';
+    public $reason = '';
+
+    // Table filters
+    public $search = '';
+    public $searchCourseFilter = '';
+    public $selectedCourseFilterId = null;
+    public $selectedCourseFilterName = '';
+
+    // Dropdown visibility
+    public $showUserDropdown = false;
+    public $showCourseDropdown = false;
+    public $showCourseFilterDropdown = false;
+
+    public function updatedSearchUser()
+    {
+        $this->showUserDropdown = strlen($this->searchUser) >= 2;
+        $this->showCourseDropdown = false;
+        $this->showCourseFilterDropdown = false;
+        if (strlen($this->searchUser) < 2) {
+            $this->selectedUserId = null;
+            $this->selectedUserName = '';
+        }
+    }
+
+    public function updatedSearchCourse()
+    {
+        $this->showCourseDropdown = strlen($this->searchCourse) >= 2;
+        $this->showUserDropdown = false;
+        $this->showCourseFilterDropdown = false;
+    }
+
+    public function updatedSearchCourseFilter()
+    {
+        $this->showCourseFilterDropdown = strlen($this->searchCourseFilter) >= 2;
+        $this->showUserDropdown = false;
+        $this->showCourseDropdown = false;
+    }
+
+    public function updatedSearch() { $this->resetPage(); }
+
+    /**
+     * Select a user from dropdown
+     */
+    public function selectUser($userId)
+    {
+        $user = User::find($userId);
+        if ($user) {
+            $this->selectedUserId = $user->id;
+            $this->selectedUserName = $user->name . ' (' . $user->email . ')';
+            $this->searchUser = $this->selectedUserName;
+            $this->showUserDropdown = false;
+            // Reset course selection when user changes
+            $this->selectedCourseId = null;
+            $this->selectedCourseName = '';
+            $this->searchCourse = '';
+        }
+    }
+
+    /**
+     * Select a course from dropdown
+     */
+    public function selectCourse($courseId)
+    {
+        $course = Course::find($courseId);
+        if ($course) {
+            $this->selectedCourseId = $course->id;
+            $this->selectedCourseName = $course->title;
+            $this->searchCourse = $course->title;
+            $this->showCourseDropdown = false;
+        }
+    }
+
+    /**
+     * Select course for table filter
+     */
+    public function selectCourseFilter($courseId)
+    {
+        $course = Course::find($courseId);
+        if ($course) {
+            $this->selectedCourseFilterId = $course->id;
+            $this->selectedCourseFilterName = $course->title;
+            $this->searchCourseFilter = $course->title;
+            $this->showCourseFilterDropdown = false;
+            $this->resetPage();
+        }
+    }
+
+    /**
+     * Clear selected user
+     */
+    public function clearUser()
+    {
+        $this->selectedUserId = null;
+        $this->selectedUserName = '';
+        $this->searchUser = '';
+        $this->selectedCourseId = null;
+        $this->selectedCourseName = '';
+        $this->searchCourse = '';
+    }
+
+    /**
+     * Clear selected course
+     */
+    public function clearCourse()
+    {
+        $this->selectedCourseId = null;
+        $this->selectedCourseName = '';
+        $this->searchCourse = '';
+    }
+
+    /**
+     * Clear course filter
+     */
+    public function clearCourseFilter()
+    {
+        $this->selectedCourseFilterId = null;
+        $this->selectedCourseFilterName = '';
+        $this->searchCourseFilter = '';
+        $this->resetPage();
+    }
+
+    /**
+     * Enroll user to course
+     */
+    public function enroll()
+    {
+        $this->validate([
+            'selectedUserId' => 'required|exists:users,id',
+            'selectedCourseId' => 'required|exists:courses,id',
+            'reason' => 'required|string|min:5|max:500',
+        ], [
+            'selectedUserId.required' => 'Pilih user terlebih dahulu.',
+            'selectedCourseId.required' => 'Pilih kursus terlebih dahulu.',
+            'reason.required' => 'Alasan enrollment wajib diisi.',
+            'reason.min' => 'Alasan minimal 5 karakter.',
+        ]);
+
+        $user = User::find($this->selectedUserId);
+        $course = Course::find($this->selectedCourseId);
+
+        if (!$user || !$course) {
+            session()->flash('error', 'User atau kursus tidak ditemukan.');
+            return;
+        }
+
+        // Check if already enrolled
+        $existing = Enrollment::where('user_id', $user->id)
+            ->where('course_id', $course->id)
+            ->first();
+
+        if ($existing) {
+            session()->flash('error', "User {$user->name} sudah terdaftar di kursus {$course->title}.");
+            return;
+        }
+
+        // Create enrollment
+        $enrollment = Enrollment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'enrolled_at' => now(),
+            'status' => 'active',
+        ]);
+
+        // Send notification
+        try {
+            $enrollment->load('course');
+            $user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
+        } catch (\Exception $e) {
+            Log::error('Failed to send enrollment notification (manual): ' . $e->getMessage());
+        }
+
+        // Audit log
+        $admin = auth()->user();
+        Log::info("Manual Enrollment: Admin {$admin->name} (ID:{$admin->id}) enrolled user {$user->name} (ID:{$user->id}) to course {$course->title} (ID:{$course->id}). Reason: {$this->reason}");
+
+        session()->flash('success', "Berhasil mendaftarkan {$user->name} ke kursus {$course->title}.");
+
+        // Reset form
+        $this->clearUser();
+        $this->reason = '';
+    }
+
+    /**
+     * Remove enrollment
+     */
+    public function removeEnrollment($enrollmentId)
+    {
+        $enrollment = Enrollment::with(['user', 'course'])->find($enrollmentId);
+        if (!$enrollment) {
+            session()->flash('error', 'Enrollment tidak ditemukan.');
+            return;
+        }
+
+        $userName = $enrollment->user->name ?? '-';
+        $courseTitle = $enrollment->course->title ?? '-';
+
+        $admin = auth()->user();
+        Log::info("Manual Enrollment Removed: Admin {$admin->name} (ID:{$admin->id}) removed enrollment of user {$userName} (ID:{$enrollment->user_id}) from course {$courseTitle} (ID:{$enrollment->course_id}).");
+
+        $enrollment->delete();
+
+        session()->flash('success', "Enrollment {$userName} dari kursus {$courseTitle} berhasil dihapus.");
+    }
+
+    /**
+     * Get stats - single query instead of 4 separate queries
+     */
+    public function getStatsProperty()
+    {
+        return Enrollment::query()
+            ->selectRaw("
+                COUNT(*) as total,
+                SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active,
+                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+                SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled
+            ")
+            ->first()
+            ->toArray();
+    }
+
+    #[Layout('layouts.admin')]
+    public function render()
+    {
+        // Users search - debounced, limited to 10
+        $userResults = collect();
+        if (strlen($this->searchUser) >= 2 && $this->showUserDropdown) {
+            $userResults = User::where(function ($q) {
+                    $q->where('name', 'like', '%' . $this->searchUser . '%')
+                      ->orWhere('email', 'like', '%' . $this->searchUser . '%');
+                })
+                ->limit(10)
+                ->get(['id', 'name', 'email']);
+        }
+
+        // Course search (for enrollment form) - debounced, limited to 10
+        $courseResults = collect();
+        if (strlen($this->searchCourse) >= 2 && $this->showCourseDropdown) {
+            $query = Course::where('status', 'published')
+                ->where('title', 'like', '%' . $this->searchCourse . '%');
+
+            // Exclude already enrolled courses if user is selected
+            if ($this->selectedUserId) {
+                $enrolledIds = Enrollment::where('user_id', $this->selectedUserId)
+                    ->pluck('course_id');
+                $query->whereNotIn('id', $enrolledIds);
+            }
+
+            $courseResults = $query->orderBy('title')
+                ->limit(10)
+                ->get(['id', 'title', 'price']);
+        }
+
+        // Course filter search (for table) - debounced, limited to 10
+        $courseFilterResults = collect();
+        if (strlen($this->searchCourseFilter) >= 2 && $this->showCourseFilterDropdown) {
+            $courseFilterResults = Course::where('title', 'like', '%' . $this->searchCourseFilter . '%')
+                ->orderBy('title')
+                ->limit(10)
+                ->get(['id', 'title']);
+        }
+
+        // Enrollments table - paginated
+        $query = Enrollment::with(['user', 'course']);
+
+        if ($this->search) {
+            $query->where(function ($q) {
+                $q->whereHas('user', function ($uq) {
+                    $uq->where('name', 'like', '%' . $this->search . '%')
+                       ->orWhere('email', 'like', '%' . $this->search . '%');
+                })
+                ->orWhereHas('course', function ($cq) {
+                    $cq->where('title', 'like', '%' . $this->search . '%');
+                });
+            });
+        }
+
+        if ($this->selectedCourseFilterId) {
+            $query->where('course_id', $this->selectedCourseFilterId);
+        }
+
+        $enrollments = $query->latest('enrolled_at')->paginate(15);
+
+        return view('livewire.admin.manual-enrollment', [
+            'userResults' => $userResults,
+            'courseResults' => $courseResults,
+            'courseFilterResults' => $courseFilterResults,
+            'enrollments' => $enrollments,
+            'stats' => $this->stats,
+        ]);
+    }
+}
