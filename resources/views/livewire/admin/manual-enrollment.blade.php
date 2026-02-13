@@ -1,4 +1,4 @@
-<div x-data>
+<div x-data class="py-6">
     {{-- Flash Messages with auto-dismiss --}}
     @if (session()->has('success'))
         <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)"
@@ -26,7 +26,7 @@
 
     {{-- Header --}}
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-900">Manual Enrollment</h1>
+        <h1 class="text-base font-bold text-gray-900">Manual Enrollment</h1>
         <p class="text-sm text-gray-500 mt-1">Daftarkan user ke kursus secara manual jika terjadi kesalahan sistem</p>
     </div>
 
