@@ -16,6 +16,7 @@ class Show extends Component
     public ?Lesson $activeLesson = null;
     public $progress = [];
     public bool $isEnrolled = false;
+    public bool $isPreviewMode = false;
     public bool $quizPassed = false;
     public bool $showSubmission = false; // Flag to show submission page
     public bool $showPostTest = false; // Flag to show post-test page
@@ -27,11 +28,18 @@ class Show extends Component
     {
         $this->course = $course;
         $userId = auth()->id();
+        $user = auth()->user();
 
-        // Check if already enrolled
-        $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
-            ->where('course_id', $this->course->id)
-            ->exists();
+        // Admin/Instructor can preview any lesson without enrollment
+        if ($user && $user->hasRole(['admin', 'instructor'])) {
+            $this->isPreviewMode = true;
+            $this->isEnrolled = true; // Treat as enrolled for UI purposes
+        } else {
+            // Check if already enrolled
+            $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
+                ->where('course_id', $this->course->id)
+                ->exists();
+        }
 
         // Check if viewing final assignment page
         if ($lesson === 'final-assignment') {
@@ -136,6 +144,12 @@ class Show extends Component
     {
         if (!$this->activeLesson)
             return;
+
+        // Admin/Instructor preview mode — don't track progress
+        if ($this->isPreviewMode) {
+            session()->flash('info', 'Mode preview: progress tidak dicatat.');
+            return;
+        }
 
         $userId = auth()->id();
         $lessonId = $this->activeLesson->id;

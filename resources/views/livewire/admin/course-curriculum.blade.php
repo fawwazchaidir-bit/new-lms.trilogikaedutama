@@ -164,6 +164,12 @@
                     <div class="w-px h-6 bg-gray-200 mx-1"></div> -->
                     
                     <!-- Edit & Delete (show on hover) -->
+                    <a href="{{ route('classroom.show', ['course' => $course->slug, 'lesson' => $lesson->slug]) }}" 
+                        target="_blank"
+                        class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-100 transition-all opacity-0 group-hover:opacity-100" 
+                        title="Preview Lesson">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    </a>
                     <button wire:click="openLessonModal({{ $module->id }}, {{ $lesson->id }})" 
                         class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all opacity-0 group-hover:opacity-100" 
                         title="Edit Lesson">

@@ -305,6 +305,19 @@
                 </div>
             </div>
 
+            {{-- Preview Mode Banner --}}
+            @if($isPreviewMode)
+            <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
+                <div class="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                </div>
+                <div>
+                    <p class="font-semibold text-amber-800 text-sm">Mode Preview</p>
+                    <p class="text-xs text-amber-600">Anda melihat lesson ini sebagai admin/instruktur. Progress tidak akan dicatat.</p>
+                </div>
+            </div>
+            @endif
+
             <!-- Content Card -->
             <div
                 class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 flex-1 flex flex-col overflow-hidden relative">
@@ -496,7 +509,7 @@
 
                                     {{-- Next Button --}}
                                     @if($nextLesson)
-                                        @if(isset($progress[$activeLesson->id]) || $activeLesson->is_preview) 
+                                        @if(isset($progress[$activeLesson->id]) || $activeLesson->is_preview || $isPreviewMode) 
                                             {{-- Only show active link if current lesson is completed or if it is preview? 
                                                  Requirement: "jika sudah complete" --}}
                                             <a href="{{ route('classroom.show', [$course->slug, $nextLesson->slug]) }}"
