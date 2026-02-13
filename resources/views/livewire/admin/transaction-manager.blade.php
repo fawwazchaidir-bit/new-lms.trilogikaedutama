@@ -1,4 +1,4 @@
-<div>
+<div class="py-6">
     {{-- Flash Messages --}}
     @if (session()->has('success'))
         <div class="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-sm flex items-center gap-2">
@@ -27,7 +27,7 @@
 
     {{-- Header --}}
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-900">Manajemen Pembayaran</h1>
+        <h1 class="text-base font-bold text-gray-900">Manajemen Pembayaran</h1>
         <p class="text-sm text-gray-500 mt-1">Pantau dan kelola semua transaksi pembayaran</p>
     </div>
 
