@@ -366,7 +366,7 @@
                             @elseif($activeLesson->type === 'document')
                                 <div
                                     class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full">
-                                    <iframe src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}"
+                                    <iframe src="{{ route('lesson.document', $activeLesson) }}"
                                         class="w-full h-full"></iframe>
                                 </div>
                             @elseif($activeLesson->type === 'text')

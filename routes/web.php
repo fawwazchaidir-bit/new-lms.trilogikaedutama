@@ -32,6 +32,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Classroom Route
     Route::get('/courses/{course:slug}/learn/{lesson?}', \App\Livewire\Classroom\Show::class)->name('classroom.show');
 
+    // Lesson Document (serve PDF from private storage)
+    Route::get('/lesson-document/{lesson}', [App\Http\Controllers\LessonDocumentController::class, 'show'])->name('lesson.document');
+
     // Course Completion Page
     Route::get('/courses/{course:slug}/completed', \App\Livewire\Course\Completion::class)->name('course.completed');
 
