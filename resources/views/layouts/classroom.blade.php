@@ -72,10 +72,10 @@
                 <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
                     class="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 transition-all duration-300"
                     :class="{
-                                    'bg-emerald-500 text-white': '{{ session('success') }}',
-                                    'bg-red-500 text-white': '{{ session('error') }}',
-                                    'bg-blue-500 text-white': '{{ session('info') }}'
-                                }">
+                                        'bg-emerald-500 text-white': '{{ session('success') }}',
+                                        'bg-red-500 text-white': '{{ session('error') }}',
+                                        'bg-blue-500 text-white': '{{ session('info') }}'
+                                    }">
 
                     @if(session('success'))
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -109,6 +109,7 @@
         </main>
     </div>
 
+    @stack('scripts')
     @livewireScripts
 </body>
 

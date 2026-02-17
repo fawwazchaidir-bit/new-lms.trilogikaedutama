@@ -33,15 +33,21 @@ class LessonDocumentController extends Controller
 
         // Try local (private) disk first, then fallback to public disk
         if (Storage::disk('local')->exists($path)) {
-            return Storage::disk('local')->response($path, null, [
+            return response()->file(Storage::disk('local')->path($path), [
                 'Content-Type' => 'application/pdf',
+                'Access-Control-Allow-Origin' => '*',
+                'Access-Control-Allow-Methods' => 'GET',
+                'Access-Control-Allow-Headers' => 'Content-Type',
             ]);
         }
 
         // Fallback: check public disk (for files uploaded before migration)
         if (Storage::disk('public')->exists($path)) {
-            return Storage::disk('public')->response($path, null, [
+            return response()->file(Storage::disk('public')->path($path), [
                 'Content-Type' => 'application/pdf',
+                'Access-Control-Allow-Origin' => '*',
+                'Access-Control-Allow-Methods' => 'GET',
+                'Access-Control-Allow-Headers' => 'Content-Type',
             ]);
         }
 
