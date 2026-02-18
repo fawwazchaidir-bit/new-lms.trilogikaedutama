@@ -384,7 +384,7 @@ class CourseCurriculum extends Component
         // Handle File Uploads
         if ($this->lessonFile) {
             if ($this->lessonType === 'document') {
-                $content = $this->lessonFile->store('lesson_documents', 'public');
+                $content = $this->lessonFile->store('lesson_documents', 'local');
             } elseif ($this->lessonType === 'video' && $this->lessonVideoSource === 'upload') {
                 $content = $this->lessonFile->store('lesson_videos', 'public');
             }
@@ -413,7 +413,8 @@ class CourseCurriculum extends Component
             // Delete old file if new one uploaded and it was a file path (not URL)
             $oldLesson = Lesson::find($this->lessonId);
             if ($this->lessonFile && !Str::startsWith($oldLesson->content, 'http') && ($oldLesson->type === 'document' || $oldLesson->type === 'video')) {
-                 Storage::disk('public')->delete($oldLesson->content);
+                 $deleteDisk = $oldLesson->type === 'document' ? 'local' : 'public';
+                 Storage::disk($deleteDisk)->delete($oldLesson->content);
             }
             
             $oldLesson->update($data);
@@ -436,7 +437,8 @@ class CourseCurriculum extends Component
         
         // Delete file if exists
         if (!Str::startsWith($lesson->content, 'http') && ($lesson->type === 'document' || $lesson->type === 'video')) {
-            Storage::disk('public')->delete($lesson->content);
+            $deleteDisk = $lesson->type === 'document' ? 'local' : 'public';
+            Storage::disk($deleteDisk)->delete($lesson->content);
         }
 
         $lesson->delete();

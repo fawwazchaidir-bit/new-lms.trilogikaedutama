@@ -16,6 +16,7 @@ class Show extends Component
     public ?Lesson $activeLesson = null;
     public $progress = [];
     public bool $isEnrolled = false;
+    public bool $isPreviewMode = false;
     public bool $quizPassed = false;
     public bool $showSubmission = false; // Flag to show submission page
     public bool $showPostTest = false; // Flag to show post-test page
@@ -27,11 +28,18 @@ class Show extends Component
     {
         $this->course = $course;
         $userId = auth()->id();
+        $user = auth()->user();
 
-        // Check if already enrolled
-        $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
-            ->where('course_id', $this->course->id)
-            ->exists();
+        // Admin/Instructor can preview any lesson without enrollment
+        if ($user && $user->hasRole(['admin', 'instructor'])) {
+            $this->isPreviewMode = true;
+            $this->isEnrolled = true; // Treat as enrolled for UI purposes
+        } else {
+            // Check if already enrolled
+            $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
+                ->where('course_id', $this->course->id)
+                ->exists();
+        }
 
         // Check if viewing final assignment page
         if ($lesson === 'final-assignment') {
@@ -39,15 +47,15 @@ class Show extends Component
                 session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses tugas akhir.');
                 return redirect()->route('courses.show', $this->course->slug);
             }
-            
+
             if (!$this->course->submission_enabled) {
                 session()->flash('error', 'Tugas akhir belum diaktifkan untuk course ini.');
                 return redirect()->route('classroom.show', $this->course->slug);
             }
-            
+
             $this->showSubmission = true;
             $this->activeLesson = null;
-            
+
             // Still load progress for sidebar
             if ($userId) {
                 $this->progress = LessonProgress::where('user_id', $userId)
@@ -57,23 +65,23 @@ class Show extends Component
             }
             return;
         }
-        
+
         // Check if viewing Post-Test page
         if ($lesson === 'post-test') {
             if (!$this->isEnrolled) {
                 session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses Post-Test.');
                 return redirect()->route('courses.show', $this->course->slug);
             }
-            
+
             $this->postTest = $this->course->postTest;
             if (!$this->postTest || !$this->postTest->is_active) {
                 session()->flash('error', 'Post-Test belum tersedia untuk course ini.');
                 return redirect()->route('classroom.show', $this->course->slug);
             }
-            
+
             $this->showPostTest = true;
             $this->activeLesson = null;
-            
+
             // Still load progress for sidebar
             if ($userId) {
                 $this->progress = LessonProgress::where('user_id', $userId)
@@ -91,7 +99,7 @@ class Show extends Component
             // Default to first lesson of first module
             $firstModule = $this->course->modules()->orderBy('order')->first();
             if ($firstModule) {
-                 $this->activeLesson = $firstModule->lessons()->orderBy('order')->first();
+                $this->activeLesson = $firstModule->lessons()->orderBy('order')->first();
             }
         }
 
@@ -113,28 +121,35 @@ class Show extends Component
                 ->pluck('is_completed', 'lesson_id')
                 ->toArray();
         }
-        
+
         // Check if current lesson is a quiz and if user has passed it
         $this->loadQuizStatus();
     }
-    
+
     public function loadQuizStatus()
     {
         $this->quizPassed = false;
-        
+
         if ($this->activeLesson && $this->activeLesson->type === 'quiz') {
             $passingAttempt = QuizAttempt::where('user_id', auth()->id())
                 ->where('lesson_id', $this->activeLesson->id)
                 ->where('passed', true)
                 ->exists();
-            
+
             $this->quizPassed = $passingAttempt;
         }
     }
 
     public function toggleComplete()
     {
-        if (!$this->activeLesson) return;
+        if (!$this->activeLesson)
+            return;
+
+        // Admin/Instructor preview mode — don't track progress
+        if ($this->isPreviewMode) {
+            session()->flash('info', 'Mode preview: progress tidak dicatat.');
+            return;
+        }
 
         $userId = auth()->id();
         $lessonId = $this->activeLesson->id;
@@ -148,14 +163,14 @@ class Show extends Component
             // Do not track progress for previews if not enrolled
             return;
         }
-        
+
         // For quiz lessons, check if user has passed
         if ($this->activeLesson->type === 'quiz') {
             $hasPassed = QuizAttempt::where('user_id', $userId)
                 ->where('lesson_id', $lessonId)
                 ->where('passed', true)
                 ->exists();
-                
+
             if (!$hasPassed) {
                 session()->flash('error', 'Anda harus lulus quiz ini terlebih dahulu sebelum bisa menyelesaikan materi.');
                 return;
@@ -164,19 +179,19 @@ class Show extends Component
 
         if (isset($this->progress[$lessonId]) && $this->progress[$lessonId]) {
             // Mark incomplete
-             LessonProgress::where('user_id', $userId)->where('lesson_id', $lessonId)->delete();
-             unset($this->progress[$lessonId]);
+            LessonProgress::where('user_id', $userId)->where('lesson_id', $lessonId)->delete();
+            unset($this->progress[$lessonId]);
         } else {
             // Mark complete
-             LessonProgress::updateOrCreate(
+            LessonProgress::updateOrCreate(
                 ['user_id' => $userId, 'lesson_id' => $lessonId],
                 ['is_completed' => true, 'completed_at' => now()]
             );
             $this->progress[$lessonId] = true;
-            
+
             // Check for course completion
             $this->checkCourseCompletion();
-            
+
             // Optional: Auto redirect to next lesson?
         }
     }
@@ -185,11 +200,11 @@ class Show extends Component
     {
         $certService = app(\App\Services\CertificateService::class);
         $userId = auth()->id();
-        
+
         if ($certService->hasCompletedCourse($userId, $this->course->id)) {
             // Generate or retrieve certificate
             $certificate = $certService->issueCertificateIfCompleted($userId, $this->course->id);
-            
+
             if ($certificate) {
                 $this->certificateData = [
                     'code' => $certificate->certificate_code,
@@ -209,9 +224,56 @@ class Show extends Component
         // return redirect()->route('course.completed', $this->course->slug);
     }
 
-    #[Layout('layouts.classroom')] 
+    public function getPreviousLessonProperty()
+    {
+        if (!$this->activeLesson)
+            return null;
+
+        $allLessons = $this->course->lessons()
+            ->orderBy('course_modules.order')
+            ->orderBy('lessons.order')
+            ->select('lessons.*')
+            ->get();
+
+        $currentIndex = $allLessons->search(function ($lesson) {
+            return $lesson->id === $this->activeLesson->id;
+        });
+
+        if ($currentIndex === false || $currentIndex === 0) {
+            return null;
+        }
+
+        return $allLessons[$currentIndex - 1];
+    }
+
+    public function getNextLessonProperty()
+    {
+        if (!$this->activeLesson)
+            return null;
+
+        $allLessons = $this->course->lessons()
+            ->orderBy('course_modules.order')
+            ->orderBy('lessons.order')
+            ->select('lessons.*')
+            ->get();
+
+        $currentIndex = $allLessons->search(function ($lesson) {
+            return $lesson->id === $this->activeLesson->id;
+        });
+
+        if ($currentIndex === false || $currentIndex === $allLessons->count() - 1) {
+            return null;
+        }
+
+        return $allLessons[$currentIndex + 1];
+    }
+
+    #[Layout('layouts.classroom')]
     public function render()
     {
-        return view('livewire.classroom.show');
+        return view('livewire.classroom.show', [
+            'previousLesson' => $this->previousLesson,
+            'nextLesson' => $this->nextLesson,
+        ]);
     }
 }

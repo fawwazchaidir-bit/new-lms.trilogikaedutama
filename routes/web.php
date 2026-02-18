@@ -17,6 +17,9 @@ Route::get('/', function () {
     return view('welcome', compact('featuredCourses'));
 });
 
+// Help Center public route
+Route::get('/help-center', \App\Livewire\HelpCenter\Index::class)->name('help-center.index');
+
 // Public Course Routes
 Route::get('/courses', [App\Http\Controllers\CourseController::class, 'index'])->name('courses.index');
 Route::get('/courses/{slug}', [App\Http\Controllers\CourseController::class, 'show'])->name('courses.show');
@@ -28,6 +31,9 @@ Route::get('/dashboard', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     // Classroom Route
     Route::get('/courses/{course:slug}/learn/{lesson?}', \App\Livewire\Classroom\Show::class)->name('classroom.show');
+
+    // Lesson Document (serve PDF from private storage)
+    Route::get('/lesson-document/{lesson}', [App\Http\Controllers\LessonDocumentController::class, 'show'])->name('lesson.document');
 
     // Course Completion Page
     Route::get('/courses/{course:slug}/completed', \App\Livewire\Course\Completion::class)->name('course.completed');
@@ -79,19 +85,41 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('courses/{course}/post-test', \App\Livewire\Admin\PostTestManager::class)->name('courses.post-test');
 
         // Course Grades Viewer
+        // Course Grades Viewer
         Route::get('courses/{course}/grades', \App\Livewire\Admin\CourseGradeViewer::class)->name('courses.grades');
+
+        // Help Center Management
+        Route::get('help-center/categories', \App\Livewire\Admin\HelpCenter\CategoryManager::class)->name('help.categories');
+        Route::get('help-center/articles', \App\Livewire\Admin\HelpCenter\ArticleManager::class)->name('help.articles');
+
+        // Bundle Management (disabled - belum diminta atasan)
+        // Route::get('bundles', \App\Livewire\Admin\BundleManager::class)->name('bundles.index');
+
+        // Promo Code Management (disabled - belum diminta atasan)
+        // Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
+
+        // Transaction / Payment Management
+        Route::get('transactions', \App\Livewire\Admin\TransactionManager::class)->name('transactions.index');
     });
 
     // Routes only accessible by Admin
     Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
         // User Management (Admin only)
         Route::get('users', \App\Livewire\Admin\UserManager::class)->name('users.index');
+
+        // Manual Enrollment (Admin only)
+        Route::get('enrollments', \App\Livewire\Admin\ManualEnrollment::class)->name('enrollments.index');
         Route::get('users/create', function () {
             return redirect()->route('admin.users.index');
         })->name('users.create');
         Route::get('users/{user}/edit', function () {
             return redirect()->route('admin.users.index');
         })->name('users.edit');
+
+        // Notification Settings (disabled - belum diminta atasan)
+        // Route::get('notification-settings', function () {
+        //     return view('admin.notification-settings');
+        // })->name('notification-settings');
     });
 
 
@@ -104,7 +132,12 @@ Route::middleware('auth')->group(function () {
 
     // Checkout Routes
     Route::get('/checkout/{course:slug}', [App\Http\Controllers\CheckoutController::class, 'show'])->name('checkout.show');
+    Route::get('/checkout/bundle/{bundle:slug}', [App\Http\Controllers\CheckoutController::class, 'showBundle'])->name('checkout.bundle');
     Route::get('/checkout/success/{transaction:code}', [App\Http\Controllers\CheckoutController::class, 'success'])->name('checkout.success');
+
+    // Promo Code AJAX
+    Route::post('/promo/validate', [App\Http\Controllers\CheckoutController::class, 'validatePromo'])->name('promo.validate');
+    Route::post('/promo/remove', [App\Http\Controllers\CheckoutController::class, 'removePromo'])->name('promo.remove');
 
     // Payment (New)
     Route::get('/payment/{transaction:code}', \App\Livewire\Payment\Show::class)->name('payment.show');
@@ -117,5 +150,66 @@ Route::post('/api/midtrans/callback', [App\Http\Controllers\Api\MidtransWebhookC
 Route::get('/certificate/validate/{uuid?}', \App\Livewire\Certificate\Validate::class)->name('certificate.validate');
 Route::get('/certificate/{certificate:uuid}/pdf', [App\Http\Controllers\CertificatePdfController::class, 'download'])->name('certificate.pdf');
 Route::get('/certificate/{certificate:uuid}', [App\Http\Controllers\CertificatePdfController::class, 'download'])->name('certificate.show');
+
+// ===== TEMPORARY: Test Notification Route (HAPUS setelah testing) =====
+Route::get('/test-notification', function () {
+    $user = auth()->user();
+    if (!$user) return redirect('/login');
+
+    $results = [];
+
+    // 1. Simulasi enrollment notification
+    $enrollment = \App\Models\Enrollment::where('user_id', $user->id)->with('course')->first();
+    if ($enrollment) {
+        try {
+            // Gunakan sendNow untuk bypass queue (testing langsung)
+            \Illuminate\Support\Facades\Notification::sendNow($user, new \App\Notifications\NewEnrollmentNotification($enrollment));
+            $results[] = '✅ Enrollment notification berhasil dikirim untuk kursus: ' . $enrollment->course->title;
+        } catch (\Exception $e) {
+            $results[] = '❌ Enrollment notification GAGAL: ' . $e->getMessage();
+        }
+    } else {
+        $results[] = '⚠️ User ini tidak punya enrollment.';
+    }
+
+    // Jeda 3 detik untuk menghindari rate limit Mailtrap
+    sleep(3);
+
+    // 2. Simulasi notification sertifikat (jika ada)
+    $certificate = \App\Models\Certificate::where('user_id', $user->id)->with('course')->first();
+    if ($certificate) {
+        try {
+            \Illuminate\Support\Facades\Notification::sendNow($user, new \App\Notifications\CourseCompletedNotification($certificate->course, $certificate));
+            $results[] = '✅ Certificate notification berhasil dikirim untuk kursus: ' . $certificate->course->title;
+        } catch (\Exception $e) {
+            $results[] = '❌ Certificate notification GAGAL: ' . $e->getMessage();
+        }
+    } else {
+        $results[] = '⚠️ User ini belum punya sertifikat.';
+    }
+
+    // Jeda 3 detik
+    sleep(3);
+
+    // 3. Simulasi invoice notification (jika ada transaksi)
+    $transaction = \App\Models\Transaction::where('user_id', $user->id)->where('status', 'paid')->with('course')->first();
+    if ($transaction) {
+        try {
+            \Illuminate\Support\Facades\Notification::sendNow($user, new \App\Notifications\PaymentInvoiceNotification($transaction));
+            $results[] = '✅ Invoice notification berhasil dikirim untuk transaksi: ' . $transaction->code;
+        } catch (\Exception $e) {
+            $results[] = '❌ Invoice notification GAGAL: ' . $e->getMessage();
+        }
+    } else {
+        $results[] = '⚠️ User ini belum punya transaksi yang sudah dibayar.';
+    }
+
+    // 3. Cek jumlah notifikasi di database
+    $notifCount = $user->unreadNotifications()->count();
+    $results[] = '📊 Total notifikasi unread di database: ' . $notifCount;
+
+    return '<pre>' . implode("\n", $results) . '</pre>';
+})->middleware('auth');
+// ===== END TEMPORARY =====
 
 require __DIR__ . '/auth.php';

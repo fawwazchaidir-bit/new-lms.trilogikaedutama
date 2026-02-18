@@ -17,20 +17,14 @@
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Courses</a>
             <a href="#"
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">About</a>
-            <a href="#"
-                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Contact</a>
+            <a href="{{ url('/help-center') }}"
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Help</a>
         </div>
     </div>
 
     <div class="flex items-center space-x-4">
-        <!-- Notifications (Mockup) -->
-        <button class="text-cyan-500 hover:text-cyan-600 transition p-2 relative">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-            <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-        </button>
+        <!-- Notification Bell (Livewire) -->
+        <livewire:notifications-dropdown />
 
         <!-- User Dropdown -->
         <div class="relative" x-data="{ dropdownOpen: false }">
@@ -40,8 +34,12 @@
                     <img src="{{ Storage::url(Auth::user()->profile_photo_path) }}" alt="{{ Auth::user()->name }}"
                         class="w-full h-full rounded-full object-cover">
                 @else
-                    <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
-                        class="w-full h-full rounded-full object-cover">
+                    <!-- <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
+                                class="w-full h-full rounded-full object-cover"> -->
+                    <div
+                        class="w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white text-xs font-bold">
+                        {{ substr(Auth::user()->name, 0, 1) }}
+                    </div>
                 @endif
             </button>
 

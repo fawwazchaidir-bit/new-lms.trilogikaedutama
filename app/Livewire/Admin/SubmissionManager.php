@@ -81,6 +81,13 @@ class SubmissionManager extends Component
             'graded_by' => auth()->id(),
         ]);
 
+        // Send Notification
+        try {
+            $submission->user->notify(new \App\Notifications\AssignmentGradedNotification($submission));
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to send grading notification: ' . $e->getMessage());
+        }
+
         $this->closeGradingModal();
         session()->flash('success', 'Grading berhasil disimpan.');
     }

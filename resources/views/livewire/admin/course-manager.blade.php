@@ -63,7 +63,8 @@
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
                             Category</th>
-                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Students
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">
+                            Students
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Price
                         </th>
@@ -94,8 +95,8 @@
                                         </div>
                                     @endif
                                     <div class="min-w-0">
-                                        <button wire:click="edit({{ $course->id }})" 
-                                           class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] block transition-colors duration-150 cursor-pointer text-left">
+                                        <button wire:click="edit({{ $course->id }})"
+                                            class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] block transition-colors duration-150 cursor-pointer text-left">
                                             {{ $course->title }}
                                         </button>
                                         <p class="text-xs text-gray-500 mt-0.5 flex items-center">
@@ -121,9 +122,14 @@
                                 </span>
                             </td>
                             <td class="px-6 py-4 text-center">
-                                <button wire:click="viewStudents({{ $course->id }})" class="inline-flex items-center gap-1 font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-md transition-colors cursor-pointer" title="View Enrolled Students">
-                                    <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                                <button wire:click="viewStudents({{ $course->id }})"
+                                    class="inline-flex items-center gap-1 font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-md transition-colors cursor-pointer"
+                                    title="View Enrolled Students">
+                                    <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z">
+                                        </path>
                                     </svg>
                                     {{ $course->enrollments_count }}
                                 </button>
@@ -286,8 +292,10 @@
                                 <input type="number" wire:model="submission_validity_days" min="1"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                     placeholder="30">
-                                <p class="text-xs text-gray-400 mt-1">Batas waktu pengumpulan tugas dihitung dari tanggal mulai kursus.</p>
-                                @error('submission_validity_days') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                <p class="text-xs text-gray-400 mt-1">Batas waktu pengumpulan tugas dihitung dari tanggal
+                                    mulai kursus.</p>
+                                @error('submission_validity_days') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                                @enderror
                             </div>
 
                             <!-- Status & Thumbnail -->
@@ -330,6 +338,7 @@
                                                 </svg> Upload
                                             </div>
                                             <input type="file" wire:model="thumbnail" class="hidden" accept="image/*">
+                                            <p class="text-xs text-gray-400 mt-1">Rekomendasi ukuran: 1280x720px</p>
                                         </label>
                                     </div>
                                     <div wire:loading wire:target="thumbnail"
@@ -396,12 +405,16 @@
 
     <!-- Students Modal -->
     @if($showStudentsModal)
-        <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; display: flex !important; align-items: center; justify-content: center; overflow-y: auto;">
+        <div
+            style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; display: flex !important; align-items: center; justify-content: center; overflow-y: auto;">
             <!-- Backdrop -->
-            <div wire:click="closeStudentsModal()" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 40;"></div>
+            <div wire:click="closeStudentsModal()"
+                style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 40;">
+            </div>
 
             <!-- Modal Panel -->
-            <div style="position: relative; z-index: 9999; width: 100%; max-width: 768px; margin: 20px; max-height: 90vh; overflow-y: auto;">
+            <div
+                style="position: relative; z-index: 9999; width: 100%; max-width: 768px; margin: 20px; max-height: 90vh; overflow-y: auto;">
                 <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
@@ -409,9 +422,11 @@
                             <h3 class="text-xl font-bold text-gray-900">Enrolled Students</h3>
                             <p class="text-sm text-gray-500 mt-1">{{ $selectedCourseTitle }}</p>
                         </div>
-                        <button wire:click="closeStudentsModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <button wire:click="closeStudentsModal()"
+                            class="text-gray-400 hover:text-gray-600 transition-colors">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"></path>
                             </svg>
                         </button>
                     </div>
@@ -421,10 +436,18 @@
                         <table class="w-full">
                             <thead class="bg-gray-50 border-b border-gray-100">
                                 <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Student</th>
-                                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Joined Date</th>
-                                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Progress</th>
-                                    <th class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                        Student</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                        Joined Date</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                        Progress</th>
+                                    <th
+                                        class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                        Status</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-50">
@@ -432,7 +455,8 @@
                                     <tr class="hover:bg-gray-50/50">
                                         <td class="px-6 py-4">
                                             <div class="flex items-center">
-                                                <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-sm mr-3">
+                                                <div
+                                                    class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-sm mr-3">
                                                     {{ substr($student['name'], 0, 1) }}
                                                 </div>
                                                 <div>
@@ -447,18 +471,22 @@
                                         <td class="px-6 py-4 w-1/4">
                                             <div class="flex items-center">
                                                 <div class="flex-1 bg-gray-100 rounded-full h-2 mr-3">
-                                                    <div class="bg-indigo-600 h-2 rounded-full transition-all duration-500" style="width: {{ $student['progress'] }}%"></div>
+                                                    <div class="bg-indigo-600 h-2 rounded-full transition-all duration-500"
+                                                        style="width: {{ $student['progress'] }}%"></div>
                                                 </div>
-                                                <span class="text-xs font-semibold text-gray-700">{{ $student['progress'] }}%</span>
+                                                <span
+                                                    class="text-xs font-semibold text-gray-700">{{ $student['progress'] }}%</span>
                                             </div>
                                         </td>
                                         <td class="px-6 py-4 text-center">
                                             @if($student['status'] == 'completed')
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                                                <span
+                                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
                                                     Completed
                                                 </span>
                                             @else
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                <span
+                                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                                                     Active
                                                 </span>
                                             @endif
@@ -468,8 +496,11 @@
                                     <tr>
                                         <td colspan="4" class="px-6 py-12 text-center text-gray-500">
                                             <div class="flex flex-col items-center">
-                                                <svg class="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                                                <svg class="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z">
+                                                    </path>
                                                 </svg>
                                                 <p>No students enrolled yet.</p>
                                             </div>
@@ -479,10 +510,11 @@
                             </tbody>
                         </table>
                     </div>
-                    
+
                     <!-- Footer -->
                     <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end">
-                        <button wire:click="closeStudentsModal()" class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm transition-colors">
+                        <button wire:click="closeStudentsModal()"
+                            class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm transition-colors">
                             Close
                         </button>
                     </div>

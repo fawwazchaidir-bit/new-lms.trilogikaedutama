@@ -121,6 +121,13 @@ class CertificateService
             'grade' => $grade,
         ]);
 
+        // Send Notification
+        try {
+            $user->notify(new \App\Notifications\CourseCompletedNotification($course, $certificate));
+        } catch (\Exception $e) {
+            Log::error('Failed to send course completion notification: ' . $e->getMessage());
+        }
+
         return $certificate;
     }
 

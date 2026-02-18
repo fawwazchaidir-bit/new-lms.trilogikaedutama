@@ -23,8 +23,8 @@
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Courses</a>
             <a href="#"
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">About</a>
-            <a href="#"
-                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Contact</a>
+            <a href="{{ url('/help-center') }}"
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Help</a>
         </div>
     </div>
 
@@ -42,13 +42,8 @@
                     d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
             </svg>
         </button> -->
-        <button class="text-cyan-500 hover:text-cyan-600 transition p-2 relative">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-            <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-        </button>
+        <!-- Notification Bell (Livewire) -->
+        <livewire:notifications-dropdown />
 
         <!-- User Dropdown -->
         <div class="relative" x-data="{ dropdownOpen: false }">
@@ -59,11 +54,15 @@
                         class="w-full h-full rounded-full object-cover">
                 @else
                     <!-- <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
-                                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                                                clip-rule="evenodd"></path>
-                                        </svg> -->
-                    <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
-                        class="w-full h-full rounded-full object-cover">
+                                                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                                                            clip-rule="evenodd"></path>
+                                                    </svg> -->
+                    <!-- <img src="{{ asset('img/user.svg') }}" alt="{{ Auth::user()->name }}"
+                                    class="w-full h-full rounded-full object-cover"> -->
+                    <div
+                        class="w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white text-xs font-bold">
+                        {{ substr(Auth::user()->name, 0, 1) }}
+                    </div>
                 @endif
             </button>
 
@@ -74,7 +73,7 @@
                 x-transition:leave="transition duration-150 ease-in transform"
                 x-transition:leave-start="scale-100 opacity-100" x-transition:leave-end="scale-95 opacity-0"
                 class="absolute right-0 z-20 w-48 py-2 mt-2 bg-white rounded-md shadow-xl border border-gray-100">
-                <a href="{{ route('dashboard') }}"
+                <a href="{{ route('admin.dashboard') }}"
                     class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Dashboard</a>
                 <a href="{{ route('profile.edit') }}"
                     class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
