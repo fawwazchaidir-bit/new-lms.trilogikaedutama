@@ -77,7 +77,7 @@
                                         @endphp
                                         <a href="{{ route('classroom.show', [$course->slug, $lesson->slug]) }}"
                                             class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group relative
-                                                                                                            {{ $isActive ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                                                                                                            {{ $isActive ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
 
                                             <!-- Status Icon -->
                                             <div class="mt-0.5 flex-shrink-0">
@@ -151,7 +151,7 @@
                                 </div>
                                 <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}"
                                     class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
-                                                               {{ $showPostTest ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                                                       {{ $showPostTest ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                                     <div class="mt-0.5 flex-shrink-0">
                                         @if($showPostTest)
                                             <div
@@ -204,7 +204,7 @@
                                 @endphp
                                 <a href="{{ route('classroom.show', [$course->slug, 'final-assignment']) }}"
                                     class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
-                                                               {{ $showSubmission ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                                                       {{ $showSubmission ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                                     <div class="mt-0.5 flex-shrink-0">
                                         @if($showSubmission)
                                             <div
@@ -386,41 +386,61 @@
                                     @contextmenu.prevent>
 
                                     <!-- PDF Canvas -->
-                                    <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100">
-                                        <canvas id="pdf-canvas" class="max-w-full shadow-lg mx-auto block"></canvas>
+                                    <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100" x-ref="container"
+                                        :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
+                                        @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
+                                        @mouseleave="stopDrag()">
+                                        <canvas id="pdf-canvas" class="shadow-lg mx-auto block"></canvas>
                                     </div>
 
                                     <!-- Custom Controls -->
                                     <div
-                                        class="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 flex items-center justify-between">
+                                        class="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
                                         <button @click="previousPage()" :disabled="currentPage <= 1"
-                                            class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2">
+                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M15 19l-7-7 7-7"></path>
                                             </svg>
-                                            Previous
+                                            <span class="hidden sm:inline">Previous</span>
                                         </button>
 
-                                        <div class="flex items-center gap-4">
-                                            <span class="text-sm text-gray-600">
-                                                Page <span x-text="currentPage"></span> of <span x-text="totalPages"></span>
+                                        <div class="flex items-center gap-2 sm:gap-4 flex-1 justify-center min-w-0">
+                                            <span class="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
+                                                <span class="hidden sm:inline">Page</span> <span x-text="currentPage"></span>
+                                                / <span x-text="totalPages"></span>
                                             </span>
-                                            <div class="flex gap-2">
-                                                <button @click="zoomOut()"
-                                                    class="p-2 hover:bg-gray-100 rounded-lg transition-colors" title="Zoom Out">
-                                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor"
+                                            <div class="flex gap-1 sm:gap-2">
+                                                <!-- Hand Tool Button -->
+                                                <button @click="toggleHandTool()"
+                                                    class="p-1.5 sm:p-2 rounded-lg transition-colors border"
+                                                    :class="isHandToolActive ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'hover:bg-gray-100 border-transparent text-gray-600'"
+                                                    title="Hand Tool (Pan)">
+                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
                                                         viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11">
+                                                        </path>
+                                                    </svg>
+                                                </button>
+                                                <div class="w-px h-6 bg-gray-300 mx-1"></div>
+                                                <button @click="zoomOut()"
+                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                                    title="Zoom Out">
+                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
+                                                        stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"></path>
                                                     </svg>
                                                 </button>
-                                                <span class="px-3 py-2 text-sm text-gray-600"
+                                                <span
+                                                    class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] text-center"
                                                     x-text="Math.round(scale * 100) + '%'"></span>
                                                 <button @click="zoomIn()"
-                                                    class="p-2 hover:bg-gray-100 rounded-lg transition-colors" title="Zoom In">
-                                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor"
-                                                        viewBox="0 0 24 24">
+                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                                    title="Zoom In">
+                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
+                                                        stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7">
                                                         </path>
@@ -430,8 +450,8 @@
                                         </div>
 
                                         <button @click="nextPage()" :disabled="currentPage >= totalPages"
-                                            class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2">
-                                            Next
+                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
+                                            <span class="hidden sm:inline">Next</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 5l7 7-7 7"></path>
@@ -472,6 +492,41 @@
                                                 totalPages: 0,
                                                 scale: 1.5,
                                                 loading: true,
+                                                isHandToolActive: false,
+                                                isDragging: false,
+                                                startX: 0,
+                                                startY: 0,
+                                                scrollLeft: 0,
+                                                scrollTop: 0,
+
+                                                toggleHandTool() {
+                                                    this.isHandToolActive = !this.isHandToolActive;
+                                                    this.isDragging = false;
+                                                },
+
+                                                startDrag(e) {
+                                                    if (!this.isHandToolActive) return;
+                                                    this.isDragging = true;
+                                                    this.startX = e.pageX - this.$refs.container.offsetLeft;
+                                                    this.startY = e.pageY - this.$refs.container.offsetTop;
+                                                    this.scrollLeft = this.$refs.container.scrollLeft;
+                                                    this.scrollTop = this.$refs.container.scrollTop;
+                                                },
+
+                                                drag(e) {
+                                                    if (!this.isDragging || !this.isHandToolActive) return;
+                                                    e.preventDefault();
+                                                    const x = e.pageX - this.$refs.container.offsetLeft;
+                                                    const y = e.pageY - this.$refs.container.offsetTop;
+                                                    const walkX = (x - this.startX);
+                                                    const walkY = (y - this.startY);
+                                                    this.$refs.container.scrollLeft = this.scrollLeft - walkX;
+                                                    this.$refs.container.scrollTop = this.scrollTop - walkY;
+                                                },
+
+                                                stopDrag() {
+                                                    this.isDragging = false;
+                                                },
 
                                                 init(url) {
                                                     // Validate URL before loading
@@ -597,12 +652,12 @@
                                     <div class="bg-white dark:bg-gray-800 rounded-3xl p-2 lg:p-8">
                                         <article
                                             class="prose prose-lg prose-indigo dark:prose-invert max-w-none 
-                                                                                                        prose-img:rounded-2xl prose-img:shadow-lg prose-img:mx-auto prose-img:border prose-img:border-gray-100
-                                                                                                        prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-gray-900 dark:prose-headings:text-white
-                                                                                                        prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-p:leading-relaxed
-                                                                                                        prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
-                                                                                                        prose-blockquote:border-indigo-500 prose-blockquote:bg-indigo-50/50 prose-blockquote:py-2 prose-blockquote:px-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
-                                                                                                        prose-li:text-gray-600 dark:prose-li:text-gray-300">
+                                                                                                                        prose-img:rounded-2xl prose-img:shadow-lg prose-img:mx-auto prose-img:border prose-img:border-gray-100
+                                                                                                                        prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-gray-900 dark:prose-headings:text-white
+                                                                                                                        prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-p:leading-relaxed
+                                                                                                                        prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
+                                                                                                                        prose-blockquote:border-indigo-500 prose-blockquote:bg-indigo-50/50 prose-blockquote:py-2 prose-blockquote:px-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
+                                                                                                                        prose-li:text-gray-600 dark:prose-li:text-gray-300">
                                             {!! $activeLesson->content !!}
                                         </article>
                                     </div>
@@ -649,44 +704,44 @@
                                                                     {{-- For non-quiz lessons --}}
                                                                     <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }"
                                                                         x-init="
-                                                                                                                                                                                                                                                                                                                                        if (videoId) {
-                                                                                                                                                                                                                                                                                                                                            if (!window.YT) {
-                                                                                                                                                                                                                                                                                                                                                var tag = document.createElement('script');
-                                                                                                                                                                                                                                                                                                                                                tag.src = 'https://www.youtube.com/iframe_api';
-                                                                                                                                                                                                                                                                                                                                                var firstScriptTag = document.getElementsByTagName('script')[0];
-                                                                                                                                                                                                                                                                                                                                                firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+                                                                                                                                                                                                                                                                                                                                                                                                        if (videoId) {
+                                                                                                                                                                                                                                                                                                                                                                                                            if (!window.YT) {
+                                                                                                                                                                                                                                                                                                                                                                                                                var tag = document.createElement('script');
+                                                                                                                                                                                                                                                                                                                                                                                                                tag.src = 'https://www.youtube.com/iframe_api';
+                                                                                                                                                                                                                                                                                                                                                                                                                var firstScriptTag = document.getElementsByTagName('script')[0];
+                                                                                                                                                                                                                                                                                                                                                                                                                firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
 
-                                                                                                                                                                                                                                                                                                                                                window.onYouTubeIframeAPIReady = () => {
-                                                                                                                                                                                                                                                                                                                                                    player = new YT.Player('youtube-player', {
-                                                                                                                                                                                                                                                                                                                                                        events: {
-                                                                                                                                                                                                                                                                                                                                                            'onStateChange': (event) => {
-                                                                                                                                                                                                                                                                                                                                                                if (event.data === YT.PlayerState.ENDED) {
-                                                                                                                                                                                                                                                                                                                                                                    canComplete = true;
-                                                                                                                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                    });
-                                                                                                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                                                                                            } else {
-                                                                                                                                                                                                                                                                                                                                                player = new YT.Player('youtube-player', {
-                                                                                                                                                                                                                                                                                                                                                    events: {
-                                                                                                                                                                                                                                                                                                                                                        'onStateChange': (event) => {
-                                                                                                                                                                                                                                                                                                                                                            if (event.data === YT.PlayerState.ENDED) {
-                                                                                                                                                                                                                                                                                                                                                                canComplete = true;
-                                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                                                                                                                                                });
-                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                        } else {
-                                                                                                                                                                                                                                                                                                                                            canComplete = true; 
-                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                        ">
+                                                                                                                                                                                                                                                                                                                                                                                                                window.onYouTubeIframeAPIReady = () => {
+                                                                                                                                                                                                                                                                                                                                                                                                                    player = new YT.Player('youtube-player', {
+                                                                                                                                                                                                                                                                                                                                                                                                                        events: {
+                                                                                                                                                                                                                                                                                                                                                                                                                            'onStateChange': (event) => {
+                                                                                                                                                                                                                                                                                                                                                                                                                                if (event.data === YT.PlayerState.ENDED) {
+                                                                                                                                                                                                                                                                                                                                                                                                                                    canComplete = true;
+                                                                                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                                                                                                                                    });
+                                                                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                                            } else {
+                                                                                                                                                                                                                                                                                                                                                                                                                player = new YT.Player('youtube-player', {
+                                                                                                                                                                                                                                                                                                                                                                                                                    events: {
+                                                                                                                                                                                                                                                                                                                                                                                                                        'onStateChange': (event) => {
+                                                                                                                                                                                                                                                                                                                                                                                                                            if (event.data === YT.PlayerState.ENDED) {
+                                                                                                                                                                                                                                                                                                                                                                                                                                canComplete = true;
+                                                                                                                                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                                                                                                                                                });
+                                                                                                                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                                                                                                                        } else {
+                                                                                                                                                                                                                                                                                                                                                                                                            canComplete = true; 
+                                                                                                                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                                                                                                                        ">
                                                                         <button wire:click="toggleComplete"
                                                                             :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
                                                                             :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
                                                                             class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
-                                                                                                                                                                                                                                                                                                                                        {{ isset($progress[$activeLesson->id])
+                                                                                                                                                                                                                                                                                                                                                                                                        {{ isset($progress[$activeLesson->id])
                                                 ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
                                                 : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
                                                                             @if(isset($progress[$activeLesson->id]))
@@ -794,10 +849,10 @@
                 <div class="absolute inset-0 pointer-events-none overflow-hidden">
                     @for($i = 0; $i < 50; $i++)
                         <div class="confetti" style="
-                                                                                left: {{ rand(0, 100) }}%;
-                                                                                animation-delay: {{ rand(0, 30) / 10 }}s;
-                                                                                background: {{ ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444'][rand(0, 5)] }};
-                                                                            "></div>
+                                                                                                left: {{ rand(0, 100) }}%;
+                                                                                                animation-delay: {{ rand(0, 30) / 10 }}s;
+                                                                                                background: {{ ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444'][rand(0, 5)] }};
+                                                                                            "></div>
                     @endfor
                 </div>
 
