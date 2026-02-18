@@ -1,0 +1,205 @@
+[31-Jan-2026 13:50:02 Asia/Jakarta] PHP Warning:  require(/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 13:50:02 Asia/Jakarta] PHP Fatal error:  Uncaught Error: Failed opening required '/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php' (include_path='.:/opt/alt/php82/usr/share/pear:/opt/alt/php82/usr/share/php:/usr/share/pear:/usr/share/php') in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php:13
+Stack trace:
+#0 {main}
+  thrown in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 13:50:21 Asia/Jakarta] PHP Warning:  require(/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 13:50:21 Asia/Jakarta] PHP Fatal error:  Uncaught Error: Failed opening required '/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php' (include_path='.:/opt/alt/php82/usr/share/pear:/opt/alt/php82/usr/share/php:/usr/share/pear:/usr/share/php') in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php:13
+Stack trace:
+#0 {main}
+  thrown in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 13:54:40 Asia/Jakarta] PHP Warning:  require(/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 13:54:40 Asia/Jakarta] PHP Fatal error:  Uncaught Error: Failed opening required '/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php' (include_path='.:/opt/alt/php82/usr/share/pear:/opt/alt/php82/usr/share/php:/usr/share/pear:/usr/share/php') in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php:13
+Stack trace:
+#0 {main}
+  thrown in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 13:54:43 Asia/Jakarta] PHP Warning:  require(/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 13:54:43 Asia/Jakarta] PHP Fatal error:  Uncaught Error: Failed opening required '/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php' (include_path='.:/opt/alt/php82/usr/share/pear:/opt/alt/php82/usr/share/php:/usr/share/pear:/usr/share/php') in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php:13
+Stack trace:
+#0 {main}
+  thrown in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 13:55:05 Asia/Jakarta] PHP Warning:  require(/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 13:55:05 Asia/Jakarta] PHP Fatal error:  Uncaught Error: Failed opening required '/home/trij1168/public_html/lms.trilogikaedutama.id/public/../vendor/autoload.php' (include_path='.:/opt/alt/php82/usr/share/pear:/opt/alt/php82/usr/share/php:/usr/share/pear:/usr/share/php') in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php:13
+Stack trace:
+#0 {main}
+  thrown in /home/trij1168/public_html/lms.trilogikaedutama.id/public/index.php on line 13
+[31-Jan-2026 06:56:09 UTC] PHP Fatal error:  Uncaught ReflectionException: Class "view" does not exist in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php:959
+Stack trace:
+#0 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(959): ReflectionClass->__construct()
+#1 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(832): Illuminate\Container\Container->build()
+#2 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1078): Illuminate\Container\Container->resolve()
+#3 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(763): Illuminate\Foundation\Application->resolve()
+#4 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1058): Illuminate\Container\Container->make()
+#5 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(1580): Illuminate\Foundation\Application->make()
+#6 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(239): Illuminate\Container\Container->offsetGet()
+#7 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(210): Illuminate\Support\Facades\Facade::resolveFacadeInstance()
+#8 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(355): Illuminate\Support\Facades\Facade::getFacadeRoot()
+#9 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/RegisterErrorViewPaths.php(17): Illuminate\Support\Facades\Facade::__callStatic()
+#10 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(915): Illuminate\Foundation\Exceptions\RegisterErrorViewPaths->__invoke()
+#11 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(890): Illuminate\Foundation\Exceptions\Handler->registerErrorViewPaths()
+#12 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(815): Illuminate\Foundation\Exceptions\Handler->renderHttpException()
+#13 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(706): Illuminate\Foundation\Exceptions\Handler->prepareResponse()
+#14 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(594): Illuminate\Foundation\Exceptions\Handler->renderExceptionResponse()
+#15 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(221): Illuminate\Foundation\Exceptions\Handler->render()
+#16 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(198): Illuminate\Foundation\Bootstrap\HandleExceptions->renderHttpResponse()
+#17 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate\Foundation\Bootstrap\HandleExceptions->handleException()
+#18 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->Illuminate\Foundation\Bootstrap\{closure}()
+#19 {main}
+
+Next Illuminate\Contracts\Container\BindingResolutionException: Target class [view] does not exist. in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php:961
+Stack trace:
+#0 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(832): Illuminate\Container\Container->build()
+#1 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1078): Illuminate\Container\Container->resolve()
+#2 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(763): Illuminate\Foundation\Application->resolve()
+#3 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1058): Illuminate\Container\Container->make()
+#4 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(1580): Illuminate\Foundation\Application->make()
+#5 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(239): Illuminate\Container\Container->offsetGet()
+#6 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(210): Illuminate\Support\Facades\Facade::resolveFacadeInstance()
+#7 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(355): Illuminate\Support\Facades\Facade::getFacadeRoot()
+#8 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/RegisterErrorViewPaths.php(17): Illuminate\Support\Facades\Facade::__callStatic()
+#9 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(915): Illuminate\Foundation\Exceptions\RegisterErrorViewPaths->__invoke()
+#10 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(890): Illuminate\Foundation\Exceptions\Handler->registerErrorViewPaths()
+#11 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(815): Illuminate\Foundation\Exceptions\Handler->renderHttpException()
+#12 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(706): Illuminate\Foundation\Exceptions\Handler->prepareResponse()
+#13 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(594): Illuminate\Foundation\Exceptions\Handler->renderExceptionResponse()
+#14 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(221): Illuminate\Foundation\Exceptions\Handler->render()
+#15 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(198): Illuminate\Foundation\Bootstrap\HandleExceptions->renderHttpResponse()
+#16 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate\Foundation\Bootstrap\HandleExceptions->handleException()
+#17 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->Illuminate\Foundation\Bootstrap\{closure}()
+#18 {main}
+  thrown in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php on line 961
+[31-Jan-2026 06:56:16 UTC] PHP Fatal error:  Uncaught ReflectionException: Class "view" does not exist in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php:959
+Stack trace:
+#0 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(959): ReflectionClass->__construct()
+#1 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(832): Illuminate\Container\Container->build()
+#2 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1078): Illuminate\Container\Container->resolve()
+#3 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(763): Illuminate\Foundation\Application->resolve()
+#4 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1058): Illuminate\Container\Container->make()
+#5 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(1580): Illuminate\Foundation\Application->make()
+#6 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(239): Illuminate\Container\Container->offsetGet()
+#7 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(210): Illuminate\Support\Facades\Facade::resolveFacadeInstance()
+#8 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(355): Illuminate\Support\Facades\Facade::getFacadeRoot()
+#9 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/RegisterErrorViewPaths.php(17): Illuminate\Support\Facades\Facade::__callStatic()
+#10 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(915): Illuminate\Foundation\Exceptions\RegisterErrorViewPaths->__invoke()
+#11 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(890): Illuminate\Foundation\Exceptions\Handler->registerErrorViewPaths()
+#12 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(815): Illuminate\Foundation\Exceptions\Handler->renderHttpException()
+#13 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(706): Illuminate\Foundation\Exceptions\Handler->prepareResponse()
+#14 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(594): Illuminate\Foundation\Exceptions\Handler->renderExceptionResponse()
+#15 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(221): Illuminate\Foundation\Exceptions\Handler->render()
+#16 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(198): Illuminate\Foundation\Bootstrap\HandleExceptions->renderHttpResponse()
+#17 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate\Foundation\Bootstrap\HandleExceptions->handleException()
+#18 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->Illuminate\Foundation\Bootstrap\{closure}()
+#19 {main}
+
+Next Illuminate\Contracts\Container\BindingResolutionException: Target class [view] does not exist. in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php:961
+Stack trace:
+#0 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(832): Illuminate\Container\Container->build()
+#1 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1078): Illuminate\Container\Container->resolve()
+#2 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(763): Illuminate\Foundation\Application->resolve()
+#3 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1058): Illuminate\Container\Container->make()
+#4 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(1580): Illuminate\Foundation\Application->make()
+#5 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(239): Illuminate\Container\Container->offsetGet()
+#6 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(210): Illuminate\Support\Facades\Facade::resolveFacadeInstance()
+#7 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(355): Illuminate\Support\Facades\Facade::getFacadeRoot()
+#8 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/RegisterErrorViewPaths.php(17): Illuminate\Support\Facades\Facade::__callStatic()
+#9 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(915): Illuminate\Foundation\Exceptions\RegisterErrorViewPaths->__invoke()
+#10 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(890): Illuminate\Foundation\Exceptions\Handler->registerErrorViewPaths()
+#11 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(815): Illuminate\Foundation\Exceptions\Handler->renderHttpException()
+#12 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(706): Illuminate\Foundation\Exceptions\Handler->prepareResponse()
+#13 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(594): Illuminate\Foundation\Exceptions\Handler->renderExceptionResponse()
+#14 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(221): Illuminate\Foundation\Exceptions\Handler->render()
+#15 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(198): Illuminate\Foundation\Bootstrap\HandleExceptions->renderHttpResponse()
+#16 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate\Foundation\Bootstrap\HandleExceptions->handleException()
+#17 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->Illuminate\Foundation\Bootstrap\{closure}()
+#18 {main}
+  thrown in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php on line 961
+[31-Jan-2026 06:57:53 UTC] PHP Fatal error:  Uncaught ReflectionException: Class "view" does not exist in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php:959
+Stack trace:
+#0 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(959): ReflectionClass->__construct()
+#1 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(832): Illuminate\Container\Container->build()
+#2 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1078): Illuminate\Container\Container->resolve()
+#3 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(763): Illuminate\Foundation\Application->resolve()
+#4 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1058): Illuminate\Container\Container->make()
+#5 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(1580): Illuminate\Foundation\Application->make()
+#6 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(239): Illuminate\Container\Container->offsetGet()
+#7 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(210): Illuminate\Support\Facades\Facade::resolveFacadeInstance()
+#8 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(355): Illuminate\Support\Facades\Facade::getFacadeRoot()
+#9 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/RegisterErrorViewPaths.php(17): Illuminate\Support\Facades\Facade::__callStatic()
+#10 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(915): Illuminate\Foundation\Exceptions\RegisterErrorViewPaths->__invoke()
+#11 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(890): Illuminate\Foundation\Exceptions\Handler->registerErrorViewPaths()
+#12 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(815): Illuminate\Foundation\Exceptions\Handler->renderHttpException()
+#13 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(706): Illuminate\Foundation\Exceptions\Handler->prepareResponse()
+#14 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(594): Illuminate\Foundation\Exceptions\Handler->renderExceptionResponse()
+#15 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(221): Illuminate\Foundation\Exceptions\Handler->render()
+#16 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(198): Illuminate\Foundation\Bootstrap\HandleExceptions->renderHttpResponse()
+#17 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate\Foundation\Bootstrap\HandleExceptions->handleException()
+#18 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->Illuminate\Foundation\Bootstrap\{closure}()
+#19 {main}
+
+Next Illuminate\Contracts\Container\BindingResolutionException: Target class [view] does not exist. in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php:961
+Stack trace:
+#0 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(832): Illuminate\Container\Container->build()
+#1 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1078): Illuminate\Container\Container->resolve()
+#2 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(763): Illuminate\Foundation\Application->resolve()
+#3 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1058): Illuminate\Container\Container->make()
+#4 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(1580): Illuminate\Foundation\Application->make()
+#5 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(239): Illuminate\Container\Container->offsetGet()
+#6 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(210): Illuminate\Support\Facades\Facade::resolveFacadeInstance()
+#7 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(355): Illuminate\Support\Facades\Facade::getFacadeRoot()
+#8 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/RegisterErrorViewPaths.php(17): Illuminate\Support\Facades\Facade::__callStatic()
+#9 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(915): Illuminate\Foundation\Exceptions\RegisterErrorViewPaths->__invoke()
+#10 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(890): Illuminate\Foundation\Exceptions\Handler->registerErrorViewPaths()
+#11 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(815): Illuminate\Foundation\Exceptions\Handler->renderHttpException()
+#12 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(706): Illuminate\Foundation\Exceptions\Handler->prepareResponse()
+#13 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(594): Illuminate\Foundation\Exceptions\Handler->renderExceptionResponse()
+#14 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(221): Illuminate\Foundation\Exceptions\Handler->render()
+#15 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(198): Illuminate\Foundation\Bootstrap\HandleExceptions->renderHttpResponse()
+#16 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate\Foundation\Bootstrap\HandleExceptions->handleException()
+#17 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->Illuminate\Foundation\Bootstrap\{closure}()
+#18 {main}
+  thrown in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php on line 961
+[31-Jan-2026 06:57:54 UTC] PHP Fatal error:  Uncaught ReflectionException: Class "view" does not exist in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php:959
+Stack trace:
+#0 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(959): ReflectionClass->__construct()
+#1 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(832): Illuminate\Container\Container->build()
+#2 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1078): Illuminate\Container\Container->resolve()
+#3 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(763): Illuminate\Foundation\Application->resolve()
+#4 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1058): Illuminate\Container\Container->make()
+#5 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(1580): Illuminate\Foundation\Application->make()
+#6 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(239): Illuminate\Container\Container->offsetGet()
+#7 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(210): Illuminate\Support\Facades\Facade::resolveFacadeInstance()
+#8 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(355): Illuminate\Support\Facades\Facade::getFacadeRoot()
+#9 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/RegisterErrorViewPaths.php(17): Illuminate\Support\Facades\Facade::__callStatic()
+#10 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(915): Illuminate\Foundation\Exceptions\RegisterErrorViewPaths->__invoke()
+#11 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(890): Illuminate\Foundation\Exceptions\Handler->registerErrorViewPaths()
+#12 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(815): Illuminate\Foundation\Exceptions\Handler->renderHttpException()
+#13 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(706): Illuminate\Foundation\Exceptions\Handler->prepareResponse()
+#14 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(594): Illuminate\Foundation\Exceptions\Handler->renderExceptionResponse()
+#15 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(221): Illuminate\Foundation\Exceptions\Handler->render()
+#16 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(198): Illuminate\Foundation\Bootstrap\HandleExceptions->renderHttpResponse()
+#17 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate\Foundation\Bootstrap\HandleExceptions->handleException()
+#18 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->Illuminate\Foundation\Bootstrap\{closure}()
+#19 {main}
+
+Next Illuminate\Contracts\Container\BindingResolutionException: Target class [view] does not exist. in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php:961
+Stack trace:
+#0 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(832): Illuminate\Container\Container->build()
+#1 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1078): Illuminate\Container\Container->resolve()
+#2 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(763): Illuminate\Foundation\Application->resolve()
+#3 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1058): Illuminate\Container\Container->make()
+#4 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php(1580): Illuminate\Foundation\Application->make()
+#5 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(239): Illuminate\Container\Container->offsetGet()
+#6 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(210): Illuminate\Support\Facades\Facade::resolveFacadeInstance()
+#7 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(355): Illuminate\Support\Facades\Facade::getFacadeRoot()
+#8 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/RegisterErrorViewPaths.php(17): Illuminate\Support\Facades\Facade::__callStatic()
+#9 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(915): Illuminate\Foundation\Exceptions\RegisterErrorViewPaths->__invoke()
+#10 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(890): Illuminate\Foundation\Exceptions\Handler->registerErrorViewPaths()
+#11 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(815): Illuminate\Foundation\Exceptions\Handler->renderHttpException()
+#12 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(706): Illuminate\Foundation\Exceptions\Handler->prepareResponse()
+#13 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php(594): Illuminate\Foundation\Exceptions\Handler->renderExceptionResponse()
+#14 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(221): Illuminate\Foundation\Exceptions\Handler->render()
+#15 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(198): Illuminate\Foundation\Bootstrap\HandleExceptions->renderHttpResponse()
+#16 /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate\Foundation\Bootstrap\HandleExceptions->handleException()
+#17 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->Illuminate\Foundation\Bootstrap\{closure}()
+#18 {main}
+  thrown in /home/trij1168/public_html/lms.trilogikaedutama.id/vendor/laravel/framework/src/Illuminate/Container/Container.php on line 961
