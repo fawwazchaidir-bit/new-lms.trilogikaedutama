@@ -17,6 +17,10 @@ Route::get('/', function () {
     return view('welcome', compact('featuredCourses'));
 });
 
+Route::get('/about', function () {
+    return view('about');
+})->name('about');
+
 // Help Center public route
 Route::get('/help-center', \App\Livewire\HelpCenter\Index::class)->name('help-center.index');
 
@@ -154,7 +158,8 @@ Route::get('/certificate/{certificate:uuid}', [App\Http\Controllers\CertificateP
 // ===== TEMPORARY: Test Notification Route (HAPUS setelah testing) =====
 Route::get('/test-notification', function () {
     $user = auth()->user();
-    if (!$user) return redirect('/login');
+    if (!$user)
+        return redirect('/login');
 
     $results = [];
 

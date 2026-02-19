@@ -1,0 +1,317 @@
+<x-symposium-layout>
+    <div class="bg-white dark:bg-darkmode">
+        <!-- Hero Section -->
+        <section
+            class="relative pt-32 pb-20 bg-gradient-to-br from-white to-blue-50 dark:from-darkmode dark:to-secondary overflow-hidden">
+            <div class="container mx-auto px-7 max-w-[75rem]">
+                <div class="grid lg:grid-cols-2 gap-12 items-center">
+                    <!-- Text Content -->
+                    <div class="relative z-10">
+                        <p class="inline-block text-primary text-lg font-bold mb-4 relative">
+                            <span class="relative z-10">Tentang Kami</span>
+                            <span class="absolute bottom-0 left-0 w-full h-2 bg-primary/20 -z-0"></span>
+                        </p>
+                        <h1
+                            class="text-4xl md:text-4xl lg:text-4xl font-bold text-midnight-navy dark:text-white mb-6 leading-tight">
+                            Lembaga Diklat <br>
+                            <span class="text-primary">Profesi</span>
+                        </h1>
+                        <p class="text-lg text-slate-blue dark:text-white/70 mb-8 max-w-xl">
+                            LMS Trilogika Edutama hadir sebagai platform pembelajaran online yang berfokus pada
+                            pengembangan
+                            keterampilan dan
+                            pengetahuan di berbagai bidang. Didirikan dengan pengalaman 5 tahun di
+                            dunia
+                            pendidikan, Trilogika Edutama berkomitmen untuk meningkatkan kualitas pendidikan di
+                            Indonesia.
+                        </p>
+                        <a href="{{ url('#section-contact') }}"
+                            class="inline-flex items-center gap-2 bg-primary text-white py-4 px-8 rounded-lg font-medium hover:bg-primary/90 transition shadow-lg hover:shadow-xl hover:-translate-y-1">
+                            Hubungi Kami
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </a>
+                    </div>
+
+                    <!-- Image Collage -->
+                    <div class="relative lg:h-[600px] flex items-center justify-center">
+                        <!-- Circle Background -->
+                        <div
+                            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-blue-50 dark:bg-secondary/30 rounded-full blur-3xl -z-10">
+                        </div>
+
+                        <div class="relative w-full h-full">
+                            <!-- Top Image -->
+                            <div
+                                class="absolute top-0 right-10 w-64 h-64 rounded-full overflow-hidden border-4 border-white dark:border-secondary shadow-xl animate-float-slow">
+                                <img src="{{ asset('img/symposium/images/hero/john.png') }}" alt="Student"
+                                    class="w-full h-full object-cover">
+                            </div>
+
+                            <!-- Bottom Image -->
+                            <div
+                                class="absolute bottom-10 left-10 w-72 h-72 rounded-full overflow-hidden border-4 border-white dark:border-secondary shadow-xl animate-float-medium">
+                                <img src="{{ asset('img/symposium/images/hero/hero.png') }}" alt="Student"
+                                    class="w-full h-full object-cover">
+                            </div>
+
+                            <!-- Center Badge -->
+                            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
+                                <div
+                                    class="w-40 h-40 bg-primary rounded-full flex flex-col items-center justify-center text-white text-center shadow-2xl animate-pulse-slow border-4 border-white dark:border-secondary">
+                                    <span class="text-4xl font-bold">5</span>
+                                    <span class="text-sm font-medium">Tahun <br> Pengalaman</span>
+                                </div>
+                            </div>
+
+                            <!-- Stats Floating -->
+                            <div
+                                class="absolute top-20 left-0 bg-white dark:bg-secondary p-4 rounded-xl shadow-lg animate-float-fast">
+                                <p class="text-2xl font-bold text-primary">99+</p>
+                                <p class="text-xs text-slate-blue dark:text-white/60">Pembelajar Aktif</p>
+                            </div>
+
+                            <div
+                                class="absolute bottom-40 right-0 bg-white dark:bg-secondary p-4 rounded-xl shadow-lg animate-float-medium">
+                                <p class="text-2xl font-bold text-primary">19+</p>
+                                <p class="text-xs text-slate-blue dark:text-white/60">Partner</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Solutions Section -->
+        <section class="py-20 bg-gray-50 dark:bg-secondary/20">
+            <div class="container mx-auto px-7 max-w-[75rem]">
+                <!-- <div class="text-center mb-16">
+                    <span class="text-primary font-bold text-sm mb-2 block">Temukan Solusi</span>
+                    <h2 class="text-3xl md:text-4xl font-bold text-midnight-navy dark:text-white">
+                        Every Solutions To Your IT Excellence
+                    </h2>
+                </div> -->
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <!-- Events -->
+                    <div class="bg-white dark:bg-secondary p-8 rounded-xl shadow-md hover:shadow-xl transition group">
+                        <div
+                            class="w-14 h-14 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mb-6 text-primary group-hover:scale-110 transition">
+                            <i class="fas fa-lightbulb text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-midnight-navy dark:text-white mb-3">Events</h3>
+                        <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
+                            Dapatkan update terbaru tentang program kami.
+                        </p>
+                        <a href="https://trilogikaedutama.id/"
+                            class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <!-- Training -->
+                    <div class="bg-white dark:bg-secondary p-8 rounded-xl shadow-md hover:shadow-xl transition group">
+                        <div
+                            class="w-14 h-14 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center mb-6 text-green-600 group-hover:scale-110 transition">
+                            <i class="fas fa-chalkboard-teacher text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-midnight-navy dark:text-white mb-3">Training</h3>
+                        <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
+                            Dapatkan kompetensi dan keahlian terbaru.
+                        </p>
+                        <a href="https://trilogikaedutama.id/programs"
+                            class="text-green-600 hover:text-green-500 transition group-hover:translate-x-2 inline-block">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <!-- Flexibel Learning -->
+                    <div class="bg-white dark:bg-secondary p-8 rounded-xl shadow-md hover:shadow-xl transition group">
+                        <div
+                            class="w-14 h-14 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mb-6 text-purple-600 group-hover:scale-110 transition">
+                            <i class="fas fa-graduation-cap text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-midnight-navy dark:text-white mb-3">Flexibel Learning</h3>
+                        <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
+                            Belajar dari mana saja dan kapan saja.
+                        </p>
+                        <a href="#"
+                            class="text-purple-600 hover:text-purple-500 transition group-hover:translate-x-2 inline-block">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <!-- Insight -->
+                    <div class="bg-white dark:bg-secondary p-8 rounded-xl shadow-md hover:shadow-xl transition group">
+                        <div
+                            class="w-14 h-14 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center mb-6 text-orange-600 group-hover:scale-110 transition">
+                            <i class="fas fa-book-open text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-midnight-navy dark:text-white mb-3">Insight</h3>
+                        <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
+                            Dapatkan berita dan artikel terbaru.
+                        </p>
+                        <a href="https://trilogikaedutama.id/"
+                            class="text-orange-600 hover:text-orange-500 transition group-hover:translate-x-2 inline-block">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section class="py-20 bg-white dark:bg-darkmode" id="section-contact">
+            <div class="container mx-auto px-7 max-w-[75rem]">
+                <div class="grid lg:grid-cols-2 gap-12 items-center">
+                    <div>
+                        <span class="text-primary font-bold text-sm mb-2 block">Butuh Informasi Lebih Lanjut?</span>
+                        <h2 class="text-3xl md:text-4xl font-bold text-midnight-navy dark:text-white mb-6">
+                            Hubungi Kami
+                        </h2>
+                        <p class="text-slate-blue dark:text-white/70 mb-10">
+                            Adalah Anda memiliki pertanyaan, umpan balik, atau hanya ingin menyapa? Jangan ragu untuk
+                            menghubungi kami. Kami selalu senang membantu dan menjawab pertanyaan Anda.
+                        </p>
+
+                        <div class="grid sm:grid-cols-3 gap-6">
+                            <!-- Location -->
+                            <div
+                                class="bg-gray-50 dark:bg-secondary p-6 rounded-xl text-center hover:shadow-lg transition">
+                                <div
+                                    class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 text-primary">
+                                    <i class="fas fa-map-marker-alt text-xl"></i>
+                                </div>
+                                <h3 class="font-bold text-midnight-navy dark:text-white mb-2">Lokasi</h3>
+                                <p class="text-xs text-slate-blue dark:text-white/60">
+                                    Jl. Kabupaten, Jambon 01/21, Trihanggo, Gamping, Sleman, Yogyakarta 55291
+                                </p>
+                            </div>
+
+                            <!-- Email -->
+                            <div
+                                class="bg-gray-50 dark:bg-secondary p-6 rounded-xl text-center hover:shadow-lg transition">
+                                <div
+                                    class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 text-primary">
+                                    <i class="fas fa-envelope text-xl"></i>
+                                </div>
+                                <h3 class="font-bold text-midnight-navy dark:text-white mb-2">Email</h3>
+                                <p class="text-xs text-slate-blue dark:text-white/60 break-all">
+                                    info@trilogikaedutama.id
+                                </p>
+                            </div>
+
+                            <!-- Phone -->
+                            <div
+                                class="bg-gray-50 dark:bg-secondary p-6 rounded-xl text-center hover:shadow-lg transition">
+                                <div
+                                    class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 text-primary">
+                                    <i class="fas fa-phone-alt text-xl"></i>
+                                </div>
+                                <h3 class="font-bold text-midnight-navy dark:text-white mb-2">Telepon</h3>
+                                <p class="text-xs text-slate-blue dark:text-white/60">
+                                    +62 857 0124 6319
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-4 translate-y-8">
+                                <img src="{{ asset('img/symposium/images/hero/john.png') }}"
+                                    class="rounded-2xl shadow-lg w-full h-48 object-cover" alt="Support">
+                                <img src="{{ asset('img/symposium/images/hero/maria.png') }}"
+                                    class="rounded-2xl shadow-lg w-full h-64 object-cover" alt="Support">
+                            </div>
+                            <div class="space-y-4">
+                                <img src="{{ asset('img/symposium/images/contact-page/contact.jpg') }}"
+                                    class="rounded-2xl shadow-lg w-full h-64 object-cover" alt="Support">
+                                <div
+                                    class="bg-primary p-6 rounded-2xl shadow-lg flex items-center justify-center text-white h-48">
+                                    <div class="text-center">
+                                        <i class="fas fa-headset text-4xl mb-3"></i>
+                                        <p class="font-bold">24/7 Support</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    @push('scripts')
+        <!-- FontAwesome CDN -->
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+        <style>
+            @keyframes float-slow {
+
+                0%,
+                100% {
+                    transform: translateY(0);
+                }
+
+                50% {
+                    transform: translateY(-20px);
+                }
+            }
+
+            @keyframes float-medium {
+
+                0%,
+                100% {
+                    transform: translateY(0);
+                }
+
+                50% {
+                    transform: translateY(-15px);
+                }
+            }
+
+            @keyframes float-fast {
+
+                0%,
+                100% {
+                    transform: translateY(0);
+                }
+
+                50% {
+                    transform: translateY(-10px);
+                }
+            }
+
+            @keyframes pulse-slow {
+
+                0%,
+                100% {
+                    transform: translate(-50%, -50%) scale(1);
+                }
+
+                50% {
+                    transform: translate(-50%, -50%) scale(1.05);
+                }
+            }
+
+            .animate-float-slow {
+                animation: float-slow 6s ease-in-out infinite;
+            }
+
+            .animate-float-medium {
+                animation: float-medium 5s ease-in-out infinite;
+            }
+
+            .animate-float-fast {
+                animation: float-fast 4s ease-in-out infinite;
+            }
+
+            .animate-pulse-slow {
+                animation: pulse-slow 3s ease-in-out infinite;
+            }
+        </style>
+    @endpush
+</x-symposium-layout>
