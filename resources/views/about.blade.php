@@ -36,23 +36,24 @@
                     </div>
 
                     <!-- Image Collage -->
-                    <div class="relative lg:h-[600px] flex items-center justify-center">
+                    <div
+                        class="relative h-[400px] md:h-[500px] lg:h-[600px] flex items-center justify-center mt-12 lg:mt-0">
                         <!-- Circle Background -->
                         <div
-                            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-blue-50 dark:bg-secondary/30 rounded-full blur-3xl -z-10">
+                            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] md:w-[400px] md:h-[400px] lg:w-[500px] lg:h-[500px] bg-blue-50 dark:bg-secondary/30 rounded-full blur-2xl lg:blur-3xl -z-10">
                         </div>
 
                         <div class="relative w-full h-full">
                             <!-- Top Image -->
                             <div
-                                class="absolute top-0 right-10 w-64 h-64 rounded-full overflow-hidden border-4 border-white dark:border-secondary shadow-xl animate-float-slow">
+                                class="absolute top-4 lg:top-0 right-0 lg:right-10 w-40 h-40 md:w-56 md:h-56 lg:w-64 lg:h-64 rounded-full overflow-hidden border-4 border-white dark:border-secondary shadow-xl animate-float-slow">
                                 <img src="{{ asset('img/symposium/images/hero/john.png') }}" alt="Student"
                                     class="w-full h-full object-cover">
                             </div>
 
                             <!-- Bottom Image -->
                             <div
-                                class="absolute bottom-10 left-10 w-72 h-72 rounded-full overflow-hidden border-4 border-white dark:border-secondary shadow-xl animate-float-medium">
+                                class="absolute bottom-4 lg:bottom-10 left-0 lg:left-10 w-48 h-48 md:w-60 md:h-60 lg:w-72 lg:h-72 rounded-full overflow-hidden border-4 border-white dark:border-secondary shadow-xl animate-float-medium z-10">
                                 <img src="{{ asset('img/symposium/images/hero/hero.png') }}" alt="Student"
                                     class="w-full h-full object-cover">
                             </div>
@@ -60,23 +61,26 @@
                             <!-- Center Badge -->
                             <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
                                 <div
-                                    class="w-40 h-40 bg-primary rounded-full flex flex-col items-center justify-center text-white text-center shadow-2xl animate-pulse-slow border-4 border-white dark:border-secondary">
-                                    <span class="text-4xl font-bold">5</span>
-                                    <span class="text-sm font-medium">Tahun <br> Pengalaman</span>
+                                    class="w-28 h-28 md:w-32 md:h-32 lg:w-40 lg:h-40 bg-primary rounded-full flex flex-col items-center justify-center text-white text-center shadow-2xl animate-pulse-slow border-4 border-white dark:border-secondary">
+                                    <span class="text-2xl md:text-3xl lg:text-4xl font-bold">5</span>
+                                    <span
+                                        class="text-[10px] md:text-xs lg:text-sm font-medium leading-tight mt-1 lg:mt-0">Tahun
+                                        <br> Pengalaman</span>
                                 </div>
                             </div>
 
                             <!-- Stats Floating -->
                             <div
-                                class="absolute top-20 left-0 bg-white dark:bg-secondary p-4 rounded-xl shadow-lg animate-float-fast">
-                                <p class="text-2xl font-bold text-primary">99+</p>
-                                <p class="text-xs text-slate-blue dark:text-white/60">Pembelajar Aktif</p>
+                                class="absolute top-10 lg:top-20 -left-2 md:left-4 lg:left-0 bg-white dark:bg-secondary p-2 md:p-3 lg:p-4 rounded-xl shadow-lg animate-float-fast z-20">
+                                <p class="text-lg md:text-xl lg:text-2xl font-bold text-primary">99+</p>
+                                <p class="text-[10px] md:text-xs text-slate-blue dark:text-white/60">Pembelajar Aktif
+                                </p>
                             </div>
 
                             <div
-                                class="absolute bottom-40 right-0 bg-white dark:bg-secondary p-4 rounded-xl shadow-lg animate-float-medium">
-                                <p class="text-2xl font-bold text-primary">19+</p>
-                                <p class="text-xs text-slate-blue dark:text-white/60">Partner</p>
+                                class="absolute bottom-20 lg:bottom-40 -right-2 md:right-4 lg:right-0 bg-white dark:bg-secondary p-2 md:p-3 lg:p-4 rounded-xl shadow-lg animate-float-medium z-20">
+                                <p class="text-lg md:text-xl lg:text-2xl font-bold text-primary">19+</p>
+                                <p class="text-[10px] md:text-xs text-slate-blue dark:text-white/60">Partner</p>
                             </div>
                         </div>
                     </div>
@@ -105,7 +109,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Dapatkan update terbaru tentang program kami.
                         </p>
-                        <a href="https://trilogikaedutama.id/"
+                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer"
                             class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -121,7 +125,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Dapatkan kompetensi dan keahlian terbaru.
                         </p>
-                        <a href="https://trilogikaedutama.id/programs"
+                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer"
                             class="text-green-600 hover:text-green-500 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -153,7 +157,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Dapatkan berita dan artikel terbaru.
                         </p>
-                        <a href="https://trilogikaedutama.id/"
+                        <a href="https://trilogikaedutama.id/" target="_blank" rel="noopener noreferrer"
                             class="text-orange-600 hover:text-orange-500 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -176,7 +180,7 @@
                             menghubungi kami. Kami selalu senang membantu dan menjawab pertanyaan Anda.
                         </p>
 
-                        <div class="grid sm:grid-cols-3 gap-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             <!-- Location -->
                             <div
                                 class="bg-gray-50 dark:bg-secondary p-6 rounded-xl text-center hover:shadow-lg transition">
@@ -218,22 +222,25 @@
                         </div>
                     </div>
 
-                    <div class="relative">
-                        <div class="grid grid-cols-2 gap-4">
-                            <div class="space-y-4 translate-y-8">
+                    <div class="relative mt-8 lg:mt-0">
+                        <div class="grid grid-cols-2 gap-3 md:gap-4">
+                            <div class="space-y-3 md:space-y-4 translate-y-4 md:translate-y-8">
                                 <img src="{{ asset('img/symposium/images/hero/john.png') }}"
-                                    class="rounded-2xl shadow-lg w-full h-48 object-cover" alt="Support">
+                                    class="rounded-2xl shadow-lg w-full h-32 md:h-48 lg:h-48 object-cover"
+                                    alt="Support">
                                 <img src="{{ asset('img/symposium/images/hero/maria.png') }}"
-                                    class="rounded-2xl shadow-lg w-full h-64 object-cover" alt="Support">
+                                    class="rounded-2xl shadow-lg w-full h-40 md:h-64 lg:h-64 object-cover"
+                                    alt="Support">
                             </div>
-                            <div class="space-y-4">
+                            <div class="space-y-3 md:space-y-4">
                                 <img src="{{ asset('img/symposium/images/contact-page/contact.jpg') }}"
-                                    class="rounded-2xl shadow-lg w-full h-64 object-cover" alt="Support">
+                                    class="rounded-2xl shadow-lg w-full h-40 md:h-64 lg:h-64 object-cover"
+                                    alt="Support">
                                 <div
-                                    class="bg-primary p-6 rounded-2xl shadow-lg flex items-center justify-center text-white h-48">
+                                    class="bg-primary p-4 lg:p-6 rounded-2xl shadow-lg flex items-center justify-center text-white h-32 md:h-48 lg:h-48">
                                     <div class="text-center">
-                                        <i class="fas fa-headset text-4xl mb-3"></i>
-                                        <p class="font-bold">24/7 Support</p>
+                                        <i class="fas fa-headset text-2xl md:text-3xl lg:text-4xl mb-2 lg:mb-3"></i>
+                                        <p class="font-bold text-sm lg:text-base">24/7 Support</p>
                                     </div>
                                 </div>
                             </div>
