@@ -88,6 +88,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Post-Test Management
         Route::get('courses/{course}/post-test', \App\Livewire\Admin\PostTestManager::class)->name('courses.post-test');
 
+        // Pre-Test Management
+        Route::get('courses/{course}/pre-test', \App\Livewire\Admin\PreTestManager::class)->name('courses.pre-test');
+
         // Course Grades Viewer
         // Course Grades Viewer
         Route::get('courses/{course}/grades', \App\Livewire\Admin\CourseGradeViewer::class)->name('courses.grades');

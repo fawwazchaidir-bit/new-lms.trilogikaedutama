@@ -56,6 +56,59 @@
 
                 <div class="flex-1 overflow-y-auto custom-scrollbar">
                     <div class="px-2 py-4 space-y-4">
+                        {{-- Pre-Test Section (above modules) --}}
+                        @php
+                            $coursePreTest = $course->preTest;
+                            $hasCompletedPreTest = $coursePreTest && \App\Models\PostTestAttempt::where('user_id', auth()->id())->where('post_test_id', $coursePreTest->id)->whereNotNull('completed_at')->exists();
+                        @endphp
+                        @if($coursePreTest && $coursePreTest->is_active && $isEnrolled)
+                            <div class="pb-4 mb-2 border-b border-gray-200 dark:border-gray-700">
+                                <div class="px-3 pb-2">
+                                    <p class="text-xs font-semibold text-blue-500 uppercase tracking-wider">Pre-Test</p>
+                                </div>
+                                <a href="{{ route('classroom.show', [$course->slug, 'pre-test']) }}"
+                                    class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
+                                                                       {{ $showPreTest ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                    <div class="mt-0.5 flex-shrink-0">
+                                        @if($showPreTest)
+                                            <div
+                                                class="w-5 h-5 rounded-full border-2 border-blue-600 flex items-center justify-center">
+                                                <div class="w-2 h-2 bg-blue-600 rounded-full animate-pulse"></div>
+                                            </div>
+                                        @elseif($hasCompletedPreTest)
+                                            <div
+                                                class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                                        d="M5 13l4 4L19 7"></path>
+                                                </svg>
+                                            </div>
+                                        @else
+                                            <div
+                                                class="w-5 h-5 rounded-full border-2 border-blue-400 bg-blue-50 flex items-center justify-center">
+                                                <svg class="w-3 h-3 text-blue-500" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01">
+                                                    </path>
+                                                </svg>
+                                            </div>
+                                        @endif
+                                    </div>
+                                    <div class="flex-1">
+                                        <p>{{ $coursePreTest->title }}</p>
+                                        <p class="text-xs text-gray-400 mt-0.5">
+                                            @if($hasCompletedPreTest)
+                                                ✅ Selesai
+                                            @else
+                                                {{ $coursePreTest->questions->count() }} soal • 1x percobaan
+                                            @endif
+                                        </p>
+                                    </div>
+                                </a>
+                            </div>
+                        @endif
+
                         @foreach($course->modules()->orderBy('order')->get() as $module)
                             <div x-data="{ open: true }">
                                 <button @click="open = !open"
@@ -342,6 +395,14 @@
                     <div class="flex-1 overflow-y-auto bg-white dark:bg-gray-800 p-4 lg:p-8 flex flex-col items-center">
                         <div class="w-full max-w-3xl space-y-6">
                             <livewire:classroom.submission-form :course="$course" />
+                        </div>
+                    </div>
+                @elseif($showPreTest && $preTest)
+                    {{-- Dedicated Pre-Test Page --}}
+                    <div
+                        class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
+                        <div class="w-full max-w-3xl space-y-6">
+                            <livewire:classroom.pre-test-player :preTest="$preTest" :key="$preTest->id" />
                         </div>
                     </div>
                 @elseif($showPostTest && $postTest)

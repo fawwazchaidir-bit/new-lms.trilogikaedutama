@@ -20,6 +20,7 @@ class PostTestPlayer extends Component
     public $score = 0;
     public $passed = false;
     public $remainingSeconds = null;
+    public $preTestScore = null; // Pre-test comparison
     
     protected GradingService $gradingService;
     
@@ -33,6 +34,20 @@ class PostTestPlayer extends Component
         $this->postTest = $postTest;
         $this->loadQuestions();
         $this->checkExistingAttempt();
+        $this->loadPreTestScore();
+    }
+    
+    protected function loadPreTestScore()
+    {
+        $preTest = $this->postTest->course->preTest;
+        if ($preTest) {
+            $bestAttempt = PostTestAttempt::where('user_id', Auth::id())
+                ->where('post_test_id', $preTest->id)
+                ->whereNotNull('completed_at')
+                ->orderByDesc('score')
+                ->first();
+            $this->preTestScore = $bestAttempt ? $bestAttempt->score : null;
+        }
     }
     
     public function loadQuestions()
@@ -57,7 +72,7 @@ class PostTestPlayer extends Component
     
     public function checkExistingAttempt()
     {
-        // Check if user has a passing attempt
+        
         if ($this->postTest->hasUserPassed(Auth::id())) {
             $this->submitted = true;
             $latestPassed = PostTestAttempt::where('user_id', Auth::id())
@@ -75,7 +90,7 @@ class PostTestPlayer extends Component
             return;
         }
         
-        // Check for in-progress attempt
+       
         $inProgress = PostTestAttempt::where('user_id', Auth::id())
             ->where('post_test_id', $this->postTest->id)
             ->whereNull('completed_at')

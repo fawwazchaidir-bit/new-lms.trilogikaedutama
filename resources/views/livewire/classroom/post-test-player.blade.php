@@ -51,6 +51,64 @@
             @endif
         </div>
 
+        {{-- Pre-Test vs Post-Test Comparison --}}
+        @if($preTestScore !== null)
+            @php
+                $gain = $score - $preTestScore;
+                $normalizedGain = $preTestScore < 100 ? round(($score - $preTestScore) / (100 - $preTestScore) * 100, 1) : 0;
+            @endphp
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 mt-4">
+                <h4 class="text-sm font-semibold text-blue-800 mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Perbandingan Hasil Belajar
+                </h4>
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <!-- Pre-Test -->
+                    <div class="bg-white rounded-lg p-4 shadow-sm">
+                        <p class="text-xs text-gray-500 mb-1">Pre-Test</p>
+                        <p class="text-2xl font-bold text-blue-600">{{ number_format($preTestScore, 1) }}%</p>
+                        <p class="text-xs text-gray-400">Pemahaman Awal</p>
+                    </div>
+                    <!-- Post-Test -->
+                    <div class="bg-white rounded-lg p-4 shadow-sm">
+                        <p class="text-xs text-gray-500 mb-1">Post-Test</p>
+                        <p class="text-2xl font-bold text-indigo-600">{{ number_format($score, 1) }}%</p>
+                        <p class="text-xs text-gray-400">Hasil Akhir</p>
+                    </div>
+                    <!-- Learning Gain -->
+                    <div class="bg-white rounded-lg p-4 shadow-sm">
+                        <p class="text-xs text-gray-500 mb-1">Peningkatan</p>
+                        <p class="text-2xl font-bold {{ $gain > 0 ? 'text-green-600' : ($gain < 0 ? 'text-red-600' : 'text-gray-600') }}">
+                            {{ $gain > 0 ? '+' : '' }}{{ number_format($gain, 1) }}
+                        </p>
+                        <p class="text-xs text-gray-400">poin</p>
+                    </div>
+                </div>
+                <!-- Progress Bar -->
+                <div class="mt-4">
+                    <div class="flex items-center justify-between text-xs text-gray-500 mb-1">
+                        <span>Pre-Test: {{ number_format($preTestScore, 1) }}%</span>
+                        <span>Post-Test: {{ number_format($score, 1) }}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3 relative overflow-hidden">
+                        <div class="absolute left-0 top-0 h-full bg-blue-300 rounded-full transition-all" style="width: {{ $preTestScore }}%"></div>
+                        <div class="absolute left-0 top-0 h-full bg-indigo-500 rounded-full transition-all" style="width: {{ $score }}%"></div>
+                    </div>
+                </div>
+                <p class="text-xs text-center mt-3 {{ $gain > 0 ? 'text-green-700' : 'text-gray-600' }}">
+                    @if($gain > 20)
+                        🎉 Peningkatan yang luar biasa! Anda telah banyak belajar.
+                    @elseif($gain > 0)
+                        📈 Bagus! Pemahaman Anda meningkat setelah mengikuti course ini.
+                    @elseif($gain == 0)
+                        ➡️ Skor Anda tetap sama. Coba review materi yang belum dikuasai.
+                    @else
+                        💡 Skor Anda menurun. Mungkin perlu mengulang beberapa materi.
+                    @endif
+                </p>
+            </div>
+        @endif
+
         <!-- Review Answers -->
         <div class="mt-6 space-y-4">
             <h3 class="text-lg font-semibold text-gray-900">Review Jawaban</h3>

@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Course;
 use App\Models\CourseGrade;
+use App\Models\PostTestAttempt;
 use App\Services\GradingService;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -76,6 +77,20 @@ class CourseGradeViewer extends Component
         
         $grades = $query->orderBy('final_score', 'desc')->paginate(20);
         
+        // Fetch pre-test scores for all users in this page
+        $preTest = $this->course->preTest;
+        $preTestScores = [];
+        if ($preTest) {
+            $userIds = $grades->pluck('user_id')->toArray();
+            $preTestScores = PostTestAttempt::where('post_test_id', $preTest->id)
+                ->whereIn('user_id', $userIds)
+                ->whereNotNull('completed_at')
+                ->selectRaw('user_id, MAX(score) as best_score')
+                ->groupBy('user_id')
+                ->pluck('best_score', 'user_id')
+                ->toArray();
+        }
+        
         // Statistics
         $stats = [
             'total' => CourseGrade::where('course_id', $this->course->id)->count(),
@@ -84,9 +99,37 @@ class CourseGradeViewer extends Component
             'avg_score' => CourseGrade::where('course_id', $this->course->id)->avg('final_score') ?? 0,
         ];
         
+        // Pre-test stats
+        if ($preTest) {
+            $allPreTestScores = PostTestAttempt::where('post_test_id', $preTest->id)
+                ->whereNotNull('completed_at')
+                ->selectRaw('user_id, MAX(score) as best_score')
+                ->groupBy('user_id')
+                ->pluck('best_score');
+            
+            $stats['avg_pretest'] = $allPreTestScores->count() > 0 ? round($allPreTestScores->avg(), 1) : null;
+            $stats['pretest_count'] = $allPreTestScores->count();
+            
+            // Calculate avg gain for users who have both pre-test and post-test
+            $allGrades = CourseGrade::where('course_id', $this->course->id)->get();
+            $gains = [];
+            foreach ($allGrades as $g) {
+                $preScore = PostTestAttempt::where('post_test_id', $preTest->id)
+                    ->where('user_id', $g->user_id)
+                    ->whereNotNull('completed_at')
+                    ->max('score');
+                if ($preScore !== null && $g->post_test_score > 0) {
+                    $gains[] = $g->post_test_score - $preScore;
+                }
+            }
+            $stats['avg_gain'] = count($gains) > 0 ? round(array_sum($gains) / count($gains), 1) : null;
+        }
+        
         return view('livewire.admin.course-grade-viewer', [
             'grades' => $grades,
             'stats' => $stats,
+            'preTestScores' => $preTestScores,
+            'hasPreTest' => (bool) $preTest,
         ]);
     }
 }

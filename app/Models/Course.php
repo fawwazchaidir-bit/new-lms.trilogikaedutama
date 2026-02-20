@@ -75,7 +75,12 @@ class Course extends Model
 
     public function postTest()
     {
-        return $this->hasOne(PostTest::class);
+        return $this->hasOne(PostTest::class)->where('type', 'post_test');
+    }
+
+    public function preTest()
+    {
+        return $this->hasOne(PostTest::class)->where('type', 'pre_test');
     }
 
     public function grades()

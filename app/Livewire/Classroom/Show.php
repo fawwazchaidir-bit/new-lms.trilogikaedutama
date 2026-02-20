@@ -21,6 +21,8 @@ class Show extends Component
     public bool $showSubmission = false; // Flag to show submission page
     public bool $showPostTest = false; // Flag to show post-test page
     public ?PostTest $postTest = null;
+    public bool $showPreTest = false; // Flag to show pre-test page
+    public ?PostTest $preTest = null;
     public bool $showCompletionModal = false;
     public ?array $certificateData = null;
 
@@ -80,6 +82,32 @@ class Show extends Component
             }
 
             $this->showPostTest = true;
+            $this->activeLesson = null;
+
+            // Still load progress for sidebar
+            if ($userId) {
+                $this->progress = LessonProgress::where('user_id', $userId)
+                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->pluck('is_completed', 'lesson_id')
+                    ->toArray();
+            }
+            return;
+        }
+
+        // Check if viewing Pre-Test page
+        if ($lesson === 'pre-test') {
+            if (!$this->isEnrolled) {
+                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses Pre-Test.');
+                return redirect()->route('courses.show', $this->course->slug);
+            }
+
+            $this->preTest = $this->course->preTest;
+            if (!$this->preTest || !$this->preTest->is_active) {
+                session()->flash('error', 'Pre-Test belum tersedia untuk course ini.');
+                return redirect()->route('classroom.show', $this->course->slug);
+            }
+
+            $this->showPreTest = true;
             $this->activeLesson = null;
 
             // Still load progress for sidebar

@@ -27,7 +27,6 @@ class Completion extends Component
             return redirect()->route('courses.show', $this->course->slug);
         }
 
-        // Check if user is enrolled
         $isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
             ->where('course_id', $this->course->id)
             ->exists();
@@ -37,7 +36,7 @@ class Completion extends Component
             return redirect()->route('courses.show', $this->course->slug);
         }
 
-        // Issue certificate if completed
+
         $certService = app(CertificateService::class);
         $this->certificate = $certService->issueCertificateIfCompleted($userId, $this->course->id);
 
@@ -46,10 +45,8 @@ class Completion extends Component
             return redirect()->route('classroom.show', $this->course->slug);
         }
 
-        // Load recommended courses
         $this->loadRecommendedCourses();
 
-        // Check BNSP recommendation eligibility
         $this->checkBnspEligibility($userId);
     }
 

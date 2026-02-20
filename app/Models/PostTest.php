@@ -11,6 +11,7 @@ class PostTest extends Model
 
     protected $fillable = [
         'course_id',
+        'type',
         'title',
         'description',
         'duration_minutes',
@@ -27,6 +28,22 @@ class PostTest extends Model
         'shuffle_options' => 'boolean',
         'is_active' => 'boolean',
     ];
+
+    // Query Scopes
+    public function scopePreTest($query)
+    {
+        return $query->where('type', 'pre_test');
+    }
+
+    public function scopePostTest($query)
+    {
+        return $query->where('type', 'post_test');
+    }
+
+    public function isPreTest(): bool
+    {
+        return $this->type === 'pre_test';
+    }
 
     public function course()
     {
@@ -67,6 +84,15 @@ class PostTest extends Model
      */
     public function canUserRetry($userId)
     {
+        // Pre-test: only 1 attempt allowed, no retry
+        if ($this->isPreTest()) {
+            $hasCompleted = $this->attempts()
+                ->where('user_id', $userId)
+                ->whereNotNull('completed_at')
+                ->exists();
+            return !$hasCompleted;
+        }
+
         // If retry not allowed and user has completed attempt, cannot retry
         if (!$this->allow_retry) {
             $hasCompleted = $this->attempts()
