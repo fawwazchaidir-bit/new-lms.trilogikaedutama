@@ -226,17 +226,35 @@
                         @php
                             $coursePostTest = $course->postTest;
                             $hasPassedPostTest = $coursePostTest && $coursePostTest->hasUserPassed(auth()->id());
+                            $totalLessonsCount = $course->lessons->count();
+                            $completedLessonsCount = count($progress);
+                            $allLessonsCompleted = $totalLessonsCount > 0 && $completedLessonsCount >= $totalLessonsCount;
+                            $canAccessPostTest = $allLessonsCompleted || auth()->user()?->hasRole(['admin', 'instructor']);
                         @endphp
                         @if($coursePostTest && $coursePostTest->is_active && $isEnrolled)
                             <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
                                 <div class="px-3 pb-2">
                                     <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Post-Test</p>
                                 </div>
-                                <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}"
-                                    class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
-                                                                       {{ $showPostTest ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                
+                                @if($canAccessPostTest)
+                                    <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}"
+                                        class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
+                                            {{ $showPostTest ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                @else
+                                    <div class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg opacity-50 cursor-not-allowed">
+                                @endif
+                                
                                     <div class="mt-0.5 flex-shrink-0">
-                                        @if($showPostTest)
+                                        @if(!$canAccessPostTest)
+                                            <div class="w-5 h-5 rounded-full border-2 border-gray-300 bg-gray-100 flex items-center justify-center">
+                                                <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                                                    </path>
+                                                </svg>
+                                            </div>
+                                        @elseif($showPostTest)
                                             <div
                                                 class="w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center">
                                                 <div class="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></div>
@@ -262,9 +280,11 @@
                                         @endif
                                     </div>
                                     <div class="flex-1">
-                                        <p>{{ $coursePostTest->title }}</p>
+                                        <p class="{{ !$canAccessPostTest ? 'text-gray-400' : '' }}">{{ $coursePostTest->title }}</p>
                                         <p class="text-xs text-gray-400 mt-0.5">
-                                            @if($hasPassedPostTest)
+                                            @if(!$canAccessPostTest)
+                                                🔒 Selesaikan semua materi
+                                            @elseif($hasPassedPostTest)
                                                 ✅ Lulus
                                             @else
                                                 {{ $coursePostTest->questions->count() }} soal • Min:
@@ -272,7 +292,12 @@
                                             @endif
                                         </p>
                                     </div>
-                                </a>
+                                    
+                                @if($canAccessPostTest)
+                                    </a>
+                                @else
+                                    </div>
+                                @endif
                             </div>
                         @endif
 

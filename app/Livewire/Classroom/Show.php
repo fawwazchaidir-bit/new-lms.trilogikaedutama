@@ -81,6 +81,21 @@ class Show extends Component
                 return redirect()->route('classroom.show', $this->course->slug);
             }
 
+            // Check if all lessons are completed (except for admin/instructor)
+            if ($userId && !$user->hasRole(['admin', 'instructor'])) {
+                $totalLessons = $this->course->lessons->count();
+                $this->progress = LessonProgress::where('user_id', $userId)
+                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->pluck('is_completed', 'lesson_id')
+                    ->toArray();
+                $completedLessons = count(array_filter($this->progress));
+                
+                if ($completedLessons < $totalLessons) {
+                    session()->flash('error', 'Selesaikan semua materi terlebih dahulu untuk mengakses Post-Test.');
+                    return redirect()->route('classroom.show', $this->course->slug);
+                }
+            }
+
             $this->showPostTest = true;
             $this->activeLesson = null;
 
