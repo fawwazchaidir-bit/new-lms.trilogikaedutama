@@ -41,7 +41,17 @@ class Completion extends Component
         $this->certificate = $certService->issueCertificateIfCompleted($userId, $this->course->id);
 
         if (!$this->certificate) {
-            session()->flash('error', 'Anda belum menyelesaikan semua pelajaran dalam kursus ini.');
+            // Get detailed completion status
+            $status = $certService->getCompletionStatus($userId, $this->course->id);
+            
+            if (!empty($status['missing_requirements'])) {
+                $errorMessage = 'Anda belum memenuhi syarat kelulusan:<br>' . 
+                    implode('<br>', array_map(fn($req) => '• ' . $req, $status['missing_requirements']));
+                session()->flash('error', $errorMessage);
+            } else {
+                session()->flash('error', 'Anda belum menyelesaikan semua pelajaran dalam kursus ini.');
+            }
+            
             return redirect()->route('classroom.show', $this->course->slug);
         }
 

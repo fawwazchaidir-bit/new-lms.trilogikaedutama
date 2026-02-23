@@ -54,9 +54,9 @@ class PostTestPlayer extends Component
     {
         $questions = $this->postTest->questions()->with('options')->get();
         
-        // Shuffle if enabled
-        if ($this->postTest->shuffle_questions) {
-            $seed = crc32(session()->getId() . '_pt_q_' . $this->postTest->id);
+        // Shuffle if enabled - use attempt_id for consistent order
+        if ($this->postTest->shuffle_questions && $this->currentAttempt) {
+            $seed = crc32('pt_' . $this->currentAttempt->id);
             mt_srand($seed);
             $questions = $questions->shuffle();
             mt_srand();
@@ -115,6 +115,9 @@ class PostTestPlayer extends Component
         foreach ($savedAnswers as $answer) {
             $this->answers[$answer->question_id] = $answer->selected_option_id;
         }
+        
+        // Reload questions with consistent shuffle after loading answers
+        $this->loadQuestions();
     }
     
     public function startAttempt()
@@ -146,18 +149,27 @@ class PostTestPlayer extends Component
         if ($this->submitted || !$this->currentAttempt) return;
         
         $this->answers[$questionId] = $optionId;
+    }
+    
+    public function saveAnswers()
+    {
+        if ($this->submitted || !$this->currentAttempt) return;
         
-        // Auto-save answer
-        PostTestAnswer::updateOrCreate(
-            [
-                'attempt_id' => $this->currentAttempt->id,
-                'question_id' => $questionId,
-            ],
-            [
-                'selected_option_id' => $optionId,
-                'is_correct' => $this->isCorrectOption($questionId, $optionId),
-            ]
-        );
+        // Batch save answers
+        foreach ($this->answers as $questionId => $optionId) {
+            if ($optionId !== null) {
+                PostTestAnswer::updateOrCreate(
+                    [
+                        'attempt_id' => $this->currentAttempt->id,
+                        'question_id' => $questionId,
+                    ],
+                    [
+                        'selected_option_id' => $optionId,
+                        'is_correct' => $this->isCorrectOption($questionId, $optionId),
+                    ]
+                );
+            }
+        }
     }
     
     protected function isCorrectOption($questionId, $optionId)
@@ -168,6 +180,9 @@ class PostTestPlayer extends Component
     
     public function submitPostTest()
     {
+        // Save all answers before submitting
+        $this->saveAnswers();
+        
         if (!$this->currentAttempt) return;
         
         // Validate all answered
@@ -231,7 +246,34 @@ class PostTestPlayer extends Component
             $this->postTest->course_id
         );
         
+        // Check if course is now completed and redirect to certificate page
+        if ($this->passed) {
+            $certService = app(\App\Services\CertificateService::class);
+            if ($certService->hasCompletedCourse(Auth::id(), $this->postTest->course_id)) {
+                session()->flash('success', 'Selamat! Anda telah menyelesaikan kursus ini.');
+                return redirect()->route('course.completed', $this->postTest->course->slug);
+            }
+        }
+        
         $this->dispatch('post-test-submitted');
+    }
+    
+    /**
+     * Refresh remaining time from server (called by Livewire polling)
+     */
+    public function refreshRemainingTime()
+    {
+        if ($this->currentAttempt && !$this->submitted) {
+            $this->currentAttempt->refresh();
+            
+            // Check if expired and auto-submit
+            if ($this->currentAttempt->isExpired()) {
+                $this->autoSubmitAttempt($this->currentAttempt);
+                return;
+            }
+            
+            $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
+        }
     }
     
     public function retryPostTest()

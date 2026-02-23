@@ -73,6 +73,6 @@ class PostTestAttempt extends Model
         $deadline = $this->started_at->addMinutes($this->postTest->duration_minutes);
         $remaining = now()->diffInSeconds($deadline, false);
         
-        return max(0, $remaining);
+        return max(0, (int) $remaining);
     }
 }

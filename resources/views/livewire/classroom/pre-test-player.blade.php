@@ -88,20 +88,32 @@
     @elseif($currentAttempt)
         <!-- Active Attempt -->
         @if($remainingSeconds !== null)
-            <div class="sticky top-0 z-10 bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4 flex items-center justify-between">
+            <div class="sticky top-0 z-10 bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4 flex items-center justify-between"
+                wire:poll.30s="refreshRemainingTime"
+                wire:poll.5s="saveAnswers">
                 <span class="text-sm font-medium text-yellow-800">Waktu Tersisa:</span>
                 <span class="text-lg font-bold text-yellow-800" 
-                    x-data="{ seconds: {{ $remainingSeconds }} }"
+                    x-data="{ 
+                        seconds: {{ $remainingSeconds }},
+                        formatTime(secs) {
+                            const mins = Math.floor(secs / 60);
+                            const remainingSecs = secs % 60;
+                            return mins + ':' + String(remainingSecs).padStart(2, '0');
+                        }
+                    }"
                     x-init="
+                        $watch('seconds', value => {
+                            if (value <= 0) {
+                                $wire.submitPreTest();
+                            }
+                        });
                         setInterval(() => {
                             if (seconds > 0) {
                                 seconds--;
-                            } else {
-                                $wire.submitPreTest();
                             }
-                        }, 1000)
+                        }, 1000);
                     "
-                    x-text="Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')">
+                    x-text="formatTime(seconds)">
                 </span>
             </div>
         @endif

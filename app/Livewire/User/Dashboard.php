@@ -16,8 +16,8 @@ class Dashboard extends Component
     {
         $user = Auth::user();
 
-        // Get enrolled courses with progress calculation
-        $enrolledCourses = Enrollment::with(['course.category', 'course.lessons'])
+        // Get enrolled courses with progress calculation and eager load relationships
+        $enrolledCourses = Enrollment::with(['course.category', 'course.lessons', 'course.postTest', 'course.grades'])
             ->where('user_id', $user->id)
             ->whereDoesntHave('course.certificates', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
@@ -26,7 +26,7 @@ class Dashboard extends Component
             ->get();
 
         // Get completed courses (with certificates)
-        $completedCourses = Enrollment::with(['course.category', 'course.lessons'])
+        $completedCourses = Enrollment::with(['course.category', 'course.lessons', 'course.postTest', 'course.grades'])
             ->where('user_id', $user->id)
             ->whereHas('course.certificates', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
@@ -41,6 +41,8 @@ class Dashboard extends Component
                 ->whereIn('lesson_id', $enrollment->course->lessons->pluck('id'))
                 ->count();
             $enrollment->progress = $totalLessons > 0 ? round(($completedLessons / $totalLessons) * 100) : 0;
+            $enrollment->completedLessonsCount = $completedLessons;
+            $enrollment->totalLessonsCount = $totalLessons;
         }
 
         // Calculate real stats

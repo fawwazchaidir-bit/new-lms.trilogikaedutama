@@ -31,9 +31,9 @@ class PreTestPlayer extends Component
     {
         $questions = $this->preTest->questions()->with('options')->get();
         
-        // Shuffle if enabled
-        if ($this->preTest->shuffle_questions) {
-            $seed = crc32(session()->getId() . '_pret_q_' . $this->preTest->id);
+        // Shuffle if enabled - use attempt_id for consistent order
+        if ($this->preTest->shuffle_questions && $this->currentAttempt) {
+            $seed = crc32('pret_' . $this->currentAttempt->id);
             mt_srand($seed);
             $questions = $questions->shuffle();
             mt_srand();
@@ -90,6 +90,9 @@ class PreTestPlayer extends Component
         foreach ($savedAnswers as $answer) {
             $this->answers[$answer->question_id] = $answer->selected_option_id;
         }
+        
+        // Reload questions with consistent shuffle after loading answers
+        $this->loadQuestions();
     }
     
     public function startAttempt()
@@ -121,18 +124,27 @@ class PreTestPlayer extends Component
         if ($this->submitted || !$this->currentAttempt) return;
         
         $this->answers[$questionId] = $optionId;
+    }
+    
+    public function saveAnswers()
+    {
+        if ($this->submitted || !$this->currentAttempt) return;
         
-        // Auto-save answer
-        PostTestAnswer::updateOrCreate(
-            [
-                'attempt_id' => $this->currentAttempt->id,
-                'question_id' => $questionId,
-            ],
-            [
-                'selected_option_id' => $optionId,
-                'is_correct' => $this->isCorrectOption($questionId, $optionId),
-            ]
-        );
+        // Batch save answers
+        foreach ($this->answers as $questionId => $optionId) {
+            if ($optionId !== null) {
+                PostTestAnswer::updateOrCreate(
+                    [
+                        'attempt_id' => $this->currentAttempt->id,
+                        'question_id' => $questionId,
+                    ],
+                    [
+                        'selected_option_id' => $optionId,
+                        'is_correct' => $this->isCorrectOption($questionId, $optionId),
+                    ]
+                );
+            }
+        }
     }
     
     protected function isCorrectOption($questionId, $optionId)
@@ -143,6 +155,9 @@ class PreTestPlayer extends Component
     
     public function submitPreTest()
     {
+        // Save all answers before submitting
+        $this->saveAnswers();
+        
         if (!$this->currentAttempt) return;
         
         // Validate all answered
@@ -203,6 +218,24 @@ class PreTestPlayer extends Component
         // NOTE: Pre-test is diagnostic only — do NOT call GradingService
         
         $this->dispatch('pre-test-submitted');
+    }
+    
+    /**
+     * Refresh remaining time from server (called by Livewire polling)
+     */
+    public function refreshRemainingTime()
+    {
+        if ($this->currentAttempt && !$this->submitted) {
+            $this->currentAttempt->refresh();
+            
+            // Check if expired and auto-submit
+            if ($this->currentAttempt->isExpired()) {
+                $this->autoSubmitAttempt($this->currentAttempt);
+                return;
+            }
+            
+            $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
+        }
     }
     
     public function render()

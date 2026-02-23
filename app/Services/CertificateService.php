@@ -6,6 +6,7 @@ use App\Models\Certificate;
 use App\Models\User;
 use App\Models\Course;
 use App\Models\LessonProgress;
+use App\Models\Enrollment;
 use App\Services\GradingService;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
@@ -23,9 +24,10 @@ class CertificateService
      */
     public function hasCompletedCourse(int $userId, int $courseId): bool
     {
-        $course = Course::with('lessons')->findOrFail($courseId);
+        $course = Course::with(['lessons', 'postTest'])->findOrFail($courseId);
+        
+        // 1. Check lessons completion
         $totalLessons = $course->lessons->count();
-
         if ($totalLessons === 0) {
             return false;
         }
@@ -35,7 +37,24 @@ class CertificateService
             ->where('is_completed', true)
             ->count();
 
-        return $completedLessons >= $totalLessons;
+        if ($completedLessons < $totalLessons) {
+            return false;
+        }
+        
+        // 2. If course has active post test, must pass it
+        if ($course->postTest && $course->postTest->is_active) {
+            if (!$course->postTest->hasUserPassed($userId)) {
+                return false;
+            }
+        }
+        
+        // 3. Check CourseGrade.passed (validates final score >= passing_grade)
+        $grade = $course->getGradeForUser($userId);
+        if (!$grade || !$grade->passed) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -56,6 +75,63 @@ class CertificateService
             ->count();
 
         return (int) round(($completedLessons / $totalLessons) * 100);
+    }
+
+    /**
+     * Get detailed completion status for user
+     */
+    public function getCompletionStatus(int $userId, int $courseId): array
+    {
+        $course = Course::with(['lessons', 'postTest'])->findOrFail($courseId);
+        
+        // Check lessons
+        $totalLessons = $course->lessons->count();
+        $completedLessons = LessonProgress::where('user_id', $userId)
+            ->whereIn('lesson_id', $course->lessons->pluck('id'))
+            ->where('is_completed', true)
+            ->count();
+        $lessonsComplete = $totalLessons > 0 && $completedLessons >= $totalLessons;
+        
+        // Check post test
+        $hasPostTest = $course->postTest && $course->postTest->is_active;
+        $postTestPassed = $hasPostTest ? $course->postTest->hasUserPassed($userId) : true;
+        $postTestScore = $hasPostTest ? $course->postTest->getUserBestScore($userId) : null;
+        
+        // Check grade
+        $grade = $course->getGradeForUser($userId);
+        $gradePassed = $grade && $grade->passed;
+        $finalScore = $grade ? $grade->final_score : 0;
+        
+        // Determine what's missing
+        $missingRequirements = [];
+        if (!$lessonsComplete) {
+            $missingRequirements[] = "Selesaikan semua materi ($completedLessons/$totalLessons)";
+        }
+        if ($hasPostTest && !$postTestPassed) {
+            $passingScore = $course->postTest->passing_score ?? 60;
+            if ($postTestScore === 0) {
+                $missingRequirements[] = "Kerjakan Post Test (nilai minimum: {$passingScore}%)";
+            } else {
+                $missingRequirements[] = "Lulus Post Test (nilai Anda: {$postTestScore}%, minimum: {$passingScore}%)";
+            }
+        }
+        if (!$gradePassed) {
+            $passingGrade = $course->passing_grade ?? 60;
+            $missingRequirements[] = "Capai nilai akhir minimum (nilai Anda: {$finalScore}%, minimum: {$passingGrade}%)";
+        }
+        
+        return [
+            'lessons_completed' => $completedLessons,
+            'lessons_total' => $totalLessons,
+            'lessons_complete' => $lessonsComplete,
+            'has_post_test' => $hasPostTest,
+            'post_test_passed' => $postTestPassed,
+            'post_test_score' => $postTestScore,
+            'grade_passed' => $gradePassed,
+            'final_score' => $finalScore,
+            'can_get_certificate' => $lessonsComplete && $postTestPassed && $gradePassed,
+            'missing_requirements' => $missingRequirements,
+        ];
     }
 
     /**
@@ -120,6 +196,11 @@ class CertificateService
             'final_score' => $finalScore,
             'grade' => $grade,
         ]);
+
+        // Update enrollment status to completed
+        Enrollment::where('user_id', $userId)
+            ->where('course_id', $courseId)
+            ->update(['status' => 'completed']);
 
         // Send Notification
         try {

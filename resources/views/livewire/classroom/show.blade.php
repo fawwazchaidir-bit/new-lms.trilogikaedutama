@@ -127,38 +127,41 @@
                                         @php
                                             $isActive = $activeLesson && $activeLesson->id === $lesson->id;
                                             $isCompleted = isset($progress[$lesson->id]);
+                                            $isAccessible = $this->isLessonAccessible($lesson, $allLessons, $progress);
                                         @endphp
-                                        <a href="{{ route('classroom.show', [$course->slug, $lesson->slug]) }}"
-                                            class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group relative
-                                                                                                                            {{ $isActive ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                        
+                                        @if($isAccessible)
+                                            <a href="{{ route('classroom.show', [$course->slug, $lesson->slug]) }}"
+                                                class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group relative
+                                                    {{ $isActive ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
 
-                                            <!-- Status Icon -->
-                                            <div class="mt-0.5 flex-shrink-0">
-                                                @if($isActive)
-                                                    <div
-                                                        class="w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center">
-                                                        <div class="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></div>
-                                                    </div>
-                                                @elseif($isCompleted)
-                                                    <div
-                                                        class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
-                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
-                                                                d="M5 13l4 4L19 7"></path>
-                                                        </svg>
-                                                    </div>
-                                                @else
-                                                    <div
-                                                        class="w-5 h-5 rounded-full border-2 border-gray-300 group-hover:border-gray-400">
-                                                    </div>
-                                                @endif
-                                            </div>
+                                                <!-- Status Icon -->
+                                                <div class="mt-0.5 flex-shrink-0">
+                                                    @if($isActive)
+                                                        <div
+                                                            class="w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center">
+                                                            <div class="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></div>
+                                                        </div>
+                                                    @elseif($isCompleted)
+                                                        <div
+                                                            class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                                                    d="M5 13l4 4L19 7"></path>
+                                                            </svg>
+                                                        </div>
+                                                    @else
+                                                        <div
+                                                            class="w-5 h-5 rounded-full border-2 border-gray-300 group-hover:border-gray-400">
+                                                        </div>
+                                                    @endif
+                                                </div>
 
-                                            <div class="flex-1">
-                                                <p class="{{ $isCompleted && !$isActive ? 'line-through text-gray-400' : '' }}">
-                                                    {{ $lesson->title }}
-                                                </p>
-                                                <div class="flex items-center gap-2 mt-1 text-xs opacity-70">
+                                                <div class="flex-1">
+                                                    <p class="{{ $isCompleted && !$isActive ? 'line-through text-gray-400' : '' }}">
+                                                        {{ $lesson->title }}
+                                                    </p>
+                                                    <div class="flex items-center gap-2 mt-1 text-xs opacity-70">
                                                     @if($lesson->type === 'video')
                                                         <span class="flex items-center"><svg class="w-3 h-3 mr-1" fill="none"
                                                                 stroke="currentColor" viewBox="0 0 24 24">
@@ -187,6 +190,33 @@
                                                 </div>
                                             </div>
                                         </a>
+                                        @else
+                                            {{-- Locked Lesson --}}
+                                            <div class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg opacity-50 cursor-not-allowed relative">
+                                                <!-- Lock Icon -->
+                                                <div class="mt-0.5 flex-shrink-0">
+                                                    <div class="w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center">
+                                                        <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                                                            </path>
+                                                        </svg>
+                                                    </div>
+                                                </div>
+
+                                                <div class="flex-1">
+                                                    <p class="text-gray-400">{{ $lesson->title }}</p>
+                                                    <div class="flex items-center gap-2 mt-1 text-xs text-gray-400">
+                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                                                            </path>
+                                                        </svg>
+                                                        Selesaikan materi sebelumnya
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endif
                                     @endforeach
                                 </div>
                             </div>
@@ -322,9 +352,27 @@
                             $hasCertificate = \App\Models\Certificate::where('user_id', auth()->id())
                                 ->where('course_id', $course->id)
                                 ->exists();
+                            
+                            // Check if user meets all completion requirements
+                            $meetsAllRequirements = $progressPercent >= 100;
+                            
+                            // Check post-test requirement if active
+                            if ($coursePostTest && $coursePostTest->is_active) {
+                                $meetsAllRequirements = $meetsAllRequirements && $hasPassedPostTest;
+                            }
+                            
+                            // Check grade requirement
+                            $courseGrade = \App\Models\CourseGrade::where('user_id', auth()->id())
+                                ->where('course_id', $course->id)
+                                ->first();
+                            if ($courseGrade) {
+                                $meetsAllRequirements = $meetsAllRequirements && $courseGrade->passed;
+                            } else {
+                                $meetsAllRequirements = false;
+                            }
                         @endphp
 
-                        @if($progressPercent >= 100 && $isEnrolled)
+                        @if($meetsAllRequirements && $isEnrolled)
                             <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4 px-3 pb-4">
                                 @if($hasCertificate)
                                     {{-- Already has certificate --}}
@@ -341,6 +389,54 @@
                                         Selesai & Dapatkan Sertifikat
                                     </a>
                                 @endif
+                            </div>
+                        @endif
+                        
+                        {{-- Syarat Kelulusan Checklist --}}
+                        @if($isEnrolled)
+                            <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4 px-3 pb-4">
+                                <div class="mb-2">
+                                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Syarat Kelulusan</p>
+                                </div>
+                                <div class="space-y-2">
+                                    {{-- Lessons Completion --}}
+                                    <div class="flex items-center gap-2 text-sm">
+                                        @if($completedLessonsCount >= $totalLessonsCount)
+                                            <span class="text-emerald-500 text-base">✅</span>
+                                        @else
+                                            <span class="text-gray-400 text-base">⬜</span>
+                                        @endif
+                                        <span class="text-gray-600 dark:text-gray-300">Materi: {{ $completedLessonsCount }}/{{ $totalLessonsCount }}</span>
+                                    </div>
+                                    
+                                    {{-- Post Test Status --}}
+                                    @if($coursePostTest && $coursePostTest->is_active)
+                                        <div class="flex items-center gap-2 text-sm">
+                                            @if($hasPassedPostTest)
+                                                <span class="text-emerald-500 text-base">✅</span>
+                                                <span class="text-gray-600 dark:text-gray-300">Post Test: Lulus</span>
+                                            @else
+                                                <span class="text-amber-500 text-base">⚠️</span>
+                                                <span class="text-gray-600 dark:text-gray-300">Post Test: Belum Lulus</span>
+                                            @endif
+                                        </div>
+                                    @endif
+                                    
+                                    {{-- Final Score --}}
+                                    @if($hasCertificate)
+                                        @php
+                                            $cert = \App\Models\Certificate::where('user_id', auth()->id())
+                                                ->where('course_id', $course->id)
+                                                ->first();
+                                        @endphp
+                                        @if($cert)
+                                            <div class="flex items-center gap-2 text-sm">
+                                                <span class="text-emerald-500 text-base">✅</span>
+                                                <span class="text-gray-600 dark:text-gray-300">Nilai Akhir: {{ number_format($cert->final_score, 0) }}%</span>
+                                            </div>
+                                        @endif
+                                    @endif
+                                </div>
                             </div>
                         @endif
                     </div>

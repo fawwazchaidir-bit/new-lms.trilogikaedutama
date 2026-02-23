@@ -169,8 +169,7 @@ class QuestionManager extends Component
         $lines = preg_split('/\r\n|\r|\n/', trim($this->bulkText));
         $questions = [];
         $currentQuestion = null;
-        $currentOptions = [];
-        
+        $currentOptions = [];        $optionCounter = 0;        
         foreach ($lines as $line) {
             $line = trim($line);
             if (empty($line)) continue;
@@ -194,7 +193,33 @@ class QuestionManager extends Component
                     'text' => $optionText, 
                     'is_correct' => $isCorrect
                 ];
-            } else {
+                $optionCounter++;
+            }
+            // NEW: Check if line starts with - or * or • (list format without letters)
+            elseif (preg_match('/^[-*•]\ s*(.+)/', $line, $matches)) {
+                $optionText = trim($matches[1]);
+                $isCorrect = false;
+                
+                // Check if marked as correct
+                if (preg_match('/\*$/', $optionText) || 
+                    preg_match('/\[benar\]$/i', $optionText) || 
+                    preg_match('/\(benar\)$/i', $optionText) ||
+                    preg_match('/\[correct\]$/i', $optionText)) {
+                    $isCorrect = true;
+                    $optionText = preg_replace('/\s*(\*|\[benar\]|\(benar\)|\[correct\])$/i', '', $optionText);
+                }
+                
+                // Auto-assign letter A, B, C, D
+                $letters = ['A', 'B', 'C', 'D'];
+                if ($optionCounter < 4) {
+                    $currentOptions[$letters[$optionCounter]] = [
+                        'text' => $optionText,
+                        'is_correct' => $isCorrect
+                    ];
+                    $optionCounter++;
+                }
+            }
+            else {
                 // If we have a previous question, save it
                 if ($currentQuestion && count($currentOptions) >= 2) {
                     $questions[] = [
@@ -205,8 +230,7 @@ class QuestionManager extends Component
                 
                 // Start new question - remove leading number if present
                 $currentQuestion = preg_replace('/^\d+[.):]\s*/', '', $line);
-                $currentOptions = [];
-            }
+                $currentOptions = [];                $optionCounter = 0;            }
         }
         
         // Don't forget the last question

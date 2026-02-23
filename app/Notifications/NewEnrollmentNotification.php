@@ -36,13 +36,16 @@ class NewEnrollmentNotification extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
+        $course = $this->enrollment->course;
+        $totalLessons = $course->lessons()->count();
+
         return (new MailMessage)
-                    ->subject('Selamat Bergabung di Kelas ' . $this->enrollment->course->title)
-                    ->greeting('Halo ' . $notifiable->name . '!')
-                    ->line('Terima kasih telah mendaftar di kelas **' . $this->enrollment->course->title . '**.')
-                    ->line('Anda sekarang dapat mengakses semua materi pelajaran dan mulai belajar.')
-                    ->action('Mulai Belajar', route('classroom.show', $this->enrollment->course->slug))
-                    ->line('Selamat belajar dan semoga sukses!');
+            ->subject('Selamat Bergabung di Kelas ' . $course->title)
+            ->view('emails.new-enrollment', [
+                'student' => $notifiable,
+                'course' => $course,
+                'totalLessons' => $totalLessons,
+            ]);
     }
 
     /**

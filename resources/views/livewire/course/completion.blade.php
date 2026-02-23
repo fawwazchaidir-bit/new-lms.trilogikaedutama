@@ -86,6 +86,42 @@
                         </div>
                     </div>
 
+                    {{-- Syarat Kelulusan Terpenuhi --}}
+                    @php
+                        $courseGrade = \App\Models\CourseGrade::where('user_id', auth()->id())
+                            ->where('course_id', $course->id)
+                            ->first();
+                        $totalLessons = $course->lessons->count();
+                    @endphp
+                    
+                    <div class="bg-white rounded-xl p-6 mb-6 border border-gray-200">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Syarat Kelulusan Terpenuhi</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-gray-700">
+                                    <span class="text-emerald-500">✅</span> Semua Materi
+                                </span>
+                                <span class="font-semibold text-gray-900">{{ $totalLessons }}/{{ $totalLessons }}</span>
+                            </div>
+                            
+                            @if($courseGrade && $courseGrade->post_test_score)
+                                <div class="flex items-center justify-between">
+                                    <span class="flex items-center gap-2 text-gray-700">
+                                        <span class="text-emerald-500">✅</span> Post Test
+                                    </span>
+                                    <span class="font-semibold text-gray-900">{{ number_format($courseGrade->post_test_score, 0) }}%</span>
+                                </div>
+                            @endif
+                            
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-gray-700">
+                                    <span class="text-emerald-500">✅</span> Nilai Akhir
+                                </span>
+                                <span class="font-semibold text-emerald-600">{{ number_format($certificate->final_score, 0) }}%</span>
+                            </div>
+                        </div>
+                    </div>
+
                     {{-- Action Buttons --}}
                     <div class="flex flex-col sm:flex-row gap-4 justify-center">
                         <a href="{{ route('certificate.show', $certificate->uuid) }}"

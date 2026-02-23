@@ -123,6 +123,43 @@ class Show extends Component
         // Determine active lesson
         if ($lesson) {
             $this->activeLesson = $this->course->lessons()->where('slug', $lesson)->firstOrFail();
+            
+            // Check if lesson is accessible (sequential learning)
+            if ($userId && $this->isEnrolled) {
+                // Load progress first
+                $this->progress = LessonProgress::where('user_id', $userId)
+                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->pluck('is_completed', 'lesson_id')
+                    ->toArray();
+                    
+                $allLessons = Lesson::whereHas('module', function($q) {
+                        $q->where('course_id', $this->course->id);
+                    })
+                    ->with('module')
+                    ->get()
+                    ->sortBy([['module.order', 'asc'], ['order', 'asc']])
+                    ->values();
+                    
+                if (!$this->isLessonAccessible($this->activeLesson, $allLessons, $this->progress)) {
+                    session()->flash('error', 'Selesaikan materi sebelumnya terlebih dahulu untuk membuka materi ini.');
+                    
+                    // Redirect to first accessible lesson
+                    $firstAccessibleLesson = null;
+                    foreach ($allLessons as $l) {
+                        if ($this->isLessonAccessible($l, $allLessons, $this->progress)) {
+                            $firstAccessibleLesson = $l;
+                        } else {
+                            break;
+                        }
+                    }
+                    
+                    if ($firstAccessibleLesson) {
+                        return redirect()->route('classroom.show', [$this->course->slug, $firstAccessibleLesson->slug]);
+                    } else {
+                        return redirect()->route('classroom.show', $this->course->slug);
+                    }
+                }
+            }
         } else {
             // Default to first lesson of first module
             $firstModule = $this->course->modules()->orderBy('order')->first();
@@ -295,13 +332,53 @@ class Show extends Component
 
         return $allLessons[$currentIndex + 1];
     }
+    
+    /**
+     * Check if a lesson is accessible (sequential learning)
+     */
+    public function isLessonAccessible($lesson, $allLessons, $progress)
+    {
+        // Admin/Instructor can access all lessons
+        if ($this->isPreviewMode) {
+            return true;
+        }
+        
+        // Not enrolled users can only access preview lessons
+        if (!$this->isEnrolled) {
+            return $lesson->is_preview ?? false;
+        }
+        
+        // Find lesson index in sequential order
+        $currentIndex = $allLessons->search(function ($l) use ($lesson) {
+            return $l->id === $lesson->id;
+        });
+        
+        if ($currentIndex === false || $currentIndex === 0) {
+            // First lesson is always accessible
+            return true;
+        }
+        
+        // Check if previous lesson is completed
+        $previousLesson = $allLessons[$currentIndex - 1];
+        return isset($progress[$previousLesson->id]) && $progress[$previousLesson->id];
+    }
 
     #[Layout('layouts.classroom')]
     public function render()
     {
+        // Get all lessons in order for accessibility checking
+        $allLessons = Lesson::whereHas('module', function($q) {
+                $q->where('course_id', $this->course->id);
+            })
+            ->with('module')
+            ->get()
+            ->sortBy([['module.order', 'asc'], ['order', 'asc']])
+            ->values();
+            
         return view('livewire.classroom.show', [
             'previousLesson' => $this->previousLesson,
             'nextLesson' => $this->nextLesson,
+            'allLessons' => $allLessons,
         ]);
     }
 }

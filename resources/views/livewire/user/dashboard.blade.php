@@ -159,6 +159,26 @@
                                                         {{ $enrollment->progress ?? 0 }}%
                                                     </span>
                                                 </div>
+                                                
+                                                {{-- Status Indicators --}}
+                                                <div class="flex items-center gap-2 mt-2 text-xs">
+                                                    @php
+                                                        $totalLessons = $enrollment->totalLessonsCount ?? $enrollment->course->lessons->count();
+                                                        $completedLessons = $enrollment->completedLessonsCount ?? 0;
+                                                        $postTest = $enrollment->course->postTest;
+                                                        $passedPostTest = $postTest && $postTest->is_active ? $postTest->hasUserPassed(auth()->id()) : true;
+                                                    @endphp
+                                                    
+                                                    <span class="inline-flex items-center gap-1 {{ $completedLessons >= $totalLessons ? 'text-emerald-600 group-hover:text-emerald-300' : 'text-gray-500 group-hover:text-gray-300' }}">
+                                                        {{ $completedLessons >= $totalLessons ? '✅' : '📚' }} {{ $completedLessons }}/{{ $totalLessons }}
+                                                    </span>
+                                                    
+                                                    @if($postTest && $postTest->is_active)
+                                                        <span class="inline-flex items-center gap-1 {{ $passedPostTest ? 'text-emerald-600 group-hover:text-emerald-300' : 'text-amber-600 group-hover:text-amber-300' }}">
+                                                            {{ $passedPostTest ? '✅' : '⚠️' }} Test
+                                                        </span>
+                                                    @endif
+                                                </div>
                                             </div>
                                         </div>
                                     </a>
