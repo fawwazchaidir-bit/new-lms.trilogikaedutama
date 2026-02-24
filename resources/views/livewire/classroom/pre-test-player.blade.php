@@ -43,6 +43,9 @@
                 </svg>
                 Skor ini hanya sebagai referensi. Bandingkan nanti dengan hasil Post-Test Anda.
             </p>
+            <p class="text-sm text-gray-500 mt-2">
+                Pembahasan soal akan tersedia setelah Anda menyelesaikan Post-Test.
+            </p>
 
             {{-- Button to navigate to first module --}}
             @php
@@ -63,52 +66,6 @@
                     Mulai Belajar
                 </a>
             @endif
-        </div>
-
-        <!-- Review Answers -->
-        <div class="mt-6 space-y-4">
-            <h3 class="text-lg font-semibold text-gray-900">Review Jawaban</h3>
-            @foreach($questions as $index => $question)
-                @php
-                    $selectedOptionId = $answers[$question->id] ?? null;
-                    $correctOption = $question->options->firstWhere('is_correct', true);
-                    $isCorrect = $selectedOptionId && $correctOption && $selectedOptionId == $correctOption->id;
-                @endphp
-                <div class="bg-white border {{ $isCorrect ? 'border-green-200' : 'border-red-200' }} rounded-lg p-4">
-                    <div class="flex items-start gap-2 mb-3">
-                        <span
-                            class="w-6 h-6 rounded-full {{ $isCorrect ? 'bg-green-500' : 'bg-red-500' }} text-white flex items-center justify-center text-xs font-medium">
-                            {{ $index + 1 }}
-                        </span>
-                        <p class="text-gray-900 font-medium flex-1">{{ $question->question_text }}</p>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 ml-8">
-                        @foreach($question->shuffledOptions as $option)
-                            @php
-                                $isSelected = $selectedOptionId == $option->id;
-                                $isOptionCorrect = $option->is_correct;
-                            @endphp
-                            <div class="flex items-center gap-2 p-2 rounded-lg text-sm
-                                            @if($isOptionCorrect) bg-green-50 text-green-800 border border-green-200
-                                            @elseif($isSelected && !$isOptionCorrect) bg-red-50 text-red-800 border border-red-200
-                                            @else text-gray-600
-                                            @endif">
-                                <span class="w-5 h-5 rounded-full border flex items-center justify-center text-xs
-                                                @if($isOptionCorrect) bg-green-500 border-green-500 text-white
-                                                @elseif($isSelected && !$isOptionCorrect) bg-red-500 border-red-500 text-white
-                                                @else border-gray-300
-                                                @endif">
-                                    @if($isSelected)✓@endif
-                                </span>
-                                {{ $option->option_text }}
-                                @if($isOptionCorrect)
-                                    <span class="text-xs">(Jawaban Benar)</span>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            @endforeach
         </div>
 
     @elseif($currentAttempt)
