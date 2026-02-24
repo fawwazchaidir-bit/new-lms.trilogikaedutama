@@ -9,6 +9,7 @@ use App\Models\QuizAttempt;
 use App\Models\PostTest;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 
 class Show extends Component
 {
@@ -255,6 +256,22 @@ class Show extends Component
                 ->exists();
 
             $this->quizPassed = $passingAttempt;
+        }
+    }
+
+    #[On('quiz-submitted')]
+    public function onQuizSubmitted()
+    {
+        // Refresh quiz passed status
+        $this->loadQuizStatus();
+
+        // Refresh progress (quiz may have marked lesson as complete)
+        $userId = auth()->id();
+        if ($userId) {
+            $this->progress = LessonProgress::where('user_id', $userId)
+                ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                ->pluck('is_completed', 'lesson_id')
+                ->toArray();
         }
     }
 
