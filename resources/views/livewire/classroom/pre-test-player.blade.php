@@ -102,7 +102,7 @@
                 <div class="bg-white border border-gray-200 rounded-lg p-4">
                     <div class="flex items-start gap-2 mb-3">
                         <span
-                            class="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-medium">
+                            class="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-xs font-medium">
                             {{ $index + 1 }}
                         </span>
                         <div class="flex-1">
@@ -114,11 +114,11 @@
                         @foreach($question->shuffledOptions as $option)
                             <button wire:click="selectOption({{ $question->id }}, {{ $option->id }})" class="flex items-center gap-2 p-3 rounded-lg text-sm text-left transition
                                                 {{ ($answers[$question->id] ?? null) == $option->id
-                            ? 'bg-blue-100 border-2 border-blue-500 text-blue-800'
-                            : 'bg-gray-50 border border-gray-200 hover:border-blue-300 text-gray-700' }}">
+                            ? 'bg-indigo-100 border-2 border-indigo-500 text-indigo-800'
+                            : 'bg-gray-50 border border-gray-200 hover:border-indigo-300 text-gray-700' }}">
                                 <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs
                                                 {{ ($answers[$question->id] ?? null) == $option->id
-                            ? 'bg-blue-500 border-blue-500 text-white'
+                            ? 'bg-indigo-500 border-indigo-500 text-white'
                             : 'border-gray-300' }}">
                                     @if(($answers[$question->id] ?? null) == $option->id)✓@endif
                                 </span>
@@ -140,7 +140,7 @@
                     {{ $answered }}/{{ $questions->count() }} soal dijawab
                 </div>
                 <button wire:click="submitPreTest" wire:confirm="Yakin ingin submit? Pre-Test hanya bisa dikerjakan 1 kali."
-                    class="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition">
+                    class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     Submit Pre-Test
                 </button>
             </div>
@@ -195,7 +195,7 @@
 
             @if($preTest->canUserRetry(auth()->id()))
                 <button wire:click="startAttempt"
-                    class="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition">
+                    class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     Mulai Pre-Test
                 </button>
             @else
