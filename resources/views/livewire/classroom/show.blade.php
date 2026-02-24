@@ -59,7 +59,6 @@
                         {{-- Pre-Test Section (above modules) --}}
                         @php
                             $coursePreTest = $course->preTest;
-                            $hasCompletedPreTest = $coursePreTest && \App\Models\PostTestAttempt::where('user_id', auth()->id())->where('post_test_id', $coursePreTest->id)->whereNotNull('completed_at')->exists();
                         @endphp
                         @if($coursePreTest && $coursePreTest->is_active && $isEnrolled)
                             <div class="pb-4 mb-2 border-b border-gray-200 dark:border-gray-700">
@@ -68,7 +67,7 @@
                                 </div>
                                 <a href="{{ route('classroom.show', [$course->slug, 'pre-test']) }}"
                                     class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
-                                                                       {{ $showPreTest ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                                                                       {{ $showPreTest ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                                     <div class="mt-0.5 flex-shrink-0">
                                         @if($showPreTest)
                                             <div
@@ -129,11 +128,11 @@
                                             $isCompleted = isset($progress[$lesson->id]);
                                             $isAccessible = $this->isLessonAccessible($lesson, $allLessons, $progress);
                                         @endphp
-                                        
+
                                         @if($isAccessible)
                                             <a href="{{ route('classroom.show', [$course->slug, $lesson->slug]) }}"
                                                 class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group relative
-                                                    {{ $isActive ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                                                                                    {{ $isActive ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
 
                                                 <!-- Status Icon -->
                                                 <div class="mt-0.5 flex-shrink-0">
@@ -162,41 +161,44 @@
                                                         {{ $lesson->title }}
                                                     </p>
                                                     <div class="flex items-center gap-2 mt-1 text-xs opacity-70">
-                                                    @if($lesson->type === 'video')
-                                                        <span class="flex items-center"><svg class="w-3 h-3 mr-1" fill="none"
-                                                                stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                                    stroke-width="2"
-                                                                    d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
-                                                                </path>
-                                                            </svg> {{ floor($lesson->duration / 60) }} min</span>
-                                                    @elseif($lesson->type === 'document')
-                                                        <span class="flex items-center"><svg class="w-3 h-3 mr-1" fill="none"
-                                                                stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                                    stroke-width="2"
-                                                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
-                                                                </path>
-                                                            </svg> PDF</span>
-                                                    @elseif($lesson->type === 'quiz')
-                                                        <span class="flex items-center text-indigo-600"><svg class="w-3 h-3 mr-1"
-                                                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                                    stroke-width="2"
-                                                                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-                                                                </path>
-                                                            </svg> Quiz</span>
-                                                    @endif
+                                                        @if($lesson->type === 'video')
+                                                            <span class="flex items-center"><svg class="w-3 h-3 mr-1" fill="none"
+                                                                    stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                                        stroke-width="2"
+                                                                        d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
+                                                                    </path>
+                                                                </svg> {{ floor($lesson->duration / 60) }} min</span>
+                                                        @elseif($lesson->type === 'document')
+                                                            <span class="flex items-center"><svg class="w-3 h-3 mr-1" fill="none"
+                                                                    stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                                        stroke-width="2"
+                                                                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                                                                    </path>
+                                                                </svg> PDF</span>
+                                                        @elseif($lesson->type === 'quiz')
+                                                            <span class="flex items-center text-indigo-600"><svg class="w-3 h-3 mr-1"
+                                                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                                        stroke-width="2"
+                                                                        d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                                                    </path>
+                                                                </svg> Quiz</span>
+                                                        @endif
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        </a>
+                                            </a>
                                         @else
                                             {{-- Locked Lesson --}}
-                                            <div class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg opacity-50 cursor-not-allowed relative">
+                                            <div
+                                                class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg opacity-50 cursor-not-allowed relative">
                                                 <!-- Lock Icon -->
                                                 <div class="mt-0.5 flex-shrink-0">
-                                                    <div class="w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center">
-                                                        <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <div
+                                                        class="w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center">
+                                                        <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor"
+                                                            viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                                 d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
                                                             </path>
@@ -212,7 +214,7 @@
                                                                 d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
                                                             </path>
                                                         </svg>
-                                                        Selesaikan materi sebelumnya
+                                                        {{ !$hasCompletedPreTest ? 'Selesaikan Pre-Test terlebih dahulu' : 'Selesaikan materi sebelumnya' }}
                                                     </div>
                                                 </div>
                                             </div>
@@ -232,943 +234,962 @@
                             $canAccessPostTest = $allLessonsCompleted || auth()->user()?->hasRole(['admin', 'instructor']);
                         @endphp
                         @if($coursePostTest && $coursePostTest->is_active && $isEnrolled)
-                            <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
-                                <div class="px-3 pb-2">
-                                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Post-Test</p>
-                                </div>
-                                
-                                @if($canAccessPostTest)
-                                    <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}"
-                                        class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
-                                            {{ $showPostTest ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
-                                @else
-                                    <div class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg opacity-50 cursor-not-allowed">
-                                @endif
-                                
-                                    <div class="mt-0.5 flex-shrink-0">
-                                        @if(!$canAccessPostTest)
-                                            <div class="w-5 h-5 rounded-full border-2 border-gray-300 bg-gray-100 flex items-center justify-center">
-                                                <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
-                                                    </path>
-                                                </svg>
-                                            </div>
-                                        @elseif($showPostTest)
-                                            <div
-                                                class="w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center">
-                                                <div class="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></div>
-                                            </div>
-                                        @elseif($hasPassedPostTest)
-                                            <div
-                                                class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
-                                                        d="M5 13l4 4L19 7"></path>
-                                                </svg>
-                                            </div>
-                                        @else
-                                            <div
-                                                class="w-5 h-5 rounded-full border-2 border-amber-400 bg-amber-50 flex items-center justify-center">
-                                                <svg class="w-3 h-3 text-amber-500" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
-                                                    </path>
-                                                </svg>
-                                            </div>
-                                        @endif
+                                <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+                                    <div class="px-3 pb-2">
+                                        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Post-Test</p>
                                     </div>
-                                    <div class="flex-1">
-                                        <p class="{{ !$canAccessPostTest ? 'text-gray-400' : '' }}">{{ $coursePostTest->title }}</p>
-                                        <p class="text-xs text-gray-400 mt-0.5">
-                                            @if(!$canAccessPostTest)
-                                                🔒 Selesaikan semua materi
-                                            @elseif($hasPassedPostTest)
-                                                ✅ Lulus
-                                            @else
-                                                {{ $coursePostTest->questions->count() }} soal • Min:
-                                                {{ $coursePostTest->passing_score }}%
-                                            @endif
-                                        </p>
-                                    </div>
-                                    
-                                @if($canAccessPostTest)
-                                    </a>
-                                @else
-                                    </div>
-                                @endif
-                            </div>
-                        @endif
 
-                        {{-- Final Assignment Section --}}
-                        @if($course->submission_enabled && $isEnrolled)
-                            <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
-                                <div class="px-3 pb-2">
-                                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Tugas Akhir</p>
-                                </div>
-                                @php
-                                    $userSubmission = $course->getSubmissionForUser(auth()->id());
-                                @endphp
-                                <a href="{{ route('classroom.show', [$course->slug, 'final-assignment']) }}"
-                                    class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
-                                                                       {{ $showSubmission ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
-                                    <div class="mt-0.5 flex-shrink-0">
-                                        @if($showSubmission)
+                                    @if($canAccessPostTest)
+                                        <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}"
+                                            class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
+                                                                                {{ $showPostTest ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                    @else
                                             <div
-                                                class="w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center">
-                                                <div class="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></div>
-                                            </div>
-                                        @elseif($userSubmission && $userSubmission->status === 'graded')
-                                            <div
-                                                class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
-                                                        d="M5 13l4 4L19 7"></path>
-                                                </svg>
-                                            </div>
-                                        @elseif($userSubmission && $userSubmission->status === 'pending')
-                                            <div
-                                                class="w-5 h-5 rounded-full bg-yellow-500 text-white flex items-center justify-center">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                            </div>
-                                        @elseif($userSubmission && $userSubmission->status === 'revision')
-                                            <div
-                                                class="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M12 9v2m0 4h.01"></path>
-                                                </svg>
-                                            </div>
-                                        @else
-                                            <div
-                                                class="w-5 h-5 rounded-full border-2 border-gray-300 group-hover:border-gray-400">
-                                            </div>
+                                                class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg opacity-50 cursor-not-allowed">
                                         @endif
-                                    </div>
-                                    <div class="flex-1">
-                                        <p>Final Assignment</p>
-                                        <p class="text-xs text-gray-400 mt-0.5">
-                                            @if($userSubmission)
-                                                @if($userSubmission->status === 'graded')
-                                                    Nilai: {{ number_format($userSubmission->score, 0) }}
-                                                @elseif($userSubmission->status === 'pending')
-                                                    Menunggu penilaian
+
+                                            <div class="mt-0.5 flex-shrink-0">
+                                                @if(!$canAccessPostTest)
+                                                    <div
+                                                        class="w-5 h-5 rounded-full border-2 border-gray-300 bg-gray-100 flex items-center justify-center">
+                                                        <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor"
+                                                            viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                                                            </path>
+                                                        </svg>
+                                                    </div>
+                                                @elseif($showPostTest)
+                                                    <div
+                                                        class="w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center">
+                                                        <div class="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></div>
+                                                    </div>
+                                                @elseif($hasPassedPostTest)
+                                                    <div
+                                                        class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                                                d="M5 13l4 4L19 7"></path>
+                                                        </svg>
+                                                    </div>
                                                 @else
-                                                    Perlu revisi
+                                                    <div
+                                                        class="w-5 h-5 rounded-full border-2 border-amber-400 bg-amber-50 flex items-center justify-center">
+                                                        <svg class="w-3 h-3 text-amber-500" fill="none" stroke="currentColor"
+                                                            viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
+                                                            </path>
+                                                        </svg>
+                                                    </div>
                                                 @endif
-                                            @else
-                                                Belum dikumpulkan
-                                            @endif
-                                        </p>
-                                    </div>
-                                </a>
-                            </div>
-                        @endif
+                                            </div>
+                                            <div class="flex-1">
+                                                <p class="{{ !$canAccessPostTest ? 'text-gray-400' : '' }}">
+                                                    {{ $coursePostTest->title }}
+                                                </p>
+                                                <p class="text-xs text-gray-400 mt-0.5">
+                                                    @if(!$canAccessPostTest)
+                                                        🔒 Selesaikan semua materi
+                                                    @elseif($hasPassedPostTest)
+                                                        ✅ Lulus
+                                                    @else
+                                                        {{ $coursePostTest->questions->count() }} soal • Min:
+                                                        {{ $coursePostTest->passing_score }}%
+                                                    @endif
+                                                </p>
+                                            </div>
 
-                        {{-- Course Completion Button --}}
-                        @php
-                            $totalLessonsCount = $course->lessons->count();
-                            $completedLessonsCount = count($progress);
-                            $progressPercent = $totalLessonsCount > 0 ? ($completedLessonsCount / $totalLessonsCount) * 100 : 0;
-                            $hasCertificate = \App\Models\Certificate::where('user_id', auth()->id())
-                                ->where('course_id', $course->id)
-                                ->exists();
-                            
-                            // Check if user meets all completion requirements
-                            $meetsAllRequirements = $progressPercent >= 100;
-                            
-                            // Check post-test requirement if active
-                            if ($coursePostTest && $coursePostTest->is_active) {
-                                $meetsAllRequirements = $meetsAllRequirements && $hasPassedPostTest;
-                            }
-                            
-                            // Check grade requirement
-                            $courseGrade = \App\Models\CourseGrade::where('user_id', auth()->id())
-                                ->where('course_id', $course->id)
-                                ->first();
-                            if ($courseGrade) {
-                                $meetsAllRequirements = $meetsAllRequirements && $courseGrade->passed;
-                            } else {
-                                $meetsAllRequirements = false;
-                            }
-                        @endphp
-
-                        @if($meetsAllRequirements && $isEnrolled)
-                            <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4 px-3 pb-4">
-                                @if($hasCertificate)
-                                    {{-- Already has certificate --}}
-                                    <a href="{{ route('course.completed', $course->slug) }}"
-                                        class="flex items-center justify-center gap-2 w-full py-3 px-4 bg-gradient-to-r from-yellow-400 to-amber-500 text-white rounded-xl font-semibold hover:from-yellow-500 hover:to-amber-600 transition shadow-lg translate-y-0 hover:-translate-y-0.5">
-                                        <span class="text-lg">🏆</span>
-                                        Lihat Sertifikat
-                                    </a>
-                                @else
-                                    {{-- Ready to get certificate --}}
-                                    <a href="{{ route('course.completed', $course->slug) }}"
-                                        class="flex items-center justify-center gap-2 w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl font-semibold hover:from-emerald-600 hover:to-teal-600 transition shadow-lg animate-pulse">
-                                        <span class="text-lg">🎉</span>
-                                        Selesai & Dapatkan Sertifikat
-                                    </a>
-                                @endif
-                            </div>
-                        @endif
-                        
-                        {{-- Syarat Kelulusan Checklist --}}
-                        @if($isEnrolled)
-                            <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4 px-3 pb-4">
-                                <div class="mb-2">
-                                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Syarat Kelulusan</p>
-                                </div>
-                                <div class="space-y-2">
-                                    {{-- Lessons Completion --}}
-                                    <div class="flex items-center gap-2 text-sm">
-                                        @if($completedLessonsCount >= $totalLessonsCount)
-                                            <span class="text-emerald-500 text-base">✅</span>
-                                        @else
-                                            <span class="text-gray-400 text-base">⬜</span>
-                                        @endif
-                                        <span class="text-gray-600 dark:text-gray-300">Materi: {{ $completedLessonsCount }}/{{ $totalLessonsCount }}</span>
-                                    </div>
-                                    
-                                    {{-- Post Test Status --}}
-                                    @if($coursePostTest && $coursePostTest->is_active)
-                                        <div class="flex items-center gap-2 text-sm">
-                                            @if($hasPassedPostTest)
-                                                <span class="text-emerald-500 text-base">✅</span>
-                                                <span class="text-gray-600 dark:text-gray-300">Post Test: Lulus</span>
+                                            @if($canAccessPostTest)
+                                                </a>
                                             @else
-                                                <span class="text-amber-500 text-base">⚠️</span>
-                                                <span class="text-gray-600 dark:text-gray-300">Post Test: Belum Lulus</span>
-                                            @endif
                                         </div>
                                     @endif
-                                    
-                                    {{-- Final Score --}}
-                                    @if($hasCertificate)
-                                        @php
-                                            $cert = \App\Models\Certificate::where('user_id', auth()->id())
-                                                ->where('course_id', $course->id)
-                                                ->first();
-                                        @endphp
-                                        @if($cert)
-                                            <div class="flex items-center gap-2 text-sm">
-                                                <span class="text-emerald-500 text-base">✅</span>
-                                                <span class="text-gray-600 dark:text-gray-300">Nilai Akhir: {{ number_format($cert->final_score, 0) }}%</span>
-                                            </div>
-                                        @endif
-                                    @endif
-                                </div>
                             </div>
                         @endif
-                    </div>
+
+                    {{-- Final Assignment Section --}}
+                    @if($course->submission_enabled && $isEnrolled)
+                        <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+                            <div class="px-3 pb-2">
+                                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Tugas Akhir</p>
+                            </div>
+                            @php
+                                $userSubmission = $course->getSubmissionForUser(auth()->id());
+                            @endphp
+                            <a href="{{ route('classroom.show', [$course->slug, 'final-assignment']) }}"
+                                class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
+                                                                                   {{ $showSubmission ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                                <div class="mt-0.5 flex-shrink-0">
+                                    @if($showSubmission)
+                                        <div
+                                            class="w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center">
+                                            <div class="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></div>
+                                        </div>
+                                    @elseif($userSubmission && $userSubmission->status === 'graded')
+                                        <div
+                                            class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                                    d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </div>
+                                    @elseif($userSubmission && $userSubmission->status === 'pending')
+                                        <div
+                                            class="w-5 h-5 rounded-full bg-yellow-500 text-white flex items-center justify-center">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                        </div>
+                                    @elseif($userSubmission && $userSubmission->status === 'revision')
+                                        <div
+                                            class="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M12 9v2m0 4h.01"></path>
+                                            </svg>
+                                        </div>
+                                    @else
+                                        <div class="w-5 h-5 rounded-full border-2 border-gray-300 group-hover:border-gray-400">
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="flex-1">
+                                    <p>Final Assignment</p>
+                                    <p class="text-xs text-gray-400 mt-0.5">
+                                        @if($userSubmission)
+                                            @if($userSubmission->status === 'graded')
+                                                Nilai: {{ number_format($userSubmission->score, 0) }}
+                                            @elseif($userSubmission->status === 'pending')
+                                                Menunggu penilaian
+                                            @else
+                                                Perlu revisi
+                                            @endif
+                                        @else
+                                            Belum dikumpulkan
+                                        @endif
+                                    </p>
+                                </div>
+                            </a>
+                        </div>
+                    @endif
+
+                    {{-- Course Completion Button --}}
+                    @php
+                        $totalLessonsCount = $course->lessons->count();
+                        $completedLessonsCount = count($progress);
+                        $progressPercent = $totalLessonsCount > 0 ? ($completedLessonsCount / $totalLessonsCount) * 100 : 0;
+                        $hasCertificate = \App\Models\Certificate::where('user_id', auth()->id())
+                            ->where('course_id', $course->id)
+                            ->exists();
+
+                        // Check if user meets all completion requirements
+                        $meetsAllRequirements = $progressPercent >= 100;
+
+                        // Check post-test requirement if active
+                        if ($coursePostTest && $coursePostTest->is_active) {
+                            $meetsAllRequirements = $meetsAllRequirements && $hasPassedPostTest;
+                        }
+
+                        // Check grade requirement
+                        $courseGrade = \App\Models\CourseGrade::where('user_id', auth()->id())
+                            ->where('course_id', $course->id)
+                            ->first();
+                        if ($courseGrade) {
+                            $meetsAllRequirements = $meetsAllRequirements && $courseGrade->passed;
+                        } else {
+                            $meetsAllRequirements = false;
+                        }
+                    @endphp
+
+                    @if($meetsAllRequirements && $isEnrolled)
+                        <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4 px-3 pb-4">
+                            @if($hasCertificate)
+                                {{-- Already has certificate --}}
+                                <a href="{{ route('course.completed', $course->slug) }}"
+                                    class="flex items-center justify-center gap-2 w-full py-3 px-4 bg-gradient-to-r from-yellow-400 to-amber-500 text-white rounded-xl font-semibold hover:from-yellow-500 hover:to-amber-600 transition shadow-lg translate-y-0 hover:-translate-y-0.5">
+                                    <span class="text-lg">🏆</span>
+                                    Lihat Sertifikat
+                                </a>
+                            @else
+                                {{-- Ready to get certificate --}}
+                                <a href="{{ route('course.completed', $course->slug) }}"
+                                    class="flex items-center justify-center gap-2 w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl font-semibold hover:from-emerald-600 hover:to-teal-600 transition shadow-lg animate-pulse">
+                                    <span class="text-lg">🎉</span>
+                                    Selesai & Dapatkan Sertifikat
+                                </a>
+                            @endif
+                        </div>
+                    @endif
+
+                    {{-- Syarat Kelulusan Checklist --}}
+                    @if($isEnrolled)
+                        <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4 px-3 pb-4">
+                            <div class="mb-2">
+                                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Syarat Kelulusan</p>
+                            </div>
+                            <div class="space-y-2">
+                                {{-- Lessons Completion --}}
+                                <div class="flex items-center gap-2 text-sm">
+                                    @if($completedLessonsCount >= $totalLessonsCount)
+                                        <span class="text-emerald-500 text-base">✅</span>
+                                    @else
+                                        <span class="text-gray-400 text-base">⬜</span>
+                                    @endif
+                                    <span class="text-gray-600 dark:text-gray-300">Materi:
+                                        {{ $completedLessonsCount }}/{{ $totalLessonsCount }}</span>
+                                </div>
+
+                                {{-- Post Test Status --}}
+                                @if($coursePostTest && $coursePostTest->is_active)
+                                    <div class="flex items-center gap-2 text-sm">
+                                        @if($hasPassedPostTest)
+                                            <span class="text-emerald-500 text-base">✅</span>
+                                            <span class="text-gray-600 dark:text-gray-300">Post Test: Lulus</span>
+                                        @else
+                                            <span class="text-amber-500 text-base">⚠️</span>
+                                            <span class="text-gray-600 dark:text-gray-300">Post Test: Belum Lulus</span>
+                                        @endif
+                                    </div>
+                                @endif
+
+                                {{-- Final Score --}}
+                                @if($hasCertificate)
+                                    @php
+                                        $cert = \App\Models\Certificate::where('user_id', auth()->id())
+                                            ->where('course_id', $course->id)
+                                            ->first();
+                                    @endphp
+                                    @if($cert)
+                                        <div class="flex items-center gap-2 text-sm">
+                                            <span class="text-emerald-500 text-base">✅</span>
+                                            <span class="text-gray-600 dark:text-gray-300">Nilai Akhir:
+                                                {{ number_format($cert->final_score, 0) }}%</span>
+                                        </div>
+                                    @endif
+                                @endif
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
-    </aside>
+</div>
+</aside>
 
-    <!-- Main Content Container -->
-    <div class="flex-1 flex flex-col h-full overflow-hidden relative min-w-0">
-        <div class="flex-1 flex flex-col h-full p-4 lg:py-6 lg:pr-6 lg:pl-2">
+<!-- Main Content Container -->
+<div class="flex-1 flex flex-col h-full overflow-hidden relative min-w-0">
+    <div class="flex-1 flex flex-col h-full p-4 lg:py-6 lg:pr-6 lg:pl-2">
 
-            <!-- Mobile Toggle -->
-            <div class="lg:hidden mb-4 flex items-center justify-between gap-3">
-                <button @click="sidebarOpen = true"
-                    class="flex items-center gap-2 bg-white dark:bg-gray-800 py-2.5 px-4 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <!-- Mobile Toggle -->
+        <div class="lg:hidden mb-4 flex items-center justify-between gap-3">
+            <button @click="sidebarOpen = true"
+                class="flex items-center gap-2 bg-white dark:bg-gray-800 py-2.5 px-4 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7">
+                    </path>
+                </svg>
+                <span class="text-sm font-semibold">Menu Materi</span>
+            </button>
+            <div class="font-bold text-gray-900 dark:text-white truncate flex-1 text-right">{{ $course->title }}
+            </div>
+        </div>
+
+        {{-- Preview Mode Banner --}}
+        @if($isPreviewMode)
+            <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
+                <div class="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M4 6h16M4 12h16m-7 6h7"></path>
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
+                        </path>
                     </svg>
-                    <span class="text-sm font-semibold">Menu Materi</span>
-                </button>
-                <div class="font-bold text-gray-900 dark:text-white truncate flex-1 text-right">{{ $course->title }}
+                </div>
+                <div>
+                    <p class="font-semibold text-amber-800 text-sm">Mode Preview</p>
+                    <p class="text-xs text-amber-600">Anda melihat lesson ini sebagai admin/instruktur. Progress tidak
+                        akan dicatat.</p>
                 </div>
             </div>
+        @endif
 
-            {{-- Preview Mode Banner --}}
-            @if($isPreviewMode)
-                <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
-                    <div class="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0">
-                        <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
-                            </path>
-                        </svg>
-                    </div>
-                    <div>
-                        <p class="font-semibold text-amber-800 text-sm">Mode Preview</p>
-                        <p class="text-xs text-amber-600">Anda melihat lesson ini sebagai admin/instruktur. Progress tidak
-                            akan dicatat.</p>
+        <!-- Content Card -->
+        <div
+            class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 flex-1 flex flex-col overflow-hidden relative">
+            @if($showSubmission)
+                {{-- Dedicated Final Assignment Page --}}
+                <div class="flex-1 overflow-y-auto bg-white dark:bg-gray-800 p-4 lg:p-8 flex flex-col items-center">
+                    <div class="w-full max-w-3xl space-y-6">
+                        <livewire:classroom.submission-form :course="$course" />
                     </div>
                 </div>
-            @endif
+            @elseif($showPreTest && $preTest)
+                {{-- Dedicated Pre-Test Page --}}
+                <div class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
+                    <div class="w-full max-w-3xl space-y-6">
+                        <livewire:classroom.pre-test-player :preTest="$preTest" :key="$preTest->id" />
+                    </div>
+                </div>
+            @elseif($showPostTest && $postTest)
+                {{-- Dedicated Post-Test Page --}}
+                <div class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
+                    <div class="w-full max-w-3xl space-y-6">
+                        <livewire:classroom.post-test-player :postTest="$postTest" :key="$postTest->id" />
+                    </div>
+                </div>
+            @elseif($activeLesson)
+                <!-- Viewer -->
+                <div class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
+                    <div class="w-full max-w-[1600px] space-y-6 flex-1 flex flex-col">
 
-            <!-- Content Card -->
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 flex-1 flex flex-col overflow-hidden relative">
-                @if($showSubmission)
-                    {{-- Dedicated Final Assignment Page --}}
-                    <div class="flex-1 overflow-y-auto bg-white dark:bg-gray-800 p-4 lg:p-8 flex flex-col items-center">
-                        <div class="w-full max-w-3xl space-y-6">
-                            <livewire:classroom.submission-form :course="$course" />
-                        </div>
-                    </div>
-                @elseif($showPreTest && $preTest)
-                    {{-- Dedicated Pre-Test Page --}}
-                    <div
-                        class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
-                        <div class="w-full max-w-3xl space-y-6">
-                            <livewire:classroom.pre-test-player :preTest="$preTest" :key="$preTest->id" />
-                        </div>
-                    </div>
-                @elseif($showPostTest && $postTest)
-                    {{-- Dedicated Post-Test Page --}}
-                    <div
-                        class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
-                        <div class="w-full max-w-3xl space-y-6">
-                            <livewire:classroom.post-test-player :postTest="$postTest" :key="$postTest->id" />
-                        </div>
-                    </div>
-                @elseif($activeLesson)
-                    <!-- Viewer -->
-                    <div
-                        class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
-                        <div class="w-full max-w-[1600px] space-y-6 flex-1 flex flex-col">
+                        <!-- Media Player / Content Area -->
+                        @if($activeLesson->type === 'video')
+                            <div
+                                class="bg-black rounded-2xl shadow-2xl overflow-hidden aspect-video relative group w-full max-w-6xl mx-auto ring-1 ring-gray-900/5">
+                                @if(\Illuminate\Support\Str::startsWith($activeLesson->content, 'http'))
+                                    @php
+                                        $pattern = '/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i';
+                                        $hasMatch = preg_match($pattern, $activeLesson->content, $matches);
+                                        $videoId = $hasMatch ? $matches[1] : null;
+                                        $embedUrl = $videoId ? "https://www.youtube.com/embed/{$videoId}?enablejsapi=1" : $activeLesson->content;
+                                    @endphp
+                                    <iframe id="youtube-player" src="{{ $embedUrl }}" class="w-full h-full" frameborder="0"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                        allowfullscreen></iframe>
+                                @else
+                                    <video controls class="w-full h-full object-contain">
+                                        <source src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}"
+                                            type="video/mp4">
+                                        Your browser does not support the video tag.
+                                    </video>
+                                @endif
+                            </div>
+                        @elseif($activeLesson->type === 'document')
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full relative"
+                                x-data="pdfViewer()" x-init="init('{{ route('lesson.document', $activeLesson) }}')"
+                                @contextmenu.prevent>
 
-                            <!-- Media Player / Content Area -->
-                            @if($activeLesson->type === 'video')
-                                <div
-                                    class="bg-black rounded-2xl shadow-2xl overflow-hidden aspect-video relative group w-full max-w-6xl mx-auto ring-1 ring-gray-900/5">
-                                    @if(\Illuminate\Support\Str::startsWith($activeLesson->content, 'http'))
-                                        @php
-                                            $pattern = '/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i';
-                                            $hasMatch = preg_match($pattern, $activeLesson->content, $matches);
-                                            $videoId = $hasMatch ? $matches[1] : null;
-                                            $embedUrl = $videoId ? "https://www.youtube.com/embed/{$videoId}?enablejsapi=1" : $activeLesson->content;
-                                        @endphp
-                                        <iframe id="youtube-player" src="{{ $embedUrl }}" class="w-full h-full" frameborder="0"
-                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                            allowfullscreen></iframe>
-                                    @else
-                                        <video controls class="w-full h-full object-contain">
-                                            <source src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}"
-                                                type="video/mp4">
-                                            Your browser does not support the video tag.
-                                        </video>
-                                    @endif
+                                <!-- PDF Canvas -->
+                                <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100" x-ref="container"
+                                    :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
+                                    @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
+                                    @mouseleave="stopDrag()">
+                                    <canvas id="pdf-canvas" class="shadow-lg mx-auto block"></canvas>
                                 </div>
-                            @elseif($activeLesson->type === 'document')
-                                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full relative"
-                                    x-data="pdfViewer()" x-init="init('{{ route('lesson.document', $activeLesson) }}')"
-                                    @contextmenu.prevent>
 
-                                    <!-- PDF Canvas -->
-                                    <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100" x-ref="container"
-                                        :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
-                                        @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
-                                        @mouseleave="stopDrag()">
-                                        <canvas id="pdf-canvas" class="shadow-lg mx-auto block"></canvas>
+                                <!-- Custom Controls -->
+                                <div
+                                    class="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
+                                    <button @click="previousPage()" :disabled="currentPage <= 1"
+                                        class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15 19l-7-7 7-7"></path>
+                                        </svg>
+                                        <span class="hidden sm:inline">Previous</span>
+                                    </button>
+
+                                    <div class="flex items-center gap-2 sm:gap-4 flex-1 justify-center min-w-0">
+                                        <span class="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
+                                            <span class="hidden sm:inline">Page</span> <span x-text="currentPage"></span>
+                                            / <span x-text="totalPages"></span>
+                                        </span>
+                                        <div class="flex gap-1 sm:gap-2">
+                                            <!-- Hand Tool Button -->
+                                            <button @click="toggleHandTool()"
+                                                class="p-1.5 sm:p-2 rounded-lg transition-colors border"
+                                                :class="isHandToolActive ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'hover:bg-gray-100 border-transparent text-gray-600'"
+                                                title="Hand Tool (Pan)">
+                                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11">
+                                                    </path>
+                                                </svg>
+                                            </button>
+                                            <div class="w-px h-6 bg-gray-300 mx-1"></div>
+                                            <button @click="zoomOut()"
+                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                                title="Zoom Out">
+                                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
+                                                    stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"></path>
+                                                </svg>
+                                            </button>
+                                            <span
+                                                class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] text-center"
+                                                x-text="Math.round(scale * 100) + '%'"></span>
+                                            <button @click="zoomIn()"
+                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                                title="Zoom In">
+                                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
+                                                    stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7">
+                                                    </path>
+                                                </svg>
+                                            </button>
+                                        </div>
                                     </div>
 
-                                    <!-- Custom Controls -->
-                                    <div
-                                        class="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
-                                        <button @click="previousPage()" :disabled="currentPage <= 1"
-                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
+                                    <button @click="nextPage()" :disabled="currentPage >= totalPages"
+                                        class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
+                                        <span class="hidden sm:inline">Next</span>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M9 5l7 7-7 7"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <!-- Loading Indicator -->
+                                <div x-show="loading"
+                                    class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center">
+                                    <div class="text-center">
+                                        <svg class="animate-spin h-12 w-12 text-indigo-600 mx-auto mb-4" fill="none"
+                                            viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor"
+                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                            </path>
+                                        </svg>
+                                        <p class="text-gray-600">Loading PDF...</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @push('scripts')
+                                <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+                                <script>
+                                    // Set PDF.js worker
+                                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+                                    function pdfViewer() {
+                                        // Store                                     PDF doc outside reactive state to avoid Alpine.js Proxy
+                                        // This prevents "Cannot read private member #d" error
+                                        let pdfDocument = null;
+
+                                        return {
+                                            currentPage: 1,
+                                            totalPages: 0,
+                                            scale: 1.5,
+                                            loading: true,
+                                            isHandToolActive: false,
+                                            isDragging: false,
+                                            startX: 0,
+                                            startY: 0,
+                                            scrollLeft: 0,
+                                            scrollTop: 0,
+
+                                            toggleHandTool() {
+                                                this.isHandToolActive = !this.isHandToolActive;
+                                                this.isDragging = false;
+                                            },
+
+                                            startDrag(e) {
+                                                if (!this.isHandToolActive) return;
+                                                this.isDragging = true;
+                                                this.startX = e.pageX - this.$refs.container.offsetLeft;
+                                                this.startY = e.pageY - this.$refs.container.offsetTop;
+                                                this.scrollLeft = this.$refs.container.scrollLeft;
+                                                this.scrollTop = this.$refs.container.scrollTop;
+                                            },
+
+                                            drag(e) {
+                                                if (!this.isDragging || !this.isHandToolActive) return;
+                                                e.preventDefault();
+                                                const x = e.pageX - this.$refs.container.offsetLeft;
+                                                const y = e.pageY - this.$refs.container.offsetTop;
+                                                const walkX = (x - this.startX);
+                                                const walkY = (y - this.startY);
+                                                this.$refs.container.scrollLeft = this.scrollLeft - walkX;
+                                                this.$refs.container.scrollTop = this.scrollTop - walkY;
+                                            },
+
+                                            stopDrag() {
+                                                this.isDragging = false;
+                                            },
+
+                                            init(url) {
+                                                // Validate URL before loading
+                                                if (!url || url === '' || url.includes('undefined')) {
+                                                    console.error('Invalid PDF URL:', url);
+                                                    this.loading = false;
+                                                    return;
+                                                }
+
+                                                // Disable print and save shortcuts
+                                                document.addEventListener('keydown', (e) => {
+                                                    if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
+                                                        e.preventDefault();
+                                                        return false;
+                                                    }
+                                                });
+
+                                                // Load PDF using fetch to get ArrayBuffer first
+                                                // This avoids the "Cannot read private member" error
+                                                fetch(url, {
+                                                    method: 'GET',
+                                                    credentials: 'include',
+                                                    headers: {
+                                                        'Accept': 'application/pdf'
+                                                    }
+                                                })
+                                                    .then(response => {
+                                                        if (!response.ok) {
+                                                            throw new Error(`HTTP error! status: ${response.status}`);
+                                                        }
+                                                        return response.arrayBuffer();
+                                                    })
+                                                    .then(arrayBuffer => {
+                                                        // Load PDF from ArrayBuffer
+                                                        const loadingTask = pdfjsLib.getDocument({
+                                                            data: arrayBuffer
+                                                        });
+
+                                                        return loadingTask.promise;
+                                                    })
+                                                    .then((pdf) => {
+                                                        // Store in closure variable, NOT in reactive state
+                                                        pdfDocument = pdf;
+                                                        this.totalPages = pdf.numPages;
+                                                        this.renderPage(1);
+                                                    })
+                                                    .catch((error) => {
+                                                        console.error('Error loading PDF:', error);
+                                                        console.error('PDF URL:', url);
+                                                        console.error('Error details:', {
+                                                            name: error.name,
+                                                            message: error.message,
+                                                            stack: error.stack
+                                                        });
+                                                        alert('Error loading PDF document: ' + error.message);
+                                                        this.loading = false;
+                                                    });
+                                            },
+
+                                            renderPage(num) {
+                                                if (!pdfDocument) {
+                                                    console.error('PDF document not loaded');
+                                                    return;
+                                                }
+
+                                                this.loading = true;
+                                                pdfDocument.getPage(num).then((page) => {
+                                                    const canvas = document.getElementById('pdf-canvas');
+                                                    const ctx = canvas.getContext('2d');
+                                                    const viewport = page.getViewport({ scale: this.scale });
+
+                                                    canvas.height = viewport.height;
+                                                    canvas.width = viewport.width;
+
+                                                    const renderContext = {
+                                                        canvasContext: ctx,
+                                                        viewport: viewport
+                                                    };
+
+                                                    page.render(renderContext).promise.then(() => {
+                                                        this.loading = false;
+
+                                                        // Scroll to top after rendering to show the full page
+                                                        const container = canvas.parentElement;
+                                                        if (container) {
+                                                            container.scrollTop = 0;
+                                                        }
+                                                    });
+                                                });
+                                            },
+
+                                            nextPage() {
+                                                if (this.currentPage < this.totalPages) {
+                                                    this.currentPage++;
+                                                    this.renderPage(this.currentPage);
+                                                }
+                                            },
+
+                                            previousPage() {
+                                                if (this.currentPage > 1) {
+                                                    this.currentPage--;
+                                                    this.renderPage(this.currentPage);
+                                                }
+                                            },
+
+                                            zoomIn() {
+                                                this.scale += 0.25;
+                                                this.renderPage(this.currentPage);
+                                            },
+
+                                            zoomOut() {
+                                                if (this.scale > 0.5) {
+                                                    this.scale -= 0.25;
+                                                    this.renderPage(this.currentPage);
+                                                }
+                                            }
+                                        }
+                                    }
+                                </script>
+                            @endpush
+                        @elseif($activeLesson->type === 'text')
+                            <div class="w-full max-w-3xl mx-auto">
+                                <div class="bg-white dark:bg-gray-800 rounded-3xl p-2 lg:p-8">
+                                    <article
+                                        class="prose prose-lg prose-indigo dark:prose-invert max-w-none 
+                                                                                                                                                prose-img:rounded-2xl prose-img:shadow-lg prose-img:mx-auto prose-img:border prose-img:border-gray-100
+                                                                                                                                                prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-gray-900 dark:prose-headings:text-white
+                                                                                                                                                prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-p:leading-relaxed
+                                                                                                                                                prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
+                                                                                                                                                prose-blockquote:border-indigo-500 prose-blockquote:bg-indigo-50/50 prose-blockquote:py-2 prose-blockquote:px-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
+                                                                                                                                                prose-li:text-gray-600 dark:prose-li:text-gray-300">
+                                        {!! $activeLesson->content !!}
+                                    </article>
+                                </div>
+                            </div>
+                        @elseif($activeLesson->type === 'quiz')
+                            <livewire:classroom.quiz-player :lesson="$activeLesson" :key="$activeLesson->id" />
+                        @endif
+
+                        <!-- Lesson Footer -->
+                        <div class="pb-20 w-full max-w-6xl mx-auto pt-6 border-t border-gray-200 dark:border-gray-700 mt-6">
+                            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
+                                <div class="flex-1">
+                                    <h1 class="text-base font-bold text-gray-900 dark:text-white">
+                                        {{ $activeLesson->title }}
+                                    </h1>
+                                    <p class="text-gray-500 mt-1">Module: {{ $activeLesson->module->title }}</p>
+                                </div>
+
+                                <div class="flex-shrink-0">
+                                    @if($isEnrolled)
+                                        @if($activeLesson->type === 'quiz')
+                                            @if($quizPassed || isset($progress[$activeLesson->id]))
+                                                <div
+                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-emerald-100 text-emerald-700">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M5 13l4 4L19 7"></path>
+                                                    </svg>
+                                                    Quiz Lulus
+                                                </div>
+                                            @else
+                                                <div
+                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-100 text-amber-700">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                                                        </path>
+                                                    </svg>
+                                                    Selesaikan Quiz
+                                                </div>
+                                            @endif
+                                        @else
+                                                            {{-- For non-quiz lessons --}}
+                                                            <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }"
+                                                                x-init="
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        if (videoId) {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            if (!window.YT) {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                var tag = document.createElement('script');
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                tag.src = 'https://www.youtube.com/iframe_api';
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                var firstScriptTag = document.getElementsByTagName('script')[0];
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                window.onYouTubeIframeAPIReady = () => {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    player = new YT.Player('youtube-player', {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        events: {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            'onStateChange': (event) => {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                if (event.data === YT.PlayerState.ENDED) {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    canComplete = true;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    });
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            } else {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                player = new YT.Player('youtube-player', {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    events: {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        'onStateChange': (event) => {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            if (event.data === YT.PlayerState.ENDED) {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                canComplete = true;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                });
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        } else {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            canComplete = true; 
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ">
+                                                                <button wire:click="toggleComplete"
+                                                                    :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
+                                                                    :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
+                                                                    class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        {{ isset($progress[$activeLesson->id])
+                                            ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                                            : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
+                                                                    @if(isset($progress[$activeLesson->id]))
+                                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                                d="M5 13l4 4L19 7"></path>
+                                                                        </svg>
+                                                                        Completed
+                                                                    @else
+                                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                                        </svg>
+                                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
+                                                                    @endif
+                                                                </button>
+                                                            </div>
+                                        @endif
+                                    @else
+                                        <a href="{{ route('checkout.show', $course->slug) }}"
+                                            class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/30 animate-pulse">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z">
+                                                </path>
+                                            </svg>
+                                            Beli Full Course
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+
+                            {{-- Navigation Buttons --}}
+                            <div
+                                class="flex items-center justify-between gap-4 mt-8 pt-6 border-t border-gray-100 dark:border-gray-800">
+                                {{-- Back Button --}}
+                                @if($previousLesson)
+                                    <a href="{{ route('classroom.show', [$course->slug, $previousLesson->slug]) }}"
+                                        class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 transition-colors">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15 19l-7-7 7-7"></path>
+                                        </svg>
+                                        Previous Lesson
+                                    </a>
+                                @else
+                                    <div></div> {{-- Spacer --}}
+                                @endif
+
+                                {{-- Next Button --}}
+                                @if($nextLesson)
+                                    @if(isset($progress[$activeLesson->id]) || $isPreviewMode)
+                                        {{-- Only show active link if current lesson is completed or admin preview --}}
+                                        <a href="{{ route('classroom.show', [$course->slug, $nextLesson->slug]) }}"
+                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors shadow-lg shadow-indigo-500/30">
+                                            Next Lesson
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M15 19l-7-7 7-7"></path>
+                                                    d="M9 5l7 7-7 7"></path>
                                             </svg>
-                                            <span class="hidden sm:inline">Previous</span>
-                                        </button>
-
-                                        <div class="flex items-center gap-2 sm:gap-4 flex-1 justify-center min-w-0">
-                                            <span class="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
-                                                <span class="hidden sm:inline">Page</span> <span x-text="currentPage"></span>
-                                                / <span x-text="totalPages"></span>
-                                            </span>
-                                            <div class="flex gap-1 sm:gap-2">
-                                                <!-- Hand Tool Button -->
-                                                <button @click="toggleHandTool()"
-                                                    class="p-1.5 sm:p-2 rounded-lg transition-colors border"
-                                                    :class="isHandToolActive ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'hover:bg-gray-100 border-transparent text-gray-600'"
-                                                    title="Hand Tool (Pan)">
-                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
-                                                        viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                            d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11">
-                                                        </path>
-                                                    </svg>
-                                                </button>
-                                                <div class="w-px h-6 bg-gray-300 mx-1"></div>
-                                                <button @click="zoomOut()"
-                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                                                    title="Zoom Out">
-                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
-                                                        stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"></path>
-                                                    </svg>
-                                                </button>
-                                                <span
-                                                    class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] text-center"
-                                                    x-text="Math.round(scale * 100) + '%'"></span>
-                                                <button @click="zoomIn()"
-                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                                                    title="Zoom In">
-                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
-                                                        stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7">
-                                                        </path>
-                                                    </svg>
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <button @click="nextPage()" :disabled="currentPage >= totalPages"
-                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
-                                            <span class="hidden sm:inline">Next</span>
+                                        </a>
+                                    @else
+                                        <button disabled
+                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-400 bg-gray-100 border border-gray-200 rounded-lg cursor-not-allowed dark:bg-gray-800 dark:text-gray-500 dark:border-gray-700">
+                                            Next Lesson
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 5l7 7-7 7"></path>
                                             </svg>
                                         </button>
-                                    </div>
-
-                                    <!-- Loading Indicator -->
-                                    <div x-show="loading"
-                                        class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center">
-                                        <div class="text-center">
-                                            <svg class="animate-spin h-12 w-12 text-indigo-600 mx-auto mb-4" fill="none"
-                                                viewBox="0 0 24 24">
-                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                                    stroke-width="4"></circle>
-                                                <path class="opacity-75" fill="currentColor"
-                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                                                </path>
-                                            </svg>
-                                            <p class="text-gray-600">Loading PDF...</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                @push('scripts')
-                                    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-                                    <script>
-                                        // Set PDF.js worker
-                                        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-
-                                        function pdfViewer() {
-                                            // Store                                     PDF doc outside reactive state to avoid Alpine.js Proxy
-                                            // This prevents "Cannot read private member #d" error
-                                            let pdfDocument = null;
-
-                                            return {
-                                                currentPage: 1,
-                                                totalPages: 0,
-                                                scale: 1.5,
-                                                loading: true,
-                                                isHandToolActive: false,
-                                                isDragging: false,
-                                                startX: 0,
-                                                startY: 0,
-                                                scrollLeft: 0,
-                                                scrollTop: 0,
-
-                                                toggleHandTool() {
-                                                    this.isHandToolActive = !this.isHandToolActive;
-                                                    this.isDragging = false;
-                                                },
-
-                                                startDrag(e) {
-                                                    if (!this.isHandToolActive) return;
-                                                    this.isDragging = true;
-                                                    this.startX = e.pageX - this.$refs.container.offsetLeft;
-                                                    this.startY = e.pageY - this.$refs.container.offsetTop;
-                                                    this.scrollLeft = this.$refs.container.scrollLeft;
-                                                    this.scrollTop = this.$refs.container.scrollTop;
-                                                },
-
-                                                drag(e) {
-                                                    if (!this.isDragging || !this.isHandToolActive) return;
-                                                    e.preventDefault();
-                                                    const x = e.pageX - this.$refs.container.offsetLeft;
-                                                    const y = e.pageY - this.$refs.container.offsetTop;
-                                                    const walkX = (x - this.startX);
-                                                    const walkY = (y - this.startY);
-                                                    this.$refs.container.scrollLeft = this.scrollLeft - walkX;
-                                                    this.$refs.container.scrollTop = this.scrollTop - walkY;
-                                                },
-
-                                                stopDrag() {
-                                                    this.isDragging = false;
-                                                },
-
-                                                init(url) {
-                                                    // Validate URL before loading
-                                                    if (!url || url === '' || url.includes('undefined')) {
-                                                        console.error('Invalid PDF URL:', url);
-                                                        this.loading = false;
-                                                        return;
-                                                    }
-
-                                                    // Disable print and save shortcuts
-                                                    document.addEventListener('keydown', (e) => {
-                                                        if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
-                                                            e.preventDefault();
-                                                            return false;
-                                                        }
-                                                    });
-
-                                                    // Load PDF using fetch to get ArrayBuffer first
-                                                    // This avoids the "Cannot read private member" error
-                                                    fetch(url, {
-                                                        method: 'GET',
-                                                        credentials: 'include',
-                                                        headers: {
-                                                            'Accept': 'application/pdf'
-                                                        }
-                                                    })
-                                                        .then(response => {
-                                                            if (!response.ok) {
-                                                                throw new Error(`HTTP error! status: ${response.status}`);
-                                                            }
-                                                            return response.arrayBuffer();
-                                                        })
-                                                        .then(arrayBuffer => {
-                                                            // Load PDF from ArrayBuffer
-                                                            const loadingTask = pdfjsLib.getDocument({
-                                                                data: arrayBuffer
-                                                            });
-
-                                                            return loadingTask.promise;
-                                                        })
-                                                        .then((pdf) => {
-                                                            // Store in closure variable, NOT in reactive state
-                                                            pdfDocument = pdf;
-                                                            this.totalPages = pdf.numPages;
-                                                            this.renderPage(1);
-                                                        })
-                                                        .catch((error) => {
-                                                            console.error('Error loading PDF:', error);
-                                                            console.error('PDF URL:', url);
-                                                            console.error('Error details:', {
-                                                                name: error.name,
-                                                                message: error.message,
-                                                                stack: error.stack
-                                                            });
-                                                            alert('Error loading PDF document: ' + error.message);
-                                                            this.loading = false;
-                                                        });
-                                                },
-
-                                                renderPage(num) {
-                                                    if (!pdfDocument) {
-                                                        console.error('PDF document not loaded');
-                                                        return;
-                                                    }
-
-                                                    this.loading = true;
-                                                    pdfDocument.getPage(num).then((page) => {
-                                                        const canvas = document.getElementById('pdf-canvas');
-                                                        const ctx = canvas.getContext('2d');
-                                                        const viewport = page.getViewport({ scale: this.scale });
-
-                                                        canvas.height = viewport.height;
-                                                        canvas.width = viewport.width;
-
-                                                        const renderContext = {
-                                                            canvasContext: ctx,
-                                                            viewport: viewport
-                                                        };
-
-                                                        page.render(renderContext).promise.then(() => {
-                                                            this.loading = false;
-
-                                                            // Scroll to top after rendering to show the full page
-                                                            const container = canvas.parentElement;
-                                                            if (container) {
-                                                                container.scrollTop = 0;
-                                                            }
-                                                        });
-                                                    });
-                                                },
-
-                                                nextPage() {
-                                                    if (this.currentPage < this.totalPages) {
-                                                        this.currentPage++;
-                                                        this.renderPage(this.currentPage);
-                                                    }
-                                                },
-
-                                                previousPage() {
-                                                    if (this.currentPage > 1) {
-                                                        this.currentPage--;
-                                                        this.renderPage(this.currentPage);
-                                                    }
-                                                },
-
-                                                zoomIn() {
-                                                    this.scale += 0.25;
-                                                    this.renderPage(this.currentPage);
-                                                },
-
-                                                zoomOut() {
-                                                    if (this.scale > 0.5) {
-                                                        this.scale -= 0.25;
-                                                        this.renderPage(this.currentPage);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    </script>
-                                @endpush
-                            @elseif($activeLesson->type === 'text')
-                                <div class="w-full max-w-3xl mx-auto">
-                                    <div class="bg-white dark:bg-gray-800 rounded-3xl p-2 lg:p-8">
-                                        <article
-                                            class="prose prose-lg prose-indigo dark:prose-invert max-w-none 
-                                                                                                                        prose-img:rounded-2xl prose-img:shadow-lg prose-img:mx-auto prose-img:border prose-img:border-gray-100
-                                                                                                                        prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-gray-900 dark:prose-headings:text-white
-                                                                                                                        prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-p:leading-relaxed
-                                                                                                                        prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
-                                                                                                                        prose-blockquote:border-indigo-500 prose-blockquote:bg-indigo-50/50 prose-blockquote:py-2 prose-blockquote:px-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
-                                                                                                                        prose-li:text-gray-600 dark:prose-li:text-gray-300">
-                                            {!! $activeLesson->content !!}
-                                        </article>
-                                    </div>
-                                </div>
-                            @elseif($activeLesson->type === 'quiz')
-                                <livewire:classroom.quiz-player :lesson="$activeLesson" :key="$activeLesson->id" />
-                            @endif
-
-                            <!-- Lesson Footer -->
-                            <div
-                                class="pb-20 w-full max-w-6xl mx-auto pt-6 border-t border-gray-200 dark:border-gray-700 mt-6">
-                                <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
-                                    <div class="flex-1">
-                                        <h1 class="text-base font-bold text-gray-900 dark:text-white">
-                                            {{ $activeLesson->title }}
-                                        </h1>
-                                        <p class="text-gray-500 mt-1">Module: {{ $activeLesson->module->title }}</p>
-                                    </div>
-
-                                    <div class="flex-shrink-0">
-                                        @if($isEnrolled)
-                                            @if($activeLesson->type === 'quiz')
-                                                @if($quizPassed || isset($progress[$activeLesson->id]))
-                                                    <div
-                                                        class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-emerald-100 text-emerald-700">
-                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                d="M5 13l4 4L19 7"></path>
-                                                        </svg>
-                                                        Quiz Lulus
-                                                    </div>
-                                                @else
-                                                    <div
-                                                        class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-100 text-amber-700">
-                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
-                                                            </path>
-                                                        </svg>
-                                                        Selesaikan Quiz
-                                                    </div>
-                                                @endif
-                                            @else
-                                                                    {{-- For non-quiz lessons --}}
-                                                                    <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }"
-                                                                        x-init="
-                                                                                                                                                                                                                                                                                                                                                                                                        if (videoId) {
-                                                                                                                                                                                                                                                                                                                                                                                                            if (!window.YT) {
-                                                                                                                                                                                                                                                                                                                                                                                                                var tag = document.createElement('script');
-                                                                                                                                                                                                                                                                                                                                                                                                                tag.src = 'https://www.youtube.com/iframe_api';
-                                                                                                                                                                                                                                                                                                                                                                                                                var firstScriptTag = document.getElementsByTagName('script')[0];
-                                                                                                                                                                                                                                                                                                                                                                                                                firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-
-                                                                                                                                                                                                                                                                                                                                                                                                                window.onYouTubeIframeAPIReady = () => {
-                                                                                                                                                                                                                                                                                                                                                                                                                    player = new YT.Player('youtube-player', {
-                                                                                                                                                                                                                                                                                                                                                                                                                        events: {
-                                                                                                                                                                                                                                                                                                                                                                                                                            'onStateChange': (event) => {
-                                                                                                                                                                                                                                                                                                                                                                                                                                if (event.data === YT.PlayerState.ENDED) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                    canComplete = true;
-                                                                                                                                                                                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                                                                                    });
-                                                                                                                                                                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                                                                                                                                                            } else {
-                                                                                                                                                                                                                                                                                                                                                                                                                player = new YT.Player('youtube-player', {
-                                                                                                                                                                                                                                                                                                                                                                                                                    events: {
-                                                                                                                                                                                                                                                                                                                                                                                                                        'onStateChange': (event) => {
-                                                                                                                                                                                                                                                                                                                                                                                                                            if (event.data === YT.PlayerState.ENDED) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                canComplete = true;
-                                                                                                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                                                                                                                                                                                                                });
-                                                                                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                                                                                        } else {
-                                                                                                                                                                                                                                                                                                                                                                                                            canComplete = true; 
-                                                                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                                                                        ">
-                                                                        <button wire:click="toggleComplete"
-                                                                            :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
-                                                                            :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
-                                                                            class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
-                                                                                                                                                                                                                                                                                                                                                                                                        {{ isset($progress[$activeLesson->id])
-                                                ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
-                                                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
-                                                                            @if(isset($progress[$activeLesson->id]))
-                                                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                                        d="M5 13l4 4L19 7"></path>
-                                                                                </svg>
-                                                                                Completed
-                                                                            @else
-                                                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                                                </svg>
-                                                                                <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
-                                                                            @endif
-                                                                        </button>
-                                                                    </div>
-                                            @endif
-                                        @else
-                                            <a href="{{ route('checkout.show', $course->slug) }}"
-                                                class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/30 animate-pulse">
-                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z">
-                                                    </path>
-                                                </svg>
-                                                Beli Full Course
-                                            </a>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                {{-- Navigation Buttons --}}
-                                <div
-                                    class="flex items-center justify-between gap-4 mt-8 pt-6 border-t border-gray-100 dark:border-gray-800">
-                                    {{-- Back Button --}}
-                                    @if($previousLesson)
-                                        <a href="{{ route('classroom.show', [$course->slug, $previousLesson->slug]) }}"
-                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 transition-colors">
+                                    @endif
+                                @else
+                                    {{-- No next lesson — show Post-Test button if all lessons complete --}}
+                                    @php
+                                        $navPostTest = $course->postTest;
+                                        $navTotalLessons = $course->lessons->count();
+                                        $navCompletedLessons = count($progress);
+                                        $navAllComplete = $navTotalLessons > 0 && $navCompletedLessons >= $navTotalLessons;
+                                    @endphp
+                                    @if($navPostTest && $navPostTest->is_active && $navAllComplete && $isEnrolled)
+                                        <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}"
+                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg hover:from-amber-600 hover:to-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-all shadow-lg shadow-amber-500/30">
+                                            Lanjut ke Post-Test
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M15 19l-7-7 7-7"></path>
+                                                    d="M9 5l7 7-7 7"></path>
                                             </svg>
-                                            Previous Lesson
                                         </a>
-                                    @else
-                                        <div></div> {{-- Spacer --}}
                                     @endif
-
-                                    {{-- Next Button --}}
-                                    @if($nextLesson)
-                                        @if(isset($progress[$activeLesson->id]) || $activeLesson->is_preview || $isPreviewMode)
-                                            {{-- Only show active link if current lesson is completed or if it is preview?
-                                            Requirement: "jika sudah complete" --}}
-                                            <a href="{{ route('classroom.show', [$course->slug, $nextLesson->slug]) }}"
-                                                class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors shadow-lg shadow-indigo-500/30">
-                                                Next Lesson
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M9 5l7 7-7 7"></path>
-                                                </svg>
-                                            </a>
-                                        @else
-                                            <button disabled
-                                                class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-400 bg-gray-100 border border-gray-200 rounded-lg cursor-not-allowed dark:bg-gray-800 dark:text-gray-500 dark:border-gray-700">
-                                                Next Lesson
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M9 5l7 7-7 7"></path>
-                                                </svg>
-                                            </button>
-                                        @endif
-                                    @endif
-                                </div>
+                                @endif
                             </div>
                         </div>
                     </div>
-                @else
-                    <div class="flex-1 flex items-center justify-center text-gray-500">
-                        <div class="text-center">
-                            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
-                                </path>
-                            </svg>
-                            <h3 class="text-lg font-medium">Select a lesson to start learning</h3>
-                        </div>
+                </div>
+            @else
+                <div class="flex-1 flex items-center justify-center text-gray-500">
+                    <div class="text-center">
+                        <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
+                            </path>
+                        </svg>
+                        <h3 class="text-lg font-medium">Select a lesson to start learning</h3>
                     </div>
-                @endif
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+
+{{-- Completion Celebration Modal --}}
+@if($showCompletionModal && $certificateData)
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" x-data="{ show: true }" x-show="show" x-cloak>
+        {{-- Backdrop --}}
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="$wire.closeCompletionModal()"></div>
+
+        {{-- Modal Content --}}
+        <div
+            class="relative bg-white dark:bg-gray-800 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden animate-bounce-in">
+            {{-- Confetti Animation --}}
+            <div class="absolute inset-0 pointer-events-none overflow-hidden">
+                @for($i = 0; $i < 50; $i++)
+                    <div class="confetti" style="
+                                                                                                                        left: {{ rand(0, 100) }}%;
+                                                                                                                        animation-delay: {{ rand(0, 30) / 10 }}s;
+                                                                                                                        background: {{ ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444'][rand(0, 5)] }};
+                                                                                                                    "></div>
+                @endfor
+            </div>
+
+            {{-- Header with Celebration --}}
+            <div
+                class="relative bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 px-8 py-12 text-center text-white">
+                <div class="absolute inset-0 bg-white/10"></div>
+                <div class="relative">
+                    {{-- Trophy Icon --}}
+                    <div
+                        class="w-20 h-20 mx-auto mb-4 bg-yellow-400 rounded-full flex items-center justify-center shadow-lg animate-bounce">
+                        <svg class="w-12 h-12 text-yellow-800" fill="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M5 4h14v2h-1v6a7 7 0 01-6 6.92V21h3v2H9v-2h3v-2.08A7 7 0 016 12V6H5V4zm7 10a5 5 0 005-5V6H7v3a5 5 0 005 5z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-bold mb-2">🎉 Selamat!</h2>
+                    <p class="text-lg opacity-90">Anda telah menyelesaikan kursus</p>
+                    <p class="text-xl font-semibold mt-2">"{{ $course->title }}"</p>
+                </div>
+            </div>
+
+            {{-- Certificate Info --}}
+            <div class="px-8 py-6 border-b border-gray-100 dark:border-gray-700">
+                <div
+                    class="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 rounded-2xl p-6 text-center">
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">Sertifikat Anda telah diterbitkan dengan
+                        nomor:</p>
+                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                        {{ $certificateData['certificate_code'] ?? 'N/A' }}
+                    </p>
+
+                    @if(isset($certificateData['validation_url']))
+                        <a href="{{ $certificateData['validation_url'] }}" target="_blank"
+                            class="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            Lihat Sertifikat
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Recommended Courses --}}
+            @if($recommendedCourses && count($recommendedCourses) > 0)
+                <div class="px-8 py-6">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Lanjutkan Belajar 🚀</h3>
+                    <div class="grid gap-4">
+                        @foreach($recommendedCourses as $recCourse)
+                            <a href="{{ route('courses.show', $recCourse->slug) }}"
+                                class="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group">
+                                @if($recCourse->thumbnail)
+                                    <img src="{{ Storage::url($recCourse->thumbnail) }}" alt="{{ $recCourse->title }}"
+                                        class="w-16 h-16 object-cover rounded-lg flex-shrink-0">
+                                @else
+                                    <div
+                                        class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                        </svg>
+                                    </div>
+                                @endif
+                                <div class="flex-1 min-w-0">
+                                    <p
+                                        class="font-medium text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 truncate">
+                                        {{ $recCourse->title }}
+                                    </p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                                        {{ $recCourse->category?->name ?? 'Uncategorized' }}
+                                    </p>
+                                </div>
+                                <svg class="w-5 h-5 text-gray-400 group-hover:text-indigo-600 transition-colors" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            {{-- Footer --}}
+            <div
+                class="px-8 py-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700 flex justify-end">
+                <button wire:click="closeCompletionModal"
+                    class="px-6 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 font-medium transition-colors">
+                    Tutup
+                </button>
             </div>
         </div>
     </div>
 
-    {{-- Completion Celebration Modal --}}
-    @if($showCompletionModal && $certificateData)
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4" x-data="{ show: true }" x-show="show" x-cloak>
-            {{-- Backdrop --}}
-            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="$wire.closeCompletionModal()"></div>
-
-            {{-- Modal Content --}}
-            <div
-                class="relative bg-white dark:bg-gray-800 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden animate-bounce-in">
-                {{-- Confetti Animation --}}
-                <div class="absolute inset-0 pointer-events-none overflow-hidden">
-                    @for($i = 0; $i < 50; $i++)
-                        <div class="confetti" style="
-                                                                                                left: {{ rand(0, 100) }}%;
-                                                                                                animation-delay: {{ rand(0, 30) / 10 }}s;
-                                                                                                background: {{ ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444'][rand(0, 5)] }};
-                                                                                            "></div>
-                    @endfor
-                </div>
-
-                {{-- Header with Celebration --}}
-                <div
-                    class="relative bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 px-8 py-12 text-center text-white">
-                    <div class="absolute inset-0 bg-white/10"></div>
-                    <div class="relative">
-                        {{-- Trophy Icon --}}
-                        <div
-                            class="w-20 h-20 mx-auto mb-4 bg-yellow-400 rounded-full flex items-center justify-center shadow-lg animate-bounce">
-                            <svg class="w-12 h-12 text-yellow-800" fill="currentColor" viewBox="0 0 24 24">
-                                <path
-                                    d="M5 4h14v2h-1v6a7 7 0 01-6 6.92V21h3v2H9v-2h3v-2.08A7 7 0 016 12V6H5V4zm7 10a5 5 0 005-5V6H7v3a5 5 0 005 5z" />
-                            </svg>
-                        </div>
-                        <h2 class="text-3xl font-bold mb-2">🎉 Selamat!</h2>
-                        <p class="text-lg opacity-90">Anda telah menyelesaikan kursus</p>
-                        <p class="text-xl font-semibold mt-2">"{{ $course->title }}"</p>
-                    </div>
-                </div>
-
-                {{-- Certificate Info --}}
-                <div class="px-8 py-6 border-b border-gray-100 dark:border-gray-700">
-                    <div
-                        class="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 rounded-2xl p-6 text-center">
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">Sertifikat Anda telah diterbitkan dengan
-                            nomor:</p>
-                        <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                            {{ $certificateData['certificate_code'] ?? 'N/A' }}
-                        </p>
-
-                        @if(isset($certificateData['validation_url']))
-                            <a href="{{ $certificateData['validation_url'] }}" target="_blank"
-                                class="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                                Lihat Sertifikat
-                            </a>
-                        @endif
-                    </div>
-                </div>
-
-                {{-- Recommended Courses --}}
-                @if($recommendedCourses && count($recommendedCourses) > 0)
-                    <div class="px-8 py-6">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Lanjutkan Belajar 🚀</h3>
-                        <div class="grid gap-4">
-                            @foreach($recommendedCourses as $recCourse)
-                                <a href="{{ route('courses.show', $recCourse->slug) }}"
-                                    class="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group">
-                                    @if($recCourse->thumbnail)
-                                        <img src="{{ Storage::url($recCourse->thumbnail) }}" alt="{{ $recCourse->title }}"
-                                            class="w-16 h-16 object-cover rounded-lg flex-shrink-0">
-                                    @else
-                                        <div
-                                            class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                                            </svg>
-                                        </div>
-                                    @endif
-                                    <div class="flex-1 min-w-0">
-                                        <p
-                                            class="font-medium text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 truncate">
-                                            {{ $recCourse->title }}
-                                        </p>
-                                        <p class="text-sm text-gray-500 dark:text-gray-400">
-                                            {{ $recCourse->category?->name ?? 'Uncategorized' }}
-                                        </p>
-                                    </div>
-                                    <svg class="w-5 h-5 text-gray-400 group-hover:text-indigo-600 transition-colors" fill="none"
-                                        stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                    </svg>
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
-
-                {{-- Footer --}}
-                <div
-                    class="px-8 py-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700 flex justify-end">
-                    <button wire:click="closeCompletionModal"
-                        class="px-6 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 font-medium transition-colors">
-                        Tutup
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <style>
-            @keyframes bounce-in {
-                0% {
-                    transform: scale(0.5);
-                    opacity: 0;
-                }
-
-                50% {
-                    transform: scale(1.05);
-                }
-
-                100% {
-                    transform: scale(1);
-                    opacity: 1;
-                }
+    <style>
+        @keyframes bounce-in {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
             }
 
-            .animate-bounce-in {
-                animation: bounce-in 0.5s ease-out;
+            50% {
+                transform: scale(1.05);
             }
 
-            @keyframes confetti-fall {
-                0% {
-                    transform: translateY(-100vh) rotate(0deg);
-                    opacity: 1;
-                }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
 
-                100% {
-                    transform: translateY(100vh) rotate(720deg);
-                    opacity: 0;
-                }
+        .animate-bounce-in {
+            animation: bounce-in 0.5s ease-out;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
             }
 
-            .confetti {
-                position: absolute;
-                width: 10px;
-                height: 10px;
-                animation: confetti-fall 4s linear infinite;
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
             }
-        </style>
-    @endif
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            animation: confetti-fall 4s linear infinite;
+        }
+    </style>
+@endif
 </div>
