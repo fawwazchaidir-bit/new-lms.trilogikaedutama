@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PromoController;
 use Illuminate\Support\Facades\Route;
 
 // API Workaround: POST /api/v1/enroll via web routes
@@ -27,6 +28,7 @@ Route::get('/help-center', \App\Livewire\HelpCenter\Index::class)->name('help-ce
 // Public Course Routes
 Route::get('/courses', [App\Http\Controllers\CourseController::class, 'index'])->name('courses.index');
 Route::get('/courses/{slug}', [App\Http\Controllers\CourseController::class, 'show'])->name('courses.show');
+Route::get('/promos/{slug}', [PromoController::class, 'show'])->name('promos.show');
 
 Route::get('/dashboard', function () {
     return view('dashboard');

@@ -359,12 +359,56 @@
                             <!-- Description -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Description <span class="text-red-500">*</span>
+                                    Description (Singkat) <span class="text-red-500">*</span>
                                 </label>
-                                <textarea wire:model="description" rows="4"
+                                <textarea wire:model="description" rows="2"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
-                                    placeholder="Describe what students will learn..."></textarea>
+                                    placeholder="Describe briefly what students will learn..."></textarea>
                                 @error('description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            </div>
+
+                            <!-- Long Description -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Long Description (Detail Kursus)
+                                </label>
+                                <textarea wire:model="long_description" rows="5"
+                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
+                                    placeholder="Tuliskan deskripsi lengkap mengenai kursus ini..."></textarea>
+                                @error('long_description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            </div>
+
+                            <!-- Key Takeaways -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Apa yang didapat dari kursus ini? (Key Takeaways)
+                                </label>
+                                <div class="space-y-2 mb-3">
+                                    @foreach($key_takeaways as $index => $takeaway)
+                                        <div class="flex items-center gap-2">
+                                            <div class="flex-1 px-4 py-2 bg-indigo-50 border border-indigo-100 rounded-lg text-sm text-indigo-900 flex items-start gap-2">
+                                                <svg class="w-4 h-4 text-indigo-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                <span>{{ $takeaway }}</span>
+                                            </div>
+                                            <button type="button" wire:click="removeTakeaway({{ $index }})" class="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                <div class="flex gap-2">
+                                    <input type="text" wire:model.defer="new_takeaway" wire:keydown.enter.prevent="addTakeaway"
+                                        class="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                        placeholder="Ketik poin lalu tekan Enter atau klik Tambah">
+                                    <button type="button" wire:click="addTakeaway"
+                                        class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+                                        + Tambah
+                                    </button>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-1.5">Contoh: "Mampu membuat website responsive", "Memahami dasar-dasar Laravel", dll.</p>
+                                @error('key_takeaways') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
                         </div>
 

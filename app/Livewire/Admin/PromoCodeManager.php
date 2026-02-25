@@ -3,23 +3,29 @@
 namespace App\Livewire\Admin;
 
 use App\Models\PromoCode;
+use App\Models\Course;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PromoCodeManager extends Component
 {
-    use WithPagination;
+    use WithPagination, WithFileUploads;
 
     // Search & Filter
     public $search = '';
     public $statusFilter = '';
 
-    // Form
     public $promoId;
     public $code = '';
     public $name = '';
+    public $description = '';
+    public $terms_conditions = '';
+    public $image;
+    public $existingImage = '';
     public $value = '';
     public $is_percentage = true;
     public $is_active = true;
@@ -27,6 +33,7 @@ class PromoCodeManager extends Component
     public $end_date = '';
     public $max_uses = '';
     public $min_purchase_amount = '';
+    public $selected_courses = [];
 
     // Modal
     public $isOpen = false;
@@ -34,6 +41,9 @@ class PromoCodeManager extends Component
     protected $rules = [
         'code' => 'required|min:3|max:50',
         'name' => 'required|min:3|max:255',
+        'description' => 'nullable|string',
+        'terms_conditions' => 'nullable|string',
+        'image' => 'nullable|image|max:2048',
         'value' => 'required|numeric|min:0.01',
         'is_percentage' => 'boolean',
         'is_active' => 'boolean',
@@ -41,6 +51,8 @@ class PromoCodeManager extends Component
         'end_date' => 'nullable|date|after_or_equal:start_date',
         'max_uses' => 'nullable|integer|min:1',
         'min_purchase_amount' => 'nullable|numeric|min:0',
+        'selected_courses' => 'nullable|array',
+        'selected_courses.*' => 'exists:courses,id',
     ];
 
     public function updatedSearch()
@@ -80,6 +92,10 @@ class PromoCodeManager extends Component
         $this->promoId = null;
         $this->code = '';
         $this->name = '';
+        $this->description = '';
+        $this->terms_conditions = '';
+        $this->image = null;
+        $this->existingImage = '';
         $this->value = '';
         $this->is_percentage = true;
         $this->is_active = true;
@@ -87,6 +103,7 @@ class PromoCodeManager extends Component
         $this->end_date = '';
         $this->max_uses = '';
         $this->min_purchase_amount = '';
+        $this->selected_courses = [];
     }
 
     public function store()
@@ -108,7 +125,10 @@ class PromoCodeManager extends Component
 
         $data = [
             'code' => strtoupper($this->code),
+            'slug' => Str::slug($this->name . '-' . Str::random(4)),
             'name' => $this->name,
+            'description' => $this->description,
+            'terms_conditions' => $this->terms_conditions,
             'value' => $this->value,
             'is_percentage' => $this->is_percentage,
             'is_active' => $this->is_active,
@@ -118,12 +138,24 @@ class PromoCodeManager extends Component
             'min_purchase_amount' => $this->min_purchase_amount ?: null,
         ];
 
+        // Handle image upload
+        if ($this->image) {
+            if ($this->promoId && $this->existingImage) {
+                Storage::disk('public')->delete($this->existingImage);
+            }
+            $data['image'] = $this->image->store('promos', 'public');
+        }
+
         if ($this->promoId) {
-            PromoCode::find($this->promoId)->update($data);
+            $promo = PromoCode::find($this->promoId);
+            $data['slug'] = $promo->slug; // keep old slug or regenerate if you prefer
+            $promo->update($data);
+            $promo->courses()->sync((array)$this->selected_courses);
             session()->flash('success', 'Kode promo berhasil diperbarui.');
         } else {
             $data['created_by'] = Auth::id();
-            PromoCode::create($data);
+            $promo = PromoCode::create($data);
+            $promo->courses()->sync((array)$this->selected_courses);
             session()->flash('success', 'Kode promo berhasil dibuat.');
         }
 
@@ -133,10 +165,14 @@ class PromoCodeManager extends Component
 
     public function edit($id)
     {
-        $promo = PromoCode::findOrFail($id);
+        $promo = PromoCode::with('courses')->findOrFail($id);
         $this->promoId = $id;
         $this->code = $promo->code;
         $this->name = $promo->name;
+        $this->description = $promo->description;
+        $this->terms_conditions = $promo->terms_conditions;
+        $this->existingImage = $promo->image;
+        $this->image = null;
         $this->value = $promo->value;
         $this->is_percentage = $promo->is_percentage;
         $this->is_active = $promo->is_active;
@@ -144,6 +180,7 @@ class PromoCodeManager extends Component
         $this->end_date = $promo->end_date ? $promo->end_date->format('Y-m-d\TH:i') : '';
         $this->max_uses = $promo->max_uses;
         $this->min_purchase_amount = $promo->min_purchase_amount;
+        $this->selected_courses = $promo->courses->pluck('id')->toArray();
 
         $this->openModal();
     }
@@ -152,6 +189,9 @@ class PromoCodeManager extends Component
     {
         $promo = PromoCode::find($id);
         if ($promo) {
+            if ($promo->image) {
+                Storage::disk('public')->delete($promo->image);
+            }
             $promo->delete();
             session()->flash('success', 'Kode promo berhasil dihapus.');
         }
@@ -185,9 +225,11 @@ class PromoCodeManager extends Component
         }
 
         $promoCodes = $query->latest()->paginate(10);
+        $courses = Course::where('status', 'published')->get(['id', 'title']);
 
         return view('livewire.admin.promo-code-manager', [
             'promoCodes' => $promoCodes,
+            'courses' => $courses,
         ])->layout('layouts.admin');
     }
 }

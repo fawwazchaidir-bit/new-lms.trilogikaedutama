@@ -12,7 +12,11 @@ class PromoCode extends Model
 
     protected $fillable = [
         'code',
+        'slug',
         'name',
+        'description',
+        'terms_conditions',
+        'image',
         'value',
         'is_percentage',
         'is_active',
@@ -43,6 +47,11 @@ class PromoCode extends Model
     public function usages()
     {
         return $this->hasMany(PromoCodeUsage::class);
+    }
+    
+    public function courses()
+    {
+        return $this->belongsToMany(Course::class, 'course_promo_code');
     }
 
     /**
