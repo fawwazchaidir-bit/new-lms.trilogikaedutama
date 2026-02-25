@@ -6,12 +6,19 @@ use App\Observers\CourseObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 // DISABLED: Webhook sync now moved to manual linking via Main Site Admin
 // #[ObservedBy([CourseObserver::class])]
 class Course extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::saved(fn() => Cache::forget('featured_courses'));
+        static::deleted(fn() => Cache::forget('featured_courses'));
+    }
 
     protected $fillable = [
         'category_id',

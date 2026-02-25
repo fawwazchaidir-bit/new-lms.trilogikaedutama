@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class CourseController extends Controller
 {
@@ -26,7 +27,7 @@ class CourseController extends Controller
         }
 
         $courses = $query->latest()->paginate(9);
-        $categories = Category::all();
+        $categories = Cache::remember('categories', 3600, fn() => Category::all());
 
         return view('courses.index', compact('courses', 'categories'));
     }
