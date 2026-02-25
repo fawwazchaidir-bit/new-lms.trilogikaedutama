@@ -324,6 +324,9 @@ class Show extends Component
             );
             $this->progress[$lessonId] = true;
 
+            // Award points for lesson completion
+            app(\App\Services\PointService::class)->awardLessonComplete($userId, $lessonId);
+
             // Check for course completion
             $this->checkCourseCompletion();
 

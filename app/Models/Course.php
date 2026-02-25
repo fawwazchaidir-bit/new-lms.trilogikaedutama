@@ -19,6 +19,7 @@ class Course extends Model
         'title',
         'slug',
         'description',
+        'long_description',
         'price',
         'thumbnail',
         'status',
@@ -30,12 +31,14 @@ class Course extends Model
         'quiz_weight',
         'post_test_weight',
         'passing_grade',
+        'key_takeaways',
     ];
 
     protected $casts = [
         'submission_enabled' => 'boolean',
         'submission_deadline' => 'datetime',
         'submission_validity_days' => 'integer',
+        'key_takeaways' => 'array',
     ];
 
     public function category()
@@ -56,6 +59,11 @@ class Course extends Model
     public function enrollments()
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function promos()
+    {
+        return $this->belongsToMany(PromoCode::class, 'course_promo_code');
     }
 
     public function certificates()

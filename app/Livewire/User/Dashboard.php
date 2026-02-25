@@ -56,7 +56,7 @@ class Dashboard extends Component
             'hours' => $hoursLearned,
             'certificates' => Certificate::where('user_id', $user->id)->count(),
             'streak' => 0, // Placeholder for future gamification
-            'points' => 0, // Placeholder for future gamification
+            'points' => \App\Models\UserPoint::where('user_id', $user->id)->sum('points'),
         ];
 
         return view('livewire.user.dashboard', compact('enrolledCourses', 'completedCourses', 'stats'));

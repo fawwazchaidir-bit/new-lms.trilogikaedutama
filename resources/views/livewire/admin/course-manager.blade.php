@@ -359,12 +359,125 @@
                             <!-- Description -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Description <span class="text-red-500">*</span>
+                                    Description (Singkat) <span class="text-red-500">*</span>
                                 </label>
-                                <textarea wire:model="description" rows="4"
+                                <textarea wire:model="description" rows="2"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
-                                    placeholder="Describe what students will learn..."></textarea>
+                                    placeholder="Describe briefly what students will learn..."></textarea>
                                 @error('description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            </div>
+
+                            <!-- Long Description -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Long Description (Detail Kursus)
+                                </label>
+                                <textarea wire:model="long_description" rows="5"
+                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
+                                    placeholder="Tuliskan deskripsi lengkap mengenai kursus ini..."></textarea>
+                                @error('long_description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            </div>
+
+                            <!-- Key Takeaways -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Apa yang didapat dari kursus ini? (Key Takeaways)
+                                </label>
+                                <div class="space-y-2 mb-3">
+                                    @foreach($key_takeaways as $index => $takeaway)
+                                        <div class="flex items-center gap-2">
+                                            <div class="flex-1 px-4 py-2 bg-indigo-50 border border-indigo-100 rounded-lg text-sm text-indigo-900 flex items-start gap-2">
+                                                <svg class="w-4 h-4 text-indigo-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                <span>{{ $takeaway }}</span>
+                                            </div>
+                                            <button type="button" wire:click="removeTakeaway({{ $index }})" class="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                <div class="flex gap-2">
+                                    <input type="text" wire:model.defer="new_takeaway" wire:keydown.enter.prevent="addTakeaway"
+                                        class="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                        placeholder="Ketik poin lalu tekan Enter atau klik Tambah">
+                                    <button type="button" wire:click="addTakeaway"
+                                        class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+                                        + Tambah
+                                    </button>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-1.5">Contoh: "Mampu membuat website responsive", "Memahami dasar-dasar Laravel", dll.</p>
+                                @error('key_takeaways') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            </div>
+
+                            <!-- Final Assignment Settings -->
+                            <div class="border-t border-gray-200 pt-5 mt-5">
+                                <h4 class="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                                        </path>
+                                    </svg>
+                                    Tugas Akhir (Final Assignment)
+                                </h4>
+
+                                <!-- Enable Toggle -->
+                                <div class="flex items-center gap-3 mb-3">
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" wire:model.live="submission_enabled" class="sr-only peer">
+                                        <div
+                                            class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-100 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                                        </div>
+                                    </label>
+                                    <span class="text-sm font-medium text-gray-700">Aktifkan Tugas Akhir</span>
+                                </div>
+
+                                @if($submission_enabled)
+                                    <div class="bg-indigo-50 rounded-xl p-4 space-y-4">
+                                        <!-- Deadline -->
+                                        <div>
+                                            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                                Deadline Pengumpulan
+                                            </label>
+                                            <input type="datetime-local" wire:model="submission_deadline"
+                                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
+                                            @error('submission_deadline') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                            <p class="text-xs text-gray-500 mt-1">Kosongkan jika tidak ada deadline.</p>
+                                        </div>
+
+                                        <!-- Instructions -->
+                                        <div>
+                                            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                                Instruksi untuk Siswa
+                                            </label>
+                                            <textarea wire:model="submission_instructions" rows="3"
+                                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
+                                                placeholder="Jelaskan tugas akhir yang harus dikumpulkan, format file, dll..."></textarea>
+                                            @error('submission_instructions') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                        </div>
+
+                                        <!-- BNSP Certification Link -->
+                                        <div>
+                                            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                                Link Sertifikasi BNSP
+                                            </label>
+                                            <input type="url" wire:model="bnsp_certification_link"
+                                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                                placeholder="https://lsp.trilogika.id/register/...">
+                                            @error('bnsp_certification_link') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                            <p class="text-xs text-gray-500 mt-1">Opsional. Link pendaftaran sertifikasi BNSP.</p>
+                                        </div>
+
+                                        <div class="flex items-center gap-2 text-sm text-indigo-700 bg-indigo-100 px-3 py-2 rounded-lg">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                            Siswa yang sudah enroll akan melihat form pengumpulan tugas di halaman materi.
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
                         </div>
 

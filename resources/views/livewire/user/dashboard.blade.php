@@ -17,10 +17,10 @@
                         <p class="text-xl md:text-xl font-bold text-primary">{{ $stats['points'] ?? 0 }}</p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Poin</p>
                     </div>
-                    <div class="text-center">
+                    <!-- <div class="text-center">
                         <p class="text-xl md:text-xl font-bold text-orange-500">{{ $stats['streak'] ?? 0 }} 🔥</p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Hari Streak</p>
-                    </div>
+                    </div> -->
                 </div>
             </div>
 
@@ -280,7 +280,7 @@
                     </div>
 
                     <!-- Pencapaian -->
-                    <div>
+                    <!-- <div>
                         <h2 class="text-sm font-bold text-midnight-navy dark:text-white mb-4 mt-12">Pencapaian</h2>
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div class="bg-white dark:bg-secondary rounded-xl p-4 text-center">
@@ -320,7 +320,7 @@
                                 <p class="text-xs text-slate-blue dark:text-white/60">Bergabung dalam 3 diskusi</p>
                             </div>
                         </div>
-                    </div>
+                    </div> -->
                 </div>
             </div>
         </div>
