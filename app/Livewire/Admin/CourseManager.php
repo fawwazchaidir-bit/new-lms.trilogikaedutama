@@ -33,6 +33,12 @@ class CourseManager extends Component
     public $thumbnail;
     public $existingThumbnail = '';
 
+    // Submission settings
+    public $submission_enabled = false;
+    public $submission_deadline = '';
+    public $submission_instructions = '';
+    public $bnsp_certification_link = '';
+
     // Modal State
     public $isOpen = false;
     public $showStudentsModal = false;
@@ -50,6 +56,10 @@ class CourseManager extends Component
         'status' => 'required|in:draft,published',
         'submission_validity_days' => 'nullable|integer|min:1',
         'thumbnail' => 'nullable|image|max:2048',
+        'submission_enabled' => 'boolean',
+        'submission_deadline' => 'nullable|date',
+        'submission_instructions' => 'nullable|string|max:5000',
+        'bnsp_certification_link' => 'nullable|url|max:500',
     ];
 
     public function updatedSearch()
@@ -140,6 +150,10 @@ class CourseManager extends Component
         $this->submission_validity_days = 30;
         $this->thumbnail = null;
         $this->existingThumbnail = '';
+        $this->submission_enabled = false;
+        $this->submission_deadline = '';
+        $this->submission_instructions = '';
+        $this->bnsp_certification_link = '';
     }
 
     public function store()
@@ -164,6 +178,10 @@ class CourseManager extends Component
             'price' => $this->price,
             'status' => $this->status,
             'submission_validity_days' => $this->submission_validity_days,
+            'submission_enabled' => $this->submission_enabled,
+            'submission_deadline' => $this->submission_deadline ?: null,
+            'submission_instructions' => $this->submission_instructions,
+            'bnsp_certification_link' => $this->bnsp_certification_link ?: null,
         ];
 
         // Handle thumbnail upload
@@ -215,6 +233,10 @@ class CourseManager extends Component
         $this->submission_validity_days = $course->submission_validity_days;
         $this->existingThumbnail = $course->thumbnail;
         $this->thumbnail = null;
+        $this->submission_enabled = $course->submission_enabled ?? false;
+        $this->submission_deadline = $course->submission_deadline ? $course->submission_deadline->format('Y-m-d\TH:i') : '';
+        $this->submission_instructions = $course->submission_instructions ?? '';
+        $this->bnsp_certification_link = $course->bnsp_certification_link ?? '';
 
         $this->openModal();
     }

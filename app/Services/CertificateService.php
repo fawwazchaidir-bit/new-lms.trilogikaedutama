@@ -10,6 +10,7 @@ use App\Models\Enrollment;
 use App\Services\GradingService;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 /**
@@ -161,58 +162,60 @@ class CertificateService
      */
     public function generateCertificate(int $userId, int $courseId): Certificate
     {
-        $user = User::findOrFail($userId);
-        $course = Course::findOrFail($courseId);
+        return DB::transaction(function () use ($userId, $courseId) {
+            $user = User::findOrFail($userId);
+            $course = Course::findOrFail($courseId);
 
-        // Generate unique certificate code: LMS-YYYY-NNNNN
-        $certificateCode = $this->generateCertificateCode();
+            // Generate unique certificate code: LMS-YYYY-NNNNN
+            $certificateCode = $this->generateCertificateCode();
 
-        // Generate UUID for validation
-        $uuid = Str::uuid()->toString();
+            // Generate UUID for validation
+            $uuid = Str::uuid()->toString();
 
-        // Calculate grade using GradingService
-        $gradingService = app(GradingService::class);
-        $gradeData = $gradingService->updateCourseGrade($userId, $courseId);
+            // Calculate grade using GradingService
+            $gradingService = app(GradingService::class);
+            $gradeData = $gradingService->updateCourseGrade($userId, $courseId);
 
-        $finalScore = $gradeData['final_score'] ?? 0;
-        $grade = $gradeData['grade'] ?? 'Tidak Kompeten';
+            $finalScore = $gradeData['final_score'] ?? 0;
+            $grade = $gradeData['grade'] ?? 'Tidak Kompeten';
 
-        $certificate = Certificate::create([
-            'user_id' => $userId,
-            'course_id' => $courseId,
-            'certificate_code' => $certificateCode,
-            'uuid' => $uuid,
-            'status' => 'published',
-            'issued_at' => Carbon::now(),
-            'final_score' => $finalScore,
-            'grade' => $grade,
-        ]);
+            $certificate = Certificate::create([
+                'user_id' => $userId,
+                'course_id' => $courseId,
+                'certificate_code' => $certificateCode,
+                'uuid' => $uuid,
+                'status' => 'published',
+                'issued_at' => Carbon::now(),
+                'final_score' => $finalScore,
+                'grade' => $grade,
+            ]);
 
-        Log::info('Certificate generated', [
-            'certificate_id' => $certificate->id,
-            'user_id' => $userId,
-            'course_id' => $courseId,
-            'code' => $certificateCode,
-            'final_score' => $finalScore,
-            'grade' => $grade,
-        ]);
+            Log::info('Certificate generated', [
+                'certificate_id' => $certificate->id,
+                'user_id' => $userId,
+                'course_id' => $courseId,
+                'code' => $certificateCode,
+                'final_score' => $finalScore,
+                'grade' => $grade,
+            ]);
 
-        // Award points for receiving certificate
-        app(\App\Services\PointService::class)->awardCertificate($userId, $certificate->id);
+            // Award points for receiving certificate
+            app(\App\Services\PointService::class)->awardCertificate($userId, $certificate->id);
 
-        // Update enrollment status to completed
-        Enrollment::where('user_id', $userId)
-            ->where('course_id', $courseId)
-            ->update(['status' => 'completed']);
+            // Update enrollment status to completed
+            Enrollment::where('user_id', $userId)
+                ->where('course_id', $courseId)
+                ->update(['status' => 'completed']);
 
-        // Send Notification
-        try {
-            $user->notify(new \App\Notifications\CourseCompletedNotification($course, $certificate));
-        } catch (\Exception $e) {
-            Log::error('Failed to send course completion notification: ' . $e->getMessage());
-        }
+            // Send Notification (outside critical path, but within transaction for consistency)
+            try {
+                $user->notify(new \App\Notifications\CourseCompletedNotification($course, $certificate));
+            } catch (\Exception $e) {
+                Log::error('Failed to send course completion notification: ' . $e->getMessage());
+            }
 
-        return $certificate;
+            return $certificate;
+        });
     }
 
     /**
@@ -226,6 +229,7 @@ class CertificateService
 
         // Get the last certificate number for this year
         $lastCert = Certificate::where('certificate_code', 'like', $prefix . '%')
+            ->lockForUpdate()
             ->orderBy('certificate_code', 'desc')
             ->first();
 
