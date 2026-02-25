@@ -21,14 +21,14 @@ class PostTestPlayer extends Component
     public $passed = false;
     public $remainingSeconds = null;
     public $preTestScore = null; // Pre-test comparison
-    
+
     protected GradingService $gradingService;
-    
+
     public function boot(GradingService $gradingService)
     {
         $this->gradingService = $gradingService;
     }
-    
+
     public function mount(PostTest $postTest)
     {
         $this->postTest = $postTest;
@@ -36,7 +36,7 @@ class PostTestPlayer extends Component
         $this->checkExistingAttempt();
         $this->loadPreTestScore();
     }
-    
+
     protected function loadPreTestScore()
     {
         $preTest = $this->postTest->course->preTest;
@@ -49,11 +49,11 @@ class PostTestPlayer extends Component
             $this->preTestScore = $bestAttempt ? $bestAttempt->score : null;
         }
     }
-    
+
     public function loadQuestions()
     {
         $questions = $this->postTest->questions()->with('options')->get();
-        
+
         // Shuffle if enabled - use attempt_id for consistent order
         if ($this->postTest->shuffle_questions && $this->currentAttempt) {
             $seed = crc32('pt_' . $this->currentAttempt->id);
@@ -61,18 +61,18 @@ class PostTestPlayer extends Component
             $questions = $questions->shuffle();
             mt_srand();
         }
-        
+
         $this->questions = $questions;
-        
+
         // Initialize answers
         foreach ($this->questions as $question) {
             $this->answers[$question->id] = null;
         }
     }
-    
+
     public function checkExistingAttempt()
     {
-        
+
         if ($this->postTest->hasUserPassed(Auth::id())) {
             $this->submitted = true;
             $latestPassed = PostTestAttempt::where('user_id', Auth::id())
@@ -80,7 +80,7 @@ class PostTestPlayer extends Component
                 ->where('passed', true)
                 ->latest()
                 ->first();
-            
+
             if ($latestPassed) {
                 $this->currentAttempt = $latestPassed;
                 $this->score = $latestPassed->score;
@@ -89,14 +89,14 @@ class PostTestPlayer extends Component
             }
             return;
         }
-        
-       
+
+
         $inProgress = PostTestAttempt::where('user_id', Auth::id())
             ->where('post_test_id', $this->postTest->id)
             ->whereNull('completed_at')
             ->latest()
             ->first();
-        
+
         if ($inProgress) {
             // Check if expired
             if ($inProgress->isExpired()) {
@@ -108,18 +108,18 @@ class PostTestPlayer extends Component
             }
         }
     }
-    
+
     protected function loadAnswersFromAttempt(PostTestAttempt $attempt)
     {
         $savedAnswers = PostTestAnswer::where('attempt_id', $attempt->id)->get();
         foreach ($savedAnswers as $answer) {
             $this->answers[$answer->question_id] = $answer->selected_option_id;
         }
-        
+
         // Reload questions with consistent shuffle after loading answers
         $this->loadQuestions();
     }
-    
+
     public function startAttempt()
     {
         // Check if can start
@@ -127,7 +127,7 @@ class PostTestPlayer extends Component
             session()->flash('error', 'Anda tidak dapat mengulang Post-Test ini.');
             return;
         }
-        
+
         $this->currentAttempt = PostTestAttempt::create([
             'user_id' => Auth::id(),
             'post_test_id' => $this->postTest->id,
@@ -135,26 +135,28 @@ class PostTestPlayer extends Component
             'passed' => false,
             'started_at' => now(),
         ]);
-        
+
         $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
-        
+
         // Reset answers
         foreach ($this->questions as $question) {
             $this->answers[$question->id] = null;
         }
     }
-    
+
     public function selectOption($questionId, $optionId)
     {
-        if ($this->submitted || !$this->currentAttempt) return;
-        
+        if ($this->submitted || !$this->currentAttempt)
+            return;
+
         $this->answers[$questionId] = $optionId;
     }
-    
+
     public function saveAnswers()
     {
-        if ($this->submitted || !$this->currentAttempt) return;
-        
+        if ($this->submitted || !$this->currentAttempt)
+            return;
+
         // Batch save answers
         foreach ($this->answers as $questionId => $optionId) {
             if ($optionId !== null) {
@@ -171,50 +173,51 @@ class PostTestPlayer extends Component
             }
         }
     }
-    
+
     protected function isCorrectOption($questionId, $optionId)
     {
         $question = PostTestQuestion::with('correctOption')->find($questionId);
         return $question && $question->correctOption && $question->correctOption->id == $optionId;
     }
-    
+
     public function submitPostTest()
     {
         // Save all answers before submitting
         $this->saveAnswers();
-        
-        if (!$this->currentAttempt) return;
-        
+
+        if (!$this->currentAttempt)
+            return;
+
         // Validate all answered
         $unanswered = collect($this->answers)->filter(fn($v) => is_null($v))->count();
         if ($unanswered > 0) {
             session()->flash('error', "Masih ada {$unanswered} soal yang belum dijawab.");
             return;
         }
-        
+
         $this->processSubmission();
     }
-    
+
     public function autoSubmitAttempt(PostTestAttempt $attempt)
     {
         $this->currentAttempt = $attempt;
         $this->processSubmission();
     }
-    
+
     protected function processSubmission()
     {
         // Calculate score
         $totalPoints = 0;
         $earnedPoints = 0;
-        
+
         foreach ($this->questions as $question) {
             $totalPoints += $question->point;
-            
+
             $selectedOptionId = $this->answers[$question->id] ?? null;
             if ($selectedOptionId && $this->isCorrectOption($question->id, $selectedOptionId)) {
                 $earnedPoints += $question->point;
             }
-            
+
             // Ensure answer is saved
             PostTestAnswer::updateOrCreate(
                 [
@@ -227,37 +230,43 @@ class PostTestPlayer extends Component
                 ]
             );
         }
-        
+
         $this->score = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
         $this->passed = $this->score >= $this->postTest->passing_score;
-        
+
         // Update attempt
         $this->currentAttempt->update([
             'score' => $this->score,
             'passed' => $this->passed,
             'completed_at' => now(),
         ]);
-        
+
         $this->submitted = true;
-        
+
         // Update course grade
         $this->gradingService->updateCourseGrade(
-            Auth::id(), 
+            Auth::id(),
             $this->postTest->course_id
         );
-        
+
         // Check if course is now completed and redirect to certificate page
         if ($this->passed) {
+            // Award points for passing post-test
+            app(\App\Services\PointService::class)->awardPostTestPass(
+                Auth::id(),
+                $this->currentAttempt->id
+            );
+
             $certService = app(\App\Services\CertificateService::class);
             if ($certService->hasCompletedCourse(Auth::id(), $this->postTest->course_id)) {
                 session()->flash('success', 'Selamat! Anda telah menyelesaikan kursus ini.');
                 return redirect()->route('course.completed', $this->postTest->course->slug);
             }
         }
-        
+
         $this->dispatch('post-test-submitted');
     }
-    
+
     /**
      * Refresh remaining time from server (called by Livewire polling)
      */
@@ -265,31 +274,31 @@ class PostTestPlayer extends Component
     {
         if ($this->currentAttempt && !$this->submitted) {
             $this->currentAttempt->refresh();
-            
+
             // Check if expired and auto-submit
             if ($this->currentAttempt->isExpired()) {
                 $this->autoSubmitAttempt($this->currentAttempt);
                 return;
             }
-            
+
             $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
         }
     }
-    
+
     public function retryPostTest()
     {
         if (!$this->postTest->canUserRetry(Auth::id())) {
             session()->flash('error', 'Anda tidak dapat mengulang Post-Test ini.');
             return;
         }
-        
+
         $this->submitted = false;
         $this->score = 0;
         $this->passed = false;
         $this->currentAttempt = null;
         $this->loadQuestions();
     }
-    
+
     public function render()
     {
         return view('livewire.classroom.post-test-player');

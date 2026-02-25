@@ -25,7 +25,7 @@ class CertificateService
     public function hasCompletedCourse(int $userId, int $courseId): bool
     {
         $course = Course::with(['lessons', 'postTest'])->findOrFail($courseId);
-        
+
         // 1. Check lessons completion
         $totalLessons = $course->lessons->count();
         if ($totalLessons === 0) {
@@ -40,14 +40,14 @@ class CertificateService
         if ($completedLessons < $totalLessons) {
             return false;
         }
-        
+
         // 2. If course has active post test, must pass it
         if ($course->postTest && $course->postTest->is_active) {
             if (!$course->postTest->hasUserPassed($userId)) {
                 return false;
             }
         }
-        
+
         // 3. Check CourseGrade.passed (validates final score >= passing_grade)
         $grade = $course->getGradeForUser($userId);
         if (!$grade || !$grade->passed) {
@@ -83,7 +83,7 @@ class CertificateService
     public function getCompletionStatus(int $userId, int $courseId): array
     {
         $course = Course::with(['lessons', 'postTest'])->findOrFail($courseId);
-        
+
         // Check lessons
         $totalLessons = $course->lessons->count();
         $completedLessons = LessonProgress::where('user_id', $userId)
@@ -91,17 +91,17 @@ class CertificateService
             ->where('is_completed', true)
             ->count();
         $lessonsComplete = $totalLessons > 0 && $completedLessons >= $totalLessons;
-        
+
         // Check post test
         $hasPostTest = $course->postTest && $course->postTest->is_active;
         $postTestPassed = $hasPostTest ? $course->postTest->hasUserPassed($userId) : true;
         $postTestScore = $hasPostTest ? $course->postTest->getUserBestScore($userId) : null;
-        
+
         // Check grade
         $grade = $course->getGradeForUser($userId);
         $gradePassed = $grade && $grade->passed;
         $finalScore = $grade ? $grade->final_score : 0;
-        
+
         // Determine what's missing
         $missingRequirements = [];
         if (!$lessonsComplete) {
@@ -119,7 +119,7 @@ class CertificateService
             $passingGrade = $course->passing_grade ?? 60;
             $missingRequirements[] = "Capai nilai akhir minimum (nilai Anda: {$finalScore}%, minimum: {$passingGrade}%)";
         }
-        
+
         return [
             'lessons_completed' => $completedLessons,
             'lessons_total' => $totalLessons,
@@ -166,14 +166,14 @@ class CertificateService
 
         // Generate unique certificate code: LMS-YYYY-NNNNN
         $certificateCode = $this->generateCertificateCode();
-        
+
         // Generate UUID for validation
         $uuid = Str::uuid()->toString();
 
         // Calculate grade using GradingService
         $gradingService = app(GradingService::class);
         $gradeData = $gradingService->updateCourseGrade($userId, $courseId);
-        
+
         $finalScore = $gradeData['final_score'] ?? 0;
         $grade = $gradeData['grade'] ?? 'Tidak Kompeten';
 
@@ -196,6 +196,9 @@ class CertificateService
             'final_score' => $finalScore,
             'grade' => $grade,
         ]);
+
+        // Award points for receiving certificate
+        app(\App\Services\PointService::class)->awardCertificate($userId, $certificate->id);
 
         // Update enrollment status to completed
         Enrollment::where('user_id', $userId)
