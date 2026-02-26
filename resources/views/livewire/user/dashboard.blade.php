@@ -13,10 +13,10 @@
                         belajarmu</p>
                 </div>
                 <div class="flex items-center gap-6 mt-4 md:mt-0">
-                    <div class="text-center">
+                    <!-- <div class="text-center">
                         <p class="text-xl md:text-xl font-bold text-primary">{{ $stats['points'] ?? 0 }}</p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Poin</p>
-                    </div>
+                    </div> -->
                     <!-- <div class="text-center">
                         <p class="text-xl md:text-xl font-bold text-orange-500">{{ $stats['streak'] ?? 0 }} 🔥</p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Hari Streak</p>
@@ -85,9 +85,10 @@
                     </div>
                     <div>
                         <p class="text-xl md:text-xl font-bold text-midnight-navy dark:text-white">
-                            {{ $stats['streak'] ?? 0 }}
+                            {{ $stats['points'] ?? 0 }}
                         </p>
-                        <p class="text-sm text-slate-blue dark:text-white/60">Streak Hari</p>
+                        <p class="text-sm text-slate-blue dark:text-white/60">Poin</p>
+                        <!-- <p class="text-sm text-slate-blue dark:text-white/60">Streak Hari</p> -->
                     </div>
                 </div>
             </div>

@@ -13,7 +13,7 @@ class PostTestManager extends Component
 {
     public Course $course;
     public ?PostTest $postTest = null;
-    
+
     // Post-Test form
     public $title = '';
     public $description = '';
@@ -23,12 +23,12 @@ class PostTestManager extends Component
     public $shuffle_questions = true;
     public $shuffle_options = true;
     public $is_active = true;
-    
+
     // Grading Settings (Course level)
     public $quiz_weight = 30;
     public $post_test_weight = 70;
     public $passing_grade = 60;
-    
+
     // Question form
     public $showQuestionModal = false;
     public $editingQuestionId = null;
@@ -36,21 +36,21 @@ class PostTestManager extends Component
     public $questionPoint = 1;
     public $options = [];
     public $correctOptionIndex = 0;
-    
+
     // Bulk import
     public $showBulkModal = false;
     public $bulkText = '';
-    
+
     public function mount(Course $course)
     {
         $this->course = $course;
         $this->loadPostTest();
     }
-    
+
     public function loadPostTest()
     {
         $this->postTest = $this->course->postTest;
-        
+
         if ($this->postTest) {
             $this->title = $this->postTest->title;
             $this->description = $this->postTest->description ?? '';
@@ -63,13 +63,13 @@ class PostTestManager extends Component
         } else {
             $this->title = 'Post-Test ' . $this->course->title;
         }
-        
+
         // Load grading settings from course
         $this->quiz_weight = $this->course->quiz_weight ?? 30;
         $this->post_test_weight = $this->course->post_test_weight ?? 70;
         $this->passing_grade = $this->course->passing_grade ?? 60;
     }
-    
+
     public function savePostTest()
     {
         $this->validate([
@@ -82,9 +82,12 @@ class PostTestManager extends Component
             'shuffle_options' => 'boolean',
             'is_active' => 'boolean',
         ]);
-        
+
         $this->postTest = PostTest::updateOrCreate(
-            ['course_id' => $this->course->id],
+            [
+                'course_id' => $this->course->id,
+                'type' => 'post_test',
+            ],
             [
                 'title' => $this->title,
                 'description' => $this->description,
@@ -96,10 +99,10 @@ class PostTestManager extends Component
                 'is_active' => $this->is_active,
             ]
         );
-        
+
         session()->flash('success', 'Post-Test berhasil disimpan.');
     }
-    
+
     public function saveGradingSettings()
     {
         $this->validate([
@@ -107,23 +110,23 @@ class PostTestManager extends Component
             'post_test_weight' => 'required|integer|min:0|max:100',
             'passing_grade' => 'required|integer|min:0|max:100',
         ]);
-        
+
         // Ensure weights sum to 100
         $total = $this->quiz_weight + $this->post_test_weight;
         if ($total != 100) {
             session()->flash('error', 'Total bobot Quiz + Post-Test harus = 100%. Saat ini: ' . $total . '%');
             return;
         }
-        
+
         $this->course->update([
             'quiz_weight' => $this->quiz_weight,
             'post_test_weight' => $this->post_test_weight,
             'passing_grade' => $this->passing_grade,
         ]);
-        
+
         session()->flash('success', 'Pengaturan grading berhasil disimpan.');
     }
-    
+
     // Bulk Import Methods
     public function openBulkModal()
     {
@@ -134,50 +137,54 @@ class PostTestManager extends Component
         $this->bulkText = '';
         $this->showBulkModal = true;
     }
-    
+
     public function closeBulkModal()
     {
         $this->showBulkModal = false;
         $this->bulkText = '';
     }
-    
+
     public function processBulkImport()
     {
         if (!$this->postTest) {
             session()->flash('error', 'Simpan Post-Test terlebih dahulu.');
             return;
         }
-        
+
         if (empty(trim($this->bulkText))) {
             session()->flash('error', 'Teks tidak boleh kosong.');
             return;
         }
-        
+
         $lines = preg_split('/\r\n|\r|\n/', trim($this->bulkText));
         $questions = [];
         $currentQuestion = null;
-        $currentOptions = [];        $optionCounter = 0;        
+        $currentOptions = [];
+        $optionCounter = 0;
         foreach ($lines as $line) {
             $line = trim($line);
-            if (empty($line)) continue;
-            
+            if (empty($line))
+                continue;
+
             // Check if line is an option (starts with A. B. C. D. or A) B) etc)
             if (preg_match('/^([A-Da-d])[.)\]:]\s*(.+)/', $line, $matches)) {
                 $letter = strtoupper($matches[1]);
                 $optionText = trim($matches[2]);
                 $isCorrect = false;
-                
+
                 // Check if marked as correct with * or [benar] or (benar)
-                if (preg_match('/\*$/', $optionText) || 
-                    preg_match('/\[benar\]$/i', $optionText) || 
+                if (
+                    preg_match('/\*$/', $optionText) ||
+                    preg_match('/\[benar\]$/i', $optionText) ||
                     preg_match('/\(benar\)$/i', $optionText) ||
-                    preg_match('/\[correct\]$/i', $optionText)) {
+                    preg_match('/\[correct\]$/i', $optionText)
+                ) {
                     $isCorrect = true;
                     $optionText = preg_replace('/\s*(\*|\[benar\]|\(benar\)|\[correct\])$/i', '', $optionText);
                 }
-                
+
                 $currentOptions[$letter] = [
-                    'text' => $optionText, 
+                    'text' => $optionText,
                     'is_correct' => $isCorrect
                 ];
                 $optionCounter++;
@@ -186,16 +193,18 @@ class PostTestManager extends Component
             elseif (preg_match('/^[-*•]\ s*(.+)/', $line, $matches)) {
                 $optionText = trim($matches[1]);
                 $isCorrect = false;
-                
+
                 // Check if marked as correct
-                if (preg_match('/\*$/', $optionText) || 
-                    preg_match('/\[benar\]$/i', $optionText) || 
+                if (
+                    preg_match('/\*$/', $optionText) ||
+                    preg_match('/\[benar\]$/i', $optionText) ||
                     preg_match('/\(benar\)$/i', $optionText) ||
-                    preg_match('/\[correct\]$/i', $optionText)) {
+                    preg_match('/\[correct\]$/i', $optionText)
+                ) {
                     $isCorrect = true;
                     $optionText = preg_replace('/\s*(\*|\[benar\]|\(benar\)|\[correct\])$/i', '', $optionText);
                 }
-                
+
                 // Auto-assign letter A, B, C, D
                 $letters = ['A', 'B', 'C', 'D'];
                 if ($optionCounter < 4) {
@@ -205,8 +214,7 @@ class PostTestManager extends Component
                     ];
                     $optionCounter++;
                 }
-            }
-            else {
+            } else {
                 // If we have a previous question, save it
                 if ($currentQuestion && count($currentOptions) >= 2) {
                     $questions[] = [
@@ -214,12 +222,14 @@ class PostTestManager extends Component
                         'options' => $currentOptions
                     ];
                 }
-                
+
                 // Start new question - remove leading number if present
                 $currentQuestion = preg_replace('/^\d+[.):]\s*/', '', $line);
-                $currentOptions = [];                $optionCounter = 0;            }
+                $currentOptions = [];
+                $optionCounter = 0;
+            }
         }
-        
+
         // Don't forget the last question
         if ($currentQuestion && count($currentOptions) >= 2) {
             $questions[] = [
@@ -227,16 +237,16 @@ class PostTestManager extends Component
                 'options' => $currentOptions
             ];
         }
-        
+
         if (empty($questions)) {
             session()->flash('error', 'Tidak dapat menemukan pertanyaan yang valid. Pastikan format sesuai.');
             return;
         }
-        
+
         // Save all questions
         $maxOrder = $this->postTest->questions()->max('order') ?? 0;
         $created = 0;
-        
+
         foreach ($questions as $q) {
             // Ensure at least one correct answer (default to first if none marked)
             $hasCorrect = collect($q['options'])->contains('is_correct', true);
@@ -244,7 +254,7 @@ class PostTestManager extends Component
                 $firstKey = array_key_first($q['options']);
                 $q['options'][$firstKey]['is_correct'] = true;
             }
-            
+
             $maxOrder++;
             $question = PostTestQuestion::create([
                 'post_test_id' => $this->postTest->id,
@@ -252,7 +262,7 @@ class PostTestManager extends Component
                 'point' => 1,
                 'order' => $maxOrder,
             ]);
-            
+
             $optOrder = 1;
             foreach (['A', 'B', 'C', 'D'] as $letter) {
                 if (isset($q['options'][$letter])) {
@@ -266,11 +276,11 @@ class PostTestManager extends Component
             }
             $created++;
         }
-        
+
         $this->closeBulkModal();
         session()->flash('success', "Berhasil mengimpor {$created} soal.");
     }
-    
+
     public function openQuestionModal($questionId = null)
     {
         if (!$this->postTest && !$questionId) {
@@ -279,14 +289,14 @@ class PostTestManager extends Component
         }
 
         $this->resetQuestionForm();
-        
+
         if ($questionId) {
             $question = PostTestQuestion::with('options')->find($questionId);
             if ($question) {
                 $this->editingQuestionId = $question->id;
                 $this->questionText = $question->question_text;
                 $this->questionPoint = $question->point;
-                
+
                 $this->options = [];
                 foreach ($question->options as $index => $option) {
                     $this->options[] = [
@@ -307,16 +317,16 @@ class PostTestManager extends Component
                 ['id' => null, 'text' => ''],
             ];
         }
-        
+
         $this->showQuestionModal = true;
     }
-    
+
     public function closeQuestionModal()
     {
         $this->showQuestionModal = false;
         $this->resetQuestionForm();
     }
-    
+
     public function resetQuestionForm()
     {
         $this->editingQuestionId = null;
@@ -325,25 +335,25 @@ class PostTestManager extends Component
         $this->options = [];
         $this->correctOptionIndex = 0;
     }
-    
+
     public function addOption()
     {
         $this->options[] = ['id' => null, 'text' => ''];
     }
-    
+
     public function removeOption($index)
     {
         if (count($this->options) > 2) {
             unset($this->options[$index]);
             $this->options = array_values($this->options);
-            
+
             // Adjust correct option index if needed
             if ($this->correctOptionIndex >= count($this->options)) {
                 $this->correctOptionIndex = 0;
             }
         }
     }
-    
+
     public function saveQuestion()
     {
         $this->validate([
@@ -353,12 +363,12 @@ class PostTestManager extends Component
             'options.*.text' => 'required|string',
             'correctOptionIndex' => 'required|integer|min:0',
         ]);
-        
+
         if (!$this->postTest) {
             session()->flash('error', 'Simpan Post-Test terlebih dahulu.');
             return;
         }
-        
+
         // Create or update question
         $question = PostTestQuestion::updateOrCreate(
             ['id' => $this->editingQuestionId],
@@ -366,17 +376,17 @@ class PostTestManager extends Component
                 'post_test_id' => $this->postTest->id,
                 'question_text' => $this->questionText,
                 'point' => $this->questionPoint,
-                'order' => $this->editingQuestionId 
-                    ? PostTestQuestion::find($this->editingQuestionId)->order 
+                'order' => $this->editingQuestionId
+                    ? PostTestQuestion::find($this->editingQuestionId)->order
                     : ($this->postTest->questions()->max('order') ?? 0) + 1,
             ]
         );
-        
+
         // Delete old options if editing
         if ($this->editingQuestionId) {
             $question->options()->delete();
         }
-        
+
         // Create new options
         foreach ($this->options as $index => $option) {
             PostTestOption::create([
@@ -386,11 +396,11 @@ class PostTestManager extends Component
                 'order' => $index,
             ]);
         }
-        
+
         $this->closeQuestionModal();
         session()->flash('success', 'Soal berhasil disimpan.');
     }
-    
+
     public function deleteQuestion($questionId)
     {
         $question = PostTestQuestion::find($questionId);
@@ -399,21 +409,21 @@ class PostTestManager extends Component
             session()->flash('success', 'Soal berhasil dihapus.');
         }
     }
-    
+
     public function updateQuestionOrder($orderedIds)
     {
         foreach ($orderedIds as $index => $id) {
             PostTestQuestion::where('id', $id)->update(['order' => $index]);
         }
     }
-    
+
     #[Layout('layouts.admin')]
     public function render()
     {
-        $questions = $this->postTest 
-            ? $this->postTest->questions()->with('options')->orderBy('order')->get() 
+        $questions = $this->postTest
+            ? $this->postTest->questions()->with('options')->orderBy('order')->get()
             : collect();
-            
+
         return view('livewire.admin.post-test-manager', [
             'questions' => $questions,
         ]);
