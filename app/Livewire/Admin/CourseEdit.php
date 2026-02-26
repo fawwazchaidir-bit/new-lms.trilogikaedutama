@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Course;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -131,7 +132,7 @@ class CourseEdit extends Component
     public function render()
     {
         return view('livewire.admin.course-edit', [
-            'categories' => Category::all()
+            'categories' => Cache::remember('categories', 3600, fn() => Category::all())
         ]);
     }
 }

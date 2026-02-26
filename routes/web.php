@@ -10,11 +10,13 @@ Route::post('/api/v1/enroll', [\App\Http\Controllers\Api\EnrollmentApiController
     ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
 
 Route::get('/', function () {
-    $featuredCourses = \App\Models\Course::with('category')
-        ->where('status', 'published')
-        ->latest()
-        ->take(6)
-        ->get();
+    $featuredCourses = \Illuminate\Support\Facades\Cache::remember('featured_courses', 1800, function () {
+        return \App\Models\Course::with('category')
+            ->where('status', 'published')
+            ->latest()
+            ->take(6)
+            ->get();
+    });
     return view('welcome', compact('featuredCourses'));
 });
 
@@ -105,7 +107,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Route::get('bundles', \App\Livewire\Admin\BundleManager::class)->name('bundles.index');
 
         // Promo Code Management (disabled - belum diminta atasan)
-        // Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
+        Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
 
         // Transaction / Payment Management
         Route::get('transactions', \App\Livewire\Admin\TransactionManager::class)->name('transactions.index');

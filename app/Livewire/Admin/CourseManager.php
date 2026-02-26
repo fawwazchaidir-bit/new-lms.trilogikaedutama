@@ -8,6 +8,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 
@@ -311,7 +312,7 @@ class CourseManager extends Component
         }
 
         $courses = $query->latest()->paginate(10);
-        $categories = Category::all();
+        $categories = Cache::remember('categories', 3600, fn() => Category::all());
 
         return view('livewire.admin.course-manager', [
             'courses' => $courses,

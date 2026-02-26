@@ -201,10 +201,21 @@
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                                     </button>
                                 </div>
-                                
-                                <a href="{{ route('promos.show', $promo->slug) }}" class="flex items-center justify-center w-full py-2.5 text-sm font-semibold text-primary hover:bg-blue-50 dark:hover:bg-primary/10 rounded-xl transition-colors">
-                                    Lihat Detail & S&K
-                                </a>
+                                <div class="space-y-2">
+                                    @auth
+                                        <a href="{{ route('checkout.show', ['course' => $course->slug, 'promo' => $promo->code]) }}" class="flex items-center justify-center w-full py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm hover:shadow-md">
+                                            Gunakan Promo Ini
+                                        </a>
+                                    @else
+                                        <button x-data x-on:click="$dispatch('open-modal', 'auth-modal')" class="flex items-center justify-center w-full py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm hover:shadow-md">
+                                            Gunakan Promo Ini
+                                        </button>
+                                    @endauth
+                                    
+                                    <a href="{{ route('promos.show', $promo->slug) }}" class="flex items-center justify-center w-full py-2 text-sm font-semibold text-primary hover:bg-blue-50 dark:hover:bg-primary/10 rounded-xl transition-colors">
+                                        Lihat Detail & S&K
+                                    </a>
+                                </div>
                             </div>
                         </div>
                     </div>
