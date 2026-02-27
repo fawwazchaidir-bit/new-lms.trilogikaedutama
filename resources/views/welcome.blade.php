@@ -5,14 +5,14 @@
         <div class="container mx-auto px-7 max-w-[75rem]">
             <div class="grid lg:grid-cols-2 gap-12 items-center">
                 <div>
-                    <p class="inline-block text-primary text-lg font-bold mb-4 relative">
+                    <p class="inline-block text-primary text-sm font-bold mb-4 relative">
                         <span class="relative z-10">Platform Pembelajaran Online</span>
                         <span class="absolute bottom-0 left-0 w-full h-2 bg-primary/20 -z-0"></span>
                     </p>
-                    <h1 class="text-4xl md:text-5xl font-bold text-midnight-navy dark:text-white mb-6">
+                    <h1 class="text-3xl md:text-3xl font-bold text-midnight-navy dark:text-white mb-6">
                         Tingkatkan Skill Anda Bersama <span class="text-primary">Trilogika Edutama</span>
                     </h1>
-                    <p class="text-xl text-slate-blue dark:text-white/70 mb-8">
+                    <p class="text-base text-slate-blue dark:text-white/70 mb-8">
                         Akses ribuan course berkualitas dari instruktur profesional. Belajar kapan saja, di mana saja.
                     </p>
                     <div class="flex flex-wrap gap-4 mb-10">
