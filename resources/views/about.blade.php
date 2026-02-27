@@ -7,16 +7,16 @@
                 <div class="grid lg:grid-cols-2 gap-12 items-center">
                     <!-- Text Content -->
                     <div class="relative z-10">
-                        <p class="inline-block text-primary text-lg font-bold mb-4 relative">
+                        <p class="inline-block text-primary text-sm font-bold mb-4 relative">
                             <span class="relative z-10">Tentang Kami</span>
                             <span class="absolute bottom-0 left-0 w-full h-2 bg-primary/20 -z-0"></span>
                         </p>
                         <h1
-                            class="text-4xl md:text-4xl lg:text-4xl font-bold text-midnight-navy dark:text-white mb-6 leading-tight">
+                            class="text-3xl md:text-3xl lg:text-3xl font-bold text-midnight-navy dark:text-white mb-6 leading-tight">
                             Lembaga Diklat <br>
                             <span class="text-primary">Profesi</span>
                         </h1>
-                        <p class="text-lg text-slate-blue dark:text-white/70 mb-8 max-w-xl">
+                        <p class="text-base text-slate-blue dark:text-white/70 mb-8 max-w-xl">
                             LMS Trilogika Edutama hadir sebagai platform pembelajaran online yang berfokus pada
                             pengembangan
                             keterampilan dan
@@ -118,7 +118,7 @@
                     <!-- Training -->
                     <div class="bg-white dark:bg-secondary p-8 rounded-xl shadow-md hover:shadow-xl transition group">
                         <div
-                            class="w-14 h-14 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center mb-6 text-green-600 group-hover:scale-110 transition">
+                            class="w-14 h-14 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mb-6 text-primary group-hover:scale-110 transition">
                             <i class="fas fa-chalkboard-teacher text-2xl"></i>
                         </div>
                         <h3 class="text-xl font-bold text-midnight-navy dark:text-white mb-3">Training</h3>
@@ -126,7 +126,7 @@
                             Dapatkan kompetensi dan keahlian terbaru.
                         </p>
                         <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer"
-                            class="text-green-600 hover:text-green-500 transition group-hover:translate-x-2 inline-block">
+                            class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
                     </div>
@@ -134,7 +134,7 @@
                     <!-- Flexibel Learning -->
                     <div class="bg-white dark:bg-secondary p-8 rounded-xl shadow-md hover:shadow-xl transition group">
                         <div
-                            class="w-14 h-14 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mb-6 text-purple-600 group-hover:scale-110 transition">
+                            class="w-14 h-14 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mb-6 text-primary group-hover:scale-110 transition">
                             <i class="fas fa-graduation-cap text-2xl"></i>
                         </div>
                         <h3 class="text-xl font-bold text-midnight-navy dark:text-white mb-3">Flexibel Learning</h3>
@@ -142,7 +142,7 @@
                             Belajar dari mana saja dan kapan saja.
                         </p>
                         <a href="#"
-                            class="text-purple-600 hover:text-purple-500 transition group-hover:translate-x-2 inline-block">
+                            class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
                     </div>
@@ -150,7 +150,7 @@
                     <!-- Insight -->
                     <div class="bg-white dark:bg-secondary p-8 rounded-xl shadow-md hover:shadow-xl transition group">
                         <div
-                            class="w-14 h-14 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center mb-6 text-orange-600 group-hover:scale-110 transition">
+                            class="w-14 h-14 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mb-6 text-primary group-hover:scale-110 transition">
                             <i class="fas fa-book-open text-2xl"></i>
                         </div>
                         <h3 class="text-xl font-bold text-midnight-navy dark:text-white mb-3">Insight</h3>
@@ -158,7 +158,7 @@
                             Dapatkan berita dan artikel terbaru.
                         </p>
                         <a href="https://trilogikaedutama.id/" target="_blank" rel="noopener noreferrer"
-                            class="text-orange-600 hover:text-orange-500 transition group-hover:translate-x-2 inline-block">
+                            class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
                     </div>

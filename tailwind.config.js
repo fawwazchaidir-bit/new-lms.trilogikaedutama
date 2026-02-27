@@ -19,8 +19,8 @@ export default {
                 sans: ['Inter', 'sans-serif', ...defaultTheme.fontFamily.sans],
             },
             colors: {
-                // primary: '#8C1C1C',
-                primary: '#2F73F2',
+                primary: '#8C1C1C',
+                // primary: '#2F73F2',
                 secondary: '#102C46',
                 'electric-aqua': '#46C4FF',
                 'light-yellow': '#FFE15A',

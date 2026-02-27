@@ -84,8 +84,8 @@ html {
 
 /* Custom Colors */
 :root {
-    /* --primary: #8C1C1C; */
-    --primary: #2F73F2;
+    --primary: #8C1C1C;
+    /* --primary: #2F73F2; */
     --secondary: #102C46;
     --electric-aqua: #46C4FF;
     --light-yellow: #FFE15A;
@@ -154,7 +154,8 @@ section {
 }
 
 .btn-primary:hover {
-    background-color: #1e5ac7;
+    background-color: #800020;
+    /* background-color: #1e5ac7; */
     transform: translateY(-2px);
 }
 

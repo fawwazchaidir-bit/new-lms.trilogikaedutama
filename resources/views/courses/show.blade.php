@@ -146,7 +146,7 @@
                             <ul class="space-y-4">
                                 @foreach($course->key_takeaways as $takeaway)
                                     <li class="flex items-start gap-4">
-                                        <div class="mt-1 flex-shrink-0 w-6 h-6 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center">
+                                        <div class="mt-1 flex-shrink-0 w-6 h-6 bg-primary dark:bg-emerald-900/30 text-white dark:text-emerald-400 rounded-full flex items-center justify-center">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                                         </div>
                                         <span class="text-slate-blue dark:text-gray-300 leading-relaxed">{{ $takeaway }}</span>
