@@ -4,11 +4,6 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PromoController;
 use Illuminate\Support\Facades\Route;
 
-// API Workaround: POST /api/v1/enroll via web routes
-// Dipindahkan dari api.php karena ada issue routing di Laravel 11
-Route::post('/api/v1/enroll', [\App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
-    ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
-
 Route::get('/', function () {
     $featuredCourses = \Illuminate\Support\Facades\Cache::remember('featured_courses', 1800, function () {
         return \App\Models\Course::with('category')
