@@ -214,7 +214,7 @@ class CheckoutService
             $originalAmount = $transaction->original_amount ?? $transaction->amount;
 
             // Re-validate after locking (another user might have used it concurrently)
-            $validationError = $promoCode->getValidationError($originalAmount);
+            $validationError = $promoCode->getValidationError($originalAmount, $transaction->id);
             if ($validationError) {
                 throw new \RuntimeException($validationError);
             }
