@@ -18,7 +18,7 @@
     </a>
 
     <div class="mb-6">
-        <h2 class="text-xl font-bold text-gray-900">Post-Test: {{ $course->title }}</h2>
+        <h2 class="text-base font-bold text-gray-900">Post-Test: {{ $course->title }}</h2>
         <p class="text-sm text-gray-500">Kelola Post-Test dan soal-soal untuk course ini</p>
     </div>
 

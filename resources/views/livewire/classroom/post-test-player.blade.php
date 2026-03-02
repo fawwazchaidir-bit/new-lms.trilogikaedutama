@@ -34,18 +34,20 @@
                 @else
                     <div class="w-20 h-20 mx-auto bg-red-100 rounded-full flex items-center justify-center mb-4">
                         <svg class="w-10 h-10 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                            </path>
                         </svg>
                     </div>
                     <h3 class="text-2xl font-bold text-red-600">Belum Lulus</h3>
                 @endif
             </div>
-            
+
             <div class="text-4xl font-bold text-gray-900 mb-2">{{ number_format($score, 1) }}%</div>
             <p class="text-gray-500 mb-6">Nilai minimum: {{ $postTest->passing_score }}%</p>
-            
+
             @if(!$passed && $postTest->allow_retry)
-                <button wire:click="retryPostTest" class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
+                <button wire:click="retryPostTest"
+                    class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     Coba Lagi
                 </button>
             @endif
@@ -59,7 +61,11 @@
             @endphp
             <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 mt-4">
                 <h4 class="text-sm font-semibold text-blue-800 mb-4 flex items-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
+                        </path>
+                    </svg>
                     Perbandingan Hasil Belajar
                 </h4>
                 <div class="grid grid-cols-3 gap-4 text-center">
@@ -78,7 +84,8 @@
                     <!-- Learning Gain -->
                     <div class="bg-white rounded-lg p-4 shadow-sm">
                         <p class="text-xs text-gray-500 mb-1">Peningkatan</p>
-                        <p class="text-2xl font-bold {{ $gain > 0 ? 'text-green-600' : ($gain < 0 ? 'text-red-600' : 'text-gray-600') }}">
+                        <p
+                            class="text-2xl font-bold {{ $gain > 0 ? 'text-green-600' : ($gain < 0 ? 'text-red-600' : 'text-gray-600') }}">
                             {{ $gain > 0 ? '+' : '' }}{{ number_format($gain, 1) }}
                         </p>
                         <p class="text-xs text-gray-400">poin</p>
@@ -91,8 +98,10 @@
                         <span>Post-Test: {{ number_format($score, 1) }}%</span>
                     </div>
                     <div class="w-full bg-gray-200 rounded-full h-3 relative overflow-hidden">
-                        <div class="absolute left-0 top-0 h-full bg-blue-300 rounded-full transition-all" style="width: {{ $preTestScore }}%"></div>
-                        <div class="absolute left-0 top-0 h-full bg-indigo-500 rounded-full transition-all" style="width: {{ $score }}%"></div>
+                        <div class="absolute left-0 top-0 h-full bg-blue-300 rounded-full transition-all"
+                            style="width: {{ $preTestScore }}%"></div>
+                        <div class="absolute left-0 top-0 h-full bg-indigo-500 rounded-full transition-all"
+                            style="width: {{ $score }}%"></div>
                     </div>
                 </div>
                 <p class="text-xs text-center mt-3 {{ $gain > 0 ? 'text-green-700' : 'text-gray-600' }}">
@@ -120,7 +129,8 @@
                 @endphp
                 <div class="bg-white border {{ $isCorrect ? 'border-green-200' : 'border-red-200' }} rounded-lg p-4">
                     <div class="flex items-start gap-2 mb-3">
-                        <span class="w-6 h-6 rounded-full {{ $isCorrect ? 'bg-green-500' : 'bg-red-500' }} text-white flex items-center justify-center text-xs font-medium">
+                        <span
+                            class="w-6 h-6 rounded-full {{ $isCorrect ? 'bg-green-500' : 'bg-red-500' }} text-white flex items-center justify-center text-xs font-medium">
                             {{ $index + 1 }}
                         </span>
                         <p class="text-gray-900 font-medium flex-1">{{ $question->question_text }}</p>
@@ -132,21 +142,18 @@
                                 $isOptionCorrect = $option->is_correct;
                             @endphp
                             <div class="flex items-center gap-2 p-2 rounded-lg text-sm
-                                @if($isOptionCorrect) bg-green-50 text-green-800 border border-green-200
-                                @elseif($isSelected && !$isOptionCorrect) bg-red-50 text-red-800 border border-red-200
-                                @else text-gray-600
-                                @endif">
+                                            @if($isSelected && $isOptionCorrect) bg-green-50 text-green-800 border border-green-200
+                                            @elseif($isSelected && !$isOptionCorrect) bg-red-50 text-red-800 border border-red-200
+                                            @else text-gray-600
+                                            @endif">
                                 <span class="w-5 h-5 rounded-full border flex items-center justify-center text-xs
-                                    @if($isOptionCorrect) bg-green-500 border-green-500 text-white
-                                    @elseif($isSelected && !$isOptionCorrect) bg-red-500 border-red-500 text-white
-                                    @else border-gray-300
-                                    @endif">
+                                                @if($isSelected && $isOptionCorrect) bg-green-500 border-green-500 text-white
+                                                @elseif($isSelected && !$isOptionCorrect) bg-red-500 border-red-500 text-white
+                                                @else border-gray-300
+                                                @endif">
                                     @if($isSelected)✓@endif
                                 </span>
                                 {{ $option->option_text }}
-                                @if($isOptionCorrect)
-                                    <span class="text-xs">(Jawaban Benar)</span>
-                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -158,31 +165,27 @@
         <!-- Active Attempt -->
         @if($remainingSeconds !== null)
             <div class="sticky top-0 z-10 bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4 flex items-center justify-between"
-                wire:poll.30s="refreshRemainingTime"
-                wire:poll.5s="saveAnswers">
+                wire:poll.30s="refreshRemainingTime" wire:poll.5s="saveAnswers">
                 <span class="text-sm font-medium text-yellow-800">Waktu Tersisa:</span>
-                <span class="text-lg font-bold text-yellow-800" 
-                    x-data="{ 
-                        seconds: {{ $remainingSeconds }},
-                        formatTime(secs) {
-                            const mins = Math.floor(secs / 60);
-                            const remainingSecs = secs % 60;
-                            return mins + ':' + String(remainingSecs).padStart(2, '0');
-                        }
-                    }"
-                    x-init="
-                        $watch('seconds', value => {
-                            if (value <= 0) {
-                                $wire.submitPostTest();
-                            }
-                        });
-                        setInterval(() => {
-                            if (seconds > 0) {
-                                seconds--;
-                            }
-                        }, 1000);
-                    "
-                    x-text="formatTime(seconds)">
+                <span class="text-lg font-bold text-yellow-800" x-data="{ 
+                                seconds: {{ $remainingSeconds }},
+                                formatTime(secs) {
+                                    const mins = Math.floor(secs / 60);
+                                    const remainingSecs = secs % 60;
+                                    return mins + ':' + String(remainingSecs).padStart(2, '0');
+                                }
+                            }" x-init="
+                                $watch('seconds', value => {
+                                    if (value <= 0) {
+                                        $wire.submitPostTest();
+                                    }
+                                });
+                                setInterval(() => {
+                                    if (seconds > 0) {
+                                        seconds--;
+                                    }
+                                }, 1000);
+                            " x-text="formatTime(seconds)">
                 </span>
             </div>
         @endif
@@ -191,7 +194,8 @@
             @foreach($questions as $index => $question)
                 <div class="bg-white border border-gray-200 rounded-lg p-4">
                     <div class="flex items-start gap-2 mb-3">
-                        <span class="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-xs font-medium">
+                        <span
+                            class="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-xs font-medium">
                             {{ $index + 1 }}
                         </span>
                         <div class="flex-1">
@@ -203,13 +207,13 @@
                         @foreach($question->shuffledOptions as $option)
                             <button wire:click="selectOption({{ $question->id }}, {{ $option->id }})"
                                 class="flex items-center gap-2 p-3 rounded-lg text-sm text-left transition
-                                    {{ ($answers[$question->id] ?? null) == $option->id 
-                                        ? 'bg-indigo-100 border-2 border-indigo-500 text-indigo-800' 
-                                        : 'bg-gray-50 border border-gray-200 hover:border-indigo-300 text-gray-700' }}">
+                                                {{ ($answers[$question->id] ?? null) == $option->id
+                            ? 'bg-indigo-100 border-2 border-indigo-500 text-indigo-800'
+                            : 'bg-gray-50 border border-gray-200 hover:border-indigo-300 text-gray-700' }}">
                                 <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs
-                                    {{ ($answers[$question->id] ?? null) == $option->id 
-                                        ? 'bg-indigo-500 border-indigo-500 text-white' 
-                                        : 'border-gray-300' }}">
+                                                {{ ($answers[$question->id] ?? null) == $option->id
+                            ? 'bg-indigo-500 border-indigo-500 text-white'
+                            : 'border-gray-300' }}">
                                     @if(($answers[$question->id] ?? null) == $option->id)✓@endif
                                 </span>
                                 {{ $option->option_text }}
@@ -229,7 +233,7 @@
                     @endphp
                     {{ $answered }}/{{ $questions->count() }} soal dijawab
                 </div>
-                <button wire:click="submitPostTest" 
+                <button wire:click="submitPostTest"
                     wire:confirm="Yakin ingin submit? Jawaban tidak dapat diubah setelah submit."
                     class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     Submit Post-Test
@@ -242,27 +246,40 @@
         <div class="bg-white border border-gray-200 rounded-xl p-8 text-center">
             <div class="w-20 h-20 mx-auto bg-indigo-100 rounded-full flex items-center justify-center mb-4">
                 <svg class="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
             </div>
-            
+
             <h3 class="text-xl font-bold text-gray-900 mb-2">Siap Mengerjakan Post-Test?</h3>
             <p class="text-gray-500 mb-6">{{ $questions->count() }} soal pilihan ganda</p>
-            
+
             <div class="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 mb-6 text-left max-w-md mx-auto">
                 <ul class="space-y-2">
                     <li class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-indigo-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                        <svg class="w-4 h-4 text-indigo-500" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                                clip-rule="evenodd"></path>
+                        </svg>
                         Nilai minimum kelulusan: {{ $postTest->passing_score }}%
                     </li>
                     @if($postTest->duration_minutes)
                         <li class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-indigo-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"></path></svg>
+                            <svg class="w-4 h-4 text-indigo-500" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd"
+                                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
+                                    clip-rule="evenodd"></path>
+                            </svg>
                             Waktu: {{ $postTest->duration_minutes }} menit
                         </li>
                     @endif
                     <li class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-indigo-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                        <svg class="w-4 h-4 text-indigo-500" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                                clip-rule="evenodd"></path>
+                        </svg>
                         @if($postTest->allow_retry)
                             Bisa mengulang jika belum lulus
                         @else
@@ -271,9 +288,10 @@
                     </li>
                 </ul>
             </div>
-            
+
             @if($postTest->canUserRetry(auth()->id()))
-                <button wire:click="startAttempt" class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
+                <button wire:click="startAttempt"
+                    class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     Mulai Post-Test
                 </button>
             @else

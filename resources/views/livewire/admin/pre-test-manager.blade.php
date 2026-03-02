@@ -18,8 +18,9 @@
     </a>
 
     <div class="mb-6">
-        <h2 class="text-xl font-bold text-gray-900">Pre-Test: {{ $course->title }}</h2>
+        <h2 class="text-base font-bold text-gray-900">Pre-Test: {{ $course->title }}</h2>
         <p class="text-sm text-gray-500">Kelola Pre-Test dan soal-soal diagnostik untuk course ini</p>
+        <br>
         <p class="text-xs text-amber-600 mt-1">
             <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             Pre-Test bersifat diagnostik — hanya untuk mengukur pemahaman awal, tidak mempengaruhi nilai akhir.
