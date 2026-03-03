@@ -67,6 +67,20 @@
                 </label>
             </div>
         </div>
+
+        {{-- Bank Soal --}}
+        <div class="md:col-span-2 bg-amber-50 border border-amber-200 rounded-lg p-4">
+            <label class="block text-sm font-medium text-amber-800 mb-1">
+                🎲 Bank Soal — Jumlah Soal Acak per Attempt
+            </label>
+            <input type="number" wire:model="random_questions_count" min="1"
+                class="w-full md:w-48 border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
+                placeholder="Kosongkan = semua soal">
+            <p class="text-xs text-amber-700 mt-1">
+                Jika diisi (misal: 15), setiap peserta hanya akan mendapat {{ $random_questions_count ?? 'N' }} soal acak dari total bank soal.
+                Kosongkan jika semua soal ingin ditampilkan.
+            </p>
+        </div>
         
         <div class="mt-4 pt-4 border-t flex justify-end">
             <button wire:click="savePostTest" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
