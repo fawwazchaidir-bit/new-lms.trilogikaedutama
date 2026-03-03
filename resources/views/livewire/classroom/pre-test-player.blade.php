@@ -111,7 +111,7 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2 ml-8">
-                        @foreach($question->shuffledOptions as $option)
+                        @foreach($this->getShuffledOptions($question) as $option)
                             <button wire:click="selectOption({{ $question->id }}, {{ $option->id }})" class="flex items-center gap-2 p-3 rounded-lg text-sm text-left transition
                                                 {{ ($answers[$question->id] ?? null) == $option->id
                             ? 'bg-indigo-100 border-2 border-indigo-500 text-indigo-800'

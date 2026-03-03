@@ -19,6 +19,7 @@ class PostTest extends Model
         'passing_score',
         'shuffle_questions',
         'shuffle_options',
+        'random_questions_count',
         'is_active',
     ];
 
@@ -26,6 +27,7 @@ class PostTest extends Model
         'allow_retry' => 'boolean',
         'shuffle_questions' => 'boolean',
         'shuffle_options' => 'boolean',
+        'random_questions_count' => 'integer',
         'is_active' => 'boolean',
     ];
 
@@ -131,5 +133,72 @@ class PostTest extends Model
             ->where('user_id', $userId)
             ->latest()
             ->first();
+    }
+
+    /**
+     * Generate and lock questions for a specific attempt (Bank Soal).
+     *
+     * If random_questions_count is set, randomly pick N questions from the pool.
+     * Otherwise, use all questions. The selected questions and their display
+     * order are permanently stored in post_test_attempt_questions.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<PostTestQuestion>
+     */
+    public function generateQuestionsForAttempt(PostTestAttempt $attempt): \Illuminate\Database\Eloquent\Collection
+    {
+        $allQuestions = $this->questions()->with('options')->get();
+
+        // Determine which questions to use
+        $count = $this->random_questions_count;
+        if ($count && $count > 0 && $count < $allQuestions->count()) {
+            $selectedQuestions = $allQuestions->random($count);
+        } else {
+            $selectedQuestions = $allQuestions;
+        }
+
+        // Shuffle question order if enabled
+        if ($this->shuffle_questions) {
+            $selectedQuestions = $selectedQuestions->shuffle();
+        }
+
+        // Lock snapshot into post_test_attempt_questions
+        $order = 1;
+        foreach ($selectedQuestions as $question) {
+            PostTestAttemptQuestion::create([
+                'attempt_id'    => $attempt->id,
+                'question_id'   => $question->id,
+                'display_order' => $order++,
+            ]);
+        }
+
+        return $selectedQuestions->values();
+    }
+
+    /**
+     * Load the locked question set for an existing attempt.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<PostTestQuestion>
+     */
+    public function getLockedQuestionsForAttempt(PostTestAttempt $attempt): \Illuminate\Database\Eloquent\Collection
+    {
+        $snapshotIds = PostTestAttemptQuestion::where('attempt_id', $attempt->id)
+            ->orderBy('display_order')
+            ->pluck('question_id');
+
+        if ($snapshotIds->isEmpty()) {
+            // Legacy fallback: no snapshot exists (old attempts), load all
+            return $this->questions()->with('options')->get();
+        }
+
+        // Load questions in the locked display order
+        $questions = PostTestQuestion::with('options')
+            ->whereIn('id', $snapshotIds)
+            ->get()
+            ->sortBy(function ($q) use ($snapshotIds) {
+                return $snapshotIds->search($q->id);
+            })
+            ->values();
+
+        return $questions;
     }
 }

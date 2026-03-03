@@ -32,8 +32,13 @@ class PostTestPlayer extends Component
     public function mount(PostTest $postTest)
     {
         $this->postTest = $postTest;
-        $this->loadQuestions();
         $this->checkExistingAttempt();
+
+        // Only load questions if no attempt has loaded them yet
+        if (empty($this->questions) || (is_countable($this->questions) && count($this->questions) === 0)) {
+            $this->loadQuestions();
+        }
+
         $this->loadPreTestScore();
     }
 
@@ -50,29 +55,36 @@ class PostTestPlayer extends Component
         }
     }
 
+    /**
+     * Load questions — uses the locked snapshot if an attempt exists,
+     * otherwise loads all questions from the pool (preview mode).
+     */
     public function loadQuestions()
     {
-        $questions = $this->postTest->questions()->with('options')->get();
+        if ($this->currentAttempt) {
+            // Load from locked snapshot (BNSP integrity)
+            $this->questions = $this->postTest->getLockedQuestionsForAttempt($this->currentAttempt);
+        } else {
+            // Preview / no attempt yet — show all questions
+            $questions = $this->postTest->questions()->with('options')->get();
 
-        // Shuffle if enabled - use attempt_id for consistent order
-        if ($this->postTest->shuffle_questions && $this->currentAttempt) {
-            $seed = crc32('pt_' . $this->currentAttempt->id);
-            mt_srand($seed);
-            $questions = $questions->shuffle();
-            mt_srand();
+            if ($this->postTest->shuffle_questions) {
+                $questions = $questions->shuffle();
+            }
+
+            $this->questions = $questions;
         }
 
-        $this->questions = $questions;
-
-        // Initialize answers
+        // Initialize answers for all loaded questions
         foreach ($this->questions as $question) {
-            $this->answers[$question->id] = null;
+            if (!isset($this->answers[$question->id])) {
+                $this->answers[$question->id] = null;
+            }
         }
     }
 
     public function checkExistingAttempt()
     {
-
         if ($this->postTest->hasUserPassed(Auth::id())) {
             $this->submitted = true;
             $latestPassed = PostTestAttempt::where('user_id', Auth::id())
@@ -90,7 +102,6 @@ class PostTestPlayer extends Component
             return;
         }
 
-
         $inProgress = PostTestAttempt::where('user_id', Auth::id())
             ->where('post_test_id', $this->postTest->id)
             ->whereNull('completed_at')
@@ -98,8 +109,9 @@ class PostTestPlayer extends Component
             ->first();
 
         if ($inProgress) {
-            // Check if expired
             if ($inProgress->isExpired()) {
+                $this->currentAttempt = $inProgress;
+                $this->loadQuestions(); // Load locked questions before auto-submit
                 $this->autoSubmitAttempt($inProgress);
             } else {
                 $this->currentAttempt = $inProgress;
@@ -116,17 +128,19 @@ class PostTestPlayer extends Component
             $this->answers[$answer->question_id] = $answer->selected_option_id;
         }
 
-        // Reload questions with consistent shuffle after loading answers
+        // Reload questions from locked snapshot
         $this->loadQuestions();
     }
 
     public function startAttempt()
     {
-        // Check if can start
         if (!$this->postTest->canUserRetry(Auth::id())) {
             session()->flash('error', 'Anda tidak dapat mengulang Post-Test ini.');
             return;
         }
+
+        // Generate a deterministic seed for option shuffling
+        $seed = random_int(100000, 999999);
 
         $this->currentAttempt = PostTestAttempt::create([
             'user_id' => Auth::id(),
@@ -134,14 +148,38 @@ class PostTestPlayer extends Component
             'score' => 0,
             'passed' => false,
             'started_at' => now(),
+            'question_order_seed' => $seed,
         ]);
+
+        // Generate and lock questions from bank (Bank Soal)
+        $this->questions = $this->postTest->generateQuestionsForAttempt($this->currentAttempt);
 
         $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
 
-        // Reset answers
+        // Reset answers for locked questions
+        $this->answers = [];
         foreach ($this->questions as $question) {
             $this->answers[$question->id] = null;
         }
+    }
+
+    /**
+     * Get shuffled options for a question using the attempt-based seed.
+     * This ensures options stay consistent even if the session changes.
+     */
+    public function getShuffledOptions($question)
+    {
+        if (!$this->postTest->shuffle_options || !$this->currentAttempt) {
+            return $question->options;
+        }
+
+        $seed = crc32(($this->currentAttempt->question_order_seed ?? 0) . '_opt_' . $question->id);
+        $options = $question->options->toArray();
+        mt_srand($seed);
+        shuffle($options);
+        mt_srand(); // Reset seed
+
+        return collect($options)->map(fn($opt) => (object) $opt);
     }
 
     public function selectOption($questionId, $optionId)
@@ -157,7 +195,6 @@ class PostTestPlayer extends Component
         if ($this->submitted || !$this->currentAttempt)
             return;
 
-        // Batch save answers
         foreach ($this->answers as $questionId => $optionId) {
             if ($optionId !== null) {
                 PostTestAnswer::updateOrCreate(
@@ -182,13 +219,11 @@ class PostTestPlayer extends Component
 
     public function submitPostTest()
     {
-        // Save all answers before submitting
         $this->saveAnswers();
 
         if (!$this->currentAttempt)
             return;
 
-        // Validate all answered
         $unanswered = collect($this->answers)->filter(fn($v) => is_null($v))->count();
         if ($unanswered > 0) {
             session()->flash('error', "Masih ada {$unanswered} soal yang belum dijawab.");
@@ -206,7 +241,6 @@ class PostTestPlayer extends Component
 
     protected function processSubmission()
     {
-        // Calculate score
         $totalPoints = 0;
         $earnedPoints = 0;
 
@@ -218,7 +252,6 @@ class PostTestPlayer extends Component
                 $earnedPoints += $question->point;
             }
 
-            // Ensure answer is saved
             PostTestAnswer::updateOrCreate(
                 [
                     'attempt_id' => $this->currentAttempt->id,
@@ -234,7 +267,6 @@ class PostTestPlayer extends Component
         $this->score = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
         $this->passed = $this->score >= $this->postTest->passing_score;
 
-        // Update attempt
         $this->currentAttempt->update([
             'score' => $this->score,
             'passed' => $this->passed,
@@ -243,15 +275,12 @@ class PostTestPlayer extends Component
 
         $this->submitted = true;
 
-        // Update course grade
         $this->gradingService->updateCourseGrade(
             Auth::id(),
             $this->postTest->course_id
         );
 
-        // Check if course is now completed and redirect to certificate page
         if ($this->passed) {
-            // Award points for passing post-test
             app(\App\Services\PointService::class)->awardPostTestPass(
                 Auth::id(),
                 $this->currentAttempt->id
@@ -267,15 +296,11 @@ class PostTestPlayer extends Component
         $this->dispatch('post-test-submitted');
     }
 
-    /**
-     * Refresh remaining time from server (called by Livewire polling)
-     */
     public function refreshRemainingTime()
     {
         if ($this->currentAttempt && !$this->submitted) {
             $this->currentAttempt->refresh();
 
-            // Check if expired and auto-submit
             if ($this->currentAttempt->isExpired()) {
                 $this->autoSubmitAttempt($this->currentAttempt);
                 return;
@@ -296,6 +321,7 @@ class PostTestPlayer extends Component
         $this->score = 0;
         $this->passed = false;
         $this->currentAttempt = null;
+        $this->answers = [];
         $this->loadQuestions();
     }
 
