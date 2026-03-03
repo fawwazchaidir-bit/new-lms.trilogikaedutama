@@ -2,14 +2,14 @@
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
         <div>
-            <h1 class="text-base font-bold text-gray-900">Course Management</h1>
-            <p class="text-gray-500 text-sm mt-1">Manage your courses, content, and curriculum</p>
+            <h1 class="text-base font-bold text-gray-900">Manajemen Kursus</h1>
+            <p class="text-gray-500 text-sm mt-1">Kelola kursus, konten, dan kurikulum Anda</p>
         </div>
         <button wire:click="create()" style="display: inline-flex;"
-            class="items-center px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg transition-all duration-200">
+            class="items-center px-5 py-2.5 bg-black hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg transition-all duration-200">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg> Add Course
+            </svg> Tambah Kursus
         </button>
     </div>
 
@@ -39,15 +39,15 @@
                 </div>
                 <input wire:model.live.debounce.300ms="search" type="text"
                     class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
-                    placeholder="Search courses by title...">
+                    placeholder="Cari kursus berdasarkan judul...">
             </div>
             <!-- Status Filter -->
             <div class="min-w-[180px]">
                 <select wire:model.live="statusFilter"
                     class="w-full py-3 px-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                    <option value="">All Status</option>
-                    <option value="published">✅ Published</option>
-                    <option value="draft">📝 Draft</option>
+                    <option value="">Semua Status</option>
+                    <option value="published">Dipublikasikan</option>
+                    <option value="draft">Draf</option>
                 </select>
             </div>
         </div>
@@ -59,19 +59,19 @@
             <table class="w-full">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100">
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Course
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Kursus
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                            Category</th>
+                            Kategori</th>
                         <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">
-                            Students
+                            Peserta
                         </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Price
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Harga
                         </th>
                         <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">
                             Status</th>
                         <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">
-                            Actions</th>
+                            Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-50">
@@ -205,8 +205,8 @@
                                             </path>
                                         </svg>
                                     </div>
-                                    <p class="text-gray-500 font-medium mb-1">No courses found</p>
-                                    <p class="text-gray-400 text-sm">Get started by creating your first course</p>
+                                    <p class="text-gray-500 font-medium mb-1">Tidak ada kursus</p>
+                                    <p class="text-gray-400 text-sm">Mulai dengan membuat kursus pertama Anda</p>
                                 </div>
                             </td>
                         </tr>
@@ -239,9 +239,9 @@
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
-                            {{ $courseId ? 'Edit Course' : 'Create New Course' }}
+                            {{ $courseId ? 'Edit Kursus' : 'Buat Kursus Baru' }}
                         </h3>
-                        <p class="text-sm text-gray-500 mt-1">Fill in the details below</p>
+                        <p class="text-sm text-gray-500 mt-1">Isi detail di bawah ini</p>
                     </div>
 
                     <form wire:submit.prevent="store()">
@@ -249,11 +249,11 @@
                             <!-- Title -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Course Title <span class="text-red-500">*</span>
+                                    Judul Kursus <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model="title"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
-                                    placeholder="e.g. Complete Web Development Bootcamp">
+                                    placeholder="Contoh: Webinar Training of Trainer (TOT)">
                                 @error('title') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
 
@@ -261,11 +261,11 @@
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                        Category <span class="text-red-500">*</span>
+                                        Kategori <span class="text-red-500">*</span>
                                     </label>
                                     <select wire:model="category_id"
                                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                                        <option value="">Select Category</option>
+                                        <option value="">Pilih Kategori</option>
                                         @foreach($categories as $category)
                                             <option value="{{ $category->id }}">{{ $category->name }}</option>
                                         @endforeach
@@ -275,7 +275,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                        Price (Rp) <span class="text-red-500">*</span>
+                                        Harga (Rp) <span class="text-red-500">*</span>
                                     </label>
                                     <input type="number" wire:model="price"
                                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
@@ -304,8 +304,8 @@
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
                                     <select wire:model="status"
                                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                                        <option value="draft">📝 Draft</option>
-                                        <option value="published">✅ Published</option>
+                                        <option value="draft">Draf</option>
+                                        <option value="published">Terbit</option>
                                     </select>
                                 </div>
                                 <div>
@@ -359,23 +359,24 @@
                             <!-- Description -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Description (Singkat) <span class="text-red-500">*</span>
+                                    Deskripsi (Singkat) <span class="text-red-500">*</span>
                                 </label>
                                 <textarea wire:model="description" rows="2"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
-                                    placeholder="Describe briefly what students will learn..."></textarea>
+                                    placeholder="Deskripsikan secara singkat apa yang akan dipelajari..."></textarea>
                                 @error('description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
 
                             <!-- Long Description -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Long Description (Detail Kursus)
+                                    Deskripsi Lengkap (Detail Kursus)
                                 </label>
                                 <textarea wire:model="long_description" rows="5"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
                                     placeholder="Tuliskan deskripsi lengkap mengenai kursus ini..."></textarea>
-                                @error('long_description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                @error('long_description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                                @enderror
                             </div>
 
                             <!-- Key Takeaways -->
@@ -386,35 +387,46 @@
                                 <div class="space-y-2 mb-3">
                                     @foreach($key_takeaways as $index => $takeaway)
                                         <div class="flex items-center gap-2">
-                                            <div class="flex-1 px-4 py-2 bg-indigo-50 border border-indigo-100 rounded-lg text-sm text-indigo-900 flex items-start gap-2">
-                                                <svg class="w-4 h-4 text-indigo-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                            <div
+                                                class="flex-1 px-4 py-2 bg-indigo-50 border border-indigo-100 rounded-lg text-sm text-indigo-900 flex items-start gap-2">
+                                                <svg class="w-4 h-4 text-indigo-500 mt-0.5 flex-shrink-0" fill="none"
+                                                    stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                </svg>
                                                 <span>{{ $takeaway }}</span>
                                             </div>
-                                            <button type="button" wire:click="removeTakeaway({{ $index }})" class="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition">
+                                            <button type="button" wire:click="removeTakeaway({{ $index }})"
+                                                class="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                                                    </path>
                                                 </svg>
                                             </button>
                                         </div>
                                     @endforeach
                                 </div>
                                 <div class="flex gap-2">
-                                    <input type="text" wire:model.defer="new_takeaway" wire:keydown.enter.prevent="addTakeaway"
+                                    <input type="text" wire:model.defer="new_takeaway"
+                                        wire:keydown.enter.prevent="addTakeaway"
                                         class="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                         placeholder="Ketik poin lalu tekan Enter atau klik Tambah">
                                     <button type="button" wire:click="addTakeaway"
-                                        class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+                                        class="px-4 py-2.5 bg-black hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
                                         + Tambah
                                     </button>
                                 </div>
-                                <p class="text-xs text-gray-400 mt-1.5">Contoh: "Mampu membuat website responsive", "Memahami dasar-dasar Laravel", dll.</p>
+                                <p class="text-xs text-gray-400 mt-1.5">Contoh: "Mampu membuat website responsive",
+                                    "Memahami dasar-dasar Laravel", dll.</p>
                                 @error('key_takeaways') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
 
                             <!-- Final Assignment Settings -->
                             <div class="border-t border-gray-200 pt-5 mt-5">
                                 <h4 class="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
-                                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
                                         </path>
@@ -438,11 +450,12 @@
                                         <!-- Deadline -->
                                         <div>
                                             <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                                Deadline Pengumpulan
+                                                Batas Waktu Pengumpulan
                                             </label>
                                             <input type="datetime-local" wire:model="submission_deadline"
                                                 class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
-                                            @error('submission_deadline') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                            @error('submission_deadline') <p class="text-red-500 text-xs mt-1.5">{{ $message }}
+                                            </p> @enderror
                                             <p class="text-xs text-gray-500 mt-1">Kosongkan jika tidak ada deadline.</p>
                                         </div>
 
@@ -454,7 +467,9 @@
                                             <textarea wire:model="submission_instructions" rows="3"
                                                 class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
                                                 placeholder="Jelaskan tugas akhir yang harus dikumpulkan, format file, dll..."></textarea>
-                                            @error('submission_instructions') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                            @error('submission_instructions') <p class="text-red-500 text-xs mt-1.5">
+                                                {{ $message }}
+                                            </p> @enderror
                                         </div>
 
                                         <!-- BNSP Certification Link -->
@@ -465,11 +480,15 @@
                                             <input type="url" wire:model="bnsp_certification_link"
                                                 class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                                 placeholder="https://lsp.trilogika.id/register/...">
-                                            @error('bnsp_certification_link') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
-                                            <p class="text-xs text-gray-500 mt-1">Opsional. Link pendaftaran sertifikasi BNSP.</p>
+                                            @error('bnsp_certification_link') <p class="text-red-500 text-xs mt-1.5">
+                                                {{ $message }}
+                                            </p> @enderror
+                                            <p class="text-xs text-gray-500 mt-1">Opsional. Link pendaftaran sertifikasi BNSP.
+                                            </p>
                                         </div>
 
-                                        <div class="flex items-center gap-2 text-sm text-indigo-700 bg-indigo-100 px-3 py-2 rounded-lg">
+                                        <div
+                                            class="flex items-center gap-2 text-sm text-indigo-700 bg-indigo-100 px-3 py-2 rounded-lg">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -486,17 +505,17 @@
                             class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
                             <button type="button" wire:click="closeModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
-                                Cancel
+                                Batal
                             </button>
                             <button type="submit"
-                                class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all">
+                                class="px-6 py-2.5 bg-black hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 transition-all">
                                 <span wire:loading.remove wire:target="store">
                                     <svg class="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor"
                                         viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4">
                                         </path>
-                                    </svg> Save Course
+                                    </svg> Simpan Kursus
                                 </span>
                                 <span wire:loading wire:target="store">
                                     <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block"
@@ -506,7 +525,7 @@
                                         <path class="opacity-75" fill="currentColor"
                                             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
                                         </path>
-                                    </svg> Saving...
+                                    </svg> Menyimpan...
                                 </span>
                             </button>
                         </div>
@@ -532,7 +551,7 @@
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
                         <div>
-                            <h3 class="text-xl font-bold text-gray-900">Enrolled Students</h3>
+                            <h3 class="text-xl font-bold text-gray-900">Peserta Kursus</h3>
                             <p class="text-sm text-gray-500 mt-1">{{ $selectedCourseTitle }}</p>
                         </div>
                         <button wire:click="closeStudentsModal()"
@@ -551,13 +570,13 @@
                                 <tr>
                                     <th
                                         class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                        Student</th>
+                                        Peserta</th>
                                     <th
                                         class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                        Joined Date</th>
+                                        Tanggal Bergabung</th>
                                     <th
                                         class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                        Progress</th>
+                                        Progres</th>
                                     <th
                                         class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">
                                         Status</th>
@@ -615,7 +634,7 @@
                                                         d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z">
                                                     </path>
                                                 </svg>
-                                                <p>No students enrolled yet.</p>
+                                                <p>Belum ada peserta yang mendaftar.</p>
                                             </div>
                                         </td>
                                     </tr>
@@ -628,7 +647,7 @@
                     <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end">
                         <button wire:click="closeStudentsModal()"
                             class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm transition-colors">
-                            Close
+                            Tutup
                         </button>
                     </div>
                 </div>
