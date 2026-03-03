@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Midtrans\Config;
 use Midtrans\Notification;
 
@@ -21,6 +22,27 @@ class MidtransWebhookController extends Controller
     {
         try {
             $notification = new Notification();
+
+            // ── Signature Verification (SHA-512) ──────────────────────
+            $serverKey = config('services.midtrans.server_key');
+            $expectedSignature = hash(
+                'sha512',
+                $notification->order_id
+                    . $notification->status_code
+                    . $notification->gross_amount
+                    . $serverKey
+            );
+
+            if (!hash_equals($expectedSignature, $notification->signature_key ?? '')) {
+                Log::warning('Midtrans webhook signature mismatch', [
+                    'order_id'  => $notification->order_id,
+                    'ip'        => $request->ip(),
+                    'payload'   => $request->all(),
+                ]);
+
+                return response()->json(['message' => 'Invalid signature'], 403);
+            }
+            // ──────────────────────────────────────────────────────────
 
             $orderId = $notification->order_id;
             $transactionStatus = $notification->transaction_status;
@@ -55,6 +77,7 @@ class MidtransWebhookController extends Controller
             return response()->json(['message' => 'OK']);
 
         } catch (\Exception $e) {
+            Log::error('Midtrans webhook error', ['error' => $e->getMessage()]);
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
