@@ -4,8 +4,8 @@
     <!-- Page Header -->
     <div style="margin-bottom: 2rem;">
         <h1 class="text-base font-bold text-gray-900">Dashboard</h1>
-        <p class="text-gray-500 text-sm mt-1">Welcome back, <strong>{{ Auth::user()->name }}</strong>! Here's what's
-            happening with your LMS.</p>
+        <p class="text-gray-500 text-sm mt-1">Selamat datang kembali, <strong>{{ Auth::user()->name }}</strong>! Berikut
+            ringkasan aktivitas LMS Anda.</p>
     </div>
 
     <!-- Stats Cards - Using inline flex for guaranteed layout -->
@@ -30,7 +30,7 @@
                     </span>
                 </div>
                 <h3 style="font-size: 2rem; font-weight: 700; color: #1f2937;">{{ $stats['courses'] }}</h3>
-                <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Courses</p>
+                <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Kursus</p>
             </div>
 
             <!-- Total Students -->
@@ -55,7 +55,7 @@
                     <h3 style="font-size: 2rem; font-weight: 700; color: #1f2937;">
                         {{ number_format($stats['students']) }}
                     </h3>
-                    <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Students</p>
+                    <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Peserta</p>
                 </div>
 
                 <!-- Total Enrollments -->
@@ -80,7 +80,7 @@
                         <h3 style="font-size: 2rem; font-weight: 700; color: #1f2937;">
                             {{ number_format($stats['enrollments']) }}
                         </h3>
-                        <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Enrollments</p>
+                        <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Pendaftaran</p>
                     </div>
 
                     <!-- Revenue (Admin only) -->
@@ -107,7 +107,7 @@
                                 <h3 style="font-size: 2rem; font-weight: 700; color: #1f2937;">Rp
                                     {{ number_format($stats['revenue'] / 1000000, 1) }}M
                                 </h3>
-                                <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Revenue</p>
+                                <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Total Pemasukan</p>
                             </div>
                     @endif
                     </div>
@@ -122,10 +122,10 @@
                                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                                     <div
                                         style="padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between;">
-                                        <h2 class="text-sm" style="font-weight: 700; color: #1f2937;">Recent Courses
+                                        <h2 class="text-sm" style="font-weight: 700; color: #1f2937;">Kursus Terbaru
                                         </h2>
                                         <a href="{{ route('admin.courses.index') }}"
-                                            style="font-size: 0.875rem; color: #4f46e5;">View All →</a>
+                                            style="font-size: 0.875rem; color: #4f46e5;">Lihat Semua →</a>
                                     </div>
                                     <div style="overflow-x: auto;">
                                         <table style="width: 100%;">
@@ -133,16 +133,16 @@
                                                 <tr>
                                                     <th
                                                         style="padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; color: #6b7280; text-transform: uppercase;">
-                                                        Course</th>
+                                                        Kursus</th>
                                                     <th
                                                         style="padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; color: #6b7280; text-transform: uppercase;">
-                                                        Category</th>
+                                                        Kategori</th>
                                                     <th
                                                         style="padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; color: #6b7280; text-transform: uppercase;">
                                                         Status</th>
                                                     <th
                                                         style="padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; color: #6b7280; text-transform: uppercase;">
-                                                        Enrollments</th>
+                                                        Pendaftaran</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -186,8 +186,8 @@
                                                 @empty
                                                     <tr>
                                                         <td colspan="4"
-                                                            style="padding: 2rem; text-align: center; color: #6b7280;">No
-                                                            courses yet</td>
+                                                            style="padding: 2rem; text-align: center; color: #6b7280;">Belum
+                                                            ada kursus</td>
                                                     </tr>
                                                 @endforelse
                                             </tbody>
@@ -199,8 +199,8 @@
                                 {{-- <div class="card"> --}}
                                     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                                         <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
-                                            <h2 class="text-sm" style="font-weight: 700; color: #1f2937;">Recent
-                                                Enrollments</h2>
+                                            <h2 class="text-sm" style="font-weight: 700; color: #1f2937;">Pendaftaran
+                                                Terbaru</h2>
                                         </div>
                                         <div style="padding: 1rem 1.5rem;">
                                             @forelse($recentEnrollments as $enrollment)
@@ -224,8 +224,8 @@
                                                         style="font-size: 0.75rem; color: #9ca3af;">{{ $enrollment->created_at->diffForHumans() }}</span>
                                                 </div>
                                             @empty
-                                                <p style="text-align: center; color: #6b7280; padding: 1rem;">No enrollments
-                                                    yet</p>
+                                                <p style="text-align: center; color: #6b7280; padding: 1rem;">Belum ada
+                                                    pendaftaran</p>
                                             @endforelse
                                         </div>
                                     </div>
@@ -238,8 +238,8 @@
                                         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
                                             style="padding: 1.5rem;">
                                             <h2 class="text-sm"
-                                                style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">Quick
-                                                Actions</h2>
+                                                style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">Aksi
+                                                Cepat</h2>
                                             <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                                                 <a href="{{ route('admin.courses.index') }}"
                                                     style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
@@ -251,8 +251,8 @@
                                                                 stroke-width="2" d="M12 4v16m8-8H4"></path>
                                                         </svg>
                                                     </div>
-                                                    <span style="font-weight: 500; color: #374151;">Add New
-                                                        Course</span>
+                                                    <span style="font-weight: 500; color: #374151;">Tambah Kursus
+                                                        Baru</span>
                                                 </a>
                                                 <a href="{{ route('admin.categories.index') }}"
                                                     style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-decoration: none;">
@@ -266,8 +266,8 @@
                                                             </path>
                                                         </svg>
                                                     </div>
-                                                    <span style="font-weight: 500; color: #374151;">Manage
-                                                        Categories</span>
+                                                    <span style="font-weight: 500; color: #374151;">Kelola
+                                                        Kategori</span>
                                                 </a>
                                                 @if(!$isInstructor)
                                                     <a href="{{ route('admin.users.index') }}"
@@ -282,7 +282,8 @@
                                                                 </path>
                                                             </svg>
                                                         </div>
-                                                        <span style="font-weight: 500; color: #374151;">Manage Users</span>
+                                                        <span style="font-weight: 500; color: #374151;">Kelola
+                                                            Pengguna</span>
                                                     </a>
                                                 @endif
                                             </div>
@@ -294,12 +295,12 @@
                                                 style="padding: 1.5rem;">
                                                 <h2 class="text-sm"
                                                     style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">
-                                                    Course Status</h2>
+                                                    Status Kursus</h2>
                                                 <div style="margin-bottom: 1rem;">
                                                     <div
                                                         style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
                                                         <span
-                                                            style="font-size: 0.875rem; color: #6b7280;">Published</span>
+                                                            style="font-size: 0.875rem; color: #6b7280;">Dipublikasikan</span>
                                                         <span
                                                             style="font-size: 0.875rem; font-weight: 700; color: #059669;">{{ $stats['published_courses'] }}</span>
                                                     </div>
@@ -313,7 +314,7 @@
                                                 <div>
                                                     <div
                                                         style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
-                                                        <span style="font-size: 0.875rem; color: #6b7280;">Draft</span>
+                                                        <span style="font-size: 0.875rem; color: #6b7280;">Draf</span>
                                                         <span
                                                             style="font-size: 0.875rem; font-weight: 700; color: #d97706;">{{ $stats['draft_courses'] }}</span>
                                                     </div>
@@ -332,7 +333,7 @@
                                                     style="padding: 1.5rem;">
                                                     <h2 class="text-sm"
                                                         style="font-weight: 700; color: #1f2937; margin-bottom: 1rem;">
-                                                        Top Categories</h2>
+                                                        Kategori Teratas</h2>
                                                     @forelse($topCategories as $category)
                                                         <div
                                                             style="display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; {{ !$loop->last ? 'border-bottom: 1px solid #e5e7eb;' : '' }}">
@@ -340,11 +341,11 @@
                                                                 style="font-size: 0.875rem; color: #6b7280;">{{ $category->name }}</span>
                                                             <span
                                                                 style="font-size: 0.75rem; color: #6b7280; background-color: #f3f4f6; padding: 0.25rem 0.5rem; border-radius: 0.25rem;">{{ $category->courses_count }}
-                                                                courses</span>
+                                                                kursus</span>
                                                         </div>
                                                     @empty
                                                         <p style="text-align: center; color: #6b7280; font-size: 0.875rem;">
-                                                            No categories yet</p>
+                                                            Belum ada kategori</p>
                                                     @endforelse
                                                 </div>
                                             </div>
