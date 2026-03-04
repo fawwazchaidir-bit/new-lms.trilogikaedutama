@@ -2,14 +2,14 @@
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
         <div>
-            <h1 class="text-base font-bold text-gray-900">Help Center Categories</h1>
-            <p class="text-gray-500 text-sm mt-1">Organize your help articles into categories</p>
+            <h1 class="text-base font-bold text-gray-900">Kategori Bantuan</h1>
+            <p class="text-gray-500 text-sm mt-1">Pengaturan kategori untuk artikel bantuan</p>
         </div>
         <button wire:click="create()"
-            class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:from-indigo-500 hover:to-indigo-600 transition-all duration-200">
+            class="inline-flex items-center px-5 py-2.5 bg-secondary text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:bg-indigo-700 transition-all duration-200">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg> Create Category
+            </svg> Tambah Kategori
         </button>
     </div>
 
@@ -35,7 +35,7 @@
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider w-20">
                             Order
                         </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Name
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Slug
                         </th>
@@ -113,8 +113,8 @@
                                             </path>
                                         </svg>
                                     </div>
-                                    <p class="text-gray-500 font-medium mb-1">No categories found</p>
-                                    <p class="text-gray-400 text-sm">Create your first category to organize help articles
+                                    <p class="text-gray-500 font-medium mb-1">Tidak ada kategori</p>
+                                    <p class="text-gray-400 text-sm">Buat kategori pertama untuk mengatur artikel bantuan
                                     </p>
                                 </div>
                             </td>
@@ -145,7 +145,7 @@
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
-                            {{ $categoryId ? 'Edit Category' : 'Create New Category' }}
+                            {{ $categoryId ? 'Edit Kategori' : 'Tambah Kategori Baru' }}
                         </h3>
                     </div>
 
@@ -154,11 +154,11 @@
                             <!-- Name -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Category Name <span class="text-red-500">*</span>
+                                    Nama Kategori <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model.live="name"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
-                                    placeholder="e.g. Account Management">
+                                    placeholder="e.g. Pengelolaan Akun">
                                 @error('name') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
 
@@ -179,14 +179,14 @@
                                 </label>
                                 <input type="text" wire:model="icon"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
-                                    placeholder="Enter icon character or emoji">
+                                    placeholder="Masukkan karakter icon atau emoji">
                                 @error('icon') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
 
                             <!-- Order -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Sort Order
+                                    Urutan
                                 </label>
                                 <input type="number" wire:model="order"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
@@ -200,16 +200,16 @@
                             class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
                             <button type="button" wire:click="closeModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
-                                Cancel
+                                Batal
                             </button>
                             <button type="submit"
-                                class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all">
+                                class="px-6 py-2.5 bg-secondary text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:bg-indigo-700 transition-all">
                                 <svg class="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor"
                                     viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4">
                                     </path>
-                                </svg> Save Category
+                                </svg> Simpan Kategori
                             </button>
                         </div>
                     </form>

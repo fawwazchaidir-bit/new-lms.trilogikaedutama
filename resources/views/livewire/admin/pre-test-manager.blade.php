@@ -71,7 +71,7 @@
         </div>
         
         <div class="mt-4 pt-4 border-t flex justify-end">
-            <button wire:click="savePreTest" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+            <button wire:click="savePreTest" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
                 Simpan Pengaturan
             </button>
         </div>
@@ -192,7 +192,7 @@
                     <button wire:click="closeQuestionModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
                         Batal
                     </button>
-                    <button wire:click="saveQuestion" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                    <button wire:click="saveQuestion" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
                         Simpan Soal
                     </button>
                 </div>

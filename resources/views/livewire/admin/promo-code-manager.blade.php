@@ -2,11 +2,11 @@
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
         <div>
-            <h1 class="text-base font-bold text-gray-900">Promo Code Management</h1>
+            <h1 class="text-base font-bold text-gray-900">Manajemen Kode Promo</h1>
             <p class="text-gray-500 text-sm mt-1">Kelola kode promo dan voucher diskon</p>
         </div>
         <button wire:click="create()" style="display: inline-flex;"
-            class="items-center px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg transition-all duration-200">
+            class="items-center px-5 py-2.5 bg-secondary hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg transition-all duration-200">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
             </svg> Buat Promo
@@ -42,8 +42,8 @@
                 <select wire:model.live="statusFilter"
                     class="w-full py-3 px-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
                     <option value="">Semua Status</option>
-                    <option value="active">✅ Aktif</option>
-                    <option value="inactive">⏸️ Nonaktif</option>
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Nonaktif</option>
                 </select>
             </div>
         </div>
@@ -268,8 +268,8 @@
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">Tipe Diskon</label>
                                     <select wire:model.live="is_percentage"
                                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                                        <option value="1">📊 Persentase (%)</option>
-                                        <option value="0">💰 Nominal Tetap (Rp)</option>
+                                        <option value="1">Persentase (%)</option>
+                                        <option value="0">Nominal Tetap (Rp)</option>
                                     </select>
                                 </div>
                             </div>
@@ -330,8 +330,8 @@
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
                                 <select wire:model="is_active"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                                    <option value="1">✅ Aktif</option>
-                                    <option value="0">⏸️ Nonaktif</option>
+                                    <option value="1">Aktif</option>
+                                    <option value="0">Nonaktif</option>
                                 </select>
                             </div>
                         </div>
@@ -343,7 +343,7 @@
                                 Batal
                             </button>
                             <button type="submit"
-                                class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all">
+                                class="px-6 py-2.5 bg-secondary hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 transition-all">
                                 <span wire:loading.remove wire:target="store">Simpan Promo</span>
                                 <span wire:loading wire:target="store">
                                     <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

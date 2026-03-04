@@ -69,7 +69,7 @@
         </div>
         
         <div class="mt-4 pt-4 border-t flex justify-end">
-            <button wire:click="savePostTest" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+            <button wire:click="savePostTest" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
                 Simpan Pengaturan
             </button>
         </div>
@@ -114,7 +114,7 @@
         </div>
         
         <div class="mt-4 flex justify-end">
-            <button wire:click="saveGradingSettings" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition">
+            <button wire:click="saveGradingSettings" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition">
                 Simpan Bobot Nilai
             </button>
         </div>
@@ -235,7 +235,7 @@
                     <button wire:click="closeQuestionModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
                         Batal
                     </button>
-                    <button wire:click="saveQuestion" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                    <button wire:click="saveQuestion" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
                         Simpan Soal
                     </button>
                 </div>
@@ -291,7 +291,7 @@ D. Opsi D"></textarea>
                     <button wire:click="closeBulkModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
                         Batal
                     </button>
-                    <button wire:click="processBulkImport" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2">
+                    <button wire:click="processBulkImport" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                         Import Soal
                     </button>
