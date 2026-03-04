@@ -114,7 +114,7 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                                 @foreach($enrolledCourses as $enrollment)
                                     <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
-                                        class="group bg-white hover:bg-midnight-navy dark:bg-secondary rounded-3xl shadow-sm hover:bg-midnight-navy hover:shadow-xl transition-all duration-300 block overflow-hidden relative">
+                                        class="group bg-white dark:bg-secondary rounded-3xl shadow-sm hover:bg-slate-500 hover:shadow-xl transition-all duration-300 block overflow-hidden relative">
 
                                         <!-- Image Section -->
                                         <div class="relative h-48 overflow-hidden">
@@ -145,7 +145,7 @@
                                             <!-- Progress Section -->
                                             <div>
                                                 <div class="flex justify-between text-sm mb-2">
-                                                    <span class="text-gray-500 font-semibold group-hover:text-gray-400">Progress
+                                                    <span class="text-gray-500 font-semibold group-hover:text-white">Progress
                                                         Kelas</span>
                                                 </div>
 
@@ -170,7 +170,7 @@
                                                         $passedPostTest = $postTest && $postTest->is_active ? $postTest->hasUserPassed(auth()->id()) : true;
                                                     @endphp
                                                     
-                                                    <span class="inline-flex items-center gap-1 {{ $completedLessons >= $totalLessons ? 'text-emerald-600 group-hover:text-emerald-300' : 'text-gray-500 group-hover:text-gray-300' }}">
+                                                    <span class="inline-flex items-center gap-1 {{ $completedLessons >= $totalLessons ? 'text-emerald-600 group-hover:text-emerald-300' : 'text-gray-500 group-hover:text-white' }}">
                                                         {{ $completedLessons >= $totalLessons ? '✅' : '📚' }} {{ $completedLessons }}/{{ $totalLessons }}
                                                     </span>
                                                     

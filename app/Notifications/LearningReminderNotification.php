@@ -58,7 +58,7 @@ class LearningReminderNotification extends Notification implements ShouldQueue
         return [
             'title' => '📚 Lanjutkan Belajar',
             'message' => $course->title . ' — Progress: ' . $progress . '%',
-            'url' => '/classroom/' . $course->slug,
+            'url' => '/courses/' . $course->slug . '/learn',
             'type' => 'learning_reminder',
         ];
     }
