@@ -23,6 +23,7 @@ class PostTestManager extends Component
     public $shuffle_questions = true;
     public $shuffle_options = true;
     public $is_active = true;
+    public $random_questions_count = null;
 
     // Grading Settings (Course level)
     public $quiz_weight = 30;
@@ -60,6 +61,7 @@ class PostTestManager extends Component
             $this->shuffle_questions = $this->postTest->shuffle_questions;
             $this->shuffle_options = $this->postTest->shuffle_options;
             $this->is_active = $this->postTest->is_active;
+            $this->random_questions_count = $this->postTest->random_questions_count;
         } else {
             $this->title = 'Post-Test ' . $this->course->title;
         }
@@ -81,6 +83,7 @@ class PostTestManager extends Component
             'shuffle_questions' => 'boolean',
             'shuffle_options' => 'boolean',
             'is_active' => 'boolean',
+            'random_questions_count' => 'nullable|integer|min:1',
         ]);
 
         $this->postTest = PostTest::updateOrCreate(
@@ -97,6 +100,7 @@ class PostTestManager extends Component
                 'shuffle_questions' => $this->shuffle_questions,
                 'shuffle_options' => $this->shuffle_options,
                 'is_active' => $this->is_active,
+                'random_questions_count' => $this->random_questions_count ?: null,
             ]
         );
 
