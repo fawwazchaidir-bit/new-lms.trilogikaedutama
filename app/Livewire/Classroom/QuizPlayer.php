@@ -19,7 +19,7 @@ class QuizPlayer extends Component
     public $score = 0;
     public $passed = false;
     public $lastAttempt = null;
-    
+
     // New properties for quiz configuration
     public $currentAttempt = null;
     public $canRetry = true;
@@ -34,10 +34,10 @@ class QuizPlayer extends Component
     {
         $this->lesson = $lesson;
         $this->loadCanRetry();
-        
+
         // Check for active (incomplete) attempt - resume if exists
         $this->loadActiveAttempt();
-        
+
         if ($this->currentAttempt && !$this->currentAttempt->completed_at) {
             // Resume active attempt
             $this->quizStarted = true;
@@ -71,7 +71,7 @@ class QuizPlayer extends Component
     {
         // Load questions with options
         $query = $this->lesson->questions()->with('options');
-        
+
         if ($savedOrder && is_array($savedOrder)) {
             // Use saved order
             $this->questions = $query->get()->sortBy(function ($q) use ($savedOrder) {
@@ -81,7 +81,7 @@ class QuizPlayer extends Component
         } else {
             // Get questions and optionally shuffle
             $this->questions = $query->orderBy('order')->get();
-            
+
             if ($this->lesson->quiz_shuffle_questions) {
                 $this->questions = $this->questions->shuffle();
             }
@@ -110,17 +110,17 @@ class QuizPlayer extends Component
             ->whereNotNull('completed_at')
             ->latest()
             ->first();
-        
+
         // If user has a passing attempt, show results instead of questions
         if ($this->lastAttempt && $this->lastAttempt->passed) {
             $this->submitted = true;
             $this->score = $this->lastAttempt->score;
             $this->passed = true;
             $this->showAnswers = $this->lesson->shouldShowAnswers(true);
-            
+
             // Load questions with saved order if available
             $this->loadQuestions($this->lastAttempt->question_order);
-            
+
             // Load the answers from that attempt for review
             $attemptAnswers = QuizAnswer::where('attempt_id', $this->lastAttempt->id)->get();
             foreach ($attemptAnswers as $answer) {
@@ -132,7 +132,7 @@ class QuizPlayer extends Component
             $this->score = $this->lastAttempt->score;
             $this->passed = false;
             $this->showAnswers = $this->lesson->shouldShowAnswers(false);
-            
+
             $this->loadQuestions($this->lastAttempt->question_order);
             $attemptAnswers = QuizAnswer::where('attempt_id', $this->lastAttempt->id)->get();
             foreach ($attemptAnswers as $answer) {
@@ -147,13 +147,13 @@ class QuizPlayer extends Component
             session()->flash('error', 'Anda telah mencapai batas maksimal percobaan.');
             return;
         }
-        
+
         // Load and optionally shuffle questions
         $this->loadQuestions();
-        
+
         // Get question order for saving
         $questionOrder = $this->questions->pluck('id')->toArray();
-        
+
         // Create new attempt with started_at
         $this->currentAttempt = QuizAttempt::create([
             'user_id' => Auth::id(),
@@ -161,7 +161,7 @@ class QuizPlayer extends Component
             'started_at' => now(),
             'question_order' => $questionOrder,
         ]);
-        
+
         $this->quizStarted = true;
         $this->submitted = false;
         $this->calculateRemainingTime();
@@ -174,7 +174,7 @@ class QuizPlayer extends Component
             $elapsed = now()->diffInSeconds($this->currentAttempt->started_at);
             $this->remainingTime = max(0, $timeLimit - $elapsed);
             $this->timeLimit = $timeLimit;
-            
+
             // If time already expired, auto submit
             if ($this->remainingTime <= 0) {
                 $this->timeExpired();
@@ -186,7 +186,7 @@ class QuizPlayer extends Component
     {
         if (!$this->submitted && $this->quizStarted) {
             $this->answers[$questionId] = $optionId;
-            
+
             // Save answer immediately (for page refresh persistence)
             if ($this->currentAttempt) {
                 QuizAnswer::updateOrCreate(
@@ -215,7 +215,7 @@ class QuizPlayer extends Component
         if ($this->submitted) {
             return;
         }
-        
+
         // Validate all questions answered (unless force submit from timer)
         if (!$forceSubmit) {
             foreach ($this->questions as $question) {
@@ -294,10 +294,15 @@ class QuizPlayer extends Component
         $this->submitted = true;
         $this->lastAttempt = $this->currentAttempt;
         $this->showAnswers = $this->lesson->shouldShowAnswers($this->passed);
-        
+
+        // Award points for passing quiz
+        if ($this->passed) {
+            app(\App\Services\PointService::class)->awardQuizPass(Auth::id(), $this->lesson->id);
+        }
+
         // Update retry status
         $this->loadCanRetry();
-        
+
         // Dispatch event to clear localStorage
         $this->dispatch('quiz-submitted');
     }
@@ -308,14 +313,14 @@ class QuizPlayer extends Component
             session()->flash('error', 'Anda telah mencapai batas maksimal percobaan.');
             return;
         }
-        
+
         $this->submitted = false;
         $this->score = 0;
         $this->passed = false;
         $this->quizStarted = false;
         $this->currentAttempt = null;
         $this->answers = [];
-        
+
         // Start fresh quiz
         $this->startQuiz();
     }

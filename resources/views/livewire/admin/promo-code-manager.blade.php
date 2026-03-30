@@ -2,11 +2,11 @@
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
         <div>
-            <h1 class="text-base font-bold text-gray-900">Promo Code Management</h1>
+            <h1 class="text-base font-bold text-gray-900">Manajemen Kode Promo</h1>
             <p class="text-gray-500 text-sm mt-1">Kelola kode promo dan voucher diskon</p>
         </div>
         <button wire:click="create()" style="display: inline-flex;"
-            class="items-center px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg transition-all duration-200">
+            class="items-center px-5 py-2.5 bg-secondary hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg transition-all duration-200">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
             </svg> Buat Promo
@@ -42,8 +42,8 @@
                 <select wire:model.live="statusFilter"
                     class="w-full py-3 px-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
                     <option value="">Semua Status</option>
-                    <option value="active">✅ Aktif</option>
-                    <option value="inactive">⏸️ Nonaktif</option>
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Nonaktif</option>
                 </select>
             </div>
         </div>
@@ -203,6 +203,56 @@
                                 </div>
                             </div>
 
+                            <!-- Description and Terms Conditions -->
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                        Deskripsi Singkat
+                                    </label>
+                                    <textarea wire:model="description" rows="3"
+                                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
+                                        placeholder="Tuliskan deskripsi singkat untuk promo ini..."></textarea>
+                                    @error('description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                        Syarat & Ketentuan
+                                    </label>
+                                    <textarea wire:model="terms_conditions" rows="3"
+                                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
+                                        placeholder="Syarat dan ketentuan promo..."></textarea>
+                                    @error('terms_conditions') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+                            
+                            <!-- Image -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Banner / Image Promo</label>
+                                <div class="flex items-center gap-3">
+                                    @if($existingImage && !$image)
+                                        <img src="{{ Storage::url($existingImage) }}" class="w-16 h-10 object-cover rounded-lg ring-1 ring-gray-200">
+                                    @elseif($image)
+                                        <img src="{{ $image->temporaryUrl() }}" class="w-16 h-10 object-cover rounded-lg ring-2 ring-indigo-400">
+                                    @else
+                                        <div class="w-16 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                            </svg>
+                                        </div>
+                                    @endif
+                                    <label class="flex-1 cursor-pointer">
+                                        <div class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-600 hover:bg-gray-100 transition text-center flex items-center justify-center">
+                                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg> Upload Banner
+                                        </div>
+                                        <input type="file" wire:model="image" class="hidden" accept="image/*">
+                                    </label>
+                                </div>
+                                <div wire:loading wire:target="image" class="text-xs text-indigo-600 mt-1 flex items-center">
+                                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Uploading...
+                                </div>
+                                @error('image') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                            </div>
+
                             <!-- Value & Type -->
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
@@ -218,8 +268,8 @@
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">Tipe Diskon</label>
                                     <select wire:model.live="is_percentage"
                                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                                        <option value="1">📊 Persentase (%)</option>
-                                        <option value="0">💰 Nominal Tetap (Rp)</option>
+                                        <option value="1">Persentase (%)</option>
+                                        <option value="0">Nominal Tetap (Rp)</option>
                                     </select>
                                 </div>
                             </div>
@@ -258,13 +308,30 @@
                                 </div>
                             </div>
 
+                            <!-- Assign to Courses -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Terapkan Pada Kursus</label>
+                                <div class="max-h-48 overflow-y-auto bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-2">
+                                    @forelse($courses as $course)
+                                        <label class="flex items-center gap-3 p-2 hover:bg-white rounded-lg cursor-pointer transition">
+                                            <input type="checkbox" wire:model="selected_courses" value="{{ $course->id }}"
+                                                class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                                            <span class="text-sm text-gray-700 font-medium select-none">{{ $course->title }}</span>
+                                        </label>
+                                    @empty
+                                        <p class="text-sm text-gray-500 italic text-center py-2">Tidak ada kursus yang diterbitkan.</p>
+                                    @endforelse
+                                </div>
+                                <p class="text-xs text-gray-400 mt-2">Kosongkan jika promo ini tidak terikat kursus tertentu (berlaku global), atau pilih kursus tertentu untuk membatasi promo hanya pada kursus yang dipilih saja.</p>
+                            </div>
+
                             <!-- Status -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
                                 <select wire:model="is_active"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                                    <option value="1">✅ Aktif</option>
-                                    <option value="0">⏸️ Nonaktif</option>
+                                    <option value="1">Aktif</option>
+                                    <option value="0">Nonaktif</option>
                                 </select>
                             </div>
                         </div>
@@ -276,7 +343,7 @@
                                 Batal
                             </button>
                             <button type="submit"
-                                class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all">
+                                class="px-6 py-2.5 bg-secondary hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 transition-all">
                                 <span wire:loading.remove wire:target="store">Simpan Promo</span>
                                 <span wire:loading wire:target="store">
                                     <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

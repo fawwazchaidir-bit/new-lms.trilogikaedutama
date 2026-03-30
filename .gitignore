@@ -24,3 +24,9 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# AI Agents
+/.agents
+/.agent
+/_agents
+/_agent

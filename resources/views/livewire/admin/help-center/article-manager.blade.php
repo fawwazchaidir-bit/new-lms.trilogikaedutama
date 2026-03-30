@@ -2,14 +2,14 @@
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
         <div>
-            <h1 class="text-base font-bold text-gray-900">Help Center Articles</h1>
-            <p class="text-gray-500 text-sm mt-1">Manage your knowledge base articles</p>
+            <h1 class="text-base font-bold text-gray-900">Artikel Bantuan</h1>
+            <p class="text-gray-500 text-sm mt-1">Pengelolaan artikel bantuan</p>
         </div>
         <button wire:click="create()"
-            class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:from-indigo-500 hover:to-indigo-600 transition-all duration-200">
+            class="inline-flex items-center px-5 py-2.5 bg-secondary text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:bg-indigo-700 transition-all duration-200">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg> Create Article
+            </svg> Tambah Artikel
         </button>
     </div>
 
@@ -39,12 +39,12 @@
                     </div>
                     <input wire:model.live.debounce.300ms="search" type="text"
                         class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
-                        placeholder="Search by title...">
+                        placeholder="Cari berdasarkan judul...">
                 </div>
                 <div class="w-full md:w-1/3">
                     <select wire:model.live="filterCategory"
                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
-                        <option value="">All Categories</option>
+                        <option value="">Semua Kategori</option>
                         @foreach($categories as $category)
                             <option value="{{ $category->id }}">{{ $category->name }}</option>
                         @endforeach
@@ -60,17 +60,17 @@
             <table class="w-full">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100">
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Title
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Judul
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                            Category
+                            Kategori
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status
                         </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Views
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Dilihat
                         </th>
                         <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider w-32">
-                            Actions</th>
+                            Tindakan</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-50">
@@ -138,8 +138,8 @@
                                             </path>
                                         </svg>
                                     </div>
-                                    <p class="text-gray-500 font-medium mb-1">No articles found</p>
-                                    <p class="text-gray-400 text-sm">Create your first article to help users</p>
+                                    <p class="text-gray-500 font-medium mb-1">Tidak ada artikel ditemukan</p>
+                                    <p class="text-gray-400 text-sm">Buat artikel pertama untuk membantu pengguna</p>
                                 </div>
                             </td>
                         </tr>
@@ -222,7 +222,7 @@
                                 <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
                                     <!-- Image Upload Section -->
                                     <div class="mb-6 p-4 bg-white border border-dashed border-indigo-200 rounded-xl">
-                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Insert Image into Article</label>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Tambahkan Gambar ke Artikel</label>
                                         <div class="flex items-center gap-3">
                                             <div class="flex-1">
                                                 <input type="file" wire:model="articleImage" 
@@ -340,7 +340,7 @@
                                 Cancel
                             </button>
                             <button type="submit"
-                                class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all">
+                                class="px-6 py-2.5 bg-secondary text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:bg-indigo-700 transition-all">
                                 <svg class="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor"
                                     viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

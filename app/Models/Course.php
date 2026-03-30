@@ -6,6 +6,7 @@ use App\Observers\CourseObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 // DISABLED: Webhook sync now moved to manual linking via Main Site Admin
 // #[ObservedBy([CourseObserver::class])]
@@ -13,12 +14,19 @@ class Course extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::saved(fn() => Cache::forget('featured_courses'));
+        static::deleted(fn() => Cache::forget('featured_courses'));
+    }
+
     protected $fillable = [
         'category_id',
         'instructor_id',
         'title',
         'slug',
         'description',
+        'long_description',
         'price',
         'thumbnail',
         'status',
@@ -30,12 +38,14 @@ class Course extends Model
         'quiz_weight',
         'post_test_weight',
         'passing_grade',
+        'key_takeaways',
     ];
 
     protected $casts = [
         'submission_enabled' => 'boolean',
         'submission_deadline' => 'datetime',
         'submission_validity_days' => 'integer',
+        'key_takeaways' => 'array',
     ];
 
     public function category()
@@ -58,6 +68,11 @@ class Course extends Model
         return $this->hasMany(Enrollment::class);
     }
 
+    public function promos()
+    {
+        return $this->belongsToMany(PromoCode::class, 'course_promo_code');
+    }
+
     public function certificates()
     {
         return $this->hasMany(Certificate::class);
@@ -75,7 +90,12 @@ class Course extends Model
 
     public function postTest()
     {
-        return $this->hasOne(PostTest::class);
+        return $this->hasOne(PostTest::class)->where('type', 'post_test');
+    }
+
+    public function preTest()
+    {
+        return $this->hasOne(PostTest::class)->where('type', 'pre_test');
     }
 
     public function grades()

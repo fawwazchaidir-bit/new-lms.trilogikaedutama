@@ -25,7 +25,7 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-2 md:grid-cols-4 {{ $hasPreTest ? 'lg:grid-cols-6' : '' }} gap-4 mb-6">
         <div class="bg-white border border-gray-200 rounded-xl p-4">
             <p class="text-sm text-gray-500">Total Dinilai</p>
             <p class="text-2xl font-bold text-gray-900">{{ $stats['total'] }}</p>
@@ -42,6 +42,18 @@
             <p class="text-sm text-gray-500">Rata-rata</p>
             <p class="text-2xl font-bold text-indigo-600">{{ number_format($stats['avg_score'], 1) }}</p>
         </div>
+        @if($hasPreTest)
+            <div class="bg-white border border-blue-200 rounded-xl p-4">
+                <p class="text-sm text-blue-500">Avg Pre-Test</p>
+                <p class="text-2xl font-bold text-blue-600">{{ $stats['avg_pretest'] !== null ? number_format($stats['avg_pretest'], 1) : '-' }}</p>
+                <p class="text-xs text-gray-400">{{ $stats['pretest_count'] ?? 0 }} peserta</p>
+            </div>
+            <div class="bg-white border border-emerald-200 rounded-xl p-4">
+                <p class="text-sm text-emerald-500">Avg Gain</p>
+                <p class="text-2xl font-bold {{ ($stats['avg_gain'] ?? 0) > 0 ? 'text-emerald-600' : 'text-gray-600' }}">{{ ($stats['avg_gain'] !== null) ? (($stats['avg_gain'] > 0 ? '+' : '') . number_format($stats['avg_gain'], 1)) : '-' }}</p>
+                <p class="text-xs text-gray-400">Post - Pre</p>
+            </div>
+        @endif
     </div>
 
     <!-- Filters -->
@@ -73,8 +85,14 @@
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Peserta</th>
+                    @if($hasPreTest)
+                        <th class="px-4 py-3 text-center text-xs font-medium text-blue-500 uppercase">Pre-Test</th>
+                    @endif
                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Quiz Avg</th>
                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Post-Test</th>
+                    @if($hasPreTest)
+                        <th class="px-4 py-3 text-center text-xs font-medium text-emerald-500 uppercase">Gain</th>
+                    @endif
                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Nilai Akhir</th>
                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Grade</th>
                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Status</th>
@@ -95,8 +113,32 @@
                                 </div>
                             </div>
                         </td>
+                        @if($hasPreTest)
+                            @php
+                                $preScore = $preTestScores[$grade->user_id] ?? null;
+                                $gain = ($preScore !== null && $grade->post_test_score > 0) ? round($grade->post_test_score - $preScore, 1) : null;
+                            @endphp
+                            <td class="px-4 py-3 text-center text-sm">
+                                @if($preScore !== null)
+                                    <span class="text-blue-600 font-medium">{{ number_format($preScore, 1) }}</span>
+                                @else
+                                    <span class="text-gray-300">-</span>
+                                @endif
+                            </td>
+                        @endif
                         <td class="px-4 py-3 text-center text-sm text-gray-900">{{ number_format($grade->quiz_avg_score, 1) }}</td>
                         <td class="px-4 py-3 text-center text-sm text-gray-900">{{ number_format($grade->post_test_score, 1) }}</td>
+                        @if($hasPreTest)
+                            <td class="px-4 py-3 text-center text-sm">
+                                @if($gain !== null)
+                                    <span class="font-semibold {{ $gain > 0 ? 'text-emerald-600' : ($gain < 0 ? 'text-red-600' : 'text-gray-500') }}">
+                                        {{ $gain > 0 ? '+' : '' }}{{ number_format($gain, 1) }}
+                                    </span>
+                                @else
+                                    <span class="text-gray-300">-</span>
+                                @endif
+                            </td>
+                        @endif
                         <td class="px-4 py-3 text-center">
                             <span class="text-lg font-bold text-gray-900">{{ number_format($grade->final_score, 1) }}</span>
                         </td>
@@ -126,7 +168,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-4 py-8 text-center text-gray-500">
+                        <td colspan="{{ $hasPreTest ? 9 : 7 }}" class="px-4 py-8 text-center text-gray-500">
                             Belum ada data nilai.
                         </td>
                     </tr>

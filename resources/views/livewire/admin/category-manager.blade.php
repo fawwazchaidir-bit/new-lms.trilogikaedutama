@@ -2,14 +2,14 @@
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
         <div>
-            <h1 class="text-base font-bold text-gray-900">Category Management</h1>
-            <p class="text-gray-500 text-sm mt-1">Organize your courses into categories</p>
+            <h1 class="text-base font-bold text-gray-900">Manajemen Kategori</h1>
+            <p class="text-gray-500 text-sm mt-1">Kelola kategori kursus Anda</p>
         </div>
         <button wire:click="create()"
-            class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:from-indigo-500 hover:to-indigo-600 transition-all duration-200">
+            class="inline-flex items-center px-5 py-2.5 bg-secondary hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:from-indigo-500 hover:to-indigo-600 transition-all duration-200">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg> Add Category
+            </svg> Tambah Kategori
         </button>
     </div>
 
@@ -38,7 +38,7 @@
                 </div>
                 <input wire:model.live.debounce.300ms="search" type="text"
                     class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
-                    placeholder="Search categories...">
+                    placeholder="Cari kategori...">
             </div>
         </div>
     </div>
@@ -51,12 +51,12 @@
                     <tr class="bg-gray-50 border-b border-gray-100">
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider w-20">ID
                         </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Name
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Slug
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                            Description</th>
+                            Deskripsi</th>
                         <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider w-32">
                             Actions</th>
                     </tr>
@@ -125,8 +125,9 @@
                                             </path>
                                         </svg>
                                     </div>
-                                    <p class="text-gray-500 font-medium mb-1">No categories found</p>
-                                    <p class="text-gray-400 text-sm">Create your first category to organize courses</p>
+                                    <p class="text-gray-500 font-medium mb-1">Belum ada kategori</p>
+                                    <p class="text-gray-400 text-sm">Buat kategori pertama Anda untuk mengorganisir kursus
+                                    </p>
                                 </div>
                             </td>
                         </tr>
@@ -158,7 +159,7 @@
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
-                            {{ $categoryId ? 'Edit Category' : 'Create New Category' }}
+                            {{ $categoryId ? 'Edit Kategori' : 'Tambah Kategori' }}
                         </h3>
                     </div>
 
@@ -167,7 +168,7 @@
                             <!-- Name -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Category Name <span class="text-red-500">*</span>
+                                    Nama Kategori <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model="name"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
@@ -178,11 +179,11 @@
                             <!-- Description -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Description <span class="text-gray-400 font-normal">(optional)</span>
+                                    Deskripsi <span class="text-gray-400 font-normal">(opsional)</span>
                                 </label>
                                 <textarea wire:model="description" rows="3"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none resize-none"
-                                    placeholder="Brief description of this category..."></textarea>
+                                    placeholder="Deskripsi singkat kategori ini..."></textarea>
                                 @error('description') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
                         </div>
@@ -192,16 +193,16 @@
                             class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
                             <button type="button" wire:click="closeModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
-                                Cancel
+                                Batal
                             </button>
                             <button type="submit"
-                                class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all">
+                                class="px-6 py-2.5 bg-secondary hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all">
                                 <svg class="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor"
                                     viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4">
                                     </path>
-                                </svg> Save Category
+                                </svg> Simpan Kategori
                             </button>
                         </div>
                     </form>

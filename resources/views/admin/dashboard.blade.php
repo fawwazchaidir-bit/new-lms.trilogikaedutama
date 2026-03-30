@@ -6,7 +6,7 @@
     <!-- Page Header -->
     <div style="margin-bottom: 2rem;">
         <h1 class="text-sm" style="margin-bottom: 0.5rem;">Dashboards</h1>
-        <p class="text-sm" style="color: #6b7280;">Welcome back, {{ Auth::user()->name }}! Here's what's happening with your LMS.</p>
+        <p class="text-sm" style="color: #6b7280;">Selamat datang kembali, {{ Auth::user()->name }}! Berikut ringkasan aktivitas LMS Anda.</p>
     </div>
 
     <!-- Stats Cards - Using inline flex for guaranteed layout -->

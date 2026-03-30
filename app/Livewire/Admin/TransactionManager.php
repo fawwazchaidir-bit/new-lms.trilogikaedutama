@@ -21,7 +21,7 @@ class TransactionManager extends Component
 
     // Detail modal
     public $showDetail = false;
-    public $selectedTransaction = null;
+    public $selectedTransactionId = null;
 
     // Manual status update
     public $showStatusModal = false;
@@ -39,14 +39,14 @@ class TransactionManager extends Component
      */
     public function viewDetail($id)
     {
-        $this->selectedTransaction = Transaction::with(['user', 'course', 'bundle.courses', 'promoCode'])->find($id);
+        $this->selectedTransactionId = $id;
         $this->showDetail = true;
     }
 
     public function closeDetail()
     {
         $this->showDetail = false;
-        $this->selectedTransaction = null;
+        $this->selectedTransactionId = null;
     }
 
     /**
@@ -269,9 +269,14 @@ class TransactionManager extends Component
 
         $transactions = $query->latest()->paginate(15);
 
+        $selectedTransaction = $this->selectedTransactionId
+            ? Transaction::with(['user', 'course', 'bundle.courses', 'promoCode'])->find($this->selectedTransactionId)
+            : null;
+
         return view('livewire.admin.transaction-manager', [
             'transactions' => $transactions,
             'stats' => $this->stats,
+            'selectedTransaction' => $selectedTransaction,
         ]);
     }
 }

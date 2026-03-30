@@ -12,7 +12,11 @@ class PromoCode extends Model
 
     protected $fillable = [
         'code',
+        'slug',
         'name',
+        'description',
+        'terms_conditions',
+        'image',
         'value',
         'is_percentage',
         'is_active',
@@ -43,6 +47,11 @@ class PromoCode extends Model
     public function usages()
     {
         return $this->hasMany(PromoCodeUsage::class);
+    }
+    
+    public function courses()
+    {
+        return $this->belongsToMany(Course::class, 'course_promo_code');
     }
 
     /**
@@ -85,10 +94,20 @@ class PromoCode extends Model
     /**
      * Check if usage limit is reached.
      */
-    public function isUsageLimitReached()
+    public function isUsageLimitReached($excludeTransactionId = null)
     {
         if (!$this->max_uses) return false;
-        return $this->used_count >= $this->max_uses;
+        
+        $query = \App\Models\Transaction::where('promo_code_id', $this->id)
+            ->where('status', 'pending');
+            
+        if ($excludeTransactionId) {
+            $query->where('id', '!=', $excludeTransactionId);
+        }
+        
+        $pendingUsages = $query->count();
+        
+        return ($this->used_count + $pendingUsages) >= $this->max_uses;
     }
 
     /**
@@ -103,12 +122,12 @@ class PromoCode extends Model
     /**
      * Check if promo code is valid for use.
      */
-    public function isValid($amount = null)
+    public function isValid($amount = null, $excludeTransactionId = null)
     {
         if (!$this->is_active) return false;
         if (!$this->hasStarted()) return false;
         if ($this->isExpired()) return false;
-        if ($this->isUsageLimitReached()) return false;
+        if ($this->isUsageLimitReached($excludeTransactionId)) return false;
         if ($amount !== null && !$this->meetsMinimumPurchase($amount)) return false;
         return true;
     }
@@ -116,12 +135,12 @@ class PromoCode extends Model
     /**
      * Get validation error message.
      */
-    public function getValidationError($amount = null)
+    public function getValidationError($amount = null, $excludeTransactionId = null)
     {
         if (!$this->is_active) return 'Kode promo tidak aktif.';
         if (!$this->hasStarted()) return 'Kode promo belum berlaku.';
         if ($this->isExpired()) return 'Kode promo sudah kadaluarsa.';
-        if ($this->isUsageLimitReached()) return 'Kuota pemakaian kode promo sudah habis.';
+        if ($this->isUsageLimitReached($excludeTransactionId)) return 'Kuota pemakaian kode promo sudah habis.';
         if ($amount !== null && !$this->meetsMinimumPurchase($amount)) {
             return 'Minimum pembelian Rp ' . number_format($this->min_purchase_amount, 0, ',', '.') . '.';
         }

@@ -37,12 +37,11 @@ class AssignmentGradedNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-                    ->subject('Nilai Tugas: ' . $this->submission->lesson->title)
-                    ->greeting('Halo ' . $notifiable->name . ',')
-                    ->line('Tugas Anda pada pelajaran **' . $this->submission->lesson->title . '** telah dinilai.')
-                    ->line('Nilai Anda: **' . $this->submission->grade . '**')
-                    ->line('Feedback: ' . ($this->submission->feedback ?? '-'))
-                    ->action('Lihat Detail', route('classroom.show', [$this->submission->course->slug, $this->submission->lesson->id]));
+            ->subject('Nilai Tugas: ' . $this->submission->lesson->title)
+            ->view('emails.assignment-graded', [
+                'student' => $notifiable,
+                'submission' => $this->submission,
+            ]);
     }
 
     /**

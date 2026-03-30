@@ -67,11 +67,12 @@ class SendReminderNotifications extends Command
             return;
         }
 
-        // ── Pre-load: Lesson IDs per course ──
+        // ── Pre-load: Lesson IDs per course (via course_modules) ──
         $courseIds = $enrollments->pluck('course_id')->unique();
         $lessonIdsByCourse = DB::table('lessons')
-            ->whereIn('course_id', $courseIds)
-            ->select('course_id', 'id')
+            ->join('course_modules', 'lessons.module_id', '=', 'course_modules.id')
+            ->whereIn('course_modules.course_id', $courseIds)
+            ->select('course_modules.course_id', 'lessons.id')
             ->get()
             ->groupBy('course_id')
             ->map(fn($lessons) => $lessons->pluck('id')->toArray());
@@ -85,24 +86,26 @@ class SendReminderNotifications extends Command
         if (!empty($allLessonIds)) {
             $completedCounts = DB::table('lesson_progress')
                 ->join('lessons', 'lesson_progress.lesson_id', '=', 'lessons.id')
+                ->join('course_modules', 'lessons.module_id', '=', 'course_modules.id')
                 ->where('lesson_progress.is_completed', true)
                 ->whereIn('lesson_progress.lesson_id', $allLessonIds)
-                ->select('lesson_progress.user_id', 'lessons.course_id', DB::raw('COUNT(*) as completed'))
-                ->groupBy('lesson_progress.user_id', 'lessons.course_id')
+                ->select('lesson_progress.user_id', 'course_modules.course_id', DB::raw('COUNT(*) as completed'))
+                ->groupBy('lesson_progress.user_id', 'course_modules.course_id')
                 ->get()
                 ->keyBy(fn($row) => $row->user_id . '-' . $row->course_id)
                 ->map(fn($row) => $row->completed)
                 ->toArray();
         }
 
-        // ── Pre-load: Last activity per user+course ──
+        // ── Pre-load: Last activity per user+course (via course_modules) ──
         $lastActivities = [];
         if (!empty($allLessonIds)) {
             $lastActivities = DB::table('lesson_progress')
                 ->join('lessons', 'lesson_progress.lesson_id', '=', 'lessons.id')
+                ->join('course_modules', 'lessons.module_id', '=', 'course_modules.id')
                 ->whereIn('lesson_progress.lesson_id', $allLessonIds)
-                ->select('lesson_progress.user_id', 'lessons.course_id', DB::raw('MAX(lesson_progress.updated_at) as last_at'))
-                ->groupBy('lesson_progress.user_id', 'lessons.course_id')
+                ->select('lesson_progress.user_id', 'course_modules.course_id', DB::raw('MAX(lesson_progress.updated_at) as last_at'))
+                ->groupBy('lesson_progress.user_id', 'course_modules.course_id')
                 ->get()
                 ->keyBy(fn($row) => $row->user_id . '-' . $row->course_id)
                 ->map(fn($row) => $row->last_at ? \Carbon\Carbon::parse($row->last_at) : null)

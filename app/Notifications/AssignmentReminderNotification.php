@@ -29,32 +29,26 @@ class AssignmentReminderNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)
+        $deadline = $this->deadline ?? now()->addDays(7);
+        $daysLeft = max(0, now()->diffInDays($deadline, false));
+        
+        // Mock assignment object - adjust based on your actual implementation
+        $assignment = (object) [
+            'title' => 'Tugas Akhir',
+            'description' => $this->course->submission_instructions ?? 'Selesaikan tugas akhir untuk mendapatkan sertifikat',
+            'id' => null,
+        ];
+
+        return (new MailMessage)
             ->subject('⚠️ Pengingat Tugas Akhir - ' . $this->course->title)
-            ->greeting('Halo, ' . $notifiable->name . '! 👋');
-
-        if ($this->hasSubmission) {
-            // Has submission but needs revision
-            $mail->line('Tugas akhir Anda pada kursus **' . $this->course->title . '** memerlukan revisi.')
-                 ->line('Segera perbaiki dan submit ulang agar bisa mendapatkan sertifikat.');
-        } else {
-            // No submission yet
-            $mail->line('Anda belum mengumpulkan tugas akhir untuk kursus **' . $this->course->title . '**.')
-                 ->line('Tugas akhir wajib diselesaikan untuk mendapatkan sertifikat kelulusan.');
-        }
-
-        if ($this->deadline) {
-            $mail->line('⏰ **Deadline: ' . $this->deadline->format('d M Y, H:i') . ' WIB**');
-        }
-
-        if ($this->course->submission_instructions) {
-            $mail->line('📋 **Instruksi:** ' . \Illuminate\Support\Str::limit($this->course->submission_instructions, 150));
-        }
-
-        $mail->action('Kerjakan Tugas Akhir', url('/classroom/' . $this->course->slug))
-             ->line('Jangan sampai terlambat! Segera selesaikan tugas Anda. 🎯');
-
-        return $mail;
+            ->view('emails.assignment-reminder', [
+                'student' => $notifiable,
+                'course' => $this->course,
+                'assignment' => $assignment,
+                'deadline' => $deadline,
+                'daysLeft' => (int) ceil($daysLeft),
+                'points' => 100,
+            ]);
     }
 
     public function toArray(object $notifiable): array

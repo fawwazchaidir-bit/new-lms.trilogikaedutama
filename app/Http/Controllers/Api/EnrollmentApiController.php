@@ -86,16 +86,12 @@ class EnrollmentApiController extends Controller
                     'name' => $user->name,
                     'email' => $user->email,
                 ],
-                'enrolled' => true
+                'enrolled' => true,
+                'is_new_user' => $isNewUser,
             ];
 
-            // If new user, return credentials so the remote system can inform the user
             if ($isNewUser) {
-                $responseData['credentials'] = [
-                    'email' => $user->email,
-                    'password' => $password
-                ];
-                $responseData['message'] .= '. User created.';
+                $responseData['message'] .= '. User created. Kredensial dikirim via email.';
             } else {
                 $responseData['message'] .= '. User already exists.';
             }
@@ -140,10 +136,10 @@ class EnrollmentApiController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Password berhasil direset',
-                'credentials' => [
+                'message' => 'Password berhasil direset. Kredensial baru dikirim via email.',
+                'user' => [
+                    'id' => $user->id,
                     'email' => $user->email,
-                    'password' => $newPassword
                 ]
             ]);
 

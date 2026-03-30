@@ -78,4 +78,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(Certificate::class);
     }
+
+    public function points()
+    {
+        return $this->hasMany(UserPoint::class);
+    }
+
+    public function getTotalPointsAttribute()
+    {
+        return $this->points()->sum('points');
+    }
 }

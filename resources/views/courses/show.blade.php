@@ -14,7 +14,7 @@
                     <span class="text-secondary font-medium text-end">{{ $course->category->name ?? 'Uncategorized' }}</span>
                     <h1 class="text-3xl md:text-4xl font-bold text-midnight-navy dark:text-white mt-2 mb-4">{{ $course->title }}</h1>
                     <p class="text-slate-blue dark:text-white/70 text-lg mb-6">{{ $course->description }}</p>
-                    
+
                     <div class="flex items-center gap-6 mb-8">
                         <div class="flex items-center gap-2">
                             <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -122,6 +122,108 @@
             </div>
         </div>
     </section>
+
+    <!-- Course Details Section -->
+    @if($course->long_description || !empty($course->key_takeaways))
+    <section class="py-16 bg-white dark:bg-darkmode border-t border-gray-100 dark:border-gray-800">
+        <div class="container mx-auto px-7 max-w-[75rem]">
+            <div class="grid lg:grid-cols-3 gap-12">
+                <!-- Main Content: Long Description -->
+                <div class="lg:col-span-2">
+                    @if($course->long_description)
+                        <h2 class="text-3xl font-bold text-midnight-navy dark:text-white mb-6">Tentang Kursus Ini</h2>
+                        <div class="text-slate-blue dark:text-white/80 prose prose-lg dark:prose-invert max-w-none">
+                            {!! nl2br(e($course->long_description)) !!}
+                        </div>
+                    @endif
+                </div>
+
+                <!-- Sidebar: Key Takeaways -->
+                <div class="lg:col-span-1">
+                    @if(!empty($course->key_takeaways))
+                        <div class="bg-blue-50/50 dark:bg-secondary rounded-2xl p-8 border border-blue-100 dark:border-gray-800 sticky top-28">
+                            <h3 class="text-xl font-bold text-midnight-navy dark:text-white mb-6">Apa yang Anda dapatkan?</h3>
+                            <ul class="space-y-4">
+                                @foreach($course->key_takeaways as $takeaway)
+                                    <li class="flex items-start gap-4">
+                                        <div class="mt-1 flex-shrink-0 w-6 h-6 bg-primary dark:bg-emerald-900/30 text-white dark:text-emerald-400 rounded-full flex items-center justify-center">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                        </div>
+                                        <span class="text-slate-blue dark:text-gray-300 leading-relaxed">{{ $takeaway }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </section>
+    @endif
+
+    <!-- Promos Section -->
+    @if($course->promos && $course->promos->where('is_active', true)->isNotEmpty())
+    <section class="py-12 bg-white dark:bg-darkmode border-t border-gray-100 dark:border-gray-800">
+        <div class="container mx-auto px-7 max-w-[75rem]">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path></svg>
+                </div>
+                <h2 class="text-2xl font-bold text-midnight-navy dark:text-white">Promo Spesial Untuk Anda</h2>
+            </div>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                @foreach($course->promos->where('is_active', true) as $promo)
+                    <div class="bg-white dark:bg-secondary rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden group hover:shadow-xl hover:border-rose-200 dark:hover:border-rose-900/50 transition-all duration-300 flex flex-col h-full">
+                        @if($promo->image)
+                            <div class="h-40 overflow-hidden relative">
+                                <img src="{{ str_starts_with($promo->image, 'http') ? $promo->image : Storage::url($promo->image) }}" alt="{{ $promo->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                <div class="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full shadow-sm">
+                                    <span class="text-xs font-bold text-rose-600">{{ $promo->discount_label }}</span>
+                                </div>
+                            </div>
+                        @endif
+                        
+                        <div class="p-6 flex-1 flex flex-col">
+                            @if(!$promo->image)
+                                <span class="inline-block px-3 py-1 bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-bold rounded-full w-fit mb-3">{{ $promo->discount_label }}</span>
+                            @endif
+                            <h3 class="text-lg font-bold text-midnight-navy dark:text-white mb-2 leading-tight">{{ $promo->name }}</h3>
+                            <p class="text-sm text-slate-blue dark:text-white/60 mb-4 line-clamp-2">{{ $promo->description ?? 'Gunakan kode promo ini untuk mendapatkan potongan harga spesial.' }}</p>
+                            
+                            <div class="mt-auto space-y-4">
+                                <div class="bg-gray-50 dark:bg-darkmode p-3 rounded-xl border border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                                    <div>
+                                        <p class="text-[10px] uppercase tracking-wider text-slate-blue dark:text-gray-400 font-semibold mb-1">Kode Promo</p>
+                                        <span class="font-mono font-bold text-midnight-navy dark:text-white">{{ $promo->code }}</span>
+                                    </div>
+                                    <button onclick="navigator.clipboard.writeText('{{ $promo->code }}'); alert('Kode promo berhasil disalin!');" class="p-2 text-primary hover:bg-blue-50 dark:hover:bg-primary/10 rounded-lg transition-colors" title="Salin Kode">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    </button>
+                                </div>
+                                <div class="space-y-2">
+                                    @auth
+                                        <a href="{{ route('checkout.show', ['course' => $course->slug, 'promo' => $promo->code]) }}" class="flex items-center justify-center w-full py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm hover:shadow-md">
+                                            Gunakan Promo Ini
+                                        </a>
+                                    @else
+                                        <button x-data x-on:click="$dispatch('open-modal', 'auth-modal')" class="flex items-center justify-center w-full py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm hover:shadow-md">
+                                            Gunakan Promo Ini
+                                        </button>
+                                    @endauth
+                                    
+                                    <a href="{{ route('promos.show', $promo->slug) }}" class="flex items-center justify-center w-full py-2 text-sm font-semibold text-primary hover:bg-blue-50 dark:hover:bg-primary/10 rounded-xl transition-colors">
+                                        Lihat Detail & S&K
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+    @endif
 
     <!-- Course Curriculum -->
     <section class="py-16 bg-white dark:bg-darkmode">

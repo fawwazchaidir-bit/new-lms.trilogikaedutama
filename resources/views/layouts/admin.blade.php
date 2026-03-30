@@ -98,7 +98,7 @@
         #preloader:after {
             content: "";
             position: absolute;
-            border: 4px solid #4f46e5;
+            border: 4px solid #800020;
             /* indigo-600 */
             border-radius: 50%;
             animation: animate-preloader 2s cubic-bezier(0, 0.2, 0.8, 1) infinite;

@@ -25,30 +25,15 @@ class InstructorNewSubmissionNotification extends Notification implements Should
 
     public function toMail(object $notifiable): MailMessage
     {
-        $student = $this->submission->user;
-        $course = $this->submission->course;
+        $hasAttachment = !empty($this->submission->file_path) || !empty($this->submission->file_name);
 
-        $mail = (new MailMessage)
-            ->subject('📝 Tugas Baru Masuk - ' . $course->title)
-            ->greeting('Halo, ' . $notifiable->name . '!')
-            ->line('Ada tugas akhir baru yang perlu direview:')
-            ->line('**Siswa:** ' . $student->name)
-            ->line('**Kursus:** ' . $course->title)
-            ->line('**File:** ' . $this->submission->file_name)
-            ->line('**Waktu Submit:** ' . $this->submission->updated_at->format('d M Y, H:i') . ' WIB');
-
-        if ($this->submission->is_late) {
-            $mail->line('⚠️ **Catatan:** Tugas ini dikumpulkan terlambat.');
-        }
-
-        if ($this->submission->notes) {
-            $mail->line('**Catatan Siswa:** ' . $this->submission->notes);
-        }
-
-        $mail->action('Review Tugas', url('/admin/courses/' . $course->id . '/submissions'))
-             ->line('Segera review agar siswa dapat melanjutkan proses kelulusan.');
-
-        return $mail;
+        return (new MailMessage)
+            ->subject('📝 Tugas Baru Masuk - ' . $this->submission->course->title)
+            ->view('emails.instructor-submission', [
+                'instructor' => $notifiable,
+                'submission' => $this->submission,
+                'hasAttachment' => $hasAttachment,
+            ]);
     }
 
     public function toArray(object $notifiable): array

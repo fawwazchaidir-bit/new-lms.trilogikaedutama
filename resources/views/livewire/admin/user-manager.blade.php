@@ -4,8 +4,8 @@
     <!-- Header & Controls -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-            <h1 class="text-base font-bold text-gray-900">User Management</h1>
-            <p class="text-gray-500 text-sm mt-1">Manage platform users and their roles</p>
+            <h1 class="text-base font-bold text-gray-900">Manajemen User</h1>
+            <p class="text-gray-500 text-sm mt-1">Kelola platform users dan peran mereka</p>
         </div>
         <div class="flex flex-col sm:flex-row gap-4">
             <!-- Search -->
@@ -16,26 +16,26 @@
                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                     </svg>
                 </span>
-                <input wire:model.live.debounce.300ms="search" type="text" placeholder="Search users..."
+                <input wire:model.live.debounce.300ms="search" type="text" placeholder="Cari user..."
                     class="w-full sm:w-64 pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all">
             </div>
 
             <!-- Role Filter -->
             <select wire:model.live="roleFilter"
                 class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none cursor-pointer">
-                <option value="">All Roles</option>
-                <option value="student">Student</option>
-                <option value="instructor">Instructor</option>
+                <option value="">Semua Peran</option>
+                <option value="student">Siswa</option>
+                <option value="instructor">Instruktur</option>
                 <option value="admin">Admin</option>
             </select>
 
             <!-- Add Button -->
             <button wire:click="create"
-                class="inline-flex items-center justify-center px-5 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/20">
+                class="inline-flex items-center justify-center px-5 py-2 bg-secondary text-white font-semibold rounded-lg hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/20">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                 </svg>
-                Add User
+                Tambah User
             </button>
         </div>
     </div>
@@ -215,14 +215,14 @@
                     <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                         <div class="mb-4">
                             <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
-                                {{ $userId ? 'Edit User' : 'Create New User' }}
+                                {{ $userId ? 'Edit User' : 'Tambah User' }}
                             </h3>
                         </div>
 
                         <div class="space-y-4">
                             <!-- Name -->
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Nama</label>
                                 <input type="text" wire:model="name"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                                 @error('name') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
@@ -252,8 +252,9 @@
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">
                                     Password
-                                    @if($userId) <span class="text-gray-400 text-xs font-normal">(Leave blank to keep
-                                    current)</span> @endif
+                                    @if($userId) <span class="text-gray-400 text-xs font-normal">(Biarkan kosong untuk
+                                        tetap
+                                    sama)</span> @endif
                                 </label>
                                 <input type="password" wire:model="password"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">
@@ -262,7 +263,7 @@
 
                             <!-- Confirm Password -->
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Konfirmasi Password</label>
                                 <input type="password" wire:model="password_confirmation"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                             </div>
@@ -270,12 +271,12 @@
                     </div>
                     <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
                         <button wire:click="store" type="button"
-                            class="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm">
-                            Save Changes
+                            class="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-2 bg-secondary text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm">
+                            Simpan Perubahan
                         </button>
                         <button wire:click="closeModal" type="button"
                             class="mt-3 w-full inline-flex justify-center rounded-lg border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
-                            Cancel
+                            Batal
                         </button>
                     </div>
                 </div>

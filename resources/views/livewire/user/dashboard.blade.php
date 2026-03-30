@@ -13,14 +13,14 @@
                         belajarmu</p>
                 </div>
                 <div class="flex items-center gap-6 mt-4 md:mt-0">
-                    <div class="text-center">
+                    <!-- <div class="text-center">
                         <p class="text-xl md:text-xl font-bold text-primary">{{ $stats['points'] ?? 0 }}</p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Poin</p>
-                    </div>
-                    <div class="text-center">
+                    </div> -->
+                    <!-- <div class="text-center">
                         <p class="text-xl md:text-xl font-bold text-orange-500">{{ $stats['streak'] ?? 0 }} 🔥</p>
                         <p class="text-sm text-slate-blue dark:text-white/60">Hari Streak</p>
-                    </div>
+                    </div> -->
                 </div>
             </div>
 
@@ -85,9 +85,10 @@
                     </div>
                     <div>
                         <p class="text-xl md:text-xl font-bold text-midnight-navy dark:text-white">
-                            {{ $stats['streak'] ?? 0 }}
+                            {{ $stats['points'] ?? 0 }}
                         </p>
-                        <p class="text-sm text-slate-blue dark:text-white/60">Streak Hari</p>
+                        <p class="text-sm text-slate-blue dark:text-white/60">Poin</p>
+                        <!-- <p class="text-sm text-slate-blue dark:text-white/60">Streak Hari</p> -->
                     </div>
                 </div>
             </div>
@@ -113,7 +114,7 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                                 @foreach($enrolledCourses as $enrollment)
                                     <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
-                                        class="group bg-white hover:bg-midnight-navy dark:bg-secondary rounded-3xl shadow-sm hover:bg-midnight-navy hover:shadow-xl transition-all duration-300 block overflow-hidden relative">
+                                        class="group bg-white dark:bg-secondary rounded-3xl shadow-sm hover:bg-slate-500 hover:shadow-xl transition-all duration-300 block overflow-hidden relative">
 
                                         <!-- Image Section -->
                                         <div class="relative h-48 overflow-hidden">
@@ -144,7 +145,7 @@
                                             <!-- Progress Section -->
                                             <div>
                                                 <div class="flex justify-between text-sm mb-2">
-                                                    <span class="text-gray-500 font-semibold group-hover:text-gray-400">Progress
+                                                    <span class="text-gray-500 font-semibold group-hover:text-white">Progress
                                                         Kelas</span>
                                                 </div>
 
@@ -158,6 +159,26 @@
                                                         class="text-midnight-navy dark:text-white font-bold text-lg group-hover:text-white w-12 text-right">
                                                         {{ $enrollment->progress ?? 0 }}%
                                                     </span>
+                                                </div>
+                                                
+                                                {{-- Status Indicators --}}
+                                                <div class="flex items-center gap-2 mt-2 text-xs">
+                                                    @php
+                                                        $totalLessons = $enrollment->totalLessonsCount ?? $enrollment->course->lessons->count();
+                                                        $completedLessons = $enrollment->completedLessonsCount ?? 0;
+                                                        $postTest = $enrollment->course->postTest;
+                                                        $passedPostTest = $postTest && $postTest->is_active ? $postTest->hasUserPassed(auth()->id()) : true;
+                                                    @endphp
+                                                    
+                                                    <span class="inline-flex items-center gap-1 {{ $completedLessons >= $totalLessons ? 'text-emerald-600 group-hover:text-emerald-300' : 'text-gray-500 group-hover:text-white' }}">
+                                                        {{ $completedLessons >= $totalLessons ? '✅' : '📚' }} {{ $completedLessons }}/{{ $totalLessons }}
+                                                    </span>
+                                                    
+                                                    @if($postTest && $postTest->is_active)
+                                                        <span class="inline-flex items-center gap-1 {{ $passedPostTest ? 'text-emerald-600 group-hover:text-emerald-300' : 'text-amber-600 group-hover:text-amber-300' }}">
+                                                            {{ $passedPostTest ? '✅' : '⚠️' }} Test
+                                                        </span>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>
@@ -260,7 +281,7 @@
                     </div>
 
                     <!-- Pencapaian -->
-                    <div>
+                    <!-- <div>
                         <h2 class="text-sm font-bold text-midnight-navy dark:text-white mb-4 mt-12">Pencapaian</h2>
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div class="bg-white dark:bg-secondary rounded-xl p-4 text-center">
@@ -300,7 +321,7 @@
                                 <p class="text-xs text-slate-blue dark:text-white/60">Bergabung dalam 3 diskusi</p>
                             </div>
                         </div>
-                    </div>
+                    </div> -->
                 </div>
             </div>
         </div>

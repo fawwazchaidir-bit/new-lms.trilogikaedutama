@@ -1,21 +1,23 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PromoController;
 use Illuminate\Support\Facades\Route;
 
-// API Workaround: POST /api/v1/enroll via web routes
-// Dipindahkan dari api.php karena ada issue routing di Laravel 11
-Route::post('/api/v1/enroll', [\App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
-    ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
-
 Route::get('/', function () {
-    $featuredCourses = \App\Models\Course::with('category')
-        ->where('status', 'published')
-        ->latest()
-        ->take(6)
-        ->get();
+    $featuredCourses = \Illuminate\Support\Facades\Cache::remember('featured_courses', 1800, function () {
+        return \App\Models\Course::with('category')
+            ->where('status', 'published')
+            ->latest()
+            ->take(6)
+            ->get();
+    });
     return view('welcome', compact('featuredCourses'));
 });
+
+Route::get('/about', function () {
+    return view('about');
+})->name('about');
 
 // Help Center public route
 Route::get('/help-center', \App\Livewire\HelpCenter\Index::class)->name('help-center.index');
@@ -23,6 +25,7 @@ Route::get('/help-center', \App\Livewire\HelpCenter\Index::class)->name('help-ce
 // Public Course Routes
 Route::get('/courses', [App\Http\Controllers\CourseController::class, 'index'])->name('courses.index');
 Route::get('/courses/{slug}', [App\Http\Controllers\CourseController::class, 'show'])->name('courses.show');
+Route::get('/promos/{slug}', [PromoController::class, 'show'])->name('promos.show');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
@@ -84,6 +87,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Post-Test Management
         Route::get('courses/{course}/post-test', \App\Livewire\Admin\PostTestManager::class)->name('courses.post-test');
 
+        // Pre-Test Management
+        Route::get('courses/{course}/pre-test', \App\Livewire\Admin\PreTestManager::class)->name('courses.pre-test');
+
         // Course Grades Viewer
         // Course Grades Viewer
         Route::get('courses/{course}/grades', \App\Livewire\Admin\CourseGradeViewer::class)->name('courses.grades');
@@ -96,7 +102,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Route::get('bundles', \App\Livewire\Admin\BundleManager::class)->name('bundles.index');
 
         // Promo Code Management (disabled - belum diminta atasan)
-        // Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
+        Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
 
         // Transaction / Payment Management
         Route::get('transactions', \App\Livewire\Admin\TransactionManager::class)->name('transactions.index');
@@ -154,7 +160,8 @@ Route::get('/certificate/{certificate:uuid}', [App\Http\Controllers\CertificateP
 // ===== TEMPORARY: Test Notification Route (HAPUS setelah testing) =====
 Route::get('/test-notification', function () {
     $user = auth()->user();
-    if (!$user) return redirect('/login');
+    if (!$user)
+        return redirect('/login');
 
     $results = [];
 

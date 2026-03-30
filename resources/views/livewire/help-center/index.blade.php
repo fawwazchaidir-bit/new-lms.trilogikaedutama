@@ -22,7 +22,7 @@
                         @foreach($categories as $category)
                             <li class="border-b last:border-b-0 border-gray-100">
                                 <button wire:click="selectCategory({{ $category->id }})"
-                                    class="w-full text-left px-4 py-3 flex items-center justify-between transition-colors duration-150 {{ $activeCategoryId == $category->id && !$search ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-600 hover:bg-gray-50' }}">
+                                    class="w-full text-left px-4 py-3 flex items-center justify-between transition-colors duration-150 {{ $activeCategoryId == $category->id && !$search ? 'bg-blue-50 text-primary font-medium' : 'text-gray-600 hover:bg-gray-50' }}">
                                     <span class="flex items-center">
                                         @if($category->icon)
                                             <span class="mr-2">{{ $category->icon }}</span>
@@ -45,26 +45,26 @@
                 <div class="bg-white rounded-lg shadow-sm">
                     @if($articles->count() > 0)
                         <div class="divide-y divide-gray-100" x-data="{ active: {{ $targetArticleId ?? 'null' }} }" x-init="
-                                        if(active) {
-                                            $nextTick(() => {
-                                                const el = document.getElementById('article-' + active);
-                                                if(el) {
-                                                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                                    el.classList.add('bg-blue-50/50');
-                                                    setTimeout(() => el.classList.remove('bg-blue-50/50'), 2000);
+                                                if(active) {
+                                                    $nextTick(() => {
+                                                        const el = document.getElementById('article-' + active);
+                                                        if(el) {
+                                                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                            el.classList.add('bg-primary/10');
+                                                            setTimeout(() => el.classList.remove('bg-primary/10'), 2000);
+                                                        }
+                                                    });
                                                 }
-                                            });
-                                        }
-                                     ">
+                                             ">
                             @foreach($articles as $article)
                                 <div id="article-{{ $article->id }}" class="px-6 py-4 transition-colors duration-500">
                                     <button @click="active = active === {{ $article->id }} ? null : {{ $article->id }}"
                                         class="w-full flex justify-between items-center text-left focus:outline-none group">
-                                        <span class="text-blue-500 font-medium hover:text-blue-600 transition-colors">
+                                        <span class="text-primary font-medium hover:text-primary/80 transition-colors">
                                             {{ $article->title }}
                                         </span>
                                         <span class="ml-6 flex-shrink-0">
-                                            <svg class="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-transform duration-200"
+                                            <svg class="w-4 h-4 text-gray-400 group-hover:text-primary/80 transition-transform duration-200"
                                                 :class="active === {{ $article->id }} ? 'transform rotate-180' : ''" fill="none"
                                                 viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

@@ -7,6 +7,7 @@ use App\Models\CourseGrade;
 use App\Models\QuizAttempt;
 use App\Models\PostTestAttempt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class GradingService
 {
@@ -134,7 +135,7 @@ class GradingService
         $grade = $this->determineGrade($finalScore);
         $passed = $this->isPassing($finalScore, $course->passing_grade ?? 60);
 
-        return CourseGrade::updateOrCreate(
+        $courseGrade = CourseGrade::updateOrCreate(
             [
                 'user_id' => $userId,
                 'course_id' => $courseId,
@@ -148,6 +149,11 @@ class GradingService
                 'calculated_at' => now(),
             ]
         );
+        
+        // Clear cache after update
+        $this->clearGradeCache($userId, $courseId);
+        
+        return $courseGrade;
     }
 
     /**
@@ -168,5 +174,37 @@ class GradingService
         }
 
         return $count;
+    }
+    
+    /**
+     * Get cache key for course grade
+     */
+    protected function getCacheKey($userId, $courseId): string
+    {
+        return "course_grade_{$userId}_{$courseId}";
+    }
+    
+    /**
+     * Clear grade cache for user
+     */
+    public function clearGradeCache($userId, $courseId): void
+    {
+        Cache::forget($this->getCacheKey($userId, $courseId));
+    }
+    
+    /**
+     * Get cached course grade or calculate
+     */
+    public function getCachedCourseGrade($userId, $courseId): ?CourseGrade
+    {
+        return Cache::remember(
+            $this->getCacheKey($userId, $courseId),
+            3600, // 1 hour
+            function() use ($userId, $courseId) {
+                return CourseGrade::where('user_id', $userId)
+                    ->where('course_id', $courseId)
+                    ->first();
+            }
+        );
     }
 }

@@ -18,7 +18,8 @@
                     class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Home</a>
                 <a href="{{ url('/courses') }}"
                     class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Courses</a>
-                <a href="#" class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">About</a>
+                <a href="{{ route('about') }}"
+                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">About</a>
                 <a href="{{ url('/help-center') }}"
                     class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Help</a>
             </nav>

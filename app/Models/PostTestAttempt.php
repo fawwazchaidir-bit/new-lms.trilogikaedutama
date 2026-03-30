@@ -16,6 +16,7 @@ class PostTestAttempt extends Model
         'passed',
         'started_at',
         'completed_at',
+        'question_order_seed',
     ];
 
     protected $casts = [
@@ -23,6 +24,7 @@ class PostTestAttempt extends Model
         'score' => 'decimal:2',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
+        'question_order_seed' => 'integer',
     ];
 
     public function user()
@@ -38,6 +40,15 @@ class PostTestAttempt extends Model
     public function answers()
     {
         return $this->hasMany(PostTestAnswer::class, 'attempt_id');
+    }
+
+    /**
+     * Snapshot of which questions are locked to this attempt.
+     */
+    public function snapshotQuestions()
+    {
+        return $this->hasMany(PostTestAttemptQuestion::class, 'attempt_id')
+                    ->orderBy('display_order');
     }
 
     /**
@@ -73,6 +84,6 @@ class PostTestAttempt extends Model
         $deadline = $this->started_at->addMinutes($this->postTest->duration_minutes);
         $remaining = now()->diffInSeconds($deadline, false);
         
-        return max(0, $remaining);
+        return max(0, (int) $remaining);
     }
 }

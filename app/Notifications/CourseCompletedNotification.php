@@ -38,13 +38,19 @@ class CourseCompletedNotification extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
+        $totalLessons = $this->course->lessons()->count();
+        $duration = $this->course->duration ?? 'N/A';
+
         return (new MailMessage)
-                    ->subject('Selamat! Anda Telah Menyelesaikan Kursus ' . $this->course->title)
-                    ->greeting('Selamat ' . $notifiable->name . '!')
-                    ->line('Anda telah berhasil menyelesaikan kursus **' . $this->course->title . '**.')
-                    ->line('Sertifikat kelulusan Anda sudah siap.')
-                    ->action('Download Sertifikat', route('certificate.show', $this->certificate->uuid))
-                    ->line('Teruslah belajar dan tingkatkan skill Anda!');
+            ->subject('Selamat! Anda Telah Menyelesaikan Kursus ' . $this->course->title)
+            ->view('emails.course-completed', [
+                'student' => $notifiable,
+                'course' => $this->course,
+                'certificate' => $this->certificate,
+                'totalLessons' => $totalLessons,
+                'duration' => $duration,
+                'headerBadge' => '<p style="color: #ffffff; font-size: 11px; margin: 0 0 2px; text-transform: uppercase; letter-spacing: 1px;">Certificate</p><p style="color: #ffffff; font-size: 14px; font-weight: 700; margin: 0;">🏆 Ready</p>',
+            ]);
     }
 
     /**

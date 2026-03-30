@@ -6,9 +6,11 @@ use App\Models\Certificate;
 use App\Models\User;
 use App\Models\Course;
 use App\Models\LessonProgress;
+use App\Models\Enrollment;
 use App\Services\GradingService;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 /**
@@ -23,9 +25,10 @@ class CertificateService
      */
     public function hasCompletedCourse(int $userId, int $courseId): bool
     {
-        $course = Course::with('lessons')->findOrFail($courseId);
-        $totalLessons = $course->lessons->count();
+        $course = Course::with(['lessons', 'postTest'])->findOrFail($courseId);
 
+        // 1. Check lessons completion
+        $totalLessons = $course->lessons->count();
         if ($totalLessons === 0) {
             return false;
         }
@@ -35,7 +38,24 @@ class CertificateService
             ->where('is_completed', true)
             ->count();
 
-        return $completedLessons >= $totalLessons;
+        if ($completedLessons < $totalLessons) {
+            return false;
+        }
+
+        // 2. If course has active post test, must pass it
+        if ($course->postTest && $course->postTest->is_active) {
+            if (!$course->postTest->hasUserPassed($userId)) {
+                return false;
+            }
+        }
+
+        // 3. Check CourseGrade.passed (validates final score >= passing_grade)
+        $grade = $course->getGradeForUser($userId);
+        if (!$grade || !$grade->passed) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -56,6 +76,63 @@ class CertificateService
             ->count();
 
         return (int) round(($completedLessons / $totalLessons) * 100);
+    }
+
+    /**
+     * Get detailed completion status for user
+     */
+    public function getCompletionStatus(int $userId, int $courseId): array
+    {
+        $course = Course::with(['lessons', 'postTest'])->findOrFail($courseId);
+
+        // Check lessons
+        $totalLessons = $course->lessons->count();
+        $completedLessons = LessonProgress::where('user_id', $userId)
+            ->whereIn('lesson_id', $course->lessons->pluck('id'))
+            ->where('is_completed', true)
+            ->count();
+        $lessonsComplete = $totalLessons > 0 && $completedLessons >= $totalLessons;
+
+        // Check post test
+        $hasPostTest = $course->postTest && $course->postTest->is_active;
+        $postTestPassed = $hasPostTest ? $course->postTest->hasUserPassed($userId) : true;
+        $postTestScore = $hasPostTest ? $course->postTest->getUserBestScore($userId) : null;
+
+        // Check grade
+        $grade = $course->getGradeForUser($userId);
+        $gradePassed = $grade && $grade->passed;
+        $finalScore = $grade ? $grade->final_score : 0;
+
+        // Determine what's missing
+        $missingRequirements = [];
+        if (!$lessonsComplete) {
+            $missingRequirements[] = "Selesaikan semua materi ($completedLessons/$totalLessons)";
+        }
+        if ($hasPostTest && !$postTestPassed) {
+            $passingScore = $course->postTest->passing_score ?? 60;
+            if ($postTestScore === 0) {
+                $missingRequirements[] = "Kerjakan Post Test (nilai minimum: {$passingScore}%)";
+            } else {
+                $missingRequirements[] = "Lulus Post Test (nilai Anda: {$postTestScore}%, minimum: {$passingScore}%)";
+            }
+        }
+        if (!$gradePassed) {
+            $passingGrade = $course->passing_grade ?? 60;
+            $missingRequirements[] = "Capai nilai akhir minimum (nilai Anda: {$finalScore}%, minimum: {$passingGrade}%)";
+        }
+
+        return [
+            'lessons_completed' => $completedLessons,
+            'lessons_total' => $totalLessons,
+            'lessons_complete' => $lessonsComplete,
+            'has_post_test' => $hasPostTest,
+            'post_test_passed' => $postTestPassed,
+            'post_test_score' => $postTestScore,
+            'grade_passed' => $gradePassed,
+            'final_score' => $finalScore,
+            'can_get_certificate' => $lessonsComplete && $postTestPassed && $gradePassed,
+            'missing_requirements' => $missingRequirements,
+        ];
     }
 
     /**
@@ -85,50 +162,60 @@ class CertificateService
      */
     public function generateCertificate(int $userId, int $courseId): Certificate
     {
-        $user = User::findOrFail($userId);
-        $course = Course::findOrFail($courseId);
+        return DB::transaction(function () use ($userId, $courseId) {
+            $user = User::findOrFail($userId);
+            $course = Course::findOrFail($courseId);
 
-        // Generate unique certificate code: LMS-YYYY-NNNNN
-        $certificateCode = $this->generateCertificateCode();
-        
-        // Generate UUID for validation
-        $uuid = Str::uuid()->toString();
+            // Generate unique certificate code: LMS-YYYY-NNNNN
+            $certificateCode = $this->generateCertificateCode();
 
-        // Calculate grade using GradingService
-        $gradingService = app(GradingService::class);
-        $gradeData = $gradingService->updateCourseGrade($userId, $courseId);
-        
-        $finalScore = $gradeData['final_score'] ?? 0;
-        $grade = $gradeData['grade'] ?? 'Tidak Kompeten';
+            // Generate UUID for validation
+            $uuid = Str::uuid()->toString();
 
-        $certificate = Certificate::create([
-            'user_id' => $userId,
-            'course_id' => $courseId,
-            'certificate_code' => $certificateCode,
-            'uuid' => $uuid,
-            'status' => 'published',
-            'issued_at' => Carbon::now(),
-            'final_score' => $finalScore,
-            'grade' => $grade,
-        ]);
+            // Calculate grade using GradingService
+            $gradingService = app(GradingService::class);
+            $gradeData = $gradingService->updateCourseGrade($userId, $courseId);
 
-        Log::info('Certificate generated', [
-            'certificate_id' => $certificate->id,
-            'user_id' => $userId,
-            'course_id' => $courseId,
-            'code' => $certificateCode,
-            'final_score' => $finalScore,
-            'grade' => $grade,
-        ]);
+            $finalScore = $gradeData['final_score'] ?? 0;
+            $grade = $gradeData['grade'] ?? 'Tidak Kompeten';
 
-        // Send Notification
-        try {
-            $user->notify(new \App\Notifications\CourseCompletedNotification($course, $certificate));
-        } catch (\Exception $e) {
-            Log::error('Failed to send course completion notification: ' . $e->getMessage());
-        }
+            $certificate = Certificate::create([
+                'user_id' => $userId,
+                'course_id' => $courseId,
+                'certificate_code' => $certificateCode,
+                'uuid' => $uuid,
+                'status' => 'published',
+                'issued_at' => Carbon::now(),
+                'final_score' => $finalScore,
+                'grade' => $grade,
+            ]);
 
-        return $certificate;
+            Log::info('Certificate generated', [
+                'certificate_id' => $certificate->id,
+                'user_id' => $userId,
+                'course_id' => $courseId,
+                'code' => $certificateCode,
+                'final_score' => $finalScore,
+                'grade' => $grade,
+            ]);
+
+            // Award points for receiving certificate
+            app(\App\Services\PointService::class)->awardCertificate($userId, $certificate->id);
+
+            // Update enrollment status to completed
+            Enrollment::where('user_id', $userId)
+                ->where('course_id', $courseId)
+                ->update(['status' => 'completed']);
+
+            // Send Notification (outside critical path, but within transaction for consistency)
+            try {
+                $user->notify(new \App\Notifications\CourseCompletedNotification($course, $certificate));
+            } catch (\Exception $e) {
+                Log::error('Failed to send course completion notification: ' . $e->getMessage());
+            }
+
+            return $certificate;
+        });
     }
 
     /**
@@ -142,6 +229,7 @@ class CertificateService
 
         // Get the last certificate number for this year
         $lastCert = Certificate::where('certificate_code', 'like', $prefix . '%')
+            ->lockForUpdate()
             ->orderBy('certificate_code', 'desc')
             ->first();
 

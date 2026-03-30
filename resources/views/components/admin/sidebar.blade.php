@@ -83,7 +83,6 @@
             </a>
             --}}
 
-            {{-- Promo Codes (disabled - belum diminta atasan)
             <a href="{{ route('admin.promo-codes.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.promo-codes.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.promo-codes.*') ? 'text-white' : 'text-gray-500' }}"
@@ -93,7 +92,6 @@
                 </svg>
                 <span class="mx-8 text-sm">Promo Codes</span>
             </a>
-            --}}
 
             <!-- Pembayaran -->
             <a href="{{ route('admin.transactions.index') }}"
@@ -152,7 +150,7 @@
                 <button @click="open = !open"
                     class="flex items-center w-full space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 focus:outline-none"
                     :class="request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'">
-                    <svg class="w-5 h-5 flex-shrink-0"
+                    <svg class="w-5 h-5 flex-shrink-0 text-gray-600"
                         :class="request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'text-white' : 'text-gray-500'"
                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -160,7 +158,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    <span class="mx-8 text-sm flex-1 text-left">Settings</span>
+                    <span class="mx-8 text-gray-600 text-sm flex-1 text-left">Settings</span>
                     <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'transform rotate-180' : ''"
                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -175,13 +173,13 @@
                         <button @click="openHelp = !openHelp"
                             class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200 pl-14 hover:bg-gray-100 focus:outline-none"
                             :class="request()->routeIs('admin.help.*') ? 'text-indigo-600 font-semibold' : 'text-gray-600'">
-                            <svg class="w-5 h-5 flex-shrink-0"
+                            <svg class="w-5 h-5 flex-shrink-0 text-gray-600"
                                 :class="request()->routeIs('admin.help.*') ? 'text-indigo-600' : 'text-gray-500'"
                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span class="ml-3 text-sm flex-1 text-left">Help Center</span>
+                            <span class="ml-3 text-sm flex-1 text-left text-gray-600">Help Center</span>
                             <svg class="w-4 h-4 transition-transform duration-200"
                                 :class="openHelp ? 'transform rotate-180' : ''" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor">
