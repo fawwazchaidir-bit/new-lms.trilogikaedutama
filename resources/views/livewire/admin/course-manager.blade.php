@@ -141,15 +141,26 @@
                             </td>
                             <!-- Status -->
                             <td class="px-6 py-4 text-center">
-                                <button wire:click="toggleStatus({{ $course->id }})"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 {{ $course->status == 'published' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200' }}">
-                                    @if($course->status == 'published')
-                                        <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-                                    @else
-                                        <span class="w-2 h-2 bg-amber-500 rounded-full"></span>
-                                    @endif
-                                    {{ ucfirst($course->status) }}
-                                </button>
+                                @if(auth()->user()->hasRole('admin'))
+                                    <button wire:click="toggleStatus({{ $course->id }})"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 {{ $course->status == 'published' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200' }}">
+                                        @if($course->status == 'published')
+                                            <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                                        @else
+                                            <span class="w-2 h-2 bg-amber-500 rounded-full"></span>
+                                        @endif
+                                        {{ ucfirst($course->status) }}
+                                    </button>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold {{ $course->status == 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                        @if($course->status == 'published')
+                                            <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                                        @else
+                                            <span class="w-2 h-2 bg-amber-500 rounded-full"></span>
+                                        @endif
+                                        {{ $course->status == 'published' ? 'Terbit' : 'Menunggu Approval' }}
+                                    </span>
+                                @endif
                             </td>
                             <!-- Actions -->
                             <td class="px-6 py-4">
@@ -275,11 +286,14 @@
                                 </div>
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                        Harga (Rp) <span class="text-red-500">*</span>
+                                        {{ auth()->user()->hasRole('admin') ? 'Harga Final (Rp)' : 'Usulan Harga (Rp)' }} <span class="text-red-500">*</span>
                                     </label>
                                     <input type="number" wire:model="price"
                                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                         placeholder="0">
+                                    @if(!auth()->user()->hasRole('admin'))
+                                        <p class="text-xs text-gray-400 mt-1">Harga final akan ditentukan oleh Admin.</p>
+                                    @endif
                                     @error('price') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                                 </div>
                             </div>
@@ -300,14 +314,23 @@
 
                             <!-- Status & Thumbnail -->
                             <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
-                                    <select wire:model="status"
-                                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                                        <option value="draft">Draf</option>
-                                        <option value="published">Terbit</option>
-                                    </select>
-                                </div>
+                                @if(auth()->user()->hasRole('admin'))
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+                                        <select wire:model="status"
+                                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
+                                            <option value="draft">Draf</option>
+                                            <option value="published">Terbit</option>
+                                        </select>
+                                    </div>
+                                @else
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+                                        <div class="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-sm text-gray-600">
+                                            {{ $status == 'published' ? 'Terbit' : 'Draf (Menunggu Persetujuan Admin)' }}
+                                        </div>
+                                    </div>
+                                @endif
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">Thumbnail</label>
                                     <div class="flex items-center gap-3">
