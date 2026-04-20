@@ -70,7 +70,7 @@
                 @else
                     <a href="{{ route('login') }}"
                         class="text-primary font-medium hover:text-primary/80 transition hidden lg:block">Sign In</a>
-                    <a href="{{ route('register') }}" class="btn-primary text-sm py-2 px-4 rounded-lg">Sign Up</a>
+                    <a href="{{ route('register') }}" class="btn-primary text-sm py-2 px-4 !rounded-full">Sign Up</a>
                 @endauth
 
                 <!-- Mobile Menu Toggle -->

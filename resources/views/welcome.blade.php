@@ -9,7 +9,7 @@
                         <span class="relative z-10">Platform Pembelajaran Online</span>
                         <span class="absolute bottom-0 left-0 w-full h-2 bg-primary/20 -z-0"></span>
                     </p>
-                    <h1 class="text-3xl md:text-3xl font-bold text-midnight-navy dark:text-white mb-6">
+                    <h1 class="text-4xl md:text-4xl font-bold text-midnight-navy dark:text-white mb-6">
                         Tingkatkan Skill Anda Bersama <span class="text-primary">Trilogika Edutama</span>
                     </h1>
                     <p class="text-base text-slate-blue dark:text-white/70 mb-8">
@@ -34,7 +34,7 @@
                     </div>
 
                     <!-- Stats -->
-                    <div class="grid grid-cols-3 gap-6">
+                    <!-- <div class="grid grid-cols-3 gap-6">
                         <div class="text-center">
                             <p class="text-3xl md:text-4xl font-bold text-primary">500+</p>
                             <p class="text-slate-blue dark:text-white/60 text-sm">Total Kursus</p>
@@ -47,17 +47,17 @@
                             <p class="text-3xl md:text-4xl font-bold text-primary">50+</p>
                             <p class="text-slate-blue dark:text-white/60 text-sm">Instruktur</p>
                         </div>
-                    </div>
+                    </div> -->
                 </div>
                 <div class="hidden lg:block">
                     <div class="relative">
                         <!-- <div class="bg-electric-aqua rounded-tl-[10rem] rounded-br-[10rem] overflow-hidden"> -->
                         <img src="{{ asset('img/symposium/images/hero/hero.png') }}" alt="Student" class="w-full">
                         <!-- </div> -->
-                        <div class="absolute -bottom-4 -left-4 bg-light-yellow rounded-2xl shadow-lg p-4">
+                        <!-- <div class="absolute -bottom-4 -left-4 bg-light-yellow rounded-2xl shadow-lg p-4">
                             <p class="text-lg font-bold text-yellow-900">500+ Courses</p>
                             <p class="text-sm text-yellow-800">Tersedia untuk Anda</p>
-                        </div>
+                        </div> -->
                     </div>
                 </div>
             </div>
