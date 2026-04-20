@@ -1,13 +1,16 @@
-﻿<x-symposium-layout>
+<x-symposium-layout>
     <!-- Hero Section -->
     <section
-        class="min-h-screen flex items-center pt-24 bg-gradient-to-br from-white to-blue-50 dark:from-darkmode dark:to-secondary">
+        class="min-h-screen flex items-center pt-24 bg-gradient-to-br from-white to-red-100 dark:from-darkmode dark:to-secondary">
         <div class="container mx-auto px-7 max-w-[75rem]">
+            <img src="{{ asset('img/symposium/images/hero/bg-hero-multisquare.png') }}" alt="Student"
+                class="absolute top-0 right-0 h-auto w-full overflow-hidden pointer-events-none">
             <div class="grid lg:grid-cols-2 gap-12 items-center">
+
                 <div>
                     <p class="inline-block text-primary text-sm font-bold mb-4 relative">
                         <span class="relative z-10">Platform Pembelajaran Online</span>
-                        <span class="absolute bottom-0 left-0 w-full h-2 bg-primary/20 -z-0"></span>
+                        <span class="absolute bottom-0 left-0 w-full h-2 bg-primary/20 z-0"></span>
                     </p>
                     <h1 class="text-4xl md:text-4xl font-bold text-midnight-navy dark:text-white mb-6">
                         Tingkatkan Skill Anda Bersama <span class="text-primary">Trilogika Edutama</span>
@@ -34,30 +37,47 @@
                     </div>
 
                     <!-- Stats -->
-                    <!-- <div class="grid grid-cols-3 gap-6">
-                        <div class="text-center">
+                    <div class="grid grid-cols-3 gap-6">
+                        <div class="text-left">
                             <p class="text-3xl md:text-4xl font-bold text-primary">500+</p>
                             <p class="text-slate-blue dark:text-white/60 text-sm">Total Kursus</p>
                         </div>
-                        <div class="text-center">
+                        <div class="text-left">
                             <p class="text-3xl md:text-4xl font-bold text-primary">10K+</p>
                             <p class="text-slate-blue dark:text-white/60 text-sm">Alumni</p>
                         </div>
-                        <div class="text-center">
+                        <div class="text-left">
                             <p class="text-3xl md:text-4xl font-bold text-primary">50+</p>
                             <p class="text-slate-blue dark:text-white/60 text-sm">Instruktur</p>
                         </div>
-                    </div> -->
+                    </div>
                 </div>
+
                 <div class="hidden lg:block">
-                    <div class="relative">
+                    <div class="absolute right-0 bottom-0 w-[900px] h-auto">
                         <!-- <div class="bg-electric-aqua rounded-tl-[10rem] rounded-br-[10rem] overflow-hidden"> -->
-                        <img src="{{ asset('img/symposium/images/hero/hero.png') }}" alt="Student" class="w-full">
+                        <img src="{{ asset('img/symposium/images/hero/hero1.png') }}" alt="Student"
+                            class="h-full w-auto">
                         <!-- </div> -->
-                        <!-- <div class="absolute -bottom-4 -left-4 bg-light-yellow rounded-2xl shadow-lg p-4">
-                            <p class="text-lg font-bold text-yellow-900">500+ Courses</p>
-                            <p class="text-sm text-yellow-800">Tersedia untuk Anda</p>
+                        <!-- <div
+                            class="absolute top-64 left-64 bg-light-yellow size-40 rounded-full shadow-lg p-4 flex flex-col items-center justify-center">
+                            <p class="text-lg font-bold text-yellow-900 text-center">Sertifikasi</p>
+                            <p class="text-sm text-yellow-800 text-center">BNSP</p>
                         </div> -->
+                        <!-- Stats Floating -->
+                        <div
+                            class="absolute top-40 left-72 bg-white dark:bg-secondary p-6 md:p-3 lg:p-4 rounded-xl shadow-lg animate-float-fast z-20">
+                            <p class="text-lg md:text-xl lg:text-2xl font-bold text-primary">99+</p>
+                            <p class="text-[10px] md:text-xs text-slate-blue dark:text-white/60">Pembelajar Aktif
+                            </p>
+                        </div>
+
+                        <div
+                            class="absolute bottom-64 right-24 bg-white dark:bg-secondary p-2 md:p-3 lg:p-4 rounded-xl shadow-lg animate-float-medium z-20">
+                            <p class="text-lg md:text-xl lg:text-2xl font-bold text-primary">19+</p>
+                            <p class="text-[10px] md:text-xs text-slate-blue dark:text-white/60">Partner</p>
+                        </div>
+
                     </div>
                 </div>
             </div>
@@ -366,4 +386,69 @@
             animation-play-state: paused;
         }
     </style> -->
+    <style>
+        @keyframes float-slow {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        @keyframes float-medium {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        @keyframes float-fast {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes pulse-slow {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.05);
+            }
+        }
+
+        .animate-float-slow {
+            animation: float-slow 6s ease-in-out infinite;
+        }
+
+        .animate-float-medium {
+            animation: float-medium 5s ease-in-out infinite;
+        }
+
+        .animate-float-fast {
+            animation: float-fast 4s ease-in-out infinite;
+        }
+
+        .animate-pulse-slow {
+            animation: pulse-slow 3s ease-in-out infinite;
+        }
+    </style>
 </x-symposium-layout>
