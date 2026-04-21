@@ -116,7 +116,7 @@
         <!-- Kolom Kanan: Gambar -->
         <div class="hidden lg:block lg:w-1/2 min-h-screen p-4 xl:p-6 sticky top-0">
             <div class="w-full h-full rounded-[2rem] overflow-hidden relative">
-                <img src="{{ asset('img/symposium/images/hero/hero.png') }}" alt="Background"
+                <img src="{{ asset('img/symposium/images/hero/hero22.png') }}" alt="Background"
                     class="w-full h-full object-cover object-center filter brightness-[0.95]">
                 <!-- Optional highlight overlay -->
                 <div class="absolute inset-0 bg-gradient-to-t from-gray-900/40 via-transparent to-transparent"></div>
