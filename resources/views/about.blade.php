@@ -260,8 +260,8 @@
                                 <div
                                     class="bg-red-800 p-4 lg:p-6 rounded-2xl shadow-lg flex items-center justify-center text-white h-32 md:h-48 lg:h-48">
                                     <div class="text-center">
-                                        <i class="fas fa-headset text-2xl md:text-3xl lg:text-4xl mb-2 lg:mb-3"></i>
-                                        <p class="font-bold text-sm lg:text-base">24/7 Support</p>
+                                        <!-- <i class="fas fa-headset text-2xl md:text-3xl lg:text-4xl mb-2 lg:mb-3"></i> -->
+                                        <!-- <p class="font-bold text-sm lg:text-base">24/7 Support</p> -->
                                     </div>
                                 </div>
                                 <img src="{{ asset('img/symposium/images/hero/about1.jpeg') }}"

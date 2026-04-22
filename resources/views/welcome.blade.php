@@ -1,7 +1,7 @@
 <x-symposium-layout>
     <!-- Hero Section -->
     <section
-        class="min-h-screen flex items-center pt-24 bg-gradient-to-br from-white to-red-100 dark:from-darkmode dark:to-secondary">
+        class="min-h-screen flex items-center pt-24 bg-gradient-to-br from-white to-red-200 dark:from-darkmode dark:to-secondary">
         <div class="container mx-auto px-7 max-w-[75rem]">
             <img src="{{ asset('img/symposium/images/hero/bg-hero-multisquare.png') }}" alt="Student"
                 class="absolute top-0 right-0 h-auto w-full overflow-hidden pointer-events-none">

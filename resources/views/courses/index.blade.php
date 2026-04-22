@@ -9,8 +9,10 @@
     </section> -->
 
         <!-- Filters & Catalog -->
-        <section class="pt-32 pb-12 bg-gradient-to-br from-white to-blue-50">
+        <section class="pt-32 pb-12 bg-gradient-to-br from-white to-red-50">
             <div class="container mx-auto px-7 max-w-[75rem]">
+                <img src="{{ asset('img/symposium/images/hero/bg-hero-multisquare.png') }}" alt="Student"
+                    class="absolute top-0 right-0 h-auto w-full overflow-hidden pointer-events-none">
                 <!-- Filters -->
                 <div class="flex flex-wrap gap-4 mb-8">
                     <form action="{{ url('/courses') }}" method="GET" class="flex flex-col md:flex-row gap-4 w-full">
