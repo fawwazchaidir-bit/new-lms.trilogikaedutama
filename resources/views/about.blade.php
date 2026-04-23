@@ -90,7 +90,7 @@
                         <div class="absolute right-0 bottom-0 w-[900px] h-auto">
                             <!-- <div class="bg-electric-aqua rounded-tl-[10rem] rounded-br-[10rem] overflow-hidden"> -->
                             <img src="{{ asset('img/symposium/images/hero/hero2.png') }}" alt="Student"
-                                class="h-full w-auto">
+                                class="w-full h-auto object-contain">
                             <!-- </div> -->
                             <!-- <div
                             class="absolute top-64 left-64 bg-light-yellow size-40 rounded-full shadow-lg p-4 flex flex-col items-center justify-center">

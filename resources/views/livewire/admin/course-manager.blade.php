@@ -152,7 +152,8 @@
                                         {{ ucfirst($course->status) }}
                                     </button>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold {{ $course->status == 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                    <span
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold {{ $course->status == 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
                                         @if($course->status == 'published')
                                             <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
                                         @else
@@ -286,7 +287,8 @@
                                 </div>
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                        {{ auth()->user()->hasRole('admin') ? 'Harga Final (Rp)' : 'Usulan Harga (Rp)' }} <span class="text-red-500">*</span>
+                                        {{ auth()->user()->hasRole('admin') ? 'Harga Final (Rp)' : 'Usulan Harga (Rp)' }}
+                                        <span class="text-red-500">*</span>
                                     </label>
                                     <input type="number" wire:model="price"
                                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
@@ -326,7 +328,8 @@
                                 @else
                                     <div>
                                         <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
-                                        <div class="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-sm text-gray-600">
+                                        <div
+                                            class="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-sm text-gray-600">
                                             {{ $status == 'published' ? 'Terbit' : 'Draf (Menunggu Persetujuan Admin)' }}
                                         </div>
                                     </div>
@@ -361,7 +364,7 @@
                                                 </svg> Upload
                                             </div>
                                             <input type="file" wire:model="thumbnail" class="hidden" accept="image/*">
-                                            <p class="text-xs text-gray-400 mt-1">Rekomendasi ukuran: 1280x720px</p>
+                                            <p class="text-xs text-gray-400 mt-1">Rekomendasi rasio gambar: 1:1</p>
                                         </label>
                                     </div>
                                     <div wire:loading wire:target="thumbnail"

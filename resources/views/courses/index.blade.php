@@ -11,8 +11,7 @@
         <!-- Filters & Catalog -->
         <section class="pt-32 pb-12 bg-gradient-to-br from-white to-red-50">
             <div class="container mx-auto px-7 max-w-[75rem]">
-                <img src="{{ asset('img/symposium/images/hero/bg-hero-multisquare.png') }}" alt="Student"
-                    class="absolute top-0 right-0 h-auto w-full overflow-hidden pointer-events-none">
+
                 <!-- Filters -->
                 <div class="flex flex-wrap gap-4 mb-8">
                     <form action="{{ url('/courses') }}" method="GET" class="flex flex-col md:flex-row gap-4 w-full">
@@ -39,7 +38,7 @@
                     @forelse($courses as $course)
                         <a href="{{ url('/courses/' . $course->slug) }}"
                             class="course-card bg-white dark:bg-secondary/50 rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:-translate-y-2 block">
-                            <div class="h-48 overflow-hidden">
+                            <div class="aspect-square overflow-hidden">
                                 @if($course->thumbnail)
                                     <img src="{{ str_starts_with($course->thumbnail, 'http') ? $course->thumbnail : Storage::url($course->thumbnail) }}"
                                         alt="{{ $course->title }}" class="w-full h-full object-cover">

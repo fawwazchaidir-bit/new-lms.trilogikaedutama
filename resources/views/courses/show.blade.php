@@ -109,7 +109,7 @@
                 <div>
                     <div class="rounded-2xl overflow-hidden shadow-xl">
                         @if($course->thumbnail)
-                            <img src="{{ str_starts_with($course->thumbnail, 'http') ? $course->thumbnail : Storage::url($course->thumbnail) }}" alt="{{ $course->title }}" class="w-full h-80 object-cover">
+                            <img src="{{ str_starts_with($course->thumbnail, 'http') ? $course->thumbnail : Storage::url($course->thumbnail) }}" alt="{{ $course->title }}" class="w-full aspect-square object-cover">
                         @else
                             <div class="w-full h-80 bg-gradient-to-br from-primary to-electric-aqua flex items-center justify-center">
                                 <svg class="w-24 h-24 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
