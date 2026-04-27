@@ -117,7 +117,7 @@
                                         class="group bg-white dark:bg-secondary rounded-3xl shadow-sm hover:bg-slate-500 hover:shadow-xl transition-all duration-300 block overflow-hidden relative">
 
                                         <!-- Image Section -->
-                                        <div class="relative h-48 overflow-hidden">
+                                        <div class="relative aspect-square overflow-hidden">
                                             @if($enrollment->course->thumbnail)
                                                 <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
                                                     alt="{{ $enrollment->course->title }}"

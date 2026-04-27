@@ -1,86 +1,86 @@
 [
   {
     "name": "Super Admin",
-    "email": "admin@lms.com",
-    "password": "password",
+    "email": "superadmin@trilogika.id",
+    "password": "Superpasswd3logi",
     "role": "admin"
   },
   {
     "name": "Mr. Instructor",
-    "email": "instructor@lms.com",
-    "password": "password",
+    "email": "instructor@trilogika.id",
+    "password": "Passwd3logi",
     "role": "instructor"
   },
   {
     "name": "Sarah Designer",
-    "email": "sarah@lms.com",
-    "password": "password",
+    "email": "sarah@trilogika.id",
+    "password": "Passwd3logi",
     "role": "instructor"
   },
   {
     "name": "Mike Tech",
-    "email": "mike@lms.com",
-    "password": "password",
+    "email": "mike@trilogika.id",
+    "password": "Passwd3logi",
     "role": "instructor"
   },
   {
     "name": "Student 1",
-    "email": "student1@lms.com",
-    "password": "password",
+    "email": "student1@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   },
   {
     "name": "Student 2",
-    "email": "student2@lms.com",
-    "password": "password",
+    "email": "student2@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   },
   {
     "name": "Student 3",
-    "email": "student3@lms.com",
-    "password": "password",
+    "email": "student3@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   },
   {
     "name": "Student 4",
-    "email": "student4@lms.com",
-    "password": "password",
+    "email": "student4@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   },
   {
     "name": "Student 5",
-    "email": "student5@lms.com",
-    "password": "password",
+    "email": "student5@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   },
   {
     "name": "Alice Wonderland",
-    "email": "alice@lms.com",
-    "password": "password",
+    "email": "alice@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   },
   {
     "name": "Bob Builder",
-    "email": "bob@lms.com",
-    "password": "password",
+    "email": "bob@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   },
   {
     "name": "Charlie Chaplin",
-    "email": "charlie@lms.com",
-    "password": "password",
+    "email": "charlie@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   },
   {
     "name": "David Copperfield",
-    "email": "david@lms.com",
-    "password": "password",
+    "email": "david@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   },
   {
     "name": "Eve Polastri",
-    "email": "eve@lms.com",
-    "password": "password",
+    "email": "eve@trilogika.id",
+    "password": "Passwd3logi",
     "role": "student"
   }
 ]

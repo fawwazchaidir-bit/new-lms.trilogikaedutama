@@ -185,6 +185,16 @@ class CourseManager extends Component
             'bnsp_certification_link' => $this->bnsp_certification_link ?: null,
         ];
 
+        if (!Auth::user()->hasRole('admin')) {
+            if ($this->courseId) {
+                // Pertahankan status asli jika instructor sedang update course
+                $data['status'] = Course::find($this->courseId)->status;
+            } else {
+                // Paksa draft untuk course baru buatan instructor
+                $data['status'] = 'draft';
+            }
+        }
+
         // Handle thumbnail upload
         if ($this->thumbnail) {
             // Delete old thumbnail if updating
@@ -262,14 +272,13 @@ class CourseManager extends Component
 
     public function toggleStatus($id)
     {
+        if (!Auth::user()->hasRole('admin')) {
+            abort(403, 'Hanya Admin yang dapat mengubah status tayang kursus.');
+        }
+
         $course = Course::find($id);
         
         if ($course) {
-            // Authorization Check
-            if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
-                abort(403, 'Unauthorized action.');
-            }
-
             $course->status = $course->status === 'published' ? 'draft' : 'published';
             $course->save();
             session()->flash('success', 'Course status updated to ' . ucfirst($course->status) . '.');

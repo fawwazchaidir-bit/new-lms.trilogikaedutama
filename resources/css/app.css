@@ -238,6 +238,8 @@ section {
     height: 200px;
     object-fit: cover;
     width: 100%;
+    /* aspect-ratio: 1/1; */
+
 }
 
 .course-card-body {

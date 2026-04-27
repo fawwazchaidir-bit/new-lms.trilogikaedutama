@@ -2,8 +2,10 @@
     <div class="bg-white dark:bg-darkmode">
         <!-- Hero Section -->
         <section
-            class="relative pt-32 pb-20 bg-gradient-to-br from-white to-blue-50 dark:from-darkmode dark:to-secondary overflow-hidden">
+            class="min-h-screen flex items-center pt-24 bg-gradient-to-br from-white to-red-200 dark:from-darkmode dark:to-secondary">
             <div class="container mx-auto px-7 max-w-[75rem]">
+                <img src="{{ asset('img/symposium/images/hero/bg-hero-multisquare.png') }}" alt="Student"
+                    class="absolute top-0 right-0 h-auto w-full overflow-hidden pointer-events-none">
                 <div class="grid lg:grid-cols-2 gap-12 items-center">
                     <!-- Text Content -->
                     <div class="relative z-10">
@@ -12,7 +14,7 @@
                             <span class="absolute bottom-0 left-0 w-full h-2 bg-primary/20 -z-0"></span>
                         </p>
                         <h1
-                            class="text-3xl md:text-3xl lg:text-3xl font-bold text-midnight-navy dark:text-white mb-6 leading-tight">
+                            class="text-4xl md:text-3xl lg:text-4xl font-bold text-midnight-navy dark:text-white mb-6 leading-tight">
                             Lembaga Diklat <br>
                             <span class="text-primary">Profesi</span>
                         </h1>
@@ -36,29 +38,28 @@
                     </div>
 
                     <!-- Image Collage -->
-                    <div
-                        class="relative h-[400px] md:h-[500px] lg:h-[600px] flex items-center justify-center mt-12 lg:mt-0">
-                        <!-- Circle Background -->
+                    <!-- <div
+                        class="relative h-[400px] md:h-[500px] lg:h-[600px] flex items-center justify-center mt-12 lg:mt-0 hidden lg:block">
+                        
                         <div
-                            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] md:w-[400px] md:h-[400px] lg:w-[500px] lg:h-[500px] bg-blue-50 dark:bg-secondary/30 rounded-full blur-2xl lg:blur-3xl -z-10">
+                            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] md:w-[400px] md:h-[400px] lg:w-[500px] lg:h-[500px] bg-blue-50 dark:bg-secondary/30 rounded-xl blur-2xl lg:blur-3xl -z-10">
                         </div>
 
                         <div class="relative w-full h-full">
-                            <!-- Top Image -->
+                           
                             <div
-                                class="absolute top-4 lg:top-0 right-0 lg:right-10 w-40 h-40 md:w-56 md:h-56 lg:w-64 lg:h-64 rounded-full overflow-hidden border-4 border-white dark:border-secondary shadow-xl animate-float-slow">
+                                class="rounded-2xl shadow-lg w-48 md:w-56 lg:w-64 h-48 md:h-56 lg:h-64 object-cover border-4 border-white dark:border-secondary shadow-xl animate-float-slow">
                                 <img src="{{ asset('img/symposium/images/hero/john.png') }}" alt="Student"
                                     class="w-full h-full object-cover">
                             </div>
-
-                            <!-- Bottom Image -->
+                            
                             <div
                                 class="absolute bottom-4 lg:bottom-10 left-0 lg:left-10 w-48 h-48 md:w-60 md:h-60 lg:w-72 lg:h-72 rounded-full overflow-hidden border-4 border-white dark:border-secondary shadow-xl animate-float-medium z-10">
                                 <img src="{{ asset('img/symposium/images/hero/hero.png') }}" alt="Student"
                                     class="w-full h-full object-cover">
                             </div>
 
-                            <!-- Center Badge -->
+                         
                             <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
                                 <div
                                     class="w-28 h-28 md:w-32 md:h-32 lg:w-40 lg:h-40 bg-primary rounded-full flex flex-col items-center justify-center text-white text-center shadow-2xl animate-pulse-slow border-4 border-white dark:border-secondary">
@@ -69,7 +70,7 @@
                                 </div>
                             </div>
 
-                            <!-- Stats Floating -->
+                            
                             <div
                                 class="absolute top-10 lg:top-20 -left-2 md:left-4 lg:left-0 bg-white dark:bg-secondary p-2 md:p-3 lg:p-4 rounded-xl shadow-lg animate-float-fast z-20">
                                 <p class="text-lg md:text-xl lg:text-2xl font-bold text-primary">99+</p>
@@ -82,6 +83,34 @@
                                 <p class="text-lg md:text-xl lg:text-2xl font-bold text-primary">19+</p>
                                 <p class="text-[10px] md:text-xs text-slate-blue dark:text-white/60">Partner</p>
                             </div>
+                        </div>
+                    </div> -->
+
+                    <div class="hidden lg:block">
+                        <div class="absolute right-0 bottom-0 w-[900px] h-auto">
+                            <!-- <div class="bg-electric-aqua rounded-tl-[10rem] rounded-br-[10rem] overflow-hidden"> -->
+                            <img src="{{ asset('img/symposium/images/hero/hero2.png') }}" alt="Student"
+                                class="w-full h-auto object-contain">
+                            <!-- </div> -->
+                            <!-- <div
+                            class="absolute top-64 left-64 bg-light-yellow size-40 rounded-full shadow-lg p-4 flex flex-col items-center justify-center">
+                            <p class="text-lg font-bold text-yellow-900 text-center">Sertifikasi</p>
+                            <p class="text-sm text-yellow-800 text-center">BNSP</p>
+                        </div> -->
+                            <!-- Stats Floating -->
+                            <div
+                                class="absolute bottom-72 left-72 bg-blue-100 dark:bg-secondary p-6 md:p-3 lg:p-4 rounded-xl shadow-lg animate-float-fast z-20">
+                                <p class="text-lg md:text-xl lg:text-2xl font-bold text-primary">99+</p>
+                                <p class="text-[10px] md:text-xs text-slate-blue dark:text-white/60">Pembelajar Aktif
+                                </p>
+                            </div>
+
+                            <div
+                                class="absolute bottom-52 right-24 bg-blue-100 dark:bg-secondary p-2 md:p-3 lg:p-4 rounded-xl shadow-lg animate-float-medium z-20">
+                                <p class="text-lg md:text-xl lg:text-2xl font-bold text-primary">19+</p>
+                                <p class="text-[10px] md:text-xs text-slate-blue dark:text-white/60">Partner</p>
+                            </div>
+
                         </div>
                     </div>
                 </div>
@@ -225,10 +254,17 @@
                     <div class="relative mt-8 lg:mt-0">
                         <div class="grid grid-cols-2 gap-3 md:gap-4">
                             <div class="space-y-3 md:space-y-4 translate-y-4 md:translate-y-8">
-                                <img src="{{ asset('img/symposium/images/hero/john.png') }}"
+                                <!-- <img src="{{ asset('img/symposium/images/hero/about1.jpeg') }}"
                                     class="rounded-2xl shadow-lg w-full h-32 md:h-48 lg:h-48 object-cover"
-                                    alt="Support">
-                                <img src="{{ asset('img/symposium/images/hero/maria.png') }}"
+                                    alt="Support"> -->
+                                <div
+                                    class="bg-red-800 p-4 lg:p-6 rounded-2xl shadow-lg flex items-center justify-center text-white h-32 md:h-48 lg:h-48">
+                                    <div class="text-center">
+                                        <!-- <i class="fas fa-headset text-2xl md:text-3xl lg:text-4xl mb-2 lg:mb-3"></i> -->
+                                        <!-- <p class="font-bold text-sm lg:text-base">24/7 Support</p> -->
+                                    </div>
+                                </div>
+                                <img src="{{ asset('img/symposium/images/hero/about1.jpeg') }}"
                                     class="rounded-2xl shadow-lg w-full h-40 md:h-64 lg:h-64 object-cover"
                                     alt="Support">
                             </div>

@@ -41,6 +41,11 @@ class CourseCurriculum extends Component
 
     public function mount(Course $course)
     {
+        // Authorization Check
+        if (!\Illuminate\Support\Facades\Auth::user()->hasRole('admin') && $course->instructor_id !== \Illuminate\Support\Facades\Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $this->course = $course;
     }
 
