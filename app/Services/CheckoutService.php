@@ -236,30 +236,38 @@ class CheckoutService
                     : substr($transaction->course->title ?? 'Course', 0, 50);
 
                 $newCode = $transaction->code . '-P' . time();
-                $params = [
-                    'transaction_details' => [
-                        'order_id' => $newCode,
-                        'gross_amount' => (int) $finalAmount,
-                    ],
-                    'customer_details' => [
-                        'first_name' => auth()->user()->name,
-                        'email' => auth()->user()->email,
-                    ],
-                    'item_details' => [
-                        [
-                            'id' => $transaction->bundle_id ?? $transaction->course_id,
-                            'price' => (int) $finalAmount,
-                            'quantity' => 1,
-                            'name' => $itemName,
-                        ]
-                    ],
-                ];
+                
+                if ($finalAmount > 0) {
+                    $params = [
+                        'transaction_details' => [
+                            'order_id' => $newCode,
+                            'gross_amount' => (int) $finalAmount,
+                        ],
+                        'customer_details' => [
+                            'first_name' => auth()->user()->name,
+                            'email' => auth()->user()->email,
+                        ],
+                        'item_details' => [
+                            [
+                                'id' => $transaction->bundle_id ?? $transaction->course_id,
+                                'price' => (int) $finalAmount,
+                                'quantity' => 1,
+                                'name' => $itemName,
+                            ]
+                        ],
+                    ];
 
-                $snapToken = Snap::getSnapToken($params);
-                $transaction->update([
-                    'code' => $newCode,
-                    'snap_token' => $snapToken,
-                ]);
+                    $snapToken = Snap::getSnapToken($params);
+                    $transaction->update([
+                        'code' => $newCode,
+                        'snap_token' => $snapToken,
+                    ]);
+                } else {
+                    $transaction->update([
+                        'code' => $newCode,
+                        'snap_token' => null,
+                    ]);
+                }
             } catch (\Exception $e) {
                 Log::error('Promo snap token regeneration failed: ' . $e->getMessage());
             }
@@ -340,6 +348,36 @@ class CheckoutService
     {
         if ($transaction->status === 'paid') {
             return true;
+        }
+
+        if ($transaction->amount <= 0) {
+            return DB::transaction(function () use ($transaction) {
+                $transaction->update([
+                    'status' => 'paid',
+                    'payment_type' => 'free',
+                    'raw_response' => ['status_message' => 'Free transaction via promo'],
+                ]);
+
+                // Record promo code usage with lock
+                if ($transaction->promo_code_id) {
+                    $promoCode = PromoCode::lockForUpdate()->find($transaction->promo_code_id);
+                    if ($promoCode) {
+                        PromoCodeUsage::create([
+                            'user_id' => $transaction->user_id,
+                            'promo_code_id' => $transaction->promo_code_id,
+                            'transaction_id' => $transaction->id,
+                            'discount_amount' => $transaction->discount_amount,
+                            'used_at' => now(),
+                        ]);
+                        $promoCode->incrementUsage();
+                    }
+                }
+
+                $this->enrollFromTransaction($transaction);
+                $this->sendPaymentNotifications($transaction);
+
+                return true;
+            });
         }
 
         try {
