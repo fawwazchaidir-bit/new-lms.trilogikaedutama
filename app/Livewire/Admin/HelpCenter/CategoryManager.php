@@ -11,13 +11,18 @@ class CategoryManager extends Component
 
     public $name, $slug, $icon, $order = 0, $categoryId;
     public $isOpen = false;
+    public $is_admin_only = 0;
 
-    protected $rules = [
-        'name' => 'required|string|max:255',
-        'slug' => 'required|string|unique:help_categories,slug',
-        'order' => 'integer',
-        'icon' => 'nullable|string'
-    ];
+    protected function rules()
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'slug' => 'required|string|unique:help_categories,slug,' . $this->categoryId,
+            'order' => 'integer',
+            'icon' => 'nullable|string',
+            'is_admin_only' => 'boolean',
+        ];
+    }
 
     public function render()
     {
@@ -49,6 +54,7 @@ class CategoryManager extends Component
         $this->slug = '';
         $this->icon = '';
         $this->order = 0;
+        $this->is_admin_only = 0;
         $this->categoryId = null;
         $this->resetErrorBag();
     }
@@ -67,6 +73,7 @@ class CategoryManager extends Component
             'slug' => $this->slug,
             'icon' => $this->icon,
             'order' => $this->order,
+            'is_admin_only' => $this->is_admin_only,
         ]);
 
         session()->flash('success', $this->categoryId ? 'Category Updated Successfully.' : 'Category Created Successfully.');
@@ -82,6 +89,7 @@ class CategoryManager extends Component
         $this->slug = $category->slug;
         $this->icon = $category->icon;
         $this->order = $category->order;
+        $this->is_admin_only = $category->is_admin_only ? 1 : 0;
 
         $this->openModal();
     }

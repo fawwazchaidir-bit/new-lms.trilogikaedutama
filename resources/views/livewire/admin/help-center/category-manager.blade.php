@@ -41,6 +41,8 @@
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Icon
                         </th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Visibility
+                        </th>
                         <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider w-32">
                             Actions</th>
                     </tr>
@@ -78,6 +80,17 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4">
+                                @if($category->is_admin_only)
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-red-100 text-red-800 border border-red-200">
+                                        Hanya Admin
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        Semua Role
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4">
                                 <div class="flex items-center justify-center gap-1">
                                     <button wire:click="edit({{ $category->id }})"
                                         class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all"
@@ -103,7 +116,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-16 text-center">
+                            <td colspan="6" class="px-6 py-16 text-center">
                                 <div class="flex flex-col items-center">
                                     <div class="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mb-4">
                                         <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor"
@@ -192,6 +205,19 @@
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                     placeholder="0">
                                 @error('order') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            </div>
+
+                            <!-- Visibility -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Visibilitas
+                                </label>
+                                <select wire:model="is_admin_only"
+                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
+                                    <option value="0">Semua Role</option>
+                                    <option value="1">Hanya Admin</option>
+                                </select>
+                                @error('is_admin_only') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                             </div>
                         </div>
 
