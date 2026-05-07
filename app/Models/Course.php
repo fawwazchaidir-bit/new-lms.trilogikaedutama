@@ -145,7 +145,7 @@ class Course extends Model
         if ($this->submission_validity_days) {
             $enrollment = $this->enrollments()->where('user_id', $userId)->first();
             if ($enrollment) {
-                $relativeDeadline = $enrollment->enrolled_at->addDays($this->submission_validity_days);
+                $relativeDeadline = $enrollment->enrolled_at->copy()->addDays((int) $this->submission_validity_days);
             }
         }
 

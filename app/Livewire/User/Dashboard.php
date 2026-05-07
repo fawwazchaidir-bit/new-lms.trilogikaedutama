@@ -2,12 +2,15 @@
 
 namespace App\Livewire\User;
 
-use Livewire\Component;
-use App\Models\Enrollment;
-use App\Models\LessonProgress;
 use App\Models\Certificate;
+use App\Models\Enrollment;
+use App\Models\Lesson;
+use App\Models\LessonProgress;
+use App\Models\PostTestAttempt;
+use App\Models\UserPoint;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Component;
 
 #[Layout('layouts.app')]
 class Dashboard extends Component
@@ -34,31 +37,103 @@ class Dashboard extends Component
             ->latest()
             ->get();
 
+        $lessonIdsByCourse = $enrolledCourses->mapWithKeys(function ($enrollment) {
+            return [
+                $enrollment->course_id => $enrollment->course->lessons->pluck('id')->unique()->values(),
+            ];
+        });
+
+        $activeLessonIds = $lessonIdsByCourse->flatten()->unique()->values();
+        $completedLessonIds = collect();
+
+        if ($activeLessonIds->isNotEmpty()) {
+            $completedLessonIds = LessonProgress::where('user_id', $user->id)
+                ->where('is_completed', true)
+                ->whereIn('lesson_id', $activeLessonIds)
+                ->distinct()
+                ->pluck('lesson_id')
+                ->flip();
+        }
+
+        $postTestIds = $enrolledCourses->pluck('course.postTest.id')->filter()->unique()->values();
+        $passedPostTestIds = collect();
+
+        if ($postTestIds->isNotEmpty()) {
+            $passedPostTestIds = PostTestAttempt::where('user_id', $user->id)
+                ->whereIn('post_test_id', $postTestIds)
+                ->where('passed', true)
+                ->pluck('post_test_id')
+                ->flip();
+        }
+
         // Calculate progress for each enrollment
         foreach ($enrolledCourses as $enrollment) {
-            $totalLessons = $enrollment->course->lessons->count();
-            $completedLessons = LessonProgress::where('user_id', $user->id)
-                ->whereIn('lesson_id', $enrollment->course->lessons->pluck('id'))
+            $courseLessonIds = $lessonIdsByCourse->get($enrollment->course_id, collect());
+            $totalLessons = $courseLessonIds->count();
+            $completedLessons = $courseLessonIds
+                ->filter(fn($lessonId) => $completedLessonIds->has($lessonId))
                 ->count();
-            $enrollment->progress = $totalLessons > 0 ? round(($completedLessons / $totalLessons) * 100) : 0;
+
+            $progress = $totalLessons > 0 ? round(($completedLessons / $totalLessons) * 100) : 0;
+            $postTest = $enrollment->course->postTest;
+            $isPostTestRequired = $postTest && $postTest->is_active;
+            $hasPassedPostTest = !$isPostTestRequired || $passedPostTestIds->has($postTest->id);
+
+            $enrollment->progress = $progress;
             $enrollment->completedLessonsCount = $completedLessons;
             $enrollment->totalLessonsCount = $totalLessons;
+            $enrollment->remainingLessonsCount = max($totalLessons - $completedLessons, 0);
+            $enrollment->isPostTestRequired = $isPostTestRequired;
+            $enrollment->hasPassedPostTest = $hasPassedPostTest;
+            $enrollment->isReadyForCertificate = $progress >= 100 && $hasPassedPostTest;
+        }
+
+        $completedCourseIds = $completedCourses->pluck('course_id')->unique()->values();
+        $certificatesByCourse = collect();
+
+        if ($completedCourseIds->isNotEmpty()) {
+            $certificatesByCourse = Certificate::where('user_id', $user->id)
+                ->whereIn('course_id', $completedCourseIds)
+                ->get()
+                ->keyBy('course_id');
+        }
+
+        $learnedLessonIds = LessonProgress::where('user_id', $user->id)
+            ->where('is_completed', true)
+            ->distinct()
+            ->pluck('lesson_id');
+
+        $totalMinutesLearned = 0;
+        if ($learnedLessonIds->isNotEmpty()) {
+            $totalMinutesLearned = Lesson::whereIn('id', $learnedLessonIds)->sum('duration');
         }
 
         // Calculate real stats
-        $totalMinutesLearned = LessonProgress::where('user_id', $user->id)
-            ->join('lessons', 'lesson_progress.lesson_id', '=', 'lessons.id')
-            ->sum('lessons.duration');
         $hoursLearned = round($totalMinutesLearned / 60);
 
+        $overallProgress = $enrolledCourses->isNotEmpty()
+            ? round($enrolledCourses->avg('progress'))
+            : ($completedCourses->isNotEmpty() ? 100 : 0);
+
+        $nextCourse = $enrolledCourses
+            ->sortByDesc('progress')
+            ->first();
+
         $stats = [
-            'enrolled' => $enrolledCourses->count(),
+            'active_courses' => $enrolledCourses->count(),
+            'completed_courses' => $completedCourses->count(),
             'hours' => $hoursLearned,
-            'certificates' => Certificate::where('user_id', $user->id)->count(),
-            'streak' => 0, // Placeholder for future gamification
-            'points' => \App\Models\UserPoint::where('user_id', $user->id)->sum('points'),
+            'certificates' => $certificatesByCourse->count(),
+            'overall_progress' => $overallProgress,
+            'points' => UserPoint::where('user_id', $user->id)->sum('points'),
         ];
 
-        return view('livewire.user.dashboard', compact('enrolledCourses', 'completedCourses', 'stats'));
+        return view('livewire.user.dashboard', compact(
+            'enrolledCourses',
+            'completedCourses',
+            'certificatesByCourse',
+            'nextCourse',
+            'stats'
+        ));
     }
 }

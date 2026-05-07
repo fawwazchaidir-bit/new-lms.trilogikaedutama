@@ -9,7 +9,7 @@
     </section> -->
 
         <!-- Filters & Catalog -->
-        <section class="pt-32 pb-12 bg-gradient-to-br from-white to-red-50">
+        <section class="pt-32 pb-12 bg-gradient-to-br from-white to-blue-50">
             <div class="container mx-auto px-7 max-w-[75rem]">
 
                 <!-- Filters -->
