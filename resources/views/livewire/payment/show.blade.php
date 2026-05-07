@@ -325,7 +325,11 @@
                         this.message = data.message;
 
                         if (data.success) {
-                            setTimeout(() => window.location.reload(), 1000);
+                            if (data.new_transaction_code) {
+                                window.location.href = '{{ url("/payment") }}/' + data.new_transaction_code;
+                            } else {
+                                setTimeout(() => window.location.reload(), 1000);
+                            }
                         }
                     } catch (e) {
                         this.success = false;
@@ -354,7 +358,11 @@
 
                         const data = await response.json();
                         if (data.success) {
-                            window.location.reload();
+                            if (data.new_transaction_code) {
+                                window.location.href = '{{ url("/payment") }}/' + data.new_transaction_code;
+                            } else {
+                                window.location.reload();
+                            }
                         } else {
                             this.message = data.message;
                             this.success = false;
