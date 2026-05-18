@@ -186,18 +186,147 @@
             </div>
 
             <!-- Danger Zone -->
-            <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-red-200 dark:border-red-900">
-                <h3 class="font-bold text-red-600 mb-2">Zona Bahaya</h3>
-                <p class="text-slate-blue dark:text-white/60 text-sm mb-4">Setelah akun dihapus, semua data akan hilang secara permanen.</p>
+            <div x-data="{ showDeleteModal: {{ $errors->userDeletion->isNotEmpty() ? 'true' : 'false' }} }" class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-red-200 dark:border-red-900">
+                <div class="flex items-center gap-2 mb-2">
+                    <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                    </svg>
+                    <h3 class="font-bold text-red-600 text-sm">Zona Bahaya</h3>
+                </div>
+                <p class="text-slate-blue dark:text-white/60 text-sm mb-4">Setelah akun dihapus, semua data akan hilang secara permanen dan tidak dapat dikembalikan.</p>
                 
-                <form method="post" action="{{ route('profile.destroy') }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun?')">
-                    @csrf
-                    @method('delete')
+                <button 
+                    @click="showDeleteModal = true" 
+                    type="button" 
+                    class="w-full border-2 border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 py-2 px-4 rounded-lg font-medium hover:bg-red-50 dark:hover:bg-red-900/30 transition text-sm"
+                >
+                    Hapus Akun Saya
+                </button>
+
+                <!-- Delete Account Modal -->
+                <div 
+                    x-show="showDeleteModal" 
+                    x-cloak
+                    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                >
+                    <!-- Backdrop -->
+                    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" @click="showDeleteModal = false"></div>
                     
-                    <button type="submit" class="w-full bg-red-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-red-700 transition">
-                        Hapus Akun
-                    </button>
-                </form>
+                    <!-- Modal Content -->
+                    <div 
+                        x-show="showDeleteModal"
+                        x-transition:enter="transition ease-out duration-200"
+                        x-transition:enter-start="opacity-0 scale-95"
+                        x-transition:enter-end="opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-150"
+                        x-transition:leave-start="opacity-100 scale-100"
+                        x-transition:leave-end="opacity-0 scale-95"
+                        class="relative bg-white dark:bg-secondary rounded-2xl shadow-2xl w-full max-w-md z-10 overflow-hidden"
+                        x-data="{ 
+                            confirmText: '', 
+                            password: '', 
+                            get isValid() { 
+                                return this.confirmText === 'HAPUS AKUN' && this.password.length >= 1; 
+                            } 
+                        }"
+                    >
+                        <!-- Modal Header -->
+                        <div class="bg-red-50 dark:bg-red-900/30 px-6 py-4 border-b border-red-100 dark:border-red-800">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-red-100 dark:bg-red-800 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-5 h-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-red-800 dark:text-red-300">Hapus Akun Permanen</h3>
+                                    <p class="text-red-600/70 dark:text-red-400/70 text-xs">Tindakan ini tidak dapat dibatalkan</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <form method="post" action="{{ route('profile.destroy') }}" class="p-6 space-y-5">
+                            @csrf
+                            @method('delete')
+
+                            <!-- Warning Box -->
+                            <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
+                                <p class="text-amber-800 dark:text-amber-300 text-xs leading-relaxed">
+                                    <strong>Perhatian:</strong> Menghapus akun akan menghapus semua data Anda termasuk progres kursus, sertifikat, dan riwayat transaksi secara permanen.
+                                </p>
+                            </div>
+
+                            <!-- Confirmation Text Input -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                                    Ketik <span class="font-bold text-red-600 bg-red-50 dark:bg-red-900/30 px-1.5 py-0.5 rounded text-xs tracking-wider">HAPUS AKUN</span> untuk mengkonfirmasi
+                                </label>
+                                <input 
+                                    type="text" 
+                                    x-model="confirmText"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                    class="w-full px-4 py-2.5 border-2 rounded-lg text-sm font-mono tracking-wider transition-colors duration-200 dark:bg-gray-700 dark:text-white"
+                                    :class="confirmText === 'HAPUS AKUN' 
+                                        ? 'border-green-400 dark:border-green-600 bg-green-50 dark:bg-green-900/20 focus:ring-green-300' 
+                                        : 'border-gray-300 dark:border-gray-600 focus:ring-red-300 focus:border-red-400'"
+                                    placeholder="Ketik di sini..."
+                                >
+                                <p class="mt-1 text-xs" :class="confirmText === 'HAPUS AKUN' ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-500'">
+                                    <span x-show="confirmText === 'HAPUS AKUN'">✓ Konfirmasi teks cocok</span>
+                                    <span x-show="confirmText !== 'HAPUS AKUN' && confirmText.length > 0">✗ Teks belum sesuai</span>
+                                </p>
+                            </div>
+
+                            <!-- Password Input -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                                    Masukkan password Anda
+                                </label>
+                                <input 
+                                    type="password" 
+                                    name="password"
+                                    x-model="password"
+                                    class="w-full px-4 py-2.5 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-red-300 focus:border-red-400 dark:bg-gray-700 dark:text-white transition-colors duration-200"
+                                    placeholder="Password akun Anda"
+                                >
+                                @if($errors->userDeletion->has('password'))
+                                    <p class="text-red-500 text-xs mt-1">{{ $errors->userDeletion->first('password') }}</p>
+                                @endif
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="flex gap-3 pt-2">
+                                <button 
+                                    type="button" 
+                                    @click="showDeleteModal = false; confirmText = ''; password = ''" 
+                                    class="flex-1 py-2.5 px-4 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition text-sm"
+                                >
+                                    Batalkan
+                                </button>
+                                <button 
+                                    type="submit" 
+                                    :disabled="!isValid"
+                                    class="flex-1 py-2.5 px-4 rounded-lg font-medium transition text-sm flex items-center justify-center gap-2"
+                                    :class="isValid 
+                                        ? 'bg-red-600 text-white hover:bg-red-700 cursor-pointer' 
+                                        : 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                    Hapus Akun
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
