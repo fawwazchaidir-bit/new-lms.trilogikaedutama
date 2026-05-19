@@ -300,18 +300,33 @@
                                 </div>
                             </div>
 
-                            <!-- Validity Days -->
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    Masa Berlaku Tugas (Hari)
-                                </label>
-                                <input type="number" wire:model="submission_validity_days" min="1"
-                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
-                                    placeholder="30">
-                                <p class="text-xs text-gray-400 mt-1">Batas waktu pengumpulan tugas dihitung dari tanggal
-                                    mulai kursus.</p>
-                                @error('submission_validity_days') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
-                                @enderror
+                            <!-- Instructor & Validity Days -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                @if(auth()->user()->hasRole('admin'))
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                        Instruktur <span class="text-red-500">*</span>
+                                    </label>
+                                    <select wire:model="instructor_id"
+                                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
+                                        <option value="">Pilih Instruktur</option>
+                                        @foreach($instructors as $instructor)
+                                            <option value="{{ $instructor->id }}">{{ $instructor->name }} ({{ $instructor->email }})</option>
+                                        @endforeach
+                                    </select>
+                                    @error('instructor_id') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                </div>
+                                @endif
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                        Masa Berlaku Tugas (Hari)
+                                    </label>
+                                    <input type="number" wire:model="submission_validity_days" min="1"
+                                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                        placeholder="30">
+                                    <p class="text-xs text-gray-400 mt-1">Batas waktu pengumpulan tugas dihitung dari tanggal mulai kursus.</p>
+                                    @error('submission_validity_days') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                </div>
                             </div>
 
                             <!-- Status & Thumbnail -->
