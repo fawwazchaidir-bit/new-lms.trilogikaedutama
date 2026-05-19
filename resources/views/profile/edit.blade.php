@@ -1,9 +1,15 @@
-<x-user-layout>
+@php
+    $isAdmin = Auth::user()->hasAnyRole(['admin', 'instructor']);
+@endphp
+
+@extends($isAdmin ? 'layouts.admin' : 'layouts.user')
+
+@section('content')
 <div class="py-6">
     <!-- Profile Header -->
     <div class="bg-gradient-to-br from-white to-blue-50 dark:from-darkmode dark:to-secondary rounded-xl p-6 mb-6 shadow-sm">
         <div class="flex items-center gap-4">
-            <a href="{{ route('dashboard') }}" class="text-primary hover:underline">
+            <a href="{{ $isAdmin ? route('admin.dashboard') : route('dashboard') }}" class="text-primary hover:underline">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                 </svg>
@@ -331,5 +337,4 @@
         </div>
     </div>
 </div>
-</x-user-layout>
-
+@endsection
