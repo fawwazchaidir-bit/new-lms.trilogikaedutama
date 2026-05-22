@@ -24,6 +24,7 @@ class CourseManager extends Component
     public $courseId;
     public $title = '';
     public $category_id = '';
+    public $instructor_id = '';
     public $description = '';
     public $long_description = '';
     public $key_takeaways = [];
@@ -142,6 +143,7 @@ class CourseManager extends Component
         $this->courseId = null;
         $this->title = '';
         $this->category_id = '';
+        $this->instructor_id = Auth::user()->hasRole('admin') ? '' : Auth::id();
         $this->description = '';
         $this->long_description = '';
         $this->key_takeaways = [];
@@ -165,6 +167,10 @@ class CourseManager extends Component
             $rules['title'] = 'required|min:3|max:255|unique:courses,title,' . $this->courseId;
         } else {
             $rules['title'] = 'required|min:3|max:255|unique:courses,title';
+        }
+
+        if (Auth::user()->hasRole('admin')) {
+            $rules['instructor_id'] = 'required|exists:users,id';
         }
 
         $this->validate($rules);
@@ -193,6 +199,9 @@ class CourseManager extends Component
                 // Paksa draft untuk course baru buatan instructor
                 $data['status'] = 'draft';
             }
+            $data['instructor_id'] = Auth::id();
+        } else {
+            $data['instructor_id'] = $this->instructor_id;
         }
 
         // Handle thumbnail upload
@@ -215,7 +224,6 @@ class CourseManager extends Component
             $course->update($data);
             session()->flash('success', 'Course Updated Successfully.');
         } else {
-            $data['instructor_id'] = Auth::id();
             Course::create($data);
             session()->flash('success', 'Course Created Successfully.');
         }
@@ -236,6 +244,7 @@ class CourseManager extends Component
         $this->courseId = $id;
         $this->title = $course->title;
         $this->category_id = $course->category_id;
+        $this->instructor_id = $course->instructor_id;
         $this->description = $course->description;
         $this->long_description = $course->long_description;
         $this->key_takeaways = is_array($course->key_takeaways) ? $course->key_takeaways : [];
@@ -322,10 +331,12 @@ class CourseManager extends Component
 
         $courses = $query->latest()->paginate(10);
         $categories = Cache::remember('categories', 3600, fn() => Category::all());
+        $instructors = Auth::user()->hasRole('admin') ? \App\Models\User::role(['admin', 'instructor'])->get() : collect();
 
         return view('livewire.admin.course-manager', [
             'courses' => $courses,
             'categories' => $categories,
+            'instructors' => $instructors,
         ])->layout('layouts.admin');
     }
 }

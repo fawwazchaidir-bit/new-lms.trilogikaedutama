@@ -24,6 +24,8 @@ class PostTest extends Model
     ];
 
     protected $casts = [
+        'duration_minutes' => 'integer',
+        'passing_score' => 'integer',
         'allow_retry' => 'boolean',
         'shuffle_questions' => 'boolean',
         'shuffle_options' => 'boolean',

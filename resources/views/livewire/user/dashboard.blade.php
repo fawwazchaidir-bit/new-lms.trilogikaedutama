@@ -264,13 +264,16 @@
                     </div>
                 </article>
 
-                <article class="rounded-3xl bg-midnight-navy p-6 text-white shadow-sm">
-                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">Poin belajar</p>
-                    <p class="mt-2 text-3xl font-semibold tabular-nums">{{ $stats['points'] ?? 0 }}</p>
-                    <p class="mt-2 text-sm leading-relaxed text-white/75">
-                        Poin bertambah saat kamu menyelesaikan materi dan aktivitas kelas.
-                    </p>
-                </article>
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-maroon-900 p-6 shadow-lg shadow-maroon-900/20 ring-1 ring-maroon-900">
+                    <div class="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
+                    <div class="relative">
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-white/80">Poin belajar</p>
+                        <p class="mt-2 text-4xl font-semibold text-white">{{ $stats['points'] ?? 0 }}</p>
+                        <p class="mt-2 text-sm leading-relaxed text-white/90">
+                            Poin bertambah saat kamu menyelesaikan materi dan aktivitas kelas.
+                        </p>
+                    </div>
+</div>
             </aside>
         </div>
 

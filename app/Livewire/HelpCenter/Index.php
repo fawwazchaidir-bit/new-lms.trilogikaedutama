@@ -24,7 +24,13 @@ class Index extends Component
     public function mount()
     {
         if ($this->articleSlug) {
-            $article = HelpArticle::where('slug', $this->articleSlug)->first();
+            $article = HelpArticle::where('slug', $this->articleSlug)
+                ->whereHas('category', function ($q) {
+                    if (!auth()->check() || !auth()->user()->hasRole('admin')) {
+                        $q->where('is_admin_only', false);
+                    }
+                })
+                ->first();
             if ($article) {
                 $this->activeCategoryId = $article->category_id;
                 $this->targetArticleId = $article->id;
@@ -33,7 +39,11 @@ class Index extends Component
 
         if (!$this->activeCategoryId) {
             // Default to "Umum" or first category if exists
-            $firstCategory = HelpCategory::orderBy('order')->first();
+            $categoryQuery = HelpCategory::orderBy('order');
+            if (!auth()->check() || !auth()->user()->hasRole('admin')) {
+                $categoryQuery->where('is_admin_only', false);
+            }
+            $firstCategory = $categoryQuery->first();
             if ($firstCategory) {
                 $this->activeCategoryId = $firstCategory->id;
             }
@@ -49,10 +59,19 @@ class Index extends Component
 
     public function render()
     {
-        $categories = HelpCategory::orderBy('order')->orderBy('name')->get();
+        $categoryQuery = HelpCategory::orderBy('order')->orderBy('name');
+        if (!auth()->check() || !auth()->user()->hasRole('admin')) {
+            $categoryQuery->where('is_admin_only', false);
+        }
+        $categories = $categoryQuery->get();
 
         $articles = HelpArticle::query()
             ->where('is_published', true)
+            ->whereHas('category', function ($q) {
+                if (!auth()->check() || !auth()->user()->hasRole('admin')) {
+                    $q->where('is_admin_only', false);
+                }
+            })
             ->when($this->search, function ($q) {
                 $q->where(function ($sub) {
                     $sub->where('title', 'like', '%' . $this->search . '%')

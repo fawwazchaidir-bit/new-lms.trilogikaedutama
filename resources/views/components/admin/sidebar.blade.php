@@ -83,6 +83,7 @@
             </a>
             --}}
 
+            @role('admin')
             <a href="{{ route('admin.promo-codes.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.promo-codes.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.promo-codes.*') ? 'text-white' : 'text-gray-500' }}"
@@ -92,8 +93,10 @@
                 </svg>
                 <span class="mx-8 text-sm">Promo Codes</span>
             </a>
+            @endrole
 
             <!-- Pembayaran -->
+            @role('admin')
             <a href="{{ route('admin.transactions.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.transactions.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.transactions.*') ? 'text-white' : 'text-gray-500' }}"
@@ -103,6 +106,7 @@
                 </svg>
                 <span class="mx-8 text-sm">Pembayaran</span>
             </a>
+            @endrole
 
             <!-- Enrollment -->
             @role('admin')
@@ -145,6 +149,7 @@
             --}}
 
             <!-- Settings Group -->
+            @role('admin')
             <div x-data="{ open: {{ request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'true' : 'false' }} }"
                 class="space-y-1">
                 <button @click="open = !open"
@@ -207,6 +212,7 @@
 
                 </div>
             </div>
+            @endrole
 
         </nav>
     </div>
