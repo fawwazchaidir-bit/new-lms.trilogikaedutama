@@ -57,6 +57,22 @@
                 </svg>
                 Nilai
             </a>
+            <!-- Tugas Harian Button -->
+            <a href="{{ route('admin.courses.edit', ['course' => $course, 'tab' => 'lesson-submissions']) }}"
+                class="inline-flex items-center px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-semibold rounded-lg shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all text-sm">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                </svg>
+                Tugas Harian
+            </a>
+            <!-- Tugas Akhir Button -->
+            <a href="{{ route('admin.courses.edit', ['course' => $course, 'tab' => 'submissions']) }}"
+                class="inline-flex items-center px-4 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all text-sm">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                </svg>
+                Tugas Akhir
+            </a>
             <!-- Add Module Button -->
             <button wire:click="openModuleModal()"
                 class="inline-flex items-center px-4 py-2.5 bg-secondary hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 transition-all text-sm">
@@ -167,6 +183,15 @@
                                         </path>
                                     </svg>
                                 </div>
+                            @elseif($lesson->type === 'task')
+                                <div
+                                    class="w-12 h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shadow-lg flex-shrink-0 from-emerald-500 to-emerald-600 shadow-emerald-500/20">
+                                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01">
+                                        </path>
+                                    </svg>
+                                </div>
                             @elseif($lesson->type === 'text')
                                 <div
                                     class="w-12 h-12 bg-gradient-to-br from-slate-500 to-gray-600 rounded-xl flex items-center justify-center shadow-lg shadow-gray-500/20 flex-shrink-0">
@@ -191,8 +216,8 @@
                                 <div class="flex items-center gap-3 mt-1">
                                     <span
                                         class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium 
-                                                                                                                                                                                                                        {{ $lesson->type === 'video' ? 'bg-red-100 text-red-700' : ($lesson->type === 'document' ? 'bg-blue-100 text-blue-700' : ($lesson->type === 'text' ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-700')) }}">
-                                        {{ ucfirst($lesson->type) }}
+                                                                                                                                                                                                                        {{ $lesson->type === 'video' ? 'bg-red-100 text-red-700' : ($lesson->type === 'document' ? 'bg-blue-100 text-blue-700' : ($lesson->type === 'task' ? 'bg-violet-100 text-violet-700' : ($lesson->type === 'text' ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-700'))) }}">
+                                        {{ $lesson->type === 'task' ? 'Tugas' : ucfirst($lesson->type) }}
                                     </span>
                                     @if($lesson->duration)
                                         <span class="text-xs text-gray-500 flex items-center">
@@ -388,7 +413,7 @@
                             <!-- Visual Type Selector -->
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-3">Jenis Konten Pelajaran</label>
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                                     <!-- Video -->
                                     <label class="cursor-pointer relative">
                                         <input type="radio" wire:model.live="lessonType" value="video" class="peer sr-only">
@@ -422,6 +447,23 @@
                                                 </svg>
                                             </div>
                                             <span class="font-bold text-gray-800 text-sm block">Document</span>
+                                        </div>
+                                    </label>
+                                    <!-- Task -->
+                                    <label class="cursor-pointer relative">
+                                        <input type="radio" wire:model.live="lessonType" value="task"
+                                            class="peer sr-only">
+                                        <div
+                                            class="p-4 rounded-xl border-2 border-gray-100 hover:border-indigo-200 bg-white peer-checked:border-indigo-500 peer-checked:bg-indigo-50/50 transition-all text-center">
+                                            <div
+                                                class="w-10 h-10 mx-auto bg-violet-100 text-violet-600 rounded-full flex items-center justify-center mb-2 peer-checked:bg-violet-500 peer-checked:text-white transition-colors">
+                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01">
+                                                    </path>
+                                                </svg>
+                                            </div>
+                                            <span class="font-bold text-gray-800 text-sm block">Tugas</span>
                                         </div>
                                     </label>
                                     <!-- Text -->
@@ -559,6 +601,52 @@
                                             {{ $lessonFile->getClientOriginalName() }}
                                         </div>
                                     @elseif($lessonId && $lessonType == 'document' && !Str::startsWith($lessonContent, 'http'))
+                                        <div class="mt-2 text-sm text-gray-600 flex items-center">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                                                </path>
+                                            </svg>
+                                            Current file: ...{{ substr($lessonContent, -20) }}
+                                        </div>
+                                    @endif
+                                    @error('lessonFile') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                </div>
+                            @endif
+
+                            <!-- TASK (TUGAS HARIAN) -->
+                            @if($lessonType === 'task')
+                                <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                                    <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Dokumen Soal Tugas</label>
+
+                                    <div
+                                        class="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition-colors relative">
+                                        <input type="file" wire:model="lessonFile"
+                                            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                            accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
+                                        <div class="pointer-events-none">
+                                            <svg class="mx-auto h-10 w-10 text-gray-400 mb-2" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                                                </path>
+                                            </svg>
+                                            <p class="text-sm font-medium text-gray-900">Klik atau seret berkas soal tugas ke sini</p>
+                                            <p class="text-xs text-gray-500 mt-1">PDF, Word, Excel, ZIP, RAR, maks 10MB</p>
+                                        </div>
+                                    </div>
+                                    <div wire:loading wire:target="lessonFile" class="text-xs text-center text-indigo-600 mt-2">
+                                        Uploading document...</div>
+
+                                    @if($lessonFile)
+                                        <div class="mt-2 text-sm text-emerald-600 flex items-center">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                            Ready to upload: {{ $lessonFile->getClientOriginalName() }}
+                                        </div>
+                                    @elseif($lessonId && $lessonType == 'task' && !Str::startsWith($lessonContent, 'http'))
                                         <div class="mt-2 text-sm text-gray-600 flex items-center">
                                             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

@@ -7,12 +7,16 @@ use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\QuizAttempt;
 use App\Models\PostTest;
+use App\Models\LessonTaskSubmission;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 
 class Show extends Component
 {
+    use WithFileUploads;
+
     public Course $course;
     public ?Lesson $activeLesson = null;
     public $progress = [];
@@ -27,6 +31,12 @@ class Show extends Component
     public bool $showCompletionModal = false;
     public ?array $certificateData = null;
     public bool $hasCompletedPreTest = false;
+
+    // Task Lesson Properties
+    public $taskFile;
+    public $taskNotes;
+    public ?LessonTaskSubmission $studentSubmission = null;
+    public string $successMessage = '';
 
     public function mount(Course $course, $lesson = null)
     {
@@ -243,6 +253,9 @@ class Show extends Component
 
         // Check if current lesson is a quiz and if user has passed it
         $this->loadQuizStatus();
+
+        // Load student task submission if lesson type is task
+        $this->loadStudentSubmission();
     }
 
     public function loadQuizStatus()
@@ -257,6 +270,128 @@ class Show extends Component
 
             $this->quizPassed = $passingAttempt;
         }
+    }
+
+    public function loadStudentSubmission()
+    {
+        $this->studentSubmission = null;
+        if ($this->activeLesson && $this->activeLesson->type === 'task') {
+            $this->studentSubmission = LessonTaskSubmission::where('user_id', auth()->id())
+                ->where('lesson_id', $this->activeLesson->id)
+                ->first();
+        }
+    }
+
+    public function submitTask()
+    {
+        if (!$this->isEnrolled || $this->isPreviewMode) {
+            session()->flash('error', 'Anda tidak dapat mengunggah tugas dalam mode preview atau jika belum bergabung.');
+            return;
+        }
+
+        if (!$this->activeLesson || $this->activeLesson->type !== 'task') {
+            return;
+        }
+
+        // Check if already graded (cannot submit if already graded)
+        $existing = LessonTaskSubmission::where('user_id', auth()->id())
+            ->where('lesson_id', $this->activeLesson->id)
+            ->first();
+        if ($existing && $existing->status === 'graded') {
+            session()->flash('error', 'Tugas Anda sudah dinilai dan tidak dapat diunggah ulang.');
+            return;
+        }
+
+        $this->validate([
+            'taskFile' => 'required|file|mimes:pdf,doc,docx,xls,xlsx,zip,rar|max:5120', // Max 5MB as per user comment
+            'taskNotes' => 'nullable|string|max:1000',
+        ]);
+
+        // Store file in secure local storage
+        $path = $this->taskFile->store('lesson_submissions', 'local');
+
+        // Save to database
+        LessonTaskSubmission::updateOrCreate(
+            [
+                'user_id' => auth()->id(),
+                'lesson_id' => $this->activeLesson->id,
+            ],
+            [
+                'file_path' => $path,
+                'file_name' => $this->taskFile->getClientOriginalName(),
+                'file_type' => $this->taskFile->getMimeType(),
+                'file_size' => $this->taskFile->getSize(),
+                'notes' => $this->taskNotes,
+                'status' => 'pending',
+                'score' => null,
+                'feedback' => null,
+                'graded_at' => null,
+                'graded_by' => null,
+            ]
+        );
+
+        // Reset fields
+        $this->taskFile = null;
+        $this->taskNotes = null;
+
+        // Reload submission
+        $this->loadStudentSubmission();
+
+        // Set success message BEFORE potentially-failing calls
+        $this->successMessage = 'Tugas berhasil diunggah!';
+
+        // Mark lesson as complete (wrapped in try-catch so errors here
+        // don't prevent the success message from displaying)
+        try {
+            $this->markLessonComplete();
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to mark lesson complete after task submit: ' . $e->getMessage());
+        }
+
+        // Dispatch browser event as backup notification
+        $this->dispatch('task-submitted');
+    }
+
+    public function downloadSubmission()
+    {
+        if (!$this->isEnrolled || !$this->studentSubmission) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $path = $this->studentSubmission->file_path;
+
+        if (\Illuminate\Support\Facades\Storage::disk('local')->exists($path)) {
+            return \Illuminate\Support\Facades\Storage::disk('local')->download($path, $this->studentSubmission->file_name);
+        }
+
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->download($path, $this->studentSubmission->file_name);
+        }
+
+        session()->flash('error_task', 'Berkas tidak ditemukan di server.');
+        return;
+    }
+
+    public function markLessonComplete()
+    {
+        $userId = auth()->id();
+        $lessonId = $this->activeLesson->id;
+
+        LessonProgress::updateOrCreate(
+            ['user_id' => $userId, 'lesson_id' => $lessonId],
+            ['is_completed' => true, 'completed_at' => now()]
+        );
+        $this->progress[$lessonId] = true;
+
+        // Award points for lesson completion
+        try {
+            app(\App\Services\PointService::class)->awardLessonComplete($userId, $lessonId);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to award points: ' . $e->getMessage());
+        }
+
+        // Check for course completion
+        $this->checkCourseCompletion();
     }
 
     #[On('quiz-submitted')]
