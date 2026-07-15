@@ -38,6 +38,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Lesson Document (serve PDF from private storage)
     Route::get('/lesson-document/{lesson}', [App\Http\Controllers\LessonDocumentController::class, 'show'])->name('lesson.document');
 
+    // Lesson Task Download (serve task files securely from private storage)
+    Route::get('/lesson-task-download/{lesson}', [App\Http\Controllers\LessonTaskDownloadController::class, 'download'])->name('lesson.task.download');
+
     // Course Completion Page
     Route::get('/courses/{course:slug}/completed', \App\Livewire\Course\Completion::class)->name('course.completed');
 
@@ -54,10 +57,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('courses/{course}/curriculum', \App\Livewire\Admin\CourseCurriculum::class)->name('courses.curriculum');
         // Courses Management (Legacy Controllers - Replaced by Livewire)
         // Route::get('courses', \App\Livewire\Admin\CourseManager::class)->name('courses.index'); // Already Defined above
+        Route::get('courses/{course}/edit', [App\Http\Controllers\Admin\CourseController::class, 'edit'])->name('courses.edit');
         /*
         Route::get('courses/create', [App\Http\Controllers\Admin\CourseController::class, 'create'])->name('courses.create');
         Route::post('courses', [App\Http\Controllers\Admin\CourseController::class, 'store'])->name('courses.store');
-        Route::get('courses/{course}/edit', [App\Http\Controllers\Admin\CourseController::class, 'edit'])->name('courses.edit');
         Route::put('courses/{course}', [App\Http\Controllers\Admin\CourseController::class, 'update'])->name('courses.update');
         Route::delete('courses/{course}', [App\Http\Controllers\Admin\CourseController::class, 'destroy'])->name('courses.destroy');
         */

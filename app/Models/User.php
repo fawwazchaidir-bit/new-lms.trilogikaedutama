@@ -88,4 +88,9 @@ class User extends Authenticatable
     {
         return $this->points()->sum('points');
     }
+
+    public function lessonTaskSubmissions()
+    {
+        return $this->hasMany(LessonTaskSubmission::class);
+    }
 }

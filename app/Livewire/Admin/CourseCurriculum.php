@@ -356,7 +356,7 @@ class CourseCurriculum extends Component
     {
         $rules = [
             'lessonTitle' => 'required|min:3|max:255',
-            'lessonType' => 'required|in:video,text,quiz,document',
+            'lessonType' => 'required|in:video,text,quiz,document,task',
         ];
 
         // Conditional validation
@@ -372,6 +372,10 @@ class CourseCurriculum extends Component
         } elseif ($this->lessonType === 'document') {
              if (!$this->lessonId || $this->lessonFile) {
                 $rules['lessonFile'] = 'required|mimetypes:application/pdf|max:10240'; // 10MB max
+             }
+        } elseif ($this->lessonType === 'task') {
+             if (!$this->lessonId || $this->lessonFile) {
+                $rules['lessonFile'] = 'required|mimes:pdf,doc,docx,xls,xlsx,zip,rar|max:10240'; // 10MB max
              }
         } elseif ($this->lessonType === 'text') {
             $rules['lessonContent'] = 'required|min:10';
@@ -390,6 +394,8 @@ class CourseCurriculum extends Component
         if ($this->lessonFile) {
             if ($this->lessonType === 'document') {
                 $content = $this->lessonFile->store('lesson_documents', 'local');
+            } elseif ($this->lessonType === 'task') {
+                $content = $this->lessonFile->store('lesson_tasks', 'local');
             } elseif ($this->lessonType === 'video' && $this->lessonVideoSource === 'upload') {
                 $content = $this->lessonFile->store('lesson_videos', 'public');
             }
@@ -417,7 +423,7 @@ class CourseCurriculum extends Component
         if ($this->lessonId) {
             // Delete old file if new one uploaded and it was a file path (not URL)
             $oldLesson = Lesson::find($this->lessonId);
-            if ($this->lessonFile && !Str::startsWith($oldLesson->content, 'http') && ($oldLesson->type === 'document' || $oldLesson->type === 'video')) {
+            if ($this->lessonFile && !Str::startsWith($oldLesson->content, 'http') && ($oldLesson->type === 'document' || $oldLesson->type === 'video' || $oldLesson->type === 'task')) {
                  $deleteDisk = $oldLesson->type === 'document' ? 'local' : 'public';
                  Storage::disk($deleteDisk)->delete($oldLesson->content);
             }
@@ -441,7 +447,7 @@ class CourseCurriculum extends Component
         $lesson = Lesson::find($id);
         
         // Delete file if exists
-        if (!Str::startsWith($lesson->content, 'http') && ($lesson->type === 'document' || $lesson->type === 'video')) {
+        if (!Str::startsWith($lesson->content, 'http') && ($lesson->type === 'document' || $lesson->type === 'video' || $lesson->type === 'task')) {
             $deleteDisk = $lesson->type === 'document' ? 'local' : 'public';
             Storage::disk($deleteDisk)->delete($lesson->content);
         }

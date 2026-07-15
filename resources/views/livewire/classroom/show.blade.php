@@ -185,6 +185,14 @@
                                                                         d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
                                                                     </path>
                                                                 </svg> Quiz</span>
+                                                        @elseif($lesson->type === 'task')
+                                                            <span class="flex items-center text-violet-600"><svg class="w-3 h-3 mr-1"
+                                                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                                        stroke-width="2"
+                                                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01">
+                                                                    </path>
+                                                                </svg> Tugas</span>
                                                         @endif
                                                     </div>
                                                 </div>
@@ -850,6 +858,210 @@
                             </div>
                         @elseif($activeLesson->type === 'quiz')
                             <livewire:classroom.quiz-player :lesson="$activeLesson" :key="$activeLesson->id" />
+                        @elseif($activeLesson->type === 'task')
+                            <div class="w-full max-w-4xl mx-auto space-y-6">
+                                <!-- Task Info Card -->
+                                <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 lg:p-8">
+                                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                                        <div class="flex-1 space-y-2">
+                                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                                                </svg>
+                                                Tugas Materi Harian
+                                            </div>
+                                            <h2 class="text-2xl font-bold text-gray-900 dark:text-white">{{ $activeLesson->title }}</h2>
+                                            <p class="text-gray-500 dark:text-gray-400 text-sm">Unduh dokumen tugas/soal di bawah ini, kerjakan, lalu unggah kembali berkas hasil pekerjaan Anda.</p>
+                                        </div>
+
+                                        @if($activeLesson->content)
+                                            <div class="flex-shrink-0">
+                                                <a href="{{ route('lesson.task.download', $activeLesson) }}"
+                                                    class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/20 transition-all">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                                    </svg>
+                                                    Unduh Soal Tugas
+                                                </a>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <!-- Submission Section -->
+                                @if($successMessage)
+                                    <div class="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-3">
+                                        <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <p class="font-medium">{{ $successMessage }}</p>
+                                    </div>
+                                @endif
+
+                                @if($studentSubmission)
+                                    <!-- Already Submitted View -->
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <!-- Left: Submission Details -->
+                                        <div class="md:col-span-2 space-y-6">
+                                            <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 space-y-4">
+                                                <h3 class="text-lg font-bold text-gray-900 dark:text-white">Detail Tugas</h3>
+                                                
+                                                <div class="flex items-start gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-2xl border border-gray-100 dark:border-gray-700">
+                                                    <div class="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400 flex items-center justify-center flex-shrink-0">
+                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                                        </svg>
+                                                    </div>
+                                                    <div class="flex-1 min-w-0">
+                                                        <p class="font-semibold text-gray-900 dark:text-white truncate">{{ $studentSubmission->file_name }}</p>
+                                                        <p class="text-xs text-gray-400 mt-0.5">{{ $studentSubmission->file_size_formatted }} • Dikirim pada {{ $studentSubmission->created_at->format('d M Y H:i') }}</p>
+                                                    </div>
+                                                    <div class="flex-shrink-0">
+                                                        <button wire:click="downloadSubmission" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Unduh Berkas</button>
+                                                    </div>
+                                                </div>
+
+                                                @if($studentSubmission->notes)
+                                                    <div class="space-y-1">
+                                                        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Catatan Anda</p>
+                                                        <p class="text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 p-3.5 rounded-xl border border-gray-100 dark:border-gray-800">{{ $studentSubmission->notes }}</p>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </div>
+
+                                        <!-- Right: Status / Score / Feedback -->
+                                        <div class="space-y-6">
+                                            <!-- Status / Grading Box -->
+                                            <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 text-center space-y-4">
+                                                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Status Tugas</h3>
+                                                
+                                                @if($studentSubmission->status === 'pending')
+                                                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800">
+                                                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                                        Menunggu Penilaian
+                                                    </div>
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400">Jawaban Anda sudah masuk dan menunggu diperiksa oleh instruktur.</p>
+                                                @else
+                                                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                                                        </svg>
+                                                        Sudah Dinilai
+                                                    </div>
+
+                                                    <div class="py-2">
+                                                        <div class="text-5xl font-black text-indigo-600 dark:text-indigo-400">{{ number_format($studentSubmission->score, 0) }}<span class="text-sm text-gray-400">/100</span></div>
+                                                    </div>
+                                                @endif
+                                            </div>
+
+                                            @if($studentSubmission->status === 'graded' && $studentSubmission->feedback)
+                                                <div class="bg-indigo-50/50 dark:bg-indigo-900/10 border border-indigo-100 dark:border-indigo-900/50 rounded-3xl p-6 space-y-2">
+                                                    <h4 class="text-xs font-bold text-indigo-800 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                                                        </svg>
+                                                        Feedback Instruktur
+                                                    </h4>
+                                                    <p class="text-sm text-indigo-950 dark:text-indigo-300 leading-relaxed italic">"{!! nl2br(e($studentSubmission->feedback)) !!}"</p>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <!-- If Pending: Allow Re-upload/Resubmit -->
+                                    @if($studentSubmission->status === 'pending')
+                                        <div x-data="{ open: false }" class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                                            <button @click="open = !open" class="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-colors">
+                                                <span class="text-sm font-semibold text-gray-600 dark:text-gray-300">Unggah Ulang / Perbarui Jawaban Tugas?</span>
+                                                <svg class="w-4 h-4 text-gray-400 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                                </svg>
+                                            </button>
+
+                                            <div x-show="open" class="p-6 border-t border-gray-100 dark:border-gray-700 bg-gray-50/20 space-y-6">
+                                                <form wire:submit.prevent="submitTask" class="space-y-4">
+                                                    <div>
+                                                        <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Unggah Berkas Baru</label>
+                                                        <div class="relative bg-white dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-6 text-center hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                                            <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
+                                                            <div class="pointer-events-none space-y-1 text-gray-500">
+                                                                <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                                                </svg>
+                                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">Klik atau seret berkas Anda ke sini</p>
+                                                                <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)</p>
+                                                            </div>
+                                                        </div>
+                                                        @error('taskFile') <p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p> @enderror
+                                                    </div>
+
+                                                    <div>
+                                                        <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Catatan Tambahan (Opsional)</label>
+                                                        <textarea wire:model="taskNotes" rows="3" class="w-full px-4 py-3 bg-white dark:bg-gray-850 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" placeholder="Masukkan catatan pengerjaan di sini..."></textarea>
+                                                        @error('taskNotes') <p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p> @enderror
+                                                    </div>
+
+                                                    <div class="flex justify-end pt-2">
+                                                        <button type="submit" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-md transition-all flex items-center gap-2">
+                                                            <div wire:loading wire:target="taskFile" class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                                                            Simpan Perubahan
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    @endif
+                                @else
+                                    <!-- Fresh Upload Form -->
+                                    <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 lg:p-8 space-y-6">
+                                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Kirimkan Jawaban Tugas Anda</h3>
+
+
+                                        <form wire:submit.prevent="submitTask" class="space-y-6">
+                                            <div>
+                                                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Unggah Berkas Tugas</label>
+                                                <div class="relative bg-gray-50 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center hover:bg-gray-100/50 dark:hover:bg-gray-800/50 transition-colors">
+                                                    <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
+                                                    <div class="pointer-events-none space-y-1 text-gray-500">
+                                                        <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                                        </svg>
+                                                        <p class="text-sm font-bold text-gray-900 dark:text-white">Klik atau seret berkas jawaban Anda ke sini</p>
+                                                        <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)</p>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Loading bar for Livewire upload -->
+                                                <div wire:loading wire:target="taskFile" class="w-full mt-3">
+                                                    <div class="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+                                                        <div class="h-full bg-indigo-600 animate-pulse w-full"></div>
+                                                    </div>
+                                                    <p class="text-xs text-indigo-600 text-center mt-1">Mengunggah file ke sistem...</p>
+                                                </div>
+
+                                                @error('taskFile') <p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p> @enderror
+                                            </div>
+
+                                            <div>
+                                                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Catatan Tambahan (Opsional)</label>
+                                                <textarea wire:model="taskNotes" rows="3" class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-850 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" placeholder="Masukkan catatan pengerjaan di sini..."></textarea>
+                                                @error('taskNotes') <p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p> @enderror
+                                            </div>
+
+                                            <div class="flex justify-end">
+                                                <button type="submit" class="w-full sm:w-auto px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all flex items-center justify-center gap-2">
+                                                    <div wire:loading wire:target="taskFile" class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                                                    Kirim Tugas
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                @endif
+                            </div>
+                        @elseif($activeLesson->type === 'quiz')
+                            <livewire:classroom.quiz-player :lesson="$activeLesson" :key="$activeLesson->id" />
                         @endif
 
                         <!-- Lesson Footer -->
@@ -885,65 +1097,86 @@
                                                     Selesaikan Quiz
                                                 </div>
                                             @endif
+                                        @elseif($activeLesson->type === 'task')
+                                            @if(isset($progress[$activeLesson->id]))
+                                                <div
+                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-emerald-100 text-emerald-700">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M5 13l4 4L19 7"></path>
+                                                    </svg>
+                                                    Tugas Terkirim & Selesai
+                                                </div>
+                                            @else
+                                                <div
+                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-100 text-amber-700">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                                                        </path>
+                                                    </svg>
+                                                    Kirimkan Tugas untuk Menyelesaikan
+                                                </div>
+                                            @endif
                                         @else
-                                                            {{-- For non-quiz lessons --}}
-                                                            <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }"
-                                                                x-init="
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    if (videoId) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        if (!window.YT) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            var tag = document.createElement('script');
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            tag.src = 'https://www.youtube.com/iframe_api';
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            var firstScriptTag = document.getElementsByTagName('script')[0];
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+                                            {{-- For non-quiz, non-task lessons --}}
+                                            <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }"
+                                                 x-init="
+                                                     if (videoId) {
+                                                         if (!window.YT) {
+                                                             var tag = document.createElement('script');
+                                                             tag.src = 'https://www.youtube.com/iframe_api';
+                                                             var firstScriptTag = document.getElementsByTagName('script')[0];
+                                                             firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            window.onYouTubeIframeAPIReady = () => {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                player = new YT.Player('youtube-player', {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    events: {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        'onStateChange': (event) => {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            if (event.data === YT.PlayerState.ENDED) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                canComplete = true;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                });
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        } else {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            player = new YT.Player('youtube-player', {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                events: {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    'onStateChange': (event) => {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        if (event.data === YT.PlayerState.ENDED) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            canComplete = true;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            });
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    } else {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        canComplete = true; 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ">
-                                                                <button wire:click="toggleComplete"
-                                                                    :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
-                                                                    :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
-                                                                    class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    {{ isset($progress[$activeLesson->id])
-                                            ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
-                                            : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
-                                                                    @if(isset($progress[$activeLesson->id]))
-                                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                                d="M5 13l4 4L19 7"></path>
-                                                                        </svg>
-                                                                        Completed
-                                                                    @else
-                                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                                        </svg>
-                                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
-                                                                    @endif
-                                                                </button>
-                                                            </div>
+                                                             window.onYouTubeIframeAPIReady = () => {
+                                                                 player = new YT.Player('youtube-player', {
+                                                                     events: {
+                                                                         'onStateChange': (event) => {
+                                                                             if (event.data === YT.PlayerState.ENDED) {
+                                                                                 canComplete = true;
+                                                                             }
+                                                                         }
+                                                                     }
+                                                                 });
+                                                             }
+                                                         } else {
+                                                             player = new YT.Player('youtube-player', {
+                                                                 events: {
+                                                                     'onStateChange': (event) => {
+                                                                         if (event.data === YT.PlayerState.ENDED) {
+                                                                             canComplete = true;
+                                                                         }
+                                                                     }
+                                                                 }
+                                                             });
+                                                         }
+                                                     } else {
+                                                         canComplete = true; 
+                                                     }
+                                                 ">
+                                                <button wire:click="toggleComplete"
+                                                    :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
+                                                    :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
+                                                    class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
+                                                        {{ isset($progress[$activeLesson->id])
+                                                            ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                                                            : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
+                                                    @if(isset($progress[$activeLesson->id]))
+                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M5 13l4 4L19 7"></path>
+                                                        </svg>
+                                                        Completed
+                                                    @else
+                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                        </svg>
+                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
+                                                    @endif
+                                                </button>
+                                            </div>
                                         @endif
                                     @else
                                         <a href="{{ route('checkout.show', $course->slug) }}"

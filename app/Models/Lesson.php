@@ -117,5 +117,15 @@ class Lesson extends Model
         // hide_until_pass
         return $passed;
     }
+
+    public function taskSubmissions()
+    {
+        return $this->hasMany(LessonTaskSubmission::class);
+    }
+
+    public function userSubmission($userId = null)
+    {
+        return $this->taskSubmissions()->where('user_id', $userId ?? auth()->id())->first();
+    }
 }
 

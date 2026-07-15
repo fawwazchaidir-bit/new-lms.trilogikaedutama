@@ -162,7 +162,8 @@
     @endif
 
     <!-- Promos Section -->
-    @if($course->promos && $course->promos->where('is_active', true)->isNotEmpty())
+    {{--
+        @if($course->promos && $course->promos->where('is_active', true)->isNotEmpty())
     <section class="py-12 bg-white dark:bg-darkmode border-t border-gray-100 dark:border-gray-800">
         <div class="container mx-auto px-7 max-w-[75rem]">
             <div class="flex items-center gap-3 mb-8">
@@ -223,7 +224,7 @@
             </div>
         </div>
     </section>
-    @endif
+    --}}
 
     <!-- Course Curriculum -->
     <section class="py-16 bg-white dark:bg-darkmode">
