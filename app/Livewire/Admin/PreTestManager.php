@@ -347,10 +347,10 @@ class PreTestManager extends Component
 
         $rules = [
             'questionText' => 'required|string',
-            'questionPoint' => 'required|integer|min:1',
         ];
         if (!$optionsLocked) {
             $rules += [
+                'questionPoint' => 'required|integer|min:1',
                 'options' => 'required|array|min:2',
                 'options.*.text' => 'required|string',
                 'correctOptionIndex' => 'required|integer|min:0',
@@ -361,7 +361,8 @@ class PreTestManager extends Component
         $question = $existing ?? new PostTestQuestion(['post_test_id' => $this->preTest->id]);
         $question->fill([
             'question_text' => $this->questionText,
-            'point' => $this->questionPoint,
+            // Poin soal yang sudah dikerjakan dikunci (bobot penilaian peserta lain tidak boleh bergeser)
+            'point' => $optionsLocked ? $existing->point : $this->questionPoint,
             'order' => $existing ? $existing->order : ($this->preTest->questions()->max('order') ?? 0) + 1,
         ])->save();
 

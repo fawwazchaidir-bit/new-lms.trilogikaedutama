@@ -155,12 +155,14 @@ class QuestionDeletionGuardTest extends TestCase
             ->call('openQuestionModal', $question->id)
             ->assertSet('optionsLocked', true)
             ->set('questionText', 'Teks diperbaiki')
+            ->set('questionPoint', 9) // upaya mengubah poin
             ->set('options', [['id' => null, 'text' => 'X'], ['id' => null, 'text' => 'Y']]) // upaya mengganti opsi
             ->set('correctOptionIndex', 1)
             ->call('saveQuestion')
             ->assertHasNoErrors();
 
         $this->assertSame('Teks diperbaiki', $question->fresh()->question_text);
+        $this->assertSame(1, (int) $question->fresh()->point, 'Poin soal yang sudah dikerjakan dikunci');
         $this->assertSame($originalOptionIds, $question->options()->pluck('id')->all(), 'Opsi tidak boleh dibuat ulang');
         $this->assertSame('Opsi 0', $option->fresh()->option_text);
         $this->assertTrue((bool) $option->fresh()->is_correct);
@@ -197,11 +199,13 @@ class QuestionDeletionGuardTest extends TestCase
         Livewire::actingAs($this->makeUser('admin'))->test(PostTestManager::class, ['course' => $course])
             ->call('openQuestionModal', $question->id)
             ->assertSet('optionsLocked', false)
+            ->set('questionPoint', 3)
             ->set('options', [['id' => null, 'text' => 'Baru A'], ['id' => null, 'text' => 'Baru B']])
             ->set('correctOptionIndex', 1)
             ->call('saveQuestion')
             ->assertHasNoErrors();
 
+        $this->assertSame(3, (int) $question->fresh()->point, 'Soal yang belum dikerjakan: poin boleh diubah');
         $this->assertSame(['Baru A', 'Baru B'], $question->options()->orderBy('order')->pluck('option_text')->all());
         $this->assertTrue((bool) $question->options()->orderBy('order')->get()[1]->is_correct);
     }
@@ -223,9 +227,11 @@ class QuestionDeletionGuardTest extends TestCase
             ->call('openQuestionModal', $question->id)
             ->assertSet('optionsLocked', true)
             ->set('questionText', 'Typo diperbaiki')
+            ->set('questionPoint', 7)
             ->set('options', [['id' => null, 'text' => 'X'], ['id' => null, 'text' => 'Y']])
             ->call('saveQuestion');
 
+        $this->assertSame(1, (int) $question->fresh()->point);
         $this->assertSame($ids, $question->options()->pluck('id')->all());
         $this->assertSame('Typo diperbaiki', $question->fresh()->question_text);
     }
@@ -236,6 +242,6 @@ class QuestionDeletionGuardTest extends TestCase
 
         Livewire::actingAs($this->makeUser('admin'))->test(PostTestManager::class, ['course' => $course])
             ->call('openQuestionModal', $question->id)
-            ->assertSee('opsi jawaban dan kunci jawabannya dikunci');
+            ->assertSee('opsi jawaban, kunci jawaban, dan poinnya dikunci');
     }
 }

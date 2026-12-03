@@ -579,10 +579,10 @@ class PostTestManager extends Component
 
         $rules = [
             'questionText' => 'required|string',
-            'questionPoint' => 'required|integer|min:1',
         ];
         if (!$optionsLocked) {
             $rules += [
+                'questionPoint' => 'required|integer|min:1',
                 'options' => 'required|array|min:2',
                 'options.*.text' => 'required|string',
                 'correctOptionIndex' => 'required|integer|min:0',
@@ -603,7 +603,8 @@ class PostTestManager extends Component
         $question->fill([
             'course_module_id' => $moduleId,
             'question_text' => $this->questionText,
-            'point' => $this->questionPoint,
+            // Poin soal yang sudah dikerjakan dikunci (bobot penilaian peserta lain tidak boleh bergeser)
+            'point' => $optionsLocked ? $existing->point : $this->questionPoint,
             'order' => $existing
                 ? $existing->order
                 : ($this->postTest->questions()->max('order') ?? 0) + 1,
