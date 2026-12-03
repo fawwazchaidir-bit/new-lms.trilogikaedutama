@@ -12,6 +12,12 @@
         </div>
     @endif
 
+    @if(session()->has('error'))
+        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm font-medium">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <!-- Header -->
     <div class="flex items-center justify-between">
         <div>
@@ -916,6 +922,12 @@
                                                     <option value="hide">Sembunyikan (Hanya Benar/Salah)</option>
                                                     <option value="hide_until_pass">Tampilkan Hanya Jika Lulus</option>
                                                 </select>
+                                                @if($quizCompleteOn === 'pass' && $quizRetryPolicy !== 'no_retry')
+                                                    <p class="text-xs text-amber-700 mt-1">
+                                                        Kuis syarat kelulusan yang boleh diulang: jawaban benar hanya ditampilkan setelah lulus
+                                                        (pilihan "Tampilkan Setelah Submit" otomatis diperlakukan sebagai "Hanya Jika Lulus").
+                                                    </p>
+                                                @endif
                                             </div>
                                         </div>
 
@@ -931,7 +943,7 @@
                                             <div>
                                                 <span class="font-medium text-gray-900 text-sm">Acak Urutan Soal</span>
                                                 <p class="text-xs text-gray-500">Setiap peserta akan mendapat urutan soal yang
-                                                    berbeda</p>
+                                                    berbeda {{ $quizCompleteOn === 'pass' ? '(selalu aktif untuk kuis syarat kelulusan)' : '' }}</p>
                                             </div>
                                         </div>
                                     </div>

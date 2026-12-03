@@ -50,9 +50,22 @@
             
             <div class="space-y-3">
                 <label class="flex items-center gap-3">
-                    <input type="checkbox" wire:model="allow_retry" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                    <input type="checkbox" wire:model.live="allow_retry" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
                     <span class="text-sm text-gray-700">Boleh Mengulang</span>
                 </label>
+                @if($allow_retry)
+                    <div class="ml-7">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Maksimal percobaan (termasuk percobaan pertama)</label>
+                        @if($canEditMaxAttempts)
+                            <input type="number" wire:model="max_attempts" min="1" max="5"
+                                class="w-24 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            @error('max_attempts') <span class="text-red-500 text-xs block">{{ $message }}</span> @enderror
+                        @else
+                            <span class="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-100 text-sm font-semibold text-gray-700">{{ $max_attempts }}x</span>
+                            <p class="text-xs text-gray-500 mt-1">Ditetapkan kebijakan ujian BNSP. Hanya admin yang dapat mengubahnya.</p>
+                        @endif
+                    </div>
+                @endif
                 <label class="flex items-center gap-3">
                     <input type="checkbox" wire:model="shuffle_questions" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
                     <span class="text-sm text-gray-700">Acak Urutan Soal</span>
@@ -69,19 +82,41 @@
         </div>
 
         {{-- Bank Soal --}}
-        <div class="md:col-span-2 bg-amber-50 border border-amber-200 rounded-lg p-4">
+        <div class="md:col-span-2 bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
             <label class="block text-sm font-medium text-amber-800 mb-1">
-                🎲 Bank Soal — Jumlah Soal Acak per Attempt
+                🎲 Bank Soal — Jumlah Soal Acak per Percobaan
             </label>
             <input type="number" wire:model="random_questions_count" min="1"
                 class="w-full md:w-48 border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
                 placeholder="Kosongkan = semua soal">
+            @error('random_questions_count') <span class="text-red-500 text-xs block mt-1">{{ $message }}</span> @enderror
             <p class="text-xs text-amber-700 mt-1">
-                Jika diisi (misal: 15), setiap peserta hanya akan mendapat {{ $random_questions_count ?? 'N' }} soal acak dari total bank soal.
-                Kosongkan jika semua soal ingin ditampilkan.
+                Setiap percobaan peserta mendapat soal acak dari bank. Total soal di bank saat ini: <strong>{{ $poolSize }}</strong>.
             </p>
+
+            @if($moduleBankActive)
+                <p class="text-xs text-emerald-700 mt-2 font-medium">
+                    ✅ Bank Soal per Unit Kompetensi aktif: tiap percobaan mendapat {{ $questionsPerAttempt }} dari {{ $poolSize }} soal,
+                    diambil acak dari tiap UK sesuai kuota di bagian "Daftar Soal". Kolom jumlah di atas <strong>tidak dipakai</strong> selama ada soal yang dipetakan ke UK;
+                    soal yang belum dipetakan selalu ikut semua pada tiap percobaan.
+                </p>
+            @elseif($allow_retry)
+                @if($postTest && $effectiveBankCount)
+                    <p class="text-xs text-emerald-700 mt-2 font-medium">
+                        ✅ Bank Soal aktif: tiap percobaan mendapat {{ $effectiveBankCount }} dari {{ $poolSize }} soal.
+                        @if(!$random_questions_count) (diatur otomatis ±70% sesuai kebijakan BNSP; petakan soal ke UK agar tiap UK teruji) @endif
+                    </p>
+                @else
+                    <p class="text-xs text-red-700 mt-2 font-medium">
+                        ⚠️ Post-Test yang boleh diulang wajib memakai Bank Soal. Petakan soal ke Unit Kompetensi
+                        (kuota dihitung otomatis per UK), atau isi jumlah soal per percobaan di atas dengan angka
+                        yang lebih kecil dari jumlah soal di bank ({{ $poolSize }}).
+                        Selama belum diatur, peserta melihat soal yang sama di setiap percobaan{{ $modules->count() > 0 ? ' (semua UK tetap tercakup, tetapi tidak ada variasi)' : '' }}.
+                    </p>
+                @endif
+            @endif
         </div>
-        
+
         <div class="mt-4 pt-4 border-t flex justify-end">
             <button wire:click="savePostTest" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
                 Simpan Pengaturan
@@ -157,34 +192,114 @@
                 <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                 <p>Simpan pengaturan Post-Test terlebih dahulu untuk menambah soal.</p>
             </div>
-        @elseif($questions->count() > 0)
-            <div class="space-y-3">
-                @foreach($questions as $index => $question)
-                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                        <div class="flex items-start justify-between">
-                            <div class="flex-1">
-                                <div class="flex items-center gap-2 mb-2">
-                                    <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{{ $question->point }} poin</span>
+        @elseif($questions->count() > 0 || $modules->count() > 0)
+            {{-- Peringatan non-blocking --}}
+            @if(count($emptyModules) > 0 && $moduleBankActive)
+                <div class="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
+                    🔴 UK berikut belum punya soal sehingga tidak diuji: <strong>{{ implode(', ', $emptyModules) }}</strong>.
+                </div>
+            @endif
+            @if($unmappedCount > 0 && $modules->count() > 0)
+                <div class="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+                    ⚠️ {{ $unmappedCount }} soal belum dipetakan ke Unit Kompetensi.
+                    @if($moduleBankActive) Soal ini selalu ikut semua pada tiap percobaan (tidak diacak). @endif
+                    Pilih soal lalu pindahkan ke UK yang sesuai.
+                </div>
+            @endif
+
+            {{-- Pindahkan soal terpilih ke UK --}}
+            @if($modules->count() > 0)
+                <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+                    <span class="text-gray-600">{{ count($selectedQuestionIds) }} soal dipilih →</span>
+                    <select wire:model="moveTargetModuleId" class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm">
+                        <option value="" disabled>— Pilih UK tujuan —</option>
+                        <option value="none">Lepas pemetaan (belum dipetakan)</option>
+                        @foreach($modules as $m)
+                            <option value="{{ $m->id }}">{{ $m->title }}</option>
+                        @endforeach
+                    </select>
+                    <button wire:click="moveSelectedQuestions"
+                        @if(!$moduleBankActive) wire:confirm="Memetakan soal ke UK mengaktifkan Bank Soal per UK: jumlah soal acak manual di Pengaturan tidak dipakai lagi, dan soal yang belum dipetakan akan selalu ikut semua. Lanjutkan?" @endif
+                        class="px-3 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-medium hover:bg-gray-900">Pindahkan ke UK</button>
+                </div>
+            @endif
+
+            @php $number = 0; @endphp
+            <div class="space-y-6">
+                @foreach($sections as $section)
+                    <div wire:key="uk-{{ $section['module_id'] }}">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-gray-200">
+                            <div class="flex items-center gap-2">
+                                @if($section['module_id'] !== 0)
+                                    <span title="{{ $section['pool'] === 0 ? 'Belum ada soal' : ($section['pool'] === 1 ? 'Hanya 1 soal: selalu muncul' : 'Cukup untuk diacak') }}">
+                                        {{ $section['pool'] === 0 ? '🔴' : ($section['pool'] === 1 ? '🟠' : '🟢') }}
+                                    </span>
+                                @endif
+                                <h4 class="font-semibold text-gray-900 text-sm">{{ $section['title'] }}</h4>
+                                <span class="text-xs text-gray-500">{{ $section['pool'] }} soal di bank</span>
+                            </div>
+                            @if($section['module_id'] !== 0 && $moduleBankActive)
+                                <div class="flex items-center gap-2 text-xs text-gray-600">
+                                    <span>Per percobaan:
+                                        <strong>{{ $section['quota'] ?? 0 }}</strong>
+                                        <span class="text-gray-400">({{ $section['manual'] ? 'manual' : 'otomatis' }})</span>
+                                    </span>
+                                    @if($section['pool'] > 0)
+                                        <input type="number" min="1" max="{{ $section['pool'] }}"
+                                            wire:model="quotaInputs.{{ $section['module_id'] }}"
+                                            class="w-16 border border-gray-300 rounded px-2 py-1 text-xs" placeholder="auto">
+                                        <button wire:click="saveQuota({{ $section['module_id'] }})" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs hover:bg-indigo-700">Atur</button>
+                                    @endif
                                 </div>
-                                <p class="font-medium text-gray-900">{{ $index + 1 }}. {{ $question->question_text }}</p>
-                                <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
-                                    @foreach($question->options as $optIndex => $option)
-                                        <div class="flex items-center gap-2 {{ $option->is_correct ? 'text-green-600 font-medium' : 'text-gray-600' }}">
-                                            <span class="w-5 h-5 rounded-full border {{ $option->is_correct ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300' }} flex items-center justify-center text-xs">
-                                                {{ chr(65 + $optIndex) }}
-                                            </span>
-                                            {{ $option->option_text }}
-                                            @if($option->is_correct)
-                                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                @error('quotaInputs.' . $section['module_id']) <span class="text-red-500 text-xs w-full">{{ $message }}</span> @enderror
+                            @endif
+                        </div>
+
+                        @if($section['questions']->isEmpty())
+                            <p class="text-xs text-gray-400 italic py-2">Belum ada soal untuk UK ini.</p>
+                        @endif
+
+                        <div class="space-y-3">
+                            @foreach($section['questions'] as $question)
+                                @php $number++; @endphp
+                                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4" wire:key="q-{{ $question->id }}">
+                                    <div class="flex items-start justify-between">
+                                        <div class="flex items-start gap-3 flex-1">
+                                            @if($modules->count() > 0)
+                                                <input type="checkbox" class="mt-1 rounded border-gray-300"
+                                                    wire:model="selectedQuestionIds" value="{{ $question->id }}">
+                                            @endif
+                                            <div class="flex-1">
+                                                <div class="flex items-center gap-2 mb-2">
+                                                    <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{{ $question->point }} poin</span>
+                                                </div>
+                                                <p class="font-medium text-gray-900">{{ $number }}. {{ $question->question_text }}</p>
+                                                <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
+                                                    @foreach($question->options as $optIndex => $option)
+                                                        <div class="flex items-center gap-2 {{ $option->is_correct ? 'text-green-600 font-medium' : 'text-gray-600' }}">
+                                                            <span class="w-5 h-5 rounded-full border {{ $option->is_correct ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300' }} flex items-center justify-center text-xs">
+                                                                {{ chr(65 + $optIndex) }}
+                                                            </span>
+                                                            {{ $option->option_text }}
+                                                            @if($option->is_correct)
+                                                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                            @endif
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-2 ml-4">
+                                            <button wire:click="openQuestionModal({{ $question->id }})" class="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
+                                            @if(in_array($question->id, $lockedQuestionIds))
+                                                <span class="text-gray-400 text-sm cursor-not-allowed" title="Sudah tercatat pada percobaan peserta yang selesai: tidak dapat dihapus">🔒 Terkunci</span>
+                                            @else
+                                                <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
                                             @endif
                                         </div>
-                                    @endforeach
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="flex gap-2 ml-4">
-                                <button wire:click="openQuestionModal({{ $question->id }})" class="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
-                                <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
-                            </div>
+                            @endforeach
                         </div>
                     </div>
                 @endforeach
@@ -213,11 +328,44 @@
                         @error('questionText') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                     </div>
                     
+                    @if($modules->count() > 0)
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Unit Kompetensi</label>
+                        <select wire:model="questionModuleId" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="">— Pilih UK —</option>
+                            @foreach($modules as $m)
+                                <option value="{{ $m->id }}">{{ $m->title }}</option>
+                            @endforeach
+                        </select>
+                        @error('questionModuleId') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                    </div>
+                    @endif
+
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Poin</label>
-                        <input type="number" wire:model="questionPoint" min="1" class="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <input type="number" wire:model="questionPoint" min="1" @disabled($optionsLocked) class="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                     </div>
 
+                    @if($optionsLocked)
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Pilihan Jawaban</label>
+                        <div class="mb-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+                            🔒 Soal ini sudah dikerjakan peserta, sehingga opsi jawaban, kunci jawaban, dan poinnya dikunci agar riwayat penilaian tetap
+                            utuh. Hanya teks soal{{ isset($modules) ? ' dan UK' : '' }} yang masih bisa diubah. Untuk mengganti opsi, buat soal baru.
+                        </div>
+                        <div class="space-y-2">
+                            @foreach($options as $index => $option)
+                                <div class="flex items-center gap-3">
+                                    <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold
+                                        {{ $correctOptionIndex === $index ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500' }}">
+                                        {{ chr(65 + $index) }}
+                                    </span>
+                                    <span class="flex-1 border border-gray-200 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700">{{ $option['text'] }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    @else
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Pilihan Jawaban (klik huruf untuk jawaban benar)</label>
                         <div class="space-y-2">
@@ -243,6 +391,7 @@
                             + Tambah Opsi
                         </button>
                     </div>
+                    @endif
                 </div>
 
                 <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
@@ -270,6 +419,19 @@
                     </span>
                 </div>
                 
+                @if($modules->count() > 0)
+                    <div class="mb-3">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Unit Kompetensi (untuk semua soal yang diimpor)</label>
+                        <select wire:model="bulkModuleId" class="w-full md:w-80 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="">— Pilih UK —</option>
+                            @foreach($modules as $m)
+                                <option value="{{ $m->id }}">{{ $m->title }}</option>
+                            @endforeach
+                        </select>
+                        @error('bulkModuleId') <span class="text-red-500 text-xs block">{{ $message }}</span> @enderror
+                    </div>
+                @endif
+
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {{-- Left: Example --}}
                     <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs font-mono leading-relaxed">

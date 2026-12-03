@@ -33,8 +33,8 @@ class CourseCurriculum extends Component
     public $quizMaxAttempts = 3;
     public $quizTimeLimit = null;
     public $quizCompleteOn = 'pass';
-    public $quizShuffleQuestions = false;
-    public $quizShowAnswers = 'show';
+    public $quizShuffleQuestions = true;
+    public $quizShowAnswers = 'hide_until_pass';
     
     public $isLessonModalOpen = false;
     public $activeModuleId;
@@ -93,7 +93,22 @@ class CourseCurriculum extends Component
 
     public function deleteModule($id)
     {
-        CourseModule::find($id)->delete();
+        // Hanya modul milik kursus ini
+        $module = $this->course->modules()->whereKey($id)->first();
+        if (!$module) {
+            session()->flash('error', 'Module tidak ditemukan.');
+            return;
+        }
+
+        // Modul = Unit Kompetensi: jangan hapus bila masih dipakai Bank Soal Post-Test (soal akan
+        // diam-diam menjadi "belum dipetakan" dan kuota per UK hilang).
+        $questionCount = \App\Models\PostTestQuestion::where('course_module_id', $module->id)->count();
+        if ($questionCount > 0) {
+            session()->flash('error', "Module \"{$module->title}\" masih dipakai {$questionCount} soal Bank Soal Post-Test. Pindahkan atau hapus soalnya di menu Post-Test terlebih dahulu.");
+            return;
+        }
+
+        $module->delete();
         $this->course->refresh();
         session()->flash('success', 'Module deleted successfully.');
     }
@@ -179,8 +194,8 @@ class CourseCurriculum extends Component
                 $this->quizMaxAttempts = $lesson->quiz_max_attempts ?? 3;
                 $this->quizTimeLimit = $lesson->quiz_time_limit;
                 $this->quizCompleteOn = $lesson->quiz_complete_on ?? 'pass';
-                $this->quizShuffleQuestions = $lesson->quiz_shuffle_questions ?? false;
-                $this->quizShowAnswers = $lesson->quiz_show_answers ?? 'show';
+                $this->quizShuffleQuestions = $lesson->quiz_shuffle_questions ?? true;
+                $this->quizShowAnswers = $lesson->quiz_show_answers ?? 'hide_until_pass';
             }
         }
         $this->isLessonModalOpen = true;
@@ -348,8 +363,8 @@ class CourseCurriculum extends Component
         $this->quizMaxAttempts = 3;
         $this->quizTimeLimit = null;
         $this->quizCompleteOn = 'pass';
-        $this->quizShuffleQuestions = false;
-        $this->quizShowAnswers = 'show';
+        $this->quizShuffleQuestions = true;
+        $this->quizShowAnswers = 'hide_until_pass';
     }
 
     public function saveLesson()

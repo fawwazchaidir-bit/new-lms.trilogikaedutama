@@ -158,9 +158,29 @@
                     
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Poin</label>
-                        <input type="number" wire:model="questionPoint" min="1" class="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <input type="number" wire:model="questionPoint" min="1" @disabled($optionsLocked) class="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                     </div>
 
+                    @if($optionsLocked)
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Pilihan Jawaban</label>
+                        <div class="mb-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+                            🔒 Soal ini sudah dikerjakan peserta, sehingga opsi jawaban, kunci jawaban, dan poinnya dikunci agar riwayat penilaian tetap
+                            utuh. Hanya teks soal{{ isset($modules) ? ' dan UK' : '' }} yang masih bisa diubah. Untuk mengganti opsi, buat soal baru.
+                        </div>
+                        <div class="space-y-2">
+                            @foreach($options as $index => $option)
+                                <div class="flex items-center gap-3">
+                                    <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold
+                                        {{ $correctOptionIndex === $index ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500' }}">
+                                        {{ chr(65 + $index) }}
+                                    </span>
+                                    <span class="flex-1 border border-gray-200 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700">{{ $option['text'] }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    @else
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Pilihan Jawaban (klik huruf untuk jawaban benar)</label>
                         <div class="space-y-2">
@@ -186,6 +206,7 @@
                             + Tambah Opsi
                         </button>
                     </div>
+                    @endif
                 </div>
 
                 <div class="flex justify-end gap-3 mt-6 pt-4 border-t">

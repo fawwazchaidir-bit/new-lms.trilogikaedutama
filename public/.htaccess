@@ -23,3 +23,8 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# File sensitif tidak boleh diunduh publik
+<FilesMatch "^(error_log|\.user\.ini|php\.ini|\.env.*)$">
+    Require all denied
+</FilesMatch>

@@ -11,31 +11,32 @@ use App\Models\LessonTaskSubmission;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 
 class Show extends Component
 {
     use WithFileUploads;
 
-    public Course $course;
-    public ?Lesson $activeLesson = null;
-    public $progress = [];
-    public bool $isEnrolled = false;
-    public bool $isPreviewMode = false;
-    public bool $quizPassed = false;
-    public bool $showSubmission = false; // Flag to show submission page
-    public bool $showPostTest = false; // Flag to show post-test page
-    public ?PostTest $postTest = null;
-    public bool $showPreTest = false; // Flag to show pre-test page
-    public ?PostTest $preTest = null;
+    #[Locked] public Course $course;
+    #[Locked] public ?Lesson $activeLesson = null;
+    #[Locked] public $progress = [];
+    #[Locked] public bool $isEnrolled = false;
+    #[Locked] public bool $isPreviewMode = false;
+    #[Locked] public bool $quizPassed = false;
+    #[Locked] public bool $showSubmission = false; // Flag to show submission page
+    #[Locked] public bool $showPostTest = false; // Flag to show post-test page
+    #[Locked] public ?PostTest $postTest = null;
+    #[Locked] public bool $showPreTest = false; // Flag to show pre-test page
+    #[Locked] public ?PostTest $preTest = null;
     public bool $showCompletionModal = false;
-    public ?array $certificateData = null;
-    public bool $hasCompletedPreTest = false;
+    #[Locked] public ?array $certificateData = null;
+    #[Locked] public bool $hasCompletedPreTest = false;
 
     // Task Lesson Properties
     public $taskFile;
     public $taskNotes;
-    public ?LessonTaskSubmission $studentSubmission = null;
+    #[Locked] public ?LessonTaskSubmission $studentSubmission = null;
     public string $successMessage = '';
 
     public function mount(Course $course, $lesson = null)
@@ -372,7 +373,8 @@ class Show extends Component
         return;
     }
 
-    public function markLessonComplete()
+    /** Hanya dipanggil internal (submitTask). Tidak boleh bisa dipanggil dari browser. */
+    protected function markLessonComplete()
     {
         $userId = auth()->id();
         $lessonId = $this->activeLesson->id;

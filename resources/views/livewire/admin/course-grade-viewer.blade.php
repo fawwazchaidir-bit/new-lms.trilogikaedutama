@@ -127,7 +127,19 @@
                             </td>
                         @endif
                         <td class="px-4 py-3 text-center text-sm text-gray-900">{{ number_format($grade->quiz_avg_score, 1) }}</td>
-                        <td class="px-4 py-3 text-center text-sm text-gray-900">{{ number_format($grade->post_test_score, 1) }}</td>
+                        <td class="px-4 py-3 text-center text-sm text-gray-900">
+                            {{ number_format($grade->post_test_score, 1) }}
+                            @if(!empty($moduleScores[$grade->user_id]))
+                                <div class="mt-1 flex flex-wrap justify-center gap-1">
+                                    @foreach($moduleScores[$grade->user_id] as $row)
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] bg-gray-100 text-gray-700"
+                                            title="{{ $row['title'] }}: {{ $row['earned'] }}/{{ $row['total'] }} poin">
+                                            {{ \Illuminate\Support\Str::limit($row['title'], 14) }} {{ number_format($row['percent'], 0) }}%
+                                        </span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </td>
                         @if($hasPreTest)
                             <td class="px-4 py-3 text-center text-sm">
                                 @if($gain !== null)

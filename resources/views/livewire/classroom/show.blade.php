@@ -302,7 +302,7 @@
                                                     @elseif($hasPassedPostTest)
                                                         ✅ Lulus
                                                     @else
-                                                        {{ $coursePostTest->questions->count() }} soal • Min:
+                                                        {{ $coursePostTest->questionsPerAttempt() }} soal • Min:
                                                         {{ $coursePostTest->passing_score }}%
                                                     @endif
                                                 </p>
