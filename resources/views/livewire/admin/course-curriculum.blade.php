@@ -916,6 +916,12 @@
                                                     <option value="hide">Sembunyikan (Hanya Benar/Salah)</option>
                                                     <option value="hide_until_pass">Tampilkan Hanya Jika Lulus</option>
                                                 </select>
+                                                @if($quizCompleteOn === 'pass' && $quizRetryPolicy !== 'no_retry')
+                                                    <p class="text-xs text-amber-700 mt-1">
+                                                        Kuis syarat kelulusan yang boleh diulang: jawaban benar hanya ditampilkan setelah lulus
+                                                        (pilihan "Tampilkan Setelah Submit" otomatis diperlakukan sebagai "Hanya Jika Lulus").
+                                                    </p>
+                                                @endif
                                             </div>
                                         </div>
 
@@ -931,7 +937,7 @@
                                             <div>
                                                 <span class="font-medium text-gray-900 text-sm">Acak Urutan Soal</span>
                                                 <p class="text-xs text-gray-500">Setiap peserta akan mendapat urutan soal yang
-                                                    berbeda</p>
+                                                    berbeda@if($quizCompleteOn === 'pass') (selalu aktif untuk kuis syarat kelulusan)@endif</p>
                                             </div>
                                         </div>
                                     </div>

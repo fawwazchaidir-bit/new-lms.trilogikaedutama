@@ -39,7 +39,7 @@ class PreTestPlayer extends Component
      * Load questions — uses the locked snapshot if an attempt exists,
      * otherwise loads all questions (preview mode).
      */
-    public function loadQuestions()
+    protected function loadQuestions()
     {
         if ($this->currentAttempt) {
             // Load from locked snapshot (BNSP integrity)
@@ -62,7 +62,7 @@ class PreTestPlayer extends Component
         }
     }
 
-    public function checkExistingAttempt()
+    protected function checkExistingAttempt()
     {
         // Check if user has already completed a pre-test attempt
         $completedAttempt = PostTestAttempt::where('user_id', Auth::id())

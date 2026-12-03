@@ -123,7 +123,7 @@
                 @else
                     <p>🔄 Boleh diulang tanpa batas</p>
                 @endif
-                @if($lesson->quiz_shuffle_questions)
+                @if($lesson->shouldShuffleQuestions())
                     <p>🔀 Urutan soal akan diacak</p>
                 @endif
             </div>

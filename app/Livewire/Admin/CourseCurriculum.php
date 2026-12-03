@@ -33,8 +33,8 @@ class CourseCurriculum extends Component
     public $quizMaxAttempts = 3;
     public $quizTimeLimit = null;
     public $quizCompleteOn = 'pass';
-    public $quizShuffleQuestions = false;
-    public $quizShowAnswers = 'show';
+    public $quizShuffleQuestions = true;
+    public $quizShowAnswers = 'hide_until_pass';
     
     public $isLessonModalOpen = false;
     public $activeModuleId;
@@ -179,8 +179,8 @@ class CourseCurriculum extends Component
                 $this->quizMaxAttempts = $lesson->quiz_max_attempts ?? 3;
                 $this->quizTimeLimit = $lesson->quiz_time_limit;
                 $this->quizCompleteOn = $lesson->quiz_complete_on ?? 'pass';
-                $this->quizShuffleQuestions = $lesson->quiz_shuffle_questions ?? false;
-                $this->quizShowAnswers = $lesson->quiz_show_answers ?? 'show';
+                $this->quizShuffleQuestions = $lesson->quiz_shuffle_questions ?? true;
+                $this->quizShowAnswers = $lesson->quiz_show_answers ?? 'hide_until_pass';
             }
         }
         $this->isLessonModalOpen = true;
@@ -348,8 +348,8 @@ class CourseCurriculum extends Component
         $this->quizMaxAttempts = 3;
         $this->quizTimeLimit = null;
         $this->quizCompleteOn = 'pass';
-        $this->quizShuffleQuestions = false;
-        $this->quizShowAnswers = 'show';
+        $this->quizShuffleQuestions = true;
+        $this->quizShowAnswers = 'hide_until_pass';
     }
 
     public function saveLesson()

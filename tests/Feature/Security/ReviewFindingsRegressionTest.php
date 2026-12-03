@@ -191,4 +191,55 @@ class ReviewFindingsRegressionTest extends TestCase
         $fresh = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson->fresh()]);
         $this->assertCount(2, $fresh->get('questions'), 'Soal baru tidak boleh masuk ke attempt yang sedang berjalan');
     }
+
+    /**
+     * C3-R1 (AUDIT-VERIFIKASI-C3): loadQuestions() public menerima daftar soal dari client,
+     * sehingga skor dihitung dari subset soal (lulus 100% dengan menjawab 1 soal).
+     */
+    public function test_c3_r1_loader_methods_are_not_callable_from_client(): void
+    {
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 10, ['quiz_retry_policy' => 'limited', 'quiz_max_attempts' => 1]);
+
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+
+        $first = $lesson->questions()->with('options')->orderBy('order')->first();
+        $tab->call('selectOption', $first->id, $this->quizCorrectOptionId($first));
+
+        foreach (['loadQuestions' => [[$first->id]], 'loadSavedAnswers' => [], 'loadLastAttempt' => [], 'loadActiveAttempt' => [], 'loadCanRetry' => []] as $method => $args) {
+            try {
+                $tab->call($method, ...$args);
+                $this->fail("{$method} seharusnya tidak bisa dipanggil dari client");
+            } catch (MethodNotFoundException $e) {
+                $this->assertTrue(true);
+            }
+        }
+
+        // Submit hanya boleh menilai 1 dari 10 soal yang terkunci -> tidak boleh lulus
+        $tab->call('submitQuiz');
+        $this->assertSame(0, \App\Models\QuizAttempt::where('passed', true)->count(), 'Menjawab 1 dari 10 soal tidak boleh lulus');
+    }
+
+    public function test_c3_r1_grading_uses_locked_question_set_even_if_loaded_questions_are_shrunk(): void
+    {
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 10, ['quiz_time_limit' => 1]);
+
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+        $first = $lesson->questions()->with('options')->orderBy('order')->first();
+        $tab->call('selectOption', $first->id, $this->quizCorrectOptionId($first));
+
+        // Waktu habis: dinilai dari 10 soal terkunci, 1 benar -> 10%, bukan 100%
+        \App\Models\QuizAttempt::firstOrFail()->update(['started_at' => now()->subMinutes(5)]);
+        $tab->call('timeExpired');
+
+        $attempt = \App\Models\QuizAttempt::firstOrFail();
+        $this->assertNotNull($attempt->completed_at);
+        $this->assertEquals(10, $attempt->score);
+        $this->assertFalse((bool) $attempt->passed);
+    }
 }

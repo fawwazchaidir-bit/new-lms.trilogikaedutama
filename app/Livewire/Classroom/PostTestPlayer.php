@@ -64,7 +64,7 @@ class PostTestPlayer extends Component
      * Load questions — uses the locked snapshot if an attempt exists,
      * otherwise loads all questions from the pool (preview mode).
      */
-    public function loadQuestions()
+    protected function loadQuestions()
     {
         if ($this->currentAttempt) {
             // Load from locked snapshot (BNSP integrity)
@@ -88,7 +88,7 @@ class PostTestPlayer extends Component
         }
     }
 
-    public function checkExistingAttempt()
+    protected function checkExistingAttempt()
     {
         if ($this->postTest->hasUserPassed(Auth::id())) {
             $this->submitted = true;

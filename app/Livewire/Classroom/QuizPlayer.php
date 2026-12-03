@@ -70,6 +70,22 @@ class QuizPlayer extends Component
         return $deadline && now()->greaterThan($deadline->copy()->addSeconds(self::GRACE_SECONDS));
     }
 
+    /**
+     * Himpunan soal yang dinilai SELALU dari soal yang terkunci di attempt (question_order di DB),
+     * bukan dari $this->questions (C3-R1). Attempt lama tanpa question_order memakai semua soal lesson.
+     */
+    protected function lockedQuestionsFor(QuizAttempt $attempt)
+    {
+        $query = $this->lesson->questions()->with('options');
+        $ids = array_filter((array) $attempt->question_order);
+
+        if ($ids) {
+            $query->whereIn('id', $ids);
+        }
+
+        return $query->get();
+    }
+
     public function mount(Lesson $lesson)
     {
         $this->lesson = $lesson;
@@ -109,14 +125,14 @@ class QuizPlayer extends Component
         $this->bootState();
     }
 
-    public function loadCanRetry()
+    protected function loadCanRetry()
     {
         $this->canRetry = $this->lesson->userCanRetry(Auth::id());
         $this->remainingAttempts = $this->lesson->getRemainingAttempts(Auth::id());
         $this->noMoreAttempts = !$this->canRetry && !$this->passed;
     }
 
-    public function loadActiveAttempt()
+    protected function loadActiveAttempt()
     {
         // Find incomplete attempt
         $this->currentAttempt = QuizAttempt::where('user_id', Auth::id())
@@ -126,7 +142,7 @@ class QuizPlayer extends Component
             ->first();
     }
 
-    public function loadQuestions($savedOrder = null)
+    protected function loadQuestions($savedOrder = null)
     {
         // Load questions with options
         $query = $this->lesson->questions()->with('options');
@@ -143,7 +159,7 @@ class QuizPlayer extends Component
             // Get questions and optionally shuffle
             $this->questions = $query->orderBy('order')->get();
 
-            if ($this->lesson->quiz_shuffle_questions) {
+            if ($this->lesson->shouldShuffleQuestions()) {
                 $this->questions = $this->questions->shuffle();
             }
         }
@@ -154,7 +170,7 @@ class QuizPlayer extends Component
         }
     }
 
-    public function loadSavedAnswers()
+    protected function loadSavedAnswers()
     {
         if ($this->currentAttempt) {
             $savedAnswers = QuizAnswer::where('attempt_id', $this->currentAttempt->id)->get();
@@ -164,7 +180,7 @@ class QuizPlayer extends Component
         }
     }
 
-    public function loadLastAttempt()
+    protected function loadLastAttempt()
     {
         $this->lastAttempt = QuizAttempt::where('user_id', Auth::id())
             ->where('lesson_id', $this->lesson->id)
@@ -344,7 +360,7 @@ class QuizPlayer extends Component
             $answers = QuizAnswer::where('attempt_id', $attempt->id)
                 ->pluck('selected_option_id', 'question_id')->toArray();
 
-            foreach ($this->questions as $question) {
+            foreach ($this->lockedQuestionsFor($attempt) as $question) {
                 if (empty($answers[$question->id])) {
                     session()->flash('error', 'Mohon jawab semua pertanyaan sebelum submit.');
                     return;
@@ -374,11 +390,12 @@ class QuizPlayer extends Component
             $saved = QuizAnswer::where('attempt_id', $locked->id)
                 ->pluck('selected_option_id', 'question_id')->toArray();
 
-            $totalQuestions = $this->questions->count();
+            $questions = $this->lockedQuestionsFor($locked);
+            $totalQuestions = $questions->count();
             $correctAnswers = 0;
             $this->answers = [];
 
-            foreach ($this->questions as $question) {
+            foreach ($questions as $question) {
                 $selectedOptionId = $saved[$question->id] ?? null;
                 // Opsi harus milik soal ini
                 if ($selectedOptionId && !$question->options->contains('id', (int) $selectedOptionId)) {
