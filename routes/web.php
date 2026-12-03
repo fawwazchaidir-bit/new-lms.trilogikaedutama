@@ -41,6 +41,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Lesson Task Download (serve task files securely from private storage)
     Route::get('/lesson-task-download/{lesson}', [App\Http\Controllers\LessonTaskDownloadController::class, 'download'])->name('lesson.task.download');
 
+    // Final Submission Download (private storage, owner/admin/course instructor only)
+    Route::get('/submissions/{submission}/download', \App\Http\Controllers\SubmissionDownloadController::class)->name('submission.download');
+
     // Course Completion Page
     Route::get('/courses/{course:slug}/completed', \App\Livewire\Course\Completion::class)->name('course.completed');
 

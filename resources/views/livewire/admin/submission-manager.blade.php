@@ -105,7 +105,7 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-3">
-                                    <a href="{{ Storage::url($submission->file_path) }}" target="_blank"
+                                    <a href="{{ route('submission.download', $submission) }}" target="_blank"
                                         class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -218,7 +218,7 @@
                         <div class="bg-gray-50 rounded-lg p-3 mb-4">
                             <p class="text-sm font-medium text-gray-900">{{ $currentSubmission->user->name }}</p>
                             <p class="text-xs text-gray-500">{{ $currentSubmission->user->email }}</p>
-                            <a href="{{ Storage::url($currentSubmission->file_path) }}" target="_blank"
+                            <a href="{{ route('submission.download', $currentSubmission) }}" target="_blank"
                                 class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-700 text-sm mt-2">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

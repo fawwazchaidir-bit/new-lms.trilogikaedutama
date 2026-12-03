@@ -3,10 +3,12 @@
 namespace App\Livewire\Classroom;
 
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Submission;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class SubmissionForm extends Component
 {
@@ -18,8 +20,13 @@ class SubmissionForm extends Component
     public string $notes = '';
     public bool $showForm = false;
 
+    /**
+     * Whitelist ekstensi file tugas akhir (C1: cegah upload .php/.html/.svg).
+     */
+    private const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', 'jpg', 'jpeg', 'png'];
+
     protected $rules = [
-        'file' => 'required|file|max:10240', // 10MB max
+        'file' => 'required|file|max:10240|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,jpg,jpeg,png', // 10MB max
         'notes' => 'nullable|string|max:2000',
     ];
 
@@ -27,6 +34,7 @@ class SubmissionForm extends Component
         'file.required' => 'File tugas wajib diupload.',
         'file.file' => 'File tidak valid.',
         'file.max' => 'Ukuran file maksimal 10MB.',
+        'file.mimes' => 'Tipe file tidak diizinkan. Gunakan PDF, Word, Excel, PowerPoint, ZIP/RAR, atau gambar (JPG/PNG).',
     ];
 
     public function mount(Course $course)
@@ -53,15 +61,32 @@ class SubmissionForm extends Component
         $this->validate();
 
         $userId = auth()->id();
+
+        // Hanya siswa yang terdaftar (aktif/selesai) yang boleh mengumpulkan tugas
+        abort_unless(
+            Enrollment::where('user_id', $userId)
+                ->where('course_id', $this->course->id)
+                ->whereIn('status', ['active', 'completed'])
+                ->exists(),
+            403
+        );
+
+        // Ekstensi ditentukan dari MIME hasil deteksi (bukan nama file dari client),
+        // lalu dicocokkan sekali lagi dengan whitelist.
+        $ext = strtolower((string) $this->file->extension());
+        abort_unless(in_array($ext, self::ALLOWED_EXTENSIONS, true), 422, 'Tipe file tidak diizinkan.');
+
         $isLate = $this->course->isSubmissionExpiredForUser($userId);
 
         // Store the file
         $originalName = $this->file->getClientOriginalName();
-        $path = $this->file->store('submissions/' . $this->course->id, 'public');
+        // Disk 'local' = storage/app/private -> tidak bisa diakses via URL publik
+        $path = $this->file->storeAs('submissions/' . $this->course->id, Str::uuid() . '.' . $ext, 'local');
 
         // Delete old file if exists (since we only keep one submission)
         if ($this->submission && $this->submission->file_path) {
-            Storage::disk('public')->delete($this->submission->file_path);
+            Storage::disk('local')->delete($this->submission->file_path);
+            Storage::disk('public')->delete($this->submission->file_path); // file lama sebelum perbaikan
         }
 
         // Create or update submission

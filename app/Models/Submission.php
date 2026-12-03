@@ -61,7 +61,7 @@ class Submission extends Model
      */
     public function getFileUrlAttribute()
     {
-        return Storage::disk('public')->url($this->file_path);
+        return route('submission.download', $this);
     }
 
     /**

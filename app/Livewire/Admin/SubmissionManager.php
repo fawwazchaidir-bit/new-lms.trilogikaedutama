@@ -94,16 +94,13 @@ class SubmissionManager extends Component
 
     public function downloadFile($submissionId)
     {
-        $submission = Submission::find($submissionId);
+        $submission = Submission::where('course_id', $this->course->id)->find($submissionId);
         if (!$submission) {
             session()->flash('error', 'Submission tidak ditemukan.');
             return;
         }
 
-        return response()->download(
-            storage_path('app/public/' . $submission->file_path),
-            $submission->file_name
-        );
+        return redirect()->route('submission.download', $submission);
     }
 
     #[Layout('layouts.admin')]
