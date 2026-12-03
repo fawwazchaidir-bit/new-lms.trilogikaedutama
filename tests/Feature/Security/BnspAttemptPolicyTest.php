@@ -73,11 +73,12 @@ class BnspAttemptPolicyTest extends TestCase
         $this->assertSame(1, $this->makeTest($this->makeCourse(), 'post_test', 3, ['allow_retry' => false])->maxAttempts());
     }
 
-    public function test_bank_soal_is_auto_enabled_for_retryable_post_test(): void
+    public function test_legacy_bank_is_not_auto_enabled_without_module_mapping(): void
     {
+        // Spek Bank Soal per UK §5: tanpa pemetaan UK, bank hanya aktif bila admin mengisi jumlahnya.
         $test = $this->makeTest($this->makeCourse(), 'post_test', 10, ['allow_retry' => true, 'random_questions_count' => null]);
 
-        $this->assertSame(7, $test->effectiveBankCount());
+        $this->assertNull($test->effectiveBankCount());
     }
 
     public function test_bank_soal_not_forced_when_pool_too_small_or_no_retry(): void
@@ -92,7 +93,7 @@ class BnspAttemptPolicyTest extends TestCase
         $this->assertSame(5, $test->effectiveBankCount());
 
         $tooBig = $this->makeTest($this->makeCourse(), 'post_test', 10, ['allow_retry' => true, 'random_questions_count' => 10]);
-        $this->assertSame(7, $tooBig->effectiveBankCount(), 'Nilai >= bank dianggap tidak efektif; kebijakan otomatis berlaku');
+        $this->assertNull($tooBig->effectiveBankCount(), 'Nilai >= bank dianggap tidak efektif');
     }
 
     public function test_each_attempt_draws_a_subset_from_the_bank(): void
@@ -100,7 +101,7 @@ class BnspAttemptPolicyTest extends TestCase
         $course = $this->makeCourse();
         $student = $this->makeUser('student');
         $this->enroll($student, $course);
-        $test = $this->makeTest($course, 'post_test', 10, ['allow_retry' => true]);
+        $test = $this->makeTest($course, 'post_test', 10, ['allow_retry' => true, 'random_questions_count' => 7]);
 
         $c = Livewire::actingAs($student)->test(PostTestPlayer::class, ['postTest' => $test]);
         $c->call('startAttempt');
@@ -148,7 +149,7 @@ class BnspAttemptPolicyTest extends TestCase
     {
         $admin = $this->makeUser('admin');
         $course = $this->makeCourse();
-        $this->makeTest($course, 'post_test', 10, ['allow_retry' => true]);
+        $this->makeTest($course, 'post_test', 10, ['allow_retry' => true, 'random_questions_count' => 7]);
         Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])->assertSee('Bank Soal aktif: tiap percobaan mendapat 7 dari 10 soal');
 
         $course2 = $this->makeCourse();

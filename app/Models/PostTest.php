@@ -72,6 +72,11 @@ class PostTest extends Model
         return $this->hasMany(PostTestAttempt::class);
     }
 
+    public function moduleQuotas()
+    {
+        return $this->hasMany(PostTestModuleQuota::class);
+    }
+
     /**
      * Get total points from all questions
      */
@@ -151,13 +156,10 @@ class PostTest extends Model
     }
 
     /**
-     * Jumlah soal per percobaan (Bank Soal).
+     * Jumlah soal per percobaan untuk mode Bank Soal lama (tanpa pemetaan UK).
      *
-     * - Bila random_questions_count diisi dan lebih kecil dari bank -> dipakai.
-     * - Post-Test yang boleh diulang WAJIB memakai Bank Soal (kebijakan BNSP): bila belum diisi
-     *   dan bank cukup besar, dipakai otomatis ~70% dari bank (selalu lebih kecil dari bank)
-     *   supaya tiap percobaan mendapat soal yang berbeda.
-     * - Selain itu null = semua soal.
+     * Hanya berlaku bila admin mengisi random_questions_count DAN nilainya lebih kecil dari bank.
+     * Selain itu null = semua soal. (Mode per-UK memakai moduleQuotaPlan(), lihat di bawah.)
      */
     public function effectiveBankCount(): ?int
     {
@@ -168,11 +170,85 @@ class PostTest extends Model
             return $configured;
         }
 
-        if (!$this->isPreTest() && $this->allow_retry && $pool >= self::MIN_POOL_FOR_BANK) {
-            return min($pool - 1, (int) ceil($pool * 0.7));
+        return null;
+    }
+
+    /** Apakah ada soal yang sudah dipetakan ke Unit Kompetensi (mode Bank Soal per UK)? */
+    public function usesModuleBank(): bool
+    {
+        return $this->questions()->whereNotNull('course_module_id')->exists();
+    }
+
+    /**
+     * Kuota otomatis per UK: bila boleh diulang & UK punya >= 2 soal, ambil ~70% (selalu < jumlah soal UK,
+     * minimal 1) supaya percobaan kedua bisa berbeda. UK 1 soal selalu muncul. Selain itu semua soal UK.
+     */
+    public static function autoModuleQuota(int $pool, bool $allowRetry): int
+    {
+        if ($pool <= 1 || !$allowRetry) {
+            return max(0, $pool);
         }
 
-        return null;
+        return max(1, min($pool - 1, (int) ceil($pool * 0.7)));
+    }
+
+    /**
+     * Rencana pengambilan soal per UK untuk satu percobaan.
+     *
+     * Tiap baris: ['module_id' => int (0 = belum dipetakan), 'pool' => int, 'quota' => int, 'manual' => bool].
+     * Urutan: modul sesuai urutan kursus, lalu modul lain, lalu soal yang belum dipetakan (selalu masuk semua).
+     * Kuota manual k (1 <= k <= pool) menggantikan kuota otomatis; k > pool dipotong ke pool.
+     *
+     * @return array<int, array{module_id:int,pool:int,quota:int,manual:bool}>
+     */
+    public function moduleQuotaPlan(): array
+    {
+        $groups = $this->questions()->get(['id', 'course_module_id'])
+            ->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
+
+        $moduleOrder = CourseModule::where('course_id', $this->course_id)
+            ->orderBy('order')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $manual = $this->moduleQuotas()->pluck('questions_count', 'course_module_id')
+            ->mapWithKeys(fn ($v, $k) => [(int) $k => (int) $v]);
+
+        $allowRetry = !$this->isPreTest() && (bool) $this->allow_retry;
+
+        $ids = array_values(array_unique(array_merge(
+            array_values(array_filter($moduleOrder, fn ($id) => $groups->has($id))),
+            $groups->keys()->filter(fn ($id) => $id !== 0)->values()->all(),
+        )));
+
+        $plan = [];
+        foreach ($ids as $moduleId) {
+            $pool = $groups[$moduleId]->count();
+            $k = (int) ($manual[$moduleId] ?? 0);
+            $isManual = $k >= 1;
+
+            $plan[] = [
+                'module_id' => $moduleId,
+                'pool' => $pool,
+                'quota' => $isManual ? min($k, $pool) : self::autoModuleQuota($pool, $allowRetry),
+                'manual' => $isManual,
+            ];
+        }
+
+        if ($groups->has(0)) {
+            $pool = $groups[0]->count();
+            $plan[] = ['module_id' => 0, 'pool' => $pool, 'quota' => $pool, 'manual' => false];
+        }
+
+        return $plan;
+    }
+
+    /** Total soal yang diterima peserta pada satu percobaan. */
+    public function questionsPerAttempt(): int
+    {
+        if ($this->usesModuleBank()) {
+            return (int) collect($this->moduleQuotaPlan())->sum('quota');
+        }
+
+        return $this->effectiveBankCount() ?? $this->questions()->count();
     }
 
     /**
@@ -200,9 +276,12 @@ class PostTest extends Model
     /**
      * Generate and lock questions for a specific attempt (Bank Soal).
      *
-     * If random_questions_count is set, randomly pick N questions from the pool.
-     * Otherwise, use all questions. The selected questions and their display
-     * order are permanently stored in post_test_attempt_questions.
+     * - Ada soal yang dipetakan ke UK: ambil acak sesuai kuota per UK (moduleQuotaPlan);
+     *   soal yang belum dipetakan selalu ikut semua. Tanpa shuffle, urutan = urutan UK.
+     * - Tidak ada pemetaan: mode lama (random_questions_count manual, selain itu semua soal).
+     *
+     * Hasilnya dikunci permanen di post_test_attempt_questions; penilaian selalu dari snapshot ini,
+     * sehingga mengubah UK/kuota setelah percobaan dimulai tidak mengubah soal attempt yang berjalan.
      *
      * @return \Illuminate\Database\Eloquent\Collection<PostTestQuestion>
      */
@@ -210,20 +289,19 @@ class PostTest extends Model
     {
         $allQuestions = $this->questions()->with('options')->get();
 
-        // Determine which questions to use
-        $count = $this->effectiveBankCount();
-        if ($count && $count > 0 && $count < $allQuestions->count()) {
-            $selectedQuestions = $allQuestions->random($count);
+        if ($allQuestions->whereNotNull('course_module_id')->isNotEmpty()) {
+            $selectedQuestions = $this->pickQuestionsPerModule($allQuestions);
         } else {
-            $selectedQuestions = $allQuestions;
+            $count = $this->effectiveBankCount();
+            $selectedQuestions = ($count && $count > 0 && $count < $allQuestions->count())
+                ? $allQuestions->shuffle()->take($count)->sortBy('order')->values()
+                : $allQuestions;
         }
 
-        // Shuffle question order if enabled
         if ($this->shuffle_questions) {
             $selectedQuestions = $selectedQuestions->shuffle();
         }
 
-        // Lock snapshot into post_test_attempt_questions
         $order = 1;
         foreach ($selectedQuestions as $question) {
             PostTestAttemptQuestion::create([
@@ -234,6 +312,26 @@ class PostTest extends Model
         }
 
         return $selectedQuestions->values();
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Collection<PostTestQuestion>  $allQuestions
+     */
+    protected function pickQuestionsPerModule($allQuestions)
+    {
+        $byModule = $allQuestions->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
+        $picked = $allQuestions->take(0);
+
+        foreach ($this->moduleQuotaPlan() as $row) {
+            $group = $byModule->get($row['module_id'], $allQuestions->take(0));
+            $chosen = $row['quota'] >= $group->count()
+                ? $group
+                : $group->shuffle()->take($row['quota']);
+
+            $picked = $picked->concat($chosen->sortBy('order')->values());
+        }
+
+        return $picked->values();
     }
 
     /**

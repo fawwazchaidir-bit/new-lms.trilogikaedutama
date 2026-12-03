@@ -5,13 +5,18 @@ namespace App\Livewire\Admin;
 use App\Models\Course;
 use App\Models\PostTest;
 use App\Models\PostTestQuestion;
+use App\Models\PostTestModuleQuota;
 use App\Models\PostTestOption;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 
 class PostTestManager extends Component
 {
+    #[Locked]
     public Course $course;
+
+    #[Locked]
     public ?PostTest $postTest = null;
 
     // Post-Test form
@@ -38,13 +43,25 @@ class PostTestManager extends Component
     public $questionPoint = 1;
     public $options = [];
     public $correctOptionIndex = 0;
+    public $questionModuleId = null;
 
     // Bulk import
     public $showBulkModal = false;
     public $bulkText = '';
+    public $bulkModuleId = null;
+
+    // Bank Soal per Unit Kompetensi (UK)
+    public $quotaInputs = [];          // [module_id => '' (otomatis) | angka (manual)]
+    public $selectedQuestionIds = [];
+    public $moveTargetModuleId = null; // '' / null = belum dipetakan
 
     public function mount(Course $course)
     {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('admin') && $course->instructor_id !== $user->id)) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $this->course = $course;
         $this->loadPostTest();
     }
@@ -67,6 +84,8 @@ class PostTestManager extends Component
         } else {
             $this->title = 'Post-Test ' . $this->course->title;
         }
+
+        $this->loadQuotaInputs();
 
         // Load grading settings from course
         $this->quiz_weight = $this->course->quiz_weight ?? 30;
@@ -151,6 +170,121 @@ class PostTestManager extends Component
         session()->flash('success', 'Pengaturan grading berhasil disimpan.');
     }
 
+    // ---------------------------------------------------------------- Bank Soal per UK
+
+    protected function loadQuotaInputs(): void
+    {
+        $this->quotaInputs = [];
+
+        if (!$this->postTest) {
+            return;
+        }
+
+        $this->quotaInputs = $this->postTest->moduleQuotas()->pluck('questions_count', 'course_module_id')
+            ->mapWithKeys(fn ($v, $k) => [(int) $k => (int) $v])->all();
+    }
+
+    /** UK (modul) valid hanya bila milik kursus yang sedang dikelola. */
+    protected function moduleBelongsToCourse($moduleId): bool
+    {
+        return filled($moduleId)
+            && $this->course->modules()->whereKey((int) $moduleId)->exists();
+    }
+
+    /**
+     * Validasi pilihan UK pada form soal / impor massal.
+     * Mengembalikan id UK, null (kursus tanpa UK), atau false bila ditolak (error sudah di-set).
+     */
+    protected function resolveQuestionModuleId($moduleId, string $field)
+    {
+        if (!$this->courseHasModules()) {
+            return null;
+        }
+
+        if (blank($moduleId)) {
+            $this->addError($field, 'Pilih Unit Kompetensi untuk soal ini.');
+            return false;
+        }
+
+        if (!$this->moduleBelongsToCourse($moduleId)) {
+            $this->addError($field, 'Unit Kompetensi tidak valid untuk kursus ini.');
+            return false;
+        }
+
+        return (int) $moduleId;
+    }
+
+    protected function courseHasModules(): bool
+    {
+        return $this->course->modules()->exists();
+    }
+
+    public function saveQuota($moduleId)
+    {
+        if (!$this->postTest || !$this->moduleBelongsToCourse($moduleId)) {
+            session()->flash('error', 'Unit Kompetensi tidak valid.');
+            return;
+        }
+
+        $moduleId = (int) $moduleId;
+        $raw = $this->quotaInputs[$moduleId] ?? '';
+
+        if ($raw === '' || $raw === null) {
+            $this->postTest->moduleQuotas()->where('course_module_id', $moduleId)->delete();
+            session()->flash('success', 'Kuota UK dikembalikan ke otomatis.');
+            return;
+        }
+
+        $pool = $this->postTest->questions()->where('course_module_id', $moduleId)->count();
+
+        if (!is_numeric($raw) || (int) $raw != $raw || (int) $raw < 1 || (int) $raw > $pool) {
+            $this->addError("quotaInputs.{$moduleId}", "Kuota harus angka 1–{$pool} (jumlah soal UK ini).");
+            return;
+        }
+
+        PostTestModuleQuota::updateOrCreate(
+            ['post_test_id' => $this->postTest->id, 'course_module_id' => $moduleId],
+            ['questions_count' => (int) $raw]
+        );
+
+        session()->flash('success', 'Kuota UK disimpan.');
+    }
+
+    public function toggleQuestionSelection($questionId)
+    {
+        $id = (int) $questionId;
+
+        $this->selectedQuestionIds = in_array($id, array_map('intval', $this->selectedQuestionIds), true)
+            ? array_values(array_diff(array_map('intval', $this->selectedQuestionIds), [$id]))
+            : array_merge(array_map('intval', $this->selectedQuestionIds), [$id]);
+    }
+
+    public function moveSelectedQuestions()
+    {
+        if (!$this->postTest) {
+            return;
+        }
+
+        $target = blank($this->moveTargetModuleId) ? null : (int) $this->moveTargetModuleId;
+        if ($target !== null && !$this->moduleBelongsToCourse($target)) {
+            session()->flash('error', 'Unit Kompetensi tujuan tidak valid.');
+            return;
+        }
+
+        $ids = collect($this->selectedQuestionIds)->map(fn ($id) => (int) $id)->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            session()->flash('error', 'Pilih soal yang akan dipindahkan.');
+            return;
+        }
+
+        // Hanya soal milik Post-Test ini yang boleh dipindahkan
+        $moved = $this->postTest->questions()->reorder()->whereIn('id', $ids)
+            ->update(['course_module_id' => $target]);
+
+        $this->selectedQuestionIds = [];
+        session()->flash('success', "{$moved} soal dipindahkan.");
+    }
+
     // Bulk Import Methods
     public function openBulkModal()
     {
@@ -159,6 +293,7 @@ class PostTestManager extends Component
             return;
         }
         $this->bulkText = '';
+        $this->bulkModuleId = null;
         $this->showBulkModal = true;
     }
 
@@ -166,6 +301,7 @@ class PostTestManager extends Component
     {
         $this->showBulkModal = false;
         $this->bulkText = '';
+        $this->bulkModuleId = null;
     }
 
     public function processBulkImport()
@@ -177,6 +313,11 @@ class PostTestManager extends Component
 
         if (empty(trim($this->bulkText))) {
             session()->flash('error', 'Teks tidak boleh kosong.');
+            return;
+        }
+
+        $moduleId = $this->resolveQuestionModuleId($this->bulkModuleId, 'bulkModuleId');
+        if ($moduleId === false) {
             return;
         }
 
@@ -282,6 +423,7 @@ class PostTestManager extends Component
             $maxOrder++;
             $question = PostTestQuestion::create([
                 'post_test_id' => $this->postTest->id,
+                'course_module_id' => $moduleId,
                 'question_text' => $q['question'],
                 'point' => 1,
                 'order' => $maxOrder,
@@ -315,11 +457,14 @@ class PostTestManager extends Component
         $this->resetQuestionForm();
 
         if ($questionId) {
-            $question = PostTestQuestion::with('options')->find($questionId);
+            $question = $this->postTest
+                ? $this->postTest->questions()->reorder()->with('options')->whereKey($questionId)->first()
+                : null;
             if ($question) {
                 $this->editingQuestionId = $question->id;
                 $this->questionText = $question->question_text;
                 $this->questionPoint = $question->point;
+                $this->questionModuleId = $question->course_module_id;
 
                 $this->options = [];
                 foreach ($question->options as $index => $option) {
@@ -356,6 +501,7 @@ class PostTestManager extends Component
         $this->editingQuestionId = null;
         $this->questionText = '';
         $this->questionPoint = 1;
+        $this->questionModuleId = null;
         $this->options = [];
         $this->correctOptionIndex = 0;
     }
@@ -393,21 +539,34 @@ class PostTestManager extends Component
             return;
         }
 
-        // Create or update question
-        $question = PostTestQuestion::updateOrCreate(
-            ['id' => $this->editingQuestionId],
-            [
-                'post_test_id' => $this->postTest->id,
-                'question_text' => $this->questionText,
-                'point' => $this->questionPoint,
-                'order' => $this->editingQuestionId
-                    ? PostTestQuestion::find($this->editingQuestionId)->order
-                    : ($this->postTest->questions()->max('order') ?? 0) + 1,
-            ]
-        );
+        $moduleId = $this->resolveQuestionModuleId($this->questionModuleId, 'questionModuleId');
+        if ($moduleId === false) {
+            return;
+        }
+
+        // Soal yang diedit harus milik Post-Test ini
+        $existing = null;
+        if ($this->editingQuestionId) {
+            $existing = $this->postTest->questions()->reorder()->whereKey($this->editingQuestionId)->first();
+            if (!$existing) {
+                session()->flash('error', 'Soal tidak ditemukan.');
+                $this->closeQuestionModal();
+                return;
+            }
+        }
+
+        $question = $existing ?? new PostTestQuestion(['post_test_id' => $this->postTest->id]);
+        $question->fill([
+            'course_module_id' => $moduleId,
+            'question_text' => $this->questionText,
+            'point' => $this->questionPoint,
+            'order' => $existing
+                ? $existing->order
+                : ($this->postTest->questions()->max('order') ?? 0) + 1,
+        ])->save();
 
         // Delete old options if editing
-        if ($this->editingQuestionId) {
+        if ($existing) {
             $question->options()->delete();
         }
 
@@ -427,7 +586,9 @@ class PostTestManager extends Component
 
     public function deleteQuestion($questionId)
     {
-        $question = PostTestQuestion::find($questionId);
+        $question = $this->postTest
+            ? $this->postTest->questions()->reorder()->whereKey($questionId)->first()
+            : null;
         if ($question) {
             $question->delete();
             session()->flash('success', 'Soal berhasil dihapus.');
@@ -436,8 +597,12 @@ class PostTestManager extends Component
 
     public function updateQuestionOrder($orderedIds)
     {
-        foreach ($orderedIds as $index => $id) {
-            PostTestQuestion::where('id', $id)->update(['order' => $index]);
+        if (!$this->postTest || !is_array($orderedIds)) {
+            return;
+        }
+
+        foreach (array_values($orderedIds) as $index => $id) {
+            $this->postTest->questions()->reorder()->whereKey((int) $id)->update(['order' => $index]);
         }
     }
 
@@ -449,10 +614,49 @@ class PostTestManager extends Component
             : collect();
 
         $poolSize = $questions->count();
+        $modules = $this->course->modules()->get(['id', 'title', 'order']);
+        $moduleBankActive = $this->postTest ? $questions->whereNotNull('course_module_id')->isNotEmpty() : false;
+
+        $plan = $moduleBankActive
+            ? collect($this->postTest->moduleQuotaPlan())->keyBy('module_id')
+            : collect();
+
+        // Kelompokkan soal per UK: semua UK kursus (termasuk yang kosong), lalu soal yang belum dipetakan
+        $byModule = $questions->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
+        $sections = [];
+        foreach ($modules as $module) {
+            $group = $byModule->get($module->id, collect());
+            $row = $plan->get($module->id);
+            $sections[] = [
+                'module_id' => $module->id,
+                'title' => $module->title,
+                'questions' => $group,
+                'pool' => $group->count(),
+                'quota' => $row['quota'] ?? null,
+                'manual' => $row['manual'] ?? false,
+            ];
+        }
+        $unmapped = $byModule->get(0, collect());
+        if ($unmapped->isNotEmpty()) {
+            $sections[] = [
+                'module_id' => 0,
+                'title' => 'Belum dipetakan ke UK',
+                'questions' => $unmapped,
+                'pool' => $unmapped->count(),
+                'quota' => $unmapped->count(),
+                'manual' => false,
+            ];
+        }
 
         return view('livewire.admin.post-test-manager', [
             'questions' => $questions,
             'poolSize' => $poolSize,
+            'modules' => $modules,
+            'sections' => $sections,
+            'moduleBankActive' => $moduleBankActive,
+            'questionsPerAttempt' => $this->postTest ? $this->postTest->questionsPerAttempt() : 0,
+            'unmappedCount' => $unmapped->count(),
+            'emptyModules' => collect($sections)->where('pool', 0)->where('module_id', '!=', 0)->pluck('title')->all(),
             'effectiveBankCount' => $this->postTest?->effectiveBankCount(),
             'canEditMaxAttempts' => (bool) auth()->user()?->hasRole('admin'),
         ]);

@@ -11,6 +11,7 @@ class PostTestQuestion extends Model
 
     protected $fillable = [
         'post_test_id',
+        'course_module_id',
         'question_text',
         'order',
         'point',
@@ -19,6 +20,11 @@ class PostTestQuestion extends Model
     public function postTest()
     {
         return $this->belongsTo(PostTest::class);
+    }
+
+    public function module()
+    {
+        return $this->belongsTo(CourseModule::class, 'course_module_id');
     }
 
     public function options()
