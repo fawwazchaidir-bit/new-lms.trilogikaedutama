@@ -1,7 +1,7 @@
 <div 
     class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 lg:p-12 w-full max-w-4xl mx-auto"
     x-data="{
-        quizStarted: @entangle('quizStarted'),
+        quizStarted: @js($quizStarted),
         remainingTime: {{ $remainingTime ?? 'null' }},
         timeLimit: {{ $timeLimit ?? 'null' }},
         timerInterval: null,
@@ -12,9 +12,13 @@
             }
             
             // Listen for quiz started event
-            Livewire.on('quiz-started', () => {
-                if (this.timeLimit) {
-                    this.remainingTime = this.timeLimit;
+            // Dikirim server saat attempt dimulai (nilai waktu selalu dari server)
+            Livewire.on('quiz-started', (e) => {
+                const d = Array.isArray(e) ? e[0] : e;
+                if (d && d.timeLimit) {
+                    this.quizStarted = true;
+                    this.timeLimit = d.timeLimit;
+                    this.remainingTime = d.remainingTime;
                     this.startTimer();
                 }
             });

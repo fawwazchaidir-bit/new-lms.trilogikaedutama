@@ -2,33 +2,73 @@
 
 namespace App\Livewire\Classroom;
 
-use Livewire\Component;
 use App\Models\Lesson;
-use App\Models\Question;
-use App\Models\QuizAttempt;
-use App\Models\QuizAnswer;
 use App\Models\LessonProgress;
+use App\Models\QuizAnswer;
+use App\Models\QuizAttempt;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
 
 class QuizPlayer extends Component
 {
-    public Lesson $lesson;
-    public $questions = [];
-    public $answers = []; // [question_id => selected_option_id]
-    public $submitted = false;
-    public $score = 0;
-    public $passed = false;
-    public $lastAttempt = null;
+    // Semua state dikunci: tidak bisa diubah dari console browser ($wire.set).
+    // Status, skor, hitungan percobaan, dan flag akses selalu dihitung ulang dari database.
+    #[Locked] public Lesson $lesson;
+    #[Locked] public $questions = [];
+    #[Locked] public $answers = []; // [question_id => selected_option_id] — hanya untuk tampilan; sumber kebenaran = tabel quiz_answers
+    #[Locked] public $submitted = false;
+    #[Locked] public $score = 0;
+    #[Locked] public $passed = false;
+    #[Locked] public $lastAttempt = null;
 
-    // New properties for quiz configuration
-    public $currentAttempt = null;
-    public $canRetry = true;
-    public $remainingAttempts = null;
-    public $noMoreAttempts = false;
-    public $timeLimit = null;       // in seconds
-    public $remainingTime = null;   // in seconds
-    public $quizStarted = false;
-    public $showAnswers = true;
+    // Quiz configuration
+    #[Locked] public $currentAttempt = null;
+    #[Locked] public $canRetry = true;
+    #[Locked] public $remainingAttempts = null;
+    #[Locked] public $noMoreAttempts = false;
+    #[Locked] public $timeLimit = null;       // in seconds
+    #[Locked] public $remainingTime = null;   // in seconds
+    #[Locked] public $quizStarted = false;
+    #[Locked] public $showAnswers = true;
+
+    /** Toleransi latensi jaringan (detik) untuk jawaban/submit terakhir. */
+    protected const GRACE_SECONDS = 15;
+
+    /** Attempt milik user yang masih terbuka, diambil ulang dari DB. */
+    protected function openAttempt(bool $lock = false): ?QuizAttempt
+    {
+        if (!$this->currentAttempt) {
+            return null;
+        }
+
+        $query = QuizAttempt::whereKey($this->currentAttempt->id)
+            ->where('user_id', Auth::id())
+            ->where('lesson_id', $this->lesson->id)
+            ->whereNull('completed_at');
+
+        return $lock ? $query->lockForUpdate()->first() : $query->first();
+    }
+
+    /** Batas akhir attempt (null bila kuis tanpa batas waktu). */
+    protected function deadlineFor(QuizAttempt $attempt): ?\Carbon\Carbon
+    {
+        if (!$this->lesson->quiz_time_limit || !$attempt->started_at) {
+            return null;
+        }
+
+        return $attempt->started_at->copy()->addMinutes($this->lesson->quiz_time_limit);
+    }
+
+    /** Waktu sudah benar-benar habis (termasuk toleransi latensi)? */
+    protected function isTimeUp(QuizAttempt $attempt): bool
+    {
+        $deadline = $this->deadlineFor($attempt);
+
+        return $deadline && now()->greaterThan($deadline->copy()->addSeconds(self::GRACE_SECONDS));
+    }
 
     public function mount(Lesson $lesson)
     {
@@ -143,37 +183,65 @@ class QuizPlayer extends Component
 
     public function startQuiz()
     {
-        if (!$this->canRetry) {
+        // Selalu hitung ulang dari DB, jangan percaya properti $canRetry dari client
+        $this->loadCanRetry();
+
+        $attempt = DB::transaction(function () {
+            // Serialisasi per-user: dua request paralel tidak bisa membuka dua attempt sekaligus
+            User::whereKey(Auth::id())->lockForUpdate()->first();
+
+            // Masih ada attempt berjalan -> lanjutkan, jangan buat attempt baru (reset timer / lewati batas percobaan)
+            $inProgress = QuizAttempt::where('user_id', Auth::id())
+                ->where('lesson_id', $this->lesson->id)
+                ->whereNull('completed_at')
+                ->latest()
+                ->first();
+            if ($inProgress) {
+                return $inProgress;
+            }
+
+            if (!$this->lesson->userCanRetry(Auth::id())) {
+                return null;
+            }
+
+            // Load and optionally shuffle questions
+            $this->loadQuestions();
+
+            return QuizAttempt::create([
+                'user_id' => Auth::id(),
+                'lesson_id' => $this->lesson->id,
+                'started_at' => now(),
+                'question_order' => $this->questions->pluck('id')->toArray(),
+            ]);
+        });
+
+        if (!$attempt) {
             session()->flash('error', 'Anda telah mencapai batas maksimal percobaan.');
             return;
         }
 
-        // Load and optionally shuffle questions
-        $this->loadQuestions();
-
-        // Get question order for saving
-        $questionOrder = $this->questions->pluck('id')->toArray();
-
-        // Create new attempt with started_at
-        $this->currentAttempt = QuizAttempt::create([
-            'user_id' => Auth::id(),
-            'lesson_id' => $this->lesson->id,
-            'started_at' => now(),
-            'question_order' => $questionOrder,
-        ]);
+        $this->currentAttempt = $attempt;
+        // Soal selalu mengikuti urutan yang terkunci di attempt; jawaban dari DB
+        $this->answers = [];
+        $this->loadQuestions($attempt->question_order);
+        $this->loadSavedAnswers();
 
         $this->quizStarted = true;
         $this->submitted = false;
         $this->calculateRemainingTime();
+
+        if ($this->timeLimit && $this->currentAttempt) {
+            $this->dispatch('quiz-started', timeLimit: $this->timeLimit, remainingTime: $this->remainingTime);
+        }
     }
 
     protected function calculateRemainingTime()
     {
         if ($this->lesson->quiz_time_limit && $this->currentAttempt && $this->currentAttempt->started_at) {
-            $timeLimit = $this->lesson->quiz_time_limit * 60; // convert to seconds
-            $elapsed = now()->diffInSeconds($this->currentAttempt->started_at);
-            $this->remainingTime = max(0, $timeLimit - $elapsed);
-            $this->timeLimit = $timeLimit;
+            $deadline = $this->deadlineFor($this->currentAttempt);
+            $this->timeLimit = $this->lesson->quiz_time_limit * 60; // convert to seconds
+            // diffInSeconds bertanda (deadline - sekarang); jangan pakai arah sebaliknya
+            $this->remainingTime = max(0, (int) now()->diffInSeconds($deadline, false));
 
             // If time already expired, auto submit
             if ($this->remainingTime <= 0) {
@@ -184,111 +252,156 @@ class QuizPlayer extends Component
 
     public function selectOption($questionId, $optionId)
     {
-        if (!$this->submitted && $this->quizStarted) {
-            $this->answers[$questionId] = $optionId;
-
-            // Save answer immediately (for page refresh persistence)
-            if ($this->currentAttempt) {
-                QuizAnswer::updateOrCreate(
-                    [
-                        'attempt_id' => $this->currentAttempt->id,
-                        'question_id' => $questionId,
-                    ],
-                    [
-                        'selected_option_id' => $optionId,
-                        'is_correct' => false, // Will be calculated on submit
-                    ]
-                );
-            }
+        $attempt = $this->submitted ? null : $this->openAttempt();
+        if (!$attempt || $this->isTimeUp($attempt)) {
+            return;
         }
+
+        $question = collect($this->questions)->firstWhere('id', (int) $questionId);
+        if (!$question || !$question->options->contains('id', (int) $optionId)) {
+            return; // soal/opsi bukan bagian dari kuis ini
+        }
+
+        $this->answers[$question->id] = (int) $optionId;
+
+        // Save answer immediately (for page refresh persistence)
+        QuizAnswer::updateOrCreate(
+            [
+                'attempt_id' => $attempt->id,
+                'question_id' => $question->id,
+            ],
+            [
+                'selected_option_id' => (int) $optionId,
+                'is_correct' => false, // Will be calculated on submit
+            ]
+        );
     }
 
     public function timeExpired()
     {
-        // Auto-submit when time runs out
-        $this->submitQuiz(true);
+        // Dipanggil timer client. Server memutuskan sendiri: hanya menutup attempt
+        // bila batas waktu memang sudah (hampir) habis menurut jam server.
+        $attempt = $this->submitted ? null : $this->openAttempt();
+        if (!$attempt) {
+            return;
+        }
+
+        $deadline = $this->deadlineFor($attempt);
+        if (!$deadline) {
+            return; // kuis tanpa batas waktu
+        }
+
+        if (now()->lessThan($deadline->copy()->subSeconds(5))) {
+            // Client terlalu cepat / jam client salah: sinkronkan ulang, jangan submit
+            $this->remainingTime = max(0, (int) now()->diffInSeconds($deadline, false));
+            return;
+        }
+
+        $this->gradeAttempt($attempt);
     }
 
     public function submitQuiz($forceSubmit = false)
     {
-        // Check if already submitted
-        if ($this->submitted) {
-            return;
+        // $forceSubmit dari client diabaikan; hanya waktu server yang menentukan
+        $attempt = $this->submitted ? null : $this->openAttempt();
+        if (!$attempt) {
+            return; // tidak ada attempt terbuka -> tolak submit ulang
         }
 
-        // Validate all questions answered (unless force submit from timer)
-        if (!$forceSubmit) {
+        if (!$this->isTimeUp($attempt)) {
+            // Sumber kebenaran = jawaban yang tersimpan di DB lewat selectOption()
+            $answers = QuizAnswer::where('attempt_id', $attempt->id)
+                ->pluck('selected_option_id', 'question_id')->toArray();
+
             foreach ($this->questions as $question) {
-                if (empty($this->answers[$question->id])) {
+                if (empty($answers[$question->id])) {
                     session()->flash('error', 'Mohon jawab semua pertanyaan sebelum submit.');
                     return;
                 }
             }
         }
 
-        // Calculate score
-        $totalQuestions = $this->questions->count();
-        $correctAnswers = 0;
+        $this->gradeAttempt($attempt);
+    }
 
-        // If no current attempt exists, create one
-        if (!$this->currentAttempt) {
-            $questionOrder = $this->questions->pluck('id')->toArray();
-            $this->currentAttempt = QuizAttempt::create([
-                'user_id' => Auth::id(),
-                'lesson_id' => $this->lesson->id,
-                'started_at' => now(),
-                'question_order' => $questionOrder,
-            ]);
-        }
-
-        // Save/update answers and count correct
-        foreach ($this->questions as $question) {
-            $selectedOptionId = $this->answers[$question->id] ?? null;
-            $correctOption = $question->options->where('is_correct', true)->first();
-            $isCorrect = $selectedOptionId && $selectedOptionId == $correctOption?->id;
-
-            if ($isCorrect) {
-                $correctAnswers++;
+    /**
+     * Nilai attempt dari jawaban yang tersimpan di DB. Aman dipanggil paralel:
+     * baris attempt dikunci dan hanya attempt terbuka yang bisa dinilai (sekali).
+     */
+    protected function gradeAttempt(QuizAttempt $attempt): void
+    {
+        $graded = DB::transaction(function () use ($attempt) {
+            $locked = QuizAttempt::whereKey($attempt->id)
+                ->where('user_id', Auth::id())
+                ->whereNull('completed_at')
+                ->lockForUpdate()
+                ->first();
+            if (!$locked) {
+                return false;
             }
 
-            if ($selectedOptionId) {
-                QuizAnswer::updateOrCreate(
+            $saved = QuizAnswer::where('attempt_id', $locked->id)
+                ->pluck('selected_option_id', 'question_id')->toArray();
+
+            $totalQuestions = $this->questions->count();
+            $correctAnswers = 0;
+            $this->answers = [];
+
+            foreach ($this->questions as $question) {
+                $selectedOptionId = $saved[$question->id] ?? null;
+                // Opsi harus milik soal ini
+                if ($selectedOptionId && !$question->options->contains('id', (int) $selectedOptionId)) {
+                    $selectedOptionId = null;
+                }
+
+                $correctOption = $question->options->where('is_correct', true)->first();
+                $isCorrect = $selectedOptionId && $selectedOptionId == $correctOption?->id;
+                if ($isCorrect) {
+                    $correctAnswers++;
+                }
+
+                $this->answers[$question->id] = $selectedOptionId;
+
+                if ($selectedOptionId) {
+                    QuizAnswer::updateOrCreate(
+                        ['attempt_id' => $locked->id, 'question_id' => $question->id],
+                        ['selected_option_id' => $selectedOptionId, 'is_correct' => $isCorrect]
+                    );
+                }
+            }
+
+            // Calculate percentage score
+            $this->score = $totalQuestions > 0 ? round(($correctAnswers / $totalQuestions) * 100) : 0;
+            $this->passed = $this->score >= ($this->lesson->passing_score ?? 70);
+
+            $locked->update([
+                'score' => $this->score,
+                'passed' => $this->passed,
+                'completed_at' => now(),
+            ]);
+
+            // Mark lesson as complete based on quiz_complete_on setting
+            $completeOn = $this->lesson->quiz_complete_on ?? 'pass';
+            if ($completeOn === 'submission' || $this->passed) {
+                LessonProgress::updateOrCreate(
                     [
-                        'attempt_id' => $this->currentAttempt->id,
-                        'question_id' => $question->id,
+                        'user_id' => Auth::id(),
+                        'lesson_id' => $this->lesson->id,
                     ],
                     [
-                        'selected_option_id' => $selectedOptionId,
-                        'is_correct' => $isCorrect,
+                        'is_completed' => true,
+                        'completed_at' => now(),
                     ]
                 );
             }
-        }
 
-        // Calculate percentage score
-        $this->score = $totalQuestions > 0 ? round(($correctAnswers / $totalQuestions) * 100) : 0;
-        $this->passed = $this->score >= ($this->lesson->passing_score ?? 70);
+            $this->currentAttempt = $locked;
 
-        // Update attempt
-        $this->currentAttempt->update([
-            'score' => $this->score,
-            'passed' => $this->passed,
-            'completed_at' => now(),
-        ]);
+            return true;
+        });
 
-        // Mark lesson as complete based on quiz_complete_on setting
-        $completeOn = $this->lesson->quiz_complete_on ?? 'pass';
-        if ($completeOn === 'submission' || $this->passed) {
-            LessonProgress::updateOrCreate(
-                [
-                    'user_id' => Auth::id(),
-                    'lesson_id' => $this->lesson->id,
-                ],
-                [
-                    'is_completed' => true,
-                    'completed_at' => now(),
-                ]
-            );
+        if (!$graded) {
+            return;
         }
 
         $this->submitted = true;
@@ -309,7 +422,8 @@ class QuizPlayer extends Component
 
     public function retryQuiz()
     {
-        if (!$this->canRetry) {
+        // Selalu hitung ulang dari DB, jangan percaya properti $canRetry dari client
+        if (!$this->lesson->userCanRetry(Auth::id())) {
             session()->flash('error', 'Anda telah mencapai batas maksimal percobaan.');
             return;
         }
