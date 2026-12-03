@@ -12,6 +12,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Computed;
 
 class Show extends Component
 {
@@ -85,7 +86,7 @@ class Show extends Component
             // Still load progress for sidebar
             if ($userId) {
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
             }
@@ -107,9 +108,9 @@ class Show extends Component
 
             // Check if all lessons are completed (except for admin/instructor)
             if ($userId && !$user->hasRole(['admin', 'instructor'])) {
-                $totalLessons = $this->course->lessons->count();
+                $totalLessons = $this->orderedLessons->count();
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
                 $completedLessons = count(array_filter($this->progress));
@@ -126,7 +127,7 @@ class Show extends Component
             // Still load progress for sidebar
             if ($userId) {
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
             }
@@ -152,7 +153,7 @@ class Show extends Component
             // Still load progress for sidebar
             if ($userId) {
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
             }
@@ -167,17 +168,11 @@ class Show extends Component
             if ($userId && $this->isEnrolled) {
                 // Load progress first
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
 
-                $allLessons = Lesson::whereHas('module', function ($q) {
-                    $q->where('course_id', $this->course->id);
-                })
-                    ->with('module')
-                    ->get()
-                    ->sortBy([['module.order', 'asc'], ['order', 'asc']])
-                    ->values();
+                $allLessons = $this->orderedLessons;
 
                 if (!$this->isLessonAccessible($this->activeLesson, $allLessons, $this->progress)) {
                     // Check if the block is due to pre-test not completed
@@ -217,7 +212,7 @@ class Show extends Component
                     // Load progress for sidebar
                     if ($userId) {
                         $this->progress = LessonProgress::where('user_id', $userId)
-                            ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                            ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                             ->pluck('is_completed', 'lesson_id')
                             ->toArray();
                     }
@@ -246,7 +241,7 @@ class Show extends Component
         // For now, only load progress if logged in.
         if ($userId) {
             $this->progress = LessonProgress::where('user_id', $userId)
-                ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                 ->pluck('is_completed', 'lesson_id')
                 ->toArray();
         }
@@ -404,7 +399,7 @@ class Show extends Component
         $userId = auth()->id();
         if ($userId) {
             $this->progress = LessonProgress::where('user_id', $userId)
-                ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                 ->pluck('is_completed', 'lesson_id')
                 ->toArray();
         }
@@ -502,11 +497,7 @@ class Show extends Component
         if (!$this->activeLesson)
             return null;
 
-        $allLessons = $this->course->lessons()
-            ->orderBy('course_modules.order')
-            ->orderBy('lessons.order')
-            ->select('lessons.*')
-            ->get();
+        $allLessons = $this->orderedLessons;
 
         $currentIndex = $allLessons->search(function ($lesson) {
             return $lesson->id === $this->activeLesson->id;
@@ -524,11 +515,7 @@ class Show extends Component
         if (!$this->activeLesson)
             return null;
 
-        $allLessons = $this->course->lessons()
-            ->orderBy('course_modules.order')
-            ->orderBy('lessons.order')
-            ->select('lessons.*')
-            ->get();
+        $allLessons = $this->orderedLessons;
 
         $currentIndex = $allLessons->search(function ($lesson) {
             return $lesson->id === $this->activeLesson->id;
@@ -539,6 +526,41 @@ class Show extends Component
         }
 
         return $allLessons[$currentIndex + 1];
+    }
+
+    /**
+     * Daftar lesson kursus dalam urutan belajar, TANPA kolom `content`.
+     * Satu query per request (di-cache oleh #[Computed]). Sebelumnya daftar ini
+     * diambil ulang 6-7x per halaman lengkap dengan isi materi (bisa puluhan MB).
+     */
+    #[Computed]
+    public function orderedLessons()
+    {
+        return Lesson::query()
+            ->select([
+                'lessons.id', 'lessons.module_id', 'lessons.title', 'lessons.slug',
+                'lessons.type', 'lessons.duration', 'lessons.is_preview', 'lessons.order',
+            ])
+            ->join('course_modules', 'course_modules.id', '=', 'lessons.module_id')
+            ->where('course_modules.course_id', $this->course->id)
+            ->orderBy('course_modules.order')
+            ->orderBy('lessons.order')
+            ->orderBy('lessons.id')
+            ->get();
+    }
+
+    /**
+     * Modul + lesson untuk sidebar: 2 query total (bukan 1 query per modul).
+     */
+    #[Computed]
+    public function modulesWithLessons()
+    {
+        $lessonsByModule = $this->orderedLessons->groupBy('module_id');
+
+        return $this->course->modules()
+            ->orderBy('order')
+            ->get(['id', 'course_id', 'title', 'order'])
+            ->each(fn ($module) => $module->setRelation('lessons', $lessonsByModule->get($module->id, collect())));
     }
 
     /**
@@ -580,13 +602,7 @@ class Show extends Component
     public function render()
     {
         // Get all lessons in order for accessibility checking
-        $allLessons = Lesson::whereHas('module', function ($q) {
-            $q->where('course_id', $this->course->id);
-        })
-            ->with('module')
-            ->get()
-            ->sortBy([['module.order', 'asc'], ['order', 'asc']])
-            ->values();
+        $allLessons = $this->orderedLessons;
 
         return view('livewire.classroom.show', [
             'previousLesson' => $this->previousLesson,

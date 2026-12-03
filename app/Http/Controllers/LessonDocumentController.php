@@ -32,25 +32,37 @@ class LessonDocumentController extends Controller
         $path = $lesson->content;
 
         // Try local (private) disk first, then fallback to public disk
-        if (Storage::disk('local')->exists($path)) {
-            return response()->file(Storage::disk('local')->path($path), [
-                'Content-Type' => 'application/pdf',
-                'Access-Control-Allow-Origin' => '*',
-                'Access-Control-Allow-Methods' => 'GET',
-                'Access-Control-Allow-Headers' => 'Content-Type',
-            ]);
-        }
-
-        // Fallback: check public disk (for files uploaded before migration)
-        if (Storage::disk('public')->exists($path)) {
-            return response()->file(Storage::disk('public')->path($path), [
-                'Content-Type' => 'application/pdf',
-                'Access-Control-Allow-Origin' => '*',
-                'Access-Control-Allow-Methods' => 'GET',
-                'Access-Control-Allow-Headers' => 'Content-Type',
-            ]);
+        foreach (['local', 'public'] as $disk) {
+            // 'public' = fallback untuk file yang diunggah sebelum migrasi ke disk privat
+            if ($path && Storage::disk($disk)->exists($path)) {
+                return $this->pdfResponse(Storage::disk($disk)->path($path));
+            }
         }
 
         abort(404, 'Document not found.');
+    }
+
+    /**
+     * PDF modul di-cache di browser siswa (private = tidak di-cache proxy/CDN).
+     * URL di halaman player memuat ?v=<hash file>, jadi saat instruktur mengganti
+     * file, browser otomatis mengambil versi baru. Request ulang tanpa perubahan
+     * dijawab 304 (tanpa mengirim ulang isi file).
+     */
+    private function pdfResponse(string $fullPath)
+    {
+        $response = response()->file($fullPath, [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, max-age=604800',
+            'Access-Control-Allow-Origin' => '*',
+            'Access-Control-Allow-Methods' => 'GET',
+            'Access-Control-Allow-Headers' => 'Content-Type',
+        ]);
+
+        // response()->file() default-nya "public"; materi berbayar wajib private
+        $response->setPrivate();
+        $response->setMaxAge(604800);
+        $response->isNotModified(request());
+
+        return $response;
     }
 }
