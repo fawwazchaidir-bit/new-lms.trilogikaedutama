@@ -4,7 +4,10 @@ namespace App\Livewire\Classroom\Concerns;
 
 use App\Models\PostTestAnswer;
 use App\Models\PostTestAttempt;
+use App\Models\PostTest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use App\Models\User;
 
 /**
  * Pengaman bersama untuk PostTestPlayer & PreTestPlayer (audit C2).
@@ -104,5 +107,35 @@ trait ProtectsTestAttempt
                 );
             }
         }
+    }
+
+    /**
+     * Jalankan pembuatan attempt secara serial per siswa (dua request "Mulai" paralel
+     * tidak bisa sama-sama lolos pengecekan). Mengembalikan hasil callback.
+     */
+    protected function serializedForUser(callable $callback)
+    {
+        return DB::transaction(function () use ($callback) {
+            User::whereKey(Auth::id())->lockForUpdate()->first();
+
+            return $callback();
+        });
+    }
+
+    /**
+     * Sabuk pengaman: attempt duplikat (hasil race) tidak boleh dinilai bila test
+     * hanya boleh sekali (Pre-Test / tanpa retry) dan sudah ada attempt lain yang selesai.
+     */
+    protected function isDuplicateAttempt(PostTest $test, PostTestAttempt $attempt): bool
+    {
+        if (!$test->isPreTest() && $test->allow_retry) {
+            return false;
+        }
+
+        return PostTestAttempt::where('user_id', Auth::id())
+            ->where('post_test_id', $test->id)
+            ->whereNotNull('completed_at')
+            ->where('id', '!=', $attempt->id)
+            ->exists();
     }
 }

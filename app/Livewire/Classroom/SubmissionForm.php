@@ -83,32 +83,41 @@ class SubmissionForm extends Component
         // Disk 'local' = storage/app/private -> tidak bisa diakses via URL publik
         $path = $this->file->storeAs('submissions/' . $this->course->id, Str::uuid() . '.' . $ext, 'local');
 
-        // Delete old file if exists (since we only keep one submission)
-        if ($this->submission && $this->submission->file_path) {
-            Storage::disk('local')->delete($this->submission->file_path);
-            Storage::disk('public')->delete($this->submission->file_path); // file lama sebelum perbaikan
-        }
+        // Simpan path lama; file lama baru dihapus SETELAH database berhasil diperbarui
+        $oldPath = ($this->submission && $this->submission->file_path) ? $this->submission->file_path : null;
 
         // Create or update submission
-        $this->submission = Submission::updateOrCreate(
-            [
-                'user_id' => $userId,
-                'course_id' => $this->course->id,
-            ],
-            [
-                'file_path' => $path,
-                'file_name' => $originalName,
-                'file_type' => $this->file->getMimeType(),
-                'file_size' => $this->file->getSize(),
-                'notes' => $this->notes,
-                'status' => 'pending', // Reset status on resubmit
-                'is_late' => $isLate,
-                'score' => null, // Reset score on resubmit
-                'feedback' => null,
-                'graded_at' => null,
-                'graded_by' => null,
-            ]
-        );
+        try {
+            $this->submission = Submission::updateOrCreate(
+                [
+                    'user_id' => $userId,
+                    'course_id' => $this->course->id,
+                ],
+                [
+                    'file_path' => $path,
+                    'file_name' => $originalName,
+                    'file_type' => $this->file->getMimeType(),
+                    'file_size' => $this->file->getSize(),
+                    'notes' => $this->notes,
+                    'status' => 'pending', // Reset status on resubmit
+                    'is_late' => $isLate,
+                    'score' => null, // Reset score on resubmit
+                    'feedback' => null,
+                    'graded_at' => null,
+                    'graded_by' => null,
+                ]
+            );
+        } catch (\Throwable $e) {
+            // Database gagal: buang file baru, biarkan file lama tetap utuh
+            Storage::disk('local')->delete($path);
+            throw $e;
+        }
+
+        // Database sudah menunjuk file baru -> aman menghapus file lama
+        if ($oldPath && $oldPath !== $path) {
+            Storage::disk('local')->delete($oldPath);
+            Storage::disk('public')->delete($oldPath); // file lama sebelum perbaikan C1
+        }
 
         $this->showForm = false;
         $this->file = null;

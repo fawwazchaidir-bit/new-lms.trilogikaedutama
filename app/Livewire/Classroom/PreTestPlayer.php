@@ -113,45 +113,56 @@ class PreTestPlayer extends Component
 
     public function startAttempt()
     {
-        // Jangan buat attempt baru (dan reset timer) jika masih ada attempt yang berjalan
-        $inProgress = PostTestAttempt::where('user_id', Auth::id())
-            ->where('post_test_id', $this->preTest->id)
-            ->whereNull('completed_at')
-            ->latest()
-            ->first();
-        if ($inProgress && !$inProgress->isExpired()) {
-            $this->currentAttempt = $inProgress;
-            $this->remainingSeconds = $inProgress->getRemainingSeconds();
-            $this->loadAnswersFromAttempt($inProgress);
-            return;
-        }
+        // Serialisasi per siswa: request paralel menunggu, lalu melihat attempt yang sudah dibuat
+        return $this->serializedForUser(function () {
+            // Jangan buat attempt baru (dan reset timer) jika masih ada attempt yang berjalan
+            $inProgress = PostTestAttempt::where('user_id', Auth::id())
+                ->where('post_test_id', $this->preTest->id)
+                ->whereNull('completed_at')
+                ->latest()
+                ->first();
+            if ($inProgress && $this->acceptsAnswers($inProgress)) {
+                $this->currentAttempt = $inProgress;
+                $this->remainingSeconds = $inProgress->getRemainingSeconds();
+                $this->loadAnswersFromAttempt($inProgress);
+                return;
+            }
 
-        if (!$this->preTest->canUserRetry(Auth::id())) {
-            session()->flash('error', 'Anda sudah pernah mengerjakan Pre-Test ini.');
-            return;
-        }
+            if ($inProgress) {
+                // Attempt kedaluwarsa yang belum disubmit: tutup & nilai dulu (jawaban tersimpan saja),
+                // jangan dibiarkan terbuka sambil membuat attempt baru.
+                $this->currentAttempt = $inProgress;
+                $this->loadQuestions();
+                return $this->autoSubmitAttempt($inProgress);
+            }
 
-        $seed = random_int(100000, 999999);
+            if (!$this->preTest->canUserRetry(Auth::id())) {
+                session()->flash('error', 'Anda sudah pernah mengerjakan Pre-Test ini.');
+                return;
+            }
 
-        $this->currentAttempt = PostTestAttempt::create([
-            'user_id' => Auth::id(),
-            'post_test_id' => $this->preTest->id,
-            'score' => 0,
-            'passed' => false,
-            'started_at' => now(),
-            'question_order_seed' => $seed,
-        ]);
+            $seed = random_int(100000, 999999);
 
-        // Generate and lock questions from bank (Bank Soal)
-        $this->questions = $this->preTest->generateQuestionsForAttempt($this->currentAttempt);
+            $this->currentAttempt = PostTestAttempt::create([
+                'user_id' => Auth::id(),
+                'post_test_id' => $this->preTest->id,
+                'score' => 0,
+                'passed' => false,
+                'started_at' => now(),
+                'question_order_seed' => $seed,
+            ]);
 
-        $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
+            // Generate and lock questions from bank (Bank Soal)
+            $this->questions = $this->preTest->generateQuestionsForAttempt($this->currentAttempt);
 
-        // Reset answers for locked questions
-        $this->answers = [];
-        foreach ($this->questions as $question) {
-            $this->answers[$question->id] = null;
-        }
+            $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
+
+            // Reset answers for locked questions
+            $this->answers = [];
+            foreach ($this->questions as $question) {
+                $this->answers[$question->id] = null;
+            }
+        });
     }
 
     /**
@@ -209,8 +220,8 @@ class PreTestPlayer extends Component
         $graded = DB::transaction(function () {
             // Kunci baris: double-click / request paralel tidak bisa menilai dua kali
             $attempt = $this->openAttempt(lock: true);
-            if (!$attempt) {
-                return false;
+            if (!$attempt || $this->isDuplicateAttempt($this->preTest, $attempt)) {
+                return false; // sudah dinilai / attempt duplikat hasil race tidak dinilai
             }
 
             $answers = $this->sanitizedAnswers();
