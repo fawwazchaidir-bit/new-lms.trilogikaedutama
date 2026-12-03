@@ -173,3 +173,34 @@ Terapkan hal yang sama di `PreTestPlayer` (ganti `$this->postTest` dengan `$this
   - C1-R1: buat `config/livewire.php` dan cek `FILESYSTEM_DISK`.
   - C1-R2: bersihkan dan pindahkan file tugas lama.
 - **C2 bisa di-deploy sekarang**. Ini sudah jauh lebih aman daripada sebelumnya karena celah utama (regrade tanpa batas, bypass timer, manipulasi skor) tertutup total. C2-R1 dijadwalkan sebagai perbaikan berikutnya sebelum ujian Post-Test BNSP berikutnya dibuka.
+
+---
+
+## Audit Ulang C2 — Versi Terbaru (`b1acdc4`)
+
+Commit yang diaudit:
+- `660917f` — tindak lanjut verifikasi C1–C2
+- `b1acdc4` — tindak lanjut review C1–C3
+
+**Status: C2 TERTUTUP. Layak masuk Gelombang 1.**
+
+| Uji | Hasil |
+|---|---|
+| 61 test keamanan developer (Post-Test, Pre-Test, regresi review) di MariaDB | 61/61 lulus |
+| 7 uji serangan independen auditor (properti terkunci, regrade, bypass waktu, opsi asing, attempt duplikat, kebocoran kunci jawaban, timer) | 7/7 lulus |
+| **Race nyata:** 2 proses menekan "Mulai" bersamaan, 10× Post-Test + 10× Pre-Test | 0/20 menghasilkan attempt ganda; kedua tab mendapat attempt yang sama |
+| **Race nyata:** 2 proses menekan "Submit" bersamaan, 8× | Dinilai 1×; poin diberikan 1×; tab kedua menampilkan nilai asli |
+
+C2-R1 (race `startAttempt`) **tertutup**. Penyebabnya diatasi dua lapis:
+- Lock per siswa di `serializedForUser()`.
+- Sabuk pengaman `isDuplicateAttempt()` saat penilaian.
+
+**Koreksi atas audit sebelumnya:** `autoSubmitAttempt()` pada versi `849b115` masih `public` dan menerima model binding. Akibatnya siswa bisa memanggilnya dengan ID attempt orang lain dan melihat jawaban siswa tersebut. Celah ini terlewat di verifikasi pertama, ditemukan oleh review developer, dan sudah ditutup (`protected`) di `b1acdc4`.
+
+### Catatan tersisa (bukan celah C2)
+
+- **Kebijakan ujian (Owner):** Post-Test dengan `allow_retry = 1` boleh diulang tanpa batas, dan halaman Review menunjukkan soal mana yang salah. Dengan soal yang sama setiap kali, peserta bisa lulus dengan cara coba-coba.
+  - Untuk ujian BNSP, aktifkan **Bank Soal** (`random_questions_count` < jumlah soal) atau matikan retry.
+  - Batas jumlah percobaan bisa dijadikan fitur berikutnya.
+- **Deploy:** jangan unggah `tests/` dan `phpunit.xml` ke server produksi. `phpunit.xml` berisi `APP_KEY` dan kredensial khusus testing. Pastikan `APP_KEY` di `.env` produksi **berbeda** dari yang ada di `phpunit.xml`.
+- **Checklist operasional:** setelah versi ini live, langkah 15–16 (cek attempt ganda manual) tidak lagi rutin. Cukup jalankan sekali setelah deploy untuk membersihkan sisa data lama.
