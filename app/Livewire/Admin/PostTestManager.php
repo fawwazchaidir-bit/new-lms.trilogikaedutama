@@ -45,6 +45,10 @@ class PostTestManager extends Component
     public $correctOptionIndex = 0;
     public $questionModuleId = null;
 
+    /** Opsi soal terkunci (soal sudah dikerjakan peserta). Hanya diatur server; dihitung ulang saat simpan. */
+    #[Locked]
+    public bool $optionsLocked = false;
+
     // Bulk import
     public $showBulkModal = false;
     public $bulkText = '';
@@ -490,6 +494,7 @@ class PostTestManager extends Component
                 $this->questionText = $question->question_text;
                 $this->questionPoint = $question->point;
                 $this->questionModuleId = $question->course_module_id;
+                $this->optionsLocked = $question->isUsedInCompletedAttempt();
 
                 $this->options = [];
                 foreach ($question->options as $index => $option) {
@@ -528,6 +533,7 @@ class PostTestManager extends Component
         $this->questionText = '';
         $this->questionPoint = 1;
         $this->questionModuleId = null;
+        $this->optionsLocked = false;
         $this->options = [];
         $this->correctOptionIndex = 0;
     }
@@ -552,14 +558,6 @@ class PostTestManager extends Component
 
     public function saveQuestion()
     {
-        $this->validate([
-            'questionText' => 'required|string',
-            'questionPoint' => 'required|integer|min:1',
-            'options' => 'required|array|min:2',
-            'options.*.text' => 'required|string',
-            'correctOptionIndex' => 'required|integer|min:0',
-        ]);
-
         if (!$this->postTest) {
             session()->flash('error', 'Simpan Post-Test terlebih dahulu.');
             return;
@@ -575,6 +573,22 @@ class PostTestManager extends Component
                 return;
             }
         }
+
+        // Soal yang sudah dikerjakan peserta: opsi dikunci (selalu dihitung ulang di server)
+        $optionsLocked = $existing !== null && $existing->isUsedInCompletedAttempt();
+
+        $rules = [
+            'questionText' => 'required|string',
+            'questionPoint' => 'required|integer|min:1',
+        ];
+        if (!$optionsLocked) {
+            $rules += [
+                'options' => 'required|array|min:2',
+                'options.*.text' => 'required|string',
+                'correctOptionIndex' => 'required|integer|min:0',
+            ];
+        }
+        $this->validate($rules);
 
         $moduleId = $this->resolveQuestionModuleId(
             $this->questionModuleId,
@@ -595,24 +609,15 @@ class PostTestManager extends Component
                 : ($this->postTest->questions()->max('order') ?? 0) + 1,
         ])->save();
 
-        // Delete old options if editing
-        if ($existing) {
-            $question->options()->delete();
-        }
-
-        // Create new options
-        foreach ($this->options as $index => $option) {
-            PostTestOption::create([
-                'post_test_question_id' => $question->id,
-                'option_text' => $option['text'],
-                'is_correct' => $index === $this->correctOptionIndex,
-                'order' => $index,
-            ]);
+        if (!$optionsLocked) {
+            $question->replaceOptions($this->options, (int) $this->correctOptionIndex);
         }
 
         $this->pruneStaleQuotas();
         $this->closeQuestionModal();
-        session()->flash('success', 'Soal berhasil disimpan.');
+        session()->flash('success', $optionsLocked
+            ? 'Soal disimpan. Opsi jawaban tidak diubah karena soal sudah dikerjakan peserta.'
+            : 'Soal berhasil disimpan.');
     }
 
     public function deleteQuestion($questionId)

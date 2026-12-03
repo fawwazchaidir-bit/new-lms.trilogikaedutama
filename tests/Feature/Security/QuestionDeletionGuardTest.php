@@ -130,4 +130,112 @@ class QuestionDeletionGuardTest extends TestCase
         $this->assertSame([], PostTestQuestion::usedInCompletedAttempts($ids));
         $this->assertSame([], PostTestQuestion::usedInCompletedAttempts([]));
     }
+
+    // ------------------------------------------------------------------ Kunci opsi soal yang sudah dikerjakan
+
+    private function answeredQuestion(string $type = 'post_test'): array
+    {
+        $course = $this->makeCourse();
+        $test = $this->makeTest($course, $type, 2);
+        $student = $this->makeUser('student');
+        $attempt = $this->finishedAttemptWithSnapshot($test, $student);
+        $question = $test->questions()->first();
+        $option = $question->options()->where('is_correct', true)->first();
+        PostTestAnswer::create(['attempt_id' => $attempt->id, 'question_id' => $question->id, 'selected_option_id' => $option->id, 'is_correct' => true]);
+
+        return [$course, $test, $question, $option, $attempt];
+    }
+
+    public function test_options_of_answered_question_cannot_be_changed_but_text_can(): void
+    {
+        [$course, , $question, $option, $attempt] = $this->answeredQuestion();
+        $originalOptionIds = $question->options()->pluck('id')->all();
+
+        Livewire::actingAs($this->makeUser('admin'))->test(PostTestManager::class, ['course' => $course])
+            ->call('openQuestionModal', $question->id)
+            ->assertSet('optionsLocked', true)
+            ->set('questionText', 'Teks diperbaiki')
+            ->set('options', [['id' => null, 'text' => 'X'], ['id' => null, 'text' => 'Y']]) // upaya mengganti opsi
+            ->set('correctOptionIndex', 1)
+            ->call('saveQuestion')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Teks diperbaiki', $question->fresh()->question_text);
+        $this->assertSame($originalOptionIds, $question->options()->pluck('id')->all(), 'Opsi tidak boleh dibuat ulang');
+        $this->assertSame('Opsi 0', $option->fresh()->option_text);
+        $this->assertTrue((bool) $option->fresh()->is_correct);
+
+        // riwayat jawaban tetap tersambung ke opsi yang dipilih
+        $answer = PostTestAnswer::where('attempt_id', $attempt->id)->where('question_id', $question->id)->first();
+        $this->assertSame($option->id, (int) $answer->selected_option_id);
+    }
+
+    public function test_locked_flag_cannot_be_forged_by_client_and_is_rechecked_on_save(): void
+    {
+        [$course, , $question] = $this->answeredQuestion();
+        $originalOptionIds = $question->options()->pluck('id')->all();
+
+        // Klien tidak membuka modal edit lewat openQuestionModal sehingga optionsLocked=false; server tetap menghitung ulang
+        $c = Livewire::actingAs($this->makeUser('admin'))->test(PostTestManager::class, ['course' => $course])
+            ->set('editingQuestionId', $question->id)
+            ->set('questionText', 'Edit paksa')
+            ->set('options', [['id' => null, 'text' => 'X'], ['id' => null, 'text' => 'Y']])
+            ->call('saveQuestion');
+
+        $this->assertSame($originalOptionIds, $question->options()->pluck('id')->all());
+
+        $this->expectException(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
+        $c->set('optionsLocked', false);
+    }
+
+    public function test_unanswered_question_options_can_still_be_edited(): void
+    {
+        $course = $this->makeCourse();
+        $test = $this->makeTest($course, 'post_test', 2);
+        $question = $test->questions()->first();
+
+        Livewire::actingAs($this->makeUser('admin'))->test(PostTestManager::class, ['course' => $course])
+            ->call('openQuestionModal', $question->id)
+            ->assertSet('optionsLocked', false)
+            ->set('options', [['id' => null, 'text' => 'Baru A'], ['id' => null, 'text' => 'Baru B']])
+            ->set('correctOptionIndex', 1)
+            ->call('saveQuestion')
+            ->assertHasNoErrors();
+
+        $this->assertSame(['Baru A', 'Baru B'], $question->options()->orderBy('order')->pluck('option_text')->all());
+        $this->assertTrue((bool) $question->options()->orderBy('order')->get()[1]->is_correct);
+    }
+
+    public function test_model_level_guard_blocks_replace_options_on_answered_question(): void
+    {
+        [, , $question] = $this->answeredQuestion();
+
+        $this->expectException(\DomainException::class);
+        $question->replaceOptions([['text' => 'A'], ['text' => 'B']], 0);
+    }
+
+    public function test_pre_test_options_are_locked_too(): void
+    {
+        [$course, , $question] = $this->answeredQuestion('pre_test');
+        $ids = $question->options()->pluck('id')->all();
+
+        Livewire::actingAs($this->makeUser('admin'))->test(PreTestManager::class, ['course' => $course])
+            ->call('openQuestionModal', $question->id)
+            ->assertSet('optionsLocked', true)
+            ->set('questionText', 'Typo diperbaiki')
+            ->set('options', [['id' => null, 'text' => 'X'], ['id' => null, 'text' => 'Y']])
+            ->call('saveQuestion');
+
+        $this->assertSame($ids, $question->options()->pluck('id')->all());
+        $this->assertSame('Typo diperbaiki', $question->fresh()->question_text);
+    }
+
+    public function test_manager_shows_locked_options_notice(): void
+    {
+        [$course, , $question] = $this->answeredQuestion();
+
+        Livewire::actingAs($this->makeUser('admin'))->test(PostTestManager::class, ['course' => $course])
+            ->call('openQuestionModal', $question->id)
+            ->assertSee('opsi jawaban dan kunci jawabannya dikunci');
+    }
 }

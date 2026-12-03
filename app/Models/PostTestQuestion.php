@@ -51,6 +51,34 @@ class PostTestQuestion extends Model
         return in_array((int) $this->id, self::usedInCompletedAttempts([$this->id]), true);
     }
 
+    /**
+     * Ganti seluruh opsi soal (transaksional). Ditolak bila soal sudah tercatat pada percobaan peserta
+     * yang selesai: menghapus/membuat ulang opsi akan memutus riwayat jawaban (selected_option_id) dan
+     * mengubah arti jawaban benar/salah yang sudah dinilai.
+     *
+     * @param  array<int, array{text:string}>  $options
+     * @throws \DomainException
+     */
+    public function replaceOptions(array $options, int $correctIndex): void
+    {
+        if ($this->exists && $this->isUsedInCompletedAttempt()) {
+            throw new \DomainException('Opsi soal yang sudah dikerjakan peserta tidak dapat diubah.');
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($options, $correctIndex) {
+            $this->options()->delete();
+
+            foreach (array_values($options) as $index => $option) {
+                PostTestOption::create([
+                    'post_test_question_id' => $this->id,
+                    'option_text' => $option['text'],
+                    'is_correct' => $index === $correctIndex,
+                    'order' => $index,
+                ]);
+            }
+        });
+    }
+
     public function module()
     {
         return $this->belongsTo(CourseModule::class, 'course_module_id');

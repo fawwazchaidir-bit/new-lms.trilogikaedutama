@@ -8,6 +8,7 @@ use App\Models\PostTestQuestion;
 use App\Models\PostTestOption;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 
 class PreTestManager extends Component
 {
@@ -30,6 +31,10 @@ class PreTestManager extends Component
     public $questionPoint = 1;
     public $options = [];
     public $correctOptionIndex = 0;
+
+    /** Opsi soal terkunci (soal sudah dikerjakan peserta). Hanya diatur server; dihitung ulang saat simpan. */
+    #[Locked]
+    public bool $optionsLocked = false;
     
     // Bulk import
     public $showBulkModal = false;
@@ -252,11 +257,14 @@ class PreTestManager extends Component
         $this->resetQuestionForm();
         
         if ($questionId) {
-            $question = PostTestQuestion::with('options')->find($questionId);
+            $question = $this->preTest
+                ? $this->preTest->questions()->reorder()->with('options')->whereKey($questionId)->first()
+                : null;
             if ($question) {
                 $this->editingQuestionId = $question->id;
                 $this->questionText = $question->question_text;
                 $this->questionPoint = $question->point;
+                $this->optionsLocked = $question->isUsedInCompletedAttempt();
                 
                 $this->options = [];
                 foreach ($question->options as $index => $option) {
@@ -293,6 +301,7 @@ class PreTestManager extends Component
         $this->editingQuestionId = null;
         $this->questionText = '';
         $this->questionPoint = 1;
+        $this->optionsLocked = false;
         $this->options = [];
         $this->correctOptionIndex = 0;
     }
@@ -317,19 +326,11 @@ class PreTestManager extends Component
     
     public function saveQuestion()
     {
-        $this->validate([
-            'questionText' => 'required|string',
-            'questionPoint' => 'required|integer|min:1',
-            'options' => 'required|array|min:2',
-            'options.*.text' => 'required|string',
-            'correctOptionIndex' => 'required|integer|min:0',
-        ]);
-        
         if (!$this->preTest) {
             session()->flash('error', 'Simpan Pre-Test terlebih dahulu.');
             return;
         }
-        
+
         // Soal yang diedit harus milik Pre-Test ini
         $existing = null;
         if ($this->editingQuestionId) {
@@ -341,32 +342,39 @@ class PreTestManager extends Component
             }
         }
 
+        // Soal yang sudah dikerjakan peserta: opsi dikunci (selalu dihitung ulang di server)
+        $optionsLocked = $existing !== null && $existing->isUsedInCompletedAttempt();
+
+        $rules = [
+            'questionText' => 'required|string',
+            'questionPoint' => 'required|integer|min:1',
+        ];
+        if (!$optionsLocked) {
+            $rules += [
+                'options' => 'required|array|min:2',
+                'options.*.text' => 'required|string',
+                'correctOptionIndex' => 'required|integer|min:0',
+            ];
+        }
+        $this->validate($rules);
+
         $question = $existing ?? new PostTestQuestion(['post_test_id' => $this->preTest->id]);
         $question->fill([
             'question_text' => $this->questionText,
             'point' => $this->questionPoint,
             'order' => $existing ? $existing->order : ($this->preTest->questions()->max('order') ?? 0) + 1,
         ])->save();
-        
-        // Delete old options if editing
-        if ($existing) {
-            $question->options()->delete();
+
+        if (!$optionsLocked) {
+            $question->replaceOptions($this->options, (int) $this->correctOptionIndex);
         }
-        
-        // Create new options
-        foreach ($this->options as $index => $option) {
-            PostTestOption::create([
-                'post_test_question_id' => $question->id,
-                'option_text' => $option['text'],
-                'is_correct' => $index === $this->correctOptionIndex,
-                'order' => $index,
-            ]);
-        }
-        
+
         $this->closeQuestionModal();
-        session()->flash('success', 'Soal berhasil disimpan.');
+        session()->flash('success', $optionsLocked
+            ? 'Soal disimpan. Opsi jawaban tidak diubah karena soal sudah dikerjakan peserta.'
+            : 'Soal berhasil disimpan.');
     }
-    
+
     public function deleteQuestion($questionId)
     {
         $question = $this->preTest
