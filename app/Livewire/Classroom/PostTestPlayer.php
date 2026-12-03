@@ -355,6 +355,16 @@ class PostTestPlayer extends Component
 
     public function render()
     {
-        return view('livewire.classroom.post-test-player');
+        // Skor per UK untuk halaman hasil (hanya poin, tanpa kunci jawaban)
+        $moduleScores = [];
+        if ($this->submitted && $this->currentAttempt && $this->currentAttempt->completed_at) {
+            $moduleScores = PostTestAttempt::moduleScoresFor([$this->currentAttempt->id])[$this->currentAttempt->id] ?? [];
+            // Tanpa pemetaan UK semua soal masuk satu kelompok "Lainnya": tidak informatif
+            if (count($moduleScores) === 1 && $moduleScores[0]['module_id'] === 0) {
+                $moduleScores = [];
+            }
+        }
+
+        return view('livewire.classroom.post-test-player', ['moduleScores' => $moduleScores]);
     }
 }

@@ -45,6 +45,25 @@
             <div class="text-4xl font-bold text-gray-900 mb-2">{{ number_format($score, 1) }}%</div>
             <p class="text-gray-500 mb-6">Nilai minimum: {{ $postTest->passing_score }}%</p>
 
+            @if(count($moduleScores) > 0)
+                <div class="max-w-md mx-auto mb-6 text-left">
+                    <p class="text-sm font-semibold text-gray-700 mb-2">Hasil per Unit Kompetensi</p>
+                    <div class="space-y-2">
+                        @foreach($moduleScores as $row)
+                            <div>
+                                <div class="flex justify-between text-xs text-gray-600 mb-1">
+                                    <span>{{ $row['title'] }}</span>
+                                    <span>{{ $row['earned'] }}/{{ $row['total'] }} poin ({{ number_format($row['percent'], 0) }}%)</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="h-2 rounded-full {{ $row['percent'] >= $postTest->passing_score ? 'bg-green-500' : 'bg-amber-500' }}" style="width: {{ $row['percent'] }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             @if(!$passed && $postTest->allow_retry)
                 @if($postTest->canUserRetry(auth()->id()))
                     <button wire:click="retryPostTest"

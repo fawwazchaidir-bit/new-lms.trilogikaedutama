@@ -125,7 +125,30 @@ class CourseGradeViewer extends Component
             $stats['avg_gain'] = count($gains) > 0 ? round(array_sum($gains) / count($gains), 1) : null;
         }
         
+        // Skor per UK dari percobaan Post-Test terbaik tiap peserta (satu query agregat)
+        $moduleScores = [];
+        $postTest = $this->course->postTest;
+        if ($postTest) {
+            $bestAttemptByUser = PostTestAttempt::where('post_test_id', $postTest->id)
+                ->whereIn('user_id', $grades->pluck('user_id'))
+                ->whereNotNull('completed_at')
+                ->orderByDesc('score')->orderByDesc('id')
+                ->get(['id', 'user_id'])
+                ->unique('user_id')
+                ->pluck('id', 'user_id');
+
+            $byAttempt = PostTestAttempt::moduleScoresFor($bestAttemptByUser->values()->all());
+            foreach ($bestAttemptByUser as $userId => $attemptId) {
+                $rows = $byAttempt[$attemptId] ?? [];
+                if (count($rows) === 1 && $rows[0]['module_id'] === 0) {
+                    $rows = [];
+                }
+                $moduleScores[$userId] = $rows;
+            }
+        }
+
         return view('livewire.admin.course-grade-viewer', [
+            'moduleScores' => $moduleScores,
             'grades' => $grades,
             'stats' => $stats,
             'preTestScores' => $preTestScores,

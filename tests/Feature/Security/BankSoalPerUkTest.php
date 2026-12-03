@@ -314,4 +314,60 @@ class BankSoalPerUkTest extends TestCase
             ->assertSee('UK Kosong')
             ->assertSee('belum dipetakan ke Unit Kompetensi');
     }
+
+    public function test_module_scores_are_computed_from_snapshot_and_shown_without_answer_key(): void
+    {
+        [$course, $test, $modules] = $this->setupBank([4, 4]);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        $c = Livewire::actingAs($student)->test(PostTestPlayer::class, ['postTest' => $test])->call('startAttempt');
+        $attempt = PostTestAttempt::firstOrFail();
+
+        // UK 1 dijawab benar semua, UK 2 salah semua
+        foreach ($test->getLockedQuestionsForAttempt($attempt) as $q) {
+            $c->call('selectOption', $q->id, $q->course_module_id === $modules[0]->id ? $this->correctOptionId($q) : $this->wrongOptionId($q));
+        }
+        $c->call('submitPostTest');
+
+        $rows = collect(PostTestAttempt::moduleScoresFor([$attempt->id])[$attempt->id])->keyBy('module_id');
+        $this->assertEquals(100, $rows[$modules[0]->id]['percent']);
+        $this->assertEquals(0, $rows[$modules[1]->id]['percent']);
+        $this->assertSame(3, $rows[$modules[0]->id]['total']);
+
+        $c->assertSee('Hasil per Unit Kompetensi')->assertSee('UK 1')->assertSee('UK 2');
+    }
+
+    public function test_legacy_attempt_without_modules_shows_no_module_breakdown(): void
+    {
+        $course = $this->makeCourse();
+        $test = $this->makeTest($course, 'post_test', 4);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        $c = Livewire::actingAs($student)->test(PostTestPlayer::class, ['postTest' => $test])->call('startAttempt');
+        $c->call('submitPostTest');
+
+        $c->assertDontSee('Hasil per Unit Kompetensi');
+    }
+
+    public function test_grade_viewer_shows_module_scores_for_admin(): void
+    {
+        [$course, $test, $modules] = $this->setupBank([4, 4]);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        $c = Livewire::actingAs($student)->test(PostTestPlayer::class, ['postTest' => $test])->call('startAttempt');
+        $attempt = PostTestAttempt::firstOrFail();
+        foreach ($test->getLockedQuestionsForAttempt($attempt) as $q) {
+            $c->call('selectOption', $q->id, $this->correctOptionId($q));
+        }
+        $c->call('submitPostTest');
+
+        $admin = $this->makeUser('admin');
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\CourseGradeViewer::class, ['course' => $course])
+            ->assertStatus(200)
+            ->assertSee('UK 1 100%')
+            ->assertSee('UK 2 100%');
+    }
 }
