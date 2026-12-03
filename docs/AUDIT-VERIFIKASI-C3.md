@@ -6,7 +6,7 @@ Yang diaudit: branch `claude/gallant-ritchie-60jv3e`, versi terbaru `b1acdc4`. C
 
 Metode: kode dibaca, lalu diserang langsung lewat Livewire test dan dua proses paralel. Database yang dipakai MariaDB.
 
-**Status: SEBAGIAN TERTUTUP — masih ada 1 celah Critical. Jangan deploy C3 sebelum celah ini ditambal.**
+**Status: SEBAGIAN TERTUTUP — masih ada 1 celah Critical (C3-R1) yang harus ditambal.**
 
 | Uji | Hasil |
 |---|---|
@@ -79,6 +79,5 @@ Tambahkan test regresi: "memanggil `loadQuestions` dengan subset soal tidak meng
 
 ## Rekomendasi deploy
 
-- C3 **jangan ikut Gelombang 1** sampai C3-R1 ditambal. Perkiraan kerja developer kurang dari 1 jam, plus 1 test regresi.
-- Jika Gelombang 1 harus jalan lebih dulu, deploy C1, C2, dan C4. C3 menyusul setelah tambalan diverifikasi.
-- Versi C3 yang sekarang tetap jauh lebih aman dari kode lama, tapi celah C3-R1 bisa dipakai siswa mana pun yang membuka console browser.
+- **Ideal:** developer menambal C3-R1 dulu (kurang dari 1 jam + 1 test regresi), lalu C3 ikut Gelombang 1 bersama C1, C2, C4.
+- **Jika Gelombang 1 tidak bisa menunggu:** deploy C3 versi sekarang **tetap lebih baik** daripada kode lama. Kode lama bisa dibobol dengan banyak cara (retry tanpa batas, kunci jawaban tampil, timer diabaikan, submit ulang). Versi sekarang tinggal punya satu celah. Jadi tetap deploy, lalu kirim tambalan C3-R1 secepatnya sebagai hotfix.
