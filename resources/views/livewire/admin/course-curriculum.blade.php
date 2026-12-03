@@ -12,6 +12,12 @@
         </div>
     @endif
 
+    @if(session()->has('error'))
+        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm font-medium">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <!-- Header -->
     <div class="flex items-center justify-between">
         <div>
@@ -937,7 +943,7 @@
                                             <div>
                                                 <span class="font-medium text-gray-900 text-sm">Acak Urutan Soal</span>
                                                 <p class="text-xs text-gray-500">Setiap peserta akan mendapat urutan soal yang
-                                                    berbeda@if($quizCompleteOn === 'pass') (selalu aktif untuk kuis syarat kelulusan)@endif</p>
+                                                    berbeda {{ $quizCompleteOn === 'pass' ? '(selalu aktif untuk kuis syarat kelulusan)' : '' }}</p>
                                             </div>
                                         </div>
                                     </div>

@@ -9,11 +9,13 @@ use App\Services\GradingService;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 
 class CourseGradeViewer extends Component
 {
     use WithPagination;
     
+    #[Locked]
     public Course $course;
     public string $search = '';
     public string $gradeFilter = 'all';
@@ -27,6 +29,12 @@ class CourseGradeViewer extends Component
     
     public function mount(Course $course)
     {
+        // Hanya admin atau instruktur pemilik kursus (nilai + skor per UK peserta adalah data asesmen)
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('admin') && $course->instructor_id !== $user->id)) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $this->course = $course;
     }
     
@@ -48,6 +56,12 @@ class CourseGradeViewer extends Component
     
     public function recalculateOne($userId)
     {
+        // Hanya peserta yang terdaftar di kursus ini
+        if (!$this->course->enrollments()->where('user_id', (int) $userId)->exists()) {
+            session()->flash('error', 'Peserta tidak terdaftar di kursus ini.');
+            return;
+        }
+
         $this->gradingService->updateCourseGrade($userId, $this->course->id);
         session()->flash('success', 'Nilai berhasil dihitung ulang.');
     }

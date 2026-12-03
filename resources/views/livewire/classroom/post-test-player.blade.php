@@ -1,4 +1,8 @@
 <div>
+    @php
+        // Sebelum mulai, $questions berisi seluruh bank (pratinjau): tampilkan jumlah soal PER PERCOBAAN.
+        $soalCount = ($currentAttempt || $submitted) ? $questions->count() : $postTest->questionsPerAttempt();
+    @endphp
     @if (session()->has('error'))
         <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">
             {{ session('error') }}
@@ -12,7 +16,7 @@
             <p class="text-sm text-gray-600 mt-1">{{ $postTest->description }}</p>
         @endif
         <div class="flex items-center gap-4 mt-2 text-sm text-gray-500">
-            <span>{{ $questions->count() }} Soal</span>
+            <span>{{ $soalCount }} Soal</span>
             <span>Passing: {{ $postTest->passing_score }}%</span>
             @if($postTest->duration_minutes)
                 <span>Durasi: {{ $postTest->duration_minutes }} menit</span>
@@ -47,7 +51,8 @@
 
             @if(count($moduleScores) > 0)
                 <div class="max-w-md mx-auto mb-6 text-left">
-                    <p class="text-sm font-semibold text-gray-700 mb-2">Hasil per Unit Kompetensi</p>
+                    <p class="text-sm font-semibold text-gray-700 mb-1">Hasil per Unit Kompetensi</p>
+                    <p class="text-xs text-gray-500 mb-2">Informasi untuk belajar; bukan syarat kelulusan terpisah.</p>
                     <div class="space-y-2">
                         @foreach($moduleScores as $row)
                             <div>
@@ -56,7 +61,7 @@
                                     <span>{{ $row['earned'] }}/{{ $row['total'] }} poin ({{ number_format($row['percent'], 0) }}%)</span>
                                 </div>
                                 <div class="w-full bg-gray-200 rounded-full h-2">
-                                    <div class="h-2 rounded-full {{ $row['percent'] >= $postTest->passing_score ? 'bg-green-500' : 'bg-amber-500' }}" style="width: {{ $row['percent'] }}%"></div>
+                                    <div class="h-2 rounded-full bg-indigo-500" style="width: {{ $row['percent'] }}%"></div>
                                 </div>
                             </div>
                         @endforeach
@@ -72,7 +77,9 @@
                     </button>
                     <p class="text-sm text-gray-500 mt-3">
                         Sisa kesempatan: {{ $postTest->remainingAttempts(auth()->id()) }} dari {{ $postTest->maxAttempts() }} percobaan.
-                        Soal pada percobaan berikutnya akan berbeda.
+                        @if($postTest->usesModuleBank() || $postTest->effectiveBankCount())
+                            Soal pada percobaan berikutnya diambil ulang dari bank soal.
+                        @endif
                     </p>
                 @else
                     <p class="text-red-500 font-medium">Kesempatan mengerjakan Post-Test telah habis ({{ $postTest->maxAttempts() }}x percobaan).</p>
@@ -146,7 +153,13 @@
             </div>
         @endif
 
-        <!-- Review Answers -->
+        <!-- Review Answers: kunci jawaban baru dibuka setelah lulus (kebijakan ujian BNSP) -->
+        @if(!$passed)
+            <div class="mt-6 bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-600">
+                🔒 Rincian jawaban benar/salah per soal dibuka setelah Anda lulus. Gunakan hasil per Unit Kompetensi di atas sebagai
+                petunjuk materi yang perlu dipelajari ulang.
+            </div>
+        @else
         <div class="mt-6 space-y-4">
             <h3 class="text-lg font-semibold text-gray-900">Review Jawaban</h3>
             @foreach($questions as $index => $question)
@@ -188,6 +201,7 @@
                 </div>
             @endforeach
         </div>
+        @endif
 
     @elseif($currentAttempt)
         <!-- Active Attempt -->
@@ -280,7 +294,7 @@
             </div>
 
             <h3 class="text-xl font-bold text-gray-900 mb-2">Siap Mengerjakan Post-Test?</h3>
-            <p class="text-gray-500 mb-6">{{ $questions->count() }} soal pilihan ganda</p>
+            <p class="text-gray-500 mb-6">{{ $soalCount }} soal pilihan ganda</p>
 
             <div class="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 mb-6 text-left max-w-md mx-auto">
                 <ul class="space-y-2">

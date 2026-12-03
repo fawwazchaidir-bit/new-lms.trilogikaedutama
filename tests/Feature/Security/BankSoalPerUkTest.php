@@ -187,7 +187,7 @@ class BankSoalPerUkTest extends TestCase
         $test = $this->makeTest($course, 'post_test', 10, ['allow_retry' => true]);
         $student = $this->makeUser('student');
 
-        $this->assertCount(10, $this->drawnIds($test, $student), 'Tanpa pemetaan & tanpa angka manual: semua soal');
+        $this->assertCount(7, $this->drawnIds($test, $student), 'Tanpa pemetaan & tanpa angka manual: fallback otomatis ~70% (kebijakan BNSP)');
 
         $test->update(['random_questions_count' => 6]);
         $this->assertCount(6, $this->drawnIds($test->fresh(), $student));
@@ -369,5 +369,255 @@ class BankSoalPerUkTest extends TestCase
             ->assertStatus(200)
             ->assertSee('UK 1 100%')
             ->assertSee('UK 2 100%');
+    }
+
+    // ------------------------------------------------------------------ Tindak lanjut review adversarial
+
+    public function test_unmapped_retryable_post_test_attempts_do_not_repeat_the_same_set(): void
+    {
+        $course = $this->makeCourse();
+        $test = $this->makeTest($course, 'post_test', 10, ['allow_retry' => true]);
+
+        for ($i = 0; $i < 20; $i++) {
+            $student = $this->makeUser('student');
+            $a = $this->drawnIds($test, $student);
+            $b = $this->drawnIds($test, $student);
+            $this->assertNotSame($a, $b, 'Percobaan ke-2 harus berbeda dari ke-1 (bank 10, kuota 7)');
+            $unseen = array_diff($test->questions()->pluck('id')->all(), $a);
+            $this->assertSame([], array_diff($unseen, $b), 'Soal yang belum pernah muncul harus masuk percobaan ke-2');
+        }
+    }
+
+    public function test_second_attempt_prefers_unseen_questions_per_module_on_small_pools(): void
+    {
+        [, $test] = $this->setupBank([2, 2, 3]); // kuota 1/1/2
+
+        for ($i = 0; $i < 30; $i++) {
+            $student = $this->makeUser('student');
+            $first = $this->drawnIds($test, $student);
+            $second = $this->drawnIds($test, $student);
+            $this->assertNotSame($first, $second, 'Dua percobaan beruntun tidak boleh identik');
+        }
+    }
+
+    public function test_no_auto_bank_when_only_one_attempt_is_allowed(): void
+    {
+        $course = $this->makeCourse();
+        $test = $this->makeTest($course, 'post_test', 10, ['allow_retry' => true, 'max_attempts' => 1]);
+        $this->assertNull($test->effectiveBankCount());
+        $this->assertSame(1, $test->maxAttempts());
+        $this->assertSame(10, PostTest::autoModuleQuota(10, false));
+
+        [, $mapped] = $this->setupBank([10], ['max_attempts' => 1]);
+        $this->assertSame(10, $mapped->questionsPerAttempt());
+    }
+
+    public function test_manual_quota_larger_than_pool_falls_back_to_auto(): void
+    {
+        [, $test, $modules] = $this->setupBank([10]);
+        PostTestModuleQuota::create(['post_test_id' => $test->id, 'course_module_id' => $modules[0]->id, 'questions_count' => 8]);
+        $this->assertSame(8, $test->fresh()->moduleQuotaPlan()[0]['quota']);
+
+        // 4 soal dipindahkan/dihapus sehingga pool = 6 < kuota manual 8
+        $test->questions()->reorder()->orderBy('id')->limit(4)->get()->each->delete();
+        $row = $test->fresh()->moduleQuotaPlan()[0];
+        $this->assertSame(6, $row['pool']);
+        $this->assertSame(5, $row['quota'], 'Kuota otomatis ceil(6*0.7)=5');
+        $this->assertFalse($row['manual']);
+    }
+
+    public function test_module_scores_are_frozen_in_snapshot_after_questions_move_or_module_is_deleted(): void
+    {
+        [$course, $test, $modules] = $this->setupBank([4, 4]);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        $c = Livewire::actingAs($student)->test(PostTestPlayer::class, ['postTest' => $test])->call('startAttempt');
+        $attempt = PostTestAttempt::firstOrFail();
+        foreach ($test->getLockedQuestionsForAttempt($attempt) as $q) {
+            $c->call('selectOption', $q->id, $q->course_module_id === $modules[0]->id ? $this->correctOptionId($q) : $this->wrongOptionId($q));
+        }
+        $c->call('submitPostTest');
+
+        $before = collect(PostTestAttempt::moduleScoresFor([$attempt->id])[$attempt->id])->keyBy('module_id')->all();
+
+        // admin memindahkan semua soal ke UK 2, mengubah poin, lalu menghapus UK 1 (di DB langsung)
+        PostTestQuestion::where('post_test_id', $test->id)->update(['course_module_id' => $modules[1]->id, 'point' => 5]);
+        $modules[0]->delete();
+
+        $after = collect(PostTestAttempt::moduleScoresFor([$attempt->id])[$attempt->id])->keyBy('module_id')->all();
+        $this->assertEquals($before, $after);
+        $this->assertSame('UK 1', $after[$modules[0]->id]['title'], 'Judul UK dibekukan walau modul dihapus');
+    }
+
+    public function test_legacy_snapshot_without_module_is_not_broken_down(): void
+    {
+        [$course, $test, $modules] = $this->setupBank([3, 3]);
+        $student = $this->makeUser('student');
+        $attempt = $this->newAttempt($test, $student);
+        foreach ($test->questions as $q) {
+            PostTestAttemptQuestion::create(['attempt_id' => $attempt->id, 'question_id' => $q->id, 'display_order' => $q->order]);
+        }
+
+        $rows = PostTestAttempt::moduleScoresFor([$attempt->id])[$attempt->id];
+        $this->assertCount(1, $rows);
+        $this->assertSame(0, $rows[0]['module_id']);
+    }
+
+    public function test_failed_attempt_hides_answer_key_but_passed_attempt_shows_it(): void
+    {
+        $course = $this->makeCourse();
+        $test = $this->makeTest($course, 'post_test', 6, ['allow_retry' => true]);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        $c = Livewire::actingAs($student)->test(PostTestPlayer::class, ['postTest' => $test])->call('startAttempt');
+        $attempt = PostTestAttempt::firstOrFail();
+        foreach ($test->getLockedQuestionsForAttempt($attempt) as $q) {
+            $c->call('selectOption', $q->id, $this->wrongOptionId($q));
+        }
+        $c->call('submitPostTest');
+        $c->assertSet('passed', false)->assertDontSee('Review Jawaban')->assertSee('Rincian jawaban benar/salah per soal dibuka setelah Anda lulus');
+
+        $c->call('retryPostTest')->call('startAttempt');
+        $attempt2 = PostTestAttempt::whereNull('completed_at')->firstOrFail();
+        foreach ($test->getLockedQuestionsForAttempt($attempt2) as $q) {
+            $c->call('selectOption', $q->id, $this->correctOptionId($q));
+        }
+        $c->call('submitPostTest');
+        $c->assertSet('passed', true)->assertSee('Review Jawaban');
+    }
+
+    public function test_start_screen_shows_questions_per_attempt_not_bank_size(): void
+    {
+        [$course, $test] = $this->setupBank([10, 10, 10]);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        Livewire::actingAs($student)->test(PostTestPlayer::class, ['postTest' => $test])
+            ->assertSee('21 soal pilihan ganda')->assertDontSee('30 soal pilihan ganda');
+    }
+
+    public function test_grade_viewer_is_forbidden_for_other_instructor_and_recalculate_is_limited_to_enrolled(): void
+    {
+        [$course] = $this->setupBank([2]);
+        $stranger = $this->makeUser('instructor');
+        Livewire::actingAs($stranger)->test(\App\Livewire\Admin\CourseGradeViewer::class, ['course' => $course])->assertForbidden();
+
+        $admin = $this->makeUser('admin');
+        $outsider = $this->makeUser('student');
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\CourseGradeViewer::class, ['course' => $course])
+            ->call('recalculateOne', $outsider->id);
+        $this->assertSame(0, \App\Models\CourseGrade::where('user_id', $outsider->id)->count());
+
+        $owner = $course->instructor;
+        Livewire::actingAs($owner)->test(\App\Livewire\Admin\CourseGradeViewer::class, ['course' => $course])->assertOk();
+    }
+
+    public function test_editing_unmapped_legacy_question_does_not_force_module_or_activate_module_bank(): void
+    {
+        $course = $this->makeCourse();
+        $module = CourseModule::factory()->create(['course_id' => $course->id]);
+        $test = $this->makeTest($course, 'post_test', 5, ['allow_retry' => true, 'random_questions_count' => 3]);
+        $question = $test->questions()->first();
+        $admin = $this->makeUser('admin');
+
+        Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])
+            ->call('openQuestionModal', $question->id)
+            ->set('questionText', 'Soal diperbaiki')
+            ->call('saveQuestion')
+            ->assertHasNoErrors();
+
+        $this->assertNull($question->fresh()->course_module_id);
+        $this->assertSame('Soal diperbaiki', $question->fresh()->question_text);
+        $this->assertFalse($test->fresh()->usesModuleBank());
+        $this->assertSame(3, $test->fresh()->effectiveBankCount());
+
+        // Soal BARU tetap wajib memilih UK
+        Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])
+            ->call('openQuestionModal')->set('questionText', 'Baru')
+            ->set('options', [['id' => null, 'text' => 'A'], ['id' => null, 'text' => 'B']])
+            ->call('saveQuestion')->assertHasErrors(['questionModuleId']);
+    }
+
+    public function test_move_requires_explicit_target_and_none_unmaps(): void
+    {
+        [$course, $test, $modules] = $this->setupBank([2]);
+        $admin = $this->makeUser('admin');
+        $ids = $test->questions()->pluck('id')->all();
+
+        $c = Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])
+            ->set('selectedQuestionIds', $ids)->set('moveTargetModuleId', '')->call('moveSelectedQuestions');
+        $this->assertSame(2, $test->questions()->where('course_module_id', $modules[0]->id)->count(), 'Tanpa tujuan: tidak ada yang berubah');
+
+        $c->set('selectedQuestionIds', $ids)->set('moveTargetModuleId', 'none')->call('moveSelectedQuestions');
+        $this->assertSame(0, $test->questions()->whereNotNull('course_module_id')->count());
+    }
+
+    public function test_stale_manual_quota_is_pruned_when_pool_shrinks(): void
+    {
+        [$course, $test, $modules] = $this->setupBank([5]);
+        PostTestModuleQuota::create(['post_test_id' => $test->id, 'course_module_id' => $modules[0]->id, 'questions_count' => 5]);
+        $admin = $this->makeUser('admin');
+        $victim = $test->questions()->first();
+
+        Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])->call('deleteQuestion', $victim->id);
+
+        $this->assertSame(0, PostTestModuleQuota::count());
+    }
+
+    public function test_cannot_delete_module_that_still_has_bank_questions(): void
+    {
+        [$course, $test, $modules] = $this->setupBank([2, 0]);
+        $admin = $this->makeUser('admin');
+
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\CourseCurriculum::class, ['course' => $course])
+            ->call('deleteModule', $modules[0]->id);
+        $this->assertNotNull(CourseModule::find($modules[0]->id));
+
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\CourseCurriculum::class, ['course' => $course])
+            ->call('deleteModule', $modules[1]->id);
+        $this->assertNull(CourseModule::find($modules[1]->id), 'UK kosong boleh dihapus');
+
+        // modul milik kursus lain tidak bisa dihapus lewat kursus ini
+        $foreign = CourseModule::factory()->create(['course_id' => $this->makeCourse()->id]);
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\CourseCurriculum::class, ['course' => $course])
+            ->call('deleteModule', $foreign->id);
+        $this->assertNotNull(CourseModule::find($foreign->id));
+    }
+
+    public function test_idor_regressions_in_manager_are_covered(): void
+    {
+        [$course, $test, $modules] = $this->setupBank([2]);
+        [, $otherTest, $otherModules] = $this->setupBank([2]);
+        $victim = $otherTest->questions()->first();
+        $admin = $this->makeUser('admin');
+
+        // edit lewat editingQuestionId yang dimanipulasi
+        Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])
+            ->set('editingQuestionId', $victim->id)
+            ->set('questionText', 'DITIMPA')
+            ->set('questionModuleId', $modules[0]->id)
+            ->set('options', [['id' => null, 'text' => 'A'], ['id' => null, 'text' => 'B']])
+            ->call('saveQuestion');
+        $this->assertNotSame('DITIMPA', $victim->fresh()->question_text);
+        $this->assertSame($otherModules[0]->id, (int) $victim->fresh()->course_module_id);
+
+        // updateQuestionOrder dengan ID asing
+        $orderBefore = $victim->order;
+        Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])
+            ->call('updateQuestionOrder', [$victim->id]);
+        $this->assertSame($orderBefore, $victim->fresh()->order);
+
+        // kuota untuk UK asing diabaikan, nilai non-angka / desimal / negatif ditolak
+        $c = Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course]);
+        $c->set("quotaInputs.{$otherModules[0]->id}", 1)->call('saveQuota', $otherModules[0]->id);
+        $this->assertSame(0, PostTestModuleQuota::count());
+        foreach (['0', '2.5', '-1', 'abc', '3'] as $bad) {
+            $c->set("quotaInputs.{$modules[0]->id}", $bad)->call('saveQuota', $modules[0]->id);
+        }
+        $this->assertSame(0, PostTestModuleQuota::count(), 'Pool = 2: semua nilai tadi tidak valid');
+        $c->set("quotaInputs.{$modules[0]->id}", 2)->call('saveQuota', $modules[0]->id);
+        $this->assertSame(2, (int) PostTestModuleQuota::value('questions_count'), 'k == pool valid');
     }
 }

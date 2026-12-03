@@ -97,13 +97,14 @@
             @if($moduleBankActive)
                 <p class="text-xs text-emerald-700 mt-2 font-medium">
                     ✅ Bank Soal per Unit Kompetensi aktif: tiap percobaan mendapat {{ $questionsPerAttempt }} dari {{ $poolSize }} soal,
-                    diambil acak dari tiap UK sesuai kuota di bagian "Daftar Soal". Kolom jumlah di atas hanya berlaku untuk soal yang belum dipetakan ke UK
-                    (soal tersebut selalu ikut semua).
+                    diambil acak dari tiap UK sesuai kuota di bagian "Daftar Soal". Kolom jumlah di atas <strong>tidak dipakai</strong> selama ada soal yang dipetakan ke UK;
+                    soal yang belum dipetakan selalu ikut semua pada tiap percobaan.
                 </p>
             @elseif($allow_retry)
                 @if($postTest && $effectiveBankCount)
                     <p class="text-xs text-emerald-700 mt-2 font-medium">
                         ✅ Bank Soal aktif: tiap percobaan mendapat {{ $effectiveBankCount }} dari {{ $poolSize }} soal.
+                        @if(!$random_questions_count) (diatur otomatis ±70% sesuai kebijakan BNSP; petakan soal ke UK agar tiap UK teruji) @endif
                     </p>
                 @else
                     <p class="text-xs text-red-700 mt-2 font-medium">
@@ -211,12 +212,15 @@
                 <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
                     <span class="text-gray-600">{{ count($selectedQuestionIds) }} soal dipilih →</span>
                     <select wire:model="moveTargetModuleId" class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm">
-                        <option value="">Belum dipetakan</option>
+                        <option value="" disabled>— Pilih UK tujuan —</option>
+                        <option value="none">Lepas pemetaan (belum dipetakan)</option>
                         @foreach($modules as $m)
                             <option value="{{ $m->id }}">{{ $m->title }}</option>
                         @endforeach
                     </select>
-                    <button wire:click="moveSelectedQuestions" class="px-3 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-medium hover:bg-gray-900">Pindahkan ke UK</button>
+                    <button wire:click="moveSelectedQuestions"
+                        @if(!$moduleBankActive) wire:confirm="Memetakan soal ke UK mengaktifkan Bank Soal per UK: jumlah soal acak manual di Pengaturan tidak dipakai lagi, dan soal yang belum dipetakan akan selalu ikut semua. Lanjutkan?" @endif
+                        class="px-3 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-medium hover:bg-gray-900">Pindahkan ke UK</button>
                 </div>
             @endif
 
@@ -263,8 +267,7 @@
                                         <div class="flex items-start gap-3 flex-1">
                                             @if($modules->count() > 0)
                                                 <input type="checkbox" class="mt-1 rounded border-gray-300"
-                                                    wire:click="toggleQuestionSelection({{ $question->id }})"
-                                                    @checked(in_array($question->id, array_map('intval', $selectedQuestionIds)))>
+                                                    wire:model="selectedQuestionIds" value="{{ $question->id }}">
                                             @endif
                                             <div class="flex-1">
                                                 <div class="flex items-center gap-2 mb-2">

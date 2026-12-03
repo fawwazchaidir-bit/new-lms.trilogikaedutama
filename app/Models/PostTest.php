@@ -155,11 +155,20 @@ class PostTest extends Model
         return max(0, $this->maxAttempts() - $this->completedAttemptsCount($userId));
     }
 
+    /** Bank Soal otomatis hanya bermakna bila peserta memang punya lebih dari satu percobaan. */
+    protected function retryDrawsDiffer(): bool
+    {
+        return !$this->isPreTest() && (bool) $this->allow_retry && $this->maxAttempts() > 1;
+    }
+
     /**
-     * Jumlah soal per percobaan untuk mode Bank Soal lama (tanpa pemetaan UK).
+     * Jumlah soal per percobaan untuk mode Bank Soal tanpa pemetaan UK.
      *
-     * Hanya berlaku bila admin mengisi random_questions_count DAN nilainya lebih kecil dari bank.
-     * Selain itu null = semua soal. (Mode per-UK memakai moduleQuotaPlan(), lihat di bawah.)
+     * - random_questions_count diisi dan lebih kecil dari bank -> dipakai.
+     * - Post-Test yang boleh diulang WAJIB memakai Bank Soal (kebijakan BNSP): bila belum diisi dan bank
+     *   cukup besar, dipakai otomatis ~70% (selalu < bank) supaya tiap percobaan mendapat soal berbeda.
+     * - Selain itu null = semua soal.
+     * (Mode per-UK memakai moduleQuotaPlan().)
      */
     public function effectiveBankCount(): ?int
     {
@@ -168,6 +177,10 @@ class PostTest extends Model
 
         if ($configured > 0 && $configured < $pool) {
             return $configured;
+        }
+
+        if ($this->retryDrawsDiffer() && $pool >= self::MIN_POOL_FOR_BANK) {
+            return min($pool - 1, (int) ceil($pool * 0.7));
         }
 
         return null;
@@ -212,7 +225,7 @@ class PostTest extends Model
         $manual = $this->moduleQuotas()->pluck('questions_count', 'course_module_id')
             ->mapWithKeys(fn ($v, $k) => [(int) $k => (int) $v]);
 
-        $allowRetry = !$this->isPreTest() && (bool) $this->allow_retry;
+        $allowRetry = $this->retryDrawsDiffer();
 
         $ids = array_values(array_unique(array_merge(
             array_values(array_filter($moduleOrder, fn ($id) => $groups->has($id))),
@@ -223,12 +236,14 @@ class PostTest extends Model
         foreach ($ids as $moduleId) {
             $pool = $groups[$moduleId]->count();
             $k = (int) ($manual[$moduleId] ?? 0);
-            $isManual = $k >= 1;
+            // Kuota manual yang tidak valid lagi (kosong, atau lebih besar dari jumlah soal UK karena soal
+            // dihapus/dipindah) jatuh ke kuota otomatis, sesuai spek.
+            $isManual = $k >= 1 && $k <= $pool;
 
             $plan[] = [
                 'module_id' => $moduleId,
                 'pool' => $pool,
-                'quota' => $isManual ? min($k, $pool) : self::autoModuleQuota($pool, $allowRetry),
+                'quota' => $isManual ? $k : self::autoModuleQuota($pool, $allowRetry),
                 'manual' => $isManual,
             ];
         }
@@ -276,25 +291,29 @@ class PostTest extends Model
     /**
      * Generate and lock questions for a specific attempt (Bank Soal).
      *
-     * - Ada soal yang dipetakan ke UK: ambil acak sesuai kuota per UK (moduleQuotaPlan);
+     * - Ada soal yang dipetakan ke UK: ambil sesuai kuota per UK (moduleQuotaPlan);
      *   soal yang belum dipetakan selalu ikut semua. Tanpa shuffle, urutan = urutan UK.
-     * - Tidak ada pemetaan: mode lama (random_questions_count manual, selain itu semua soal).
+     * - Tidak ada pemetaan: mode lama (jumlah otomatis/manual, selain itu semua soal).
+     * - Pemilihan memprioritaskan soal yang paling jarang/belum pernah muncul pada percobaan lain
+     *   peserta yang sama, sehingga percobaan berikutnya berbeda selama bank (UK) lebih besar dari kuota.
      *
-     * Hasilnya dikunci permanen di post_test_attempt_questions; penilaian selalu dari snapshot ini,
-     * sehingga mengubah UK/kuota setelah percobaan dimulai tidak mengubah soal attempt yang berjalan.
+     * Hasilnya (soal, urutan, UK, poin) dikunci permanen di post_test_attempt_questions; penilaian dan
+     * skor per UK selalu dari snapshot ini, sehingga mengubah UK/kuota/poin sesudahnya tidak mengubah
+     * attempt yang sudah dibuat.
      *
      * @return \Illuminate\Database\Eloquent\Collection<PostTestQuestion>
      */
     public function generateQuestionsForAttempt(PostTestAttempt $attempt): \Illuminate\Database\Eloquent\Collection
     {
         $allQuestions = $this->questions()->with('options')->get();
+        $seen = $this->seenCountsFor($attempt);
 
         if ($allQuestions->whereNotNull('course_module_id')->isNotEmpty()) {
-            $selectedQuestions = $this->pickQuestionsPerModule($allQuestions);
+            $selectedQuestions = $this->pickQuestionsPerModule($allQuestions, $seen);
         } else {
             $count = $this->effectiveBankCount();
             $selectedQuestions = ($count && $count > 0 && $count < $allQuestions->count())
-                ? $allQuestions->shuffle()->take($count)->sortBy('order')->values()
+                ? $this->drawPreferringUnseen($allQuestions, $count, $seen)->sortBy('order')->values()
                 : $allQuestions;
         }
 
@@ -302,12 +321,17 @@ class PostTest extends Model
             $selectedQuestions = $selectedQuestions->shuffle();
         }
 
+        $titles = CourseModule::where('course_id', $this->course_id)->pluck('title', 'id');
+
         $order = 1;
         foreach ($selectedQuestions as $question) {
             PostTestAttemptQuestion::create([
-                'attempt_id'    => $attempt->id,
-                'question_id'   => $question->id,
-                'display_order' => $order++,
+                'attempt_id'       => $attempt->id,
+                'question_id'      => $question->id,
+                'course_module_id' => $question->course_module_id,
+                'module_title'     => $question->course_module_id ? ($titles[$question->course_module_id] ?? null) : null,
+                'point'            => $question->point,
+                'display_order'    => $order++,
             ]);
         }
 
@@ -315,18 +339,60 @@ class PostTest extends Model
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Collection<PostTestQuestion>  $allQuestions
+     * Berapa kali tiap soal sudah muncul pada percobaan lain peserta ini di Post-Test ini.
+     *
+     * @return array<int,int> question_id => jumlah kemunculan
      */
-    protected function pickQuestionsPerModule($allQuestions)
+    protected function seenCountsFor(PostTestAttempt $attempt): array
+    {
+        if (!$attempt->user_id) {
+            return [];
+        }
+
+        $previousIds = $this->attempts()
+            ->where('user_id', $attempt->user_id)
+            ->where('id', '!=', $attempt->id)
+            ->pluck('id');
+
+        if ($previousIds->isEmpty()) {
+            return [];
+        }
+
+        return PostTestAttemptQuestion::whereIn('attempt_id', $previousIds)
+            ->selectRaw('question_id, COUNT(*) as seen')
+            ->groupBy('question_id')
+            ->pluck('seen', 'question_id')
+            ->map(fn ($n) => (int) $n)
+            ->all();
+    }
+
+    /**
+     * Ambil $k soal dari $group: yang paling jarang muncul lebih dulu, acak di antara yang sama.
+     */
+    protected function drawPreferringUnseen($group, int $k, array $seen)
+    {
+        if ($k >= $group->count()) {
+            return $group;
+        }
+
+        return $group->shuffle()
+            ->sortBy(fn ($q) => $seen[$q->id] ?? 0)   // sortBy stabil: urutan acak dipertahankan antar-seri
+            ->take($k)
+            ->values();
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Collection<PostTestQuestion>  $allQuestions
+     * @param  array<int,int>  $seen
+     */
+    protected function pickQuestionsPerModule($allQuestions, array $seen = [])
     {
         $byModule = $allQuestions->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
         $picked = $allQuestions->take(0);
 
         foreach ($this->moduleQuotaPlan() as $row) {
             $group = $byModule->get($row['module_id'], $allQuestions->take(0));
-            $chosen = $row['quota'] >= $group->count()
-                ? $group
-                : $group->shuffle()->take($row['quota']);
+            $chosen = $this->drawPreferringUnseen($group, $row['quota'], $seen);
 
             $picked = $picked->concat($chosen->sortBy('order')->values());
         }

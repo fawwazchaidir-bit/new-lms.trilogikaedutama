@@ -117,7 +117,7 @@ class PostTestManager extends Component
 
         // Bank Soal: jumlah soal per percobaan harus lebih kecil dari bank agar tiap percobaan berbeda
         $pool = $this->postTest ? $this->postTest->questions()->count() : 0;
-        if ($this->allow_retry && $this->random_questions_count && $pool > 0 && (int) $this->random_questions_count >= $pool) {
+        if (!($this->postTest?->usesModuleBank()) && $this->allow_retry && $this->random_questions_count && $pool > 0 && (int) $this->random_questions_count >= $pool) {
             $this->addError('random_questions_count', "Harus lebih kecil dari jumlah soal di bank ({$pool}) agar tiap percobaan mendapat soal berbeda.");
             return;
         }
@@ -195,13 +195,17 @@ class PostTestManager extends Component
      * Validasi pilihan UK pada form soal / impor massal.
      * Mengembalikan id UK, null (kursus tanpa UK), atau false bila ditolak (error sudah di-set).
      */
-    protected function resolveQuestionModuleId($moduleId, string $field)
+    protected function resolveQuestionModuleId($moduleId, string $field, bool $allowBlank = false)
     {
         if (!$this->courseHasModules()) {
             return null;
         }
 
         if (blank($moduleId)) {
+            if ($allowBlank) {
+                return null; // soal lama yang memang belum dipetakan: boleh disunting tanpa memilih UK
+            }
+
             $this->addError($field, 'Pilih Unit Kompetensi untuk soal ini.');
             return false;
         }
@@ -250,13 +254,24 @@ class PostTestManager extends Component
         session()->flash('success', 'Kuota UK disimpan.');
     }
 
-    public function toggleQuestionSelection($questionId)
+    /** Hapus kuota manual yang sudah tidak valid (melebihi jumlah soal UK) dan segarkan input. */
+    protected function pruneStaleQuotas(): void
     {
-        $id = (int) $questionId;
+        if (!$this->postTest) {
+            return;
+        }
 
-        $this->selectedQuestionIds = in_array($id, array_map('intval', $this->selectedQuestionIds), true)
-            ? array_values(array_diff(array_map('intval', $this->selectedQuestionIds), [$id]))
-            : array_merge(array_map('intval', $this->selectedQuestionIds), [$id]);
+        $pools = $this->postTest->questions()->reorder()->whereNotNull('course_module_id')
+            ->selectRaw('course_module_id, COUNT(*) as n')->groupBy('course_module_id')
+            ->pluck('n', 'course_module_id');
+
+        foreach ($this->postTest->moduleQuotas()->get() as $quota) {
+            if ($quota->questions_count > (int) ($pools[$quota->course_module_id] ?? 0)) {
+                $quota->delete();
+            }
+        }
+
+        $this->loadQuotaInputs();
     }
 
     public function moveSelectedQuestions()
@@ -265,7 +280,13 @@ class PostTestManager extends Component
             return;
         }
 
-        $target = blank($this->moveTargetModuleId) ? null : (int) $this->moveTargetModuleId;
+        // '' = belum memilih tujuan; 'none' = lepas pemetaan (belum dipetakan)
+        if (blank($this->moveTargetModuleId)) {
+            session()->flash('error', 'Pilih Unit Kompetensi tujuan terlebih dahulu.');
+            return;
+        }
+
+        $target = $this->moveTargetModuleId === 'none' ? null : (int) $this->moveTargetModuleId;
         if ($target !== null && !$this->moduleBelongsToCourse($target)) {
             session()->flash('error', 'Unit Kompetensi tujuan tidak valid.');
             return;
@@ -282,6 +303,7 @@ class PostTestManager extends Component
             ->update(['course_module_id' => $target]);
 
         $this->selectedQuestionIds = [];
+        $this->pruneStaleQuotas();
         session()->flash('success', "{$moved} soal dipindahkan.");
     }
 
@@ -292,6 +314,7 @@ class PostTestManager extends Component
             session()->flash('error', 'Mohon simpan "Pengaturan Post-Test" (Judul, Durasi, dll) terlebih dahulu sebelum import soal.');
             return;
         }
+        $this->resetErrorBag();
         $this->bulkText = '';
         $this->bulkModuleId = null;
         $this->showBulkModal = true;
@@ -299,6 +322,7 @@ class PostTestManager extends Component
 
     public function closeBulkModal()
     {
+        $this->resetErrorBag();
         $this->showBulkModal = false;
         $this->bulkText = '';
         $this->bulkModuleId = null;
@@ -454,6 +478,7 @@ class PostTestManager extends Component
             return;
         }
 
+        $this->resetErrorBag();
         $this->resetQuestionForm();
 
         if ($questionId) {
@@ -492,6 +517,7 @@ class PostTestManager extends Component
 
     public function closeQuestionModal()
     {
+        $this->resetErrorBag();
         $this->showQuestionModal = false;
         $this->resetQuestionForm();
     }
@@ -539,11 +565,6 @@ class PostTestManager extends Component
             return;
         }
 
-        $moduleId = $this->resolveQuestionModuleId($this->questionModuleId, 'questionModuleId');
-        if ($moduleId === false) {
-            return;
-        }
-
         // Soal yang diedit harus milik Post-Test ini
         $existing = null;
         if ($this->editingQuestionId) {
@@ -553,6 +574,15 @@ class PostTestManager extends Component
                 $this->closeQuestionModal();
                 return;
             }
+        }
+
+        $moduleId = $this->resolveQuestionModuleId(
+            $this->questionModuleId,
+            'questionModuleId',
+            allowBlank: $existing !== null && $existing->course_module_id === null,
+        );
+        if ($moduleId === false) {
+            return;
         }
 
         $question = $existing ?? new PostTestQuestion(['post_test_id' => $this->postTest->id]);
@@ -580,6 +610,7 @@ class PostTestManager extends Component
             ]);
         }
 
+        $this->pruneStaleQuotas();
         $this->closeQuestionModal();
         session()->flash('success', 'Soal berhasil disimpan.');
     }
@@ -591,6 +622,8 @@ class PostTestManager extends Component
             : null;
         if ($question) {
             $question->delete();
+            $this->selectedQuestionIds = array_values(array_diff(array_map('intval', $this->selectedQuestionIds), [(int) $questionId]));
+            $this->pruneStaleQuotas();
             session()->flash('success', 'Soal berhasil dihapus.');
         }
     }
@@ -640,7 +673,7 @@ class PostTestManager extends Component
         if ($unmapped->isNotEmpty()) {
             $sections[] = [
                 'module_id' => 0,
-                'title' => 'Belum dipetakan ke UK',
+                'title' => $modules->count() > 0 ? 'Belum dipetakan ke UK' : 'Semua Soal',
                 'questions' => $unmapped,
                 'pool' => $unmapped->count(),
                 'quota' => $unmapped->count(),

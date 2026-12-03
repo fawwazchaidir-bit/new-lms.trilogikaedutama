@@ -93,7 +93,22 @@ class CourseCurriculum extends Component
 
     public function deleteModule($id)
     {
-        CourseModule::find($id)->delete();
+        // Hanya modul milik kursus ini
+        $module = $this->course->modules()->whereKey($id)->first();
+        if (!$module) {
+            session()->flash('error', 'Module tidak ditemukan.');
+            return;
+        }
+
+        // Modul = Unit Kompetensi: jangan hapus bila masih dipakai Bank Soal Post-Test (soal akan
+        // diam-diam menjadi "belum dipetakan" dan kuota per UK hilang).
+        $questionCount = \App\Models\PostTestQuestion::where('course_module_id', $module->id)->count();
+        if ($questionCount > 0) {
+            session()->flash('error', "Module \"{$module->title}\" masih dipakai {$questionCount} soal Bank Soal Post-Test. Pindahkan atau hapus soalnya di menu Post-Test terlebih dahulu.");
+            return;
+        }
+
+        $module->delete();
         $this->course->refresh();
         session()->flash('success', 'Module deleted successfully.');
     }

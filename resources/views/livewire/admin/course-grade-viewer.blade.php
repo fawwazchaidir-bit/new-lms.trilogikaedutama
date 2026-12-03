@@ -132,7 +132,7 @@
                             @if(!empty($moduleScores[$grade->user_id]))
                                 <div class="mt-1 flex flex-wrap justify-center gap-1">
                                     @foreach($moduleScores[$grade->user_id] as $row)
-                                        <span class="px-1.5 py-0.5 rounded text-[10px] {{ $row['percent'] >= ($course->postTest->passing_score ?? 60) ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700' }}"
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] bg-gray-100 text-gray-700"
                                             title="{{ $row['title'] }}: {{ $row['earned'] }}/{{ $row['total'] }} poin">
                                             {{ \Illuminate\Support\Str::limit($row['title'], 14) }} {{ number_format($row['percent'], 0) }}%
                                         </span>
