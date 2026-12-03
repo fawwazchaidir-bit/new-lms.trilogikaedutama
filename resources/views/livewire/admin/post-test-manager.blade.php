@@ -291,7 +291,11 @@
                                         </div>
                                         <div class="flex gap-2 ml-4">
                                             <button wire:click="openQuestionModal({{ $question->id }})" class="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
-                                            <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                            @if(in_array($question->id, $lockedQuestionIds))
+                                                <span class="text-gray-400 text-sm cursor-not-allowed" title="Sudah tercatat pada percobaan peserta yang selesai: tidak dapat dihapus">🔒 Terkunci</span>
+                                            @else
+                                                <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>

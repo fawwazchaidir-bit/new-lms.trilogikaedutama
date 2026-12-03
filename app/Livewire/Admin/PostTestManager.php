@@ -621,6 +621,11 @@ class PostTestManager extends Component
             ? $this->postTest->questions()->reorder()->whereKey($questionId)->first()
             : null;
         if ($question) {
+            if ($question->isUsedInCompletedAttempt()) {
+                session()->flash('error', 'Soal ini sudah tercatat pada percobaan peserta yang selesai, sehingga tidak dapat dihapus (bukti asesmen).');
+                return;
+            }
+
             $question->delete();
             $this->selectedQuestionIds = array_values(array_diff(array_map('intval', $this->selectedQuestionIds), [(int) $questionId]));
             $this->pruneStaleQuotas();
@@ -687,6 +692,7 @@ class PostTestManager extends Component
             'modules' => $modules,
             'sections' => $sections,
             'moduleBankActive' => $moduleBankActive,
+            'lockedQuestionIds' => PostTestQuestion::usedInCompletedAttempts($questions->pluck('id')->all()),
             'questionsPerAttempt' => $this->postTest ? $this->postTest->questionsPerAttempt() : 0,
             'unmappedCount' => $unmapped->count(),
             'emptyModules' => collect($sections)->where('pool', 0)->where('module_id', '!=', 0)->pluck('title')->all(),

@@ -37,6 +37,11 @@ class PreTestManager extends Component
     
     public function mount(Course $course)
     {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('admin') && $course->instructor_id !== $user->id)) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $this->course = $course;
         $this->loadPreTest();
     }
@@ -325,21 +330,26 @@ class PreTestManager extends Component
             return;
         }
         
-        // Create or update question
-        $question = PostTestQuestion::updateOrCreate(
-            ['id' => $this->editingQuestionId],
-            [
-                'post_test_id' => $this->preTest->id,
-                'question_text' => $this->questionText,
-                'point' => $this->questionPoint,
-                'order' => $this->editingQuestionId 
-                    ? PostTestQuestion::find($this->editingQuestionId)->order 
-                    : ($this->preTest->questions()->max('order') ?? 0) + 1,
-            ]
-        );
+        // Soal yang diedit harus milik Pre-Test ini
+        $existing = null;
+        if ($this->editingQuestionId) {
+            $existing = $this->preTest->questions()->reorder()->whereKey($this->editingQuestionId)->first();
+            if (!$existing) {
+                session()->flash('error', 'Soal tidak ditemukan.');
+                $this->closeQuestionModal();
+                return;
+            }
+        }
+
+        $question = $existing ?? new PostTestQuestion(['post_test_id' => $this->preTest->id]);
+        $question->fill([
+            'question_text' => $this->questionText,
+            'point' => $this->questionPoint,
+            'order' => $existing ? $existing->order : ($this->preTest->questions()->max('order') ?? 0) + 1,
+        ])->save();
         
         // Delete old options if editing
-        if ($this->editingQuestionId) {
+        if ($existing) {
             $question->options()->delete();
         }
         
@@ -359,8 +369,15 @@ class PreTestManager extends Component
     
     public function deleteQuestion($questionId)
     {
-        $question = PostTestQuestion::find($questionId);
+        $question = $this->preTest
+            ? $this->preTest->questions()->reorder()->whereKey($questionId)->first()
+            : null;
         if ($question) {
+            if ($question->isUsedInCompletedAttempt()) {
+                session()->flash('error', 'Soal ini sudah tercatat pada percobaan peserta yang selesai, sehingga tidak dapat dihapus (bukti asesmen).');
+                return;
+            }
+
             $question->delete();
             session()->flash('success', 'Soal berhasil dihapus.');
         }
@@ -368,8 +385,12 @@ class PreTestManager extends Component
     
     public function updateQuestionOrder($orderedIds)
     {
-        foreach ($orderedIds as $index => $id) {
-            PostTestQuestion::where('id', $id)->update(['order' => $index]);
+        if (!$this->preTest || !is_array($orderedIds)) {
+            return;
+        }
+
+        foreach (array_values($orderedIds) as $index => $id) {
+            $this->preTest->questions()->reorder()->whereKey((int) $id)->update(['order' => $index]);
         }
     }
     

@@ -22,6 +22,35 @@ class PostTestQuestion extends Model
         return $this->belongsTo(PostTest::class);
     }
 
+    /**
+     * Dari $questionIds, id soal yang sudah tercatat pada percobaan peserta yang SELESAI
+     * (snapshot soal atau jawaban). Soal seperti ini adalah bukti asesmen dan tidak boleh dihapus.
+     *
+     * @param  array<int,int>  $questionIds
+     * @return array<int,int>
+     */
+    public static function usedInCompletedAttempts(array $questionIds): array
+    {
+        $questionIds = array_values(array_unique(array_map('intval', $questionIds)));
+        if (!$questionIds) {
+            return [];
+        }
+
+        $completed = PostTestAttempt::whereNotNull('completed_at')->select('id');
+
+        $fromSnapshot = PostTestAttemptQuestion::whereIn('question_id', $questionIds)
+            ->whereIn('attempt_id', $completed)->pluck('question_id');
+        $fromAnswers = PostTestAnswer::whereIn('question_id', $questionIds)
+            ->whereIn('attempt_id', PostTestAttempt::whereNotNull('completed_at')->select('id'))->pluck('question_id');
+
+        return $fromSnapshot->merge($fromAnswers)->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    public function isUsedInCompletedAttempt(): bool
+    {
+        return in_array((int) $this->id, self::usedInCompletedAttempts([$this->id]), true);
+    }
+
     public function module()
     {
         return $this->belongsTo(CourseModule::class, 'course_module_id');
