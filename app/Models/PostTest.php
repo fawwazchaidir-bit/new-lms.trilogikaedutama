@@ -165,8 +165,11 @@ class PostTest extends Model
      * Jumlah soal per percobaan untuk mode Bank Soal tanpa pemetaan UK.
      *
      * - random_questions_count diisi dan lebih kecil dari bank -> dipakai.
-     * - Post-Test yang boleh diulang WAJIB memakai Bank Soal (kebijakan BNSP): bila belum diisi dan bank
-     *   cukup besar, dipakai otomatis ~70% (selalu < bank) supaya tiap percobaan mendapat soal berbeda.
+     * - Post-Test yang boleh diulang pada kursus TANPA modul/UK: bila belum diisi dan bank cukup besar,
+     *   dipakai otomatis ~70% (selalu < bank) supaya tiap percobaan mendapat soal berbeda.
+     * - Kursus yang punya UK TIDAK memakai acak otomatis lintas-UK (bisa membuat satu UK tidak teruji
+     *   sama sekali): selama soal belum dipetakan, semua soal tampil; acak otomatis berjalan per UK
+     *   (moduleQuotaPlan) setelah soal dipetakan.
      * - Selain itu null = semua soal.
      * (Mode per-UK memakai moduleQuotaPlan().)
      */
@@ -179,7 +182,9 @@ class PostTest extends Model
             return $configured;
         }
 
-        if ($this->retryDrawsDiffer() && $pool >= self::MIN_POOL_FOR_BANK) {
+        if ($this->retryDrawsDiffer()
+            && $pool >= self::MIN_POOL_FOR_BANK
+            && !CourseModule::where('course_id', $this->course_id)->exists()) {
             return min($pool - 1, (int) ceil($pool * 0.7));
         }
 

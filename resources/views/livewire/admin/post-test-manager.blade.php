@@ -111,7 +111,7 @@
                         ⚠️ Post-Test yang boleh diulang wajib memakai Bank Soal. Petakan soal ke Unit Kompetensi
                         (kuota dihitung otomatis per UK), atau isi jumlah soal per percobaan di atas dengan angka
                         yang lebih kecil dari jumlah soal di bank ({{ $poolSize }}).
-                        Selama belum diatur, peserta melihat soal yang sama di setiap percobaan.
+                        Selama belum diatur, peserta melihat soal yang sama di setiap percobaan{{ $modules->count() > 0 ? ' (semua UK tetap tercakup, tetapi tidak ada variasi)' : '' }}.
                     </p>
                 @endif
             @endif

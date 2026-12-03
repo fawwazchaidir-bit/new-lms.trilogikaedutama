@@ -620,4 +620,55 @@ class BankSoalPerUkTest extends TestCase
         $c->set("quotaInputs.{$modules[0]->id}", 2)->call('saveQuota', $modules[0]->id);
         $this->assertSame(2, (int) PostTestModuleQuota::value('questions_count'), 'k == pool valid');
     }
+
+    // ------------------------------------------------------------------ G1-R1
+
+    public function test_course_with_modules_but_unmapped_questions_gets_all_questions_not_random_cross_uk(): void
+    {
+        $course = $this->makeCourse();
+        foreach ([1, 2, 3] as $i) {
+            CourseModule::factory()->create(['course_id' => $course->id, 'order' => $i]);
+        }
+        $test = $this->makeTest($course, 'post_test', 30, ['allow_retry' => true]);
+        $student = $this->makeUser('student');
+
+        $this->assertNull($test->effectiveBankCount(), 'Kursus ber-UK yang belum dipetakan: tidak ada acak otomatis lintas-UK');
+        $this->assertSame(30, $test->questionsPerAttempt());
+        $this->assertCount(30, $this->drawnIds($test, $student));
+        $this->assertCount(30, $this->drawnIds($test, $student));
+    }
+
+    public function test_course_with_modules_unmapped_still_honors_manual_count(): void
+    {
+        $course = $this->makeCourse();
+        CourseModule::factory()->create(['course_id' => $course->id]);
+        $test = $this->makeTest($course, 'post_test', 30, ['allow_retry' => true, 'random_questions_count' => 20]);
+
+        $this->assertSame(20, $test->effectiveBankCount(), 'Angka manual admin tetap dihormati');
+    }
+
+    public function test_course_without_modules_keeps_auto_bank(): void
+    {
+        $test = $this->makeTest($this->makeCourse(), 'post_test', 30, ['allow_retry' => true]);
+
+        $this->assertSame(21, $test->effectiveBankCount());
+    }
+
+    public function test_after_mapping_every_module_is_represented_per_attempt(): void
+    {
+        $course = $this->makeCourse();
+        $modules = collect([1, 2, 3])->map(fn ($i) => CourseModule::factory()->create(['course_id' => $course->id, 'order' => $i]));
+        $test = $this->makeTest($course, 'post_test', 0, ['allow_retry' => true]);
+        $this->addQuestions($test, 3, $modules[0]->id);
+        $this->addQuestions($test, 12, $modules[1]->id);
+        $this->addQuestions($test, 15, $modules[2]->id);
+        $student = $this->makeUser('student');
+
+        for ($i = 0; $i < 100; $i++) {
+            $ids = $this->drawnIds($test->fresh(), $student);
+            foreach ($modules as $m) {
+                $this->assertGreaterThanOrEqual(1, PostTestQuestion::whereIn('id', $ids)->where('course_module_id', $m->id)->count(), 'UK kecil tidak boleh hilang');
+            }
+        }
+    }
 }
