@@ -19,6 +19,7 @@ class PostTestManager extends Component
     public $description = '';
     public $duration_minutes = null;
     public $allow_retry = true;
+    public $max_attempts = 2;
     public $passing_score = 60;
     public $shuffle_questions = true;
     public $shuffle_options = true;
@@ -57,6 +58,7 @@ class PostTestManager extends Component
             $this->description = $this->postTest->description ?? '';
             $this->duration_minutes = $this->postTest->duration_minutes;
             $this->allow_retry = $this->postTest->allow_retry;
+            $this->max_attempts = $this->postTest->max_attempts ?: PostTest::DEFAULT_MAX_ATTEMPTS;
             $this->passing_score = $this->postTest->passing_score;
             $this->shuffle_questions = $this->postTest->shuffle_questions;
             $this->shuffle_options = $this->postTest->shuffle_options;
@@ -79,12 +81,27 @@ class PostTestManager extends Component
             'description' => 'nullable|string',
             'duration_minutes' => 'nullable|integer|min:1',
             'allow_retry' => 'boolean',
+            'max_attempts' => 'required|integer|min:1|max:5',
             'passing_score' => 'required|integer|min:0|max:100',
             'shuffle_questions' => 'boolean',
             'shuffle_options' => 'boolean',
             'is_active' => 'boolean',
             'random_questions_count' => 'nullable|integer|min:1',
         ]);
+
+        // Kebijakan BNSP: batas percobaan hanya boleh diubah admin. Instruktur selalu
+        // memakai nilai yang sudah ada (default 2x).
+        $isAdmin = (bool) auth()->user()?->hasRole('admin');
+        $maxAttempts = $isAdmin
+            ? (int) $this->max_attempts
+            : (int) ($this->postTest?->max_attempts ?: PostTest::DEFAULT_MAX_ATTEMPTS);
+
+        // Bank Soal: jumlah soal per percobaan harus lebih kecil dari bank agar tiap percobaan berbeda
+        $pool = $this->postTest ? $this->postTest->questions()->count() : 0;
+        if ($this->allow_retry && $this->random_questions_count && $pool > 0 && (int) $this->random_questions_count >= $pool) {
+            $this->addError('random_questions_count', "Harus lebih kecil dari jumlah soal di bank ({$pool}) agar tiap percobaan mendapat soal berbeda.");
+            return;
+        }
 
         $this->postTest = PostTest::updateOrCreate(
             [
@@ -96,6 +113,7 @@ class PostTestManager extends Component
                 'description' => $this->description,
                 'duration_minutes' => $this->duration_minutes,
                 'allow_retry' => $this->allow_retry,
+                'max_attempts' => $maxAttempts,
                 'passing_score' => $this->passing_score,
                 'shuffle_questions' => $this->shuffle_questions,
                 'shuffle_options' => $this->shuffle_options,
@@ -103,6 +121,8 @@ class PostTestManager extends Component
                 'random_questions_count' => $this->random_questions_count ?: null,
             ]
         );
+
+        $this->max_attempts = $maxAttempts;
 
         session()->flash('success', 'Post-Test berhasil disimpan.');
     }
@@ -428,8 +448,13 @@ class PostTestManager extends Component
             ? $this->postTest->questions()->with('options')->orderBy('order')->get()
             : collect();
 
+        $poolSize = $questions->count();
+
         return view('livewire.admin.post-test-manager', [
             'questions' => $questions,
+            'poolSize' => $poolSize,
+            'effectiveBankCount' => $this->postTest?->effectiveBankCount(),
+            'canEditMaxAttempts' => (bool) auth()->user()?->hasRole('admin'),
         ]);
     }
 }

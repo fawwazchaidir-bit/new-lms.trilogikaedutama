@@ -123,20 +123,18 @@ trait ProtectsTestAttempt
     }
 
     /**
-     * Sabuk pengaman: attempt duplikat (hasil race) tidak boleh dinilai bila test
-     * hanya boleh sekali (Pre-Test / tanpa retry) dan sudah ada attempt lain yang selesai.
+     * Sabuk pengaman: attempt hasil race tidak boleh dinilai bila peserta sudah menghabiskan
+     * jatah percobaan (Pre-Test / tanpa retry = 1x, Post-Test boleh ulang = max_attempts, default 2x).
      */
     protected function isDuplicateAttempt(PostTest $test, PostTestAttempt $attempt): bool
     {
-        if (!$test->isPreTest() && $test->allow_retry) {
-            return false;
-        }
-
-        return PostTestAttempt::where('user_id', Auth::id())
+        $otherCompleted = PostTestAttempt::where('user_id', Auth::id())
             ->where('post_test_id', $test->id)
             ->whereNotNull('completed_at')
             ->where('id', '!=', $attempt->id)
-            ->exists();
+            ->count();
+
+        return $otherCompleted >= $test->maxAttempts();
     }
 
     /** Model Post/Pre-Test yang dimainkan komponen ini. */

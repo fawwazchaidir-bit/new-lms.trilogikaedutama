@@ -50,9 +50,22 @@
             
             <div class="space-y-3">
                 <label class="flex items-center gap-3">
-                    <input type="checkbox" wire:model="allow_retry" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                    <input type="checkbox" wire:model.live="allow_retry" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
                     <span class="text-sm text-gray-700">Boleh Mengulang</span>
                 </label>
+                @if($allow_retry)
+                    <div class="ml-7">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Maksimal percobaan (termasuk percobaan pertama)</label>
+                        @if($canEditMaxAttempts)
+                            <input type="number" wire:model="max_attempts" min="1" max="5"
+                                class="w-24 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            @error('max_attempts') <span class="text-red-500 text-xs block">{{ $message }}</span> @enderror
+                        @else
+                            <span class="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-100 text-sm font-semibold text-gray-700">{{ $max_attempts }}x</span>
+                            <p class="text-xs text-gray-500 mt-1">Ditetapkan kebijakan ujian BNSP. Hanya admin yang dapat mengubahnya.</p>
+                        @endif
+                    </div>
+                @endif
                 <label class="flex items-center gap-3">
                     <input type="checkbox" wire:model="shuffle_questions" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
                     <span class="text-sm text-gray-700">Acak Urutan Soal</span>
@@ -71,17 +84,33 @@
         {{-- Bank Soal --}}
         <div class="md:col-span-2 bg-amber-50 border border-amber-200 rounded-lg p-4">
             <label class="block text-sm font-medium text-amber-800 mb-1">
-                🎲 Bank Soal — Jumlah Soal Acak per Attempt
+                🎲 Bank Soal — Jumlah Soal Acak per Percobaan
             </label>
             <input type="number" wire:model="random_questions_count" min="1"
                 class="w-full md:w-48 border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
-                placeholder="Kosongkan = semua soal">
+                placeholder="{{ $allow_retry ? 'Otomatis (±70% bank)' : 'Kosongkan = semua soal' }}">
+            @error('random_questions_count') <span class="text-red-500 text-xs block mt-1">{{ $message }}</span> @enderror
             <p class="text-xs text-amber-700 mt-1">
-                Jika diisi (misal: 15), setiap peserta hanya akan mendapat {{ $random_questions_count ?? 'N' }} soal acak dari total bank soal.
-                Kosongkan jika semua soal ingin ditampilkan.
+                Setiap percobaan peserta mendapat soal acak dari bank. Total soal di bank saat ini: <strong>{{ $poolSize }}</strong>.
             </p>
+
+            @if($allow_retry)
+                @if($postTest && $effectiveBankCount)
+                    <p class="text-xs text-emerald-700 mt-2 font-medium">
+                        ✅ Bank Soal aktif: tiap percobaan mendapat {{ $effectiveBankCount }} dari {{ $poolSize }} soal.
+                        @if(!$random_questions_count) (diatur otomatis sesuai kebijakan BNSP) @endif
+                    </p>
+                @else
+                    <p class="text-xs text-red-700 mt-2 font-medium">
+                        ⚠️ Post-Test yang boleh diulang wajib memakai Bank Soal. Tambahkan minimal
+                        {{ max(0, \App\Models\PostTest::MIN_POOL_FOR_BANK - $poolSize) }} soal lagi
+                        (minimal {{ \App\Models\PostTest::MIN_POOL_FOR_BANK }} soal di bank), atau matikan opsi "Boleh Mengulang".
+                        Selama bank belum cukup, peserta melihat soal yang sama di setiap percobaan.
+                    </p>
+                @endif
+            @endif
         </div>
-        
+
         <div class="mt-4 pt-4 border-t flex justify-end">
             <button wire:click="savePostTest" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
                 Simpan Pengaturan

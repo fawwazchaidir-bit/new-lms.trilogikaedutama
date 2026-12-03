@@ -46,10 +46,19 @@
             <p class="text-gray-500 mb-6">Nilai minimum: {{ $postTest->passing_score }}%</p>
 
             @if(!$passed && $postTest->allow_retry)
-                <button wire:click="retryPostTest"
-                    class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
-                    Coba Lagi
-                </button>
+                @if($postTest->canUserRetry(auth()->id()))
+                    <button wire:click="retryPostTest"
+                        class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
+                        Coba Lagi
+                    </button>
+                    <p class="text-sm text-gray-500 mt-3">
+                        Sisa kesempatan: {{ $postTest->remainingAttempts(auth()->id()) }} dari {{ $postTest->maxAttempts() }} percobaan.
+                        Soal pada percobaan berikutnya akan berbeda.
+                    </p>
+                @else
+                    <p class="text-red-500 font-medium">Kesempatan mengerjakan Post-Test telah habis ({{ $postTest->maxAttempts() }}x percobaan).</p>
+                    <p class="text-sm text-gray-500 mt-1">Silakan hubungi instruktur atau admin untuk langkah selanjutnya.</p>
+                @endif
             @endif
         </div>
 
@@ -281,7 +290,7 @@
                                 clip-rule="evenodd"></path>
                         </svg>
                         @if($postTest->allow_retry)
-                            Bisa mengulang jika belum lulus
+                            Maksimal {{ $postTest->maxAttempts() }}x percobaan (sisa {{ $postTest->remainingAttempts(auth()->id()) }}x); soal diacak dari bank soal pada tiap percobaan
                         @else
                             Hanya 1x percobaan
                         @endif

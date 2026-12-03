@@ -16,6 +16,7 @@ class PostTest extends Model
         'description',
         'duration_minutes',
         'allow_retry',
+        'max_attempts',
         'passing_score',
         'shuffle_questions',
         'shuffle_options',
@@ -27,11 +28,18 @@ class PostTest extends Model
         'duration_minutes' => 'integer',
         'passing_score' => 'integer',
         'allow_retry' => 'boolean',
+        'max_attempts' => 'integer',
         'shuffle_questions' => 'boolean',
         'shuffle_options' => 'boolean',
         'random_questions_count' => 'integer',
         'is_active' => 'boolean',
     ];
+
+    /** Kebijakan BNSP: maksimal percobaan Post-Test yang boleh diulang. */
+    public const DEFAULT_MAX_ATTEMPTS = 2;
+
+    /** Bank Soal baru efektif bila ada cukup soal untuk membuat tiap percobaan berbeda. */
+    public const MIN_POOL_FOR_BANK = 3;
 
     // Query Scopes
     public function scopePreTest($query)
@@ -107,12 +115,64 @@ class PostTest extends Model
             return !$hasCompleted;
         }
         
-        // If allow retry and already passed, no need to retry
+        // Sudah lulus -> tidak perlu mengulang
         if ($this->hasUserPassed($userId)) {
             return false;
         }
-        
-        return true;
+
+        // Batas percobaan (kebijakan BNSP): hanya attempt yang sudah selesai dihitung
+        return $this->completedAttemptsCount($userId) < $this->maxAttempts();
+    }
+
+    /**
+     * Total percobaan yang diizinkan untuk satu peserta.
+     * Pre-Test & Post-Test tanpa opsi ulang = 1; selain itu = max_attempts (default 2).
+     */
+    public function maxAttempts(): int
+    {
+        if ($this->isPreTest() || !$this->allow_retry) {
+            return 1;
+        }
+
+        return max(1, (int) ($this->max_attempts ?: self::DEFAULT_MAX_ATTEMPTS));
+    }
+
+    public function completedAttemptsCount($userId): int
+    {
+        return $this->attempts()
+            ->where('user_id', $userId)
+            ->whereNotNull('completed_at')
+            ->count();
+    }
+
+    public function remainingAttempts($userId): int
+    {
+        return max(0, $this->maxAttempts() - $this->completedAttemptsCount($userId));
+    }
+
+    /**
+     * Jumlah soal per percobaan (Bank Soal).
+     *
+     * - Bila random_questions_count diisi dan lebih kecil dari bank -> dipakai.
+     * - Post-Test yang boleh diulang WAJIB memakai Bank Soal (kebijakan BNSP): bila belum diisi
+     *   dan bank cukup besar, dipakai otomatis ~70% dari bank (selalu lebih kecil dari bank)
+     *   supaya tiap percobaan mendapat soal yang berbeda.
+     * - Selain itu null = semua soal.
+     */
+    public function effectiveBankCount(): ?int
+    {
+        $pool = $this->questions()->count();
+        $configured = (int) $this->random_questions_count;
+
+        if ($configured > 0 && $configured < $pool) {
+            return $configured;
+        }
+
+        if (!$this->isPreTest() && $this->allow_retry && $pool >= self::MIN_POOL_FOR_BANK) {
+            return min($pool - 1, (int) ceil($pool * 0.7));
+        }
+
+        return null;
     }
 
     /**
@@ -151,7 +211,7 @@ class PostTest extends Model
         $allQuestions = $this->questions()->with('options')->get();
 
         // Determine which questions to use
-        $count = $this->random_questions_count;
+        $count = $this->effectiveBankCount();
         if ($count && $count > 0 && $count < $allQuestions->count()) {
             $selectedQuestions = $allQuestions->random($count);
         } else {
