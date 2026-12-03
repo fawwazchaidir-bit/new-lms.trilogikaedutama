@@ -62,6 +62,8 @@ class SubmissionForm extends Component
 
         $userId = auth()->id();
 
+        abort_unless($this->course->submission_enabled, 403);
+
         // Hanya siswa yang terdaftar (aktif/selesai) yang boleh mengumpulkan tugas
         abort_unless(
             Enrollment::where('user_id', $userId)
@@ -75,6 +77,13 @@ class SubmissionForm extends Component
         // lalu dicocokkan sekali lagi dengan whitelist.
         $ext = strtolower((string) $this->file->extension());
         abort_unless(in_array($ext, self::ALLOWED_EXTENSIONS, true), 422, 'Tipe file tidak diizinkan.');
+
+        // Ambil ulang dari DB (tab usang): status & path file lama harus yang terbaru
+        $this->submission = $this->course->getSubmissionForUser($userId);
+        if ($this->submission && $this->submission->status === 'graded') {
+            $this->addError('file', 'Tugas Anda sudah dinilai dan tidak dapat dikumpulkan ulang.');
+            return;
+        }
 
         $isLate = $this->course->isSubmissionExpiredForUser($userId);
 

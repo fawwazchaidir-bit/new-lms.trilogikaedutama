@@ -46,6 +46,7 @@ trait BuildsLmsFixtures
             'category_id' => Category::factory()->create()->id,
             'instructor_id' => $instructor->id,
             'status' => 'published',
+            'submission_enabled' => true,
         ], $attributes));
     }
 

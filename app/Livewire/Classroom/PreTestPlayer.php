@@ -111,6 +111,11 @@ class PreTestPlayer extends Component
         $this->loadQuestions();
     }
 
+    protected function testModel(): PostTest
+    {
+        return $this->preTest;
+    }
+
     public function startAttempt()
     {
         // Serialisasi per siswa: request paralel menunggu, lalu melihat attempt yang sudah dibuat
@@ -187,12 +192,15 @@ class PreTestPlayer extends Component
     {
         $attempt = $this->openAttempt();
         if (!$attempt) {
-            $this->submitted = true; // sudah dinilai -> tidak boleh dinilai ulang
+            // Sudah dinilai (mis. di tab lain): tampilkan hasil sebenarnya, jangan dinilai ulang
+            $this->syncFinishedAttempt();
             return;
         }
 
-        if (!$this->acceptsAnswers($attempt)) {
-            // Waktu habis: nilai HANYA jawaban yang sudah tersimpan sebelum deadline
+        if ($this->isPastDeadline($attempt)) {
+            // Waktu habis: simpan jawaban terakhir bila masih dalam toleransi latensi (10 dtk),
+            // lalu nilai langsung tanpa menuntut semua soal terjawab.
+            $this->saveAnswers();
             $this->answers = $this->savedAnswersFor($attempt);
             return $this->processSubmission();
         }
@@ -207,7 +215,7 @@ class PreTestPlayer extends Component
         return $this->processSubmission();
     }
 
-    public function autoSubmitAttempt(PostTestAttempt $attempt)
+    protected function autoSubmitAttempt(PostTestAttempt $attempt)
     {
         // Dipanggil saat waktu habis: hanya jawaban tersimpan yang dinilai
         $this->currentAttempt = $attempt;
@@ -220,8 +228,15 @@ class PreTestPlayer extends Component
         $graded = DB::transaction(function () {
             // Kunci baris: double-click / request paralel tidak bisa menilai dua kali
             $attempt = $this->openAttempt(lock: true);
-            if (!$attempt || $this->isDuplicateAttempt($this->preTest, $attempt)) {
-                return false; // sudah dinilai / attempt duplikat hasil race tidak dinilai
+            if (!$attempt) {
+                return false; // sudah dinilai
+            }
+
+            if ($this->isDuplicateAttempt($this->preTest, $attempt)) {
+                // Attempt duplikat hasil race: tutup tanpa nilai, jangan dibiarkan terbuka
+                $attempt->update(['score' => 0, 'passed' => false, 'completed_at' => now()]);
+
+                return false;
             }
 
             $answers = $this->sanitizedAnswers();
@@ -254,13 +269,16 @@ class PreTestPlayer extends Component
             return true;
         });
 
+        if (!$graded) {
+            $this->syncFinishedAttempt();
+            return;
+        }
+
         $this->submitted = true;
 
         // NOTE: Pre-test is diagnostic only — do NOT call GradingService
 
-        if ($graded) {
-            $this->dispatch('pre-test-submitted');
-        }
+        $this->dispatch('pre-test-submitted');
     }
 
     public function refreshRemainingTime()

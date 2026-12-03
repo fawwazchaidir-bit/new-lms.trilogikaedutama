@@ -138,4 +138,40 @@ trait ProtectsTestAttempt
             ->where('id', '!=', $attempt->id)
             ->exists();
     }
+
+    /** Model Post/Pre-Test yang dimainkan komponen ini. */
+    abstract protected function testModel(): PostTest;
+
+    /** Deadline benar-benar terlewat (tanpa toleransi)? Dipakai untuk memutuskan "waktu habis, nilai sekarang". */
+    protected function isPastDeadline(PostTestAttempt $attempt): bool
+    {
+        $duration = $attempt->postTest->duration_minutes;
+
+        return $duration && now()->isAfter($attempt->started_at->copy()->addMinutes($duration));
+    }
+
+    /**
+     * Tidak ada attempt terbuka (sudah dinilai di tab/request lain): muat hasil sebenarnya dari DB
+     * alih-alih menampilkan skor default 0. Bila belum pernah selesai, state dibiarkan apa adanya.
+     */
+    protected function syncFinishedAttempt(): void
+    {
+        $done = PostTestAttempt::where('user_id', Auth::id())
+            ->where('post_test_id', $this->testModel()->id)
+            ->whereNotNull('completed_at')
+            ->orderByDesc('passed')
+            ->orderByDesc('completed_at')
+            ->first();
+
+        if (!$done) {
+            return;
+        }
+
+        $this->currentAttempt = $done;
+        $this->score = $done->score;
+        $this->passed = (bool) $done->passed;
+        $this->submitted = true;
+        $this->answers = [];
+        $this->loadAnswersFromAttempt($done);
+    }
 }

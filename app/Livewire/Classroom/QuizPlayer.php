@@ -73,6 +73,12 @@ class QuizPlayer extends Component
     public function mount(Lesson $lesson)
     {
         $this->lesson = $lesson;
+        $this->bootState();
+    }
+
+    /** Muat state awal dari DB (dipakai mount & saat tab usang perlu disinkronkan ulang). */
+    protected function bootState(): void
+    {
         $this->loadCanRetry();
 
         // Check for active (incomplete) attempt - resume if exists
@@ -88,6 +94,19 @@ class QuizPlayer extends Component
             // Show last completed attempt or prepare for new one
             $this->loadLastAttempt();
         }
+    }
+
+    /** Tab/request usang: attempt sudah selesai di tempat lain -> tampilkan keadaan sebenarnya dari DB. */
+    protected function resyncFromDb(): void
+    {
+        $this->quizStarted = false;
+        $this->submitted = false;
+        $this->currentAttempt = null;
+        $this->answers = [];
+        $this->questions = [];
+        $this->score = 0;
+        $this->passed = false;
+        $this->bootState();
     }
 
     public function loadCanRetry()
@@ -113,6 +132,8 @@ class QuizPlayer extends Component
         $query = $this->lesson->questions()->with('options');
 
         if ($savedOrder && is_array($savedOrder)) {
+            // Himpunan soal dikunci per attempt: soal baru/terhapus tidak mengubah penyebut skor
+            $query->whereIn('id', $savedOrder);
             // Use saved order
             $this->questions = $query->get()->sortBy(function ($q) use ($savedOrder) {
                 $index = array_search($q->id, $savedOrder);
@@ -281,8 +302,13 @@ class QuizPlayer extends Component
     {
         // Dipanggil timer client. Server memutuskan sendiri: hanya menutup attempt
         // bila batas waktu memang sudah (hampir) habis menurut jam server.
-        $attempt = $this->submitted ? null : $this->openAttempt();
+        if ($this->submitted) {
+            return;
+        }
+
+        $attempt = $this->openAttempt();
         if (!$attempt) {
+            $this->resyncFromDb();
             return;
         }
 
@@ -303,9 +329,14 @@ class QuizPlayer extends Component
     public function submitQuiz($forceSubmit = false)
     {
         // $forceSubmit dari client diabaikan; hanya waktu server yang menentukan
-        $attempt = $this->submitted ? null : $this->openAttempt();
+        if ($this->submitted) {
+            return;
+        }
+
+        $attempt = $this->openAttempt();
         if (!$attempt) {
-            return; // tidak ada attempt terbuka -> tolak submit ulang
+            $this->resyncFromDb(); // tidak ada attempt terbuka -> tolak submit ulang, tampilkan keadaan sebenarnya
+            return;
         }
 
         if (!$this->isTimeUp($attempt)) {
@@ -401,6 +432,7 @@ class QuizPlayer extends Component
         });
 
         if (!$graded) {
+            $this->resyncFromDb(); // sudah dinilai di request/tab lain
             return;
         }
 

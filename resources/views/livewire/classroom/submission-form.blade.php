@@ -180,7 +180,7 @@
                          x-on:dragleave.prevent="dragging = false"
                          x-on:drop.prevent="dragging = false; $refs.fileInput.files = $event.dataTransfer.files; $refs.fileInput.dispatchEvent(new Event('change'));"
                          :class="{ 'border-indigo-400 bg-indigo-50': dragging }">
-                        <input type="file" wire:model="file" class="hidden" x-ref="fileInput" id="file-upload">
+                        <input type="file" wire:model="file" class="hidden" x-ref="fileInput" id="file-upload" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png">
                         <label for="file-upload" class="cursor-pointer">
                             <svg class="w-10 h-10 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
@@ -189,7 +189,7 @@
                                 <span class="text-indigo-600 font-medium hover:text-indigo-700">Klik untuk upload</span>
                                 atau drag & drop
                             </p>
-                            <p class="text-xs text-gray-400">Maksimal 10MB. Semua format file didukung.</p>
+                            <p class="text-xs text-gray-400">Maksimal 10MB. Format: PDF, Word, Excel, PowerPoint, ZIP/RAR, JPG/PNG.</p>
                         </label>
                     </div>
                     

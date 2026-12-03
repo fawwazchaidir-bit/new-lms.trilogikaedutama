@@ -5,6 +5,7 @@
         remainingTime: {{ $remainingTime ?? 'null' }},
         timeLimit: {{ $timeLimit ?? 'null' }},
         timerInterval: null,
+        deadline: null,
         
         init() {
             if (this.quizStarted && this.timeLimit && this.remainingTime > 0) {
@@ -26,15 +27,19 @@
         
         startTimer() {
             if (this.timerInterval) clearInterval(this.timerInterval);
-            
-            this.timerInterval = setInterval(() => {
-                if (this.remainingTime > 0) {
-                    this.remainingTime--;
-                } else {
-                    clearInterval(this.timerInterval);
-                    $wire.timeExpired();
-                }
-            }, 1000);
+            // Hitung dari deadline absolut: tab/HP yang tidur tidak membuat timer melenceng dari server
+            this.deadline = Date.now() + this.remainingTime * 1000;
+            this.timerInterval = setInterval(() => this.tick(), 1000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden && this.deadline) this.tick(); });
+        },
+
+        tick() {
+            this.remainingTime = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
+            if (this.remainingTime <= 0) {
+                clearInterval(this.timerInterval);
+                this.deadline = null;
+                $wire.timeExpired();
+            }
         },
         
         formatTime(seconds) {
@@ -182,10 +187,10 @@
                                 $correctOption = $question->options->where('is_correct', true)->first();
                                 $isCorrect = $selectedId && $selectedId == $correctOption?->id;
                             @endphp
-                            <div class="p-4 rounded-lg {{ $isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200' }}">
+                            <div class="p-4 rounded-lg {{ !$showAnswers ? 'bg-gray-50 border border-gray-200' : ($isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200') }}">
                                 <p class="font-medium text-gray-900 mb-2">{{ $index + 1 }}. {{ $question->question_text }}</p>
                                 <div class="text-sm">
-                                    <span class="{{ $isCorrect ? 'text-green-600' : 'text-red-600' }}">
+                                    <span class="{{ !$showAnswers ? 'text-gray-600' : ($isCorrect ? 'text-green-600' : 'text-red-600') }}">
                                         Jawaban Anda:
                                         {{ $question->options->where('id', $selectedId)->first()?->option_text ?? 'Tidak dijawab' }}
                                     </span>

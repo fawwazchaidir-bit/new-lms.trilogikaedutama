@@ -168,7 +168,8 @@
                 wire:poll.30s="refreshRemainingTime" wire:poll.5s="saveAnswers">
                 <span class="text-sm font-medium text-yellow-800">Waktu Tersisa:</span>
                 <span class="text-lg font-bold text-yellow-800" x-data="{ 
-                                seconds: {{ $remainingSeconds }},
+                                seconds: {{ (int) $remainingSeconds }},
+                                deadline: Date.now() + {{ (int) $remainingSeconds }} * 1000,
                                 formatTime(secs) {
                                     const mins = Math.floor(secs / 60);
                                     const remainingSecs = secs % 60;
@@ -180,11 +181,10 @@
                                         $wire.submitPostTest();
                                     }
                                 });
-                                setInterval(() => {
-                                    if (seconds > 0) {
-                                        seconds--;
-                                    }
-                                }, 1000);
+                                // Hitung dari deadline absolut: tab/HP yang tidur tidak membuat timer melenceng
+                                const tick = () => { seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); };
+                                setInterval(tick, 1000);
+                                document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
                             " x-text="formatTime(seconds)">
                 </span>
             </div>

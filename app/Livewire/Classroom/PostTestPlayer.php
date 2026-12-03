@@ -137,6 +137,11 @@ class PostTestPlayer extends Component
         $this->loadQuestions();
     }
 
+    protected function testModel(): PostTest
+    {
+        return $this->postTest;
+    }
+
     public function startAttempt()
     {
         // Serialisasi per siswa: request paralel menunggu, lalu melihat attempt yang sudah dibuat
@@ -215,12 +220,15 @@ class PostTestPlayer extends Component
     {
         $attempt = $this->openAttempt();
         if (!$attempt) {
-            $this->submitted = true; // sudah dinilai -> tidak boleh dinilai ulang
+            // Sudah dinilai (mis. di tab lain): tampilkan hasil sebenarnya, jangan dinilai ulang
+            $this->syncFinishedAttempt();
             return;
         }
 
-        if (!$this->acceptsAnswers($attempt)) {
-            // Waktu habis: nilai HANYA jawaban yang sudah tersimpan sebelum deadline
+        if ($this->isPastDeadline($attempt)) {
+            // Waktu habis: simpan jawaban terakhir bila masih dalam toleransi latensi (10 dtk),
+            // lalu nilai langsung tanpa menuntut semua soal terjawab.
+            $this->saveAnswers();
             $this->answers = $this->savedAnswersFor($attempt);
             return $this->processSubmission();
         }
@@ -235,7 +243,7 @@ class PostTestPlayer extends Component
         return $this->processSubmission();
     }
 
-    public function autoSubmitAttempt(PostTestAttempt $attempt)
+    protected function autoSubmitAttempt(PostTestAttempt $attempt)
     {
         // Dipanggil saat waktu habis: hanya jawaban tersimpan yang dinilai
         $this->currentAttempt = $attempt;
@@ -248,8 +256,15 @@ class PostTestPlayer extends Component
         $graded = DB::transaction(function () {
             // Kunci baris: double-click / request paralel tidak bisa menilai dua kali
             $attempt = $this->openAttempt(lock: true);
-            if (!$attempt || $this->isDuplicateAttempt($this->postTest, $attempt)) {
-                return false; // sudah dinilai / attempt duplikat hasil race tidak dinilai
+            if (!$attempt) {
+                return false; // sudah dinilai
+            }
+
+            if ($this->isDuplicateAttempt($this->postTest, $attempt)) {
+                // Attempt duplikat hasil race: tutup tanpa nilai, jangan dibiarkan terbuka
+                $attempt->update(['score' => 0, 'passed' => false, 'completed_at' => now()]);
+
+                return false;
             }
 
             $answers = $this->sanitizedAnswers();
@@ -275,6 +290,9 @@ class PostTestPlayer extends Component
 
             $attempt->update(['score' => $score, 'passed' => $passed, 'completed_at' => now()]);
 
+            // Nilai akhir kursus dihitung dalam transaksi yang sama: tidak bisa tertinggal bila proses mati
+            $this->gradingService->updateCourseGrade(Auth::id(), $this->postTest->course_id);
+
             $this->score = $score;
             $this->passed = $passed;
             $this->currentAttempt = $attempt;
@@ -282,16 +300,12 @@ class PostTestPlayer extends Component
             return true;
         });
 
-        $this->submitted = true;
-
         if (!$graded) {
+            $this->syncFinishedAttempt();
             return;
         }
 
-        $this->gradingService->updateCourseGrade(
-            Auth::id(),
-            $this->postTest->course_id
-        );
+        $this->submitted = true;
 
         if ($this->passed) {
             app(\App\Services\PointService::class)->awardPostTestPass(
