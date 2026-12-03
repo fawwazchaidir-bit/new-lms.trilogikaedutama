@@ -5,20 +5,25 @@ namespace App\Livewire\Classroom;
 use App\Models\PostTest;
 use App\Models\PostTestAttempt;
 use App\Models\PostTestAnswer;
-use App\Models\PostTestQuestion;
-use Livewire\Component;
+use App\Livewire\Classroom\Concerns\ProtectsTestAttempt;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
 
 class PreTestPlayer extends Component
 {
-    public PostTest $preTest;
-    public $questions = [];
-    public $answers = []; // [question_id => selected_option_id]
-    public $currentAttempt = null;
-    public $submitted = false;
-    public $score = 0;
-    public $passed = false;
-    public $remainingSeconds = null;
+    use ProtectsTestAttempt;
+
+    // Semua state penting dikunci: tidak bisa diubah dari console browser ($wire.set)
+    #[Locked] public PostTest $preTest;
+    #[Locked] public $questions = [];
+    #[Locked] public $currentAttempt = null;
+    #[Locked] public $submitted = false;
+    #[Locked] public $score = 0;
+    #[Locked] public $passed = false;
+    #[Locked] public $remainingSeconds = null;
+    public $answers = []; // [question_id => selected_option_id] — satu-satunya yang boleh berubah, selalu disaring di server
 
     public function mount(PostTest $preTest)
     {
@@ -108,6 +113,19 @@ class PreTestPlayer extends Component
 
     public function startAttempt()
     {
+        // Jangan buat attempt baru (dan reset timer) jika masih ada attempt yang berjalan
+        $inProgress = PostTestAttempt::where('user_id', Auth::id())
+            ->where('post_test_id', $this->preTest->id)
+            ->whereNull('completed_at')
+            ->latest()
+            ->first();
+        if ($inProgress && !$inProgress->isExpired()) {
+            $this->currentAttempt = $inProgress;
+            $this->remainingSeconds = $inProgress->getRemainingSeconds();
+            $this->loadAnswersFromAttempt($inProgress);
+            return;
+        }
+
         if (!$this->preTest->canUserRetry(Auth::id())) {
             session()->flash('error', 'Anda sudah pernah mengerjakan Pre-Test ini.');
             return;
@@ -154,113 +172,99 @@ class PreTestPlayer extends Component
         return collect($options)->map(fn($opt) => (object) $opt);
     }
 
-    public function selectOption($questionId, $optionId)
-    {
-        if ($this->submitted || !$this->currentAttempt) return;
-
-        $this->answers[$questionId] = $optionId;
-    }
-
-    public function saveAnswers()
-    {
-        if ($this->submitted || !$this->currentAttempt) return;
-
-        foreach ($this->answers as $questionId => $optionId) {
-            if ($optionId !== null) {
-                PostTestAnswer::updateOrCreate(
-                    [
-                        'attempt_id' => $this->currentAttempt->id,
-                        'question_id' => $questionId,
-                    ],
-                    [
-                        'selected_option_id' => $optionId,
-                        'is_correct' => $this->isCorrectOption($questionId, $optionId),
-                    ]
-                );
-            }
-        }
-    }
-
-    protected function isCorrectOption($questionId, $optionId)
-    {
-        $question = PostTestQuestion::with('correctOption')->find($questionId);
-        return $question && $question->correctOption && $question->correctOption->id == $optionId;
-    }
-
     public function submitPreTest()
     {
+        $attempt = $this->openAttempt();
+        if (!$attempt) {
+            $this->submitted = true; // sudah dinilai -> tidak boleh dinilai ulang
+            return;
+        }
+
+        if (!$this->acceptsAnswers($attempt)) {
+            // Waktu habis: nilai HANYA jawaban yang sudah tersimpan sebelum deadline
+            $this->answers = $this->savedAnswersFor($attempt);
+            return $this->processSubmission();
+        }
+
         $this->saveAnswers();
-
-        if (!$this->currentAttempt) return;
-
-        $unanswered = collect($this->answers)->filter(fn($v) => is_null($v))->count();
+        $unanswered = collect($this->sanitizedAnswers())->filter(fn($v) => is_null($v))->count();
         if ($unanswered > 0) {
             session()->flash('error', "Masih ada {$unanswered} soal yang belum dijawab.");
             return;
         }
 
-        $this->processSubmission();
+        return $this->processSubmission();
     }
 
     public function autoSubmitAttempt(PostTestAttempt $attempt)
     {
+        // Dipanggil saat waktu habis: hanya jawaban tersimpan yang dinilai
         $this->currentAttempt = $attempt;
-        $this->processSubmission();
+        $this->answers = $this->savedAnswersFor($attempt);
+        return $this->processSubmission();
     }
 
     protected function processSubmission()
     {
-        $totalPoints = 0;
-        $earnedPoints = 0;
-
-        foreach ($this->questions as $question) {
-            $totalPoints += $question->point;
-
-            $selectedOptionId = $this->answers[$question->id] ?? null;
-            if ($selectedOptionId && $this->isCorrectOption($question->id, $selectedOptionId)) {
-                $earnedPoints += $question->point;
+        $graded = DB::transaction(function () {
+            // Kunci baris: double-click / request paralel tidak bisa menilai dua kali
+            $attempt = $this->openAttempt(lock: true);
+            if (!$attempt) {
+                return false;
             }
 
-            PostTestAnswer::updateOrCreate(
-                [
-                    'attempt_id' => $this->currentAttempt->id,
-                    'question_id' => $question->id,
-                ],
-                [
-                    'selected_option_id' => $selectedOptionId,
-                    'is_correct' => $selectedOptionId && $this->isCorrectOption($question->id, $selectedOptionId),
-                ]
-            );
-        }
+            $answers = $this->sanitizedAnswers();
+            $totalPoints = 0;
+            $earnedPoints = 0;
 
-        $this->score = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
-        $this->passed = $this->score >= $this->preTest->passing_score;
+            foreach ($this->questions as $question) {
+                $totalPoints += $question->point;
+                $selected = $answers[$question->id] ?? null;
+                $isCorrect = $selected !== null && $this->isCorrectOption($question->id, $selected);
+                if ($isCorrect) {
+                    $earnedPoints += $question->point;
+                }
 
-        $this->currentAttempt->update([
-            'score' => $this->score,
-            'passed' => $this->passed,
-            'completed_at' => now(),
-        ]);
+                PostTestAnswer::updateOrCreate(
+                    ['attempt_id' => $attempt->id, 'question_id' => $question->id],
+                    ['selected_option_id' => $selected, 'is_correct' => $isCorrect]
+                );
+            }
+
+            $score = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
+            $passed = $score >= $this->preTest->passing_score;
+
+            $attempt->update(['score' => $score, 'passed' => $passed, 'completed_at' => now()]);
+
+            $this->score = $score;
+            $this->passed = $passed;
+            $this->currentAttempt = $attempt;
+
+            return true;
+        });
 
         $this->submitted = true;
 
         // NOTE: Pre-test is diagnostic only — do NOT call GradingService
 
-        $this->dispatch('pre-test-submitted');
+        if ($graded) {
+            $this->dispatch('pre-test-submitted');
+        }
     }
 
     public function refreshRemainingTime()
     {
-        if ($this->currentAttempt && !$this->submitted) {
-            $this->currentAttempt->refresh();
-
-            if ($this->currentAttempt->isExpired()) {
-                $this->autoSubmitAttempt($this->currentAttempt);
-                return;
-            }
-
-            $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
+        $attempt = $this->submitted ? null : $this->openAttempt();
+        if (!$attempt) {
+            return;
         }
+
+        if (!$this->acceptsAnswers($attempt)) {
+            $this->autoSubmitAttempt($attempt);
+            return;
+        }
+
+        $this->remainingSeconds = $attempt->getRemainingSeconds();
     }
 
     public function render()
