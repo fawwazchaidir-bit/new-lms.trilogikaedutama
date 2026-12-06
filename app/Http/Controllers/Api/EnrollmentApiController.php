@@ -7,9 +7,11 @@ use App\Models\User;
 use App\Models\Course;
 use App\Models\Enrollment;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
 class EnrollmentApiController extends Controller
@@ -31,20 +33,19 @@ class EnrollmentApiController extends Controller
 
             $course = Course::findOrFail($request->course_id);
             $isNewUser = false;
-            $password = null;
 
             // 1. Find or Create User
             $user = User::where('email', $request->email)->first();
 
             if (!$user) {
-                // Create new user
+                // Password acak yang tidak pernah dikirim ke siapa pun; pembeli baru mengatur
+                // password sendiri lewat tautan yang dikirim setelah commit.
                 $isNewUser = true;
-                $password = Str::random(10); // Generate random password
-                
+
                 $user = User::create([
                     'name' => $request->name,
                     'email' => $request->email,
-                    'password' => Hash::make($password),
+                    'password' => Hash::make(Str::random(40)),
                 ]);
 
                 // Assign student role
@@ -52,53 +53,52 @@ class EnrollmentApiController extends Controller
                 $user->assignRole($studentRole);
             }
 
-            // 2. Check Enrollment
+            // 2. Beri akses (idempoten; mengaktifkan kembali enrollment 'cancelled')
             $enrollment = Enrollment::grant($user->id, $course->id);
-
-            // Notifikasi hanya bila akses benar-benar baru (dibuat atau diaktifkan kembali).
-            if ($enrollment->wasRecentlyCreated || $enrollment->wasChanged('status')) {
-                // Send Notification
-                try {
-                    $user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
-                } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\Log::error('Failed to send enrollment notification (API): ' . $e->getMessage());
-                }
-            }
+            $accessChanged = $enrollment->wasRecentlyCreated || $enrollment->wasChanged('status');
 
             DB::commit();
-
-            // Response data
-            $responseData = [
-                'success' => true,
-                'message' => 'Enrollment successful',
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                ],
-                'enrolled' => true,
-                'is_new_user' => $isNewUser,
-            ];
-
-            if ($isNewUser) {
-                $responseData['message'] .= '. User created. Kredensial dikirim via email.';
-            } else {
-                $responseData['message'] .= '. User already exists.';
-            }
-
-            return response()->json($responseData);
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            return response()->json([
-                'success' => false,
-                'message' => 'Enrollment failed: ' . $e->getMessage()
-            ], 500);
+            Log::error('Enrollment API failed', ['error' => $e->getMessage()]);
+
+            return response()->json(['success' => false, 'message' => 'Enrollment failed'], 500);
         }
+
+        // Efek samping setelah commit; kegagalan email tidak menggagalkan enrollment.
+        if ($accessChanged) {
+            try {
+                $user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
+            } catch (\Throwable $e) {
+                Log::error('Failed to send enrollment notification (API): ' . $e->getMessage());
+            }
+        }
+
+        if ($isNewUser) {
+            try {
+                Password::sendResetLink(['email' => $user->email]);
+            } catch (\Throwable $e) {
+                Log::error('Gagal kirim tautan atur-password (API enroll): ' . $e->getMessage());
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Enrollment successful' . ($isNewUser
+                ? '. User created. Tautan atur password dikirim via email.'
+                : '. User already exists.'),
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ],
+            'enrolled' => true,
+            'is_new_user' => $isNewUser,
+        ]);
     }
 
     /**
-     * Reset user password
+     * Kirim tautan reset password ke pengguna. Tidak pernah mengubah password secara langsung.
      */
     public function resetPassword(Request $request)
     {
@@ -107,37 +107,22 @@ class EnrollmentApiController extends Controller
         ]);
 
         try {
-            $user = User::where('email', $request->email)->first();
+            $status = Password::sendResetLink(['email' => $request->email]);
+        } catch (\Throwable $e) {
+            Log::error('Reset password API failed', ['error' => $e->getMessage()]);
 
-            if (!$user) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'User not found'
-                ], 404);
-            }
-
-            // Generate new random password
-            $newPassword = Str::random(10);
-            
-            // Update user password
-            $user->update([
-                'password' => Hash::make($newPassword)
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Password berhasil direset. Kredensial baru dikirim via email.',
-                'user' => [
-                    'id' => $user->id,
-                    'email' => $user->email,
-                ]
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Reset password failed: ' . $e->getMessage()
-            ], 500);
+            return response()->json(['success' => false, 'message' => 'Reset password failed'], 500);
         }
+
+        if ($status === Password::RESET_THROTTLED) {
+            return response()->json(['success' => false, 'message' => 'Terlalu sering. Coba lagi sebentar lagi.'], 429);
+        }
+
+        return response()->json([
+            'success' => $status === Password::RESET_LINK_SENT,
+            'message' => $status === Password::RESET_LINK_SENT
+                ? 'Tautan reset password dikirim ke email pengguna.'
+                : 'Gagal mengirim tautan reset password.',
+        ]);
     }
 }
