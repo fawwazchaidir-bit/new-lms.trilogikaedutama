@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\PromoCode;
 use App\Models\Course;
+use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\WithFileUploads;
@@ -14,6 +15,7 @@ use Illuminate\Support\Str;
 class PromoCodeManager extends Component
 {
     use WithPagination, WithFileUploads;
+    use RequiresAdmin;
 
     // Search & Filter
     public $search = '';

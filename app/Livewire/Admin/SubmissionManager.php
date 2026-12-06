@@ -27,6 +27,23 @@ class SubmissionManager extends Component
     public function mount(Course $course)
     {
         $this->course = $course;
+        $this->authorizeCourse();
+    }
+
+    // Dipanggil juga di setiap request lanjutan, bukan hanya saat halaman dimuat.
+    public function hydrate(): void
+    {
+        $this->authorizeCourse();
+    }
+
+    private function authorizeCourse(): void
+    {
+        $user = auth()->user();
+
+        abort_unless(
+            $user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id),
+            403
+        );
     }
 
     public function updatingSearch()

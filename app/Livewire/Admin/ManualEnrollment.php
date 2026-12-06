@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Layout;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 class ManualEnrollment extends Component
 {
     use WithPagination;
+    use RequiresAdmin;
 
     // Enrollment form
     public $searchUser = '';

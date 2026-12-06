@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Transaction;
 use App\Models\Enrollment;
+use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Layout;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 class TransactionManager extends Component
 {
     use WithPagination;
+    use RequiresAdmin;
 
     // Filters
     public $search = '';

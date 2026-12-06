@@ -107,11 +107,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Bundle Management (disabled - belum diminta atasan)
         // Route::get('bundles', \App\Livewire\Admin\BundleManager::class)->name('bundles.index');
 
-        // Promo Code Management (disabled - belum diminta atasan)
-        Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
-
-        // Transaction / Payment Management
-        Route::get('transactions', \App\Livewire\Admin\TransactionManager::class)->name('transactions.index');
     });
 
     // Routes only accessible by Admin
@@ -121,6 +116,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Manual Enrollment (Admin only)
         Route::get('enrollments', \App\Livewire\Admin\ManualEnrollment::class)->name('enrollments.index');
+
+        // Promo Code Management (Admin only)
+        Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
+
+        // Transaction / Payment Management (Admin only)
+        Route::get('transactions', \App\Livewire\Admin\TransactionManager::class)->name('transactions.index');
+
         Route::get('users/create', function () {
             return redirect()->route('admin.users.index');
         })->name('users.create');

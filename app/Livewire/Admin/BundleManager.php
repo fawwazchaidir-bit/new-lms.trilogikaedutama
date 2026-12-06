@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Bundle;
 use App\Models\Course;
+use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\WithFileUploads;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 class BundleManager extends Component
 {
     use WithPagination, WithFileUploads;
+    use RequiresAdmin;
 
     // Search
     public $search = '';
