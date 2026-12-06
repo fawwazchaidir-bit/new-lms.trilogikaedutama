@@ -15,13 +15,18 @@ class ApiKeyMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $apiKey = $request->header('X-API-KEY');
-        $validKey = config('app.api_key', env('LMS_API_KEY')); // Ambil dari config/env
+        $provided = (string) $request->header('X-API-KEY', '');
+        $expected = (string) config('services.lms.api_key', '');
 
-        if (!$apiKey || $apiKey !== $validKey) {
+        if ($expected === '') {
+            // Fail closed: kunci server belum dikonfigurasi -> tolak semua, dan beri jejak di log.
+            \Log::error('LMS_API_KEY belum dikonfigurasi; semua request API ber-API-key ditolak.');
+        }
+
+        if ($expected === '' || $provided === '' || !hash_equals($expected, $provided)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthorized. Invalid or missing API Key'
+                'message' => 'Unauthorized. Invalid or missing API Key',
             ], 401);
         }
 

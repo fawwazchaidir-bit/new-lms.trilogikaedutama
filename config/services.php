@@ -57,4 +57,14 @@ return [
         'api_key' => env('TRILOGIKA_API_KEY', ''),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Kunci API inbound (website utama -> LMS)
+    |--------------------------------------------------------------------------
+    | Dikirim lewat header X-API-KEY. Berbeda dengan trilogika.api_key (outbound).
+    */
+    'lms' => [
+        'api_key' => env('LMS_API_KEY'),
+    ],
+
 ];
