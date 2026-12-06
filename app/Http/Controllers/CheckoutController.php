@@ -158,7 +158,7 @@ class CheckoutController extends Controller
     {
         Gate::authorize('view', $transaction);
 
-        if ($transaction->status === 'paid') {
+        if ($transaction->isPaid()) {
             return view('checkout.success', compact('transaction'));
         }
 

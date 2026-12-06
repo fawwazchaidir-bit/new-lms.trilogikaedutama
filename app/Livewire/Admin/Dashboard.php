@@ -45,7 +45,7 @@ class Dashboard extends Component
                 'courses' => Course::count(),
                 'students' => User::role('student')->count(),
                 'enrollments' => Enrollment::count(),
-                'revenue' => Transaction::where('status', 'paid')->sum('amount'),
+                'revenue' => Transaction::whereIn('status', Transaction::PAID_STATUSES)->sum('amount'),
                 'published_courses' => Course::where('status', 'published')->count(),
                 'draft_courses' => Course::where('status', 'draft')->count(),
             ];

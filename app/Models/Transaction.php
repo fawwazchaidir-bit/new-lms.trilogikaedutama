@@ -9,6 +9,9 @@ class Transaction extends Model
 {
     use HasFactory;
 
+    /** Data lama memakai 'success'; tulisan baru selalu 'paid'. */
+    public const PAID_STATUSES = ['paid', 'success'];
+
     protected $fillable = [
         'user_id',
         'course_id',
@@ -30,6 +33,25 @@ class Transaction extends Model
         'discount_amount' => 'decimal:2',
         'raw_response' => 'json',
     ];
+
+    public function isPaid(): bool
+    {
+        return in_array($this->status, self::PAID_STATUSES, true);
+    }
+
+    /** null = jangan ubah status (mis. refund/chargeback). */
+    public static function statusFromGateway(string $status, string $fraud = 'accept'): ?string
+    {
+        return match ($status) {
+            'settlement' => 'paid',
+            'capture' => $fraud === 'accept' ? 'paid' : 'pending',
+            'pending', 'authorize' => 'pending',
+            'deny', 'failure' => 'failed',
+            'cancel' => 'cancelled',
+            'expire' => 'expired',
+            default => null,
+        };
+    }
 
     /** order_id Midtrans maks. 50 karakter. ULID = 26 karakter, 80 bit acak, terurut waktu. */
     public static function generateCode(string $prefix = 'TRX'): string

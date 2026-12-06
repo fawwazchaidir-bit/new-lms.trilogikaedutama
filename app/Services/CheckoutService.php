@@ -341,97 +341,35 @@ class CheckoutService
     }
 
     /**
-     * Handle successful payment: update status, enroll user, record promo usage, send notifications.
+     * Handle payment success callback (pembeli kembali dari Midtrans): cek status ke Midtrans lalu
+     * terapkan lewat jalur yang sama dengan webhook dan aksi admin (applyGatewayStatus).
      *
-     * @return bool True if payment was successfully verified
+     * @return bool True if the transaction is paid
      */
     public function handlePaymentSuccess(Transaction $transaction): bool
     {
-        if ($transaction->status === 'paid') {
+        if ($transaction->isPaid()) {
             return true;
         }
 
-        if ($transaction->amount <= 0) {
-            return DB::transaction(function () use ($transaction) {
-                $transaction->update([
-                    'status' => 'paid',
-                    'payment_type' => 'free',
-                    'raw_response' => ['status_message' => 'Free transaction via promo'],
-                ]);
-
-                // Record promo code usage with lock
-                if ($transaction->promo_code_id) {
-                    $promoCode = PromoCode::lockForUpdate()->find($transaction->promo_code_id);
-                    if ($promoCode) {
-                        PromoCodeUsage::create([
-                            'user_id' => $transaction->user_id,
-                            'promo_code_id' => $transaction->promo_code_id,
-                            'transaction_id' => $transaction->id,
-                            'discount_amount' => $transaction->discount_amount,
-                            'used_at' => now(),
-                        ]);
-                        $promoCode->incrementUsage();
-                    }
-                }
-
-                $this->enrollFromTransaction($transaction);
-                $this->sendPaymentNotifications($transaction);
-
-                return true;
-            });
-        }
-
         try {
-            $serverKey = config('services.midtrans.server_key');
-            $apiUrl = config('services.midtrans.is_production')
-                ? 'https://api.midtrans.com/v2/' . $transaction->code . '/status'
-                : 'https://api.sandbox.midtrans.com/v2/' . $transaction->code . '/status';
-
-            $response = \Illuminate\Support\Facades\Http::withBasicAuth($serverKey, '')
-                ->get($apiUrl);
-
-            if (!$response->successful()) {
-                return false;
-            }
-
-            $data = $response->json();
-            $transactionStatus = $data['transaction_status'] ?? null;
-            $fraudStatus = $data['fraud_status'] ?? 'accept';
-
-            $isSuccess = ($transactionStatus == 'capture' && $fraudStatus == 'accept')
-                || $transactionStatus == 'settlement';
-
-            if (!$isSuccess) {
-                return false;
-            }
-
-            return DB::transaction(function () use ($transaction, $data) {
-                $transaction->update([
-                    'status' => 'paid',
-                    'payment_type' => $data['payment_type'] ?? null,
-                    'raw_response' => $data,
+            if ((float) $transaction->amount <= 0) {
+                $outcome = $this->applyGatewayStatus($transaction, [
+                    'transaction_status' => 'settlement',
+                    'gross_amount' => 0,
+                    'payment_type' => 'free',
+                    'status_message' => 'Free transaction via promo',
                 ]);
-
-                // Record promo code usage with lock
-                if ($transaction->promo_code_id) {
-                    $promoCode = PromoCode::lockForUpdate()->find($transaction->promo_code_id);
-                    if ($promoCode) {
-                        PromoCodeUsage::create([
-                            'user_id' => $transaction->user_id,
-                            'promo_code_id' => $transaction->promo_code_id,
-                            'transaction_id' => $transaction->id,
-                            'discount_amount' => $transaction->discount_amount,
-                            'used_at' => now(),
-                        ]);
-                        $promoCode->incrementUsage();
-                    }
+            } else {
+                $gateway = $this->fetchMidtransStatus($transaction->code);
+                if ($gateway === null) {
+                    return false;
                 }
 
-                $this->enrollFromTransaction($transaction);
-                $this->sendPaymentNotifications($transaction);
+                $outcome = $this->applyGatewayStatus($transaction, $gateway);
+            }
 
-                return true;
-            });
+            return in_array($outcome, ['paid', 'already_paid'], true);
         } catch (\Exception $e) {
             Log::error('Midtrans verification failed: ' . $e->getMessage());
             return false;
@@ -439,40 +377,167 @@ class CheckoutService
     }
 
     /**
-     * Enroll user(s) from a successful transaction (bundle or single course).
+     * Ambil status transaksi dari API Midtrans (sumber otoritatif; body webhook tidak dipercaya).
+     *
+     * @return array|null null bila respons tidak sukses
      */
-    private function enrollFromTransaction(Transaction $transaction): void
+    public function fetchMidtransStatus(string $orderId): ?array
     {
-        if ($transaction->bundle_id) {
-            $bundle = $transaction->bundle;
-            if ($bundle) {
-                foreach ($bundle->courses as $course) {
-                    $enrollment = Enrollment::grant($transaction->user_id, $course->id);
-                    if (!$enrollment->wasRecentlyCreated && !$enrollment->wasChanged('status')) {
-                        continue;
-                    }
-                    try {
-                        $transaction->user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
-                    } catch (\Exception $e) {
-                        Log::error('Bundle enrollment notification failed: ' . $e->getMessage());
-                    }
+        $apiUrl = config('services.midtrans.is_production')
+            ? 'https://api.midtrans.com/v2/' . $orderId . '/status'
+            : 'https://api.sandbox.midtrans.com/v2/' . $orderId . '/status';
+
+        $response = \Illuminate\Support\Facades\Http::withBasicAuth((string) config('services.midtrans.server_key'), '')
+            ->get($apiUrl);
+
+        if (!$response->successful()) {
+            return null;
+        }
+
+        $data = $response->json();
+
+        return is_array($data) ? $data : null;
+    }
+
+    /**
+     * Satu-satunya tempat status transaksi berubah akibat gateway atau aksi admin. Idempoten:
+     * webhook, redirect pembeli, dan sinkronisasi admin boleh datang bersamaan atau berulang.
+     *
+     * @return string paid | already_paid | underpaid | ignored | pending | failed | cancelled | expired
+     */
+    public function applyGatewayStatus(Transaction $transaction, array $gateway): string
+    {
+        [$outcome, $newEnrollments] = DB::transaction(function () use ($transaction, $gateway) {
+            $tx = Transaction::whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
+
+            $gatewayStatus = (string) ($gateway['transaction_status'] ?? '');
+            $new = Transaction::statusFromGateway($gatewayStatus, (string) ($gateway['fraud_status'] ?? 'accept'));
+
+            // Sudah lunas: tidak turun, tidak ada efek ulang.
+            if ($tx->isPaid()) {
+                if ($new === null) {
+                    Log::warning('Midtrans: status pasca-lunas perlu ditinjau manual', [
+                        'code' => $tx->code,
+                        'gateway_status' => $gatewayStatus,
+                    ]);
                 }
-            }
-        } else {
-            $enrollment = Enrollment::grant($transaction->user_id, $transaction->course_id);
-            if (!$enrollment->wasRecentlyCreated && !$enrollment->wasChanged('status')) {
-                return;
+
+                return ['already_paid', null];
             }
 
+            if ($new === null) {
+                return ['ignored', null];
+            }
+
+            $paymentType = $gateway['payment_type'] ?? $tx->payment_type;
+
+            if ($new !== 'paid') {
+                $tx->update(['status' => $new, 'payment_type' => $paymentType, 'raw_response' => $gateway]);
+
+                return [$new, null];
+            }
+
+            $paidAmount = (int) round((float) ($gateway['gross_amount'] ?? 0));
+            if ($paidAmount < (int) $tx->amount) {
+                Log::critical('Midtrans: nominal kurang dari tagihan, akses TIDAK dibuka', [
+                    'code' => $tx->code,
+                    'paid_amount' => $paidAmount,
+                    'expected_amount' => (int) $tx->amount,
+                ]);
+                $tx->update(['raw_response' => $gateway]);
+
+                return ['underpaid', null];
+            }
+
+            $tx->update(['status' => 'paid', 'payment_type' => $paymentType, 'raw_response' => $gateway]);
+            $this->recordPromoUsage($tx);
+
+            return ['paid', $this->enrollFromTransaction($tx)];
+        });
+
+        // Notifikasi di LUAR transaksi DB: masuk antrean, worker bisa membacanya sebelum commit selesai.
+        if ($outcome === 'paid') {
+            $transaction->refresh();
+            $this->sendPaymentNotifications($transaction);
+            $this->notifyEnrollment($transaction, $newEnrollments ?? []);
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * Catat pemakaian promo tepat satu kali per transaksi (kunci unik transaction_id sebagai jaring pengaman).
+     */
+    private function recordPromoUsage(Transaction $transaction): void
+    {
+        if (!$transaction->promo_code_id) {
+            return;
+        }
+
+        $promoCode = PromoCode::lockForUpdate()->find($transaction->promo_code_id);
+        if (!$promoCode) {
+            return;
+        }
+
+        $usage = PromoCodeUsage::firstOrCreate(
+            ['transaction_id' => $transaction->id],
+            [
+                'user_id' => $transaction->user_id,
+                'promo_code_id' => $transaction->promo_code_id,
+                'discount_amount' => $transaction->discount_amount,
+                'used_at' => now(),
+            ]
+        );
+
+        if ($usage->wasRecentlyCreated) {
+            $promoCode->incrementUsage();
+        }
+    }
+
+    /**
+     * Beri akses (hanya DB, aman dipanggil di dalam transaksi) untuk kursus tunggal maupun bundle.
+     *
+     * @return Enrollment[] enrollment yang baru dibuat atau diaktifkan kembali (untuk notifikasi)
+     */
+    private function enrollFromTransaction(Transaction $transaction): array
+    {
+        $courseIds = [];
+        if ($transaction->bundle_id) {
+            $courseIds = $transaction->bundle?->courses()->pluck('courses.id')->all() ?? [];
+        } elseif ($transaction->course_id) {
+            $courseIds = [$transaction->course_id];
+        }
+
+        $changed = [];
+        foreach ($courseIds as $courseId) {
+            $enrollment = Enrollment::grant($transaction->user_id, $courseId);
+            if ($enrollment->wasRecentlyCreated || $enrollment->wasChanged('status')) {
+                $changed[] = $enrollment;
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Notifikasi pendaftaran (dipanggil setelah commit). Instruktur hanya diberi tahu untuk kursus tunggal.
+     *
+     * @param Enrollment[] $enrollments
+     */
+    private function notifyEnrollment(Transaction $transaction, array $enrollments): void
+    {
+        foreach ($enrollments as $enrollment) {
             try {
                 $transaction->user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
             } catch (\Exception $e) {
                 Log::error('Failed to send enrollment notification: ' . $e->getMessage());
             }
+        }
 
+        if (!$transaction->bundle_id && $enrollments) {
             try {
                 $course = $transaction->course;
-                if ($course->instructor) {
+                if ($course?->instructor) {
                     $course->instructor->notify(new \App\Notifications\InstructorNewEnrollmentNotification($transaction->user, $course));
                 }
             } catch (\Exception $e) {

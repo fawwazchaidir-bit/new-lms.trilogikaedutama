@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Transaction;
-use App\Models\Enrollment;
+use App\Services\CheckoutService;
 use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -89,40 +89,29 @@ class TransactionManager extends Component
         }
 
         $oldStatus = $transaction->status;
-        $transaction->status = $this->newStatus;
-        $transaction->save();
 
-        // If manually marked as paid/success, enroll the user
-        if (in_array($this->newStatus, ['success', 'paid']) && !in_array($oldStatus, ['success', 'paid'])) {
-            $this->enrollUser($transaction);
+        if (in_array($this->newStatus, Transaction::PAID_STATUSES, true)) {
+            // Lunas manual lewat jalur yang sama dengan webhook: enroll, promo, dan notifikasi tercatat sekali.
+            $admin = auth()->user();
+            app(CheckoutService::class)->applyGatewayStatus($transaction, [
+                'transaction_status' => 'settlement',
+                'gross_amount' => $transaction->amount,
+                'payment_type' => 'manual',
+                'status_message' => "Manual oleh admin #{$admin->id}: {$this->statusNote}",
+            ]);
+        } else {
+            $transaction->status = $this->newStatus;
+            $transaction->save();
         }
 
-        Log::info("Transaction {$transaction->code} status manually changed from {$oldStatus} to {$this->newStatus}" .
+        // Status yang benar-benar tersimpan (input 'success' dari data lama ditulis sebagai 'paid').
+        $finalStatus = $transaction->fresh()->status;
+
+        Log::info("Transaction {$transaction->code} status manually changed from {$oldStatus} to {$finalStatus}" .
             ($this->statusNote ? " | Note: {$this->statusNote}" : ''));
 
-        session()->flash('success', "Status transaksi {$transaction->code} berhasil diubah menjadi " . strtoupper($this->newStatus) . ".");
+        session()->flash('success', "Status transaksi {$transaction->code} berhasil diubah menjadi " . strtoupper($finalStatus) . ".");
         $this->closeStatusModal();
-    }
-
-    /**
-     * Enroll user after manual success
-     */
-    private function enrollUser(Transaction $transaction)
-    {
-        $user = $transaction->user;
-
-        if ($transaction->bundle_id && $transaction->bundle) {
-            foreach ($transaction->bundle->courses as $course) {
-                Enrollment::grant($user->id, $course->id);
-            }
-        } elseif ($transaction->course_id) {
-            Enrollment::grant($user->id, $transaction->course_id);
-        }
-
-        // Record promo code usage if applicable
-        if ($transaction->promo_code_id && $transaction->promoCode) {
-            $transaction->promoCode->incrementUsage();
-        }
     }
 
     /**
@@ -143,26 +132,10 @@ class TransactionManager extends Component
             $status = \Midtrans\Transaction::status($transaction->code);
 
             $oldStatus = $transaction->status;
-            $midtransStatus = $status->transaction_status ?? null;
 
-            $newStatus = match ($midtransStatus) {
-                'capture', 'settlement' => 'success',
-                'pending', 'authorize' => 'pending',
-                'deny', 'cancel' => 'cancelled',
-                'expire' => 'expired',
-                'failure' => 'failed',
-                default => $transaction->status,
-            };
+            app(CheckoutService::class)->applyGatewayStatus($transaction, json_decode(json_encode($status), true) ?? []);
 
-            $transaction->status = $newStatus;
-            $transaction->payment_type = $status->payment_type ?? $transaction->payment_type;
-            $transaction->raw_response = json_decode(json_encode($status), true);
-            $transaction->save();
-
-            // Auto-enroll if newly successful
-            if (in_array($newStatus, ['success', 'paid']) && !in_array($oldStatus, ['success', 'paid'])) {
-                $this->enrollUser($transaction);
-            }
+            $newStatus = $transaction->fresh()->status;
 
             if ($oldStatus !== $newStatus) {
                 session()->flash('success', "Status transaksi {$transaction->code} di-sinkronisasi: {$oldStatus} → {$newStatus}");
@@ -202,7 +175,7 @@ class TransactionManager extends Component
         $transaction = Transaction::find($id);
         if (!$transaction) return;
 
-        if ($transaction->status === 'success') {
+        if ($transaction->isPaid()) {
             session()->flash('error', 'Transaksi yang berhasil tidak dapat dihapus.');
             return;
         }
@@ -220,10 +193,10 @@ class TransactionManager extends Component
         return [
             'total' => Transaction::count(),
             'pending' => Transaction::where('status', 'pending')->count(),
-            'success' => Transaction::whereIn('status', ['success', 'paid'])->count(),
+            'success' => Transaction::whereIn('status', Transaction::PAID_STATUSES)->count(),
             'expired' => Transaction::where('status', 'expired')->count(),
             'failed' => Transaction::whereIn('status', ['failed', 'cancelled'])->count(),
-            'revenue' => Transaction::whereIn('status', ['success', 'paid'])->sum('amount'),
+            'revenue' => Transaction::whereIn('status', Transaction::PAID_STATUSES)->sum('amount'),
         ];
     }
 
