@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // 1. Public Routes (No Auth / User Login)
-    Route::get('/auth', [AuthController::class, 'login']);
+    Route::get('/auth', [AuthController::class, 'login'])->middleware('throttle:5,1');   // DEPRECATED: password di URL
+    Route::post('/auth', [AuthController::class, 'login'])->middleware('throttle:5,1');
     
     // Route::get('certificates/validate/{uuid}', [CertificateApiController::class, 'validate'])
     //    ->name('api.certificates.validate');
