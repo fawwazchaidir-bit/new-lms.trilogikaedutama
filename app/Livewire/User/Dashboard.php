@@ -22,6 +22,7 @@ class Dashboard extends Component
         // Get enrolled courses with progress calculation and eager load relationships
         $enrolledCourses = Enrollment::with(['course.category', 'course.lessons', 'course.postTest', 'course.grades'])
             ->where('user_id', $user->id)
+            ->grantsAccess()
             ->whereDoesntHave('course.certificates', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
@@ -31,6 +32,7 @@ class Dashboard extends Component
         // Get completed courses (with certificates)
         $completedCourses = Enrollment::with(['course.category', 'course.lessons', 'course.postTest', 'course.grades'])
             ->where('user_id', $user->id)
+            ->grantsAccess()
             ->whereHas('course.certificates', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })

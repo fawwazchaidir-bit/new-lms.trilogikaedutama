@@ -113,20 +113,10 @@ class TransactionManager extends Component
 
         if ($transaction->bundle_id && $transaction->bundle) {
             foreach ($transaction->bundle->courses as $course) {
-                Enrollment::firstOrCreate([
-                    'user_id' => $user->id,
-                    'course_id' => $course->id,
-                ], [
-                    'enrolled_at' => now(),
-                ]);
+                Enrollment::grant($user->id, $course->id);
             }
         } elseif ($transaction->course_id) {
-            Enrollment::firstOrCreate([
-                'user_id' => $user->id,
-                'course_id' => $transaction->course_id,
-            ], [
-                'enrolled_at' => now(),
-            ]);
+            Enrollment::grant($user->id, $transaction->course_id);
         }
 
         // Record promo code usage if applicable

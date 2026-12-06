@@ -25,6 +25,7 @@ class CheckoutController extends Controller
 
         $enrolled = Enrollment::where('user_id', $user->id)
             ->where('course_id', $course->id)
+            ->grantsAccess()
             ->exists();
 
         if ($enrolled) {
@@ -75,6 +76,7 @@ class CheckoutController extends Controller
         $bundleCourseIds = $bundle->courses->pluck('id')->toArray();
         $enrolledCount = Enrollment::where('user_id', $user->id)
             ->whereIn('course_id', $bundleCourseIds)
+            ->grantsAccess()
             ->count();
 
         if ($enrolledCount === count($bundleCourseIds)) {

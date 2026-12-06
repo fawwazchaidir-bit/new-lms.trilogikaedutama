@@ -20,6 +20,7 @@ class LessonDocumentController extends Controller
                 $courseId = $lesson->module->course_id;
                 $isEnrolled = Enrollment::where('user_id', $user->id)
                     ->where('course_id', $courseId)
+                    ->grantsAccess()
                     ->exists();
 
                 if (!$isEnrolled) {

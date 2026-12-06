@@ -31,11 +31,12 @@ class CheckoutService
      */
     public function handleFreeEnrollment(User $user, Course $course): Enrollment
     {
-        $enrollment = Enrollment::create([
-            'user_id' => $user->id,
-            'course_id' => $course->id,
-            'status' => 'active',
-        ]);
+        $enrollment = Enrollment::grant($user->id, $course->id);
+
+        // Notifikasi hanya bila akses benar-benar baru (dibuat atau diaktifkan kembali).
+        if (!$enrollment->wasRecentlyCreated && !$enrollment->wasChanged('status')) {
+            return $enrollment;
+        }
 
         try {
             $user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
@@ -446,10 +447,10 @@ class CheckoutService
             $bundle = $transaction->bundle;
             if ($bundle) {
                 foreach ($bundle->courses as $course) {
-                    $enrollment = Enrollment::firstOrCreate(
-                        ['user_id' => $transaction->user_id, 'course_id' => $course->id],
-                        ['status' => 'active']
-                    );
+                    $enrollment = Enrollment::grant($transaction->user_id, $course->id);
+                    if (!$enrollment->wasRecentlyCreated && !$enrollment->wasChanged('status')) {
+                        continue;
+                    }
                     try {
                         $transaction->user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
                     } catch (\Exception $e) {
@@ -458,10 +459,10 @@ class CheckoutService
                 }
             }
         } else {
-            $enrollment = Enrollment::firstOrCreate(
-                ['user_id' => $transaction->user_id, 'course_id' => $transaction->course_id],
-                ['status' => 'active']
-            );
+            $enrollment = Enrollment::grant($transaction->user_id, $transaction->course_id);
+            if (!$enrollment->wasRecentlyCreated && !$enrollment->wasChanged('status')) {
+                return;
+            }
 
             try {
                 $transaction->user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));

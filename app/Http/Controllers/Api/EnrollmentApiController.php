@@ -53,20 +53,10 @@ class EnrollmentApiController extends Controller
             }
 
             // 2. Check Enrollment
-            $enrollment = Enrollment::where('user_id', $user->id)
-                ->where('course_id', $course->id)
-                ->first();
+            $enrollment = Enrollment::grant($user->id, $course->id);
 
-            if (!$enrollment) {
-                $enrollment = Enrollment::create([
-                    'user_id' => $user->id,
-                    'course_id' => $course->id,
-                    'enrolled_at' => now(),
-                    'status' => 'active',
-                    'progress' => 0,
-                    // You might want to store payment ref if you add a column for it in enrollments
-                ]);
-
+            // Notifikasi hanya bila akses benar-benar baru (dibuat atau diaktifkan kembali).
+            if ($enrollment->wasRecentlyCreated || $enrollment->wasChanged('status')) {
                 // Send Notification
                 try {
                     $user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));

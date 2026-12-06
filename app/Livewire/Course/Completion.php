@@ -29,6 +29,7 @@ class Completion extends Component
 
         $isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
             ->where('course_id', $this->course->id)
+            ->grantsAccess()
             ->exists();
 
         if (!$isEnrolled) {

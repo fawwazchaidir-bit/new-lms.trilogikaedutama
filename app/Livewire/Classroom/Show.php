@@ -53,6 +53,7 @@ class Show extends Component
             // Check if already enrolled
             $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
                 ->where('course_id', $this->course->id)
+                ->grantsAccess()
                 ->exists();
         }
 
@@ -429,6 +430,7 @@ class Show extends Component
         // Verify enrollment before tracking
         $isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
             ->where('course_id', $this->course->id)
+            ->grantsAccess()
             ->exists();
 
         if (!$isEnrolled) {

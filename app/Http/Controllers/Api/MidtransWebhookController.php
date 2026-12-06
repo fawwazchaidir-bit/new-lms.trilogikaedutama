@@ -87,14 +87,6 @@ class MidtransWebhookController extends Controller
         $transaction->update(['status' => 'paid']);
 
         // Create enrollment if not exists
-        Enrollment::firstOrCreate(
-            [
-                'user_id' => $transaction->user_id,
-                'course_id' => $transaction->course_id,
-            ],
-            [
-                'status' => 'active',
-            ]
-        );
+        Enrollment::grant($transaction->user_id, $transaction->course_id);
     }
 }
