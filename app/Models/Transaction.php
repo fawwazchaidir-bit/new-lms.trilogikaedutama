@@ -31,6 +31,12 @@ class Transaction extends Model
         'raw_response' => 'json',
     ];
 
+    /** order_id Midtrans maks. 50 karakter. ULID = 26 karakter, 80 bit acak, terurut waktu. */
+    public static function generateCode(string $prefix = 'TRX'): string
+    {
+        return $prefix . '-' . strtoupper((string) \Illuminate\Support\Str::ulid());
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Models\Transaction;
 use App\Services\CheckoutService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CheckoutController extends Controller
 {
@@ -153,6 +154,8 @@ class CheckoutController extends Controller
      */
     public function success(Request $request, Transaction $transaction)
     {
+        Gate::authorize('view', $transaction);
+
         if ($transaction->status === 'paid') {
             return view('checkout.success', compact('transaction'));
         }

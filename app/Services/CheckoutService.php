@@ -84,7 +84,7 @@ class CheckoutService
             return ['transaction' => $existing, 'is_existing' => true];
         }
 
-        $transactionCode = 'TRX-' . time() . '-' . rand(100, 999);
+        $transactionCode = Transaction::generateCode('TRX');
         $transaction = Transaction::create([
             'user_id' => $user->id,
             'course_id' => $course->id,
@@ -133,7 +133,7 @@ class CheckoutService
         }
 
         $bundleCourseIds = $bundle->courses->pluck('id')->toArray();
-        $transactionCode = 'BDL-' . time() . '-' . rand(100, 999);
+        $transactionCode = Transaction::generateCode('BDL');
         $transaction = Transaction::create([
             'user_id' => $user->id,
             'bundle_id' => $bundle->id,
@@ -235,7 +235,7 @@ class CheckoutService
                     ? substr($transaction->bundle->title ?? 'Bundle', 0, 50)
                     : substr($transaction->course->title ?? 'Course', 0, 50);
 
-                $newCode = $transaction->code . '-P' . time();
+                $newCode = Transaction::generateCode($transaction->bundle_id ? 'BDL' : 'TRX');
                 
                 if ($finalAmount > 0) {
                     $params = [
@@ -303,7 +303,7 @@ class CheckoutService
                 ? substr($transaction->bundle->title ?? 'Bundle', 0, 50)
                 : substr($transaction->course->title ?? 'Course', 0, 50);
 
-            $newCode = 'TRX-' . time() . '-' . rand(100, 999);
+            $newCode = Transaction::generateCode('TRX');
             $params = [
                 'transaction_details' => [
                     'order_id' => $newCode,
