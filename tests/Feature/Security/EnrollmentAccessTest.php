@@ -248,4 +248,41 @@ class EnrollmentAccessTest extends TestCase
 
         $this->assertSame(1, Enrollment::where('user_id', $active->id)->count());
     }
+
+    public function test_course_page_offers_purchase_not_classroom_link_to_cancelled_student(): void
+    {
+        $course = $this->makeCourse(null, ['price' => 150000, 'title' => 'Kursus Beli Ulang']);
+
+        $cancelled = $this->makeUser('student');
+        $this->enroll($cancelled, $course, 'cancelled');
+        $this->actingAs($cancelled)->get(route('courses.show', $course->slug))
+            ->assertSee('Beli Sekarang')
+            ->assertDontSee('Lanjutkan Belajar');
+
+        $active = $this->makeUser('student');
+        $this->enroll($active, $course, 'active');
+        $this->actingAs($active)->get(route('courses.show', $course->slug))
+            ->assertSee('Lanjutkan Belajar');
+    }
+
+    public function test_manual_enrollment_course_picker_lists_cancelled_but_hides_active(): void
+    {
+        $admin = $this->makeUser('admin');
+        $student = $this->makeUser('student');
+        $cancelledCourse = $this->makeCourse(null, ['title' => 'Kursus Picker Batal']);
+        $activeCourse = $this->makeCourse(null, ['title' => 'Kursus Picker Aktif']);
+        $this->enroll($student, $cancelledCourse, 'cancelled');
+        $this->enroll($student, $activeCourse, 'active');
+
+        $component = Livewire::actingAs($admin)
+            ->test(ManualEnrollment::class)
+            ->set('selectedUserId', $student->id)
+            ->set('showCourseDropdown', true)
+            ->set('searchCourse', 'Kursus Picker');
+
+        // Tabel pendaftaran di halaman yang sama memuat semua judul, jadi periksa data dropdown-nya.
+        $titles = $component->viewData('courseResults')->pluck('title')->all();
+        $this->assertContains('Kursus Picker Batal', $titles);
+        $this->assertNotContains('Kursus Picker Aktif', $titles);
+    }
 }

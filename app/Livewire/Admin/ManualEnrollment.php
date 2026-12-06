@@ -264,7 +264,9 @@ class ManualEnrollment extends Component
 
             // Exclude already enrolled courses if user is selected
             if ($this->selectedUserId) {
+                // Enrollment 'cancelled' tidak dikecualikan: admin boleh mengaktifkannya kembali.
                 $enrolledIds = Enrollment::where('user_id', $this->selectedUserId)
+                    ->grantsAccess()
                     ->pluck('course_id');
                 $query->whereNotIn('id', $enrolledIds);
             }
