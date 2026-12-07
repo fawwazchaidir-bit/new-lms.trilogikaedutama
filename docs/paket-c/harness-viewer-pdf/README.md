@@ -44,5 +44,7 @@ php artisan serve --port=8001      # dengan DB_*/SESSION_DRIVER=file untuk DB uj
 node e2e.cjs baru
 ```
 
-`e2e.cjs` mengarahkan permintaan `cdnjs.cloudflare.com` (pdf.js) ke salinan lokal di `node_modules`, dan memblokir font eksternal;
-setelah Paket C5 (PDF.js dibundel Vite) bagian `page.route` itu tidak diperlukan lagi.
+`e2e.cjs` memblokir font eksternal. Sejak Paket C5 (PDF.js dibundel Vite) viewer tidak lagi memuat apa pun dari `cdnjs`, sehingga
+`e2e.cjs` dijalankan apa adanya tanpa `CDN=1` (pengalihan `cdnjs` ke `node_modules` hanya berlaku untuk bukti "lama" C4).
+`bundle-compat.cjs` menguji bundel hasil build pada simulasi HP lama (API JavaScript baru dihapus) dan memastikan halaman non-dokumen
+tidak memuat chunk PDF.js. Lihat `docs/paket-c/C5-BUKTI-BUNDEL-PDFJS.md`.
