@@ -555,26 +555,40 @@
 
                         <!-- Media Player / Content Area -->
                         @if($activeLesson->type === 'video')
-                            <div
+                            {{-- Paket C7: satu sumber kebenaran untuk ID video; host selain YouTube tidak pernah jadi src iframe. --}}
+                            @php
+                                $videoId = \App\Support\YouTube::id($activeLesson->content);
+                            @endphp
+                            <div x-data="{ videoError: null }" wire:ignore
+                                @lesson-video-error.window="videoError = $event.detail.message"
                                 class="bg-black rounded-2xl shadow-2xl overflow-hidden aspect-video relative group w-full max-w-6xl mx-auto ring-1 ring-gray-900/5">
-                                @if(\Illuminate\Support\Str::startsWith($activeLesson->content, 'http'))
-                                    @php
-                                        $pattern = '/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i';
-                                        $hasMatch = preg_match($pattern, $activeLesson->content, $matches);
-                                        $videoId = $hasMatch ? $matches[1] : null;
-                                        $embedUrl = $videoId ? "https://www.youtube.com/embed/{$videoId}?enablejsapi=1" : $activeLesson->content;
-                                    @endphp
-                                    <iframe id="youtube-player" src="{{ $embedUrl }}" class="w-full h-full" frameborder="0"
-                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                        allowfullscreen></iframe>
-                                @else
+                                @if($videoId)
+                                    <iframe id="youtube-player" title="{{ $activeLesson->title }}"
+                                        src="{{ \App\Support\YouTube::embedUrl($videoId, request()->getSchemeAndHttpHost()) }}"
+                                        class="w-full h-full" frameborder="0"
+                                        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                                        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                                    <div x-show="videoError" x-cloak style="display: none;" role="alert"
+                                        class="absolute inset-0 flex items-center justify-center bg-black/85 p-6 text-center">
+                                        <p class="max-w-md text-sm leading-relaxed text-white" x-text="videoError"></p>
+                                    </div>
+                                @elseif(!\Illuminate\Support\Str::startsWith($activeLesson->content, 'http'))
                                     <video controls class="w-full h-full object-contain">
                                         <source src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}"
                                             type="video/mp4">
                                         Your browser does not support the video tag.
                                     </video>
+                                @else
+                                    <div class="flex items-center justify-center h-full p-6 text-center text-white text-sm">
+                                        Video belum dapat ditampilkan. Silakan hubungi instruktur.
+                                    </div>
                                 @endif
                             </div>
+                            @if($videoId)
+                                @push('scripts')
+                                    @vite('resources/js/lesson-video.js')
+                                @endpush
+                            @endif
                         @elseif($activeLesson->type === 'document')
                             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full relative"
                                 x-data="pdfViewer()" data-src="{{ route('lesson.document', $activeLesson) }}"
@@ -961,41 +975,9 @@
                                             @endif
                                         @else
                                             {{-- For non-quiz, non-task lessons --}}
-                                            <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }"
-                                                 x-init="
-                                                     if (videoId) {
-                                                         if (!window.YT) {
-                                                             var tag = document.createElement('script');
-                                                             tag.src = 'https://www.youtube.com/iframe_api';
-                                                             var firstScriptTag = document.getElementsByTagName('script')[0];
-                                                             firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-
-                                                             window.onYouTubeIframeAPIReady = () => {
-                                                                 player = new YT.Player('youtube-player', {
-                                                                     events: {
-                                                                         'onStateChange': (event) => {
-                                                                             if (event.data === YT.PlayerState.ENDED) {
-                                                                                 canComplete = true;
-                                                                             }
-                                                                         }
-                                                                     }
-                                                                 });
-                                                             }
-                                                         } else {
-                                                             player = new YT.Player('youtube-player', {
-                                                                 events: {
-                                                                     'onStateChange': (event) => {
-                                                                         if (event.data === YT.PlayerState.ENDED) {
-                                                                             canComplete = true;
-                                                                         }
-                                                                     }
-                                                                 }
-                                                             });
-                                                         }
-                                                     } else {
-                                                         canComplete = true; 
-                                                     }
-                                                 ">
+                                            {{-- Paket C7: komponen lessonVideo (resources/js/lesson-video.js) memantau pemutar YouTube.
+                                                 Tanpa $videoId (video unggahan/placeholder) tombol langsung aktif, seperti sebelumnya. --}}
+                                            <div x-data="lessonVideo({ videoId: @js($videoId ?? '') })">
                                                 <button wire:click="toggleComplete"
                                                     :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
                                                     :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"

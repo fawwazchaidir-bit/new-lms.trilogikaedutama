@@ -5,7 +5,9 @@ namespace App\Livewire\Admin;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Rules\YoutubeUrl;
 use App\Support\RichText;
+use App\Support\YouTube;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -434,7 +436,8 @@ class CourseCurriculum extends Component
         // Conditional validation
         if ($this->lessonType === 'video') {
             if ($this->lessonVideoSource === 'url') {
-                $rules['lessonContent'] = 'required|url';
+                // Paket C7: hanya tautan video YouTube; host lain tidak bisa disematkan ke halaman kelas.
+                $rules['lessonContent'] = ['required', new YoutubeUrl()];
             } else {
                 if ($needsNewFile) {
                     $rules['lessonFile'] = 'required|mimetypes:video/mp4,video/quicktime|max:51200'; // 50MB max
@@ -468,6 +471,12 @@ class CourseCurriculum extends Component
         $content = $this->lessonContent;
         if ($isFileType && !$this->lessonFile) {
             $content = $oldLesson?->content;
+        }
+
+        // Paket C7: simpan bentuk kanonik (tanpa ?si=, &list=, &t=, dll.). Kolom `content` tetap berisi URL,
+        // jadi deteksi "tautan atau unggahan" (startsWith 'http') di tempat lain tidak berubah.
+        if ($this->lessonType === 'video' && $this->lessonVideoSource === 'url') {
+            $content = YouTube::canonicalUrl(YouTube::id($this->lessonContent));
         }
 
         // Paket C6: isi teks adalah HTML dari Trix yang nanti ditampilkan apa adanya ke siswa dan admin,

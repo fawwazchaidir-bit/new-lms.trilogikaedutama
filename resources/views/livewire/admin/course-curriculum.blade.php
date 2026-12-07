@@ -516,7 +516,7 @@
                                         <label class="flex items-center gap-2 cursor-pointer">
                                             <input type="radio" wire:model.live="lessonVideoSource" value="url"
                                                 class="text-indigo-600 focus:ring-indigo-500">
-                                            <span class="text-sm font-medium text-gray-700">External URL (YouTube/Vimeo)</span>
+                                            <span class="text-sm font-medium text-gray-700">Tautan YouTube</span>
                                         </label>
                                         <label class="flex items-center gap-2 cursor-pointer">
                                             <input type="radio" wire:model.live="lessonVideoSource" value="upload"
@@ -526,10 +526,24 @@
                                     </div>
 
                                     @if($lessonVideoSource === 'url')
-                                        <input type="text" wire:model="lessonContent"
+                                        <input type="text" wire:model.blur="lessonContent"
                                             class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                             placeholder="https://www.youtube.com/watch?v=...">
                                         @error('lessonContent') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                        <p class="text-xs text-gray-500 mt-2 leading-relaxed">
+                                            Di YouTube Studio: Konten &rarr; pilih video &rarr; Visibilitas: <strong>Tidak publik (Unlisted)</strong>.
+                                            Di Detail &rarr; Tampilkan lainnya &rarr; centang <strong>Izinkan penyematan</strong>.
+                                            Jangan gunakan <em>Pribadi (Private)</em>: video tidak akan bisa diputar.
+                                            Tidak publik berarti siapa pun yang memegang tautannya bisa menonton; ini bukan perlindungan konten.
+                                        </p>
+                                        {{-- Tanpa @php() inline: Blade bisa salah mengurai @php() inline bila file juga punya blok @php...@endphp. --}}
+                                        @if($previewId = \App\Support\YouTube::id($lessonContent))
+                                            <div class="mt-3 flex items-center gap-3">
+                                                <img src="https://i.ytimg.com/vi/{{ $previewId }}/hqdefault.jpg" alt="Pratinjau video YouTube"
+                                                    class="w-32 aspect-video object-cover rounded-lg border border-gray-200 bg-gray-100" loading="lazy">
+                                                <p class="text-xs text-emerald-600">Tautan valid. Pastikan gambar muncul; bila tidak, cek visibilitas video.</p>
+                                            </div>
+                                        @endif
                                     @else
                                         <div
                                             class="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition-colors relative">

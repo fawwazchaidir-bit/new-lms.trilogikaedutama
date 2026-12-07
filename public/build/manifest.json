@@ -4,7 +4,7 @@
     "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"
   },
   "resources/css/app.css": {
-    "file": "assets/app-B-jkZaS6.css",
+    "file": "assets/app-CR2LixqY.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -12,6 +12,12 @@
     "file": "assets/app-CAiCLEjY.js",
     "name": "app",
     "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/lesson-video.js": {
+    "file": "assets/lesson-video-DNzjldIT.js",
+    "name": "lesson-video",
+    "src": "resources/js/lesson-video.js",
     "isEntry": true
   },
   "resources/js/pdf-viewer.js": {
