@@ -5,6 +5,8 @@ namespace App\Livewire\Admin;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Support\RichText;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Str;
@@ -439,6 +441,18 @@ class CourseCurriculum extends Component
         $content = $this->lessonContent;
         if ($isFileType && !$this->lessonFile) {
             $content = $oldLesson?->content;
+        }
+
+        // Paket C6: isi teks adalah HTML dari Trix yang nanti ditampilkan apa adanya ke siswa dan admin,
+        // jadi dibersihkan dulu sebelum disimpan (render juga membersihkan, untuk data lama).
+        if ($this->lessonType === 'text') {
+            $content = RichText::clean($content);
+
+            if (RichText::isBlank($content)) {
+                throw ValidationException::withMessages([
+                    'lessonContent' => 'Isi lesson kosong setelah elemen yang tidak diizinkan (skrip, iframe, dll.) dibuang.',
+                ]);
+            }
         }
 
         // Handle File Uploads

@@ -693,7 +693,7 @@
                                                    prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
                                                    prose-blockquote:border-indigo-500 prose-blockquote:bg-indigo-50/50 prose-blockquote:py-2 prose-blockquote:px-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
                                                    prose-li:text-gray-600 dark:prose-li:text-gray-300">
-                                        {!! $activeLesson->content !!}
+                                        {!! \App\Support\RichText::clean($activeLesson->content) !!}
                                     </article>
                                 </div>
                             </div>
