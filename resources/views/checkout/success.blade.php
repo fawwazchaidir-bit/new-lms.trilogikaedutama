@@ -16,21 +16,23 @@
                 <div class="border-t border-gray-100 dark:border-gray-700 py-6 mb-6">
                     <div class="flex items-center gap-4 text-left">
                         <div class="w-16 h-16 rounded-lg bg-gray-100 dark:bg-gray-700 overflow-hidden flex-shrink-0">
-                            @if($transaction->course->thumbnail)
-                                <img src="{{ Storage::url($transaction->course->thumbnail) }}"
+                            {{-- Transaksi bundle tidak punya course_id; pakai bundle (bisa juga sudah dihapus). --}}
+                            @php($item = $transaction->course ?? $transaction->bundle)
+                            @if($item?->thumbnail)
+                                <img src="{{ Storage::url($item->thumbnail) }}"
                                     class="w-full h-full object-cover">
                             @endif
                         </div>
                         <div>
                             <h3 class="font-bold text-midnight-navy dark:text-white line-clamp-2">
-                                {{ $transaction->course->title }}</h3>
+                                {{ $item?->title ?? 'Pembelian bundle' }}</h3>
                             <p class="text-sm text-slate-blue dark:text-white/60 mt-1">{{ $transaction->code }}</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="space-y-3">
-                    <a href="{{ route('classroom.show', $transaction->course->slug) }}"
+                    <a href="{{ $transaction->course ? route('classroom.show', $transaction->course->slug) : route('dashboard') }}"
                         class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition">
                         Mulai Belajar Sekarang
                     </a>

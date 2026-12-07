@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\CheckoutException;
 use App\Models\Bundle;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -12,6 +13,9 @@ use Illuminate\Support\Facades\Gate;
 
 class CheckoutController extends Controller
 {
+    /** Pesan untuk galat tak terduga: detail (SQL, respons gateway) hanya masuk log, tidak ke browser. */
+    private const GENERIC_ERROR = 'Terjadi kesalahan. Silakan coba lagi.';
+
     public function __construct(
         private CheckoutService $checkoutService
     ) {}
@@ -32,6 +36,10 @@ class CheckoutController extends Controller
             return redirect()->route('classroom.show', $course->slug);
         }
 
+        // Kursus draf/belum disetujui admin tidak boleh dibeli atau diikuti lewat slug (pemilik akses yang sudah
+        // ada tetap dialihkan ke kelas di atas).
+        abort_unless($course->status === 'published', 404);
+
         // Free course — enroll immediately
         if ($course->price <= 0) {
             $this->checkoutService->handleFreeEnrollment($user, $course);
@@ -51,14 +59,20 @@ class CheckoutController extends Controller
                     $promoResult = $this->checkoutService->applyPromoCode($transaction, $request->promo);
                     $transactionCode = $promoResult['new_transaction_code'];
                     session()->flash('success', 'Promo berhasil diterapkan!');
-                } catch (\RuntimeException $e) {
+                } catch (CheckoutException $e) {
                     session()->flash('error', $e->getMessage());
+                } catch (\Throwable $e) {
+                    report($e);
+                    session()->flash('error', self::GENERIC_ERROR);
                 }
             }
 
             return redirect()->route('payment.show', $transactionCode);
-        } catch (\RuntimeException $e) {
+        } catch (CheckoutException $e) {
             return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('error', self::GENERIC_ERROR);
         }
     }
 
@@ -87,11 +101,14 @@ class CheckoutController extends Controller
         try {
             $result = $this->checkoutService->findOrCreateBundleTransaction($user, $bundle);
             return redirect()->route('payment.show', $result['transaction']->code);
-        } catch (\RuntimeException $e) {
+        } catch (CheckoutException $e) {
             if ($e->getMessage() === 'REDIRECT_RECREATE') {
                 return redirect()->route('checkout.bundle', $bundle->slug);
             }
             return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('error', self::GENERIC_ERROR);
         }
     }
 
@@ -121,8 +138,11 @@ class CheckoutController extends Controller
                 'message' => 'Kode promo berhasil diterapkan!',
                 ...$result,
             ]);
-        } catch (\RuntimeException $e) {
+        } catch (CheckoutException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['success' => false, 'message' => self::GENERIC_ERROR], 500);
         }
     }
 
@@ -142,7 +162,14 @@ class CheckoutController extends Controller
             return response()->json(['success' => false, 'message' => 'Transaksi tidak ditemukan.'], 404);
         }
 
-        $result = $this->checkoutService->removePromoCode($transaction);
+        try {
+            $result = $this->checkoutService->removePromoCode($transaction);
+        } catch (CheckoutException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['success' => false, 'message' => self::GENERIC_ERROR], 500);
+        }
 
         return response()->json([
             'success' => true,

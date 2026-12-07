@@ -70,8 +70,9 @@ class Show extends Component
             $this->dispatch('token-regenerated', token: $snapToken);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Midtrans Token Error: ' . $e->getMessage());
-            $this->dispatch('token-regeneration-failed', message: $e->getMessage());
-            session()->flash('error', 'Gagal memuat ulang pembayaran: ' . $e->getMessage());
+            // Pesan SDK Midtrans memuat isi respons gateway; ke browser hanya pesan umum (detail ada di log).
+            $this->dispatch('token-regeneration-failed', message: 'Gagal memuat ulang pembayaran. Silakan coba lagi.');
+            session()->flash('error', 'Gagal memuat ulang pembayaran. Silakan coba lagi.');
         }
     }
 }
