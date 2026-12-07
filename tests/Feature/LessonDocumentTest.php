@@ -161,6 +161,26 @@ class LessonDocumentTest extends TestCase
         $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
     }
 
+    public function test_pdf_supports_range_requests_for_progressive_loading(): void
+    {
+        $course = $this->makeCourse();
+        $lesson = $this->documentLesson($course);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        // Viewer (Paket C4) memuat lewat url, sehingga PDF.js meminta potongan berkas dengan header Range.
+        $response = $this->actingAs($student)
+            ->get(route('lesson.document', $lesson), ['Range' => 'bytes=0-4'])
+            ->assertStatus(206);
+
+        $this->assertSame('bytes 0-4/'.strlen('%PDF-1.4 contoh'), $response->headers->get('Content-Range'));
+        $this->assertSame('bytes', $response->headers->get('Accept-Ranges'));
+        ob_start();
+        $response->baseResponse->sendContent();
+        $this->assertSame('%PDF-', ob_get_clean());
+        $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+    }
+
     public function test_missing_file_is_404(): void
     {
         $course = $this->makeCourse();

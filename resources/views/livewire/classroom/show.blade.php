@@ -577,15 +577,17 @@
                             </div>
                         @elseif($activeLesson->type === 'document')
                             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full relative"
-                                x-data="pdfViewer()" x-init="init('{{ route('lesson.document', $activeLesson) }}')"
+                                x-data="pdfViewer()" data-src="{{ route('lesson.document', $activeLesson) }}"
                                 @contextmenu.prevent>
 
-                                <!-- PDF Canvas -->
-                                <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100" x-ref="container"
+                                <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
+                                     scrollbar-gutter menjaga lebar tetap agar render ulang tidak berulang karena scrollbar. -->
+                                <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100 p-4" x-ref="container" wire:ignore
+                                    style="scrollbar-gutter: stable"
                                     :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
                                     @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
                                     @mouseleave="stopDrag()">
-                                    <canvas id="pdf-canvas" class="shadow-lg mx-auto block"></canvas>
+                                    <canvas id="pdf-canvas" x-ref="canvas" class="shadow-lg mx-auto block"></canvas>
                                 </div>
 
                                 <!-- Custom Controls -->
@@ -619,8 +621,8 @@
                                                 </svg>
                                             </button>
                                             <div class="w-px h-6 bg-gray-300 mx-1"></div>
-                                            <button @click="zoomOut()"
-                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                            <button @click="zoomOut()" :disabled="!canZoomOut"
+                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                                 title="Zoom Out">
                                                 <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
                                                     stroke="currentColor" viewBox="0 0 24 24">
@@ -630,9 +632,9 @@
                                             </button>
                                             <span
                                                 class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] text-center"
-                                                x-text="Math.round(scale * 100) + '%'"></span>
-                                            <button @click="zoomIn()"
-                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                                x-text="Math.round(zoom * 100) + '%'"></span>
+                                            <button @click="zoomIn()" :disabled="!canZoomIn"
+                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                                 title="Zoom In">
                                                 <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
                                                     stroke="currentColor" viewBox="0 0 24 24">
@@ -654,8 +656,14 @@
                                     </button>
                                 </div>
 
+                                <!-- Pesan galat (menggantikan alert()) -->
+                                <div x-show="error" style="display: none;" role="alert"
+                                    class="absolute inset-0 bg-white flex items-center justify-center p-6 text-center">
+                                    <p class="text-sm text-gray-700" x-text="error"></p>
+                                </div>
+
                                 <!-- Loading Indicator -->
-                                <div x-show="loading"
+                                <div x-show="loading && !error"
                                     class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center">
                                     <div class="text-center">
                                         <svg class="animate-spin h-12 w-12 text-indigo-600 mx-auto mb-4" fill="none"
@@ -678,21 +686,38 @@
                                     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
                                     function pdfViewer() {
-                                        // Store                                     PDF doc outside reactive state to avoid Alpine.js Proxy
-                                        // This prevents "Cannot read private member #d" error
+                                        // Objek PDF.js dan penanda render disimpan di closure, BUKAN di state reaktif Alpine:
+                                        // Proxy Alpine merusak private member PDF.js ("Cannot read private member #d").
                                         let pdfDocument = null;
+                                        let loadingTask = null;
+                                        let renderTask = null;
+                                        let renderSeq = 0;
+                                        let renderedPage = 0;
+                                        let resizeObserver = null;
+                                        let resizeTimer = null;
+                                        let lastWidth = 0;
+                                        let keyHandler = null;
+                                        let destroyed = false;
+
+                                        const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 3];
+                                        const MAX_PIXELS = 16000000; // batas aman canvas di HP (Safari iOS ketat)
+                                        const LOAD_ERROR = 'Dokumen tidak dapat dimuat. Muat ulang halaman atau hubungi admin.';
 
                                         return {
                                             currentPage: 1,
                                             totalPages: 0,
-                                            scale: 0.6,
+                                            zoom: 1, // 1 = pas lebar kontainer
                                             loading: true,
+                                            error: null,
                                             isHandToolActive: false,
                                             isDragging: false,
                                             startX: 0,
                                             startY: 0,
                                             scrollLeft: 0,
                                             scrollTop: 0,
+
+                                            get canZoomIn() { return this.zoom < ZOOM_STEPS[ZOOM_STEPS.length - 1]; },
+                                            get canZoomOut() { return this.zoom > ZOOM_STEPS[0]; },
 
                                             toggleHandTool() {
                                                 this.isHandToolActive = !this.isHandToolActive;
@@ -723,94 +748,142 @@
                                                 this.isDragging = false;
                                             },
 
-                                            init(url) {
-                                                // Validate URL before loading
-                                                if (!url || url === '' || url.includes('undefined')) {
+                                            // Alpine memanggil init() otomatis satu kali.
+                                            init() {
+                                                const url = this.$el.dataset.src;
+                                                if (!url) {
                                                     console.error('Invalid PDF URL:', url);
-                                                    this.loading = false;
+                                                    this.fail(LOAD_ERROR);
                                                     return;
                                                 }
 
-                                                // Disable print and save shortcuts
-                                                document.addEventListener('keydown', (e) => {
+                                                // Pintasan Ctrl+S / Ctrl+P diblok hanya demi kenyamanan, BUKAN proteksi berkas.
+                                                keyHandler = (e) => {
                                                     if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
                                                         e.preventDefault();
-                                                        return false;
                                                     }
-                                                });
+                                                };
+                                                document.addEventListener('keydown', keyHandler);
 
-                                                // Load PDF using fetch to get ArrayBuffer first
-                                                // This avoids the "Cannot read private member" error
-                                                fetch(url, {
-                                                    method: 'GET',
-                                                    credentials: 'include',
-                                                    headers: {
-                                                        'Accept': 'application/pdf'
-                                                    }
-                                                })
-                                                    .then(response => {
-                                                        if (!response.ok) {
-                                                            throw new Error(`HTTP error! status: ${response.status}`);
-                                                        }
-                                                        return response.arrayBuffer();
-                                                    })
-                                                    .then(arrayBuffer => {
-                                                        // Load PDF from ArrayBuffer
-                                                        const loadingTask = pdfjsLib.getDocument({
-                                                            data: arrayBuffer
-                                                        });
-
-                                                        return loadingTask.promise;
-                                                    })
-                                                    .then((pdf) => {
-                                                        // Store in closure variable, NOT in reactive state
-                                                        pdfDocument = pdf;
-                                                        this.totalPages = pdf.numPages;
-                                                        this.renderPage(1);
-                                                    })
-                                                    .catch((error) => {
-                                                        console.error('Error loading PDF:', error);
-                                                        console.error('PDF URL:', url);
-                                                        console.error('Error details:', {
-                                                            name: error.name,
-                                                            message: error.message,
-                                                            stack: error.stack
-                                                        });
-                                                        alert('Error loading PDF document: ' + error.message);
-                                                        this.loading = false;
-                                                    });
+                                                this.load(url);
                                             },
 
-                                            renderPage(num) {
-                                                if (!pdfDocument) {
-                                                    console.error('PDF document not loaded');
-                                                    return;
+                                            destroy() {
+                                                destroyed = true;
+                                                clearTimeout(resizeTimer);
+                                                resizeObserver?.disconnect();
+                                                if (keyHandler) document.removeEventListener('keydown', keyHandler);
+                                                renderTask?.cancel();
+                                                loadingTask?.destroy();
+                                                pdfDocument = null;
+                                            },
+
+                                            fail(message) {
+                                                this.error = message;
+                                                this.loading = false;
+                                            },
+
+                                            async load(url) {
+                                                try {
+                                                    // Muat via url (bukan fetch -> ArrayBuffer) agar PDF.js memakai Range request
+                                                    // dan halaman pertama tampil sebelum seluruh berkas selesai diunduh.
+                                                    loadingTask = pdfjsLib.getDocument({ url: url, isEvalSupported: false });
+                                                    const pdf = await loadingTask.promise;
+                                                    if (destroyed) return;
+
+                                                    pdfDocument = pdf;
+                                                    this.totalPages = pdf.numPages;
+                                                    lastWidth = Math.round(this.$refs.container.clientWidth);
+                                                    this.observeResize();
+                                                    await this.renderPage(1);
+                                                } catch (error) {
+                                                    if (destroyed) return;
+                                                    console.error('Error loading PDF:', url, error);
+                                                    this.fail(LOAD_ERROR);
                                                 }
+                                            },
 
-                                                this.loading = true;
-                                                pdfDocument.getPage(num).then((page) => {
-                                                    const canvas = document.getElementById('pdf-canvas');
-                                                    const ctx = canvas.getContext('2d');
-                                                    const viewport = page.getViewport({ scale: this.scale });
-
-                                                    canvas.height = viewport.height;
-                                                    canvas.width = viewport.width;
-
-                                                    const renderContext = {
-                                                        canvasContext: ctx,
-                                                        viewport: viewport
-                                                    };
-
-                                                    page.render(renderContext).promise.then(() => {
-                                                        this.loading = false;
-
-                                                        // Scroll to top after rendering to show the full page
-                                                        const container = canvas.parentElement;
-                                                        if (container) {
-                                                            container.scrollTop = 0;
-                                                        }
-                                                    });
+                                            // Render ulang saat lebar kontainer berubah (rotasi HP, ubah ukuran jendela).
+                                            observeResize() {
+                                                if (!('ResizeObserver' in window)) return;
+                                                resizeObserver = new ResizeObserver(() => {
+                                                    clearTimeout(resizeTimer);
+                                                    resizeTimer = setTimeout(() => {
+                                                        if (destroyed || !pdfDocument) return;
+                                                        const width = Math.round(this.$refs.container.clientWidth);
+                                                        if (width === 0 || width === lastWidth) return;
+                                                        lastWidth = width;
+                                                        this.renderPage(this.currentPage);
+                                                    }, 150);
                                                 });
+                                                resizeObserver.observe(this.$refs.container);
+                                            },
+
+                                            async renderPage(num) {
+                                                if (!pdfDocument) return;
+                                                const seq = ++renderSeq;
+                                                this.loading = true;
+
+                                                try {
+                                                    // Klik zoom/halaman cepat: batalkan render lama sebelum memakai canvas yang sama.
+                                                    const previous = renderTask;
+                                                    renderTask = null;
+                                                    if (previous) {
+                                                        previous.cancel();
+                                                        try { await previous.promise; } catch (e) { /* dibatalkan */ }
+                                                    }
+                                                    if (seq !== renderSeq) return;
+
+                                                    const page = await pdfDocument.getPage(num);
+                                                    if (seq !== renderSeq) return;
+
+                                                    const canvas = this.$refs.canvas;
+                                                    const container = this.$refs.container;
+
+                                                    // Ukuran CSS: pas lebar kontainer x zoom. Ukuran bitmap: ukuran CSS x devicePixelRatio,
+                                                    // supaya tidak diperbesar oleh browser (penyebab utama tulisan buram di layar 2x/3x).
+                                                    const avail = Math.max(container.clientWidth - 32, 200);
+                                                    const base = page.getViewport({ scale: 1 });
+                                                    const cssScale = (avail / base.width) * this.zoom;
+                                                    const cssW = base.width * cssScale;
+                                                    const cssH = base.height * cssScale;
+
+                                                    let out = Math.min(window.devicePixelRatio || 1, 3);
+                                                    if (cssW * cssH * out * out > MAX_PIXELS) {
+                                                        out = Math.sqrt(MAX_PIXELS / (cssW * cssH));
+                                                    }
+
+                                                    // Simpan posisi gulir relatif agar zoom/rotasi pada halaman yang sama tidak melompat ke atas.
+                                                    const samePage = renderedPage === num;
+                                                    const ratioX = container.scrollWidth ? container.scrollLeft / container.scrollWidth : 0;
+                                                    const ratioY = container.scrollHeight ? container.scrollTop / container.scrollHeight : 0;
+
+                                                    const viewport = page.getViewport({ scale: cssScale * out });
+                                                    canvas.width = Math.floor(viewport.width);
+                                                    canvas.height = Math.floor(viewport.height);
+                                                    canvas.style.width = Math.floor(cssW) + 'px';
+                                                    canvas.style.height = Math.floor(cssH) + 'px';
+
+                                                    const task = page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport });
+                                                    renderTask = task;
+                                                    await task.promise;
+                                                    if (seq !== renderSeq) return;
+
+                                                    renderedPage = num;
+                                                    this.loading = false;
+                                                    if (samePage) {
+                                                        container.scrollLeft = ratioX * container.scrollWidth;
+                                                        container.scrollTop = ratioY * container.scrollHeight;
+                                                    } else {
+                                                        container.scrollLeft = 0;
+                                                        container.scrollTop = 0;
+                                                    }
+                                                } catch (error) {
+                                                    if (error && error.name === 'RenderingCancelledException') return;
+                                                    if (destroyed) return;
+                                                    console.error('Error rendering PDF page:', error);
+                                                    this.fail(LOAD_ERROR);
+                                                }
                                             },
 
                                             nextPage() {
@@ -828,13 +901,17 @@
                                             },
 
                                             zoomIn() {
-                                                this.scale += 0.25;
-                                                this.renderPage(this.currentPage);
+                                                const next = ZOOM_STEPS.find((z) => z > this.zoom + 1e-6);
+                                                if (next) {
+                                                    this.zoom = next;
+                                                    this.renderPage(this.currentPage);
+                                                }
                                             },
 
                                             zoomOut() {
-                                                if (this.scale > 0.5) {
-                                                    this.scale -= 0.25;
+                                                const previous = [...ZOOM_STEPS].reverse().find((z) => z < this.zoom - 1e-6);
+                                                if (previous) {
+                                                    this.zoom = previous;
                                                     this.renderPage(this.currentPage);
                                                 }
                                             }
