@@ -369,27 +369,51 @@ class CourseCurriculum extends Component
 
     public function saveLesson()
     {
+        // lessonId/activeModuleId datang dari browser: hanya lesson dan modul milik kursus ini.
+        $oldLesson = null;
+        if ($this->lessonId) {
+            $oldLesson = $this->course->lessons()->whereKey($this->lessonId)->first();
+            if (!$oldLesson) {
+                session()->flash('error', 'Lesson tidak ditemukan.');
+                return;
+            }
+        } elseif (!$this->course->modules()->whereKey($this->activeModuleId)->exists()) {
+            session()->flash('error', 'Module tidak ditemukan.');
+            return;
+        }
+
         $rules = [
             'lessonTitle' => 'required|min:3|max:255',
             'lessonType' => 'required|in:video,text,quiz,document,task',
         ];
+
+        // Lesson tipe berkas menyimpan path di `content`. Path itu tidak boleh berasal dari properti
+        // publik (bisa diubah dari browser): tanpa unggahan baru, pakai nilai lama dari database.
+        $isFileType = in_array($this->lessonType, ['document', 'task'], true)
+            || ($this->lessonType === 'video' && $this->lessonVideoSource === 'upload');
+
+        // Berkas baru wajib bila lesson baru, ada unggahan, atau jenis lesson berubah saat edit
+        // (mis. text -> document, atau video tautan -> video unggahan). Isi lama bukan path berkas.
+        $needsNewFile = !$oldLesson
+            || $this->lessonFile
+            || $oldLesson->type !== $this->lessonType
+            || ($this->lessonType === 'video' && Str::startsWith((string) $oldLesson->content, 'http'));
 
         // Conditional validation
         if ($this->lessonType === 'video') {
             if ($this->lessonVideoSource === 'url') {
                 $rules['lessonContent'] = 'required|url';
             } else {
-                // If uploading new video or keeping existing (if editing)
-                if (!$this->lessonId || $this->lessonFile) {
+                if ($needsNewFile) {
                     $rules['lessonFile'] = 'required|mimetypes:video/mp4,video/quicktime|max:51200'; // 50MB max
                 }
             }
         } elseif ($this->lessonType === 'document') {
-             if (!$this->lessonId || $this->lessonFile) {
+             if ($needsNewFile) {
                 $rules['lessonFile'] = 'required|mimetypes:application/pdf|max:10240'; // 10MB max
              }
         } elseif ($this->lessonType === 'task') {
-             if (!$this->lessonId || $this->lessonFile) {
+             if ($needsNewFile) {
                 $rules['lessonFile'] = 'required|mimes:pdf,doc,docx,xls,xlsx,zip,rar|max:10240'; // 10MB max
              }
         } elseif ($this->lessonType === 'text') {
@@ -404,6 +428,9 @@ class CourseCurriculum extends Component
         }
 
         $content = $this->lessonContent;
+        if ($isFileType && !$this->lessonFile) {
+            $content = $oldLesson?->content;
+        }
 
         // Handle File Uploads
         if ($this->lessonFile) {
@@ -435,9 +462,8 @@ class CourseCurriculum extends Component
             $data['quiz_show_answers'] = $this->quizShowAnswers;
         }
 
-        if ($this->lessonId) {
+        if ($oldLesson) {
             // Delete old file if new one uploaded and it was a file path (not URL)
-            $oldLesson = Lesson::find($this->lessonId);
             if ($this->lessonFile && !Str::startsWith($oldLesson->content, 'http') && ($oldLesson->type === 'document' || $oldLesson->type === 'video' || $oldLesson->type === 'task')) {
                  $deleteDisk = $oldLesson->type === 'document' ? 'local' : 'public';
                  Storage::disk($deleteDisk)->delete($oldLesson->content);
@@ -445,7 +471,7 @@ class CourseCurriculum extends Component
             
             $oldLesson->update($data);
         } else {
-            $module = CourseModule::find($this->activeModuleId);
+            $module = $this->course->modules()->whereKey($this->activeModuleId)->firstOrFail();
             $maxOrder = $module->lessons()->max('order') ?? 0;
             $data['slug'] = Str::slug($this->lessonTitle) . '-' . uniqid();
             $data['order'] = $maxOrder + 1;

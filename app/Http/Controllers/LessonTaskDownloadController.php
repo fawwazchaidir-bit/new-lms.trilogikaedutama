@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Lesson;
 use App\Models\Enrollment;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class LessonTaskDownloadController extends Controller
 {
@@ -25,11 +26,19 @@ class LessonTaskDownloadController extends Controller
             }
         }
 
-        $path = $lesson->content;
+        // Hanya lesson tugas dengan berkas di folder tugas (bukan URL/HTML lesson lain, bukan folder lain).
+        abort_unless($lesson->type === 'task', 404);
 
-        if (!$path) {
+        $path = (string) $lesson->content;
+
+        if ($path === '') {
             abort(404, 'Berkas tugas belum diunggah.');
         }
+
+        abort_unless(
+            Str::startsWith($path, 'lesson_tasks/') && ! Str::contains($path, ['..', '\\', "\0"]),
+            404
+        );
 
         // Try local (private) storage disk first
         if (Storage::disk('local')->exists($path)) {
