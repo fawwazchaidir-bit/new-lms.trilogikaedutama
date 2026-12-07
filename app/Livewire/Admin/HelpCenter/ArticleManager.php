@@ -8,6 +8,7 @@ use App\Models\HelpCategory;
 
 class ArticleManager extends Component
 {
+    use \App\Livewire\Admin\Concerns\RequiresAdmin;
     use \Livewire\WithPagination;
     use \Livewire\WithFileUploads;
 
