@@ -51,9 +51,11 @@ class EnrollmentApiController extends Controller
                     ]);
                 } catch (UniqueConstraintViolationException) {
                     // Request lain membuat user yang sama sepersekian detik lebih dulu (retry / klik ganda).
-                    // lockForUpdate() WAJIB: SELECT biasa di dalam transaksi membaca snapshot lama
+                    // Pembacaan terkunci WAJIB: SELECT biasa di dalam transaksi membaca snapshot lama
                     // (REPEATABLE READ) dan tidak akan melihat baris yang baru di-commit request lain.
-                    $user = User::where('email', $request->email)->lockForUpdate()->firstOrFail();
+                    // sharedLock, bukan lockForUpdate: duplicate-key sudah menahan S-lock pada indeks email,
+                    // dan beberapa request yang sama-sama meminta X-lock di atasnya saling menunggu (deadlock).
+                    $user = User::where('email', $request->email)->sharedLock()->firstOrFail();
                     $isNewUser = false;
                 }
 

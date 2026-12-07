@@ -230,8 +230,9 @@ class ApiEnrollmentTest extends TestCase
 
     /**
      * Keterbatasan: tes memakai satu koneksi, jadi TIDAK bisa mereproduksi masalah snapshot
-     * REPEATABLE READ yang menjadi alasan lockForUpdate() di controller. Yang diuji di sini adalah
-     * jalur tangkap-lalu-pakai-user-yang-sudah-ada.
+     * REPEATABLE READ yang menjadi alasan pembacaan terkunci (sharedLock) di controller; itu diuji dengan
+     * dua koneksi nyata di EnrollmentSnapshotRaceTest. Yang diuji di sini adalah jalur
+     * tangkap-lalu-pakai-user-yang-sudah-ada.
      */
     public function test_enroll_survives_concurrent_creation_of_same_email(): void
     {

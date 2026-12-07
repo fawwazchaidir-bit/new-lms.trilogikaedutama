@@ -48,7 +48,12 @@ class Enrollment extends Model
                 ['status' => 'active', 'enrolled_at' => now()]
             );
         } catch (UniqueConstraintViolationException) {
-            $enrollment = static::where('user_id', $userId)->where('course_id', $courseId)->firstOrFail();
+            // Request lain membuat baris yang sama sepersekian detik lebih dulu. Di dalam transaksi
+            // (REPEATABLE READ) SELECT biasa membaca snapshot lama dan tidak melihat baris itu, jadi pakai
+            // pembacaan terkunci (current read). sharedLock, BUKAN lockForUpdate: error duplicate-key sudah
+            // menahan S-lock pada indeks unik, dan dua pemegang S-lock yang sama-sama meminta X-lock
+            // saling menunggu (deadlock) saat ada tiga request atau lebih.
+            $enrollment = static::where('user_id', $userId)->where('course_id', $courseId)->sharedLock()->firstOrFail();
         }
 
         if ($enrollment->status === 'cancelled') {
