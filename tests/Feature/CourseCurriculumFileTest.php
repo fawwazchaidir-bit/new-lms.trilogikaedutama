@@ -181,6 +181,39 @@ class CourseCurriculumFileTest extends TestCase
         $this->assertSame($before, Lesson::count());
     }
 
+    public function test_document_form_shows_compression_hint_and_indonesian_validation_messages(): void
+    {
+        $admin = $this->makeUser('admin');
+        $course = $this->makeCourse();
+        $module = CourseModule::factory()->create(['course_id' => $course->id]);
+
+        $form = $this->curriculum($admin, $course)
+            ->call('openLessonModal', $module->id)
+            ->set('lessonTitle', 'Modul PDF')
+            ->set('lessonType', 'document')
+            ->assertSee('Kompres dulu sesuai SOP Kompres PDF Materi')
+            ->assertSee('dipecah per bab');
+
+        // Lebih dari 10 MB tetapi di bawah batas unggah sementara Livewire (12 MB)
+        $form->set('lessonFile', UploadedFile::fake()->create('besar.pdf', 11000, 'application/pdf'))
+            ->call('saveLesson')
+            ->assertHasErrors(['lessonFile' => 'max'])
+            ->assertSee('Ukuran PDF maksimal 10 MB')
+            ->assertDontSee('kilobytes');
+
+        $form->set('lessonFile', UploadedFile::fake()->create('bukan.docx', 10, 'application/msword'))
+            ->call('saveLesson')
+            ->assertHasErrors(['lessonFile' => 'mimetypes'])
+            ->assertSee('Berkas harus berformat PDF.');
+
+        $form->set('lessonFile', null)
+            ->call('saveLesson')
+            ->assertHasErrors(['lessonFile' => 'required'])
+            ->assertSee('Pilih berkas yang akan diunggah.');
+
+        $this->assertSame(0, Lesson::count());
+    }
+
     public function test_instructor_of_the_course_can_still_save_lessons(): void
     {
         $instructor = $this->makeUser('instructor');

@@ -399,6 +399,9 @@ class CourseCurriculum extends Component
             || $oldLesson->type !== $this->lessonType
             || ($this->lessonType === 'video' && Str::startsWith((string) $oldLesson->content, 'http'));
 
+        // Pesan validasi berkas dalam bahasa Indonesia (bawaan Laravel berbahasa Inggris dan memakai KB).
+        $messages = ['lessonFile.required' => 'Pilih berkas yang akan diunggah.'];
+
         // Conditional validation
         if ($this->lessonType === 'video') {
             if ($this->lessonVideoSource === 'url') {
@@ -406,21 +409,27 @@ class CourseCurriculum extends Component
             } else {
                 if ($needsNewFile) {
                     $rules['lessonFile'] = 'required|mimetypes:video/mp4,video/quicktime|max:51200'; // 50MB max
+                    $messages['lessonFile.mimetypes'] = 'Video harus berformat MP4 atau MOV.';
+                    $messages['lessonFile.max'] = 'Ukuran video maksimal 50 MB.';
                 }
             }
         } elseif ($this->lessonType === 'document') {
              if ($needsNewFile) {
                 $rules['lessonFile'] = 'required|mimetypes:application/pdf|max:10240'; // 10MB max
+                $messages['lessonFile.mimetypes'] = 'Berkas harus berformat PDF.';
+                $messages['lessonFile.max'] = 'Ukuran PDF maksimal 10 MB. Kompres dulu sesuai SOP Kompres PDF Materi, atau pecah per bab.';
              }
         } elseif ($this->lessonType === 'task') {
              if ($needsNewFile) {
                 $rules['lessonFile'] = 'required|mimes:pdf,doc,docx,xls,xlsx,zip,rar|max:10240'; // 10MB max
+                $messages['lessonFile.mimes'] = 'Format berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, atau RAR.';
+                $messages['lessonFile.max'] = 'Ukuran berkas maksimal 10 MB.';
              }
         } elseif ($this->lessonType === 'text') {
             $rules['lessonContent'] = 'required|min:10';
         }
 
-        $this->validate($rules);
+        $this->validate($rules, $messages);
 
         // Auto-upload article image if selected but not manually uploaded
         if ($this->lessonType === 'text' && $this->articleImage) {

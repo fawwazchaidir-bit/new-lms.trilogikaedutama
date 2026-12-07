@@ -1,7 +1,7 @@
 # SOP — Kompres PDF Materi E-Learning Tanpa Membuat Buram
 
 - **Untuk:** instruktur, admin konten, dan developer yang menyiapkan materi PDF di LMS Trilogika Edutama.
-- **Status:** draf. Perintah Ghostscript/qpdf di bagian 3 **belum diuji oleh penyusun** (Ghostscript tidak tersedia di lingkungan penyusun). Developer wajib memvalidasinya pada 3 PDF nyata (tugas C3 di `docs/INSTRUKSI-DEV-PAKET-C.md`) dan mengisi bagian 6 sebelum SOP ini dibagikan ke instruktur.
+- **Status:** perintah Ghostscript/qpdf **teruji pada 3 berkas sintetis** (7 Des 2026, Ghostscript 10.02.1, qpdf 11.9.0, poppler-utils; lihat bagian 6). **Belum diuji pada materi nyata pemilik** dan belum dilihat di viewer baru (menunggu Paket C4); lakukan keduanya sebelum SOP dibagikan ke instruktur. Koreksi hasil uji: untuk **hasil scan** pakai resep 200 dpi di bagian 3, bukan 150 dpi.
 - **Batas upload LMS:** 10 MB per PDF.
 
 ## 1. Tiga aturan emas
@@ -41,6 +41,21 @@ gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.6 -dPDFSETTINGS=/ebook \
 - Di Windows nama perintahnya `gswin64c`.
 - Untuk materi yang isinya **diagram/screenshot bergaris tegas**, JPEG bisa membuat tepi tidak bersih dan, pada beberapa gambar, justru memperbesar ukuran. Uji varian lossless dengan menambahkan `-dAutoFilterColorImages=false -dColorImageFilter=/FlateEncode` dan bandingkan ukuran serta tampilannya.
 
+**Hasil scan (halaman yang seluruhnya gambar) — pakai 200 dpi, bukan 150.** Pada scan, tulisan itu sendiri adalah gambar, jadi menurunkannya ke 150 dpi membuat huruf tampak lebih lembut saat zoom 200 % (diukur dan dilihat langsung, lihat bagian 6). Resep yang lolos uji:
+
+```bash
+gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.6 -dPDFSETTINGS=/ebook \
+   -dDownsampleColorImages=true -dColorImageResolution=200 -dColorImageDownsampleThreshold=1.1 \
+   -dNOPAUSE -dBATCH -dQUIET -sOutputFile=scan-kompres.pdf scan-asli.pdf
+```
+
+Catatan hasil uji untuk bagian ini:
+
+- `/screen` memang merusak: gambar turun ke ±91×73 ppi. Jangan dipakai.
+- Varian lossless (`-dAutoFilterColorImages=false -dColorImageFilter=/FlateEncode`) pada slide berisi **foto** menghasilkan berkas jauh lebih besar (22,5 MB dibanding 1,3 MB). Pakai hanya untuk diagram/screenshot bergaris tegas, dan selalu bandingkan ukurannya.
+- `-dColorImageDownsampleThreshold=1.1` membuat gambar yang resolusi efektifnya sudah dekat target tidak diolah ulang. Pada slide uji, target 200 dpi nyaris tidak mengecilkan apa pun (15 MB → 12 MB) sedangkan target 150 dpi mengecilkannya ke 1,3 MB. Untuk slide dan dokumen digital tetap pakai 150 dpi.
+- Hasil Ghostscript selalu dicek ulang dengan bagian 4; jangan mengunggah berkas yang belum dicek.
+
 Setelah itu (opsional, mempercepat muat bertahap di viewer):
 
 ```bash
@@ -58,6 +73,8 @@ pdffonts materi-final.pdf        # semua baris harus 'emb yes' (font tertanam)
 pdfimages -list materi-final.pdf # kolom x-ppi/y-ppi gambar badan ≈ 150; tidak ada yang < 100
 pdftotext materi-final.pdf - | head   # harus keluar teks (kecuali dokumen scan)
 ```
+
+Catatan membaca `pdffonts`: berkas dari Word/PowerPoint/Canva biasanya menanam semua font (`emb yes`). Font standar PDF (Helvetica, Times, Courier) yang berstatus `emb no` ditemukan pada berkas hasil skrip sederhana dan **tidak dibuang atau ditanam** oleh perintah Ghostscript di atas; viewer akan memakai font pengganti sehingga bentuk huruf bisa sedikit berbeda dari aslinya. Bila materi Anda menunjukkan `emb no`, ekspor ulang dari sumbernya dengan opsi *embed fonts*.
 
 Lalu:
 
@@ -88,12 +105,20 @@ c.drawImage("fig300.png", 50, 120, width=495, height=247); c.showPage(); c.save(
 
 Hasil pengamatan penyusun pada contoh ini (Chromium headless, layar 2×): PDF dengan teks vektor + gambar diturunkan ke 150 dpi tampil setajam aslinya; PDF yang seluruh halamannya dijadikan gambar 100 dpi terlihat lebih lembut. **Ukuran file pada contoh sintetis ini tidak representatif**: gambar garis datar justru lebih kecil sebagai PNG daripada JPEG 150 dpi. Ukur selalu pada materi nyata.
 
-## 6. Hasil uji developer (diisi saat tugas C3)
+## 6. Hasil uji developer (tugas C3)
+
+**Cara uji.** Tiga berkas **sintetis** dibuat di sandbox (bukan materi nyata pemilik, tidak masuk repo): (a) 6 slide A4 landscape dengan foto 3200×1800 JPEG q92 sebagai latar plus judul 24 pt, teks 12 pt, dan catatan kaki 7 pt (reportlab); (b) dokumen teks 30 paragraf + tabel 40 baris, diekspor LibreOffice ke PDF (font tertanam seperti ekspor Word); (c) 4 halaman scan A4 300 dpi berwarna JPEG q90 tanpa teks vektor. Tiap berkas diproses dengan perintah bagian 3 lalu `qpdf --linearize`, dicek dengan bagian 4, dan halaman 1 dirender dengan `pdftoppm -r 384` (zoom 200 % di layar 2×); bagian tulisan kecil dipotong dan dibandingkan dengan aslinya secara visual dan dengan `compare -metric RMSE` (0 = identik; nilai 0,06 adalah derau JPEG saat sekadar dikodekan ulang pada resolusi yang sama).
 
 | Berkas (jenis) | Ukuran asli | Ukuran hasil | Font tertanam? | x-ppi gambar badan | Teks lebih lembut di zoom 200 %? | Perintah yang dipakai / koreksi |
 |---|---|---|---|---|---|---|
-| (a) Slide penuh gambar | | | | | | |
-| (b) Dokumen teks + tabel | | | | | | |
-| (c) Hasil scan | | | | | | |
+| (a) Slide penuh gambar | 14,3 MB | 1,24 MB (−91 %) | Helvetica standar `emb no` sebelum dan sesudah (artefak skrip reportlab; tidak berubah oleh Ghostscript) | 274 → 188 (y: 218 → 150) | **Tidak.** Catatan kaki 7 pt identik dengan aslinya (RMSE 0) | Perintah bagian 3 apa adanya. `/screen` ditolak (91×73 ppi); Flate pada foto memperbesar berkas jadi 22,5 MB |
+| (b) Dokumen teks + tabel | 96 KB | 27 KB (−72 %) | **Ya** (semua `emb yes`, subset), teks `pdftotext` utuh | tanpa gambar | **Tidak** terlihat (RMSE 0,035, hanya beda anti-aliasing; judul 22 pt sama persis secara visual) | Perintah bagian 3 apa adanya. Berkas sekecil ini tak perlu dikompres; pakai asli |
+| (c) Hasil scan | 9,3 MB | 150 dpi: 1,23 MB (−87 %) → **200 dpi: 1,90 MB (−79 %)** | tidak ada font (gambar murni), `pdftotext` kosong seperti yang diharapkan | 300 → 150 (perintah lama) / 200 (resep baru) | **Ya pada 150 dpi** (RMSE 0,106 dan terlihat lebih lembut). **Tidak pada 200 dpi** (RMSE 0,061 = derau kodekan ulang; visual setara aslinya) | **Dikoreksi:** scan memakai `-dColorImageResolution=200` (bagian 3). Abu-abu 300 dpi: 3,3 MB; 300 dpi warna: 7,4 MB |
 
-Setelah tabel terisi dan perintah dikoreksi bila perlu, ubah status di bagian atas dokumen ini dari "draf" menjadi "teruji" dan sebutkan tanggal serta versi Ghostscript yang dipakai.
+`qpdf --linearize` menambah ±170 byte, dan `qpdf --check` serta `--check-linearization` tidak menemukan galat pada ketiga hasil.
+
+**Yang belum dilakukan (wajib sebelum SOP dibagikan):**
+
+1. Ulangi pada **3 PDF materi nyata** pemilik/instruktur (terutama hasil Canva dan PowerPoint, yang pola fontnya berbeda dari berkas sintetis di atas).
+2. Buka hasil di **viewer baru** (setelah Paket C4) pada layar 2× dan perangkat nyata, zoom 100 % dan 200 %.
+3. Setelah keduanya selesai, ubah status di bagian atas menjadi "teruji pada materi nyata" dan catat tanggalnya.
