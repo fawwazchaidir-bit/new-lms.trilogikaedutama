@@ -270,7 +270,12 @@ Kerjakan **berurutan B1 → B5**; B3 menyediakan fondasi yang dipakai B4 dan B5.
 
        public function down(): void
        {
+           // Kunci asing user_id / transaction_id kini bertumpu pada indeks unik di atas (MySQL membuang
+           // indeks implisitnya). Pulihkan indeks biasa dengan nama aslinya dulu, baru lepas yang unik.
+           Schema::table('enrollments', fn (Blueprint $t) => $t->index('user_id', 'enrollments_user_id_foreign'));
            Schema::table('enrollments', fn (Blueprint $t) => $t->dropUnique('enr_user_course_uniq'));
+
+           Schema::table('promo_code_usage', fn (Blueprint $t) => $t->index('transaction_id', 'promo_code_usage_transaction_id_foreign'));
            Schema::table('promo_code_usage', fn (Blueprint $t) => $t->dropUnique('pcu_transaction_uniq'));
        }
    };
@@ -481,7 +486,7 @@ SELECT p.id, p.code, p.used_count,
 FROM promo_codes p;
 ```
 
-**Selesai bila:** 12 kasus tes hijau, uji sandbox di atas lulus, dan `grep -rn "markAsPaid\|'status' => 'success'" app` tidak menemukan sisa.
+**Selesai bila:** 12 kasus tes hijau, uji sandbox di atas lulus, `grep -rn "markAsPaid" app` tidak menemukan apa pun, dan `grep -rn "'status' => 'success'" app` hanya menemukan `Api/AuthController.php` (itu respons login API, bukan status transaksi).
 
 ---
 
@@ -538,23 +543,22 @@ FROM promo_codes p;
 
 ---
 
-## Deploy (dua tahap)
+## Urutan setelah merge (satu kali merge, migrasi menyusul)
 
-**Tahap 1 — B1, B2, B5 (tanpa perubahan database):** merge, upload, jalankan `optimize:clear` lewat cron sekali jalan (perintah sama dengan di Paket A), lalu verifikasi: instruktur uji mendapat 403 di `/admin/transactions` dan `/admin/promo-codes`; satu pembayaran sandbox masih berjalan sampai halaman sukses; satu enroll API uji menghasilkan email tautan atur-password.
-
-**Tahap 2 — B3 + B4 (membawa migrasi):**
-
-1. Jalankan dua query duplikat di B3 langkah 5. Bila tidak kosong, **berhenti dan laporkan**.
-2. **Backup database** (phpMyAdmin » Export » SQL) dan simpan di luar `public_html`.
-3. Upload kode, lalu jalankan migrasi lewat cron sekali jalan (hapus cron-nya setelah 1–2 menit):
-
-   ```bash
-   cd /home/trij1168/public_html/lms.trilogikaedutama.id && /opt/alt/php82/usr/bin/php artisan migrate --force >> storage/logs/cron-once.log 2>&1
-   ```
-
-   Cek `storage/logs/cron-once.log` memuat `DONE` untuk `add_integrity_unique_keys`, lalu jalankan `optimize:clear`.
-4. Lakukan uji pembayaran end-to-end sesuai "Verifikasi di sandbox Midtrans" di B4. Bila produksi tidak punya sandbox terpisah, jadwalkan satu pembayaran nyata dengan nominal terkecil bersama pemilik, lalu pantau tiga pembayaran pertama berikutnya (status, `promo_code_usage`, email invoice).
-5. **Rollback:** `git revert` commit yang bermasalah dan upload ulang; bila migrasi perlu dibatalkan, `php artisan migrate:rollback --step=1` (menghapus dua kunci unik, tidak menyentuh data).
+1. Deploy kode **tanpa** `migrate`, lalu `optimize:clear` lewat cron sekali jalan. Kode B3/B4 tetap
+   berjalan sebelum migrasi karena `Enrollment::grant()` menangani konflik unik bila ada.
+2. Cek server (A4) dan verifikasi: instruktur uji mendapat 403 di `/admin/transactions` dan
+   `/admin/promo-codes`; satu pembayaran sandbox sampai halaman sukses; satu enroll API uji
+   menghasilkan email tautan atur-password.
+3. Latihan migrasi di salinan database (lihat instruksi T5) dan jalankan dua query duplikat
+   dari B3 langkah 5. Bila ada duplikat, **berhenti dan laporkan**.
+4. **Backup database**, lalu `migrate` lewat cron sekali jalan (hapus cron-nya setelah 1–2 menit),
+   cek `storage/logs/cron-once.log`, lalu `optimize:clear`.
+5. Uji sandbox "tutup tab sebelum redirect" (B4). Bila produksi tidak punya sandbox terpisah,
+   jadwalkan satu pembayaran nyata nominal terkecil bersama pemilik.
+6. Pantau tiga pembayaran nyata pertama: status, baris `promo_code_usage`, email invoice.
+7. Rollback: `git revert` commit yang bermasalah; migrasi bisa dibatalkan dengan
+   `migrate:rollback --step=1` (setelah latihan T5 membuktikannya aman).
 
 ## Di luar Paket B (jangan dikerjakan di sini)
 
