@@ -156,27 +156,27 @@ class CourseCurriculumFileTest extends TestCase
         $foreignModule = CourseModule::factory()->create(['course_id' => $this->makeCourse()->id]);
         $foreignLesson = $this->lesson($foreignModule, 'text', '<p>Isi lesson milik kursus lain.</p>');
 
-        // lessonId milik kursus lain
-        $this->curriculum($admin, $course)
-            ->call('openLessonModal', $ownModule->id)
-            ->set('lessonId', $foreignLesson->id)
-            ->set('lessonTitle', 'Dibajak')
-            ->set('lessonType', 'text')
-            ->set('lessonContent', '<p>Isi yang sudah dibajak.</p>')
-            ->call('saveLesson');
+        // lessonId milik kursus lain: properti terkunci, tidak bisa diubah dari browser sama sekali.
+        $component = $this->curriculum($admin, $course)->call('openLessonModal', $ownModule->id);
+        try {
+            $component->set('lessonId', $foreignLesson->id);
+            $this->fail('lessonId seharusnya terkunci dari browser');
+        } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+            $this->assertTrue(true);
+        }
 
         $foreignLesson->refresh();
         $this->assertSame('Judul Lama', $foreignLesson->title);
         $this->assertSame('<p>Isi lesson milik kursus lain.</p>', $foreignLesson->content);
 
-        // activeModuleId milik kursus lain
+        // Modul milik kursus lain tidak bisa dipilih sebagai modul aktif lewat openLessonModal.
         $before = Lesson::count();
-        $this->curriculum($admin, $course)
-            ->call('openLessonModal', $foreignModule->id)
-            ->set('lessonTitle', 'Lesson Selundupan')
-            ->set('lessonType', 'text')
-            ->set('lessonContent', '<p>Isi lesson selundupan.</p>')
-            ->call('saveLesson');
+        try {
+            $this->curriculum($admin, $course)->call('openLessonModal', $foreignModule->id);
+            $this->fail('modul kursus lain seharusnya ditolak');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $this->assertTrue(true);
+        }
 
         $this->assertSame($before, Lesson::count());
     }

@@ -139,6 +139,14 @@ class BundleManager extends Component
     {
         $bundle = Bundle::find($id);
         if ($bundle) {
+            // Menghapus bundle yang masih punya transaksi menunggu bayar membuat pembeli membayar tanpa akses
+            // (bundle_id jadi NULL, tidak ada kursus untuk di-enroll).
+            if (\App\Models\Transaction::where('bundle_id', $bundle->id)->where('status', 'pending')->exists()) {
+                session()->flash('error', 'Bundle ini masih punya transaksi yang menunggu pembayaran. Nonaktifkan bundle, lalu hapus setelah transaksinya selesai atau kedaluwarsa.');
+
+                return;
+            }
+
             if ($bundle->thumbnail) {
                 Storage::disk('public')->delete($bundle->thumbnail);
             }

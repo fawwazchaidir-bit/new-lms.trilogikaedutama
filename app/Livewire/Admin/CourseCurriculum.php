@@ -7,6 +7,7 @@ use App\Models\CourseModule;
 use App\Models\Lesson;
 use App\Support\RichText;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Str;
@@ -19,11 +20,18 @@ class CourseCurriculum extends Component
     public Course $course;
     
     // Module form state
-    public $moduleTitle, $moduleId;
+    public $moduleTitle;
+
+    // ID dipilih server (openModuleModal/openLessonModal); tidak boleh diubah dari browser.
+    #[Locked]
+    public $moduleId;
     public $isModuleModalOpen = false;
 
     // Lesson form state
-    public $lessonTitle, $lessonId, $lessonType = 'video', $lessonContent, $lessonDuration, $lessonIsPreview = false;
+    #[Locked]
+    public $lessonId;
+
+    public $lessonTitle, $lessonType = 'video', $lessonContent, $lessonDuration, $lessonIsPreview = false;
     // New fields for enhanced content
     public $lessonVideoSource = 'url'; // 'url' or 'upload'
     public $lessonFile; // For PDF or Video upload
@@ -39,6 +47,8 @@ class CourseCurriculum extends Component
     public $quizShowAnswers = 'hide_until_pass';
     
     public $isLessonModalOpen = false;
+
+    #[Locked]
     public $activeModuleId;
 
     public function mount(Course $course)
@@ -51,13 +61,26 @@ class CourseCurriculum extends Component
         $this->course = $course;
     }
 
+    // Kepemilikan dicek ulang di setiap request lanjutan, bukan hanya saat halaman dimuat.
+    public function hydrate(): void
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+        abort_unless($user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id), 403, 'Unauthorized action.');
+    }
+
+    /** Modul/lesson hanya dari kursus ini: ID mentah dari browser tidak dipercaya (IDOR lintas kursus). */
+    private function courseLesson($id): ?Lesson
+    {
+        return $id ? $this->course->lessons()->whereKey($id)->first() : null;
+    }
+
     // Module Actions
     public function openModuleModal($id = null)
     {
         $this->resetModuleFields();
         if ($id) {
-            $module = CourseModule::findOrFail($id);
-            $this->moduleId = $id;
+            $module = $this->course->modules()->findOrFail($id);
+            $this->moduleId = $module->id;
             $this->moduleTitle = $module->title;
         }
         $this->isModuleModalOpen = true;
@@ -79,7 +102,7 @@ class CourseCurriculum extends Component
         $this->validate(['moduleTitle' => 'required|min:3|max:255']);
 
         if ($this->moduleId) {
-            CourseModule::find($this->moduleId)->update(['title' => $this->moduleTitle]);
+            $this->course->modules()->whereKey($this->moduleId)->firstOrFail()->update(['title' => $this->moduleTitle]);
         } else {
             $maxOrder = $this->course->modules()->max('order') ?? 0;
             $this->course->modules()->create([
@@ -118,10 +141,10 @@ class CourseCurriculum extends Component
     // Lesson Reordering
     public function moveLessonUp($lessonId)
     {
-        $lesson = Lesson::find($lessonId);
+        $lesson = $this->courseLesson($lessonId);
         if (!$lesson) return;
 
-        $previousLesson = Lesson::where('course_module_id', $lesson->course_module_id)
+        $previousLesson = Lesson::where('module_id', $lesson->module_id)
             ->where('order', '<', $lesson->order)
             ->orderBy('order', 'desc')
             ->first();
@@ -139,10 +162,10 @@ class CourseCurriculum extends Component
 
     public function moveLessonDown($lessonId)
     {
-        $lesson = Lesson::find($lessonId);
+        $lesson = $this->courseLesson($lessonId);
         if (!$lesson) return;
 
-        $nextLesson = Lesson::where('course_module_id', $lesson->course_module_id)
+        $nextLesson = Lesson::where('module_id', $lesson->module_id)
             ->where('order', '>', $lesson->order)
             ->orderBy('order', 'asc')
             ->first();
@@ -160,8 +183,12 @@ class CourseCurriculum extends Component
 
     public function updateLessonOrder($orderedIds)
     {
-        foreach ($orderedIds as $index => $lessonId) {
-            Lesson::where('id', $lessonId)->update(['order' => $index + 1]);
+        $ownIds = $this->course->lessons()->pluck('lessons.id')->all();
+
+        foreach ((array) $orderedIds as $index => $lessonId) {
+            if (in_array((int) $lessonId, $ownIds, true)) {
+                Lesson::where('id', $lessonId)->update(['order' => $index + 1]);
+            }
         }
         $this->course->refresh();
     }
@@ -170,10 +197,10 @@ class CourseCurriculum extends Component
     public function openLessonModal($moduleId, $id = null)
     {
         $this->resetLessonFields();
-        $this->activeModuleId = $moduleId;
+        $this->activeModuleId = $this->course->modules()->findOrFail($moduleId)->id;
         if ($id) {
-            $lesson = Lesson::findOrFail($id);
-            $this->lessonId = $id;
+            $lesson = $this->course->lessons()->whereKey($id)->firstOrFail();
+            $this->lessonId = $lesson->id;
             $this->lessonTitle = $lesson->title;
             $this->lessonType = $lesson->type;
             $this->lessonContent = $lesson->content;
@@ -508,8 +535,12 @@ class CourseCurriculum extends Component
 
     public function deleteLesson($id)
     {
-        $lesson = Lesson::find($id);
-        
+        $lesson = $this->courseLesson($id);
+        if (!$lesson) {
+            session()->flash('error', 'Lesson tidak ditemukan.');
+            return;
+        }
+
         // Delete file if exists
         if (!Str::startsWith($lesson->content, 'http') && ($lesson->type === 'document' || $lesson->type === 'video' || $lesson->type === 'task')) {
             $deleteDisk = $lesson->type === 'document' ? 'local' : 'public';

@@ -96,6 +96,15 @@ class CourseEdit extends Component
             'bnsp_certification_link' => $this->bnsp_certification_link ?: null,
         ];
 
+        // Aturan sama dengan CourseManager: status tayang hanya diputuskan admin, dan harga kursus yang sudah
+        // terbit juga hanya admin (instruktur hanya mengusulkan harga selama kursus masih draf).
+        if (!auth()->user()->hasRole('admin')) {
+            $data['status'] = $this->course->status;
+            if ($this->course->status === 'published') {
+                $data['price'] = $this->course->price;
+            }
+        }
+
         if ($this->thumbnail) {
             // Delete old thumbnail
             if ($this->existingThumbnail) {

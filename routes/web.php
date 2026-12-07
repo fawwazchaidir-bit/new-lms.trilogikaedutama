@@ -100,10 +100,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Course Grades Viewer
         Route::get('courses/{course}/grades', \App\Livewire\Admin\CourseGradeViewer::class)->name('courses.grades');
 
-        // Help Center Management
-        Route::get('help-center/categories', \App\Livewire\Admin\HelpCenter\CategoryManager::class)->name('help.categories');
-        Route::get('help-center/articles', \App\Livewire\Admin\HelpCenter\ArticleManager::class)->name('help.articles');
-
         // Bundle Management (disabled - belum diminta atasan)
         // Route::get('bundles', \App\Livewire\Admin\BundleManager::class)->name('bundles.index');
 
@@ -119,6 +115,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Promo Code Management (Admin only)
         Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
+
+        // Help Center Management (menu admin-only di sidebar; konten tampil publik, jadi route-nya juga admin-only)
+        Route::get('help-center/categories', \App\Livewire\Admin\HelpCenter\CategoryManager::class)->name('help.categories');
+        Route::get('help-center/articles', \App\Livewire\Admin\HelpCenter\ArticleManager::class)->name('help.articles');
 
         // Transaction / Payment Management (Admin only)
         Route::get('transactions', \App\Livewire\Admin\TransactionManager::class)->name('transactions.index');

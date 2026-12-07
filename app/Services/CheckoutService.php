@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\CheckoutException;
 use App\Models\Bundle;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -56,30 +57,51 @@ class CheckoutService
     }
 
     /**
+     * Transaksi pending yang sudah lewat 24 jam tidak dipakai ulang: token Snap-nya kedaluwarsa dan tombol
+     * Bayar akan gagal tanpa jalan keluar. Ditandai 'expired' (webhook susulan tetap bisa melunasinya).
+     */
+    private function discardIfStale(?Transaction $existing): ?Transaction
+    {
+        if ($existing && $existing->created_at && $existing->created_at->copy()->addHours(24)->isPast()) {
+            $existing->update(['status' => 'expired']);
+
+            return null;
+        }
+
+        return $existing;
+    }
+
+    /**
      * Find existing pending transaction or create a new one for a course.
      *
      * @return array{transaction: Transaction, is_existing: bool}
+     * @throws CheckoutException
      */
     public function findOrCreateCourseTransaction(User $user, Course $course): array
     {
-        $existing = Transaction::where('user_id', $user->id)
-            ->where('course_id', $course->id)
-            ->whereNull('bundle_id')
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
+        $existing = $this->discardIfStale(
+            Transaction::where('user_id', $user->id)
+                ->where('course_id', $course->id)
+                ->whereNull('bundle_id')
+                ->where('status', 'pending')
+                ->latest()
+                ->first()
+        );
 
         if ($existing) {
-            if (empty($existing->snap_token)) {
+            // Promo 100% menyisakan transaksi tanpa token (Snap tidak menerima gross_amount 0). Itu keadaan sah:
+            // pembeli tinggal menekan "Selesaikan Transaksi", jangan dihapus.
+            if (empty($existing->snap_token) && (int) $existing->amount > 0) {
                 $itemDetails = [
-                    ['id' => $course->id, 'price' => (int) $existing->amount, 'quantity' => 1, 'name' => substr($course->title, 0, 50)]
+                    ['id' => $course->id, 'price' => (int) $existing->amount, 'quantity' => 1, 'name' => $this->itemName($course->title, 'Course')]
                 ];
                 try {
                     $snapToken = $this->generateSnapToken($existing, $itemDetails);
                     $existing->update(['snap_token' => $snapToken]);
-                } catch (\Exception $e) {
+                } catch (\Throwable $e) {
+                    Log::error('Snap token regeneration failed (existing course transaction): ' . $e->getMessage());
                     $existing->delete();
-                    throw new \RuntimeException('Gagal memuat ulang pembayaran. Silakan coba lagi.');
+                    throw new CheckoutException('Gagal memuat ulang pembayaran. Silakan coba lagi.');
                 }
             }
             return ['transaction' => $existing, 'is_existing' => true];
@@ -97,15 +119,16 @@ class CheckoutService
         ]);
 
         $itemDetails = [
-            ['id' => $course->id, 'price' => (int) $course->price, 'quantity' => 1, 'name' => substr($course->title, 0, 50)]
+            ['id' => $course->id, 'price' => (int) $course->price, 'quantity' => 1, 'name' => $this->itemName($course->title, 'Course')]
         ];
 
         try {
             $snapToken = $this->generateSnapToken($transaction, $itemDetails);
             $transaction->update(['snap_token' => $snapToken]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            Log::error('Snap token creation failed (course transaction): ' . $e->getMessage());
             $transaction->delete();
-            throw new \RuntimeException('Gagal memuat pembayaran: ' . $e->getMessage());
+            throw new CheckoutException('Gagal memuat pembayaran. Silakan coba lagi.');
         }
 
         return ['transaction' => $transaction, 'is_existing' => false];
@@ -115,20 +138,28 @@ class CheckoutService
      * Find existing pending transaction or create a new one for a bundle.
      *
      * @return array{transaction: Transaction, is_existing: bool}
+     * @throws CheckoutException
      */
     public function findOrCreateBundleTransaction(User $user, Bundle $bundle): array
     {
-        $existing = Transaction::where('user_id', $user->id)
-            ->where('bundle_id', $bundle->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
+        if ($bundle->courses->isEmpty()) {
+            throw new CheckoutException('Bundle ini belum memiliki kursus.');
+        }
+
+        $existing = $this->discardIfStale(
+            Transaction::where('user_id', $user->id)
+                ->where('bundle_id', $bundle->id)
+                ->where('status', 'pending')
+                ->latest()
+                ->first()
+        );
 
         if ($existing) {
-            if (empty($existing->snap_token)) {
+            // Transaksi gratis hasil promo 100% memang tanpa token; jangan dihapus (lihat catatan di atas).
+            if (empty($existing->snap_token) && (int) $existing->amount > 0) {
                 $existing->delete();
                 // Return a signal to redirect back so it recreates
-                throw new \RuntimeException('REDIRECT_RECREATE');
+                throw new CheckoutException('REDIRECT_RECREATE');
             }
             return ['transaction' => $existing, 'is_existing' => true];
         }
@@ -151,7 +182,7 @@ class CheckoutService
                 'id' => 'course-' . $course->id,
                 'price' => (int) round($bundle->price / count($bundleCourseIds)),
                 'quantity' => 1,
-                'name' => substr($course->title, 0, 50),
+                'name' => $this->itemName($course->title, 'Course'),
             ];
         }
 
@@ -164,12 +195,31 @@ class CheckoutService
         try {
             $snapToken = $this->generateSnapToken($transaction, $itemDetails);
             $transaction->update(['snap_token' => $snapToken]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            Log::error('Snap token creation failed (bundle transaction): ' . $e->getMessage());
             $transaction->delete();
-            throw new \RuntimeException('Gagal memuat pembayaran: ' . $e->getMessage());
+            throw new CheckoutException('Gagal memuat pembayaran. Silakan coba lagi.');
         }
 
         return ['transaction' => $transaction, 'is_existing' => false];
+    }
+
+    /**
+     * Satu-satunya titik panggil SDK Snap (bisa diganti pada tes). Galat SDK memuat isi respons gateway,
+     * jadi pemanggil wajib membungkusnya dengan pesan yang aman ditampilkan.
+     */
+    public function requestSnapToken(array $params): string
+    {
+        return Snap::getSnapToken($params);
+    }
+
+    /**
+     * Nama item untuk Snap: maksimal 50 KARAKTER, bukan byte. substr() bisa memotong di tengah karakter
+     * multibyte (tanda pisah, kutip lengkung, huruf beraksen) sehingga json_encode SDK gagal dan Snap menolak.
+     */
+    private function itemName(?string $title, string $fallback): string
+    {
+        return mb_substr(trim((string) ($title ?: $fallback)), 0, 50);
     }
 
     /**
@@ -191,14 +241,77 @@ class CheckoutService
             'item_details' => $itemDetails,
         ];
 
-        return Snap::getSnapToken($params);
+        return $this->requestSnapToken($params);
+    }
+
+    /**
+     * Kode promo yang dibatasi ke kursus tertentu (pivot course_promo_code) hanya boleh dipasang pada transaksi
+     * kursus tersebut. Promo tanpa pembatasan berlaku untuk semua kursus dan bundle.
+     *
+     * @throws CheckoutException
+     */
+    private function assertPromoAppliesTo(PromoCode $promoCode, Transaction $transaction): void
+    {
+        if (!$promoCode->courses()->exists()) {
+            return;
+        }
+
+        if ($transaction->bundle_id) {
+            throw new CheckoutException('Kode promo ini hanya berlaku untuk kursus tertentu, bukan untuk bundle.');
+        }
+
+        if (!$promoCode->courses()->whereKey($transaction->course_id)->exists()) {
+            throw new CheckoutException('Kode promo ini tidak berlaku untuk kursus ini.');
+        }
+    }
+
+    /**
+     * Minta token Snap untuk nominal baru di bawah kode transaksi baru. Dipanggil SEBELUM menulis ke DB:
+     * bila gateway gagal, transaksi tetap utuh (nominal, kode, dan token lama saling cocok).
+     *
+     * @return array{code: string, snap_token: string}
+     * @throws CheckoutException
+     */
+    private function regenerateSnap(Transaction $transaction, int $amount): array
+    {
+        $newCode = Transaction::generateCode($transaction->bundle_id ? 'BDL' : 'TRX');
+        $itemName = $transaction->bundle_id
+            ? $this->itemName($transaction->bundle?->title, 'Bundle')
+            : $this->itemName($transaction->course?->title, 'Course');
+        $user = $transaction->user ?? auth()->user();
+
+        try {
+            $snapToken = $this->requestSnapToken([
+                'transaction_details' => [
+                    'order_id' => $newCode,
+                    'gross_amount' => $amount,
+                ],
+                'customer_details' => [
+                    'first_name' => $user->name,
+                    'email' => $user->email,
+                ],
+                'item_details' => [
+                    [
+                        'id' => $transaction->bundle_id ?? $transaction->course_id,
+                        'price' => $amount,
+                        'quantity' => 1,
+                        'name' => $itemName,
+                    ]
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Snap token regeneration failed for transaction ' . $transaction->id . ': ' . $e->getMessage());
+            throw new CheckoutException('Gagal memperbarui pembayaran. Silakan coba lagi.');
+        }
+
+        return ['code' => $newCode, 'snap_token' => $snapToken];
     }
 
     /**
      * Apply promo code to a transaction with row locking to prevent race conditions.
      *
      * @return array Result data for JSON response
-     * @throws \RuntimeException if validation fails
+     * @throws CheckoutException if validation fails or the gateway cannot issue a new token
      */
     public function applyPromoCode(Transaction $transaction, string $promoCodeStr): array
     {
@@ -209,69 +322,40 @@ class CheckoutService
                 ->first();
 
             if (!$promoCode) {
-                throw new \RuntimeException('Kode promo tidak ditemukan.');
+                throw new CheckoutException('Kode promo tidak ditemukan.');
             }
 
-            $originalAmount = $transaction->original_amount ?? $transaction->amount;
+            // Rupiah tidak punya sen dan Snap hanya menerima bilangan bulat: bulatkan di sini supaya nominal yang
+            // disimpan, ditampilkan, dan ditagih Midtrans sama.
+            $originalAmount = (int) round($transaction->original_amount ?? $transaction->amount);
 
             // Re-validate after locking (another user might have used it concurrently)
             $validationError = $promoCode->getValidationError($originalAmount, $transaction->id);
             if ($validationError) {
-                throw new \RuntimeException($validationError);
+                throw new CheckoutException($validationError);
             }
 
-            $discountAmount = $promoCode->calculateDiscount($originalAmount);
+            $this->assertPromoAppliesTo($promoCode, $transaction);
+
+            $discountAmount = (int) round($promoCode->calculateDiscount($originalAmount));
             $finalAmount = max(0, $originalAmount - $discountAmount);
 
+            if ($finalAmount > 0) {
+                $snap = $this->regenerateSnap($transaction, $finalAmount);
+            } else {
+                // Snap tidak bisa membuat token bernilai 0: transaksi gratis diselesaikan tanpa gateway.
+                $snap = ['code' => Transaction::generateCode($transaction->bundle_id ? 'BDL' : 'TRX'), 'snap_token' => null];
+            }
+
+            // Satu penulisan setelah gateway sukses, jadi tidak ada keadaan setengah jadi.
             $transaction->update([
                 'promo_code_id' => $promoCode->id,
                 'original_amount' => $originalAmount,
                 'discount_amount' => $discountAmount,
                 'amount' => $finalAmount,
+                'code' => $snap['code'],
+                'snap_token' => $snap['snap_token'],
             ]);
-
-            // Regenerate Snap Token with new amount
-            try {
-                $itemName = $transaction->bundle_id
-                    ? substr($transaction->bundle->title ?? 'Bundle', 0, 50)
-                    : substr($transaction->course->title ?? 'Course', 0, 50);
-
-                $newCode = Transaction::generateCode($transaction->bundle_id ? 'BDL' : 'TRX');
-                
-                if ($finalAmount > 0) {
-                    $params = [
-                        'transaction_details' => [
-                            'order_id' => $newCode,
-                            'gross_amount' => (int) $finalAmount,
-                        ],
-                        'customer_details' => [
-                            'first_name' => auth()->user()->name,
-                            'email' => auth()->user()->email,
-                        ],
-                        'item_details' => [
-                            [
-                                'id' => $transaction->bundle_id ?? $transaction->course_id,
-                                'price' => (int) $finalAmount,
-                                'quantity' => 1,
-                                'name' => $itemName,
-                            ]
-                        ],
-                    ];
-
-                    $snapToken = Snap::getSnapToken($params);
-                    $transaction->update([
-                        'code' => $newCode,
-                        'snap_token' => $snapToken,
-                    ]);
-                } else {
-                    $transaction->update([
-                        'code' => $newCode,
-                        'snap_token' => null,
-                    ]);
-                }
-            } catch (\Exception $e) {
-                Log::error('Promo snap token regeneration failed: ' . $e->getMessage());
-            }
 
             return [
                 'discount_label' => $promoCode->discount_label,
@@ -288,50 +372,21 @@ class CheckoutService
      * Remove promo code from a transaction.
      *
      * @return array Result data for JSON response
+     * @throws CheckoutException if the gateway cannot issue a new token (transaction is left untouched)
      */
     public function removePromoCode(Transaction $transaction): array
     {
-        $originalAmount = $transaction->original_amount ?? $transaction->amount;
+        $originalAmount = (int) round($transaction->original_amount ?? $transaction->amount);
+
+        $snap = $this->regenerateSnap($transaction, $originalAmount);
 
         $transaction->update([
             'promo_code_id' => null,
             'discount_amount' => 0,
             'amount' => $originalAmount,
+            'code' => $snap['code'],
+            'snap_token' => $snap['snap_token'],
         ]);
-
-        try {
-            $itemName = $transaction->bundle_id
-                ? substr($transaction->bundle->title ?? 'Bundle', 0, 50)
-                : substr($transaction->course->title ?? 'Course', 0, 50);
-
-            $newCode = Transaction::generateCode('TRX');
-            $params = [
-                'transaction_details' => [
-                    'order_id' => $newCode,
-                    'gross_amount' => (int) $originalAmount,
-                ],
-                'customer_details' => [
-                    'first_name' => auth()->user()->name,
-                    'email' => auth()->user()->email,
-                ],
-                'item_details' => [
-                    [
-                        'id' => $transaction->bundle_id ?? $transaction->course_id,
-                        'price' => (int) $originalAmount,
-                        'quantity' => 1,
-                        'name' => $itemName,
-                    ]
-                ],
-            ];
-
-            $snapToken = Snap::getSnapToken($params);
-            $transaction->update([
-                'code' => $newCode,
-                'snap_token' => $snapToken,
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Remove promo snap token regeneration failed: ' . $e->getMessage());
-        }
 
         return [
             'original_amount' => $originalAmount,
@@ -506,6 +561,16 @@ class CheckoutService
             $courseIds = $transaction->bundle?->courses()->pluck('courses.id')->all() ?? [];
         } elseif ($transaction->course_id) {
             $courseIds = [$transaction->course_id];
+        }
+
+        if ($courseIds === []) {
+            // Bundle dihapus/kosong setelah pembeli membayar: uang masuk tetapi tidak ada akses yang bisa diberikan.
+            Log::critical('Transaksi lunas tetapi tidak ada kursus untuk di-enroll; butuh tindak lanjut manual.', [
+                'transaction_id' => $transaction->id,
+                'code' => $transaction->code,
+                'user_id' => $transaction->user_id,
+                'bundle_id' => $transaction->bundle_id,
+            ]);
         }
 
         $changed = [];

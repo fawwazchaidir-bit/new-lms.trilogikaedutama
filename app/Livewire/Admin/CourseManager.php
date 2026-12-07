@@ -194,7 +194,12 @@ class CourseManager extends Component
         if (!Auth::user()->hasRole('admin')) {
             if ($this->courseId) {
                 // Pertahankan status asli jika instructor sedang update course
-                $data['status'] = Course::find($this->courseId)->status;
+                $existing = Course::find($this->courseId);
+                $data['status'] = $existing->status;
+                // Harga kursus yang sudah terbit hanya boleh diubah admin; selama draf instruktur hanya mengusulkan.
+                if ($existing->status === 'published') {
+                    $data['price'] = $existing->price;
+                }
             } else {
                 // Paksa draft untuk course baru buatan instructor
                 $data['status'] = 'draft';
