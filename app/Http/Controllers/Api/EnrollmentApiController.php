@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Course;
 use App\Models\Enrollment;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -42,15 +43,23 @@ class EnrollmentApiController extends Controller
                 // password sendiri lewat tautan yang dikirim setelah commit.
                 $isNewUser = true;
 
-                $user = User::create([
-                    'name' => $request->name,
-                    'email' => $request->email,
-                    'password' => Hash::make(Str::random(40)),
-                ]);
+                try {
+                    $user = User::create([
+                        'name' => $request->name,
+                        'email' => $request->email,
+                        'password' => Hash::make(Str::random(40)),
+                    ]);
+                } catch (UniqueConstraintViolationException) {
+                    // Request lain membuat user yang sama sepersekian detik lebih dulu (retry / klik ganda).
+                    // lockForUpdate() WAJIB: SELECT biasa di dalam transaksi membaca snapshot lama
+                    // (REPEATABLE READ) dan tidak akan melihat baris yang baru di-commit request lain.
+                    $user = User::where('email', $request->email)->lockForUpdate()->firstOrFail();
+                    $isNewUser = false;
+                }
 
-                // Assign student role
-                $studentRole = Role::firstOrCreate(['name' => 'student']);
-                $user->assignRole($studentRole);
+                if ($isNewUser) {
+                    $user->assignRole(Role::firstOrCreate(['name' => 'student']));
+                }
             }
 
             // 2. Beri akses (idempoten; mengaktifkan kembali enrollment 'cancelled')

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\NewEnrollmentNotification;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -225,5 +226,46 @@ class ApiEnrollmentTest extends TestCase
         $this->assertStringNotContainsString('rahasia-db-xyz', $response->getContent());
         $this->assertDatabaseMissing('users', ['email' => 'baru@example.test']);
         Notification::assertNothingSent();
+    }
+
+    /**
+     * Keterbatasan: tes memakai satu koneksi, jadi TIDAK bisa mereproduksi masalah snapshot
+     * REPEATABLE READ yang menjadi alasan lockForUpdate() di controller. Yang diuji di sini adalah
+     * jalur tangkap-lalu-pakai-user-yang-sudah-ada.
+     */
+    public function test_enroll_survives_concurrent_creation_of_same_email(): void
+    {
+        $course = $this->makeCourse();
+        $this->seedRoles();
+        $fired = false;
+
+        // Tiru "request lain": tepat sebelum INSERT milik request ini, baris dengan email yang sama muncul.
+        User::creating(function () use (&$fired) {
+            if ($fired) {
+                return;
+            }
+            $fired = true;
+
+            DB::table('users')->insert([
+                'name' => 'Dibuat Request Lain',
+                'email' => 'balapan@example.test',
+                'password' => Hash::make('acak'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        $response = $this->postApi('/api/v1/enroll', [
+            'name' => 'Pembeli Balapan', 'email' => 'balapan@example.test', 'course_id' => $course->id,
+        ]);
+
+        $response->assertOk()->assertJson(['success' => true, 'enrolled' => true, 'is_new_user' => false]);
+        $this->assertTrue($fired, 'listener penyisip harus berjalan');
+        $this->assertSame(1, User::where('email', 'balapan@example.test')->count());
+
+        $user = User::where('email', 'balapan@example.test')->firstOrFail();
+        $this->assertTrue(Enrollment::where('user_id', $user->id)->where('course_id', $course->id)->exists());
+        Notification::assertNotSentTo($user, ResetPassword::class); // tautan dikirim oleh pemenang, bukan yang kalah
+        Notification::assertSentToTimes($user, NewEnrollmentNotification::class, 1);
     }
 }
