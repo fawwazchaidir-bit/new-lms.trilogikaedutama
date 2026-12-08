@@ -1,0 +1,85 @@
+# Harness uji browser kuis offline (PR7-R2)
+
+Hanya untuk developer, bukan bagian aplikasi dan tidak ikut deploy. Semua data **sintetis**; tidak memakai kredensial
+atau kunci nyata. Jalankan hanya terhadap DB sandbox lokal (seed menolak berjalan bila `APP_ENV` bukan `local`/`testing`).
+
+Skrip Playwright menjalankan 17 skenario uji (S1-S15, S4 dipecah a/b/c) dan 1 diagnostik (D1) terhadap `QuizPlayer` dan mencetak tabel **LULUS/GAGAL** per skenario.
+Dijalankan pada kode R1 (PR #8), skenario yang menyentuh celah R2 akan GAGAL; pada kode R2 semuanya LULUS.
+
+## Prasyarat
+
+- PHP + MariaDB/MySQL lokal, dan DB sandbox kosong (mis. `lms_sandbox`).
+- Node dengan paket `playwright` dan Chromium terpasang (`NODE_PATH` menunjuk ke `node_modules` global).
+- `public/build` sudah ada (tidak perlu build ulang).
+
+## Cara menjalankan
+
+Dari akar repo:
+
+```bash
+# 1. Env sandbox (sesuaikan nama DB/user; SESSION_DRIVER=file agar login browser stabil)
+export DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_USERNAME=<user> DB_PASSWORD=<sandbox> DB_DATABASE=lms_sandbox
+export APP_ENV=local SESSION_DRIVER=file CACHE_STORE=file QUEUE_CONNECTION=sync MAIL_MAILER=array APP_URL=http://127.0.0.1:8031
+
+# 2. Skema + data sintetis (idempotent): siswa@example.test, kuis 20/3/1 soal dan kuis berbatas waktu 10 menit
+php artisan migrate --force
+php docs/pr7-r2/harness-kuis-offline/seed.php
+
+# 3. Server dev. Jangan pakai `php artisan serve` (variabel env tidak diteruskan ke worker).
+(cd public && PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8031 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php &)
+
+# 4. Uji
+node docs/pr7-r2/harness-kuis-offline/e2e.cjs                   # semua skenario, tabel LULUS/GAGAL
+node docs/pr7-r2/harness-kuis-offline/e2e.cjs --only S3,S4b     # sebagian
+node docs/pr7-r2/harness-kuis-offline/e2e.cjs --json            # keluaran JSON
+```
+
+Variabel opsional: `BASE_URL` (default `http://127.0.0.1:8031`), `DB_*` (dipakai juga oleh klien `mysql` untuk
+memeriksa/mereset tabel `quiz_attempts`, `quiz_answers`, `lesson_progress` di antara skenario), `SEED_JSON` (lewati seed).
+Kode keluar 1 bila ada skenario GAGAL. Matikan server dev setelah selesai.
+
+## Skenario
+
+| ID | Yang diuji |
+|---|---|
+| D1 | Diagnostik: promise `$wire.selectOption()` saat jaringan putus **menggantung** (tidak resolve/reject); hasil request hanya terbaca lewat hook `commit` Livewire |
+| S1 | Alur normal 20 soal, hasil tampil tanpa reload, tanpa error JS |
+| S2 | Putus saat memilih soal 8, lanjut, Submit: dikirim ulang otomatis lalu dinilai |
+| S3 | A lalu B, B gagal tersimpan, Submit: yang dinilai B (DB), bukan A |
+| S4a | Opsi terakhir lalu Submit dengan server lambat 800 ms: hasil tampil tanpa reload |
+| S4b | Request gabungan `[selectOption, submitQuiz]` (klien tanpa pra-kirim): hasil tetap dirender |
+| S4c | Request gabungan `[submitQuiz, selectOption]`: hasil tetap dirender |
+| S5 | Offline saat Submit dengan jawaban pending: tidak dinilai, pesan jelas; setelah online Submit berhasil |
+| S6 | Reload setelah gagal memilih: pending dikirim ulang di `init()` |
+| S7 | Kuis berbatas waktu yang sudah lewat: kirim-ulang ditolak server, tidak berulang tanpa akhir, dinilai dari DB |
+| S8 | `localStorage` melempar error: kuis tetap jalan, tanpa uncaught error |
+| S9 | Klik ganda Submit: satu panggilan `submitQuiz`, satu penilaian |
+| S10 | Dua tab, attempt sama: tab usang tidak menimpa jawaban yang lebih baru setelah reload |
+| S11 | Gagal-A tidak menimpa jawaban B yang sukses |
+| S12 | Jaring pengaman server (`quiz-answers-missing`) tetap bekerja bila jawaban hilang di DB |
+| S13 | Pembukuan pending (A/B/A, gagal-A, sukses-A belakangan) tanpa jaringan |
+| S14 | Format lama R1 (peta penuh di `localStorage`) tetap terbaca aman |
+| S15 | Jaringan putus tepat saat `submitQuiz`: pesan jelas, tombol aktif lagi, Submit ulang berhasil |
+
+Catatan: urutan soal diacak server (kuis wajib-lulus selalu diacak), jadi nomor di layar tidak sama dengan teks
+"Soal N" di DB. Harness memakai id soal menurut posisi di layar.
+
+## Cara kerja perbaikan R2 (ringkas)
+
+- **Server** (`QuizPlayer`): setiap request yang di dalamnya terjadi penilaian atau `resyncFromDb()` pasti dirender,
+  apa pun urutan call `#[Renderless]` (`selectOption`) di request yang sama. Request hanya-`selectOption` dan jalur
+  "submit tidak lengkap" tetap tanpa render.
+- **Klien** (Alpine): `localStorage` hanya menyimpan jawaban *pending* (belum dikonfirmasi server). Tombol Submit
+  mengirim ulang semua pending lewat `selectOption` yang sama, menunggu balasan server, baru memanggil `submitQuiz()`.
+  Bila masih gagal: tidak ada penilaian dan muncul pesan jelas. Hasil request dibaca dari hook `commit` Livewire.
+
+## Risiko sisa yang diterima
+
+- **Dua perangkat berbeda mengerjakan attempt yang sama** (bukan hanya dua tab di browser yang sama): `localStorage`
+  tidak dibagi antar perangkat, jadi pending di satu perangkat yang baru terkirim belakangan dapat menimpa jawaban
+  yang sudah diganti di perangkat lain. Server tetap satu-satunya sumber kebenaran (jawaban terakhir yang sampai menang).
+- Jawaban pending saat **waktu kuis habis** (timer `timeExpired`) tidak dikirim ulang otomatis; server menilai dari
+  jawaban yang sudah tersimpan (toleransi 15 detik hanya berlaku untuk request yang sempat sampai).
+- Bila peserta menutup tab saat masih ada pending dan `localStorage` tidak bisa dipakai (mode privat/penuh), pending itu
+  hilang; jaring pengaman server (`quiz-answers-missing`) tetap menolak submit bila ada soal kosong, tetapi jawaban
+  yang sudah terisi (A) tetap dinilai sebagai A.
