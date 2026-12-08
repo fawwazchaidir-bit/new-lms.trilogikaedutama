@@ -5,6 +5,10 @@ namespace App\Livewire\Admin;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Rules\YoutubeUrl;
+use App\Support\RichText;
+use App\Support\YouTube;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -67,11 +71,6 @@ class CourseCurriculum extends Component
     }
 
     /** Modul/lesson hanya dari kursus ini: ID mentah dari browser tidak dipercaya (IDOR lintas kursus). */
-    private function courseModule($id): ?CourseModule
-    {
-        return $id ? $this->course->modules()->whereKey($id)->first() : null;
-    }
-
     private function courseLesson($id): ?Lesson
     {
         return $id ? $this->course->lessons()->whereKey($id)->first() : null;
@@ -401,34 +400,68 @@ class CourseCurriculum extends Component
 
     public function saveLesson()
     {
+        // lessonId/activeModuleId datang dari browser: hanya lesson dan modul milik kursus ini.
+        $oldLesson = null;
+        if ($this->lessonId) {
+            $oldLesson = $this->course->lessons()->whereKey($this->lessonId)->first();
+            if (!$oldLesson) {
+                session()->flash('error', 'Lesson tidak ditemukan.');
+                return;
+            }
+        } elseif (!$this->course->modules()->whereKey($this->activeModuleId)->exists()) {
+            session()->flash('error', 'Module tidak ditemukan.');
+            return;
+        }
+
         $rules = [
             'lessonTitle' => 'required|min:3|max:255',
             'lessonType' => 'required|in:video,text,quiz,document,task',
         ];
 
+        // Lesson tipe berkas menyimpan path di `content`. Path itu tidak boleh berasal dari properti
+        // publik (bisa diubah dari browser): tanpa unggahan baru, pakai nilai lama dari database.
+        $isFileType = in_array($this->lessonType, ['document', 'task'], true)
+            || ($this->lessonType === 'video' && $this->lessonVideoSource === 'upload');
+
+        // Berkas baru wajib bila lesson baru, ada unggahan, atau jenis lesson berubah saat edit
+        // (mis. text -> document, atau video tautan -> video unggahan). Isi lama bukan path berkas.
+        $needsNewFile = !$oldLesson
+            || $this->lessonFile
+            || $oldLesson->type !== $this->lessonType
+            || ($this->lessonType === 'video' && Str::startsWith((string) $oldLesson->content, 'http'));
+
+        // Pesan validasi berkas dalam bahasa Indonesia (bawaan Laravel berbahasa Inggris dan memakai KB).
+        $messages = ['lessonFile.required' => 'Pilih berkas yang akan diunggah.'];
+
         // Conditional validation
         if ($this->lessonType === 'video') {
             if ($this->lessonVideoSource === 'url') {
-                $rules['lessonContent'] = 'required|url';
+                // Paket C7: hanya tautan video YouTube; host lain tidak bisa disematkan ke halaman kelas.
+                $rules['lessonContent'] = ['required', new YoutubeUrl()];
             } else {
-                // If uploading new video or keeping existing (if editing)
-                if (!$this->lessonId || $this->lessonFile) {
+                if ($needsNewFile) {
                     $rules['lessonFile'] = 'required|mimetypes:video/mp4,video/quicktime|max:51200'; // 50MB max
+                    $messages['lessonFile.mimetypes'] = 'Video harus berformat MP4 atau MOV.';
+                    $messages['lessonFile.max'] = 'Ukuran video maksimal 50 MB.';
                 }
             }
         } elseif ($this->lessonType === 'document') {
-             if (!$this->lessonId || $this->lessonFile) {
+             if ($needsNewFile) {
                 $rules['lessonFile'] = 'required|mimetypes:application/pdf|max:10240'; // 10MB max
+                $messages['lessonFile.mimetypes'] = 'Berkas harus berformat PDF.';
+                $messages['lessonFile.max'] = 'Ukuran PDF maksimal 10 MB. Kompres dulu sesuai SOP Kompres PDF Materi, atau pecah per bab.';
              }
         } elseif ($this->lessonType === 'task') {
-             if (!$this->lessonId || $this->lessonFile) {
+             if ($needsNewFile) {
                 $rules['lessonFile'] = 'required|mimes:pdf,doc,docx,xls,xlsx,zip,rar|max:10240'; // 10MB max
+                $messages['lessonFile.mimes'] = 'Format berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, atau RAR.';
+                $messages['lessonFile.max'] = 'Ukuran berkas maksimal 10 MB.';
              }
         } elseif ($this->lessonType === 'text') {
             $rules['lessonContent'] = 'required|min:10';
         }
 
-        $this->validate($rules);
+        $this->validate($rules, $messages);
 
         // Auto-upload article image if selected but not manually uploaded
         if ($this->lessonType === 'text' && $this->articleImage) {
@@ -436,6 +469,27 @@ class CourseCurriculum extends Component
         }
 
         $content = $this->lessonContent;
+        if ($isFileType && !$this->lessonFile) {
+            $content = $oldLesson?->content;
+        }
+
+        // Paket C7: simpan bentuk kanonik (tanpa ?si=, &list=, &t=, dll.). Kolom `content` tetap berisi URL,
+        // jadi deteksi "tautan atau unggahan" (startsWith 'http') di tempat lain tidak berubah.
+        if ($this->lessonType === 'video' && $this->lessonVideoSource === 'url') {
+            $content = YouTube::canonicalUrl(YouTube::id($this->lessonContent));
+        }
+
+        // Paket C6: isi teks adalah HTML dari Trix yang nanti ditampilkan apa adanya ke siswa dan admin,
+        // jadi dibersihkan dulu sebelum disimpan (render juga membersihkan, untuk data lama).
+        if ($this->lessonType === 'text') {
+            $content = RichText::clean($content);
+
+            if (RichText::isBlank($content)) {
+                throw ValidationException::withMessages([
+                    'lessonContent' => 'Isi lesson kosong setelah elemen yang tidak diizinkan (skrip, iframe, dll.) dibuang.',
+                ]);
+            }
+        }
 
         // Handle File Uploads
         if ($this->lessonFile) {
@@ -467,13 +521,8 @@ class CourseCurriculum extends Component
             $data['quiz_show_answers'] = $this->quizShowAnswers;
         }
 
-        if ($this->lessonId) {
+        if ($oldLesson) {
             // Delete old file if new one uploaded and it was a file path (not URL)
-            $oldLesson = $this->courseLesson($this->lessonId);
-            if (!$oldLesson) {
-                session()->flash('error', 'Lesson tidak ditemukan.');
-                return;
-            }
             if ($this->lessonFile && !Str::startsWith($oldLesson->content, 'http') && ($oldLesson->type === 'document' || $oldLesson->type === 'video' || $oldLesson->type === 'task')) {
                  $deleteDisk = $oldLesson->type === 'document' ? 'local' : 'public';
                  Storage::disk($deleteDisk)->delete($oldLesson->content);
@@ -481,11 +530,7 @@ class CourseCurriculum extends Component
             
             $oldLesson->update($data);
         } else {
-            $module = $this->courseModule($this->activeModuleId);
-            if (!$module) {
-                session()->flash('error', 'Module tidak ditemukan.');
-                return;
-            }
+            $module = $this->course->modules()->whereKey($this->activeModuleId)->firstOrFail();
             $maxOrder = $module->lessons()->max('order') ?? 0;
             $data['slug'] = Str::slug($this->lessonTitle) . '-' . uniqid();
             $data['order'] = $maxOrder + 1;

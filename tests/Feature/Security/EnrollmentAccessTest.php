@@ -27,8 +27,10 @@ class EnrollmentAccessTest extends TestCase
 
     private function fileLesson($course, string $type): Lesson
     {
-        $lesson = $this->makeQuizLesson($course, 0, ['type' => $type, 'is_preview' => false, 'content' => "lessons/{$type}.pdf"]);
-        Storage::disk('local')->put("lessons/{$type}.pdf", '%PDF-1.4 test');
+        // Folder sama dengan folder unggahan asli (CourseCurriculum::saveLesson); endpoint menolak folder lain.
+        $folder = $type === 'task' ? 'lesson_tasks' : 'lesson_documents';
+        $lesson = $this->makeQuizLesson($course, 0, ['type' => $type, 'is_preview' => false, 'content' => "{$folder}/{$type}.pdf"]);
+        Storage::disk('local')->put("{$folder}/{$type}.pdf", '%PDF-1.4 test');
 
         return $lesson;
     }

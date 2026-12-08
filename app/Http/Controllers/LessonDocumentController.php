@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Lesson;
 use App\Models\Enrollment;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class LessonDocumentController extends Controller
 {
@@ -29,27 +30,32 @@ class LessonDocumentController extends Controller
             }
         }
 
-        // Check the file exists
-        $path = $lesson->content;
+        // Hanya lesson dokumen dengan berkas di folder dokumen. `content` lesson lain bisa berisi URL
+        // atau HTML, dan path di luar folder ini tidak boleh dibaca lewat endpoint ini.
+        abort_unless($lesson->type === 'document', 404);
 
-        // Try local (private) disk first, then fallback to public disk
-        if (Storage::disk('local')->exists($path)) {
-            return response()->file(Storage::disk('local')->path($path), [
-                'Content-Type' => 'application/pdf',
-                'Access-Control-Allow-Origin' => '*',
-                'Access-Control-Allow-Methods' => 'GET',
-                'Access-Control-Allow-Headers' => 'Content-Type',
-            ]);
-        }
+        $path = (string) $lesson->content;
+        abort_unless(
+            Str::startsWith($path, 'lesson_documents/') && ! Str::contains($path, ['..', '\\', "\0"]),
+            404
+        );
 
-        // Fallback: check public disk (for files uploaded before migration)
-        if (Storage::disk('public')->exists($path)) {
-            return response()->file(Storage::disk('public')->path($path), [
-                'Content-Type' => 'application/pdf',
-                'Access-Control-Allow-Origin' => '*',
-                'Access-Control-Allow-Methods' => 'GET',
-                'Access-Control-Allow-Headers' => 'Content-Type',
-            ]);
+        // Disk privat dulu; disk public hanya untuk berkas yang diunggah sebelum migrasi ke privat.
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                $response = response()->file(Storage::disk($disk)->path($path), [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'inline; filename="materi.pdf"',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+
+                // BinaryFileResponse membuat respons public secara bawaan; paksa private agar
+                // proxy/CDN bersama tidak menyimpan materi berbayar.
+                $response->setPrivate();
+                $response->setMaxAge(3600);
+
+                return $response;
+            }
         }
 
         abort(404, 'Document not found.');

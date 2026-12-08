@@ -30,7 +30,13 @@ class CourseApiController extends Controller
      */
     public function show($id)
     {
-        $course = Course::with(['category', 'modules.lessons'])
+        // Kolom lesson dipilih eksplisit: `content` (URL YouTube Unlisted, path berkas, HTML materi)
+        // tidak boleh keluar lewat API. Kolom kunci relasi (course_id, module_id) wajib ikut.
+        $course = Course::with([
+            'category',
+            'modules:id,course_id,title,order',
+            'modules.lessons:id,module_id,title,slug,type,duration,is_preview,order',
+        ])
             ->where('status', 'published')
             ->find($id);
 

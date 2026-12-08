@@ -14,7 +14,8 @@
         "midtrans/midtrans-php": "^2.6",
         "simplesoftwareio/simple-qrcode": "^4.2",
         "spatie/laravel-permission": "^6.24",
-        "spipu/html2pdf": "^5.3"
+        "spipu/html2pdf": "^5.3",
+        "symfony/html-sanitizer": "^7.4"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

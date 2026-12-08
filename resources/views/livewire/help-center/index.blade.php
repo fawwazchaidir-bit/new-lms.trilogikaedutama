@@ -74,7 +74,7 @@
                                     </button>
                                     <div x-show="active === {{ $article->id }}" x-collapse x-cloak
                                         class="mt-4 text-gray-600 text-sm leading-relaxed wysiwyg-content prose prose-sm max-w-none">
-                                        {!! $article->content !!}
+                                        {!! \App\Support\RichText::clean($article->content) !!}
                                     </div>
                                 </div>
                             @endforeach

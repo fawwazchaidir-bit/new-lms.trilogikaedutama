@@ -3,6 +3,8 @@
 namespace App\Livewire\Admin\HelpCenter;
 
 use Livewire\Component;
+use App\Support\RichText;
+use Illuminate\Validation\ValidationException;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 
@@ -79,11 +81,20 @@ class ArticleManager extends Component
             'content' => 'required',
         ]);
 
+        // Paket C6: artikel ditampilkan sebagai HTML ke pengunjung Help Center, jadi dibersihkan sebelum disimpan.
+        $content = RichText::clean($this->content);
+
+        if (RichText::isBlank($content)) {
+            throw ValidationException::withMessages([
+                'content' => 'Isi artikel kosong setelah elemen yang tidak diizinkan (skrip, iframe, dll.) dibuang.',
+            ]);
+        }
+
         HelpArticle::updateOrCreate(['id' => $this->articleId], [
             'title' => $this->title,
             'slug' => $this->slug,
             'category_id' => $this->category_id,
-            'content' => $this->content,
+            'content' => $content,
             'is_published' => $this->is_published,
         ]);
 
