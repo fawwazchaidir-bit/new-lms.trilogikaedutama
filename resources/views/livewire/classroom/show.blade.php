@@ -591,7 +591,7 @@
                             @endif
                         @elseif($activeLesson->type === 'document')
                             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full relative"
-                                x-data="pdfViewer()" data-src="{{ route('lesson.document', $activeLesson) }}"
+                                x-data="pdfViewer()" data-src="{{ route('lesson.document', ['lesson' => $activeLesson, 'v' => substr(md5((string) $activeLesson->content), 0, 10)]) }}"
                                 @contextmenu.prevent>
 
                                 <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
