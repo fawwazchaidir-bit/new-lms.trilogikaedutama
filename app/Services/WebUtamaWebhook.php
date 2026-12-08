@@ -6,6 +6,7 @@ use App\Models\Course;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 
 /**
  * Pengirim webhook kursus LMS -> website utama (POST .../api/webhooks/lms/course-update).
@@ -18,6 +19,12 @@ use Illuminate\Support\Facades\Log;
  * Website menolak (401) secret mentah, timestamp lebih tua/lebih baru dari 300 detik dari jamnya, dan signature
  * yang sama bila sudah pernah sukses diproses. Karena itu timestamp dan signature dibuat BARU untuk setiap
  * percobaan, termasuk retry.
+ *
+ * Perlakuan respons web utama (kontrak L-2):
+ *  - 2xx (termasuk 200 "Program deleted, event ignored")  : sukses, tidak diulang
+ *  - 400 / 401 / 403 / 404 / 422                           : gagal, TIDAK diulang (konfigurasi atau data salah)
+ *  - 408 / 425 / 429 / 500 / 502 / 503 / 504, timeout, gagal sambung : diulang maksimal 3 kali (4 percobaan
+ *    total) dengan jeda 1 dtk, 3 dtk, 9 dtk; timestamp dan signature BARU di tiap percobaan
  */
 class WebUtamaWebhook
 {
@@ -28,9 +35,10 @@ class WebUtamaWebhook
     private const RETRYABLE_STATUSES = [408, 425, 429, 500, 502, 503, 504];
 
     /**
-     * @param  list<int>  $retryDelaysMs  jeda sebelum percobaan ke-2, ke-3, dst. (milidetik); kosong = tanpa retry.
+     * @param  list<int>  $retryDelaysMs  jeda sebelum retry ke-1, ke-2, dst. (milidetik); kosong = tanpa retry.
+     *                                    Bawaan: 3 retry (4 percobaan) dengan backoff 1 dtk, 3 dtk, 9 dtk.
      */
-    public function __construct(private array $retryDelaysMs = [1000, 3000])
+    public function __construct(private array $retryDelaysMs = [1000, 3000, 9000])
     {
     }
 
@@ -40,19 +48,106 @@ class WebUtamaWebhook
         return hash_hmac('sha256', $timestamp.'.'.$body, $secret);
     }
 
-    /** Muatan kursus yang dikenal website utama (bentuk tidak berubah dari versi sebelumnya). */
+    /**
+     * Muatan kursus sesuai kontrak web utama (LmsWebhookController::payloadProblem):
+     *  - id: int; title: string; status: string ('published' = aktif di web utama)
+     *  - price: angka (int/float), BUKAN string "150000.00". Web utama tidak pernah men-default harga ke 0 (Rp0 berarti
+     *    gratis), jadi harga yang tidak valid dihilangkan dari muatan, tidak dikirim sebagai 0.
+     *  - description, category_name, thumbnail: string atau null (tidak pernah array/objek)
+     */
     public static function coursePayload(Course $course): array
     {
-        return [
-            'id' => $course->id,
-            'title' => $course->title,
-            'slug' => $course->slug,
-            'description' => $course->description,
-            'price' => $course->price ?? 0,
-            'thumbnail' => $course->thumbnail,
-            'status' => $course->status,
-            'category_name' => $course->category?->name,
+        $payload = [
+            'id' => (int) $course->id,
+            'title' => (string) $course->title,
+            'slug' => (string) $course->slug,
+            'description' => self::text($course->description),
+            'price' => self::price($course->price),
+            'thumbnail' => self::text($course->thumbnail),
+            'status' => strtolower(trim((string) $course->status)),
+            'category_name' => self::text($course->category?->name),
         ];
+
+        if ($payload['price'] === null) {
+            unset($payload['price']);
+        }
+
+        return $payload;
+    }
+
+    /** Angka (int bila bulat, float bila pecahan) dari nilai harga; null bila bukan angka, negatif, atau tak hingga. */
+    public static function price(mixed $value): int|float|null
+    {
+        if (is_string($value)) {
+            $value = trim($value);
+        }
+
+        if (! (is_int($value) || is_float($value) || (is_string($value) && $value !== '' && is_numeric($value)))) {
+            return null;
+        }
+
+        $number = $value + 0; // string numerik -> int/float
+
+        if ((is_float($number) && ! is_finite($number)) || $number < 0) {
+            return null;
+        }
+
+        if (is_float($number) && floor($number) === $number && $number < 1.0e15) {
+            return (int) $number;
+        }
+
+        return $number;
+    }
+
+    /** String, atau null bila kosong/tidak ada. Array/objek tidak pernah lolos. */
+    private static function text(mixed $value): ?string
+    {
+        if ($value === null || is_array($value) || (is_object($value) && ! $value instanceof \Stringable)) {
+            return null;
+        }
+
+        $text = (string) $value;
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
+     * Alasan muatan tidak memenuhi kontrak web utama (sehingga pasti dijawab 422 di sana), atau null bila valid.
+     * Memeriksa lebih dulu di sisi LMS supaya pesannya jelas dan tidak membuang satu request.
+     *
+     * @param  array<string, mixed>  $course
+     */
+    public static function payloadProblem(string $event, array $course): ?string
+    {
+        $id = $course['id'] ?? null;
+
+        if (! (is_int($id) && $id > 0)) {
+            return 'course.id harus angka bulat (int) positif';
+        }
+
+        if ($event === 'course.deleted') {
+            return null;
+        }
+
+        if (! (isset($course['title']) && is_string($course['title']) && trim($course['title']) !== '')) {
+            return 'course.title harus berupa teks yang tidak kosong';
+        }
+
+        if (! (isset($course['status']) && is_string($course['status']) && $course['status'] !== '')) {
+            return "course.status harus berupa teks (mis. 'published')";
+        }
+
+        if (array_key_exists('price', $course) && ! ((is_int($course['price']) || is_float($course['price'])) && is_finite($course['price']) && $course['price'] >= 0)) {
+            return 'course.price harus berupa angka (int/float) >= 0, bukan teks';
+        }
+
+        foreach (['description', 'category_name', 'thumbnail'] as $field) {
+            if (isset($course[$field]) && ! is_string($course[$field])) {
+                return "course.{$field} harus berupa teks (atau null), bukan array/objek/angka";
+            }
+        }
+
+        return null;
     }
 
     /** Pesan galat bila URL atau secret belum diisi; null bila siap kirim. Tidak ada secret bawaan. */
@@ -82,6 +177,12 @@ class WebUtamaWebhook
             return new WebUtamaWebhookResult(false, null, $problem, attempts: 0);
         }
 
+        if ($problem = self::payloadProblem($event, $course)) {
+            Log::warning("WebUtamaWebhook: {$event} tidak dikirim, muatan tidak sesuai kontrak web utama: {$problem}", ['course_id' => $course['id'] ?? null]);
+
+            return new WebUtamaWebhookResult(false, null, 'Data kursus tidak sesuai kontrak web utama: '.$problem.'.', attempts: 0);
+        }
+
         try {
             $body = json_encode(
                 ['event' => $event, 'course' => $course],
@@ -96,7 +197,7 @@ class WebUtamaWebhook
 
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             if ($attempt > 1) {
-                usleep(max(0, (int) $this->retryDelaysMs[$attempt - 2]) * 1000);
+                Sleep::for(max(0, (int) $this->retryDelaysMs[$attempt - 2]))->milliseconds();
             }
 
             $result = $this->attempt($event, $course, $body, $attempt);
@@ -181,8 +282,10 @@ class WebUtamaWebhook
         $status = $response->status();
 
         return match (true) {
+            $status === 400 => 'HTTP 400: web utama menolak bentuk request (event atau course kosong). Tidak diulang.',
             $status === 401 => 'HTTP 401: ditolak web utama. Cek WEB_UTAMA_WEBHOOK_SECRET sama dengan LMS_WEBHOOK_SECRET di web utama, dan jam server LMS sinkron (selisih maksimum 300 detik).',
-            $status === 422 => 'HTTP 422: data kursus ditolak web utama.',
+            $status === 422 => 'HTTP 422: data kursus ditolak web utama (id, title, atau status tidak valid). Tidak diulang.',
+            $status === 503 => 'HTTP 503: web utama sedang sibuk; sudah diulang sampai batas.',
             default => "HTTP {$status}: web utama gagal memproses.",
         };
     }

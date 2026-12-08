@@ -26,7 +26,7 @@ class ApiKeyMiddleware
         if ($expected === '' || $provided === '' || !hash_equals($expected, $provided)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthorized. Invalid or missing API Key',
+                'message' => 'Tidak diizinkan. API key tidak valid atau tidak ada.',
             ], 401);
         }
 

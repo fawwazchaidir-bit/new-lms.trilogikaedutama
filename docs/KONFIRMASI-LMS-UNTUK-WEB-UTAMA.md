@@ -30,12 +30,12 @@ Perbaikan sisi LMS: PR integrasi LMS: https://github.com/fawwazchaidir-bit/new-l
 
 - Header: `X-LMS-Timestamp` (unix detik) dan `X-LMS-Signature = hex(hmac_sha256("{timestamp}.{raw_body}", secret))`. Body JSON dipakai **byte-per-byte sama** untuk menghitung signature dan untuk dikirim (`withBody`), jadi tidak ada selisih re-encode.
 - Timestamp dan signature **dibuat baru di setiap percobaan** (retry), jadi retry tidak terbentur aturan "signature sekali pakai" atau toleransi 300 detik.
-- Retry maksimum 3 percobaan (jeda 1 dtk dan 3 dtk) hanya untuk gagal sambung dan HTTP 408/425/429/500/502/503/504. **Tidak** retry untuk 401/403/404/422.
+- Retry: 1 percobaan awal + maksimum **3 pengulangan** (backoff 1, 3, 9 detik) hanya untuk gagal sambung/timeout dan HTTP 408/425/429/500/502/503/504 (termasuk `503 "Busy, please retry"`). **Tidak** retry untuk 400/401/403/404/422. `200 "Program deleted, event ignored"` = sukses.
 - Respons `200 "Program deleted, event ignored"` (PR #45) dianggap sukses dan ditandai "diabaikan" di output perintah. Balasan ini baru muncul setelah PR #45 di-merge.
 - Galat jaringan/TLS (sertifikat web utama kedaluwarsa, koneksi di-reset, dst.) tidak menghentikan perintah: dicatat per kursus sebagai gagal, diulang, lalu lanjut ke kursus berikutnya.
 - Secret: env LMS `WEB_UTAMA_WEBHOOK_SECRET` (nama lama `LMS_WEBHOOK_SECRET` tetap terbaca) **harus sama persis** dengan `LMS_WEBHOOK_SECRET` di `.env` web utama. Nilai bawaan `default-webhook-secret` **dihapus**: kosong atau tidak ada berarti tidak ada request yang dikirim, dan perintah berhenti dengan pesan yang jelas.
 - Timeout request webhook 10 detik per percobaan (batas 15 detik di PR #49 adalah untuk arah sebaliknya: web utama memanggil API LMS). Bila web utama butuh lebih dari 10 detik memproses webhook, LMS menyerah dan mengulang; signature sekali pakai di sisi Anda hanya dilepas pada respons ≥400, jadi pastikan pemrosesan webhook cepat.
-- Isi payload tidak berubah. Ingat perilaku sisi Anda: `course.updated` hanya menyinkronkan **harga dan status** ("create-only" untuk sisanya).
+- Payload `course` sesuai kontrak Anda: `id` (integer), `title`, `status` (`published` = aktif), `price` (angka), `description`/`category_name`/`thumbnail` string atau null (tidak pernah array/objek). **Harga tidak pernah dikarang jadi 0** (0 = gratis bagi Anda): harga kosong/tidak valid → kunci `price` dihilangkan. Payload yang tidak sesuai ditolak di sisi LMS sebelum dikirim. Ingat perilaku sisi Anda: `course.updated` hanya menyinkronkan **harga dan status** ("create-only" untuk sisanya).
 
 **Urutan aktivasi (wajib bersamaan):**
 
@@ -46,6 +46,7 @@ Perbaikan sisi LMS: PR integrasi LMS: https://github.com/fawwazchaidir-bit/new-l
 
 ## 3. Reset password / enroll dari web utama ke LMS (`/api/v1`)
 
+- Respons sukses `POST /api/v1/enroll` selalu memuat `is_new_user` (boolean) di dalam `data` **dan** di level atas (wrapper `LmsService` Anda menaruh JSON LMS utuh di `$result['data']`, jadi `$result['data']['is_new_user']` terisi), tidak pernah memuat `credentials`/password, dan idempoten untuk email + kursus yang sama (tanpa enrollment atau email ganda). Pesan galat berbahasa Indonesia. 429 dari `reset-password` memuat `retry_after` (detik) dan header `Retry-After`.
 - Kode status tidak berubah. `POST /api/v1/enroll`: 200 / 401 / 422 (validasi name, email, course_id) / 500 (tidak ada throttle 429). `POST /api/v1/reset-password`: 200 / 401 / 422 (email tidak terdaftar) / 429 (throttle 60 detik per pengguna) / 500. Satu-satunya perubahan: kegagalan SMTP tidak lagi menjadi 500 (lihat di bawah).
 - **Yang berubah:** email tautan atur/reset password kini dikirim **setelah respons API terkirim** (bukan di dalam request), jadi request dari web utama tidak lagi
   menggantung pada SMTP yang lambat (batas 15 detik di sisi Anda setelah PR #49 di-merge; sebelumnya 30 detik bawaan Laravel). Bawaannya **tanpa antrean/worker** supaya email tidak hilang bila worker belum ada di produksi;
@@ -54,7 +55,7 @@ Perbaikan sisi LMS: PR integrasi LMS: https://github.com/fawwazchaidir-bit/new-l
   Tampilkan teks yang tidak menjanjikan waktu tiba.
 - Timeout SMTP LMS (`MAIL_TIMEOUT`, bawaan 10 detik) adalah batas **per operasi soket** (tiap sambung/balasan SMTP), bukan batas total pengiriman: server SMTP yang lambat tetapi masih membalas bisa membuat satu pengiriman memakan puluhan detik (diuji: balasan 2 detik x timeout 3 detik = 12 detik sukses). Sebelumnya batasnya `default_socket_timeout` PHP (60 detik per operasi). Karena itu respons API sengaja dilepas lebih dulu (lihat di atas).
 - **Versi LMS sebelum 27 Feb 2026 (commit `c281372`) mengirim blok `credentials` berisi password acak plaintext** di respons `/enroll` (pengguna baru) dan `/reset-password` (sejak 20 Jan 2026). Sejak `c281372` dan di branch ini, LMS tidak mengirim password atau `credentials` lagi (hanya tautan atur-password lewat email). Mohon: (a) pastikan produksi LMS sudah menjalankan versi pasca-`c281372` (kami minta tim hosting mengonfirmasi), (b) periksa apakah web utama menyimpan/menampilkan `credentials` lama (di `Admin/EnrollmentController`/`enrollment/index.blade.php` ada kode yang membacanya; di session, log, atau cache), dan (c) hapus kode itu: sekarang mati, dan tanpa blok tersebut web utama selalu menampilkan "User sudah ada" untuk pengguna baru, jadi sebaiknya membaca `is_new_user` dari respons.
-- Sebaiknya web utama menangani 429 dari `reset-password` (tunjukkan "coba lagi dalam 1 menit"; juga terjadi bila reset dipanggil tepat setelah enroll pengguna baru) dan 422 secara eksplisit, bukan sebagai error umum.
+- Sebaiknya web utama menangani 429 dari `reset-password` (tunjukkan "coba lagi dalam N detik" dari `retry_after`; juga terjadi bila reset dipanggil tepat setelah enroll pengguna baru) dan 422 secara eksplisit, bukan sebagai error umum.
 
 ## 4. Perubahan lain di LMS yang menyentuh API
 
@@ -75,7 +76,7 @@ Request asli yang dibuat oleh kode pengirim LMS yang baru dikirim ke **controlle
 
 Tes asli web utama `LmsWebhookSignatureTest` (16 tes) tetap lulus pada salinan tersebut. Berkas interop ada di `docs/integrasi-web-utama/interop/` (pembuat request + salinan tes sisi web) dan bisa Anda jalankan sendiri; langkahnya ada di README.
 
-Suite LMS setelah patch: **427 tes lulus** (2148 assertion). Patch ini sudah ditinjau adversarial dua ronde oleh reviewer independen (kontrak HMAC, operasi email/antrean, kualitas tes, akurasi dokumen); temuan yang terbukti (galat TLS/cURL yang lolos sebagai exception, email hilang bila worker belum ada, timeout SMTP bernilai 0, daftar status retry yang tidak dijaga tes, klaim dokumen yang keliru) sudah diperbaiki dan dikunci dengan tes.
+Suite LMS setelah patch: **501 tes lulus** (2607 assertion; sudah termasuk kontrak L-2…L-6). Patch ini sudah ditinjau adversarial dua ronde oleh reviewer independen (kontrak HMAC, operasi email/antrean, kualitas tes, akurasi dokumen); temuan yang terbukti (galat TLS/cURL yang lolos sebagai exception, email hilang bila worker belum ada, timeout SMTP bernilai 0, daftar status retry yang tidak dijaga tes, klaim dokumen yang keliru) sudah diperbaiki dan dikunci dengan tes.
 
 ## 6. Yang belum bisa dipastikan dari sisi kami (jujur)
 

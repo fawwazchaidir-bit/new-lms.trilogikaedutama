@@ -9,7 +9,6 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\SendQueuedNotifications;
-use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -50,23 +49,6 @@ class ApiResetPasswordQueueTest extends TestCase
     private function postApi(string $uri, array $data)
     {
         return $this->postJson($uri, $data, ['X-API-KEY' => self::KEY]);
-    }
-
-    /** Tahan callback defer() agar bisa diperiksa SEBELUM dijalankan (tes HTTP biasanya langsung menjalankannya saat terminate). */
-    private function holdDeferred(): object
-    {
-        $held = new class extends DeferredCallbackCollection
-        {
-            public array $held = [];
-
-            public function offsetSet(mixed $offset, mixed $value): void
-            {
-                $this->held[] = $value;
-            }
-        };
-        $this->swap(DeferredCallbackCollection::class, $held);
-
-        return $held;
     }
 
     private function queueMode(): void
@@ -184,7 +166,7 @@ class ApiResetPasswordQueueTest extends TestCase
             ->assertOk()
             ->assertJson(['success' => true]);
 
-        Log::shouldHaveReceived('error')->withArgs(fn ($message) => str_contains($message, 'email tautan gagal dikirim'))->once();
+        Log::shouldHaveReceived('error')->withArgs(fn ($message) => str_contains($message, 'tautan atur password gagal dikirim'))->once();
     }
 
     public function test_enrolling_a_new_user_sends_the_enrollment_and_set_password_emails(): void

@@ -6,24 +6,58 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Notifications\NewEnrollmentNotification;
+use App\Notifications\QueuedResetPassword;
+use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use App\Notifications\QueuedResetPassword;
 use Spatie\Permission\Models\Role;
 
+/**
+ * API server-to-server dari website utama (header X-API-KEY).
+ *
+ * Kontrak respons (L-3):
+ *  - Sukses enroll SELALU memuat `is_new_user` (bool), baik di tingkat atas (kompatibel dengan klien lama) maupun
+ *    di `data.is_new_user`. Wrapper LmsService web utama menaruh JSON LMS utuh di `$result['data']`, jadi web membaca
+ *    `$result['data']['is_new_user']`.
+ *  - TIDAK PERNAH memuat password atau `credentials`. Pengguna baru memperoleh tautan atur-password lewat email.
+ *  - Idempoten untuk email + kursus yang sama: satu enrollment, satu email pendaftaran, satu tautan atur-password.
+ *  - Pesan galat berbahasa Indonesia.
+ *  - Email dikirim SETELAH respons terkirim (lihat deliver()), jadi respons tidak menunggu SMTP.
+ */
 class EnrollmentApiController extends Controller
 {
+    private const MESSAGES = [
+        'required' => ':attribute wajib diisi.',
+        'string' => ':attribute harus berupa teks.',
+        'email' => 'Format :attribute tidak valid.',
+        'max' => ':attribute maksimal :max karakter.',
+        'email.exists' => 'Email tidak terdaftar di LMS.',
+        'course_id.exists' => 'Kursus tidak ditemukan di LMS.',
+    ];
+
+    private const ATTRIBUTES = [
+        'name' => 'Nama',
+        'email' => 'Email',
+        'course_id' => 'Kursus',
+        'payment_ref' => 'Referensi pembayaran',
+    ];
+
     /**
      * Enroll user to a course
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $this->validateOrFail($request, [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'course_id' => 'required|exists:courses,id',
@@ -72,41 +106,47 @@ class EnrollmentApiController extends Controller
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
-            Log::error('Enrollment API failed', ['error' => $e->getMessage()]);
+            Log::error('Enrollment API failed', ['exception' => $e::class, 'error' => self::loggable($e)]);
 
-            return response()->json(['success' => false, 'message' => 'Enrollment failed'], 500);
+            return response()->json([
+                'success' => false,
+                'message' => 'Pendaftaran ke LMS gagal diproses. Silakan coba lagi.',
+            ], 500);
         }
 
-        // Efek samping setelah commit; kegagalan email tidak menggagalkan enrollment.
+        // Efek samping setelah commit; kegagalan email tidak menggagalkan enrollment. Email pendaftaran hanya
+        // bila akses benar-benar berubah, tautan atur-password hanya untuk pengguna yang baru dibuat: panggilan
+        // ulang yang sama (retry web utama) tidak mengirim apa pun lagi.
         if ($accessChanged) {
-            try {
-                $user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
-            } catch (\Throwable $e) {
-                Log::error('Failed to send enrollment notification (API): ' . $e->getMessage());
-            }
+            $this->deliver($user, new NewEnrollmentNotification($enrollment), 'email pendaftaran');
         }
 
         if ($isNewUser) {
             try {
                 $this->sendResetLinkQueued($user->email);
             } catch (\Throwable $e) {
-                Log::error('Gagal kirim tautan atur-password (API enroll): ' . $e->getMessage());
+                Log::error('Gagal kirim tautan atur-password (API enroll)', ['exception' => $e::class, 'error' => self::loggable($e)]);
             }
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Enrollment successful' . ($isNewUser
-                ? '. User created. Tautan atur password dikirim via email.'
-                : '. User already exists.'),
+        // Tidak ada password/credentials di respons mana pun. Bentuk `data` sama dengan kunci tingkat atas.
+        $data = [
+            'is_new_user' => (bool) $isNewUser,
+            'enrolled' => true,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
             ],
-            'enrolled' => true,
-            'is_new_user' => $isNewUser,
-        ]);
+        ];
+
+        return response()->json([
+            'success' => true,
+            'message' => $isNewUser
+                ? 'Pendaftaran berhasil. Pengguna baru dibuat; tautan atur password akan dikirim lewat email.'
+                : 'Pendaftaran berhasil. Pengguna sudah terdaftar di LMS.',
+            'data' => $data,
+        ] + $data);
     }
 
     /**
@@ -114,66 +154,124 @@ class EnrollmentApiController extends Controller
      */
     public function resetPassword(Request $request)
     {
-        $request->validate([
+        $this->validateOrFail($request, [
             'email' => 'required|email|exists:users,email',
         ]);
 
         try {
             $status = $this->sendResetLinkQueued($request->email);
         } catch (\Throwable $e) {
-            Log::error('Reset password API failed', ['error' => $e->getMessage()]);
+            Log::error('Reset password API failed', ['exception' => $e::class, 'error' => self::loggable($e)]);
 
-            return response()->json(['success' => false, 'message' => 'Reset password failed'], 500);
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat tautan atur password. Silakan coba lagi.',
+            ], 500);
         }
 
         if ($status === Password::RESET_THROTTLED) {
-            return response()->json(['success' => false, 'message' => 'Terlalu sering. Coba lagi sebentar lagi.'], 429);
+            $retryAfter = $this->retryAfterSeconds($request->email);
+
+            return response()->json([
+                'success' => false,
+                'message' => "Terlalu sering meminta tautan. Coba lagi dalam {$retryAfter} detik.",
+                'retry_after' => $retryAfter,
+            ], 429)->header('Retry-After', (string) $retryAfter);
         }
 
         return response()->json([
             'success' => $status === Password::RESET_LINK_SENT,
             'message' => $status === Password::RESET_LINK_SENT
-                ? 'Tautan reset password dikirim ke email pengguna.'
-                : 'Gagal mengirim tautan reset password.',
+                ? 'Tautan atur password akan dikirim ke email pengguna.'
+                : 'Gagal membuat tautan atur password.',
         ]);
     }
 
+    /** Validasi dengan pesan Indonesia dan bentuk galat yang sama dengan endpoint lain ({success, message, errors}). */
+    private function validateOrFail(Request $request, array $rules): array
+    {
+        $validator = Validator::make($request->all(), $rules, self::MESSAGES, self::ATTRIBUTES);
+
+        if ($validator->fails()) {
+            throw new HttpResponseException(response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422));
+        }
+
+        return $validator->validated();
+    }
+
     /**
-     * Buat token reset dan kirim email tautannya TANPA menahan respons API.
-     *
-     * Dipanggil dari request server-to-server (website utama menunggu maksimal 15 detik); SMTP sinkron yang lambat
-     * bisa melewati batas itu. Mode (config services.api_reset_mail.mode):
-     *  - after_response (bawaan): email dikirim setelah respons terkirim, di proses yang sama. Tidak butuh worker,
-     *    jadi tidak ada email hilang bila `queue:work` belum dijalankan di server.
-     *  - queue: diantrekan (tabel jobs). Hanya aman bila `queue:work` berjalan.
-     * Kegagalan kirim tidak lagi menjadi 500 di API (responsnya sudah terkirim); dicatat di log.
+     * Detik tersisa sampai PasswordBroker mau membuat tautan baru untuk email ini (jendela throttle 60 detik
+     * per pengguna, dihitung dari created_at token terakhir). Minimal 1.
+     */
+    private function retryAfterSeconds(string $email): int
+    {
+        $broker = (string) config('auth.defaults.passwords');
+        $throttle = (int) config("auth.passwords.{$broker}.throttle", 60);
+        $table = (string) config("auth.passwords.{$broker}.table", 'password_reset_tokens');
+        $storedEmail = User::where('email', $email)->value('email') ?? $email;
+        $createdAt = DB::table($table)->where('email', $storedEmail)->value('created_at');
+
+        if (! $createdAt) {
+            return max(1, $throttle);
+        }
+
+        return max(1, Carbon::parse($createdAt)->getTimestamp() + $throttle - now()->getTimestamp());
+    }
+
+    /**
+     * Buat token reset dan kirim email tautannya TANPA menahan respons API (lihat deliver()).
      * Pembatasan 60 detik per pengguna dan token tetap diurus PasswordBroker. Alur "lupa password" Breeze di
      * web LMS tidak ikut berubah.
      */
     private function sendResetLinkQueued(string $email): string
     {
-        $queue = config('services.api_reset_mail.mode') === 'queue';
-
-        return Password::sendResetLink(['email' => $email], function ($user, $token) use ($queue) {
-            if ($queue) {
-                $user->notify(new QueuedResetPassword($token));
-            } else {
-                // defer(): jalan setelah respons terkirim (Laravel 11, middleware InvokeDeferredCallbacks), di proses yang
-                // sama, tanpa antrean/serialisasi. always: tetap jalan walau respons berakhir >= 400, seperti kirim sinkron dulu.
-                defer(function () use ($user, $token) {
-                    try {
-                        $user->notifyNow(new QueuedResetPassword($token));
-                    } catch (\Throwable $e) {
-                        Log::error('API reset password: email tautan gagal dikirim', [
-                            'user_id' => $user->id,
-                            'exception' => $e::class,
-                            'error' => $e->getMessage(),
-                        ]);
-                    }
-                }, always: true);
-            }
+        return Password::sendResetLink(['email' => $email], function ($user, $token) {
+            $this->deliver($user, new QueuedResetPassword($token), 'tautan atur password');
 
             return Password::RESET_LINK_SENT;
         });
+    }
+
+    /**
+     * Kirim notifikasi email tanpa menahan respons API: website utama menunggu maksimal 15 detik, dan SMTP yang
+     * lambat tidak boleh membuat enroll/reset terlihat gagal. Mode (config services.api_reset_mail.mode):
+     *  - after_response (bawaan): dikirim setelah respons terkirim, di proses yang sama (defer(), Laravel 11),
+     *    tanpa antrean. Tidak butuh worker, jadi tidak ada email hilang bila `queue:work` belum dijalankan di server.
+     *  - queue: diantrekan (tabel jobs). Hanya aman bila `queue:work` berjalan.
+     * Kegagalan kirim tidak menjadi galat API (respons sudah terkirim); dicatat di log tanpa isi email/token.
+     */
+    private function deliver(User $user, Notification $notification, string $label): void
+    {
+        if (config('services.api_reset_mail.mode') === 'queue') {
+            try {
+                $user->notify($notification);
+            } catch (\Throwable $e) {
+                Log::error("API: {$label} gagal diantrekan", ['user_id' => $user->id, 'exception' => $e::class, 'error' => self::loggable($e)]);
+            }
+
+            return;
+        }
+
+        // always: true: tetap dikirim walau respons akhirnya >= 400, seperti pengiriman sinkron sebelumnya.
+        defer(function () use ($user, $notification, $label) {
+            try {
+                $user->notifyNow($notification);
+            } catch (\Throwable $e) {
+                Log::error("API: {$label} gagal dikirim", ['user_id' => $user->id, 'exception' => $e::class, 'error' => self::loggable($e)]);
+            }
+        }, always: true);
+    }
+
+    /**
+     * Teks galat yang aman dicatat. Pesan QueryException memuat SQL beserta nilai binding (email, hash password);
+     * yang dicatat hanya pesan driver di bawahnya.
+     */
+    private static function loggable(\Throwable $e): string
+    {
+        return $e instanceof QueryException ? ($e->getPrevious()?->getMessage() ?? $e::class) : $e->getMessage();
     }
 }

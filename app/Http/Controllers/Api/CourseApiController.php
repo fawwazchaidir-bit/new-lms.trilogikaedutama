@@ -37,7 +37,7 @@ class CourseApiController extends Controller
         if (!$course) {
             return response()->json([
                 'success' => false,
-                'message' => 'Course not found'
+                'message' => 'Kursus tidak ditemukan.'
             ], 404);
         }
 
