@@ -5,7 +5,7 @@ namespace Tests\Feature\Security;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Notifications\NewEnrollmentNotification;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\QueuedResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -50,7 +50,7 @@ class ApiEnrollmentTest extends TestCase
             ->assertJson(['success' => true]);
 
         $this->assertSame($before, $user->fresh()->password);
-        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $n) use ($user) {
+        Notification::assertSentTo($user, QueuedResetPassword::class, function (QueuedResetPassword $n) use ($user) {
             // Tautan mengarah ke halaman reset aplikasi dan memuat email penerima.
             $url = $n->toMail($user)->actionUrl;
 
@@ -93,7 +93,7 @@ class ApiEnrollmentTest extends TestCase
             ->assertStatus(429)
             ->assertJson(['success' => false]);
 
-        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+        Notification::assertSentToTimes($user, QueuedResetPassword::class, 1);
     }
 
     public function test_reset_password_failure_returns_generic_500(): void
@@ -128,7 +128,7 @@ class ApiEnrollmentTest extends TestCase
         $this->assertTrue($user->hasRole('student'));
         $this->assertSame('active', Enrollment::where('user_id', $user->id)->where('course_id', $course->id)->value('status'));
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertSentTo($user, QueuedResetPassword::class);
         Notification::assertSentToTimes($user, NewEnrollmentNotification::class, 1);
     }
 
@@ -154,7 +154,7 @@ class ApiEnrollmentTest extends TestCase
             'name' => $user->name, 'email' => $user->email, 'course_id' => $course->id,
         ])->assertOk()->assertJson(['is_new_user' => false]);
 
-        Notification::assertNotSentTo($user, ResetPassword::class);
+        Notification::assertNotSentTo($user, QueuedResetPassword::class);
         $this->assertTrue(Enrollment::where('user_id', $user->id)->where('course_id', $course->id)->exists());
     }
 
@@ -170,7 +170,7 @@ class ApiEnrollmentTest extends TestCase
         $user = User::where('email', 'baru@example.test')->firstOrFail();
         $this->assertSame(1, Enrollment::where('user_id', $user->id)->count());
         Notification::assertSentToTimes($user, NewEnrollmentNotification::class, 1);
-        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+        Notification::assertSentToTimes($user, QueuedResetPassword::class, 1);
     }
 
     public function test_enroll_reactivates_cancelled_enrollment(): void
@@ -266,7 +266,7 @@ class ApiEnrollmentTest extends TestCase
 
         $user = User::where('email', 'balapan@example.test')->firstOrFail();
         $this->assertTrue(Enrollment::where('user_id', $user->id)->where('course_id', $course->id)->exists());
-        Notification::assertNotSentTo($user, ResetPassword::class); // tautan dikirim oleh pemenang, bukan yang kalah
+        Notification::assertNotSentTo($user, QueuedResetPassword::class); // tautan dikirim oleh pemenang, bukan yang kalah
         Notification::assertSentToTimes($user, NewEnrollmentNotification::class, 1);
     }
 }

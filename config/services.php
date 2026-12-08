@@ -67,4 +67,18 @@ return [
         'api_key' => env('LMS_API_KEY'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Webhook kursus LMS -> website utama (ditandatangani HMAC-SHA256)
+    |--------------------------------------------------------------------------
+    | webhook_url    : alamat lengkap, mis. https://<domain-web-utama>/api/webhooks/lms/course-update
+    | webhook_secret : HARUS sama dengan LMS_WEBHOOK_SECRET di .env web utama. Tidak ada nilai bawaan.
+    | Nama lama (MAIN_WEB_WEBHOOK_URL, LMS_WEBHOOK_SECRET) tetap dibaca supaya .env produksi yang sudah ada
+    | tidak perlu diubah. Dibaca lewat config() agar tetap jalan setelah `php artisan config:cache`.
+    */
+    'web_utama' => [
+        'webhook_url' => env('WEB_UTAMA_WEBHOOK_URL') ?: env('MAIN_WEB_WEBHOOK_URL'),
+        'webhook_secret' => env('WEB_UTAMA_WEBHOOK_SECRET') ?: env('LMS_WEBHOOK_SECRET'),
+    ],
+
 ];

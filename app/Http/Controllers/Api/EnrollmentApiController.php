@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use App\Notifications\QueuedResetPassword;
 use Spatie\Permission\Models\Role;
 
 class EnrollmentApiController extends Controller
@@ -87,7 +88,7 @@ class EnrollmentApiController extends Controller
 
         if ($isNewUser) {
             try {
-                Password::sendResetLink(['email' => $user->email]);
+                $this->sendResetLinkQueued($user->email);
             } catch (\Throwable $e) {
                 Log::error('Gagal kirim tautan atur-password (API enroll): ' . $e->getMessage());
             }
@@ -118,7 +119,7 @@ class EnrollmentApiController extends Controller
         ]);
 
         try {
-            $status = Password::sendResetLink(['email' => $request->email]);
+            $status = $this->sendResetLinkQueued($request->email);
         } catch (\Throwable $e) {
             Log::error('Reset password API failed', ['error' => $e->getMessage()]);
 
@@ -135,5 +136,22 @@ class EnrollmentApiController extends Controller
                 ? 'Tautan reset password dikirim ke email pengguna.'
                 : 'Gagal mengirim tautan reset password.',
         ]);
+    }
+
+    /**
+     * Buat token reset dan antrekan email tautannya.
+     *
+     * Dipanggil dari request server-to-server (website utama menunggu maksimal 15 detik). Pengiriman SMTP
+     * sinkron bisa menahan request lebih lama dari itu, jadi emailnya diantrekan (QueuedResetPassword).
+     * Pembatasan 60 detik per pengguna dan token tetap diurus PasswordBroker. Alur "lupa password" Breeze di
+     * web LMS tidak ikut berubah.
+     */
+    private function sendResetLinkQueued(string $email): string
+    {
+        return Password::sendResetLink(['email' => $email], function ($user, $token) {
+            $user->notify(new QueuedResetPassword($token));
+
+            return Password::RESET_LINK_SENT;
+        });
     }
 }

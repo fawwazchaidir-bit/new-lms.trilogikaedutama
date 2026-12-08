@@ -3,59 +3,19 @@
 namespace App\Observers;
 
 use App\Models\Course;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+use App\Services\WebUtamaWebhook;
 
+/**
+ * Pengirim webhook otomatis ke web utama. SAAT INI TIDAK TERDAFTAR (lihat komentar DISABLED di App\Models\Course);
+ * sinkron dilakukan manual lewat `php artisan courses:sync-to-main`. Bila didaftarkan lagi, pengiriman
+ * memakai App\Services\WebUtamaWebhook (HMAC + timestamp).
+ */
 class CourseObserver
 {
     protected function sendWebhook(Course $course, string $event): void
     {
-        $webhookUrl = env('MAIN_WEB_WEBHOOK_URL');
-        $secret = env('LMS_WEBHOOK_SECRET', 'default-webhook-secret');
-
-        if (empty($webhookUrl)) {
-            Log::info("CourseObserver: Webhook URL not configured, skipping {$event}");
-            return;
-        }
-
-        $payload = [
-            'event' => $event,
-            'course' => [
-                'id' => $course->id,
-                'title' => $course->title,
-                'slug' => $course->slug,
-                'description' => $course->description,
-                'price' => $course->price ?? 0,
-                'thumbnail' => $course->thumbnail,
-                'status' => $course->status,
-                'category_name' => $course->category?->name,
-            ],
-        ];
-
-        try {
-            $response = Http::withHeaders([
-                'X-LMS-Signature' => $secret,
-                'Content-Type' => 'application/json',
-            ])->timeout(10)->post($webhookUrl, $payload);
-
-            if ($response->successful()) {
-                Log::info("CourseObserver: Webhook {$event} sent successfully", [
-                    'course_id' => $course->id,
-                    'response' => $response->json()
-                ]);
-            } else {
-                Log::error("CourseObserver: Webhook {$event} failed", [
-                    'course_id' => $course->id,
-                    'status' => $response->status(),
-                    'body' => $response->body()
-                ]);
-            }
-        } catch (\Exception $e) {
-            Log::error("CourseObserver: Webhook {$event} exception", [
-                'course_id' => $course->id,
-                'error' => $e->getMessage()
-            ]);
-        }
+        // Hasil sudah dicatat oleh WebUtamaWebhook (tanpa secret/signature); galat tidak boleh menggagalkan simpan kursus.
+        app(WebUtamaWebhook::class)->send($event, WebUtamaWebhook::coursePayload($course));
     }
 
     /**
