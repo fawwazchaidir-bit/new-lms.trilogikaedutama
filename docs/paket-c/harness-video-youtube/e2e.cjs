@@ -44,8 +44,8 @@ async function newPage(b, { api = 'ok', delay = 0, preYT = false } = {}) {
   return { ctx, p };
 }
 const open = (p, slug, lesson) => p.goto(`${BASE}/courses/${slug}/learn/${lesson}`, { waitUntil: 'load' });
-const btnText = (p) => p.locator('button[wire\\:click="toggleComplete"]').innerText();
-const btnDisabled = (p) => p.locator('button[wire\\:click="toggleComplete"]').isDisabled();
+const btnText = (p) => p.locator('button[wire\\:click^="toggleComplete"]').innerText();
+const btnDisabled = (p) => p.locator('button[wire\\:click^="toggleComplete"]').isDisabled();
 const emit = (p, fn) => p.evaluate(fn);
 
 (async () => {
@@ -67,10 +67,10 @@ const emit = (p, fn) => p.evaluate(fn);
     await p.evaluate(() => { const i = window.__yt.instances[0]; i.events.onStateChange({ data: 2 }); });
     check('E1g PAUSED tidak membuka tombol', await btnDisabled(p));
     await p.evaluate(() => { const i = window.__yt.instances[0]; i.events.onStateChange({ data: 0 }); });
-    await p.waitForFunction(() => document.querySelector('button[wire\\:click="toggleComplete"]').innerText.includes('Mark Complete'), null, { timeout: 3000 });
+    await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Mark Complete'), null, { timeout: 3000 });
     check('E1h ENDED membuka tombol "Mark Complete"', !(await btnDisabled(p)));
-    await p.locator('button[wire\\:click="toggleComplete"]').click();
-    await p.waitForFunction(() => document.querySelector('button[wire\\:click="toggleComplete"]').innerText.includes('Completed'), null, { timeout: 8000 });
+    await p.locator('button[wire\\:click^="toggleComplete"]').click();
+    await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Completed'), null, { timeout: 8000 });
     check('E1i Livewire me-render ulang: iframe asli bertahan & pemutar tidak dihancurkan', await p.evaluate(() => document.getElementById('youtube-player')?.getAttribute('data-marker') === 'asli' && window.__yt.destroyed === 0));
     const embeds = p.reqs.filter((u) => u.includes('youtube.com/embed'));
     check('E1j tidak ada permintaan ke www.youtube.com/embed (hanya nocookie)', embeds.length === 0, JSON.stringify(embeds));
@@ -84,7 +84,7 @@ const emit = (p, fn) => p.evaluate(fn);
     await p.waitForFunction(() => window.__yt && window.__yt.instances.length === 1, null, { timeout: 8000 });
     check('E2 YT ada tapi YT.Player belum siap: tidak ada error, pemutar dibuat setelah siap', p.errs.filter((e) => !e.startsWith('Failed to load resource')).length === 0, JSON.stringify(p.errs));
     await emit(p, () => window.__yt.instances[0].events.onStateChange({ data: 0 }));
-    await p.waitForFunction(() => document.querySelector('button[wire\\:click="toggleComplete"]').innerText.includes('Mark Complete'), null, { timeout: 3000 });
+    await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Mark Complete'), null, { timeout: 3000 });
     check('E2b ENDED tetap membuka tombol', !(await btnDisabled(p)));
     await ctx.close(); }
 

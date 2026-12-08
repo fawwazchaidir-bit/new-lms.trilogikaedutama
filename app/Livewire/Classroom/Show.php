@@ -413,7 +413,16 @@ class Show extends Component
         }
     }
 
-    public function toggleComplete()
+    /**
+     * Tandai selesai / batalkan lesson aktif.
+     *
+     * @param  bool|null  $complete  keadaan tujuan yang dilihat siswa saat menekan tombol (true = "Mark Complete",
+     *                               false = "Completed"). Livewire menggabungkan klik-klik dalam 5 ms menjadi SATU permintaan
+     *                               berisi beberapa panggilan, jadi klik ganda cepat pada toggle murni menyelesaikan lalu
+     *                               langsung membatalkan. Dengan keadaan tujuan, panggilan kedua menjadi no-op (idempoten).
+     *                               null = toggle murni (perilaku lama untuk pemanggil lain).
+     */
+    public function toggleComplete(?bool $complete = null)
     {
         if (!$this->activeLesson)
             return;
@@ -451,7 +460,15 @@ class Show extends Component
             }
         }
 
-        if (isset($this->progress[$lessonId]) && $this->progress[$lessonId]) {
+        $isCompleted = isset($this->progress[$lessonId]) && $this->progress[$lessonId];
+
+        // Sudah di keadaan yang dituju tombol (mis. klik kedua dari klik ganda): tidak ada yang perlu diubah.
+        // Dibandingkan dengan keadaan yang dilihat siswa (Blade memakai isset pada $progress), sama dengan label tombol.
+        if ($complete !== null && $complete === isset($this->progress[$lessonId])) {
+            return;
+        }
+
+        if ($isCompleted) {
             // Mark incomplete
             LessonProgress::where('user_id', $userId)->where('lesson_id', $lessonId)->delete();
             unset($this->progress[$lessonId]);

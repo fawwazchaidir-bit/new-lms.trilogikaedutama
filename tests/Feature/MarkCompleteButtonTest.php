@@ -78,6 +78,23 @@ class MarkCompleteButtonTest extends TestCase
         return $m[1] ?? null;
     }
 
+    /** Tag pembuka <button> tombol Mark Complete / Completed (atribut saja, tanpa isi). */
+    private function buttonTag(string $html): string
+    {
+        $this->assertSame(
+            1,
+            preg_match('/<button\s+wire:click="toggleComplete\([^)]*\)"[^>]*>/s', $html, $m),
+            'Tombol toggleComplete tidak ditemukan di HTML.'
+        );
+
+        return $m[0];
+    }
+
+    private function completeLesson(User $student, Lesson $lesson): void
+    {
+        LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'is_completed' => true, 'completed_at' => now()]);
+    }
+
     // ---------------------------------------------------------------- (a) Non-YouTube
 
     #[DataProvider('nonYoutubeLessons')]
@@ -88,22 +105,30 @@ class MarkCompleteButtonTest extends TestCase
         $html = $this->showHtml($course, $lesson, $student);
 
         $this->assertStringNotContainsString('lessonVideo(', $html);
+        $this->assertStringNotContainsString('typeof lessonVideo', $html);
         $this->assertStringContainsString('x-data="{ canComplete: true }"', $html);
         $this->assertStringContainsString('Mark Complete', $html);
         $this->assertSame('Mark Complete', $this->labelText($html), 'Label awal dari server harus "Mark Complete", bukan kosong.');
-        $this->assertStringContainsString('wire:click="toggleComplete"', $html);
+        $button = $this->buttonTag($html);
+        $this->assertStringContainsString('wire:click="toggleComplete(true)"', $button);
+        $this->assertStringContainsString(':disabled="!canComplete"', $button);
+        $this->assertStringContainsString("{ 'opacity-50 cursor-not-allowed': !canComplete }", $button);
     }
 
     #[DataProvider('nonYoutubeLessons')]
     public function test_completed_non_youtube_lesson_shows_completed_without_the_lesson_video_component(string $type, string $content): void
     {
         [$course, $lesson, $student] = $this->lessonFor($type, $content);
-        LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'is_completed' => true, 'completed_at' => now()]);
+        $this->completeLesson($student, $lesson);
 
         $html = $this->showHtml($course, $lesson, $student);
 
         $this->assertStringNotContainsString('lessonVideo(', $html);
-        $this->assertStringContainsString('Completed', $html);
+        // JANGAN assertStringContainsString('Completed', ...): wire:snapshot selalu memuat "hasCompletedPreTest", jadi
+        // substring itu ada walau label tombol berubah/hilang. Ikat label ke tombolnya (teks setelah ikon <svg>).
+        $this->assertMatchesRegularExpression('/<\/svg>\s*Completed\s*<!--/', $html);
+        $this->assertNull($this->labelText($html), 'Pada keadaan selesai tidak ada label x-text "Mark Complete".');
+        $this->assertStringContainsString('wire:click="toggleComplete(false)"', $this->buttonTag($html));
     }
 
     // ---------------------------------------------------------------- (b) YouTube tidak berubah
@@ -119,7 +144,50 @@ class MarkCompleteButtonTest extends TestCase
         $this->assertStringContainsString('Watch to Complete', $html);
         // Keadaan awal = terkunci: teks awal dari server mengikuti komponen (canComplete=false sampai video selesai).
         $this->assertSame('Watch to Complete', $this->labelText($html));
-        $this->assertStringContainsString(':disabled="!canComplete', $html);
+        $button = $this->buttonTag($html);
+        $this->assertStringContainsString('wire:click="toggleComplete(true)"', $button);
+        $this->assertStringContainsString(':disabled="!canComplete"', $button);
+        $this->assertStringContainsString("{ 'opacity-50 cursor-not-allowed': !canComplete }", $button);
+    }
+
+    /**
+     * lessonVideo selalu mulai terkunci (canComplete=false) setelah halaman dimuat, termasuk pada lesson yang SUDAH selesai.
+     * Dulu ekspresi `!canComplete && '{{ !isset(...) }}'` menjadi `!canComplete && ''` = '' pada lesson selesai, dan Alpine
+     * memasang atribut disabled untuk string kosong: tombol "Completed" tampak aktif tetapi mati (tidak bisa dibatalkan).
+     * Ekspresi harus literal boolean dari server, tanpa bergantung pada canComplete.
+     */
+    public function test_completed_youtube_lesson_button_is_never_locked(): void
+    {
+        [$course, $lesson, $student] = $this->lessonFor('video', 'https://youtu.be/'.self::ID);
+        $this->completeLesson($student, $lesson);
+
+        $html = $this->showHtml($course, $lesson, $student);
+
+        $button = $this->buttonTag($html);
+        $this->assertStringContainsString(':disabled="false"', $button);
+        $this->assertStringContainsString("{ 'opacity-50 cursor-not-allowed': false }", $button);
+        $this->assertStringNotContainsString('canComplete', $button, 'Tombol selesai tidak boleh bergantung pada canComplete.');
+        $this->assertStringNotContainsString("&& '", $button);
+        $this->assertStringContainsString('wire:click="toggleComplete(false)"', $button);
+        // Komponen tetap dipakai (kunci tonton berlaku lagi setelah dibatalkan); hanya tombol selesai yang tidak terkunci.
+        $this->assertStringContainsString('lessonVideo({ videoId: \''.self::ID.'\' })', $html);
+    }
+
+    /**
+     * Bila script lessonVideo gagal dimuat (diblokir, aset 404, jaringan putus), `x-data="lessonVideo(...)"` melempar
+     * ReferenceError: x-text jadi undefined (label kosong) dan :disabled tidak pernah dievaluasi (tombol aktif, syarat tonton
+     * terlewati). x-data harus jatuh ke keadaan terkunci bila fungsinya tidak ada.
+     */
+    public function test_youtube_lesson_falls_back_to_locked_state_when_the_component_script_is_missing(): void
+    {
+        [$course, $lesson, $student] = $this->lessonFor('video', 'https://youtu.be/'.self::ID);
+
+        $html = $this->showHtml($course, $lesson, $student);
+
+        $this->assertStringContainsString(
+            'x-data="typeof lessonVideo === \'function\' ? lessonVideo({ videoId: \''.self::ID.'\' }) : { canComplete: false }"',
+            $html
+        );
     }
 
     // ---------------------------------------------------------------- (c) Komponen Alpine harus ikut dimuat
@@ -188,6 +256,47 @@ class MarkCompleteButtonTest extends TestCase
         // Setelah selesai, tombol menampilkan "Completed" dan klik berikutnya membatalkan (perilaku yang sudah ada).
         $this->assertStringContainsString('Completed', $component->html());
         $component->call('toggleComplete');
+        $this->assertDatabaseMissing('lesson_progress', ['user_id' => $student->id, 'lesson_id' => $lesson->id]);
+    }
+
+    // ---------------------------------------------------------------- (e) Klik ganda cepat
+
+    /**
+     * Livewire menggabungkan klik dalam 5 ms menjadi satu permintaan berisi beberapa panggilan. Tombol mengirim keadaan
+     * tujuan sehingga panggilan kedua menjadi no-op; toggle murni menyelesaikan lalu langsung membatalkan.
+     */
+    public function test_repeated_complete_click_does_not_undo_the_completion(): void
+    {
+        [$course, $lesson, $student] = $this->lessonFor('text', '<p>Isi.</p>');
+        $component = Livewire::actingAs($student)->test(Show::class, ['course' => $course, 'lesson' => $lesson->slug]);
+
+        $component->call('toggleComplete', true)->call('toggleComplete', true);
+
+        $this->assertSame(1, LessonProgress::where(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'is_completed' => true])->count());
+        $this->assertMatchesRegularExpression('/<\/svg>\s*Completed\s*<!--/', $component->html());
+        $this->assertStringContainsString('wire:click="toggleComplete(false)"', $this->buttonTag($component->html()));
+    }
+
+    public function test_repeated_undo_click_does_not_complete_again(): void
+    {
+        [$course, $lesson, $student] = $this->lessonFor('text', '<p>Isi.</p>');
+        $this->completeLesson($student, $lesson);
+        $component = Livewire::actingAs($student)->test(Show::class, ['course' => $course, 'lesson' => $lesson->slug]);
+
+        $component->call('toggleComplete', false)->call('toggleComplete', false);
+
+        $this->assertDatabaseMissing('lesson_progress', ['user_id' => $student->id, 'lesson_id' => $lesson->id]);
+        $this->assertStringContainsString('wire:click="toggleComplete(true)"', $this->buttonTag($component->html()));
+    }
+
+    public function test_target_state_that_is_already_reached_changes_nothing(): void
+    {
+        [$course, $lesson, $student] = $this->lessonFor('text', '<p>Isi.</p>');
+        $component = Livewire::actingAs($student)->test(Show::class, ['course' => $course, 'lesson' => $lesson->slug]);
+
+        // "Batalkan" pada lesson yang belum selesai (mis. halaman basi di tab lain): tidak membuat baris apa pun.
+        $component->call('toggleComplete', false);
+
         $this->assertDatabaseMissing('lesson_progress', ['user_id' => $student->id, 'lesson_id' => $lesson->id]);
     }
 }
