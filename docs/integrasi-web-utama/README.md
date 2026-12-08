@@ -10,7 +10,7 @@ Pernyataan untuk developer web utama: [`../KONFIRMASI-LMS-UNTUK-WEB-UTAMA.md`](.
 | Pengirim | `App\Services\WebUtamaWebhook` (dipakai `php artisan courses:sync-to-main` dan `CourseObserver`) |
 | Tujuan | `WEB_UTAMA_WEBHOOK_URL`, mis. `https://<domain-web-utama>/api/webhooks/lms/course-update` |
 | Header | `X-LMS-Timestamp` (unix detik), `X-LMS-Signature` = `hex(hmac_sha256("{timestamp}.{raw_body}", secret))` |
-| Retry | maks. 3 percobaan (jeda 1 dtk, 3 dtk) untuk gagal sambung dan HTTP 408/425/429/5xx; **tidak** untuk 401/403/404/422. Timestamp dan signature dibuat baru di tiap percobaan. |
+| Retry | maks. 3 percobaan (jeda 1 dtk, 3 dtk) untuk gagal sambung dan HTTP 408/425/429/500/502/503/504 (status 5xx lain, mis. 501 atau 520-524 dari proxy, tidak diulang); **tidak** untuk 401/403/404/422. Timestamp dan signature dibuat baru di tiap percobaan. |
 | Secret | `WEB_UTAMA_WEBHOOK_SECRET`, **sama persis** dengan `LMS_WEBHOOK_SECRET` di `.env` web utama. Tidak ada nilai bawaan: kosong = tidak ada yang dikirim. |
 | Nama env lama | `MAIN_WEB_WEBHOOK_URL` dan `LMS_WEBHOOK_SECRET` masih dibaca bila nama baru kosong. |
 | Respons web utama `200 "Program deleted, event ignored"` | dianggap sukses (ditandai "diabaikan" di output perintah). Balasan ini baru ada setelah PR #45 web utama di-merge; sebelumnya web utama membuat ulang program yang sudah dihapus admin. |
@@ -42,7 +42,7 @@ LMS_OUT=/tmp/lms-out.json php vendor/bin/phpunit tests/Feature/Interop/LmsRealRe
 ## 2. Email tautan atur/reset password dari API
 
 `POST /api/v1/enroll` (pengguna baru) dan `POST /api/v1/reset-password` membuat token reset lalu mengirim emailnya
-**tanpa menahan respons API** (web utama hanya menunggu 15 detik). Respons API tidak berubah (200 / 401 / 422 / 429 / 500).
+**tanpa menahan respons API** (web utama menunggu 15 detik setelah PR #49; sebelumnya 30 detik). Kode status API tidak berubah (enroll: 200 / 401 / 422 / 500; reset-password: 200 / 401 / 422 / 429 / 500).
 Alur "lupa password" di web LMS (Breeze) tidak berubah.
 
 Dua mode, dipilih lewat `API_RESET_MAIL_MODE` di `.env`:
@@ -60,7 +60,7 @@ Catatan perilaku:
 - Kegagalan SMTP tidak lagi menjadi `500` di API (respons sudah terkirim); dicatat di `storage/logs/laravel.log` sebagai
   `API reset password: email tautan gagal dikirim`. Pantau log ini setelah rilis.
 - Di PHP-FPM/LiteSpeed respons benar-benar dilepas lebih dulu (`fastcgi_finish_request`). Di handler PHP yang tidak mendukungnya, email tetap
-  terkirim tetapi respons baru selesai sesudahnya (tidak lebih buruk dari sebelumnya; `MAIL_TIMEOUT` membatasi). **Belum diverifikasi di server produksi.**
+  terkirim tetapi respons baru selesai sesudahnya (tidak lebih buruk dari sebelumnya). `MAIL_TIMEOUT` membatasi **tiap operasi soket**, bukan total pengiriman: SMTP yang lambat tetapi masih membalas bisa memakan puluhan detik. **Belum diverifikasi di server produksi.**
 - Mode `queue`: job dengan token yang sudah diganti permintaan reset berikutnya, atau sudah kedaluwarsa (60 menit), **tidak dikirim** (`shouldSend`).
   Token reset ikut tersimpan di payload tabel `jobs` sampai diproses (dan di `failed_jobs` bila gagal); biasakan `queue:prune-failed`.
 - Tautan di email memakai `APP_URL` bila dikirim dari worker (CLI), jadi `APP_URL` produksi harus `https://<domain-lms>`.
@@ -74,6 +74,6 @@ Catatan perilaku:
 
 ## 3. Timeout SMTP
 
-`config/mail.php` → `smtp.timeout` kini `MAIL_TIMEOUT` (bawaan **10 detik**), sebelumnya tanpa batas (soket PHP: 60 dtk).
+`config/mail.php` → `smtp.timeout` kini `MAIL_TIMEOUT` (bawaan **10 detik**), sebelumnya `default_socket_timeout` PHP (60 detik). Ini batas **per operasi soket** (sambung, tiap balasan SMTP), bukan total pengiriman.
 Berlaku untuk semua email lewat SMTP (request maupun worker). Naikkan `MAIL_TIMEOUT` bila server SMTP Anda memang lambat.
 Nilai kosong, `0`, atau `null` kembali ke 10 detik, dan nilai negatif jadi 1 detik (tidak pernah 0, yang membuat semua email SMTP gagal).
