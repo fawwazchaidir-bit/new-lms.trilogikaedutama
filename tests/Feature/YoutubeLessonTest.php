@@ -54,6 +54,8 @@ class YoutubeLessonTest extends TestCase
             'title' => 'Video Uji',
             'slug' => $slug,
             'content' => $content,
+            // Tes akses memeriksa penolakan untuk non-peserta; pratinjau (is_preview) tidak boleh ikut campur.
+            'is_preview' => false,
         ]);
 
         return [$course, $lesson];
