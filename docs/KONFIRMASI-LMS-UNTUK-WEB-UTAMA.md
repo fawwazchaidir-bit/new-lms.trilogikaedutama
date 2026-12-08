@@ -4,7 +4,7 @@ Tanggal: 8 Desember 2026
 Dari: tim LMS Trilogika Edutama
 Untuk: developer web utama (`web-trilogika-utama`)
 Dasar: audit repo LMS terhadap dokumen koordinasi PR #45 dan #49, serta pembacaan langsung kode web utama (`LmsWebhookController`, `LmsCertificateController`, `LmsService`, `docs/LMS-WEBHOOK-HMAC.md`).
-Perbaikan sisi LMS: PR integrasi LMS **[nomor PR: isi setelah PR dibuka]**, dokumen teknis di `docs/integrasi-web-utama/README.md`.
+Perbaikan sisi LMS: PR integrasi LMS: https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/5, dokumen teknis di `docs/integrasi-web-utama/README.md`.
 
 ---
 
@@ -13,7 +13,7 @@ Perbaikan sisi LMS: PR integrasi LMS **[nomor PR: isi setelah PR dibuka]**, doku
 | # | Pertanyaan | Jawaban |
 |---|---|---|
 | 1 | Ada LMS lain di produksi yang memanggil `/api/lms/certificates`? | **Tidak ada.** Hanya satu LMS di produksi. Dan LMS ini sendiri **tidak memanggil** endpoint itu (tidak ada kode klien sertifikat di LMS). **PR #45 aman di-merge** dari sisi LMS. |
-| 2 | Webhook web utama diverifikasi dengan HMAC atau secret mentah? | **HMAC saja**, sesuai kode `LmsWebhookController` (`hash_hmac('sha256', "{timestamp}.{raw_body}", secret)`, toleransi 300 detik, signature sekali pakai). Secret mentah ditolak 401. **Pengirim LMS lama memakai secret mentah, jadi sinkron kursus LMS → web utama ditolak 401 sampai patch LMS (PR di atas) dideploy.** Patch sudah dibuat dan terbukti kompatibel (lihat bagian Bukti). |
+| 2 | Webhook web utama diverifikasi dengan HMAC atau secret mentah? | **HMAC saja**, sesuai kode `LmsWebhookController` (`hash_hmac('sha256', "{timestamp}.{raw_body}", secret)`, toleransi 300 detik, signature sekali pakai). Secret mentah ditolak 401. **Pengirim LMS lama memakai secret mentah, jadi sinkron kursus LMS → web utama ditolak 401 sampai patch LMS (PR LMS #5) dideploy.** Patch sudah dibuat dan terbukti kompatibel (lihat bagian Bukti). |
 | 3 | URL login produksi LMS | **Domain: kemungkinan besar `https://lms.trilogikaedutama.id`** (dari path server di dokumen audit LMS; belum dikonfirmasi tim hosting). **Halaman login: `{domain}/login`.** Halaman `{domain}/` adalah landing page LMS, bukan redirect ke login. Karena PR #49 menulis `Silakan login di: <asal LMS_API_URL>` tanpa path, pengguna akan mendarat di landing page. Usul: tambahkan `/login` di `LmsService::loginUrl()`. |
 ---
 
