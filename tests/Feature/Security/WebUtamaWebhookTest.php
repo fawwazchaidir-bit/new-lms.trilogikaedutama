@@ -509,6 +509,28 @@ class WebUtamaWebhookTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public static function nonStringMessages(): array
+    {
+        return [
+            'array' => [['a', 'b']],
+            'objek' => [['detail' => 'x']],
+            'angka' => [42],
+            'null' => [null],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonStringMessages')]
+    public function test_a_2xx_reply_with_a_non_string_message_is_success_not_an_exception(mixed $message): void
+    {
+        Http::fake(['*' => Http::response(['message' => $message], 200)]);
+
+        $result = app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
+
+        $this->assertTrue($result->ok);
+        $this->assertFalse($result->ignored);
+        Http::assertSentCount(1);
+    }
+
     // ------------------------------------------------------------------ konfigurasi
 
     public function test_nothing_is_sent_without_a_secret_and_there_is_no_default_secret(): void

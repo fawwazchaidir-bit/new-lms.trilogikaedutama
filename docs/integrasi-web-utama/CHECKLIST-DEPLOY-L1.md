@@ -24,9 +24,9 @@ Rujukan: [`README.md`](README.md) (kontrak lengkap), [`../KONFIRMASI-LMS-UNTUK-W
 
 1. [ ] **Web utama lebih dulu** (bila ada perubahan baru yang belum live): `LMS_WEBHOOK_SECRET` terisi dengan secret baru di `.env` web utama. Selama LMS belum dipatch, webhook LMS lama memang ditolak 401 (tidak ada yang rusak yang tadinya jalan).
 2. [ ] **LMS**: deploy kode (PR #5 dan PR L-2…L-6 ini, dalam urutan merge). Jangan menimpa `.env`.
-3. [ ] **LMS `.env`**: isi `WEB_UTAMA_WEBHOOK_URL=https://<domain-web-utama>/api/webhooks/lms/course-update` dan `WEB_UTAMA_WEBHOOK_SECRET=<secret yang sama persis>`.
+3. [ ] **LMS `.env`**: isi `WEB_UTAMA_WEBHOOK_URL=https://<domain-web-utama>/api/webhooks/lms/course-update` dan `WEB_UTAMA_WEBHOOK_SECRET=<secret yang sama persis>`. Pakai URL **akhir** (https, domain final, tanpa redirect): POST yang diarahkan ulang (301/302) berubah menjadi GET tanpa body dan dilaporkan sebagai kegagalan.
 4. [ ] **LMS**: jalankan `php artisan optimize:clear` (cron sekali jalan; `>> storage/logs/cron-once.log 2>&1`). Tanpa ini konfigurasi lama masih ter-cache.
-5. [ ] **LMS**: `php artisan migrate --force` hanya bila ada migrasi baru di rilis ini (rilis L-2…L-6 **tidak menambah migrasi**; pastikan juga migrasi PR sebelumnya sudah jalan).
+5. [ ] **LMS**: `php artisan migrate --force` (cron sekali jalan). Rilis L-2…L-6 menambah **satu migrasi**: tabel `legacy_password_resets` (catatan akun yang sudah diproses perintah L-6; tidak mengubah tabel yang ada). Pastikan juga migrasi PR sebelumnya ikut jalan.
 6. [ ] **Smoke test webhook**: `php artisan courses:sync-to-main` → harapkan `✓`/`○` per kursus dan kode keluar 0. `✗ HTTP 401` = secret/jam tidak cocok; `✗ ... tidak sesuai kontrak` = data kursus LMS (mis. judul kosong) yang harus dibenahi.
 7. [ ] **Smoke test API dari web utama** (lewat admin web utama atau `curl` dengan `X-API-KEY`):
    - [ ] enroll email baru → 200, `is_new_user: true`, **tanpa** `credentials`; email "Selamat bergabung" dan "atur password" tiba.
@@ -34,9 +34,11 @@ Rujukan: [`README.md`](README.md) (kontrak lengkap), [`../KONFIRMASI-LMS-UNTUK-W
    - [ ] reset-password dua kali berturut-turut → 200 lalu 429 dengan `retry_after`.
    - [ ] respons enroll/reset terasa cepat (< 5 detik) walau SMTP lambat.
    - [ ] `GET /api/v1/courses` → tiap item punya `id` dan `title`.
-8. [ ] **Pantau `storage/logs/laravel.log`** 24 jam: cari `email tautan gagal dikirim`, `email pendaftaran`, `tidak sesuai kontrak`.
+8. [ ] **Pantau `storage/logs/laravel.log`** 24 jam: cari `gagal dikirim`, `gagal diantrekan` (mis. `API: tautan atur password gagal dikirim`, `API: email pendaftaran gagal dikirim`) dan `tidak sesuai kontrak`. Untuk pengguna baru, kegagalan tautan atur-password berarti pembeli belum punya jalan masuk: kirim ulang lewat `POST /api/v1/reset-password`.
 
 ## C. L-6: akun lama (setelah deploy stabil, **keputusan pemilik sistem**)
+
+Syarat: migrasi B.5 sudah jalan (`--execute` menolak berjalan tanpa tabel `legacy_password_resets`; dry-run tetap bisa). `--before` dibaca dalam zona waktu aplikasi (`APP_TIMEZONE`, bawaan UTC), bukan waktu lokal.
 
 1. [ ] **Dry-run di produksi** (cron sekali jalan, tidak mengubah apa pun):
    `cd <folder-lms> && php artisan lms:reset-legacy-enroll-passwords --before="<waktu deploy c281372>" >> storage/logs/cron-once.log 2>&1`
@@ -44,13 +46,13 @@ Rujukan: [`README.md`](README.md) (kontrak lengkap), [`../KONFIRMASI-LMS-UNTUK-W
 3. [ ] Putuskan: hanya TARGET, atau `--include-touched`? (yang kedua bisa memaksa orang yang sudah mengganti password sendiri memakai tautan.)
 4. [ ] Siapkan komunikasi singkat ke peserta (email atur-password datang dari alamat LMS; tautan 60 menit; sesudahnya pakai "Lupa password").
 5. [ ] Jalankan bertahap, mis. cron per jam: `php artisan lms:reset-legacy-enroll-passwords --execute --yes --before="..." --limit=<di bawah batas email/jam>`.
-6. [ ] Ulangi dry-run sampai TARGET = 0; cek log untuk `email gagal dikirim` (akun itu tetap berpassword lama dan dicoba lagi di jalankan berikutnya).
+6. [ ] Ulangi dry-run sampai TARGET = 0 (akun yang sudah diproses tercatat di `legacy_password_resets` dan tidak pernah diproses lagi, termasuk dengan `--include-touched`); cek log untuk `email gagal dikirim` (akun itu tetap berpassword lama dan dicoba lagi di jalankan berikutnya). Bila run berhenti karena email gagal berturut-turut pada id yang sama (alamat tidak valid), lewati dengan `--exclude-ids=<id,id>`.
 7. [ ] **Hapus cron L-6** setelah selesai.
 
 ## D. Rollback
 
-- Kode LMS: kembalikan berkas ke rilis sebelumnya dari backup/Git. Tidak ada migrasi di rilis L-2…L-6, jadi database tidak perlu dikembalikan.
-- Webhook bermasalah: kosongkan `WEB_UTAMA_WEBHOOK_SECRET` (LMS berhenti mengirim; web utama tidak terpengaruh), lalu `optimize:clear`.
+- Kode LMS: kembalikan berkas ke rilis sebelumnya dari backup/Git. Migrasi `legacy_password_resets` tidak perlu dibatalkan (tabel baru yang tidak dipakai kode lama); database tidak perlu dikembalikan.
+- Webhook bermasalah: kosongkan **kedua** nama env, `WEB_UTAMA_WEBHOOK_SECRET` dan yang lama `LMS_WEBHOOK_SECRET` (nama lama masih terbaca bila yang baru kosong), lalu `optimize:clear`. LMS berhenti mengirim; web utama tidak terpengaruh.
 - L-6 yang sudah jalan **tidak bisa di-rollback** (password lama sengaja dibuang); pemulihan = pemilik memakai tautan/"Lupa password".
 
 ## E. Yang tidak bisa diverifikasi dari luar produksi (isi saat deploy)

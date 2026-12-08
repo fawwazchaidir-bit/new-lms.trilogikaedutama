@@ -64,7 +64,7 @@ belum bisa dipastikan dari luar. Dengan `queue` tanpa worker, pembeli baru (pass
 Catatan perilaku:
 
 - Kegagalan SMTP tidak lagi menjadi `500` di API (respons sudah terkirim); dicatat di `storage/logs/laravel.log` sebagai
-  `API reset password: email tautan gagal dikirim`. Pantau log ini setelah rilis.
+  `API: tautan atur password gagal dikirim` (pendaftaran: `API: email pendaftaran gagal dikirim`; mode antrean: `... gagal diantrekan`), dengan `user_id` tanpa isi email/token. Pantau log ini setelah rilis.
 - Di PHP-FPM/LiteSpeed respons benar-benar dilepas lebih dulu (`fastcgi_finish_request`). Di handler PHP yang tidak mendukungnya, email tetap
   terkirim tetapi respons baru selesai sesudahnya (tidak lebih buruk dari sebelumnya). `MAIL_TIMEOUT` membatasi **tiap operasi soket**, bukan total pengiriman: SMTP yang lambat tetapi masih membalas bisa memakan puluhan detik. **Belum diverifikasi di server produksi.**
 - Mode `queue`: job dengan token yang sudah diganti permintaan reset berikutnya, atau sudah kedaluwarsa (60 menit), **tidak dikirim** (`shouldSend`).
@@ -118,6 +118,8 @@ Cara pengenalan akun (tidak ada kolom penanda asal akun atau "password pernah di
 | tidak punya transaksi di LMS | peserta yang daftar sendiri lalu membeli punya baris `transactions` |
 | pendaftaran pertama dibuat ±`--window` detik (bawaan 5) dari saat akun dibuat | API membuat user + enrollment dalam satu request |
 | `updated_at` = `created_at` | semua alur ganti password/profil memakai Eloquent sehingga menyentuh `updated_at` (login/logout tidak) |
+
+Akun yang sudah diproses perintah ini dicatat di tabel `legacy_password_resets` (migrasi baru; `--execute` menolak jalan tanpa tabel itu) dan **tidak pernah diproses lagi**, termasuk dengan `--include-touched`: `updated_at` bergeser oleh perintah itu sendiri dan oleh pemilik yang memasang password sendiri, jadi tidak bisa dipakai sebagai penanda. `--exclude-ids=1,2` melewati akun tertentu (mis. alamat email yang terus gagal).
 
 Akun yang cocok semua syarat kecuali `updated_at` sudah bergeser **dilaporkan terpisah** ("tidak bisa dipastikan") dan baru diproses dengan `--include-touched`.
 Peserta yang mengubah profil tetapi tidak pernah mengganti password akan terhitung di sini; keputusan memasukkan mereka ada di pemilik sistem.

@@ -10,6 +10,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -181,6 +182,43 @@ class ApiContractL3L4Test extends TestCase
         $this->assertFalse($second->json('data.is_new_user'));
         $this->assertFalse($third->json('data.is_new_user'));
         $this->assertSame($first->json('data.user.id'), $second->json('data.user.id'));
+    }
+
+    public function test_a_concurrent_reactivation_of_a_cancelled_enrollment_mails_only_once(): void
+    {
+        Notification::fake();
+        $user = $this->makeUser('student');
+        $course = $this->makeCourse();
+        $enrollment = $this->enroll($user, $course, 'cancelled');
+
+        // Simulasi balapan: tepat setelah request ini membaca baris 'cancelled', request lain sudah mengaktifkannya.
+        $raced = false;
+        Enrollment::retrieved(function ($model) use (&$raced, $enrollment) {
+            if (! $raced && $model->id === $enrollment->id) {
+                $raced = true;
+                DB::table('enrollments')->where('id', $enrollment->id)->update(['status' => 'active']);
+            }
+        });
+
+        $this->postApi('/api/v1/enroll', ['name' => $user->name, 'email' => $user->email, 'course_id' => $course->id])->assertOk();
+
+        $this->assertTrue($raced);
+        $this->assertSame('active', $enrollment->fresh()->status);
+        Notification::assertNotSentTo($user, NewEnrollmentNotification::class); // pemenang balapan yang mengirim, bukan request ini
+    }
+
+    public function test_reactivating_a_cancelled_enrollment_normally_mails_once(): void
+    {
+        Notification::fake();
+        $user = $this->makeUser('student');
+        $course = $this->makeCourse();
+        $enrollment = $this->enroll($user, $course, 'cancelled');
+
+        $this->postApi('/api/v1/enroll', ['name' => $user->name, 'email' => $user->email, 'course_id' => $course->id])->assertOk();
+        $this->postApi('/api/v1/enroll', ['name' => $user->name, 'email' => $user->email, 'course_id' => $course->id])->assertOk();
+
+        $this->assertSame('active', $enrollment->fresh()->status);
+        Notification::assertSentToTimes($user, NewEnrollmentNotification::class, 1);
     }
 
     public function test_email_case_differences_do_not_create_a_second_user(): void

@@ -32,6 +32,9 @@ use Illuminate\Support\Str;
  *    ditulis tanpa timestamp). Akun yang updated_at-nya sudah bergeser TIDAK bisa dibuktikan masih berpassword lama:
  *    dilaporkan terpisah dan hanya ikut diproses bila --include-touched diberikan.
  *
+ * Akun yang sudah diproses dicatat di tabel legacy_password_resets (di transaksi yang sama dengan penggantian password) dan tidak
+ * pernah dipilih lagi: updated_at tidak bisa jadi penanda karena perintah ini sendiri dan pemilik akun menggesernya.
+ *
  * Password baru tidak pernah ditampilkan, dicatat, atau disimpan selain sebagai hash; pemilik hanya menerima tautan.
  */
 class ResetLegacyEnrollPasswords extends Command
@@ -41,18 +44,23 @@ class ResetLegacyEnrollPasswords extends Command
         {--yes : Lewati pertanyaan konfirmasi untuk --execute (wajib bila dijalankan non-interaktif, mis. cron)}
         {--before=2026-02-27 : Hanya akun yang dibuat SEBELUM waktu ini (zona waktu aplikasi). Isi dengan waktu deploy perbaikan c281372 di produksi bila tahu}
         {--window=5 : Toleransi detik antara pembuatan akun dan pendaftaran pertama}
-        {--include-touched : Sertakan juga akun yang updated_at-nya sudah bergeser (tidak bisa dipastikan belum ganti password)}
+        {--include-touched : Sertakan juga akun yang updated_at-nya sudah bergeser (tidak bisa dipastikan belum ganti password). Akun yang sudah diproses perintah ini tidak pernah diproses ulang}
         {--limit=100 : Maksimal akun yang diproses per jalankan (bertahap; jalankan ulang/cron per jam)}
         {--pause-ms=1000 : Jeda antar email, agar tidak melewati batas kirim SMTP}
+        {--exclude-ids= : Daftar id akun (pisahkan koma) yang dilewati, mis. alamat email yang terus gagal}
         {--max-failures=5 : Berhenti bila sekian email gagal berturut-turut (biasanya batas kirim SMTP tercapai)}';
 
     protected $description = 'Hitung (dry-run) atau reset password akun peserta hasil API enroll sebelum perbaikan kebocoran kredensial';
 
     /** Kelas hasil klasifikasi satu akun. */
+    private const SKIP_DONE = 'sudah_diproses';
     private const SKIP_TRANSACTION = 'transaksi';
     private const SKIP_NOT_ENROLL = 'bukan_enroll';
     private const UNTOUCHED = 'belum_diubah';
     private const TOUCHED = 'tersentuh';
+
+    /** @var list<int> */
+    private array $excludeIds = [];
 
     public function handle(): int
     {
@@ -62,6 +70,14 @@ class ResetLegacyEnrollPasswords extends Command
             $before = Carbon::parse((string) $this->option('before'), config('app.timezone'));
         } catch (\Throwable) {
             $this->error('Nilai --before tidak valid. Contoh: --before=2026-02-27 atau --before="2026-02-27 13:30:00".');
+
+            return self::FAILURE;
+        }
+
+        $this->excludeIds = array_values(array_unique(array_filter(array_map('intval', array_filter(array_map('trim', explode(',', (string) $this->option('exclude-ids'))))))));
+
+        if ($execute && ! Schema::hasTable('legacy_password_resets')) {
+            $this->error('Tabel legacy_password_resets belum ada: jalankan `php artisan migrate --force` dulu (catatan akun yang sudah diproses).');
 
             return self::FAILURE;
         }
@@ -112,7 +128,8 @@ class ResetLegacyEnrollPasswords extends Command
         return User::query()
             ->whereHas('roles', fn ($q) => $q->where('name', 'student'))
             ->whereDoesntHave('roles', fn ($q) => $q->where('name', '!=', 'student'))
-            ->where('users.created_at', '<', $before);
+            ->where('users.created_at', '<', $before)
+            ->when($this->excludeIds, fn ($q) => $q->whereNotIn('users.id', $this->excludeIds));
     }
 
     /** Kolom bantu untuk klasifikasi: waktu pendaftaran pertama dan ada-tidaknya transaksi. */
@@ -127,11 +144,23 @@ class ResetLegacyEnrollPasswords extends Command
                 ->limit(1)]);
         }
 
+        if (Schema::hasTable('legacy_password_resets')) {
+            $query->addSelect(['has_processed' => DB::table('legacy_password_resets')
+                ->selectRaw('1')
+                ->whereColumn('legacy_password_resets.user_id', 'users.id')
+                ->limit(1)]);
+        }
+
         return $query;
     }
 
     private function classify(User $user, int $window): string
     {
+        // Sudah diproses perintah ini: tidak pernah diproses lagi, apa pun yang terjadi pada updated_at sesudahnya.
+        if ($user->getAttribute('has_processed')) {
+            return self::SKIP_DONE;
+        }
+
         if ($user->getAttribute('has_transaction')) {
             return self::SKIP_TRANSACTION;
         }
@@ -151,6 +180,7 @@ class ResetLegacyEnrollPasswords extends Command
             'semua' => User::count(),
             'student' => User::query()->whereHas('roles', fn ($q) => $q->where('name', 'student'))->whereDoesntHave('roles', fn ($q) => $q->where('name', '!=', 'student'))->count(),
             'sebelum' => 0,
+            self::SKIP_DONE => 0,
             self::SKIP_TRANSACTION => 0,
             self::SKIP_NOT_ENROLL => 0,
             self::UNTOUCHED => 0,
@@ -173,6 +203,7 @@ class ResetLegacyEnrollPasswords extends Command
             ['Semua akun', $r['semua']],
             ['Peran hanya student', $r['student']],
             ['  … dibuat sebelum batas waktu', $r['sebelum']],
+            ['    dikecualikan: sudah diproses perintah ini sebelumnya', $r[self::SKIP_DONE]],
             ['    dikecualikan: pernah bertransaksi di LMS (mendaftar sendiri)', $r[self::SKIP_TRANSACTION]],
             ['    dikecualikan: pendaftaran pertama bukan saat akun dibuat', $r[self::SKIP_NOT_ENROLL]],
             ['    cocok pola "dibuat via API enroll": password pasti belum diubah  <= TARGET', $r[self::UNTOUCHED]],
@@ -254,6 +285,9 @@ class ResetLegacyEnrollPasswords extends Command
             if (! $fresh || ! in_array($this->classify($fresh, $window), $wanted, true) || ! $seenUpdatedAt || ! $fresh->updated_at->equalTo($seenUpdatedAt)) {
                 return false;
             }
+
+            // Catat dulu (kunci primer): satu akun hanya bisa diproses sekali, di transaksi yang sama dengan penggantian password.
+            DB::table('legacy_password_resets')->insert(['user_id' => $fresh->id, 'processed_at' => now()]);
 
             $fresh->forceFill([
                 'password' => Hash::make(Str::random(64)),

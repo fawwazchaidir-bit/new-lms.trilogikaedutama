@@ -271,6 +271,88 @@ class ResetLegacyEnrollPasswordsTest extends TestCase
         Sleep::assertSequence([Sleep::for(750)->milliseconds(), Sleep::for(750)->milliseconds()]);
     }
 
+    public function test_include_touched_is_idempotent_across_runs_and_never_overwrites_an_owners_own_password(): void
+    {
+        Notification::fake();
+        $users = [$this->legacyUser(), $this->legacyUser(), $this->legacyUser(), $this->legacyUser()];
+        $options = ['--execute' => true, '--yes' => true, '--pause-ms' => 0, '--include-touched' => true, '--limit' => 2];
+
+        $this->runCommand($options);                                   // memproses akun 1 dan 2
+        $ownersHash = \Hash::make('pilihan-pemilik-sendiri');
+        DB::table('users')->where('id', $users[0]->id)->update(['password' => $ownersHash, 'updated_at' => '2026-12-09 08:00:00']); // pemilik memakai tautan
+
+        $this->runCommand($options);                                   // harus memproses akun 3 dan 4, bukan 1 dan 2 lagi
+
+        $this->assertSame($ownersHash, $users[0]->fresh()->password, 'Password pilihan pemilik tidak boleh ditimpa di jalankan berikutnya.');
+        foreach ($users as $user) {
+            Notification::assertSentToTimes($user->fresh(), QueuedResetPassword::class, 1);
+        }
+
+        $afterSecond = $this->snapshot();
+        $this->runCommand($options);                                   // jalankan ketiga: tidak ada yang tersisa
+        $this->assertSame($afterSecond, $this->snapshot());
+        $this->assertStringContainsString('Tidak ada akun yang perlu diproses', Artisan::output());
+        $this->assertSame(4, DB::table('legacy_password_resets')->count());
+    }
+
+    public function test_dry_run_reports_processed_accounts_separately_and_the_target_reaches_zero(): void
+    {
+        Notification::fake();
+        $this->legacyUser();
+        $this->legacyUser(['updated' => '2026-02-01 10:00:00']);
+        $this->runCommand(['--execute' => true, '--yes' => true, '--pause-ms' => 0, '--include-touched' => true]);
+
+        $this->runCommand(['--include-touched' => true]);
+        $output = Artisan::output();
+
+        $this->assertMatchesRegularExpression('/sudah diproses perintah ini sebelumnya\s*\|\s*2\s*\|/', $output);
+        $this->assertMatchesRegularExpression('/<= TARGET\s*\|\s*0\s*\|/', $output);
+        $this->assertStringContainsString('Akan diproses bila --execute: 0 akun', $output);
+    }
+
+    public function test_a_failed_email_leaves_no_ledger_row_so_the_account_is_retried(): void
+    {
+        Sleep::fake();
+        $user = $this->legacyUser();
+        $this->useMailer(fn () => throw new \RuntimeException('SMTP gagal'));
+
+        $this->runCommand(['--execute' => true, '--yes' => true, '--pause-ms' => 0]);
+
+        $this->assertSame(0, DB::table('legacy_password_resets')->count());
+        $this->useMailer(function () {});
+        $this->runCommand(['--execute' => true, '--yes' => true, '--pause-ms' => 0]);
+        $this->assertTrue(DB::table('legacy_password_resets')->where('user_id', $user->id)->exists());
+    }
+
+    public function test_exclude_ids_skips_those_accounts_in_dry_run_and_execute(): void
+    {
+        Notification::fake();
+        $skip = $this->legacyUser();
+        $go = $this->legacyUser();
+
+        $this->runCommand(['--exclude-ids' => (string) $skip->id]);
+        $this->assertMatchesRegularExpression('/<= TARGET\s*\|\s*1\s*\|/', Artisan::output());
+
+        $this->runCommand(['--execute' => true, '--yes' => true, '--pause-ms' => 0, '--exclude-ids' => ' '.$skip->id.' ,abc,0']);
+
+        Notification::assertSentTo($go->fresh(), QueuedResetPassword::class);
+        Notification::assertNotSentTo($skip, QueuedResetPassword::class);
+        $this->assertSame($skip->password, $skip->fresh()->password);
+    }
+
+    public function test_execute_refuses_to_run_without_the_ledger_table_but_dry_run_still_works(): void
+    {
+        Notification::fake();
+        $user = $this->legacyUser();
+        \Illuminate\Support\Facades\Schema::drop('legacy_password_resets');
+
+        $this->assertSame(0, $this->runCommand());
+        $this->assertSame(1, $this->runCommand(['--execute' => true, '--yes' => true]));
+        $this->assertStringContainsString('migrate', Artisan::output());
+        $this->assertSame($user->password, $user->fresh()->password);
+        Notification::assertNothingSent();
+    }
+
     // ---------------------------------------------------------------- kegagalan email dan balapan
 
     private function useMailer(callable $onSend): void

@@ -274,7 +274,10 @@ class WebUtamaWebhook
 
     private function isIgnored(Response $response): bool
     {
-        return str_contains(strtolower((string) $response->json('message', '')), 'event ignored');
+        // 'message' bisa berupa array/objek (proxy, WAF, atau web utama yang berubah): jangan di-cast ke string.
+        $message = $response->json('message');
+
+        return is_string($message) && str_contains(strtolower($message), 'event ignored');
     }
 
     private function failureMessage(Response $response): string
