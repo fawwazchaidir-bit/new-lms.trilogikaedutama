@@ -114,19 +114,31 @@ class WebUtamaWebhookTest extends TestCase
         });
     }
 
-    public function test_wrong_secret_or_tampered_body_would_be_rejected_by_web_utama(): void
+    public function test_signature_depends_on_secret_timestamp_and_body_and_is_never_the_raw_secret(): void
+    {
+        $sig = WebUtamaWebhook::signature('1700000000', '{"a":1}', 'rahasia');
+
+        $this->assertSame(hash_hmac('sha256', '1700000000.{"a":1}', 'rahasia'), $sig);
+        $this->assertSame(64, strlen($sig));
+        $this->assertNotSame('rahasia', $sig);
+        $this->assertNotSame($sig, WebUtamaWebhook::signature('1700000000', '{"a":1}', 'secret-lain'));
+        $this->assertNotSame($sig, WebUtamaWebhook::signature('1700000000', '{"a":2}', 'rahasia'));
+        $this->assertNotSame($sig, WebUtamaWebhook::signature('1700000001', '{"a":1}', 'rahasia'));
+    }
+
+    public function test_the_secret_itself_is_never_sent_in_any_header_or_the_body(): void
     {
         Http::fake(['*' => Http::response([], 200)]);
 
         app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
 
         Http::assertSent(function (Request $request) {
-            $this->assertFalse($this->webUtamaAccepts($request, 'secret-lain'));
-            $tampered = new Request(new \GuzzleHttp\Psr7\Request('POST', self::URL, [
-                'X-LMS-Timestamp' => $request->header('X-LMS-Timestamp'),
-                'X-LMS-Signature' => $request->header('X-LMS-Signature'),
-            ], str_replace('"A"', '"B"', $request->body())));
-            $this->assertFalse($this->webUtamaAccepts($tampered));
+            foreach ($request->headers() as $values) {
+                foreach ($values as $value) {
+                    $this->assertStringNotContainsString(self::SECRET, (string) $value);
+                }
+            }
+            $this->assertStringNotContainsString(self::SECRET, $request->body());
 
             return true;
         });
@@ -191,6 +203,57 @@ class WebUtamaWebhookTest extends TestCase
         $this->assertNull($result->status);
         $this->assertSame(3, $result->attempts);
         $this->assertStringContainsString('Tidak dapat tersambung', $result->message);
+    }
+
+    /**
+     * Guzzle hanya mengubah 5 kode cURL (6, 7, 28, 35, 52) menjadi ConnectException; galat lain (SSL 60, reset 56,
+     * redirect berulang, URL cacat) keluar sebagai RequestException/TransferException. Semuanya harus menjadi hasil gagal.
+     *
+     * @return array<string, array{0: \Throwable}>
+     */
+    public static function transportFailures(): array
+    {
+        $request = new \GuzzleHttp\Psr7\Request('POST', self::URL);
+
+        return [
+            'cURL 60 sertifikat SSL' => [new \GuzzleHttp\Exception\RequestException('cURL error 60: SSL certificate problem: certificate has expired', $request)],
+            'cURL 56 koneksi di-reset' => [new \GuzzleHttp\Exception\RequestException('cURL error 56: Recv failure: Connection reset by peer', $request)],
+            'terlalu banyak redirect' => [new \GuzzleHttp\Exception\TooManyRedirectsException('Will not follow more than 5 redirects', $request)],
+            'TransferException umum' => [new \GuzzleHttp\Exception\TransferException('transfer terputus')],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('transportFailures')]
+    public function test_any_transport_error_becomes_a_failed_result_and_never_an_exception(\Throwable $error): void
+    {
+        Http::fake(function () use ($error) {
+            throw $error;
+        });
+
+        $result = app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
+
+        $this->assertFalse($result->ok);
+        $this->assertNull($result->status);
+        $this->assertSame(3, $result->attempts, 'Galat transport diulang seperti gagal sambung.');
+        $this->assertStringContainsString('Tidak dapat tersambung', $result->message);
+        $this->assertStringContainsString($error->getMessage(), $result->message);
+    }
+
+    public function test_a_transient_transport_error_recovers_on_retry(): void
+    {
+        $calls = 0;
+        Http::fake(function () use (&$calls) {
+            if (++$calls === 1) {
+                throw new \GuzzleHttp\Exception\RequestException('cURL error 56: Recv failure', new \GuzzleHttp\Psr7\Request('POST', self::URL));
+            }
+
+            return Http::response(['message' => 'ok'], 200);
+        });
+
+        $result = app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
+
+        $this->assertTrue($result->ok);
+        $this->assertSame(2, $result->attempts);
     }
 
     public function test_401_and_422_are_not_retried(): void
@@ -335,6 +398,29 @@ class WebUtamaWebhookTest extends TestCase
         $this->assertStringContainsString('sudah dihapus di web utama', $output);
         $this->assertStringContainsString('✗ Kursus Ditolak: HTTP 401', $output);
         $this->assertStringContainsString('Sync selesai: 0 diterima, 1 diabaikan, 1 gagal.', $output);
+    }
+
+    public function test_sync_command_keeps_going_after_a_transport_error_and_reports_it(): void
+    {
+        $calls = 0;
+        Http::fake(function () use (&$calls) {
+            // 3 percobaan kursus pertama gagal (SSL 60), kursus kedua diterima.
+            if (++$calls <= 3) {
+                throw new \GuzzleHttp\Exception\RequestException('cURL error 60: SSL certificate problem', new \GuzzleHttp\Psr7\Request('POST', self::URL));
+            }
+
+            return Http::response(['message' => 'ok'], 200);
+        });
+        $this->course(['title' => 'Kursus Pertama']);
+        $this->course(['title' => 'Kursus Kedua']);
+
+        $exit = Artisan::call('courses:sync-to-main');
+        $output = Artisan::output();
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('✗ Kursus Pertama: Tidak dapat tersambung ke web utama', $output);
+        $this->assertStringContainsString('✓ Kursus Kedua', $output);
+        $this->assertStringContainsString('Sync selesai: 1 diterima, 0 diabaikan, 1 gagal.', $output);
     }
 
     public function test_sync_command_refuses_to_run_without_configuration(): void

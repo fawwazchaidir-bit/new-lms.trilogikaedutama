@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Course;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -71,6 +70,8 @@ class WebUtamaWebhook
     }
 
     /**
+     * Tidak pernah melempar exception: semua kegagalan dikembalikan sebagai WebUtamaWebhookResult(ok: false).
+     *
      * @param  array<string, mixed>  $course  isi `course` pada body (lihat coursePayload())
      */
     public function send(string $event, array $course): WebUtamaWebhookResult
@@ -122,10 +123,14 @@ class WebUtamaWebhook
                 ])
                 ->withBody($body, 'application/json')
                 ->post($this->url());
-        } catch (ConnectionException $e) {
+        } catch (\Throwable $e) {
+            // Bukan hanya ConnectionException: Guzzle membungkus galat cURL selain 5 kode koneksi (mis. SSL 60,
+            // reset koneksi 56, terlalu banyak redirect) sebagai RequestException/TransferException. Semua galat
+            // transport diperlakukan sama: dicatat, dilaporkan sebagai gagal (status null), dan boleh diulang.
             Log::error("WebUtamaWebhook: {$event} gagal tersambung", [
                 'course_id' => $course['id'] ?? null,
                 'attempt' => $attempt,
+                'exception' => $e::class,
                 'error' => $e->getMessage(),
             ]);
 

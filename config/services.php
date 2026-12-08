@@ -81,4 +81,12 @@ return [
         'webhook_secret' => env('WEB_UTAMA_WEBHOOK_SECRET') ?: env('LMS_WEBHOOK_SECRET'),
     ],
 
+    // Cara email tautan atur/reset password dari API (/api/v1/enroll, /api/v1/reset-password) dikirim:
+    //  - after_response (bawaan): dikirim di proses yang sama SETELAH respons API terkirim ke web utama. Tidak butuh worker.
+    //  - queue: diantrekan di tabel jobs; HANYA pakai bila `queue:work` benar-benar jalan di server (cron), kalau tidak
+    //    email tidak pernah terkirim.
+    'api_reset_mail' => [
+        'mode' => env('API_RESET_MAIL_MODE', 'after_response'),
+    ],
+
 ];

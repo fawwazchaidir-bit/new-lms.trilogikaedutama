@@ -6,6 +6,7 @@ use App\Models\Enrollment;
 use App\Models\User;
 use App\Notifications\NewEnrollmentNotification;
 use App\Notifications\QueuedResetPassword;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -154,7 +155,9 @@ class ApiEnrollmentTest extends TestCase
             'name' => $user->name, 'email' => $user->email, 'course_id' => $course->id,
         ])->assertOk()->assertJson(['is_new_user' => false]);
 
+        // NotificationFake mencocokkan kelas persis: periksa kelas turunan DAN bawaan Laravel.
         Notification::assertNotSentTo($user, QueuedResetPassword::class);
+        Notification::assertNotSentTo($user, ResetPassword::class);
         $this->assertTrue(Enrollment::where('user_id', $user->id)->where('course_id', $course->id)->exists());
     }
 
@@ -267,6 +270,7 @@ class ApiEnrollmentTest extends TestCase
         $user = User::where('email', 'balapan@example.test')->firstOrFail();
         $this->assertTrue(Enrollment::where('user_id', $user->id)->where('course_id', $course->id)->exists());
         Notification::assertNotSentTo($user, QueuedResetPassword::class); // tautan dikirim oleh pemenang, bukan yang kalah
+        Notification::assertNotSentTo($user, ResetPassword::class);
         Notification::assertSentToTimes($user, NewEnrollmentNotification::class, 1);
     }
 }

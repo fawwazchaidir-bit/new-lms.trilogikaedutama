@@ -139,17 +139,39 @@ class EnrollmentApiController extends Controller
     }
 
     /**
-     * Buat token reset dan antrekan email tautannya.
+     * Buat token reset dan kirim email tautannya TANPA menahan respons API.
      *
-     * Dipanggil dari request server-to-server (website utama menunggu maksimal 15 detik). Pengiriman SMTP
-     * sinkron bisa menahan request lebih lama dari itu, jadi emailnya diantrekan (QueuedResetPassword).
+     * Dipanggil dari request server-to-server (website utama menunggu maksimal 15 detik); SMTP sinkron yang lambat
+     * bisa melewati batas itu. Mode (config services.api_reset_mail.mode):
+     *  - after_response (bawaan): email dikirim setelah respons terkirim, di proses yang sama. Tidak butuh worker,
+     *    jadi tidak ada email hilang bila `queue:work` belum dijalankan di server.
+     *  - queue: diantrekan (tabel jobs). Hanya aman bila `queue:work` berjalan.
+     * Kegagalan kirim tidak lagi menjadi 500 di API (responsnya sudah terkirim); dicatat di log.
      * Pembatasan 60 detik per pengguna dan token tetap diurus PasswordBroker. Alur "lupa password" Breeze di
      * web LMS tidak ikut berubah.
      */
     private function sendResetLinkQueued(string $email): string
     {
-        return Password::sendResetLink(['email' => $email], function ($user, $token) {
-            $user->notify(new QueuedResetPassword($token));
+        $queue = config('services.api_reset_mail.mode') === 'queue';
+
+        return Password::sendResetLink(['email' => $email], function ($user, $token) use ($queue) {
+            if ($queue) {
+                $user->notify(new QueuedResetPassword($token));
+            } else {
+                // defer(): jalan setelah respons terkirim (Laravel 11, middleware InvokeDeferredCallbacks), di proses yang
+                // sama, tanpa antrean/serialisasi. always: tetap jalan walau respons berakhir >= 400, seperti kirim sinkron dulu.
+                defer(function () use ($user, $token) {
+                    try {
+                        $user->notifyNow(new QueuedResetPassword($token));
+                    } catch (\Throwable $e) {
+                        Log::error('API reset password: email tautan gagal dikirim', [
+                            'user_id' => $user->id,
+                            'exception' => $e::class,
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
+                }, always: true);
+            }
 
             return Password::RESET_LINK_SENT;
         });
