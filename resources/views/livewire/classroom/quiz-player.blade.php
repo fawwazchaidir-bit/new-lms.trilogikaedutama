@@ -215,27 +215,150 @@
                                 questionIds: @js($questions->pluck('id')->toArray()),
                                 storageKey: 'quiz_answers_{{ $lesson->id }}_{{ $currentAttempt?->id ?? 'new' }}',
 
+                                // Jawaban yang BELUM dikonfirmasi server: { soalId: opsiId }. Hanya ini yang disimpan di localStorage
+                                // (bukan seluruh peta jawaban), jadi tab usang tidak bisa menimpa jawaban yang lebih baru.
+                                // Risiko sisa yang diterima: dua PERANGKAT berbeda pada attempt yang sama (localStorage tidak dibagi);
+                                // jawaban terakhir yang sampai ke server yang menang.
+                                pending: {},
+                                // Jumlah selectOption yang masih berjalan per soal: { soalId: n } (menangani A lalu B lalu A).
+                                inflight: {},
+                                waiters: [],
+                                unhook: null,
+                                submitting: false,
+                                submitSeq: 0,
                                 missingMessage: '',
 
                                 init() {
-                                    // Server (tabel quiz_answers) = sumber kebenaran. Jawaban di localStorage yang belum
-                                    // tersimpan di server (mis. koneksi putus saat memilih) dikirim ulang, bukan dianggap beres.
-                                    let saved = {};
-                                    try { saved = JSON.parse(localStorage.getItem(this.storageKey) || '{}') || {}; } catch (e) {}
+                                    // $wire.selectOption() TIDAK menolak/menyelesaikan promise saat jaringan putus (menggantung),
+                                    // jadi hasil request dibaca dari hook commit Livewire: succeed = server membalas, fail = jaringan/HTTP gagal.
+                                    try { this.unhook = $wire.$hook('commit', (h) => this.onCommit(h)); } catch (e) {}
+
+                                    // Server (tabel quiz_answers) = sumber kebenaran. Jawaban yang belum terkonfirmasi (mis. koneksi putus saat
+                                    // memilih, lalu halaman dimuat ulang) dikirim ulang lewat selectOption yang sama; server tetap memvalidasi
+                                    // attempt, waktu, soal, dan opsi. Isi lama (peta penuh versi R1) tetap terbaca: yang sama dengan server dibuang.
+                                    const saved = this.readStore();
                                     for (const [qId, optId] of Object.entries(saved)) {
                                         const id = Number(qId);
-                                        if (optId == null || !this.questionIds.includes(id)) continue;
-                                        if (this.answers[id] != optId) {
-                                            this.answers[id] = optId;
-                                            $wire.selectOption(id, optId);
-                                        }
+                                        if (optId == null || !this.questionIds.includes(id)) { this.storeDrop(id); continue; }
+                                        if (this.answers[id] == optId) { this.storeDrop(id, optId); continue; }
+                                        this.answers[id] = optId;
+                                        this.pending[id] = optId;
+                                        this.kirim(id, optId);
                                     }
-                                    localStorage.setItem(this.storageKey, JSON.stringify(this.answers));
+                                },
+
+                                destroy() {
+                                    if (this.unhook) this.unhook();
+                                    this.waiters = [];
+                                },
+
+                                // ---- localStorage: semua akses dibungkus try/catch (mode privat / penuh / diblokir) ----
+                                readStore() {
+                                    try {
+                                        const v = JSON.parse(localStorage.getItem(this.storageKey) || '{}');
+                                        return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+                                    } catch (e) { return {}; }
+                                },
+
+                                writeStore(map) {
+                                    try {
+                                        if (Object.keys(map).length) localStorage.setItem(this.storageKey, JSON.stringify(map));
+                                        else localStorage.removeItem(this.storageKey);
+                                    } catch (e) {}
+                                },
+
+                                // Baca-ubah-tulis HANYA kunci soal yang disentuh tab ini, supaya tab lain tidak tertimpa.
+                                storeSet(qId, optId) {
+                                    const map = this.readStore();
+                                    map[qId] = optId;
+                                    this.writeStore(map);
+                                },
+
+                                storeDrop(qId, optId) {
+                                    const map = this.readStore();
+                                    if (optId === undefined || map[qId] == optId) {
+                                        delete map[qId];
+                                        this.writeStore(map);
+                                    }
+                                },
+
+                                // ---- pengiriman jawaban: satu-satunya jalur simpan adalah selectOption (dijaga server) ----
+                                kirim(qId, optId) {
+                                    this.inflight[qId] = (this.inflight[qId] || 0) + 1;
+                                    $wire.selectOption(qId, optId);
+                                },
+
+                                onCommit({ commit, succeed, fail }) {
+                                    const kirimanJawaban = commit.calls.filter(c => c.method === 'selectOption');
+                                    if (commit.calls.some(c => c.method === 'submitQuiz')) {
+                                        succeed(() => { this.submitting = false; });
+                                        fail(() => {
+                                            this.submitting = false;
+                                            this.missingMessage = 'Koneksi bermasalah, jawaban belum dinilai. Periksa koneksi internet Anda, lalu klik Submit lagi.';
+                                        });
+                                    }
+                                    if (kirimanJawaban.length) {
+                                        succeed(() => this.selesaiKirim(kirimanJawaban, true));
+                                        fail(() => this.selesaiKirim(kirimanJawaban, false));
+                                    }
+                                },
+
+                                // Server MEMBALAS (ok) = terkonfirmasi, termasuk bila server menolak (waktu habis / attempt tertutup):
+                                // tidak ada gunanya mengirim ulang tanpa akhir. Gagal (jaringan) = tetap pending.
+                                selesaiKirim(calls, ok) {
+                                    calls.forEach(c => {
+                                        const qId = c.params[0], optId = c.params[1];
+                                        this.inflight[qId] = Math.max(0, (this.inflight[qId] || 1) - 1);
+                                        // Hapus pending hanya bila ini jawaban terbaru DAN tidak ada kiriman lain untuk soal itu yang masih berjalan.
+                                        // Gagal-A yang datang belakangan tidak pernah menambah/menimpa pending, jadi tidak menimpa jawaban terbaru.
+                                        if (ok && this.inflight[qId] === 0 && this.pending[qId] == optId) {
+                                            delete this.pending[qId];
+                                            this.storeDrop(qId, optId);
+                                        }
+                                    });
+                                    const semua = this.waiters.slice();
+                                    if (!ok) semua.forEach(w => w(false));
+                                    else if (Object.keys(this.pending).length === 0) semua.forEach(w => w(true));
+                                },
+
+                                // Kirim ulang semua jawaban pending; true bila semuanya terkonfirmasi server.
+                                flushPending() {
+                                    const ids = Object.keys(this.pending);
+                                    if (!ids.length) return Promise.resolve(true);
+                                    return new Promise((resolve) => {
+                                        let timer = null;
+                                        const w = (ok) => {
+                                            clearTimeout(timer);
+                                            this.waiters = this.waiters.filter(x => x !== w);
+                                            resolve(ok && Object.keys(this.pending).length === 0);
+                                        };
+                                        timer = setTimeout(() => w(false), 15000);
+                                        this.waiters.push(w);
+                                        ids.forEach(id => this.kirim(Number(id), this.pending[id]));
+                                    });
+                                },
+
+                                async submit() {
+                                    if (this.submitting || this.answeredCount < this.totalQuestions) return;
+                                    this.submitting = true;
+                                    this.missingMessage = '';
+                                    // Pengaman bila hook commit tidak pernah membalas (tombol tidak boleh macet selamanya).
+                                    const seq = ++this.submitSeq;
+                                    setTimeout(() => { if (this.submitting && this.submitSeq === seq) this.submitting = false; }, 45000);
+                                    let siap = false;
+                                    try { siap = await this.flushPending(); } catch (e) {}
+                                    if (!siap) {
+                                        this.submitting = false;
+                                        this.missingMessage = 'Jawaban belum tersimpan karena koneksi bermasalah. Periksa koneksi internet Anda, lalu klik Submit lagi.';
+                                        return;
+                                    }
+                                    // submitQuiz tidak membawa data jawaban; penilaian selalu dari tabel quiz_answers.
+                                    // submitting dilepas oleh hook commit saat respons masuk (atau gagal).
+                                    $wire.submitQuiz();
                                 },
 
                                 markMissing(ids) {
-                                    ids.forEach(id => { this.answers[id] = null; });
-                                    localStorage.setItem(this.storageKey, JSON.stringify(this.answers));
+                                    ids.forEach(id => { this.answers[id] = null; delete this.pending[id]; this.storeDrop(id); });
                                     const nums = ids.map(id => this.questionIds.indexOf(id) + 1).filter(n => n > 0).sort((a, b) => a - b);
                                     this.missingMessage = 'Jawaban soal nomor ' + nums.join(', ') + ' belum tersimpan (koneksi sempat terputus). Silakan pilih ulang jawabannya, lalu klik Submit.';
                                     if (nums.length) this.currentQuestion = nums[0] - 1;
@@ -244,8 +367,9 @@
                                 selectAnswer(questionId, optionId) {
                                     this.answers[questionId] = optionId;
                                     this.missingMessage = '';
-                                    localStorage.setItem(this.storageKey, JSON.stringify(this.answers));
-                                    $wire.selectOption(questionId, optionId);
+                                    this.pending[questionId] = optionId;
+                                    this.storeSet(questionId, optionId);
+                                    this.kirim(questionId, optionId);
                                 },
 
                                 goToQuestion(index) {
@@ -273,7 +397,8 @@
                                 },
 
                                 clearSaved() {
-                                    localStorage.removeItem(this.storageKey);
+                                    this.pending = {};
+                                    try { localStorage.removeItem(this.storageKey); } catch (e) {}
                                 }
                             }" @quiz-submitted.window="clearSaved()" @quiz-answers-missing.window="markMissing($event.detail.ids)">
 
@@ -397,17 +522,20 @@
                 </template>
 
                 <template x-if="currentQuestion === totalQuestions - 1">
-                    <button wire:click="submitQuiz" wire:loading.attr="disabled" wire:target="submitQuiz" :disabled="answeredCount < totalQuestions"
-                        :class="answeredCount < totalQuestions ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-700'"
+                    <button type="button" @click="submit()" wire:loading.attr="disabled" wire:target="submitQuiz" :disabled="submitting || answeredCount < totalQuestions"
+                        :class="(submitting || answeredCount < totalQuestions) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-700'"
                         class="flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold transition shadow-lg shadow-emerald-500/20">
-                        <span wire:loading.remove wire:target="submitQuiz">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7">
-                                </path>
-                            </svg>
+                        <span x-show="!submitting" class="flex items-center gap-2">
+                            <span wire:loading.remove wire:target="submitQuiz">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7">
+                                    </path>
+                                </svg>
+                            </span>
+                            <span wire:loading.remove wire:target="submitQuiz">Submit Quiz</span>
+                            <span wire:loading wire:target="submitQuiz">Memproses...</span>
                         </span>
-                        <span wire:loading.remove wire:target="submitQuiz">Submit Quiz</span>
-                        <span wire:loading wire:target="submitQuiz">Memproses...</span>
+                        <span x-show="submitting" style="display: none">Memproses...</span>
                     </button>
                 </template>
             </div>

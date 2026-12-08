@@ -220,4 +220,22 @@ class QuizAnswerPolicyTest extends TestCase
         $this->assertArrayHasKey('html', $tab->effects, 'submit lengkap harus merender layar hasil');
         $this->assertTrue($tab->get('submitted'));
     }
+
+    public function test_submit_button_goes_through_the_alpine_handler_not_a_direct_wire_click(): void
+    {
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 2, ['quiz_complete_on' => 'submission']);
+
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+
+        // PR7-R2: Submit memeriksa/mengirim ulang jawaban pending lebih dulu (handler Alpine), bukan langsung wire:click.
+        $tab->assertDontSee('wire:click="submitQuiz"', false);
+        $tab->assertSee('@click="submit()"', false);
+        // Indikator "Memproses..." tetap terikat ke request submitQuiz.
+        $tab->assertSee('wire:target="submitQuiz"', false);
+        // Hanya jawaban pending (bukan seluruh peta jawaban) yang disimpan di localStorage.
+        $tab->assertSee('pending: {}', false);
+    }
 }
