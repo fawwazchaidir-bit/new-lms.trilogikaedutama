@@ -976,8 +976,11 @@
                                         @else
                                             {{-- For non-quiz, non-task lessons --}}
                                             {{-- Paket C7: komponen lessonVideo (resources/js/lesson-video.js) memantau pemutar YouTube.
-                                                 Tanpa $videoId (video unggahan/placeholder) tombol langsung aktif, seperti sebelumnya. --}}
-                                            <div x-data="lessonVideo({ videoId: @js($videoId ?? '') })">
+                                                 Komponen itu hanya dimuat pada lesson YouTube (@push('scripts') di cabang video di atas),
+                                                 jadi HANYA lesson YouTube yang boleh memakainya. Lesson lain (teks, dokumen, video unggahan,
+                                                 video non-YouTube) memakai x-data biasa agar tombol langsung aktif dan labelnya tampil;
+                                                 memanggil lessonVideo() di sana menghasilkan "lessonVideo is not defined" dan label kosong. --}}
+                                            <div @if(!empty($videoId)) x-data="lessonVideo({ videoId: @js($videoId) })" @else x-data="{ canComplete: true }" @endif>
                                                 <button wire:click="toggleComplete"
                                                     :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
                                                     :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
@@ -996,7 +999,8 @@
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                         </svg>
-                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
+                                                        {{-- Teks awal dari server = keadaan awal komponen; x-text menimpanya setelah Alpine siap (tidak ada label kosong). --}}
+                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'">{{ !empty($videoId) ? 'Watch to Complete' : 'Mark Complete' }}</span>
                                                     @endif
                                                 </button>
                                             </div>
