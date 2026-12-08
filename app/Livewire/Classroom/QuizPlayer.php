@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 class QuizPlayer extends Component
@@ -287,6 +288,10 @@ class QuizPlayer extends Component
         }
     }
 
+    // Tampilan kuis sepenuhnya dikendalikan Alpine; method ini hanya menyimpan jawaban ke quiz_answers.
+    // Tanpa #[Renderless], Livewire merender ulang komponen dan me-morph DOM: tombol Submit yang dirender Alpine
+    // tertimpa dan state navigasi kembali ke soal pertama, sehingga peserta terjebak di soal terakhir.
+    #[Renderless]
     public function selectOption($questionId, $optionId)
     {
         $attempt = $this->submitted ? null : $this->openAttempt();
