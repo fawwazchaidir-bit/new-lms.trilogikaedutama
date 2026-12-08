@@ -13,6 +13,8 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
+use function Livewire\store;
+
 class QuizPlayer extends Component
 {
     // Semua state dikunci: tidak bisa diubah dari console browser ($wire.set).
@@ -37,6 +39,25 @@ class QuizPlayer extends Component
 
     /** Toleransi latensi jaringan (detik) untuk jawaban/submit terakhir. */
     protected const GRACE_SECONDS = 15;
+
+    /**
+     * Request ini WAJIB dirender (penilaian atau resync dari DB terjadi). Hanya hidup selama satu request
+     * (properti protected tidak ikut snapshot Livewire).
+     */
+    protected bool $wajibRender = false;
+
+    /**
+     * Pastikan hasil request ini sampai ke layar, apa pun urutan call di dalamnya. Livewire memakai SATU flag
+     * skipRender per request: call Renderless (selectOption) yang ada di request yang sama, sebelum ataupun
+     * sesudah penilaian, akan menelan render hasil. Klien Livewire menggabungkan call ke satu request bila sudah ada
+     * request berjalan, jadi [selectOption, submitQuiz] / [submitQuiz, selectOption] bisa terjadi. Tanpa render,
+     * penilaian di server sudah terjadi tetapi layar peserta tetap di kuis.
+     */
+    protected function pastikanRender(): void
+    {
+        $this->wajibRender = true;
+        store($this)->set('skipRender', false); // mencabut skipRender dari call Renderless yang datang lebih dulu
+    }
 
     /** Attempt milik user yang masih terbuka, diambil ulang dari DB. */
     protected function openAttempt(bool $lock = false): ?QuizAttempt
@@ -116,6 +137,8 @@ class QuizPlayer extends Component
     /** Tab/request usang: attempt sudah selesai di tempat lain -> tampilkan keadaan sebenarnya dari DB. */
     protected function resyncFromDb(): void
     {
+        $this->pastikanRender();
+
         $this->quizStarted = false;
         $this->submitted = false;
         $this->currentAttempt = null;
@@ -294,6 +317,12 @@ class QuizPlayer extends Component
     #[Renderless]
     public function selectOption($questionId, $optionId)
     {
+        // #[Renderless] menyalakan skipRender SEBELUM method ini berjalan. Bila di request yang sama penilaian/resync
+        // sudah terjadi (call [submitQuiz, selectOption]), hasilnya tetap wajib dirender.
+        if ($this->wajibRender) {
+            store($this)->set('skipRender', false);
+        }
+
         $attempt = $this->submitted ? null : $this->openAttempt();
         if (!$attempt || $this->isTimeUp($attempt)) {
             return;
@@ -372,7 +401,9 @@ class QuizPlayer extends Component
             if ($missing) {
                 // Tanpa render ulang (render ulang me-reset navigasi Alpine). Browser diberi tahu soal mana
                 // yang belum tersimpan di server, lalu menandai dan membuka soal tersebut.
-                $this->skipRender();
+                if (!$this->wajibRender) {
+                    $this->skipRender();
+                }
                 $this->dispatch('quiz-answers-missing', ids: $missing);
                 return;
             }
@@ -462,6 +493,8 @@ class QuizPlayer extends Component
             $this->resyncFromDb(); // sudah dinilai di request/tab lain
             return;
         }
+
+        $this->pastikanRender();
 
         $this->submitted = true;
         $this->lastAttempt = $this->currentAttempt;
