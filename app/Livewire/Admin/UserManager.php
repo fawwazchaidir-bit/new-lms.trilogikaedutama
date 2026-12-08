@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\User;
+use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\Hash;
@@ -11,6 +12,7 @@ use Illuminate\Validation\Rules;
 class UserManager extends Component
 {
     use WithPagination;
+    use RequiresAdmin;
 
     // Filters
     public $search = '';

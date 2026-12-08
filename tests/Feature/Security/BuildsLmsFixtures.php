@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Security;
 
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use App\Models\Category;
 use App\Models\Course;
 use App\Models\CourseModule;
@@ -36,6 +37,23 @@ trait BuildsLmsFixtures
         $user->assignRole($role);
 
         return $user;
+    }
+
+    /** Tahan callback defer() agar bisa diperiksa SEBELUM dijalankan (tes HTTP biasanya langsung menjalankannya saat terminate). */
+    protected function holdDeferred(): object
+    {
+        $held = new class extends DeferredCallbackCollection
+        {
+            public array $held = [];
+
+            public function offsetSet(mixed $offset, mixed $value): void
+            {
+                $this->held[] = $value;
+            }
+        };
+        $this->swap(DeferredCallbackCollection::class, $held);
+
+        return $held;
     }
 
     protected function makeCourse(?User $instructor = null, array $attributes = []): Course

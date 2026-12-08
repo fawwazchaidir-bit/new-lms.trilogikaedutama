@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonTaskSubmission;
 use App\Models\CourseModule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\Storage;
@@ -22,6 +23,7 @@ class LessonSubmissionManager extends Component
 
     // Grading Modal
     public bool $showGradingModal = false;
+    #[Locked]
     public ?int $gradingSubmissionId = null;
     public ?float $gradingScore = null;
     public string $gradingFeedback = '';
@@ -34,18 +36,41 @@ class LessonSubmissionManager extends Component
 
     public function mount(Course $course)
     {
+        $this->authorizeCourse($course);
         $this->course = $course;
-        
+
         $moduleIds = CourseModule::where('course_id', $this->course->id)->pluck('id');
         $this->lessons = Lesson::whereIn('module_id', $moduleIds)
             ->where('type', 'task')
             ->get();
 
-        if (request()->has('selectedLessonId')) {
-            $this->selectedLessonId = request('selectedLessonId');
-        } else {
-            $this->selectedLessonId = $this->lessons->first()?->id;
-        }
+        // selectedLessonId datang dari URL/browser: hanya lesson tugas milik kursus ini yang diterima.
+        $requested = request('selectedLessonId');
+        $this->selectedLessonId = $this->lessons->contains('id', (int) $requested)
+            ? (int) $requested
+            : $this->lessons->first()?->id;
+    }
+
+    // Kepemilikan dicek ulang di setiap request lanjutan, bukan hanya saat halaman dimuat.
+    public function hydrate(): void
+    {
+        $this->authorizeCourse($this->course);
+    }
+
+    private function authorizeCourse(Course $course): void
+    {
+        $user = auth()->user();
+        abort_unless($user && ($user->hasRole('admin') || $course->instructor_id === $user->id), 403, 'Unauthorized action.');
+    }
+
+    /** Kiriman tugas hanya dari lesson tugas milik kursus ini. */
+    private function courseSubmissions()
+    {
+        $taskLessonIds = Lesson::whereIn('module_id', CourseModule::where('course_id', $this->course->id)->select('id'))
+            ->where('type', 'task')
+            ->pluck('id');
+
+        return LessonTaskSubmission::query()->whereIn('lesson_id', $taskLessonIds);
     }
 
     public function updatingSearch()
@@ -65,7 +90,7 @@ class LessonSubmissionManager extends Component
 
     public function openGradingModal($submissionId)
     {
-        $submission = LessonTaskSubmission::find($submissionId);
+        $submission = $this->courseSubmissions()->whereKey($submissionId)->first();
         if (!$submission) return;
 
         $this->gradingSubmissionId = $submission->id;
@@ -94,7 +119,7 @@ class LessonSubmissionManager extends Component
             'gradingScore.max' => 'Nilai maksimal 100.',
         ]);
 
-        $submission = LessonTaskSubmission::find($this->gradingSubmissionId);
+        $submission = $this->courseSubmissions()->whereKey($this->gradingSubmissionId)->first();
         if (!$submission) {
             session()->flash('error', 'Submission tidak ditemukan.');
             return;
@@ -114,7 +139,7 @@ class LessonSubmissionManager extends Component
 
     public function downloadFile($submissionId)
     {
-        $submission = LessonTaskSubmission::find($submissionId);
+        $submission = $this->courseSubmissions()->whereKey($submissionId)->first();
         if (!$submission) {
             session()->flash('error', 'Berkas tidak ditemukan.');
             return;
@@ -134,14 +159,10 @@ class LessonSubmissionManager extends Component
 
     public function render()
     {
-        $submissions = LessonTaskSubmission::query()
+        $submissions = $this->courseSubmissions()
             ->when($this->selectedLessonId, function ($query) {
+                // Dipersempit ke satu lesson, tetap di dalam lesson tugas kursus ini.
                 $query->where('lesson_id', $this->selectedLessonId);
-            }, function ($query) {
-                // If no lesson is selected, query using all task lesson IDs under this course
-                $moduleIds = CourseModule::where('course_id', $this->course->id)->pluck('id');
-                $taskLessonIds = Lesson::whereIn('module_id', $moduleIds)->where('type', 'task')->pluck('id');
-                $query->whereIn('lesson_id', $taskLessonIds);
             })
             ->when($this->statusFilter !== 'all', function ($query) {
                 $query->where('status', $this->statusFilter);

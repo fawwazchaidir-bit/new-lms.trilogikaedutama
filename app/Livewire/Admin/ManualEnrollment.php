@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Layout;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 class ManualEnrollment extends Component
 {
     use WithPagination;
+    use RequiresAdmin;
 
     // Enrollment form
     public $searchUser = '';
@@ -172,18 +174,14 @@ class ManualEnrollment extends Component
             ->where('course_id', $course->id)
             ->first();
 
-        if ($existing) {
+        // Yang sudah punya akses (active/completed) ditolak; yang 'cancelled' diaktifkan kembali.
+        if ($existing && $existing->status !== 'cancelled') {
             session()->flash('error', "User {$user->name} sudah terdaftar di kursus {$course->title}.");
             return;
         }
 
-        // Create enrollment
-        $enrollment = Enrollment::create([
-            'user_id' => $user->id,
-            'course_id' => $course->id,
-            'enrolled_at' => now(),
-            'status' => 'active',
-        ]);
+        $reactivated = $existing !== null;
+        $enrollment = Enrollment::grant($user->id, $course->id);
 
         // Send notification
         try {
@@ -197,7 +195,9 @@ class ManualEnrollment extends Component
         $admin = auth()->user();
         Log::info("Manual Enrollment: Admin {$admin->name} (ID:{$admin->id}) enrolled user {$user->name} (ID:{$user->id}) to course {$course->title} (ID:{$course->id}). Reason: {$this->reason}");
 
-        session()->flash('success', "Berhasil mendaftarkan {$user->name} ke kursus {$course->title}.");
+        session()->flash('success', $reactivated
+            ? "Pendaftaran {$user->name} di kursus {$course->title} diaktifkan kembali."
+            : "Berhasil mendaftarkan {$user->name} ke kursus {$course->title}.");
 
         // Reset form
         $this->clearUser();
@@ -264,7 +264,9 @@ class ManualEnrollment extends Component
 
             // Exclude already enrolled courses if user is selected
             if ($this->selectedUserId) {
+                // Enrollment 'cancelled' tidak dikecualikan: admin boleh mengaktifkannya kembali.
                 $enrolledIds = Enrollment::where('user_id', $this->selectedUserId)
+                    ->grantsAccess()
                     ->pluck('course_id');
                 $query->whereNotIn('id', $enrolledIds);
             }

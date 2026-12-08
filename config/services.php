@@ -57,4 +57,36 @@ return [
         'api_key' => env('TRILOGIKA_API_KEY', ''),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Kunci API inbound (website utama -> LMS)
+    |--------------------------------------------------------------------------
+    | Dikirim lewat header X-API-KEY. Berbeda dengan trilogika.api_key (outbound).
+    */
+    'lms' => [
+        'api_key' => env('LMS_API_KEY'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Webhook kursus LMS -> website utama (ditandatangani HMAC-SHA256)
+    |--------------------------------------------------------------------------
+    | webhook_url    : alamat lengkap, mis. https://<domain-web-utama>/api/webhooks/lms/course-update
+    | webhook_secret : HARUS sama dengan LMS_WEBHOOK_SECRET di .env web utama. Tidak ada nilai bawaan.
+    | Nama lama (MAIN_WEB_WEBHOOK_URL, LMS_WEBHOOK_SECRET) tetap dibaca supaya .env produksi yang sudah ada
+    | tidak perlu diubah. Dibaca lewat config() agar tetap jalan setelah `php artisan config:cache`.
+    */
+    'web_utama' => [
+        'webhook_url' => env('WEB_UTAMA_WEBHOOK_URL') ?: env('MAIN_WEB_WEBHOOK_URL'),
+        'webhook_secret' => env('WEB_UTAMA_WEBHOOK_SECRET') ?: env('LMS_WEBHOOK_SECRET'),
+    ],
+
+    // Cara email tautan atur/reset password dari API (/api/v1/enroll, /api/v1/reset-password) dikirim:
+    //  - after_response (bawaan): dikirim di proses yang sama SETELAH respons API terkirim ke web utama. Tidak butuh worker.
+    //  - queue: diantrekan di tabel jobs; HANYA pakai bila `queue:work` benar-benar jalan di server (cron), kalau tidak
+    //    email tidak pernah terkirim.
+    'api_reset_mail' => [
+        'mode' => env('API_RESET_MAIL_MODE', 'after_response'),
+    ],
+
 ];

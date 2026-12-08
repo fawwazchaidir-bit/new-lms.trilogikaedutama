@@ -55,11 +55,17 @@
                 </div>
                 <div>
                     <label for="status" class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
-                    <select wire:model="status" id="status"
-                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                        <option value="draft">📝 Draft</option>
-                        <option value="published">✅ Published</option>
-                    </select>
+                    @if(auth()->user()->hasRole('admin'))
+                        <select wire:model="status" id="status"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
+                            <option value="draft">📝 Draft</option>
+                            <option value="published">✅ Published</option>
+                        </select>
+                    @else
+                        <p class="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-600">
+                            {{ $course->status === 'published' ? '✅ Published' : '📝 Draf (Menunggu Persetujuan Admin)' }}
+                        </p>
+                    @endif
                     @error('status') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                 </div>
             </div>
@@ -67,9 +73,10 @@
             <!-- Price -->
             <div class="max-w-xs">
                 <label for="price" class="block text-sm font-semibold text-gray-700 mb-2">
-                    Price (Rp) <span class="text-red-500">*</span>
+                    {{ auth()->user()->hasRole('admin') ? 'Price (Rp)' : 'Usulan Harga (Rp)' }} <span class="text-red-500">*</span>
                 </label>
                 <input type="number" wire:model="price" id="price"
+                    @disabled(!auth()->user()->hasRole('admin') && $course->status === 'published')
                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
                 @error('price') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>

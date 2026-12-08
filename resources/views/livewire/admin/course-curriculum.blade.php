@@ -516,7 +516,7 @@
                                         <label class="flex items-center gap-2 cursor-pointer">
                                             <input type="radio" wire:model.live="lessonVideoSource" value="url"
                                                 class="text-indigo-600 focus:ring-indigo-500">
-                                            <span class="text-sm font-medium text-gray-700">External URL (YouTube/Vimeo)</span>
+                                            <span class="text-sm font-medium text-gray-700">Tautan YouTube</span>
                                         </label>
                                         <label class="flex items-center gap-2 cursor-pointer">
                                             <input type="radio" wire:model.live="lessonVideoSource" value="upload"
@@ -526,10 +526,24 @@
                                     </div>
 
                                     @if($lessonVideoSource === 'url')
-                                        <input type="text" wire:model="lessonContent"
+                                        <input type="text" wire:model.blur="lessonContent"
                                             class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                             placeholder="https://www.youtube.com/watch?v=...">
                                         @error('lessonContent') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                        <p class="text-xs text-gray-500 mt-2 leading-relaxed">
+                                            Di YouTube Studio: Konten &rarr; pilih video &rarr; Visibilitas: <strong>Tidak publik (Unlisted)</strong>.
+                                            Di Detail &rarr; Tampilkan lainnya &rarr; centang <strong>Izinkan penyematan</strong>.
+                                            Jangan gunakan <em>Pribadi (Private)</em>: video tidak akan bisa diputar.
+                                            Tidak publik berarti siapa pun yang memegang tautannya bisa menonton; ini bukan perlindungan konten.
+                                        </p>
+                                        {{-- Tanpa @php() inline: Blade bisa salah mengurai @php() inline bila file juga punya blok @php...@endphp. --}}
+                                        @if($previewId = \App\Support\YouTube::id($lessonContent))
+                                            <div class="mt-3 flex items-center gap-3">
+                                                <img src="https://i.ytimg.com/vi/{{ $previewId }}/hqdefault.jpg" alt="Pratinjau video YouTube"
+                                                    class="w-32 aspect-video object-cover rounded-lg border border-gray-200 bg-gray-100" loading="lazy">
+                                                <p class="text-xs text-emerald-600">Tautan valid. Pastikan gambar muncul; bila tidak, cek visibilitas video.</p>
+                                            </div>
+                                        @endif
                                     @else
                                         <div
                                             class="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition-colors relative">
@@ -576,14 +590,18 @@
 
                             <!-- DOCUMENT (PDF) -->
                             @if($lessonType === 'document')
-                                <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                                <div class="bg-gray-50 border border-gray-100 rounded-xl p-4"
+                                    x-data="{ tooBig: false, uploadError: false }"
+                                    x-on:livewire-upload-start="uploadError = false"
+                                    x-on:livewire-upload-error="uploadError = true">
                                     <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Document</label>
 
                                     <div
                                         class="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition-colors relative">
                                         <input type="file" wire:model="lessonFile"
                                             class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                            accept="application/pdf">
+                                            accept="application/pdf"
+                                            x-on:change="tooBig = ($event.target.files[0]?.size ?? 0) > 10 * 1024 * 1024">
                                         <div class="pointer-events-none">
                                             <svg class="mx-auto h-10 w-10 text-gray-400 mb-2" fill="none" stroke="currentColor"
                                                 viewBox="0 0 24 24">
@@ -592,9 +610,20 @@
                                                 </path>
                                             </svg>
                                             <p class="text-sm font-medium text-gray-900">Klik atau seret PDF ke sini</p>
-                                            <p class="text-xs text-gray-500 mt-1">PDF only, max 10MB</p>
+                                            <p class="text-xs text-gray-500 mt-1">Hanya PDF, maksimal 10 MB</p>
                                         </div>
                                     </div>
+                                    <p class="text-xs text-gray-500 mt-2">
+                                        Maksimal 10 MB. Kompres dulu sesuai SOP Kompres PDF Materi agar teks tetap tajam:
+                                        turunkan resolusi gambar saja dan jangan jadikan seluruh halaman sebagai gambar.
+                                        PDF yang lebih besar sebaiknya dipecah per bab (satu PDF = satu lesson).
+                                    </p>
+                                    <p x-show="tooBig" x-cloak class="text-red-500 text-xs mt-1.5">
+                                        Berkas ini lebih dari 10 MB dan akan ditolak. Kompres atau pecah per bab dulu.
+                                    </p>
+                                    <p x-show="uploadError" x-cloak class="text-red-500 text-xs mt-1.5">
+                                        Unggahan gagal. Pastikan berkas PDF tidak lebih dari 10 MB dan koneksi stabil, lalu coba lagi.
+                                    </p>
                                     <div wire:loading wire:target="lessonFile" class="text-xs text-center text-indigo-600 mt-2">
                                         Uploading document...</div>
 

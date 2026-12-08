@@ -29,7 +29,7 @@ class AdminPaymentReceivedNotification extends Notification implements ShouldQue
 
         return [
             'title' => '💰 Pembayaran Masuk',
-            'message' => $transaction->user->name . ' — Rp ' . number_format($transaction->amount, 0, ',', '.') . ' (' . $transaction->course->title . ')',
+            'message' => $transaction->user->name . ' — Rp ' . number_format($transaction->amount, 0, ',', '.') . ' (' . ($transaction->course?->title ?? $transaction->bundle?->title ?? 'Bundle') . ')',
             'url' => '/admin/dashboard',
             'type' => 'admin_payment_received',
             'transaction_id' => $transaction->id,

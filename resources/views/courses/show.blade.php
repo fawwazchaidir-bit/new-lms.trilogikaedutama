@@ -44,6 +44,7 @@
                         @php
                             $isEnrolled = auth()->check() && \App\Models\Enrollment::where('user_id', auth()->id())
                                 ->where('course_id', $course->id)
+                                ->grantsAccess()
                                 ->exists();
                         @endphp
                         

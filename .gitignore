@@ -30,3 +30,6 @@ yarn-error.log
 /.agent
 /_agents
 /_agent
+
+# Log error PHP yang dibuat cPanel di folder mana pun
+error_log
