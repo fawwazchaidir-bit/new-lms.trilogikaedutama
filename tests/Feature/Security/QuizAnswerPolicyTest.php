@@ -177,4 +177,47 @@ class QuizAnswerPolicyTest extends TestCase
         $this->assertArrayNotHasKey('html', $tab->effects, 'penolakan tidak boleh merender ulang (navigasi Alpine ter-reset)');
         $this->assertFalse($tab->get('submitted'));
     }
+
+    public function test_incomplete_submit_reports_every_missing_question_and_ignores_force_submit(): void
+    {
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 3, ['quiz_complete_on' => 'submission']);
+        $allIds = $lesson->questions()->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+
+        foreach ([[], [true]] as $args) {
+            // forceSubmit dari client harus diabaikan: tanpa jawaban, ketiga soal dilaporkan belum tersimpan.
+            $tab->call('submitQuiz', ...$args);
+            $tab->assertDispatched('quiz-answers-missing', function (string $event, array $params) use ($allIds) {
+                $ids = collect($params['ids'])->map(fn ($id) => (int) $id)->sort()->values()->all();
+
+                return $ids === $allIds;
+            });
+            $this->assertFalse($tab->get('submitted'));
+        }
+    }
+
+    public function test_complete_submit_still_renders_results_and_does_not_report_missing(): void
+    {
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 3, ['quiz_complete_on' => 'submission']);
+        $questions = $lesson->questions()->with('options')->get();
+
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+        foreach ($questions as $q) {
+            $tab->call('selectOption', $q->id, $this->quizCorrectOptionId($q));
+        }
+
+        $tab->call('submitQuiz');
+
+        // skipRender/dispatch hanya untuk jalur "ada soal belum tersimpan"; submit lengkap harus merender hasil.
+        $tab->assertNotDispatched('quiz-answers-missing');
+        $this->assertArrayHasKey('html', $tab->effects, 'submit lengkap harus merender layar hasil');
+        $this->assertTrue($tab->get('submitted'));
+    }
 }
