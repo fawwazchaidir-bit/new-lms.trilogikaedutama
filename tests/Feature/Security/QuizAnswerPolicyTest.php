@@ -4,6 +4,7 @@ namespace Tests\Feature\Security;
 
 use App\Livewire\Classroom\QuizPlayer;
 use App\Models\Lesson;
+use App\Models\QuizAnswer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -104,5 +105,57 @@ class QuizAnswerPolicyTest extends TestCase
 
         $this->assertSame('hide', Lesson::find($c->id)->quiz_show_answers, "'hide' yang lebih ketat tidak dilonggarkan");
         $this->assertTrue((bool) Lesson::find($c->id)->quiz_shuffle_questions);
+    }
+
+    public function test_select_option_is_renderless_so_alpine_navigation_is_not_reset(): void
+    {
+        $method = new \ReflectionMethod(\App\Livewire\Classroom\QuizPlayer::class, 'selectOption');
+
+        $this->assertNotEmpty(
+            $method->getAttributes(\Livewire\Attributes\Renderless::class),
+            'selectOption harus #[Renderless]: render ulang menimpa tombol Submit di soal terakhir'
+        );
+    }
+
+    public function test_selecting_an_option_saves_the_answer_but_returns_no_html_to_morph(): void
+    {
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 3, ['quiz_complete_on' => 'submission']);
+
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+        $this->assertArrayHasKey('html', $tab->effects, 'kontrol: aksi biasa (startQuiz) tetap merender ulang');
+
+        $question = $lesson->questions()->with('options')->first();
+        $optionId = $this->quizCorrectOptionId($question);
+        $tab->call('selectOption', $question->id, $optionId);
+
+        // Tanpa HTML di respons, Livewire tidak me-morph DOM, jadi tombol Submit buatan Alpine tidak tertimpa.
+        $this->assertArrayNotHasKey('html', $tab->effects, 'selectOption tidak boleh mengirim HTML hasil render ulang');
+        // Tetap tersimpan di DB (sumber kebenaran untuk submitQuiz) dan di state komponen.
+        $this->assertSame($optionId, (int) QuizAnswer::where('question_id', $question->id)->value('selected_option_id'));
+        $this->assertSame($optionId, (int) ($tab->get('answers')[$question->id] ?? 0));
+    }
+
+    public function test_submit_still_requires_every_answer_after_renderless_select_option(): void
+    {
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 3, ['quiz_complete_on' => 'submission']);
+        $questions = $lesson->questions()->with('options')->get();
+
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+        foreach ($questions->take(2) as $q) {
+            $tab->call('selectOption', $q->id, $this->quizCorrectOptionId($q));
+        }
+        $tab->call('submitQuiz');
+        $this->assertFalse($tab->get('submitted'), 'Pengaman C3 tetap berlaku: jawaban belum lengkap tidak boleh dinilai');
+
+        $tab->call('selectOption', $questions->last()->id, $this->quizCorrectOptionId($questions->last()));
+        $tab->call('submitQuiz');
+        $this->assertTrue($tab->get('submitted'));
+        $this->assertTrue($tab->get('passed'));
     }
 }

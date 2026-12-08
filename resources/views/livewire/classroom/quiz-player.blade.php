@@ -384,17 +384,17 @@
                 </template>
 
                 <template x-if="currentQuestion === totalQuestions - 1">
-                    <button wire:click="submitQuiz" wire:loading.attr="disabled" :disabled="answeredCount < totalQuestions"
+                    <button wire:click="submitQuiz" wire:loading.attr="disabled" wire:target="submitQuiz" :disabled="answeredCount < totalQuestions"
                         :class="answeredCount < totalQuestions ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-700'"
                         class="flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold transition shadow-lg shadow-emerald-500/20">
-                        <span wire:loading.remove>
+                        <span wire:loading.remove wire:target="submitQuiz">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7">
                                 </path>
                             </svg>
                         </span>
-                        <span wire:loading.remove>Submit Quiz</span>
-                        <span wire:loading>Memproses...</span>
+                        <span wire:loading.remove wire:target="submitQuiz">Submit Quiz</span>
+                        <span wire:loading wire:target="submitQuiz">Memproses...</span>
                     </button>
                 </template>
             </div>
