@@ -57,7 +57,16 @@ class Enrollment extends Model
         }
 
         if ($enrollment->status === 'cancelled') {
-            $enrollment->update(['status' => 'active']);
+            // UPDATE bersyarat dan atomik: bila dua request mengaktifkan ulang baris yang sama bersamaan, hanya SATU yang
+            // mengubahnya (yang lain membaca status 'active' dari current read dan memengaruhi 0 baris). Pemanggil memakai
+            // wasChanged('status') untuk memutuskan kirim email, jadi hanya pemenang yang boleh tercatat berubah.
+            $reactivated = static::where('id', $enrollment->id)->where('status', 'cancelled')->update(['status' => 'active', 'updated_at' => now()]);
+
+            $enrollment->status = 'active';
+            if ($reactivated === 1) {
+                $enrollment->syncChanges();
+            }
+            $enrollment->syncOriginal();
         }
 
         return $enrollment;

@@ -105,7 +105,7 @@ class ApiEnrollmentTest extends TestCase
 
         $response = $this->postApi('/api/v1/reset-password', ['email' => $user->email]);
 
-        $response->assertStatus(500)->assertJson(['success' => false, 'message' => 'Reset password failed']);
+        $response->assertStatus(500)->assertJson(['success' => false, 'message' => 'Gagal membuat tautan atur password. Silakan coba lagi.']);
         $this->assertStringNotContainsString('rahasia-mail-xyz', $response->getContent());
         Log::shouldHaveReceived('error')->once();
     }
@@ -123,7 +123,7 @@ class ApiEnrollmentTest extends TestCase
 
         $response->assertOk()->assertJson(['success' => true, 'is_new_user' => true, 'enrolled' => true]);
         $this->assertStringNotContainsStringIgnoringCase('kredensial', $response->json('message'));
-        $this->assertStringContainsString('Tautan atur password dikirim via email', $response->json('message'));
+        $this->assertStringContainsString('tautan atur password akan dikirim lewat email', $response->json('message'));
 
         $user = User::where('email', 'baru@example.test')->firstOrFail();
         $this->assertTrue($user->hasRole('student'));
@@ -225,7 +225,7 @@ class ApiEnrollmentTest extends TestCase
             'name' => 'Pembeli Baru', 'email' => 'baru@example.test', 'course_id' => $course->id,
         ]);
 
-        $response->assertStatus(500)->assertJson(['success' => false, 'message' => 'Enrollment failed']);
+        $response->assertStatus(500)->assertJson(['success' => false, 'message' => 'Pendaftaran ke LMS gagal diproses. Silakan coba lagi.']);
         $this->assertStringNotContainsString('rahasia-db-xyz', $response->getContent());
         $this->assertDatabaseMissing('users', ['email' => 'baru@example.test']);
         Notification::assertNothingSent();
