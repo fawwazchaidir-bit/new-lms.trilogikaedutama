@@ -75,7 +75,7 @@ Request asli yang dibuat oleh kode pengirim LMS yang baru dikirim ke **controlle
 
 Tes asli web utama `LmsWebhookSignatureTest` (16 tes) tetap lulus pada salinan tersebut. Berkas interop ada di `docs/integrasi-web-utama/interop/` (pembuat request + salinan tes sisi web) dan bisa Anda jalankan sendiri; langkahnya ada di README.
 
-Suite LMS setelah patch: **415 tes lulus** (2105 assertion). Patch ini sudah ditinjau adversarial oleh tiga reviewer independen (kontrak HMAC, operasi email/antrean, kualitas tes); temuan yang terbukti (galat TLS/cURL yang lolos sebagai exception, email hilang bila worker belum ada, timeout SMTP bernilai 0) sudah diperbaiki dan dikunci dengan tes.
+Suite LMS setelah patch: **427 tes lulus** (2148 assertion). Patch ini sudah ditinjau adversarial dua ronde oleh reviewer independen (kontrak HMAC, operasi email/antrean, kualitas tes, akurasi dokumen); temuan yang terbukti (galat TLS/cURL yang lolos sebagai exception, email hilang bila worker belum ada, timeout SMTP bernilai 0, daftar status retry yang tidak dijaga tes, klaim dokumen yang keliru) sudah diperbaiki dan dikunci dengan tes.
 
 ## 6. Yang belum bisa dipastikan dari sisi kami (jujur)
 

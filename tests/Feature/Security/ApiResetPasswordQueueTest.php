@@ -40,7 +40,11 @@ class ApiResetPasswordQueueTest extends TestCase
     {
         parent::setUp();
 
-        config(['services.lms.api_key' => self::KEY]);
+        // Tes tidak boleh bergantung pada .env/OS (mis. API_RESET_MAIL_MODE=queue yang dipakai produksi): pin ke bawaan.
+        config([
+            'services.lms.api_key' => self::KEY,
+            'services.api_reset_mail.mode' => 'after_response',
+        ]);
     }
 
     private function postApi(string $uri, array $data)
@@ -93,9 +97,19 @@ class ApiResetPasswordQueueTest extends TestCase
         $this->assertSame(3, $notification->tries);
     }
 
-    public function test_default_mode_is_after_response_so_no_worker_is_needed(): void
+    public function test_default_mode_in_config_is_after_response_so_no_worker_is_needed(): void
     {
-        $this->assertSame('after_response', config('services.api_reset_mail.mode'));
+        // Muat config/services.php di proses terpisah dengan variabel dihapus: menguji bawaan KODE, bukan .env.
+        $script = 'require getcwd()."/vendor/autoload.php"; echo json_encode((require getcwd()."/config/services.php")["api_reset_mail"]);';
+        $load = function (array $env) use ($script) {
+            $process = new Process([PHP_BINARY, '-r', $script], base_path(), $env + ['API_RESET_MAIL_MODE' => false]);
+            $process->mustRun();
+
+            return json_decode($process->getOutput(), true);
+        };
+
+        $this->assertSame(['mode' => 'after_response'], $load([]));
+        $this->assertSame(['mode' => 'queue'], $load(['API_RESET_MAIL_MODE' => 'queue']));
     }
 
     // ------------------------------------------------------------------ mode bawaan: setelah respons

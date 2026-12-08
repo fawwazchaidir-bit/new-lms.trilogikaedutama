@@ -39,6 +39,9 @@ php docs/integrasi-web-utama/interop/capture.php /tmp/lms-out.json          # di
 LMS_OUT=/tmp/lms-out.json php vendor/bin/phpunit tests/Feature/Interop/LmsRealRequestTest.php   # di repo web utama
 ```
 
+Catatan: request hasil `capture.php` ditandatangani dengan jam saat dibuat dan web utama menolak yang lebih tua dari 300 detik, jadi jalankan tes segera
+setelah capture. Tes tanpa `LMS_OUT` akan error (bukan skip); hapus berkas tes dari repo web utama setelah dipakai, jangan di-commit.
+
 ## 2. Email tautan atur/reset password dari API
 
 `POST /api/v1/enroll` (pengguna baru) dan `POST /api/v1/reset-password` membuat token reset lalu mengirim emailnya

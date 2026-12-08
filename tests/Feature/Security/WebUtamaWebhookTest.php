@@ -256,19 +256,68 @@ class WebUtamaWebhookTest extends TestCase
         $this->assertSame(2, $result->attempts);
     }
 
-    public function test_401_and_422_are_not_retried(): void
+    /**
+     * Satu kasus per tes (aplikasi baru tiap kasus): Http::fake() kedua dalam satu tes diabaikan karena stub
+     * yang dipasang pertama yang menang, jadi beberapa status tidak boleh diuji berurutan dalam satu tes.
+     *
+     * @return array<string, array{0: int}>
+     */
+    public static function nonRetryableStatuses(): array
+    {
+        return [401 => [401], 403 => [403], 404 => [404], 422 => [422]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonRetryableStatuses')]
+    public function test_configuration_and_data_errors_are_sent_once_and_never_retried(int $status): void
+    {
+        Http::fake(['*' => Http::response(['message' => 'ditolak'], $status)]);
+
+        $result = app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
+
+        $this->assertFalse($result->ok);
+        $this->assertSame($status, $result->status);
+        $this->assertSame(1, $result->attempts);
+        Http::assertSentCount(1);
+    }
+
+    public function test_401_message_points_to_the_secret_and_the_server_clock(): void
     {
         Http::fake(['*' => Http::response(['message' => 'Unauthorized'], 401)]);
-        $r401 = app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
-        $this->assertFalse($r401->ok);
-        $this->assertSame(1, $r401->attempts);
-        $this->assertStringContainsString('WEB_UTAMA_WEBHOOK_SECRET', $r401->message);
-        Http::assertSentCount(1);
 
-        Http::fake(['*' => Http::response(['error' => 'x'], 422)]);
-        $r422 = app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
-        $this->assertFalse($r422->ok);
-        $this->assertSame(1, $r422->attempts);
+        $result = app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
+
+        $this->assertStringContainsString('WEB_UTAMA_WEBHOOK_SECRET', $result->message);
+        $this->assertStringContainsString('jam server', $result->message);
+    }
+
+    /** @return array<string, array{0: int}> */
+    public static function retryableStatuses(): array
+    {
+        return [408 => [408], 425 => [425], 429 => [429], 500 => [500], 502 => [502], 503 => [503], 504 => [504]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('retryableStatuses')]
+    public function test_temporary_errors_are_retried_up_to_three_attempts(int $status): void
+    {
+        Http::fake(['*' => Http::response('sementara', $status)]);
+
+        $result = app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
+
+        $this->assertFalse($result->ok);
+        $this->assertSame($status, $result->status);
+        $this->assertSame(3, $result->attempts);
+        Http::assertSentCount(3);
+    }
+
+    /** Status 5xx di luar daftar (501 tidak diimplementasikan, 520-an dari proxy) tidak diulang: sengaja, sesuai README. */
+    public function test_other_server_errors_are_not_retried(): void
+    {
+        Http::fake(['*' => Http::response('x', 501)]);
+
+        $result = app(WebUtamaWebhook::class)->send('course.updated', ['id' => 1, 'title' => 'A', 'status' => 'published']);
+
+        $this->assertSame(1, $result->attempts);
+        Http::assertSentCount(1);
     }
 
     public function test_program_deleted_response_is_success_and_marked_ignored(): void
