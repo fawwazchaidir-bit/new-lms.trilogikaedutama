@@ -158,4 +158,23 @@ class QuizAnswerPolicyTest extends TestCase
         $this->assertTrue($tab->get('submitted'));
         $this->assertTrue($tab->get('passed'));
     }
+
+    public function test_incomplete_submit_reports_missing_questions_without_rerender(): void
+    {
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 3, ['quiz_complete_on' => 'submission']);
+        $questions = $lesson->questions()->with('options')->get();
+
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+        foreach ($questions->take(2) as $q) {
+            $tab->call('selectOption', $q->id, $this->quizCorrectOptionId($q));
+        }
+
+        $tab->call('submitQuiz');
+        $tab->assertDispatched('quiz-answers-missing', ids: [(int) $questions->last()->id]);
+        $this->assertArrayNotHasKey('html', $tab->effects, 'penolakan tidak boleh merender ulang (navigasi Alpine ter-reset)');
+        $this->assertFalse($tab->get('submitted'));
+    }
 }

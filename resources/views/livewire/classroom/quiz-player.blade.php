@@ -215,22 +215,35 @@
                                 questionIds: @js($questions->pluck('id')->toArray()),
                                 storageKey: 'quiz_answers_{{ $lesson->id }}_{{ $currentAttempt?->id ?? 'new' }}',
 
+                                missingMessage: '',
+
                                 init() {
-                                    // Load saved answers from localStorage
-                                    const saved = localStorage.getItem(this.storageKey);
-                                    if (saved) {
-                                        try {
-                                            const savedAnswers = JSON.parse(saved);
-                                            // Merge with existing answers
-                                            this.answers = {...this.answers, ...savedAnswers};
-                                        } catch (e) {
-                                            console.error('Error loading saved answers:', e);
+                                    // Server (tabel quiz_answers) = sumber kebenaran. Jawaban di localStorage yang belum
+                                    // tersimpan di server (mis. koneksi putus saat memilih) dikirim ulang, bukan dianggap beres.
+                                    let saved = {};
+                                    try { saved = JSON.parse(localStorage.getItem(this.storageKey) || '{}') || {}; } catch (e) {}
+                                    for (const [qId, optId] of Object.entries(saved)) {
+                                        const id = Number(qId);
+                                        if (optId == null || !this.questionIds.includes(id)) continue;
+                                        if (this.answers[id] != optId) {
+                                            this.answers[id] = optId;
+                                            $wire.selectOption(id, optId);
                                         }
                                     }
+                                    localStorage.setItem(this.storageKey, JSON.stringify(this.answers));
+                                },
+
+                                markMissing(ids) {
+                                    ids.forEach(id => { this.answers[id] = null; });
+                                    localStorage.setItem(this.storageKey, JSON.stringify(this.answers));
+                                    const nums = ids.map(id => this.questionIds.indexOf(id) + 1).filter(n => n > 0).sort((a, b) => a - b);
+                                    this.missingMessage = 'Jawaban soal nomor ' + nums.join(', ') + ' belum tersimpan (koneksi sempat terputus). Silakan pilih ulang jawabannya, lalu klik Submit.';
+                                    if (nums.length) this.currentQuestion = nums[0] - 1;
                                 },
 
                                 selectAnswer(questionId, optionId) {
                                     this.answers[questionId] = optionId;
+                                    this.missingMessage = '';
                                     localStorage.setItem(this.storageKey, JSON.stringify(this.answers));
                                     $wire.selectOption(questionId, optionId);
                                 },
@@ -262,7 +275,7 @@
                                 clearSaved() {
                                     localStorage.removeItem(this.storageKey);
                                 }
-                            }" @quiz-submitted.window="clearSaved()">
+                            }" @quiz-submitted.window="clearSaved()" @quiz-answers-missing.window="markMissing($event.detail.ids)">
 
             <!-- Progress & Navigation Header -->
             <div class="mb-8 bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4 border border-gray-100 dark:border-gray-700">
@@ -398,6 +411,8 @@
                     </button>
                 </template>
             </div>
+
+            <p x-show="missingMessage" x-text="missingMessage" class="text-center text-sm text-red-600 font-medium mt-4"></p>
 
             <!-- Answered Status Hint -->
             <p x-show="answeredCount < totalQuestions" class="text-center text-sm text-amber-600 mt-4">

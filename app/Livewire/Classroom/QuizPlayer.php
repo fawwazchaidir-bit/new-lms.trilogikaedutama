@@ -365,11 +365,16 @@ class QuizPlayer extends Component
             $answers = QuizAnswer::where('attempt_id', $attempt->id)
                 ->pluck('selected_option_id', 'question_id')->toArray();
 
-            foreach ($this->lockedQuestionsFor($attempt) as $question) {
-                if (empty($answers[$question->id])) {
-                    session()->flash('error', 'Mohon jawab semua pertanyaan sebelum submit.');
-                    return;
-                }
+            $missing = $this->lockedQuestionsFor($attempt)
+                ->filter(fn ($q) => empty($answers[$q->id]))
+                ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+            if ($missing) {
+                // Tanpa render ulang (render ulang me-reset navigasi Alpine). Browser diberi tahu soal mana
+                // yang belum tersimpan di server, lalu menandai dan membuka soal tersebut.
+                $this->skipRender();
+                $this->dispatch('quiz-answers-missing', ids: $missing);
+                return;
             }
         }
 
