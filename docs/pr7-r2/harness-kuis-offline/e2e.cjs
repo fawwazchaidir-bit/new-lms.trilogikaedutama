@@ -63,7 +63,11 @@ async function newPage(ctx) {
   const page = await ctx.newPage();
   const info = { errors: [], reqs: [] };
   page.on('pageerror', e => info.errors.push(String(e).slice(0, 140)));
-  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) info.errors.push('console: ' + m.text().slice(0, 120)); });
+  page.on('console', m => {
+    if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) info.errors.push('console: ' + m.text().slice(0, 120));
+    // Alpine menelan error handler/ekspresi: hanya dicatat sebagai warning (lalu dilempar ulang secara asinkron)
+    if (m.type() === 'warning' && /Alpine Expression Error/.test(m.text())) info.errors.push('alpine: ' + m.text().slice(0, 120));
+  });
   page.on('request', r => {
     if (!r.url().includes('/livewire/update')) return;
     try {
@@ -302,10 +306,17 @@ add('S8', 'localStorage melempar error (mode privat/penuh): kuis tetap jalan, ta
   await answer(page, 1, 3);
   await dbTersimpan(3);
   const tersimpan = dbCount();
+  // clearSaved() hanya terpanggil lewat event quiz-submitted yang tiba SESUDAH elemen kuis dilepas morph, jadi tidak pernah
+  // teruji lewat alur Submit biasa. Panggil langsung di sini: tidak boleh melempar walau localStorage melempar.
+  const clearSaved = await page.evaluate(() => {
+    const e = [...document.querySelectorAll('[x-data]')].find(e => e._x_dataStack && 'currentQuestion' in e._x_dataStack[0]);
+    try { e._x_dataStack[0].clearSaved(); return 'ok'; } catch (err) { return 'melempar: ' + String(err).slice(0, 80); }
+  });
   await submitBtn(page).click();
   const h = await waitHasil(page);
+  await sleep(1500); // error asinkron Alpine (dilempar ulang lewat setTimeout) baru terlihat sesudah ini
   const a = dbAttempt();
-  return { ok: tersimpan === 3 && h === 'LULUS' && a.selesai && page.info.errors.length === 0, detail: `jawaban tersimpan di DB sebelum Submit=${tersimpan}/3; hasil=${h}; uncaught error=${page.info.errors.length} ${page.info.errors.slice(0, 1).join('')}` };
+  return { ok: tersimpan === 3 && clearSaved === 'ok' && h === 'LULUS' && a.selesai && page.info.errors.length === 0, detail: `jawaban tersimpan di DB sebelum Submit=${tersimpan}/3; clearSaved()=${clearSaved}; hasil=${h}; uncaught/Alpine error=${page.info.errors.length} ${page.info.errors.slice(0, 1).join('')}` };
 });
 
 add('S9', 'Klik ganda Submit: tepat satu penilaian dan satu panggilan submitQuiz', async (b) => {
@@ -451,8 +462,155 @@ add('S15', 'Jaringan putus tepat saat submitQuiz (semua jawaban sudah terkonfirm
   await submitBtn(page).click().catch(() => {});
   const h = await waitHasil(page);
   const a2 = dbAttempt();
-  const ok = !a1.selesai && /belum dinilai/.test(s1 ? s1.pesan : '') && aktifLagi && h === 'LULUS' && a2.selesai;
+  const ok = !a1.selesai && /belum diterima/.test(s1 ? s1.pesan : '') && !/belum dinilai/.test(s1 ? s1.pesan : '') && aktifLagi && h === 'LULUS' && a2.selesai;
   return { ok, detail: `saat putus: dinilai=${a1.selesai} pesan="${(s1 && s1.pesan || '').slice(0, 55)}" tombol aktif lagi=${aktifLagi}; setelah online: hasil=${h} selesai=${a2.selesai}` };
+});
+
+// ---- PR7-R2 putaran 2 (temuan peninjau independen) ----
+
+const tombolSelesai = (page) => page.locator('span[x-text="answeredCount"]').first().innerText().then(t => Number(t.trim())).catch(() => null);
+
+add('S16', 'Render penuh ($refresh) saat kuis berjalan dan ada jawaban pending: Submit tetap bekerja dan navigasi tidak di-reset', async (b) => {
+  const page = await newPage(await newSession(b));
+  await startQuiz(page, '3');
+  await answer(page, 1, 3, { skip: { 3: () => putus(page, () => pick(page, 0)) } }); // soal 3 gagal terkirim (pending), tetap di soal 3
+  await dbTersimpan(2);
+  const sebelum = await st(page);
+  await page.evaluate(() => Livewire.all().find(c => c.name === 'classroom.quiz-player').$wire.$refresh()); // render penuh + morph
+  await sleep(1200);
+  const sesudah = await st(page);
+  await submitBtn(page).click({ timeout: 5000 });
+  const h = await waitHasil(page, 10000);
+  const a = dbAttempt();
+  const ok = sebelum.pending === 1 && sesudah.soal === sebelum.soal && h === 'LULUS' && a.selesai && dbCount() === 3 && page.info.errors.length === 0;
+  return { ok, detail: `pending sebelum=${sebelum.pending}; soal sebelum/sesudah render=${sebelum.soal}/${sesudah.soal}; hasil=${h} selesai=${a.selesai} jawabanDB=${dbCount()}; request: ${page.info.reqs.join(' | ')}` };
+});
+
+add('S17', 'Tab usang di-resync ke attempt baru: layar bersih (state tidak terbelah), jawab ulang, Submit berhasil', async (b) => {
+  const ctx = await newSession(b);
+  const p1 = await newPage(ctx);
+  await startQuiz(p1, '3');
+  await answer(p1, 1, 3, { opt: 1 });                         // tab 1: semua jawaban salah, TIDAK disubmit (attempt 1)
+  await dbTersimpan(3);
+  const p2 = await newPage(ctx);                               // tab 2 melanjutkan attempt 1, menilai, lalu mengulang
+  await openLesson(p2, '3');
+  await p2.waitForSelector('text=Pertanyaan 1', { timeout: 15000 });
+  await toLast(p2, 3);
+  await submitBtn(p2).click();
+  const h2 = await waitHasil(p2);
+  await p2.click('button:has-text("Coba Lagi")');
+  await p2.waitForSelector('text=Pertanyaan 1', { timeout: 15000 });
+  const attempt2 = Number(sql(`SELECT ${LAST}`));
+  await submitBtn(p1).click();                                 // tab 1 (usang): Submit -> server me-resync ke attempt 2
+  await sleep(2500);
+  const s = await st(p1);
+  const teks = await tombolSelesai(p1);
+  const bersih = s && s.soal === 1 && s.terjawab === 0 && teks === 0;   // objek data DAN teks di layar sama-sama attempt 2
+  await answer(p1, 1, 3, { opt: 0 });                          // jawab ulang semua soal attempt 2
+  await dbTersimpan(3);
+  await toLast(p1, 3);
+  const aktif = await submitBtn(p1).isEnabled().catch(() => false);
+  await submitBtn(p1).click({ timeout: 5000 }).catch(() => {});
+  const h1 = await waitHasil(p1, 10000);
+  const a = dbAttempt();
+  const ok = h2 === 'BELUM_LULUS' && bersih && aktif && h1 === 'LULUS' && a.selesai && a.score === 100;
+  return { ok, detail: `tab2 menilai attempt 1=${h2}, attempt 2=${attempt2}; tab1 setelah resync: soal=${s && s.soal} terjawab(objek)=${s && s.terjawab} terjawab(layar)=${teks}; Submit aktif=${aktif}; hasil attempt 2=${h1} skor=${a.score}` };
+});
+
+add('S18', 'Balasan submitQuiz hilang SETELAH server menilai (gagal): pesan netral, Submit ulang menampilkan hasil percobaan', async (b) => {
+  const page = await newPage(await newSession(b));
+  await startQuiz(page, '3');
+  await answer(page, 1, 3, { opt: 1 });                        // semua salah -> Belum Lulus, masih boleh mengulang
+  await dbTersimpan(3);
+  await page.route('**/livewire/update', async r => {
+    if ((r.request().postData() || '').includes('submitQuiz')) { await r.fetch(); await r.abort('connectionfailed'); } // server menilai, balasan hilang
+    else await r.continue();
+  });
+  await submitBtn(page).click();
+  await until(() => dbAttempt().selesai, 6000);
+  await sleep(1000);
+  const s1 = await st(page);
+  const dinilai = dbAttempt();
+  await page.unroute('**/livewire/update');
+  await submitBtn(page).click().catch(() => {});
+  const h = await waitHasil(page, 10000);
+  const teks = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+  const adaCobaLagi = /Coba Lagi/.test(teks);
+  const mulai = /Siap Mengerjakan Quiz/.test(teks);
+  const attempts = Number(sql('SELECT COUNT(*) FROM quiz_attempts'));
+  const pesan = s1 ? s1.pesan : '';
+  const ok = dinilai.selesai && /belum diterima/.test(pesan) && !/belum dinilai/.test(pesan) && h === 'BELUM_LULUS' && adaCobaLagi && !mulai && attempts === 1;
+  return { ok, detail: `server sudah menilai=${dinilai.selesai} skor=${dinilai.score}; pesan="${pesan.slice(0, 60)}"; setelah Submit ulang: hasil=${h} CobaLagi=${adaCobaLagi} layarMulai=${mulai} attempt=${attempts}` };
+});
+
+add('S19', 'Balasan HTTP 200 non-JSON (portal captive) mengunci antrean: pesan menyebut muat ulang; reload memulihkan', async (b) => {
+  const page = await newPage(await newSession(b));
+  await startQuiz(page, '3');
+  const q2 = await qidAt(page, 2);
+  let n = 0;
+  await page.route('**/livewire/update', r => {
+    let calls = [];
+    try { calls = JSON.parse(r.request().postData()).components.flatMap(c => c.calls || []); } catch (e) {}
+    if (calls.some(c => c.method === 'selectOption' && Number(c.params[0]) === q2) && n++ < 1) return r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Portal WiFi</body></html>' });
+    return r.continue();
+  });
+  await answer(page, 1, 3);
+  await sleep(1000);
+  await submitBtn(page).click();
+  const t0 = Date.now(); let s1 = await st(page);
+  while (!/muat ulang/.test(s1.pesan) && Date.now() - t0 < 25000) { await sleep(500); s1 = await st(page); }
+  const a1 = dbAttempt();
+  await page.unroute('**/livewire/update');
+  await page.reload();
+  await page.waitForSelector('text=Pertanyaan 1', { timeout: 15000 });
+  await dbTersimpan(3);
+  await toLast(page, 3);
+  await submitBtn(page).click();
+  const h = await waitHasil(page, 10000);
+  const ok = !a1.selesai && /muat ulang/.test(s1.pesan) && dbCount() === 3 && h === 'LULUS';
+  return { ok, detail: `sebelum reload: dinilai=${a1.selesai} pesan="${s1.pesan.slice(0, 120)}"; sesudah reload: jawabanDB=${dbCount()} hasil=${h}` };
+});
+
+add('S20', 'Waktu habis saat offline: timeExpired diulang setelah online, hasil tampil tanpa reload (soal belum lengkap)', async (b) => {
+  const page = await newPage(await newSession(b));
+  await startQuiz(page, 'waktu');
+  sql(`UPDATE quiz_attempts SET started_at = NOW() - INTERVAL 586 SECOND WHERE id=${LAST}`); // sisa ~14 detik dari 10 menit
+  await page.reload();
+  await page.waitForSelector('text=Pertanyaan 1', { timeout: 15000 });
+  await pick(page, 0);
+  await dbTersimpan(1);
+  await offline(page);
+  await sleep(20000);                                          // timer habis saat jaringan putus (percobaan timeExpired gagal)
+  const gagalSelama = page.info.reqs.filter(r => r.includes('timeExpired')).length;
+  const a1 = dbAttempt();
+  await online(page);
+  const h = await waitHasil(page, 12000);                      // retry tiap 5 detik -> server menutup attempt
+  const a2 = dbAttempt();
+  const ok = !a1.selesai && gagalSelama >= 2 && h !== null && a2.selesai && a2.score === 20;
+  return { ok, detail: `saat offline: dinilai=${a1.selesai}, percobaan timeExpired=${gagalSelama}; setelah online: hasil=${h} selesai=${a2.selesai} skor=${a2.score} (1/5 benar => 20)` };
+});
+
+add('S21', 'Dua tab di browser yang sama: jawaban pending tab A ikut terkirim saat Submit dari tab B', async (b) => {
+  const ctx = await newSession(b);
+  const A = await newPage(ctx);
+  await startQuiz(A, '3');
+  await answer(A, 1, 3, { opt: 0 });                           // semua benar, tersimpan di server
+  await dbTersimpan(3);
+  const q1 = await qidAt(A, 1);
+  const B = await newPage(ctx);
+  await openLesson(B, '3');
+  await B.waitForSelector('text=Pertanyaan 1', { timeout: 15000 });
+  await toFirst(A);
+  await putus(A, () => pick(A, 1));                            // tab A: ganti soal 1 ke Opsi 1 saat offline -> pending di localStorage bersama
+  const dbSebelum = dbAnswerQ(q1);
+  await B.bringToFront();
+  await toLast(B, 3);
+  await submitBtn(B).click();
+  const h = await waitHasil(B, 10000);
+  const a = dbAttempt();
+  const akhir = dbAnswerQ(q1);
+  const ok = dbSebelum === 'Opsi 0' && akhir === 'Opsi 1' && a.selesai && a.score === 67 && h === 'BELUM_LULUS';
+  return { ok, detail: `DB soal 1 sebelum Submit tab B=${dbSebelum}; saat dinilai=${akhir} (pilihan terakhir tab A); skor=${a.score} (Opsi 1 salah => 67); hasil=${h}` };
 });
 
 // ---------------------------------------------------------------- runner

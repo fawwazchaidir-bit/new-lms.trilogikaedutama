@@ -10,8 +10,13 @@ host lokal. `seed.php` menerapkan aturan nama DB yang sama dan menolak `APP_ENV`
 
 Dua skrip: `e2e.cjs` (Playwright, perilaku di browser) dan `race.cjs` (balapan paralel ke `/livewire/update`, lihat bawah).
 
-`e2e.cjs` menjalankan 17 skenario uji (S1-S15, S4 dipecah a/b/c) dan 1 diagnostik (D1) terhadap `QuizPlayer` dan mencetak tabel **LULUS/GAGAL** per skenario.
+`e2e.cjs` menjalankan 23 skenario uji (S1-S21, S4 dipecah a/b/c) dan 1 diagnostik (D1) terhadap `QuizPlayer` dan mencetak tabel **LULUS/GAGAL** per skenario.
 Dijalankan pada kode R1 (PR #8), skenario yang menyentuh celah R2 akan GAGAL; pada kode R2 semuanya LULUS.
+
+**Harness ini satu-satunya jaring pengaman logika klien (Alpine) kuis.** PHPUnit (`php artisan test`) hanya memeriksa server dan
+bentuk markup; ratusan baris JS di `quiz-player.blade.php` (pembukuan pending, kirim ulang, hook commit, timer) tidak terjangkau
+PHPUnit dan harness tidak ikut CI. Jalankan `e2e.cjs` (dan `race.cjs` bila `QuizPlayer.php` berubah) SEBELUM menggabungkan
+perubahan apa pun pada `quiz-player.blade.php` atau `QuizPlayer.php`.
 
 ## Prasyarat
 
@@ -61,14 +66,20 @@ Kode keluar 1 bila ada skenario GAGAL. Matikan server dev setelah selesai.
 | S5 | Offline saat Submit dengan jawaban pending: tidak dinilai, pesan jelas; setelah online Submit berhasil |
 | S6 | Reload setelah gagal memilih: pending dikirim ulang di `init()` |
 | S7 | Kuis berbatas waktu yang sudah lewat: kirim-ulang ditolak server, tidak berulang tanpa akhir, dinilai dari DB |
-| S8 | `localStorage` melempar error: kuis tetap jalan, tanpa uncaught error |
+| S8 | `localStorage` melempar error: kuis tetap jalan, tanpa uncaught error / Alpine Expression Error (juga memanggil `clearSaved()` langsung: event `quiz-submitted` tiba sesudah elemen kuis dilepas morph, jadi handler-nya tidak terjangkau lewat alur Submit biasa) |
 | S9 | Klik ganda Submit: satu panggilan `submitQuiz`, satu penilaian |
 | S10 | Dua tab, attempt sama: tab usang tidak menimpa jawaban yang lebih baru setelah reload |
 | S11 | Gagal-A tidak menimpa jawaban B yang sukses |
 | S12 | Jaring pengaman server (`quiz-answers-missing`) tetap bekerja bila jawaban hilang di DB |
 | S13 | Pembukuan pending (A/B/A, gagal-A, sukses-A belakangan) tanpa jaringan |
 | S14 | Format lama R1 (peta penuh di `localStorage`) tetap terbaca aman |
-| S15 | Jaringan putus tepat saat `submitQuiz`: pesan jelas, tombol aktif lagi, Submit ulang berhasil |
+| S15 | Jaringan putus tepat saat `submitQuiz`: pesan netral ("hasil penilaian belum diterima"), tombol aktif lagi, Submit ulang berhasil |
+| S16 | Render penuh (`$refresh`) di tengah kuis dengan jawaban pending: Submit tetap bekerja dan navigasi tidak ter-reset (x-data konstan) |
+| S17 | Tab usang di-resync ke attempt baru (dimulai di tab lain): layar bersih (objek data dan teks layar sama), jawab ulang, Submit berhasil |
+| S18 | Balasan `submitQuiz` hilang SETELAH server menilai (gagal): pesan netral; Submit ulang menampilkan hasil percobaan (bukan layar mulai) |
+| S19 | Balasan HTTP 200 non-JSON (portal captive) mengunci antrean Livewire: pesan menyebut muat ulang halaman; reload memulihkan |
+| S20 | Waktu habis saat offline: `timeExpired` diulang tiap 5 detik; setelah online hasil tampil tanpa reload |
+| S21 | Dua tab di browser yang sama: jawaban pending tab A (`localStorage` bersama) ikut terkirim saat Submit dari tab B |
 
 ### Balapan paralel (`race.cjs`)
 
@@ -91,6 +102,11 @@ Catatan: urutan soal diacak server (kuis wajib-lulus selalu diacak), jadi nomor 
 - **Server** (`QuizPlayer`): setiap request yang di dalamnya terjadi penilaian atau `resyncFromDb()` pasti dirender,
   apa pun urutan call `#[Renderless]` (`selectOption`) di request yang sama. Request hanya-`selectOption` dan jalur
   "submit tidak lengkap" tetap tanpa render.
+- **Server, konkurensi**: `selectOption()` berjalan dalam transaksi dengan baris attempt terkunci (`FOR UPDATE`), sama seperti
+  penilaian, sehingga jawaban tidak bisa berubah setelah dinilai dan tidak ada baris `quiz_answers` ganda (diuji `race.cjs`).
+  `startQuiz()`/`retryQuiz()` selalu dirender; tab yang attempt-nya sudah dinilai di tempat lain menampilkan hasil percobaan itu.
+- **Klien**: atribut `x-data` elemen kuis KONSTAN (nilai server lewat `data-*`) dan `wire:key` per attempt. Bila `x-data` berubah
+  antar-render, Alpine membuat objek data baru sementara tombol yang sudah terinisialisasi tetap terikat ke objek lama (Submit macet).
 - **Klien** (Alpine): `localStorage` hanya menyimpan jawaban *pending* (belum dikonfirmasi server). Tombol Submit
   mengirim ulang semua pending lewat `selectOption` yang sama, menunggu balasan server, baru memanggil `submitQuiz()`.
   Bila masih gagal: tidak ada penilaian dan muncul pesan jelas. Hasil request dibaca dari hook `commit` Livewire.
@@ -101,7 +117,10 @@ Catatan: urutan soal diacak server (kuis wajib-lulus selalu diacak), jadi nomor 
   tidak dibagi antar perangkat, jadi pending di satu perangkat yang baru terkirim belakangan dapat menimpa jawaban
   yang sudah diganti di perangkat lain. Server tetap satu-satunya sumber kebenaran (jawaban terakhir yang sampai menang).
 - Jawaban pending saat **waktu kuis habis** (timer `timeExpired`) tidak dikirim ulang otomatis; server menilai dari
-  jawaban yang sudah tersimpan (toleransi 15 detik hanya berlaku untuk request yang sempat sampai).
+  jawaban yang sudah tersimpan (toleransi 15 detik hanya berlaku untuk request yang sempat sampai). Panggilan `timeExpired`
+  sendiri diulang tiap 5 detik sampai server membalas.
+- Satu balasan HTTP 200 non-JSON (mis. halaman portal captive) mengunci antrean request Livewire komponen itu sampai halaman
+  dimuat ulang (keterbatasan Livewire); pesan di layar menyuruh memuat ulang, dan jawaban pending dikirim ulang dari `localStorage`.
 - Bila peserta menutup tab saat masih ada pending dan `localStorage` tidak bisa dipakai (mode privat/penuh), pending itu
   hilang; jaring pengaman server (`quiz-answers-missing`) tetap menolak submit bila ada soal kosong, tetapi jawaban
   yang sudah terisi (A) tetap dinilai sebagai A.

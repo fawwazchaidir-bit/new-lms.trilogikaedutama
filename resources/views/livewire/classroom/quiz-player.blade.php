@@ -6,6 +6,8 @@
         timeLimit: {{ $timeLimit ?? 'null' }},
         timerInterval: null,
         deadline: null,
+        expiredDone: false,
+        expiredAt: 0,
         
         init() {
             if (this.quizStarted && this.timeLimit && this.remainingTime > 0) {
@@ -29,17 +31,27 @@
             if (this.timerInterval) clearInterval(this.timerInterval);
             // Hitung dari deadline absolut: tab/HP yang tidur tidak membuat timer melenceng dari server
             this.deadline = Date.now() + this.remainingTime * 1000;
+            this.expiredDone = false;
+            this.expiredAt = 0;
             this.timerInterval = setInterval(() => this.tick(), 1000);
             document.addEventListener('visibilitychange', () => { if (!document.hidden && this.deadline) this.tick(); });
         },
 
         tick() {
             this.remainingTime = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
-            if (this.remainingTime <= 0) {
+            if (this.remainingTime <= 0) this.expire();
+        },
+
+        // Waktu habis: minta server menutup attempt. Bila jaringan putus saat itu, request gagal dan promise $wire TIDAK pernah
+        // selesai, jadi diulang tiap 5 detik sampai server membalas (tanpa ini peserta macet di 00:00 sampai reload).
+        expire() {
+            if (this.expiredDone || (this.expiredAt && Date.now() - this.expiredAt < 5000)) return;
+            this.expiredAt = Date.now();
+            $wire.timeExpired().then(() => {
+                this.expiredDone = true;
                 clearInterval(this.timerInterval);
                 this.deadline = null;
-                $wire.timeExpired();
-            }
+            });
         },
         
         formatTime(seconds) {
@@ -208,12 +220,25 @@
         </div>
     @else
         <!-- Paginated Quiz with Alpine.js -->
-        <div x-data="{ 
+        {{--
+            Atribut x-data di bawah SENGAJA konstan (tidak ada nilai server di dalamnya). Bila string x-data berubah antar-render,
+            Alpine membuat objek data BARU dan men-destroy yang lama, sementara elemen anak yang sudah terinisialisasi (tombol
+            Submit, kartu soal) tetap terikat ke objek LAMA: Submit memakai state/hook yang sudah dilepas dan macet. Nilai dari server
+            (jawaban awal, daftar soal, kunci localStorage) dikirim lewat atribut data-* yang hanya dibaca saat inisialisasi.
+            wire:key per attempt: ganti attempt (mis. tab usang di-resync ke percobaan baru) membuat ulang seluruh subtree dengan
+            bersih, jadi state klien tidak pernah tercampur antar attempt. Render penuh di tengah kuis tidak lagi me-reset state.
+        --}}
+        <div wire:key="quiz-attempt-{{ $currentAttempt?->id ?? 'new' }}"
+             data-total="{{ $questions->count() }}"
+             data-question-ids="{{ json_encode($questions->pluck('id')->values()) }}"
+             data-answers="{{ json_encode((object) $answers) }}"
+             data-storage-key="quiz_answers_{{ $lesson->id }}_{{ $currentAttempt?->id ?? 'new' }}"
+             x-data="{ 
                                 currentQuestion: 0,
-                                totalQuestions: {{ $questions->count() }},
-                                answers: @js($answers),
-                                questionIds: @js($questions->pluck('id')->toArray()),
-                                storageKey: 'quiz_answers_{{ $lesson->id }}_{{ $currentAttempt?->id ?? 'new' }}',
+                                totalQuestions: Number($el.dataset.total),
+                                answers: JSON.parse($el.dataset.answers),
+                                questionIds: JSON.parse($el.dataset.questionIds),
+                                storageKey: $el.dataset.storageKey,
 
                                 // Jawaban yang BELUM dikonfirmasi server: { soalId: opsiId }. Hanya ini yang disimpan di localStorage
                                 // (bukan seluruh peta jawaban), jadi tab usang tidak bisa menimpa jawaban yang lebih baru.
@@ -294,7 +319,8 @@
                                         succeed(() => { this.submitting = false; });
                                         fail(() => {
                                             this.submitting = false;
-                                            this.missingMessage = 'Koneksi bermasalah, jawaban belum dinilai. Periksa koneksi internet Anda, lalu klik Submit lagi.';
+                                            // Netral: koneksi bisa putus SETELAH server menilai (balasan hilang). Submit ulang menampilkan hasilnya.
+                                            this.missingMessage = 'Koneksi terputus, hasil penilaian belum diterima. Periksa koneksi internet Anda, lalu klik Submit lagi untuk melihat hasilnya.';
                                         });
                                     }
                                     if (kirimanJawaban.length) {
@@ -319,6 +345,19 @@
                                     const semua = this.waiters.slice();
                                     if (!ok) semua.forEach(w => w(false));
                                     else if (Object.keys(this.pending).length === 0) semua.forEach(w => w(true));
+                                },
+
+                                // localStorage dibagi antar tab pada browser yang sama: jawaban pending yang dibuat di TAB LAIN (attempt yang sama,
+                                // mis. tab itu offline) ikut dikirim saat Submit di tab ini, bukan tertinggal lalu ditolak server sebagai tab usang.
+                                adoptStoredPending() {
+                                    const saved = this.readStore();
+                                    for (const [qId, optId] of Object.entries(saved)) {
+                                        const id = Number(qId);
+                                        if (optId == null || !this.questionIds.includes(id)) continue;
+                                        if (this.answers[id] == optId || this.pending[id] == optId) continue;
+                                        this.answers[id] = optId;
+                                        this.pending[id] = optId;
+                                    }
                                 },
 
                                 // Kirim ulang semua jawaban pending; true bila semuanya terkonfirmasi server.
@@ -346,10 +385,10 @@
                                     const seq = ++this.submitSeq;
                                     setTimeout(() => { if (this.submitting && this.submitSeq === seq) this.submitting = false; }, 45000);
                                     let siap = false;
-                                    try { siap = await this.flushPending(); } catch (e) {}
+                                    try { this.adoptStoredPending(); siap = await this.flushPending(); } catch (e) {}
                                     if (!siap) {
                                         this.submitting = false;
-                                        this.missingMessage = 'Jawaban belum tersimpan karena koneksi bermasalah. Periksa koneksi internet Anda, lalu klik Submit lagi.';
+                                        this.missingMessage = 'Jawaban belum tersimpan karena koneksi bermasalah. Periksa koneksi internet Anda, lalu klik Submit lagi. Bila tetap gagal, muat ulang halaman ini lalu periksa kembali jawaban Anda.';
                                         return;
                                     }
                                     // submitQuiz tidak membawa data jawaban; penilaian selalu dari tabel quiz_answers.

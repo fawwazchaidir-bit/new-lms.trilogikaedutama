@@ -240,8 +240,6 @@ class QuizAnswerPolicyTest extends TestCase
         $tab->assertSee('@click="submit()"', false);
         // Indikator "Memproses..." tetap terikat ke request submitQuiz.
         $tab->assertSee('wire:target="submitQuiz"', false);
-        // Hanya jawaban pending (bukan seluruh peta jawaban) yang disimpan di localStorage.
-        $tab->assertSee('pending: {}', false);
     }
     public function test_select_option_holds_a_row_lock_on_the_attempt_for_the_whole_write(): void
     {
@@ -291,5 +289,48 @@ class QuizAnswerPolicyTest extends TestCase
             'kunci tidak boleh dilepas (commit/rollback) sebelum jawaban ditulis'
         );
         $this->assertSame(1, QuizAnswer::count());
+    }
+
+    public function test_alpine_data_of_the_quiz_view_is_constant_across_renders_and_keyed_per_attempt(): void
+    {
+        // Bila string x-data berubah antar-render (mis. jawaban awal disisipkan di dalamnya), morph membuat objek data Alpine BARU
+        // sementara tombol/kartu yang sudah terinisialisasi tetap terikat ke objek LAMA: Submit macet dan layar terbelah.
+        // Jadi x-data wajib konstan; nilai server lewat data-*, dan wire:key per attempt membuat ulang subtree saat attempt berganti.
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 2, ['quiz_complete_on' => 'submission']);
+        $questions = $lesson->questions()->with('options')->get();
+
+        $extract = function (string $html): array {
+            $this->assertSame(1, preg_match('/<div\s+wire:key="(quiz-attempt-\d+)"([^>]*?)x-data="([^"]*)"/s', $html, $m), 'elemen kuis dengan wire:key per attempt tidak ditemukan');
+
+            return ['key' => $m[1], 'attrs' => $m[2], 'xdata' => $m[3]];
+        };
+
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+        $first = $extract($tab->html());
+
+        foreach ($questions as $q) {
+            $tab->call('selectOption', $q->id, $this->quizCorrectOptionId($q));
+        }
+        $tab->call('$refresh'); // render penuh di tengah kuis dengan jawaban yang sudah ada
+        $second = $extract($tab->html());
+
+        $this->assertSame($first['key'], $second['key'], 'attempt yang sama = wire:key yang sama');
+        $this->assertSame($first['xdata'], $second['xdata'], 'string x-data tidak boleh berubah antar-render');
+        $this->assertNotSame($first['attrs'], $second['attrs'], 'jawaban awal dikirim lewat data-answers (dibaca sekali saat inisialisasi)');
+        $this->assertStringNotContainsString((string) $questions[0]->id, $second['xdata'], 'x-data tidak boleh memuat id soal/jawaban dari server');
+
+        // Attempt baru (Coba Lagi) = wire:key lain, jadi Alpine membuat ulang subtree dengan state bersih.
+        foreach ($questions as $q) {
+            $tab->call('selectOption', $q->id, $this->quizWrongOptionId($q));
+        }
+        $tab->call('submitQuiz');
+        $tab->call('retryQuiz');
+        $third = $extract($tab->html());
+
+        $this->assertNotSame($first['key'], $third['key'], 'attempt baru harus punya wire:key berbeda');
+        $this->assertSame($first['xdata'], $third['xdata']);
     }
 }
