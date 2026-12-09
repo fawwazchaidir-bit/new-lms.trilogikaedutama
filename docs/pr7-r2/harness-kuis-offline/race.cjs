@@ -36,13 +36,18 @@ async function masuk() {
   return { ctx, csrf, snapshot };
 }
 
-async function lw(s, snapshot, calls) {
+// paralel=true: kegagalan request (mis. 500 karena deadlock) ditoleransi dan hasilnya tetap diukur lewat DB;
+// request penyiapan (paralel=false) yang gagal menghentikan harness dengan pesan jelas.
+async function lw(s, snapshot, calls, paralel = false) {
   const r = await s.ctx.post('/livewire/update', {
     headers: { 'X-CSRF-TOKEN': s.csrf, 'X-Livewire': '1', 'Content-Type': 'application/json', Accept: 'application/json' },
     data: { _token: s.csrf, components: [{ snapshot, updates: {}, calls }] },
   });
-  const j = await r.json().catch(() => null);
+  const teks = await r.text();
+  let j = null;
+  try { j = JSON.parse(teks); } catch (e) { /* bukan JSON */ }
   const c = j && j.components && j.components[0];
+  if (!c && !paralel) throw new Error(`request penyiapan /livewire/update gagal (status ${r.status()}): ${teks.slice(0, 120).replace(/\s+/g, ' ')}`);
   return c ? { snapshot: c.snapshot } : { snapshot: null };
 }
 
@@ -63,8 +68,8 @@ const opsi = (q, benar) => Number(sql(`SELECT id FROM question_options WHERE que
     const r1 = await lw(s, r0.snapshot, qs.map(q => call('selectOption', [q, opsi(q, true)])));
     const salah = opsi(qs[0], false);
     await Promise.all([
-      lw(s, r1.snapshot, [call('submitQuiz')]),
-      ...Array.from({ length: K }, () => lw(s, r1.snapshot, [call('selectOption', [qs[0], salah])])),
+      lw(s, r1.snapshot, [call('submitQuiz')], true),
+      ...Array.from({ length: K }, () => lw(s, r1.snapshot, [call('selectOption', [qs[0], salah])], true)),
     ]);
     if (sql(`SELECT completed_at IS NOT NULL FROM quiz_attempts WHERE id=${LAST}`) !== '1') continue;
     dinilai++;
@@ -81,7 +86,7 @@ const opsi = (q, benar) => Number(sql(`SELECT id FROM question_options WHERE que
     const r0 = await lw(s, s.snapshot, [call('startQuiz')]);
     const q = soalAttempt()[0];
     const ops = sql(`SELECT id FROM question_options WHERE question_id=${q}`).split('\n').map(Number);
-    await Promise.all(Array.from({ length: K + 2 }, (_, k) => lw(s, r0.snapshot, [call('selectOption', [q, ops[k % ops.length]])])));
+    await Promise.all(Array.from({ length: K + 2 }, (_, k) => lw(s, r0.snapshot, [call('selectOption', [q, ops[k % ops.length]])], true)));
     if (Number(sql(`SELECT COUNT(*) FROM quiz_answers WHERE attempt_id=${LAST} AND question_id=${q}`)) !== 1) ganda++;
   }
   hasil.push({ id: 'B2', nama: `selectOption paralel untuk soal yang sama (${N}x, ${K + 2} request per putaran)`, ok: ganda === 0, detail: `putaran dengan baris ganda atau tanpa baris=${ganda} (harus 0)` });
