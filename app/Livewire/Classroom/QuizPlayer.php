@@ -139,6 +139,8 @@ class QuizPlayer extends Component
     {
         $this->pastikanRender();
 
+        $sedangMengerjakan = $this->currentAttempt !== null; // tab ini memang sedang mengerjakan sebuah attempt
+
         $this->quizStarted = false;
         $this->submitted = false;
         $this->currentAttempt = null;
@@ -147,6 +149,28 @@ class QuizPlayer extends Component
         $this->score = 0;
         $this->passed = false;
         $this->bootState();
+
+        // Attempt yang sedang dikerjakan tab ini sudah dinilai (mis. balasan submit hilang di jaringan) dan tidak ada attempt
+        // terbuka lain: tampilkan hasil percobaan terakhir, jangan layar "Siap Mengerjakan Quiz?" (satu percobaan sudah terpakai).
+        if ($sedangMengerjakan && !$this->quizStarted && !$this->submitted && $this->lastAttempt) {
+            $this->tampilkanHasil($this->lastAttempt);
+        }
+    }
+
+    /** Tampilkan layar hasil (skor, lulus/tidak, jawaban) dari attempt yang sudah selesai. */
+    protected function tampilkanHasil(QuizAttempt $attempt): void
+    {
+        $this->submitted = true;
+        $this->score = $attempt->score;
+        $this->passed = (bool) $attempt->passed;
+        $this->showAnswers = $this->lesson->shouldShowAnswers($this->passed);
+
+        // Soal dengan urutan yang tersimpan di attempt, jawaban dari attempt itu untuk review
+        $this->loadQuestions($attempt->question_order);
+        $attemptAnswers = QuizAnswer::where('attempt_id', $attempt->id)->get();
+        foreach ($attemptAnswers as $answer) {
+            $this->answers[$answer->question_id] = $answer->selected_option_id;
+        }
     }
 
     protected function loadCanRetry()
@@ -214,36 +238,19 @@ class QuizPlayer extends Component
 
         // If user has a passing attempt, show results instead of questions
         if ($this->lastAttempt && $this->lastAttempt->passed) {
-            $this->submitted = true;
-            $this->score = $this->lastAttempt->score;
-            $this->passed = true;
-            $this->showAnswers = $this->lesson->shouldShowAnswers(true);
-
-            // Load questions with saved order if available
-            $this->loadQuestions($this->lastAttempt->question_order);
-
-            // Load the answers from that attempt for review
-            $attemptAnswers = QuizAnswer::where('attempt_id', $this->lastAttempt->id)->get();
-            foreach ($attemptAnswers as $answer) {
-                $this->answers[$answer->question_id] = $answer->selected_option_id;
-            }
+            $this->tampilkanHasil($this->lastAttempt);
         } elseif ($this->lastAttempt && !$this->canRetry) {
             // Show last attempt even if failed but no more retries
-            $this->submitted = true;
-            $this->score = $this->lastAttempt->score;
-            $this->passed = false;
-            $this->showAnswers = $this->lesson->shouldShowAnswers(false);
-
-            $this->loadQuestions($this->lastAttempt->question_order);
-            $attemptAnswers = QuizAnswer::where('attempt_id', $this->lastAttempt->id)->get();
-            foreach ($attemptAnswers as $answer) {
-                $this->answers[$answer->question_id] = $answer->selected_option_id;
-            }
+            $this->tampilkanHasil($this->lastAttempt);
         }
     }
 
     public function startQuiz()
     {
+        // startQuiz mengubah layar (attempt dibuat / pesan batas percobaan): wajib dirender walau di request yang sama
+        // ada call Renderless (selectOption) sebelum maupun sesudahnya.
+        $this->pastikanRender();
+
         // Selalu hitung ulang dari DB, jangan percaya properti $canRetry dari client
         $this->loadCanRetry();
 
@@ -323,29 +330,39 @@ class QuizPlayer extends Component
             store($this)->set('skipRender', false);
         }
 
-        $attempt = $this->submitted ? null : $this->openAttempt();
-        if (!$attempt || $this->isTimeUp($attempt)) {
+        if ($this->submitted) {
             return;
         }
 
-        $question = collect($this->questions)->firstWhere('id', (int) $questionId);
-        if (!$question || !$question->options->contains('id', (int) $optionId)) {
-            return; // soal/opsi bukan bagian dari kuis ini
-        }
+        // Seluruh pengecekan + penulisan berlangsung dalam SATU transaksi dengan baris attempt terkunci (FOR UPDATE), sama
+        // seperti gradeAttempt(). Tanpa itu, selectOption paralel yang lolos cek "attempt belum selesai" sebelum penilaian
+        // commit bisa menulis SESUDAH penilaian: jawaban berubah setelah dinilai (is_correct/skor basi) atau terbentuk baris
+        // ganda untuk soal yang sama. Dengan kunci, penulisan per attempt berurutan dan menunggu penilaian yang sedang berjalan.
+        DB::transaction(function () use ($questionId, $optionId) {
+            $attempt = $this->openAttempt(true);
+            if (!$attempt || $this->isTimeUp($attempt)) {
+                return;
+            }
 
-        $this->answers[$question->id] = (int) $optionId;
+            $question = collect($this->questions)->firstWhere('id', (int) $questionId);
+            if (!$question || !$question->options->contains('id', (int) $optionId)) {
+                return; // soal/opsi bukan bagian dari kuis ini
+            }
 
-        // Save answer immediately (for page refresh persistence)
-        QuizAnswer::updateOrCreate(
-            [
-                'attempt_id' => $attempt->id,
-                'question_id' => $question->id,
-            ],
-            [
-                'selected_option_id' => (int) $optionId,
-                'is_correct' => false, // Will be calculated on submit
-            ]
-        );
+            $this->answers[$question->id] = (int) $optionId;
+
+            // Save answer immediately (for page refresh persistence)
+            QuizAnswer::updateOrCreate(
+                [
+                    'attempt_id' => $attempt->id,
+                    'question_id' => $question->id,
+                ],
+                [
+                    'selected_option_id' => (int) $optionId,
+                    'is_correct' => false, // Will be calculated on submit
+                ]
+            );
+        });
     }
 
     public function timeExpired()
@@ -514,6 +531,8 @@ class QuizPlayer extends Component
 
     public function retryQuiz()
     {
+        $this->pastikanRender(); // sama seperti startQuiz(): layar berubah (kuis baru / pesan batas percobaan)
+
         // Selalu hitung ulang dari DB, jangan percaya properti $canRetry dari client
         if (!$this->lesson->userCanRetry(Auth::id())) {
             session()->flash('error', 'Anda telah mencapai batas maksimal percobaan.');

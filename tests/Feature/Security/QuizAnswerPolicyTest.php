@@ -5,7 +5,12 @@ namespace Tests\Feature\Security;
 use App\Livewire\Classroom\QuizPlayer;
 use App\Models\Lesson;
 use App\Models\QuizAnswer;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Database\Events\TransactionCommitted;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -237,5 +242,54 @@ class QuizAnswerPolicyTest extends TestCase
         $tab->assertSee('wire:target="submitQuiz"', false);
         // Hanya jawaban pending (bukan seluruh peta jawaban) yang disimpan di localStorage.
         $tab->assertSee('pending: {}', false);
+    }
+    public function test_select_option_holds_a_row_lock_on_the_attempt_for_the_whole_write(): void
+    {
+        // selectOption yang paralel dengan penilaian: baris attempt harus dikunci (SELECT ... FOR UPDATE) DALAM transaksi yang sama
+        // dengan penulisan quiz_answers. Tanpa itu, jawaban bisa berubah SETELAH dinilai (is_correct/skor basi) atau terbentuk
+        // baris ganda. Tes ini memeriksa urutan kejadian karena DB tes berbagi satu koneksi (tidak bisa memicu balapan sungguhan);
+        // balapan sungguhan diuji lewat docs/pr7-r2/harness-kuis-offline/race.cjs.
+        $course = $this->makeCourse();
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+        $lesson = $this->makeQuizLesson($course, 2, ['quiz_complete_on' => 'submission']);
+        $question = $lesson->questions()->with('options')->first();
+        $tab = Livewire::actingAs($student)->test(QuizPlayer::class, ['lesson' => $lesson])->call('startQuiz');
+
+        $timeline = [];
+        DB::listen(function ($query) use (&$timeline) {
+            $timeline[] = ['type' => 'query', 'sql' => strtolower($query->sql), 'level' => DB::transactionLevel()];
+        });
+        Event::listen(TransactionBeginning::class, function () use (&$timeline) {
+            $timeline[] = ['type' => 'begin'];
+        });
+        Event::listen(TransactionCommitted::class, function () use (&$timeline) {
+            $timeline[] = ['type' => 'commit'];
+        });
+        Event::listen(TransactionRolledBack::class, function () use (&$timeline) {
+            $timeline[] = ['type' => 'rollback'];
+        });
+        $base = DB::transactionLevel();
+
+        $tab->call('selectOption', $question->id, $this->quizCorrectOptionId($question));
+
+        $isLock = fn ($e) => $e['type'] === 'query' && str_contains($e['sql'], 'from `quiz_attempts`') && str_contains($e['sql'], 'for update');
+        $isWrite = fn ($e) => $e['type'] === 'query' && (str_starts_with($e['sql'], 'insert into `quiz_answers`') || str_starts_with($e['sql'], 'update `quiz_answers`'));
+
+        $lockAt = array_key_first(array_filter($timeline, $isLock));
+        $writeAt = array_key_first(array_filter($timeline, $isWrite));
+
+        $this->assertNotNull($lockAt, 'baris attempt harus dikunci (SELECT ... FOR UPDATE) sebelum jawaban ditulis');
+        $this->assertNotNull($writeAt, 'jawaban harus tertulis');
+        $this->assertLessThan($writeAt, $lockAt, 'kunci diambil SEBELUM menulis jawaban');
+        $this->assertGreaterThan($base, $timeline[$lockAt]['level'], 'kunci harus diambil di dalam transaksi (di luar transaksi kunci langsung lepas)');
+        $this->assertGreaterThan($base, $timeline[$writeAt]['level'], 'jawaban ditulis di dalam transaksi yang sama');
+
+        $between = array_slice($timeline, $lockAt + 1, $writeAt - $lockAt - 1);
+        $this->assertEmpty(
+            array_filter($between, fn ($e) => in_array($e['type'], ['commit', 'rollback'], true)),
+            'kunci tidak boleh dilepas (commit/rollback) sebelum jawaban ditulis'
+        );
+        $this->assertSame(1, QuizAnswer::count());
     }
 }

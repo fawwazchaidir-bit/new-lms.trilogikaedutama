@@ -64,17 +64,24 @@ class QuizRenderAfterGradingTest extends TestCase
      *
      * @return array{effects: array, data: array}
      */
-    private function updateRequest(Testable $tab, array $calls): array
+    private function updateRequest(Testable|string $tab, array $calls): array
     {
+        // $tab: tab Livewire::test(), atau snapshot mentah (string) hasil request sebelumnya.
+        $snapshot = $tab instanceof Testable ? json_encode($tab->snapshot) : $tab;
+
         $response = $this->actingAs($this->student)->postJson(
             app(HandleRequests::class)->getUpdateUri(),
-            ['components' => [['snapshot' => json_encode($tab->snapshot), 'updates' => [], 'calls' => $calls]]],
+            ['components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => $calls]]],
             ['X-Livewire' => '']
         );
         $response->assertOk();
         $component = $response->json('components.0');
 
-        return ['effects' => $component['effects'], 'data' => json_decode($component['snapshot'], true)['data']];
+        return [
+            'effects' => $component['effects'],
+            'data' => json_decode($component['snapshot'], true)['data'],
+            'snapshot' => $component['snapshot'],
+        ];
     }
 
     private function attempt(Lesson $lesson): QuizAttempt
@@ -213,6 +220,186 @@ class QuizRenderAfterGradingTest extends TestCase
             $this->assertNotEmpty($r['effects']['html'] ?? null, 'resyncFromDb() wajib dirender agar tab usang menampilkan keadaan sebenarnya');
             $this->assertTrue($r['data']['submitted'], 'tab usang menampilkan hasil penilaian dari DB');
         }
+    }
+
+    public function test_stale_tab_resync_into_new_open_attempt_then_incomplete_submit_still_renders(): void
+    {
+        // Cabang `$missing` di submitQuiz() hanya boleh skipRender() bila request ini TIDAK sedang wajib dirender.
+        // Tab usang: call pertama resync ke attempt B (wajib dirender), call kedua menemukan B kosong (submit tidak lengkap).
+        $lesson = $this->quiz(2);
+        $questions = $lesson->questions()->with('options')->get();
+        $stale = $this->started($lesson);
+        $other = Livewire::actingAs($this->student)->test(QuizPlayer::class, ['lesson' => $lesson]);
+        foreach ($questions as $q) {
+            $other->call('selectOption', $q->id, $this->correct($q));
+        }
+        $other->call('submitQuiz');
+        $other->call('retryQuiz'); // attempt B terbuka, kosong
+
+        $r = $this->updateRequest($stale, [$this->lwCall('submitQuiz'), $this->lwCall('submitQuiz')]);
+
+        $this->assertNotEmpty($r['effects']['html'] ?? null, 'resync ke attempt baru wajib dirender walau submit sesudahnya tidak lengkap');
+        $this->assertTrue($r['data']['quizStarted'], 'layar tab usang berpindah ke kuis attempt B');
+        $this->assertFalse($r['data']['submitted']);
+        $this->assertContains('quiz-answers-missing', $this->dispatchedNames($r['effects']));
+        $this->assertNull($this->attempt($lesson)->completed_at, 'attempt B tetap terbuka');
+    }
+
+    public function test_render_flag_is_protected_and_does_not_leak_into_the_snapshot_or_the_next_request(): void
+    {
+        // wajibRender HANYA hidup selama satu request: properti publik akan ikut snapshot (dan, tanpa #[Locked], bisa diubah klien),
+        // sehingga setiap selectOption berikutnya ikut dirender dan navigasi Alpine ter-reset.
+        $property = new \ReflectionProperty(QuizPlayer::class, 'wajibRender');
+        $this->assertTrue($property->isProtected(), 'wajibRender harus protected agar tidak ikut snapshot Livewire');
+
+        $lesson = $this->quiz(2);
+        $questions = $lesson->questions()->with('options')->get();
+        $stale = $this->started($lesson);
+        $other = Livewire::actingAs($this->student)->test(QuizPlayer::class, ['lesson' => $lesson]);
+        foreach ($questions as $q) {
+            $other->call('selectOption', $q->id, $this->correct($q));
+        }
+        $other->call('submitQuiz');
+        $other->call('retryQuiz'); // attempt B terbuka
+
+        $r1 = $this->updateRequest($stale, [$this->lwCall('submitQuiz')]); // resync ke B (dirender)
+        $this->assertNotEmpty($r1['effects']['html'] ?? null);
+        $this->assertArrayNotHasKey('wajibRender', $r1['data'], 'flag render tidak boleh bocor ke snapshot');
+
+        $r2 = $this->updateRequest($r1['snapshot'], [$this->lwCall('selectOption', [$questions[0]->id, $this->correct($questions[0])])]);
+        $this->assertArrayNotHasKey('html', $r2['effects'], 'request berikutnya yang hanya selectOption tidak boleh dirender');
+    }
+
+    public function test_start_quiz_combined_with_select_option_is_rendered(): void
+    {
+        // startQuiz juga mengubah state (attempt dibuat, quizStarted=true): selectOption di request yang sama tidak boleh menelan render-nya.
+        $lesson = $this->quiz(2);
+        $questions = $lesson->questions()->with('options')->get();
+        $tab = Livewire::actingAs($this->student)->test(QuizPlayer::class, ['lesson' => $lesson]); // layar awal, belum mulai
+
+        foreach ([
+            [$this->lwCall('selectOption', [$questions[0]->id, $this->correct($questions[0])]), $this->lwCall('startQuiz')],
+            [$this->lwCall('startQuiz'), $this->lwCall('selectOption', [$questions[0]->id, $this->correct($questions[0])])],
+        ] as $calls) {
+            QuizAttempt::query()->delete();
+            $r = $this->updateRequest($tab, $calls);
+
+            $this->assertNotEmpty($r['effects']['html'] ?? null, 'startQuiz wajib dirender walau digabung dengan selectOption');
+            $this->assertTrue($r['data']['quizStarted']);
+            $this->assertSame(1, QuizAttempt::where('user_id', $this->student->id)->count(), 'attempt dibuat');
+        }
+    }
+
+    public function test_retry_quiz_combined_with_select_option_is_rendered(): void
+    {
+        $lesson = $this->quiz(2);
+        $questions = $lesson->questions()->with('options')->get();
+        $tab = $this->started($lesson);
+        foreach ($questions as $q) {
+            $tab->call('selectOption', $q->id, $this->quizWrongOptionId($q));
+        }
+        $tab->call('submitQuiz');
+        $this->assertFalse($tab->get('passed'));
+
+        $r = $this->updateRequest($tab, [
+            $this->lwCall('selectOption', [$questions[0]->id, $this->correct($questions[0])]),
+            $this->lwCall('retryQuiz'),
+        ]);
+
+        $this->assertNotEmpty($r['effects']['html'] ?? null, 'retryQuiz wajib dirender walau digabung dengan selectOption');
+        $this->assertTrue($r['data']['quizStarted']);
+        $this->assertFalse($r['data']['submitted']);
+        $this->assertSame(2, QuizAttempt::where('user_id', $this->student->id)->count(), 'attempt kedua terbuka');
+    }
+
+    public function test_retry_quiz_refused_by_attempt_limit_is_rendered_even_with_select_option(): void
+    {
+        $lesson = $this->quiz(1, ['quiz_retry_policy' => 'no_retry', 'quiz_complete_on' => 'pass']);
+        $question = $lesson->questions()->with('options')->first();
+        $tab = $this->started($lesson);
+        $tab->call('selectOption', $question->id, $this->quizWrongOptionId($question));
+        $tab->call('submitQuiz');
+
+        $r = $this->updateRequest($tab, [
+            $this->lwCall('selectOption', [$question->id, $this->correct($question)]),
+            $this->lwCall('retryQuiz'),
+        ]);
+
+        $this->assertNotEmpty($r['effects']['html'] ?? null, 'pesan batas percobaan (flash) harus sampai ke layar');
+        $this->assertSame(1, QuizAttempt::where('user_id', $this->student->id)->count());
+    }
+
+    // ---------------------------------------------------------------- Jawaban tidak boleh berubah setelah attempt dinilai
+
+    public function test_stale_snapshot_select_option_cannot_overwrite_answers_of_an_already_graded_attempt(): void
+    {
+        // Tab A masih memegang snapshot "attempt terbuka"; di tab B attempt dinilai. Penjaga di DB (bukan hanya properti
+        // snapshot) harus menolak selectOption dari tab A: baris jawaban dan is_correct tidak boleh berubah.
+        $lesson = $this->quiz(2);
+        $questions = $lesson->questions()->with('options')->get();
+        $stale = $this->started($lesson);
+        $other = Livewire::actingAs($this->student)->test(QuizPlayer::class, ['lesson' => $lesson]);
+        foreach ($questions as $q) {
+            $other->call('selectOption', $q->id, $this->correct($q));
+        }
+        $other->call('submitQuiz');
+        $attempt = $this->attempt($lesson);
+        $this->assertNotNull($attempt->completed_at);
+        $before = QuizAnswer::where('attempt_id', $attempt->id)->orderBy('question_id')->get(['question_id', 'selected_option_id', 'is_correct'])->toArray();
+
+        $r = $this->updateRequest($stale, [$this->lwCall('selectOption', [$questions[0]->id, $this->quizWrongOptionId($questions[0])])]);
+
+        $after = QuizAnswer::where('attempt_id', $attempt->id)->orderBy('question_id')->get(['question_id', 'selected_option_id', 'is_correct'])->toArray();
+        $this->assertSame($before, $after, 'jawaban attempt yang sudah dinilai tidak boleh berubah');
+        $this->assertSame(100, (int) $attempt->fresh()->score);
+        $this->assertArrayNotHasKey('html', $r['effects']);
+    }
+
+    // ---------------------------------------------------------------- Hasil percobaan yang balasannya hilang di jaringan
+
+    public function test_resync_after_lost_submit_response_shows_the_failed_result_instead_of_the_start_screen(): void
+    {
+        // Server sudah menilai (percobaan gagal, masih boleh mengulang) tetapi balasannya hilang; snapshot tab masih "attempt terbuka".
+        // Submit ulang -> resync: hasil percobaan yang baru dinilai harus tampil (bukan layar "Siap Mengerjakan Quiz?").
+        $lesson = $this->quiz(2, ['quiz_complete_on' => 'pass']);
+        $questions = $lesson->questions()->with('options')->get();
+        $tab = $this->started($lesson);
+        foreach ($questions as $q) {
+            $tab->call('selectOption', $q->id, $this->quizWrongOptionId($q));
+        }
+
+        $this->updateRequest($tab, [$this->lwCall('submitQuiz')]); // dinilai di server; balasan "hilang" (snapshot tab tidak diperbarui)
+        $this->assertNotNull($this->attempt($lesson)->completed_at);
+
+        $r = $this->updateRequest($tab, [$this->lwCall('submitQuiz')]); // klik Submit lagi dari snapshot lama
+
+        $this->assertNotEmpty($r['effects']['html'] ?? null);
+        $this->assertTrue($r['data']['submitted'], 'hasil percobaan yang sudah dinilai tampil lagi');
+        $this->assertFalse($r['data']['passed']);
+        $this->assertSame(0, (int) $r['data']['score']);
+        $this->assertStringContainsString('Belum Lulus', $r['effects']['html']);
+        $this->assertStringContainsString('Coba Lagi', $r['effects']['html'], 'peserta masih boleh mengulang');
+        $this->assertStringNotContainsString('Siap Mengerjakan Quiz?', $r['effects']['html']);
+        $this->assertSame(1, QuizAttempt::where('user_id', $this->student->id)->count(), 'tidak ada penilaian/attempt ganda');
+    }
+
+    public function test_resync_from_a_tab_that_never_started_still_shows_the_start_screen(): void
+    {
+        // Tab yang belum pernah mengerjakan attempt tidak boleh tiba-tiba menampilkan hasil percobaan lama.
+        $lesson = $this->quiz(2, ['quiz_complete_on' => 'pass']);
+        $questions = $lesson->questions()->with('options')->get();
+        $idle = Livewire::actingAs($this->student)->test(QuizPlayer::class, ['lesson' => $lesson]);
+
+        $worker = $this->started($lesson);
+        foreach ($questions as $q) {
+            $worker->call('selectOption', $q->id, $this->quizWrongOptionId($q));
+        }
+        $worker->call('submitQuiz');
+
+        $r = $this->updateRequest($idle, [$this->lwCall('timeExpired')]);
+
+        $this->assertFalse($r['data']['submitted']);
+        $this->assertFalse($r['data']['quizStarted']);
     }
 
     // ---------------------------------------------------------------- Yang TIDAK boleh dirender
