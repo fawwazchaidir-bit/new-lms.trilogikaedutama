@@ -976,11 +976,26 @@
                                         @else
                                             {{-- For non-quiz, non-task lessons --}}
                                             {{-- Paket C7: komponen lessonVideo (resources/js/lesson-video.js) memantau pemutar YouTube.
-                                                 Tanpa $videoId (video unggahan/placeholder) tombol langsung aktif, seperti sebelumnya. --}}
-                                            <div x-data="lessonVideo({ videoId: @js($videoId ?? '') })">
-                                                <button wire:click="toggleComplete"
-                                                    :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
-                                                    :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
+                                                 Komponen itu hanya dimuat pada lesson YouTube (@push('scripts') di cabang video di atas),
+                                                 jadi HANYA lesson YouTube yang boleh memakainya. Lesson lain (teks, dokumen, video unggahan,
+                                                 video non-YouTube) memakai x-data biasa agar tombol langsung aktif dan labelnya tampil;
+                                                 memanggil lessonVideo() di sana menghasilkan "lessonVideo is not defined" dan label kosong.
+                                                 Pada lesson YouTube, bila script komponen gagal dimuat (diblokir, aset 404, jaringan putus),
+                                                 `typeof lessonVideo` mencegah ReferenceError: tombol jatuh ke keadaan terkunci
+                                                 ("Watch to Complete"), bukan label kosong dengan tombol aktif yang melewati syarat tonton. --}}
+                                            @php
+                                                // Dihitung di server sebagai literal agar Alpine tidak menerima string kosong (dianggap "disabled").
+                                                // Lesson yang sudah selesai tidak pernah dikunci: siswa selalu bisa membatalkannya (seperti tipe lain),
+                                                // walau komponen lessonVideo YouTube selalu mulai terkunci (canComplete=false) setelah halaman dimuat.
+                                                $lessonDone = isset($progress[$activeLesson->id]);
+                                                $lockedExpr = $lessonDone ? 'false' : '!canComplete';
+                                            @endphp
+                                            <div @if(!empty($videoId)) x-data="typeof lessonVideo === 'function' ? lessonVideo({ videoId: @js($videoId) }) : { canComplete: false }" @else x-data="{ canComplete: true }" @endif>
+                                                {{-- Tombol mengirim keadaan tujuan (bukan toggle murni): Livewire menggabungkan klik ganda cepat (<5 ms) menjadi
+                                                     satu permintaan berisi dua panggilan, dan dua toggle akan menyelesaikan lalu langsung membatalkan. --}}
+                                                <button wire:click="toggleComplete({{ $lessonDone ? 'false' : 'true' }})"
+                                                    :disabled="{{ $lockedExpr }}"
+                                                    :class="{ 'opacity-50 cursor-not-allowed': {{ $lockedExpr }} }"
                                                     class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
                                                         {{ isset($progress[$activeLesson->id])
                                                             ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
@@ -996,7 +1011,8 @@
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                         </svg>
-                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
+                                                        {{-- Teks awal dari server = keadaan awal komponen; x-text menimpanya setelah Alpine siap (tidak ada label kosong). --}}
+                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'">{{ !empty($videoId) ? 'Watch to Complete' : 'Mark Complete' }}</span>
                                                     @endif
                                                 </button>
                                             </div>
