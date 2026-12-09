@@ -22,6 +22,13 @@ if (! in_array(config('app.env'), ['local', 'testing'], true)) {
     exit(1);
 }
 
+// Pengaman DB (sama dengan db.cjs): hanya DB sandbox. Seed membuat akun/kursus sintetis di DB yang ditunjuk env.
+$namaDb = (string) config('database.connections.'.config('database.default').'.database');
+if (! preg_match('/^lms_br_/i', $namaDb) && ! preg_match('/sandbox/i', $namaDb)) {
+    fwrite(STDERR, "Menolak berjalan: DB \"{$namaDb}\" bukan DB sandbox (nama harus diawali lms_br_ atau mengandung sandbox).\n");
+    exit(1);
+}
+
 foreach (['admin', 'instructor', 'student'] as $r) {
     Role::firstOrCreate(['name' => $r, 'guard_name' => 'web']);
 }

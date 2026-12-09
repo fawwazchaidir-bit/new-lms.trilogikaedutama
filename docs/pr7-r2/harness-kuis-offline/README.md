@@ -1,14 +1,21 @@
 # Harness uji browser kuis offline (PR7-R2)
 
 Hanya untuk developer, bukan bagian aplikasi dan tidak ikut deploy. Semua data **sintetis**; tidak memakai kredensial
-atau kunci nyata. Jalankan hanya terhadap DB sandbox lokal (seed menolak berjalan bila `APP_ENV` bukan `local`/`testing`).
+atau kunci nyata. Jalankan hanya terhadap DB sandbox lokal.
 
-Skrip Playwright menjalankan 17 skenario uji (S1-S15, S4 dipecah a/b/c) dan 1 diagnostik (D1) terhadap `QuizPlayer` dan mencetak tabel **LULUS/GAGAL** per skenario.
+**Pengaman DB.** Harness MENGHAPUS isi `quiz_answers`, `quiz_attempts`, dan `lesson_progress` di antara skenario. Karena itu
+`db.cjs` menolak berjalan (sebelum query apa pun) bila: `DB_DATABASE`, `DB_USERNAME`, atau `DB_PASSWORD` tidak diisi
+eksplisit (tidak ada nilai default), nama DB tidak diawali `lms_br_` atau tidak mengandung `sandbox`, atau `DB_HOST` bukan
+host lokal. `seed.php` menerapkan aturan nama DB yang sama dan menolak `APP_ENV` selain `local`/`testing`.
+
+Dua skrip: `e2e.cjs` (Playwright, perilaku di browser) dan `race.cjs` (balapan paralel ke `/livewire/update`, lihat bawah).
+
+`e2e.cjs` menjalankan 17 skenario uji (S1-S15, S4 dipecah a/b/c) dan 1 diagnostik (D1) terhadap `QuizPlayer` dan mencetak tabel **LULUS/GAGAL** per skenario.
 Dijalankan pada kode R1 (PR #8), skenario yang menyentuh celah R2 akan GAGAL; pada kode R2 semuanya LULUS.
 
 ## Prasyarat
 
-- PHP + MariaDB/MySQL lokal, dan DB sandbox kosong (mis. `lms_sandbox`).
+- PHP + MariaDB/MySQL lokal, dan DB sandbox kosong (nama diawali `lms_br_` atau mengandung `sandbox`, mis. `lms_sandbox`).
 - Node dengan paket `playwright` dan Chromium terpasang (`NODE_PATH` menunjuk ke `node_modules` global).
 - `public/build` sudah ada (tidak perlu build ulang).
 
@@ -17,7 +24,7 @@ Dijalankan pada kode R1 (PR #8), skenario yang menyentuh celah R2 akan GAGAL; pa
 Dari akar repo:
 
 ```bash
-# 1. Env sandbox (sesuaikan nama DB/user; SESSION_DRIVER=file agar login browser stabil)
+# 1. Env sandbox (isi DB_DATABASE/DB_USERNAME/DB_PASSWORD secara eksplisit; SESSION_DRIVER=file agar login browser stabil)
 export DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_USERNAME=<user> DB_PASSWORD=<sandbox> DB_DATABASE=lms_sandbox
 export APP_ENV=local SESSION_DRIVER=file CACHE_STORE=file QUEUE_CONNECTION=sync MAIL_MAILER=array APP_URL=http://127.0.0.1:8031
 
@@ -32,10 +39,12 @@ php docs/pr7-r2/harness-kuis-offline/seed.php
 node docs/pr7-r2/harness-kuis-offline/e2e.cjs                   # semua skenario, tabel LULUS/GAGAL
 node docs/pr7-r2/harness-kuis-offline/e2e.cjs --only S3,S4b     # sebagian
 node docs/pr7-r2/harness-kuis-offline/e2e.cjs --json            # keluaran JSON
+node docs/pr7-r2/harness-kuis-offline/race.cjs                  # balapan paralel (server saja, tanpa browser); --n=60 --k=4
 ```
 
-Variabel opsional: `BASE_URL` (default `http://127.0.0.1:8031`), `DB_*` (dipakai juga oleh klien `mysql` untuk
-memeriksa/mereset tabel `quiz_attempts`, `quiz_answers`, `lesson_progress` di antara skenario), `SEED_JSON` (lewati seed).
+Variabel opsional: `BASE_URL` (default `http://127.0.0.1:8031`), `DB_HOST`/`DB_PORT` (default lokal), `SEED_JSON` (lewati seed).
+`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` WAJIB (dipakai juga oleh klien `mysql` untuk memeriksa/mereset tabel `quiz_attempts`,
+`quiz_answers`, `lesson_progress` di antara skenario).
 Kode keluar 1 bila ada skenario GAGAL. Matikan server dev setelah selesai.
 
 ## Skenario
@@ -60,6 +69,19 @@ Kode keluar 1 bila ada skenario GAGAL. Matikan server dev setelah selesai.
 | S13 | Pembukuan pending (A/B/A, gagal-A, sukses-A belakangan) tanpa jaringan |
 | S14 | Format lama R1 (peta penuh di `localStorage`) tetap terbaca aman |
 | S15 | Jaringan putus tepat saat `submitQuiz`: pesan jelas, tombol aktif lagi, Submit ulang berhasil |
+
+### Balapan paralel (`race.cjs`)
+
+PHPUnit tidak bisa memicu balapan sungguhan (semua tes berbagi satu koneksi DB), jadi balapan diuji lewat HTTP nyata ke
+`/livewire/update` dengan banyak request paralel dari snapshot yang sama:
+
+| ID | Yang diuji |
+|---|---|
+| B1 | `selectOption` (jawaban salah) paralel dengan `submitQuiz`: jawaban TIDAK boleh berubah setelah dinilai (`is_correct` dan skor selalu cocok dengan jawaban tersimpan) |
+| B2 | `selectOption` paralel untuk soal yang sama pada attempt baru: tepat satu baris `quiz_answers` per soal |
+
+Tanpa penguncian baris attempt di `selectOption()` keduanya GAGAL (sekitar 10-15% putaran B1 dan sebagian besar putaran B2);
+dengan penguncian (PR7-R2) keduanya LULUS.
 
 Catatan: urutan soal diacak server (kuis wajib-lulus selalu diacak), jadi nomor di layar tidak sama dengan teks
 "Soal N" di DB. Harness memakai id soal menurut posisi di layar.

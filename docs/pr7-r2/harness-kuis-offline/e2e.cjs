@@ -17,9 +17,8 @@ const only = (args.find(a => a.startsWith('--only=')) || (args.includes('--only'
 const asJson = args.includes('--json');
 
 // ---------------------------------------------------------------- DB (sandbox) lewat CLI mysql
-const sql = (q) => execFileSync('mysql', ['-h', process.env.DB_HOST || '127.0.0.1', '-P', process.env.DB_PORT || '3306', '-u', process.env.DB_USERNAME || 'lms', process.env.DB_DATABASE || 'lms_br_b', '-N', '-e', q],
-  { env: { ...process.env, MYSQL_PWD: process.env.DB_PASSWORD || 'lms' }, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-const resetDb = () => sql('SET FOREIGN_KEY_CHECKS=0; DELETE FROM quiz_answers; DELETE FROM quiz_attempts; DELETE FROM lesson_progress; SET FOREIGN_KEY_CHECKS=1;');
+// db.cjs menolak berjalan bila DB_* tidak eksplisit atau nama DB bukan sandbox (harness menghapus data kuis).
+const { sql, resetDb } = require('./db.cjs');
 const LAST = '(SELECT MAX(id) FROM quiz_attempts)';
 const dbAttempt = () => {
   const r = sql(`SELECT CONCAT(IFNULL(completed_at,'NULL'),'|',IFNULL(score,'NULL')) FROM quiz_attempts WHERE id=${LAST}`).split('|');
