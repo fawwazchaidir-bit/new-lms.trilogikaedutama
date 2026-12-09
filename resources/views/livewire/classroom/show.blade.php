@@ -43,7 +43,7 @@
                     </h2>
                     <div class="mt-3 w-full bg-gray-200 rounded-full h-1.5 dark:bg-gray-700">
                         @php
-                            $totalLessons = $course->lessons->count();
+                            $totalLessons = $allLessons->count();
                             $completedLessons = count($progress);
                             $percent = $totalLessons > 0 ? ($completedLessons / $totalLessons) * 100 : 0;
                         @endphp
@@ -100,7 +100,7 @@
                                             @if($hasCompletedPreTest)
                                                 ✅ Selesai
                                             @else
-                                                {{ $coursePreTest->questions->count() }} soal • 1x percobaan
+                                                {{ $coursePreTest->questions()->count() }} soal • 1x percobaan
                                             @endif
                                         </p>
                                     </div>
@@ -108,7 +108,7 @@
                             </div>
                         @endif
 
-                        @foreach($course->modules()->orderBy('order')->get() as $module)
+                        @foreach($this->modulesWithLessons as $module)
                             <div x-data="{ open: true }">
                                 <button @click="open = !open"
                                     class="flex items-center justify-between w-full px-3 py-2 text-left text-sm font-semibold text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg group">
@@ -122,7 +122,7 @@
                                 </button>
 
                                 <div x-show="open" class="mt-1 space-y-1">
-                                    @foreach($module->lessons()->orderBy('order')->get() as $lesson)
+                                    @foreach($module->lessons as $lesson)
                                         @php
                                             $isActive = $activeLesson && $activeLesson->id === $lesson->id;
                                             $isCompleted = isset($progress[$lesson->id]);
@@ -236,7 +236,7 @@
                         @php
                             $coursePostTest = $course->postTest;
                             $hasPassedPostTest = $coursePostTest && $coursePostTest->hasUserPassed(auth()->id());
-                            $totalLessonsCount = $course->lessons->count();
+                            $totalLessonsCount = $allLessons->count();
                             $completedLessonsCount = count($progress);
                             $allLessonsCompleted = $totalLessonsCount > 0 && $completedLessonsCount >= $totalLessonsCount;
                             $canAccessPostTest = $allLessonsCompleted || auth()->user()?->hasRole(['admin', 'instructor']);
@@ -385,7 +385,7 @@
 
                     {{-- Course Completion Button --}}
                     @php
-                        $totalLessonsCount = $course->lessons->count();
+                        $totalLessonsCount = $allLessons->count();
                         $completedLessonsCount = count($progress);
                         $progressPercent = $totalLessonsCount > 0 ? ($completedLessonsCount / $totalLessonsCount) * 100 : 0;
                         $hasCertificate = \App\Models\Certificate::where('user_id', auth()->id())
@@ -1058,7 +1058,7 @@
                                     {{-- No next lesson — show Post-Test button if all lessons complete --}}
                                     @php
                                         $navPostTest = $course->postTest;
-                                        $navTotalLessons = $course->lessons->count();
+                                        $navTotalLessons = $allLessons->count();
                                         $navCompletedLessons = count($progress);
                                         $navAllComplete = $navTotalLessons > 0 && $navCompletedLessons >= $navTotalLessons;
                                     @endphp

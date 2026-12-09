@@ -54,6 +54,9 @@ class LessonDocumentController extends Controller
                 $response->setPrivate();
                 $response->setMaxAge(3600);
 
+                // Revalidasi: bila browser sudah punya versi terbaru (If-Modified-Since), jawab 304 tanpa isi berkas.
+                $response->isNotModified(request());
+
                 return $response;
             }
         }
