@@ -1,7 +1,7 @@
 # Instruksi Developer — Paket D (setelah deploy `b87a8ee`)
 
 - **Konteks:** `main` = `b87a8ee` = yang berjalan di produksi sejak 10 Des 2026 (lihat `docs/CATATAN-DEPLOY-LMS-20261210.md`). Paket A, B, C, tindak lanjut C, dan integrasi web utama sudah live. Paket D mengerjakan sisa temuan audit yang berdampak ke **kredibilitas sertifikat, email transaksi, pembayaran, kecepatan, dan kemampuan tim bekerja tanpa pemilik**.
-- **Estimasi total:** ±23 jam kerja (D1–D10). Kerjakan berurutan; D1, D5, D6 selesai dulu karena paling cepat memberi dampak.
+- **Estimasi total:** ±24 jam kerja (D1–D11). Kerjakan berurutan; D1, D5, D6 selesai dulu karena paling cepat memberi dampak.
 - **Cara membaca dokumen ini dari sesi lain:**
 
   ```bash
@@ -23,6 +23,7 @@
 | D8 | CI GitHub Actions | — | 2 jam | tidak | **Scalability** |
 | D9 | README nyata, SOP rilis cPanel, skrip pembangun paket rilis | — | 3 jam | tidak | **Scalability**: rilis tanpa pemilik |
 | D10 | Kerapian kecil: rotasi log, `.env.example` | L4 | 30 mnt | tidak | Kuota disk cPanel |
+| D11 | Pemeriksa konfigurasi Midtrans (kunci, mode, URL notifikasi) | — | 1 jam | tidak | **Conversion**: mencegah checkout yang diam-diam tidak bisa membayar |
 
 **Pengelompokan PR** (semuanya "Create a merge commit", jangan squash): PR-1 = D1; PR-2 = D5 + D6; PR-3 = D2; PR-4 = D3; PR-5 = D4; PR-6 = D7; PR-7 = D8 + D9 + D10. PR yang membawa migrasi (D2, D3) **dipisah** supaya bisa dilatih dan di-deploy sendiri.
 
@@ -240,6 +241,20 @@ Saat ini tidak ada `.github/workflows`, sementara `phpunit.xml` memakai MySQL (`
 - Daftarkan sebagai catatan di PR (tanpa mengerjakan): L1 batas unggah video, L5 SRI untuk skrip CDN admin.
 
 ---
+
+---
+
+## D11 — Pemeriksa konfigurasi Midtrans (1 jam)
+
+**Fakta produksi (pemilik, 12 Des 2026):** `.env` produksi **tidak memuat `MIDTRANS_IS_PRODUCTION`** sehingga `config/services.php:46` memakai default `false` (mode sandbox); `MIDTRANS_CLIENT_KEY` **kosong**; `MIDTRANS_SERVER_KEY` terisi dan **bukan** berawalan `SB-`. Kombinasi ini membuat SDK memanggil API sandbox dengan kunci non-sandbox, dan `snap.js` (`resources/views/checkout/show.blade.php:60`, `livewire/payment/show.blade.php:265`) dimuat tanpa `data-client-key`. Di database hanya ada 22 transaksi `paid` (semuanya Rp 0) dan 33 `pending` senilai Rp 12.268.000. Dugaan kuat: pembayaran nyata **tidak pernah bisa berhasil** di LMS. Pemilik memverifikasi ini dan memperbaiki `.env` sendiri; developer tidak menyentuh produksi.
+
+**Perubahan:**
+1. `php artisan midtrans:check` (baca-saja, tidak memanggil gateway): melaporkan `terisi/kosong` untuk server key dan client key (**tanpa menampilkan nilainya**), nilai `is_production`, dan inkonsistensi: server key berawalan `SB-` tetapi `is_production=true`, atau sebaliknya; client key kosong; `APP_URL` bukan `https`. Kode keluar ≠ 0 bila ada galat.
+2. Peringatan di panel admin (banner) bila pemeriksa mendeteksi galat konfigurasi, supaya tidak terulang diam-diam.
+3. `CheckoutService`: bila konfigurasi Midtrans tidak valid, **tolak membuat transaksi** dengan pesan jelas ke pembeli ("Pembayaran sedang tidak tersedia, hubungi admin") dan catat log `error` berisi kata kunci tetap `midtrans.config_invalid`; jangan membiarkan transaksi `pending` menumpuk tanpa token.
+4. `.env.example`: dokumentasikan ketiga kunci Midtrans beserta komentar cara memilih mode, dan **jangan** menaruh nilai kunci.
+
+**Tes:** server key `SB-...` dengan `is_production=true` terdeteksi; client key kosong terdeteksi; konfigurasi benar lolos; pemeriksa tidak pernah mencetak nilai kunci (assert pada output); checkout ditolak (tanpa baris `transactions` baru) saat konfigurasi tidak valid.
 
 ## Urutan deploy yang disarankan (dilakukan pemilik, bukan developer)
 
