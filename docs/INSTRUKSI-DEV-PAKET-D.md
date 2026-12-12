@@ -47,10 +47,12 @@
 - Dipanggil dari `CheckoutService.php` (±baris 43, 50, 596, 606, 620, 628) dan `CertificateService.php:212`.
 - `routes/console.php` hanya menjadwalkan `notifications:send-reminders`. **Tidak ada `queue:work`**, sehingga job menumpuk di tabel `jobs` dan tidak terkirim. Pengingat harian pun hanya berjalan bila `schedule:run` dipanggil cron, dan itu belum terbukti ada di produksi.
 
-**Prasyarat dari pemilik (kirim ke developer sebagai angka saja):**
-- Isi `QUEUE_CONNECTION` produksi (database / sync).
-- `SELECT COUNT(*) FROM jobs;` dan `SELECT COUNT(*) FROM failed_jobs;`.
-- Daftar entri di cPanel → Cron Jobs (ada atau tidak `schedule:run`).
+**Fakta produksi (dilaporkan pemilik, 12 Des 2026):** `QUEUE_CONNECTION=database`; tabel `jobs` berisi **1.612 baris** yang tidak pernah diproses; `failed_jobs` = 0. Artinya masalah H8 **terbukti nyata**: ribuan notifikasi (invoice, pendaftaran, sertifikat, pengingat) tertahan sejak antrean dipakai. Di cPanel → Cron Jobs ada 3 entri; perintahnya belum dilaporkan (pemilik diminta menempelnya tanpa kredensial). Hasil kueri ringkasan per jenis notifikasi dan tanggal job tertua menyusul dari pemilik dan menentukan nasib backlog (lihat langkah 5).
+
+**Prasyarat dari pemilik (angka dan nama perintah saja):**
+- Ringkasan `jobs` per jenis notifikasi (jumlah, tanggal tertua, tanggal terbaru).
+- Isi 3 entri cron saat ini (ada atau tidak `schedule:run`).
+- Batas kirim email per jam dari hosting (Rumahweb/cPanel) untuk domain ini. Pengiriman 1.612 email sekaligus dapat melampaui batas itu dan membuat domain pengirim diblokir sementara atau masuk spam.
 - Path PHP CLI untuk cron (`/usr/local/bin/ea-php82` atau `/opt/alt/php82/usr/bin/php`; yang dipakai harus PHP ≥ 8.2).
 
 **Perubahan:**
@@ -65,6 +67,13 @@
 2. Perintah baca-saja `php artisan queue:summary` (baru): menampilkan jumlah job per kelas notifikasi, job tertua, dan jumlah `failed_jobs`. Tidak mengubah data. Dipakai pemilik **sebelum** worker dinyalakan, karena job lama (pengingat basi, invoice lama) akan terkirim sekaligus begitu worker hidup.
 3. Tulis `docs/ops/CRON-CPANEL.md`: baris cron persis untuk cPanel (jalankan sebagai satu entri, keluaran dibuang atau ke `storage/logs/cron.log`), cara memeriksa (`queue:summary`, `queue:failed`), cara menangani `failed_jobs` (`queue:retry`, `queue:flush` hanya atas izin pemilik), dan peringatan APP_URL harus `https://lms.trilogikaedutama.id` karena tautan di email dari worker memakai `config('app.url')`.
 4. Pastikan notifikasi yang kritis bagi pembayaran **gagal dengan terlihat**: kegagalan pengiriman invoice tidak boleh mengubah status transaksi, tetapi harus tercatat di log dengan kode transaksi (tanpa isi email).
+
+5. **Backlog (1.612 baris) tidak boleh dikirim sekaligus dan tidak boleh dibuang tanpa izin pemilik.** Sediakan:
+   - `php artisan queue:summary` (langkah 2) dikelompokkan per kelas notifikasi memakai kolom `payload` (cari nama kelas `App\Notifications\...`; `displayName` saja berisi `SendQueuedNotifications` sehingga tidak cukup) beserta `MIN/MAX(created_at)` dan jumlah `attempts > 0`.
+   - `php artisan queue:prune-backlog --class=<NamaKelas> --older-than=<hari>` dengan **`--dry-run` sebagai default**; hanya menghapus bila `--execute --yes` diberikan. Mencetak jumlah baris yang akan dihapus per kelas. Penghapusan tidak dapat dibalik, jadi pemilik yang memutuskan kelas dan umur yang dibuang (kandidat: pengingat belajar dan tugas yang sudah basi).
+   - Pembatas laju worker: env `QUEUE_MAX_JOBS_PER_RUN` (default **5**) dipakai di jadwal `queue:work --max-jobs=...` sehingga pengiriman ≤ 300 email/jam pada awalnya. Pemilik menaikkan nilainya setelah backlog habis dan setelah mengetahui batas kirim hosting.
+   - Dokumen cron (langkah 3) memuat urutan baku: `queue:summary` → putuskan buang atau kirim per kelas → `queue:prune-backlog` (dry-run lalu execute) → pasang cron → pantau `queue:summary` sampai kosong.
+6. Email lama yang tersisa dan sah dikirim (mis. invoice, sertifikat) harus dikirim dengan urutan terlama dulu dan tidak melewati pembatas laju. Jangan menambah `ShouldQueue` baru pada kelas lain di PR ini.
 
 **Tes:**
 - Tes jadwal: `Schedule` memuat `queue:work` dan `notifications:send-reminders`.
@@ -180,6 +189,8 @@ Letakkan logikanya di satu fungsi bantu (mis. `App\Support\MaskName::make()`) se
 
 **Masalah (terbukti):** `routes/api.php:18` masih mengaktifkan `Route::get('/auth', …)` (ditandai DEPRECATED, kata sandi di URL); `:19` sudah ada versi `POST`. Kata sandi di URL tercatat di log akses server.
 
+**Hasil ukur awal (pemilik, 12 Des 2026):** pada log akses LMS bulan Desember (HTTP dan HTTPS) tidak ditemukan permintaan ke `/api/v1/auth`, dan tidak ada permintaan dengan `password=` di URL. Catatan keterbatasan: ini hanya mencakup log arsip yang tersedia sejak 1 Des; pemilik masih memverifikasi rentang tanggal log. Dampaknya: risiko memutus web utama tampak rendah, tetapi tahap ukur (langkah 1) tetap dikerjakan sebelum rute `GET` dihapus.
+
 **Langkah:**
 1. Di `Api/AuthController::login`, bila metode `GET`, catat satu baris log `warning` (`api.auth.get_used`, IP, `user_agent`, **tanpa email/kata sandi**) dan tambahkan header `Deprecation: true`.
 2. Tambah flag `API_AUTH_ALLOW_GET` (default `true` di PR ini). Saat `false`, `GET` mengembalikan 405 dengan pesan "Gunakan POST".
@@ -232,8 +243,8 @@ Saat ini tidak ada `.github/workflows`, sementara `phpunit.xml` memakai MySQL (`
 
 1. D2: **disetujui** pencarian nomor sertifikat menampilkan nama tersamarkan (format `Andi Wijaya` → `A**i W****a`); QR/UUID menampilkan data lengkap.
 2. D3: **disetujui** pembayaran kode lama dengan nominal berbeda berstatus `needs_review` (diputuskan manual).
-3. D7: **belum diketahui** apakah web utama atau pihak lain memakai `GET /api/v1/auth`. Pemilik memeriksa log akses; hasilnya dilaporkan ke developer sebagai jumlah permintaan dan nama pemanggil saja. D7 tetap berjalan: tahap ukur dulu, penghapusan menunggu hasil.
-4. D1: **menunggu data produksi** dari pemilik: isi `QUEUE_CONNECTION`, jumlah baris `jobs` dan `failed_jobs`, dan isi 3 entri cron yang ada saat ini (perintahnya, tanpa kredensial). Developer boleh mengerjakan kode D1 sambil menunggu, tetapi dokumen cron (`docs/ops/CRON-CPANEL.md`) baru difinalkan setelah isi cron saat ini diketahui, supaya tidak menambah entri yang dobel.
+3. D7: pemakaian `GET /api/v1/auth` **tidak ditemukan** di log Desember (lihat D7); tahap ukur tetap dikerjakan sebelum penghapusan.
+4. D1: `QUEUE_CONNECTION=database`, `jobs` = 1.612, `failed_jobs` = 0. **Masih menunggu** dari pemilik: ringkasan `jobs` per kelas, isi 3 entri cron, dan batas kirim email per jam hosting. Developer boleh mengerjakan kode D1 (termasuk `queue:summary` dan `queue:prune-backlog`), tetapi `docs/ops/CRON-CPANEL.md` baru difinalkan setelah data itu lengkap.
 
 ## Laporan yang diminta setelah selesai
 
