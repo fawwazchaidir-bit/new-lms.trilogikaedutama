@@ -96,3 +96,21 @@ Rollback yang dijalankan (bagian 5, masalah 1 dan 2) memakai `tar xzf ~/backup-p
 4. Tambahkan `vendor/autoload.php` ke definisi paket vendor setiap rilis; masukkan `umask 022` dan normalisasi izin ke SOP rilis.
 5. Pindahkan/hapus `public/error_log`; rapikan berkas usang di server.
 6. Tangani `GET /api/v1/auth` (kredensial di URL) setelah dikoordinasikan dengan web utama.
+
+## 10. Addendum operasional — antrean email (12 Des 2026, malam)
+
+Pencatatan tindakan produksi setelah deploy, untuk auditor. Dilakukan pemilik dengan panduan Claude; developer tidak menyentuh produksi.
+
+**Temuan (terbukti dari keluaran pemilik):** `QUEUE_CONNECTION=database`; tabel `jobs` berisi **1.612 notifikasi tertahan** (pendaftaran peserta 969, sertifikat 534, notifikasi admin pembayaran 55, invoice 54; tertua 7 Mei 2026), `failed_jobs` = 0. Cron akun hanya memuat satu entri `schedule:run` yang menunjuk ke aplikasi lain (`lsp.trilogikaedutama.id`); **LMS tidak punya `schedule:run` maupun `queue:work`**, sehingga email transaksi dan pengingat harian tidak pernah terkirim.
+
+**Keputusan pemilik (tertulis di sesi):** kirim 92 (pendaftaran peserta ≤14 hari = 42, sertifikat ≤60 hari = 50), **buang 1.520** (invoice 54, notifikasi admin 55, pendaftaran instruktur 27, pendaftaran peserta >14 hari 900, sertifikat >60 hari 484). Data sertifikat di tabel `certificates` tidak disentuh.
+
+**Tindakan:**
+1. Penghapusan baris `jobs` lewat phpMyAdmin per kelompok (pratinjau hitungan kelompok disediakan; `DELETE` pertama dikonfirmasi "136 rows deleted"). Pencadangan tabel `jobs` (Export SQL) diinstruksikan sebelum penghapusan; **konfirmasi pelaksanaannya tidak tercatat di sesi**.
+2. Uji worker manual dua kali: job pertama (sertifikat lama) gagal dalam 12 ms dengan `ModelNotFoundException` (peserta/sertifikat sudah terhapus; tercatat sebagai `failed_jobs` id 1, tidak ada email terkirim); job kedua (sertifikat) berstatus `DONE` 391 ms.
+3. Komposisi antrean setelah penghapusan: pendaftaran peserta 42 (8–11 Des), sertifikat 49 (14 Okt–12 Des), tidak ada jenis lain; total 91.
+4. Cron worker ditambahkan lewat `crontab` (12 Des ±23.16 WIB): `* * * * * /usr/local/bin/ea-php82 <APP>/artisan queue:work --stop-when-empty --max-jobs=1 --max-time=50 --tries=3 >> ~/queue-cron.log 2>&1` (≤60 email/jam). Keluaran awal: job `CourseCompletedNotification` berstatus `DONE` pada 23:17 dan 23:18.
+
+**Sengaja tidak dilakukan:** `schedule:run` untuk LMS **tidak** dipasang, karena `notifications:send-reminders` belum pernah berjalan di produksi dan akan mengirim pengingat ke semua peserta yang memenuhi syarat sekaligus (lihat `docs/INSTRUKSI-DEV-PAKET-D.md`, D1).
+
+**Temuan keuangan terkait (belum disimpulkan):** tabel `transactions` memuat 22 transaksi `paid` (semuanya Rp 0, Juli 2026) dan 33 `pending` senilai Rp 12.268.000 (Mei–Des). Penyebab belum diketahui (mode Midtrans, URL notifikasi, atau keranjang ditinggalkan); pemeriksaan dasbor Midtrans dan konfigurasi `.env` masih menunggu.
