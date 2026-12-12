@@ -118,16 +118,29 @@
 - `app/Http/Controllers/CertificatePdfController.php` (`download`): rute publik (`routes/web.php:165-166`), membuat PDF **dengan `Html2Pdf` di setiap permintaan**, menaikkan `memory_limit` 256M dan `max_execution_time` 300 detik, tanpa throttle. Satu pengunjung dapat membuat server sibuk (DoS).
 - `resources/views/livewire/certificate/show.blade.php:169`: QR PNG lewat `QrCode::format('png')` (`composer.json:15`) membutuhkan ekstensi `imagick` yang belum tentu aktif di cPanel.
 
-**Keputusan pemilik yang perlu dikonfirmasi sebelum mulai (default dipakai bila tidak dijawab):** pencarian lewat **nomor sertifikat** menampilkan data tersamarkan (inisial nama, mis. "F\*\*\*\*\*Z C\*\*\*\*\*R"), nama kursus, tanggal terbit, dan status valid. Pencarian lewat **UUID/QR** menampilkan data lengkap. Alasan: verifikator BNSP perlu memastikan keaslian dengan nomor, tetapi daftar nama peserta tidak boleh bisa dipanen.
+**Keputusan pemilik (dikonfirmasi 12 Des 2026):** pencarian lewat **nomor sertifikat** menampilkan nama tersamarkan, nama kursus, tanggal terbit, dan status valid. Pencarian lewat **UUID/QR** menampilkan data lengkap. Alasan: verifikator BNSP perlu memastikan keaslian dengan nomor, tetapi daftar nama peserta tidak boleh bisa dipanen.
+
+**Aturan penyamaran nama (wajib, bukan contoh bebas):** tiap kata dipisah spasi; huruf pertama dan huruf terakhir tetap, huruf di antaranya diganti `*` satu per huruf. Kata dua huruf menjadi huruf pertama + `*`; kata satu huruf tidak berubah. Gunakan fungsi `mb_*` (nama beraksen tidak boleh rusak) dan jangan menyamarkan gelar yang diakhiri titik secara berbeda (perlakukan sebagai kata biasa). Contoh yang harus lulus sebagai tes:
+
+| Nama asli | Hasil |
+|---|---|
+| `Andi Wijaya` | `A**i W****a` |
+| `Fawwaz Chaidir` | `F****z C*****r` |
+| `Siti` | `S**i` |
+| `Al` | `A*` |
+| `Budi S` | `B**i S` |
+| `Ünal Çelik` | `Ü**l Ç***k` |
+
+Letakkan logikanya di satu fungsi bantu (mis. `App\Support\MaskName::make()`) sehingga bisa dipakai ulang dan diuji tersendiri.
 
 **Perubahan:**
 1. **Throttle:** `throttle:20,1` pada `certificate.validate`, `certificate.pdf`, `certificate.show`. Di `Validate::search()` pakai `RateLimiter` per IP (mis. 10 pencarian/menit), pesan "Terlalu banyak percobaan. Coba lagi sebentar."
-2. **Penyamaran data** saat pencarian lewat `certificate_code` (sesuai keputusan di atas); jalur UUID tidak berubah.
+2. **Penyamaran data** saat pencarian lewat `certificate_code` memakai `MaskName::make()` (aturan di atas); jalur UUID tidak berubah.
 3. **PDF di-cache:** migrasi aditif `certificates.pdf_path` (nullable string) dan `pdf_generated_at` (nullable timestamp). `download()` menyajikan berkas dari disk privat bila ada dan masih terbaru (`updated_at` ≤ `pdf_generated_at`); bila tidak, membuat satu kali, menyimpannya, dan menyajikannya. Gunakan `Cache::lock('certpdf:'.$uuid, 30)` agar permintaan serentak tidak membuat PDF berkali-kali. Hapus `ini_set('max_execution_time', 300)`. Header `Cache-Control: private, max-age=3600` dan `ETag`; **tanpa** CORS.
 4. **QR tanpa `imagick`:** buat QR sebagai SVG (backend SVG milik `bacon/bacon-qr-code`, dependensi `simple-qrcode`) dan sematkan ke PDF sebagai gambar data. Buktikan dengan tes yang benar-benar menghasilkan PDF dan memeriksa bahwa objek gambar QR ada. Bila `Html2Pdf` tidak mendukung SVG inline, konversi QR ke PNG memakai GD (bukan imagick) dan jelaskan di PR. Pemilik akan menjalankan `php -m | grep -i imagick` di produksi; kode **tidak boleh bergantung** pada hasilnya.
 5. **Pra-generasi (opsional, bila waktu cukup):** job antrean `GenerateCertificatePdf` yang dipanggil `CertificateService` saat sertifikat terbit, sehingga unduhan pertama sudah siap.
 
-**Tes:** (a) 21 pencarian berturut-turut dari satu IP → yang ke-21 ditolak; (b) pencarian kode menghasilkan nama tersamarkan, pencarian UUID nama lengkap; (c) dua permintaan PDF berturut-turut → `Html2Pdf` dipanggil **satu kali** (bungkus dengan pembuat PDF yang dapat dipalsukan); (d) PDF berawalan `%PDF` dan memuat QR; (e) sertifikat berstatus bukan `published` tetap 404.
+**Tes:** (a) 21 pencarian berturut-turut dari satu IP → yang ke-21 ditolak; (b) pencarian kode menghasilkan nama tersamarkan sesuai tabel contoh (data-provider untuk `MaskName`), pencarian UUID nama lengkap; (c) dua permintaan PDF berturut-turut → `Html2Pdf` dipanggil **satu kali** (bungkus dengan pembuat PDF yang dapat dipalsukan); (d) PDF berawalan `%PDF` dan memuat QR; (e) sertifikat berstatus bukan `published` tetap 404.
 
 **Selesai bila:** tes hijau, migrasi dilatih di salinan database, dan laporan memuat ukuran PDF dan waktu pembuatan (pertama vs berikutnya).
 
@@ -215,12 +228,12 @@ Saat ini tidak ada `.github/workflows`, sementara `phpunit.xml` memakai MySQL (`
 3. PR-3 (D2) dan PR-4 (D3) masing-masing dengan backup database baru, `migrate --pretend`, lalu `migrate --force`, sesuai SOP rilis.
 4. PR-6 (D7): flag tetap `true` selama masa ukur, lalu diubah ke `false` setelah 7 hari bersih.
 
-## Pertanyaan yang harus dijawab pemilik sebelum D2, D3, D7
+## Keputusan pemilik (status per 12 Des 2026)
 
-1. D2: setuju pencarian nomor sertifikat menampilkan nama tersamarkan?
-2. D3: untuk pembayaran kode lama dengan nominal berbeda, setuju statusnya `needs_review` (diputuskan manual) dan bukan otomatis lunas?
-3. D7: apakah web utama atau pihak lain memakai `GET /api/v1/auth`?
-4. D1: hasil `QUEUE_CONNECTION`, jumlah `jobs`/`failed_jobs`, dan isi cron saat ini.
+1. D2: **disetujui** pencarian nomor sertifikat menampilkan nama tersamarkan (format `Andi Wijaya` → `A**i W****a`); QR/UUID menampilkan data lengkap.
+2. D3: **disetujui** pembayaran kode lama dengan nominal berbeda berstatus `needs_review` (diputuskan manual).
+3. D7: **belum diketahui** apakah web utama atau pihak lain memakai `GET /api/v1/auth`. Pemilik memeriksa log akses; hasilnya dilaporkan ke developer sebagai jumlah permintaan dan nama pemanggil saja. D7 tetap berjalan: tahap ukur dulu, penghapusan menunggu hasil.
+4. D1: **menunggu data produksi** dari pemilik: isi `QUEUE_CONNECTION`, jumlah baris `jobs` dan `failed_jobs`, dan isi 3 entri cron yang ada saat ini (perintahnya, tanpa kredensial). Developer boleh mengerjakan kode D1 sambil menunggu, tetapi dokumen cron (`docs/ops/CRON-CPANEL.md`) baru difinalkan setelah isi cron saat ini diketahui, supaya tidak menambah entri yang dobel.
 
 ## Laporan yang diminta setelah selesai
 
