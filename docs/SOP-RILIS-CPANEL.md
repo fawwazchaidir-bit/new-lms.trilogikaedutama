@@ -10,7 +10,7 @@
 | # | Pelajaran | Cara SOP ini mencegahnya |
 |---|---|---|
 | 1 | `vendor/autoload.php` tidak ikut paket, padahal `vendor/composer/` baru memakai kelas `ComposerAutoloaderInit<hash baru>`. Hasilnya 500 dan tidak ada jejak di `laravel.log`. | `2-vendor-baru.zip` **selalu** memuat `vendor/autoload.php` bersama `vendor/composer/`; `build-release.sh` memeriksa keduanya cocok sebelum zip diserahkan. |
-| 2 | Sesi terminal tertinggal `umask 077` sesudah backup, sehingga hasil ekstrak 600/700 dan web server tidak bisa membaca `public/` (500). | `backup-lms.sh` memakai `umask 077` hanya di dalam skrip. `deploy-lms.sh` memaksa `umask 022` dan menormalkan izin ke 775/664. Tetap awali sesi dengan `umask 022`. |
+| 2 | Sesi terminal tertinggal `umask 077` sesudah backup, sehingga hasil ekstrak 600/700 dan web server tidak bisa membaca `public/` (500). | `backup-lms.sh` memakai `umask 077` hanya di dalam skrip. `deploy-lms.sh` memaksa `umask 022` dan menormalkan izin ke 775/664 (`storage/app` dan `.env` tidak disentuh). Tetap awali sesi dengan `umask 022`. |
 | 3 | Fungsi bash multi-baris yang ditempel ke terminal dieksekusi baris demi baris dan kacau. | Semua logika ada di **berkas** (`bash nama-skrip.sh`). Jangan menempel fungsi atau skrip panjang. |
 | 4 | Penyuntingan `.env` dengan nilai berspasi tanpa tanda kutip membuat `.env` gagal di-parse dan LMS 500. | Sunting **salinan** `.env.baru`, validasi dengan `validasi-env.php`, baru timpa; simpan `.env` asli. |
 | 5 | Diagnosis dilakukan di situs hidup. | Diagnosis di **salinan uji** (`~/stg-<versi>`); situs hidup hanya disentuh setelah gate lolos, dengan rollback otomatis. |
@@ -125,7 +125,7 @@ bash ~/deploy-lms.sh <VERSI> --pending <N>
 ```
 
 Urutan di dalam skrip: gate yang sama, `php artisan down`, ekstrak ketiga zip, buat folder `bootstrap/cache` dan `storage/framework/*`,
-hapus cache bootstrap, normalisasi izin (folder 775, berkas 664, kecuali `storage/app`), `artisan --version` dan `migrate:status` di
+hapus cache bootstrap, normalisasi izin (folder 775, berkas 664, kecuali `storage/app` dan `.env`), `artisan --version` dan `migrate:status` di
 situs hidup, `optimize:clear`, `php artisan up`, lalu uji HTTP `/`, `/login`, `/build/manifest.json`, dan `/.env`.
 
 **Rollback otomatis** terjadi (kode dipulihkan dari `~/backup-pra-...tar.gz`, cache dihapus, izin dinormalkan, `artisan up`) bila:
@@ -204,7 +204,7 @@ Rollback **otomatis** hanya menangani kode. Bila perlu manual:
 
 | Yang dipulihkan | Perintah |
 |---|---|
-| Kode | `umask 022; cd <APP>; php artisan down; tar xzf ~/backup-pra-<VERSI>-<tag>.tar.gz -C .; rm -f bootstrap/cache/*.php; php artisan up`, lalu normalkan izin (folder 775, berkas 664, kecuali `storage/app`). Berkas yang baru ditambahkan rilis tidak terhapus (aman, tidak dipakai kode lama). |
+| Kode | `umask 022; cd <APP>; php artisan down; tar xzf ~/backup-pra-<VERSI>-<tag>.tar.gz -C .; rm -f bootstrap/cache/*.php; php artisan up`, lalu normalkan izin (folder 775, berkas 664, kecuali `storage/app` dan `.env`). Berkas yang baru ditambahkan rilis tidak terhapus (aman, tidak dipakai kode lama). |
 | `.htaccess` | `cp ~/htaccess-public-lama-<tag> <APP>/public/.htaccess` |
 | `.env` | `cp ~/env-lms-asli-<tag> <APP>/.env`, lalu `php artisan optimize:clear` |
 | Migrasi | `php artisan migrate:rollback --step=<jumlah migrasi rilis>`; cadangan terakhir: impor `~/backup-db-pra-migrasi-<tag>.sql.gz` lewat phpMyAdmin |

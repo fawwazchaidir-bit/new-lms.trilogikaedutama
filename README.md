@@ -98,8 +98,8 @@ php artisan test
 
 ## Kunci `.env`
 
-Hanya nama dan fungsi; **tidak ada nilai** di sini. Daftar mengikuti `.env.example` dan hanya memuat kunci yang dibaca
-kode aplikasi lewat `config/`.
+Hanya nama dan fungsi; **tidak ada nilai** di sini. Daftar mengikuti `.env.example`; kunci yang tidak dibaca kode aplikasi
+ditandai di barisnya.
 
 | Kunci | Fungsi |
 |---|---|
@@ -116,7 +116,7 @@ kode aplikasi lewat `config/`.
 | `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_PATH`, `SESSION_DOMAIN` | Pengaturan sesi. |
 | `CACHE_STORE`, `CACHE_PREFIX` | Penyimpanan cache. |
 | `QUEUE_CONNECTION` | Driver antrean. `database` membutuhkan `queue:work` yang benar-benar berjalan (di produksi lewat cron); tanpa itu email tertahan di tabel `jobs`. |
-| `BROADCAST_CONNECTION`, `FILESYSTEM_DISK` | Siaran dan disk berkas bawaan. |
+| `FILESYSTEM_DISK` | Disk berkas bawaan (`config/filesystems.php`). |
 | `MEMCACHED_HOST`, `REDIS_CLIENT`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT`, `AWS_*` | Bawaan kerangka Laravel; tidak dipakai selama cache, antrean, dan sesi memakai driver `database` dan berkas disimpan lokal. |
 | `MAIL_MAILER` | `log` hanya mencatat (email tidak terkirim); produksi wajib `smtp`. |
 | `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Server SMTP. Nilai berspasi atau berkarakter khusus harus diberi tanda kutip, bila tidak `.env` gagal di-parse. |
@@ -127,7 +127,7 @@ kode aplikasi lewat `config/`.
 | `LMS_API_KEY` | Kunci inbound dari website utama (header `X-API-KEY`). Wajib di produksi, minimal 32 karakter acak; bila kosong semua request API ber-kunci ditolak. |
 | `WEB_UTAMA_WEBHOOK_URL`, `WEB_UTAMA_WEBHOOK_SECRET` | Webhook kursus LMS ke website utama (HMAC-SHA256). Kosong berarti tidak ada yang dikirim. Nama lama `MAIN_WEB_WEBHOOK_URL` dan `LMS_WEBHOOK_SECRET` masih dibaca bila nama baru kosong. |
 | `TRILOGIKA_API_URL`, `TRILOGIKA_API_KEY` | Terdaftar di `config/services.php` tetapi tidak dibaca kode aplikasi saat ini (sisa integrasi sertifikat lama). |
-| `VITE_APP_NAME` | Nama aplikasi untuk bundel Vite. |
+| `BROADCAST_CONNECTION`, `VITE_APP_NAME` | Sisa kerangka Laravel bawaan; tidak ada `config/broadcasting.php` dan tidak ada kode yang membacanya saat ini. |
 
 ## Struktur repositori
 
