@@ -1,0 +1,143 @@
+# CI LMS (Paket D8). Dua pekerjaan:
+#   tests        : php artisan test pada MySQL 8 (WAJIB hijau).
+#   build-check  : bandingkan public/build yang di-commit dengan hasil `npm run build` (HANYA peringatan).
+#
+# Aturan: tanpa secrets, izin hanya baca, tidak ada skrip dari input tak tepercaya (judul PR, nama cabang, dll.
+# tidak pernah dipakai di perintah). Workflow ini aman dijalankan untuk PR dari fork.
+
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Run lama pada PR yang sama dibatalkan saat ada push baru. Run pada main TIDAK dibatalkan,
+# supaya setiap commit di main punya hasil.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: Tes (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      # Produksi memakai PHP 8.2 (composer.json: ^8.2). 8.3 ikut sebagai matriks karena berjalan PARALEL
+      # (waktu tunggu tidak bertambah); sandbox pengembang memakai 8.3. fail-fast dimatikan agar kedua hasil terlihat.
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3']
+
+    services:
+      mysql:
+        # 8.0 (bukan tag mengambang "8") supaya CI tidak melompat ke versi mayor lain tanpa disengaja.
+        # Kredensial di bawah hanya untuk kontainer sementara di runner, bukan rahasia.
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lms_test
+          MYSQL_USER: lms
+          MYSQL_PASSWORD: lms
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Pasang PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, dom, curl, gd, pdo_mysql, zip, fileinfo, intl, xml, libxml
+          coverage: none
+          tools: composer:v2
+          # Batas memori bawaan CLI (128M) terlalu ketat untuk satu proses yang menjalankan ratusan tes.
+          ini-values: memory_limit=1G
+
+      # bootstrap/cache tidak ada di git, tetapi `composer install` menjalankan `artisan package:discover`
+      # (post-autoload-dump) yang menulis ke folder itu.
+      - name: Siapkan folder yang tidak ada di git
+        run: mkdir -p bootstrap/cache
+
+      - name: Cari folder cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php${{ matrix.php }}-${{ hashFiles('composer.lock') }}
+          restore-keys: |
+            composer-${{ runner.os }}-php${{ matrix.php }}-
+
+      - name: Pasang dependensi
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      # Tidak ada .env: seluruh konfigurasi tes (APP_KEY uji, DB lms_test/lms/lms di 127.0.0.1, MAIL_MAILER=array,
+      # QUEUE_CONNECTION=sync, ...) berasal dari phpunit.xml. Tanpa --parallel: paratest tidak ada di composer.json
+      # dan dependensi baru memang tidak ditambah.
+      - name: Jalankan tes
+        run: php artisan test
+
+  build-check:
+    name: Bundel Vite sinkron? (hanya peringatan)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Tidak pernah menggagalkan workflow: ini peringatan dini, bukan gerbang.
+    continue-on-error: true
+
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Pasang Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Pasang dependensi npm
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+
+      # Hosting cPanel tanpa Node memakai public/build yang di-commit. Bila hasil build dari sumber saat ini
+      # berbeda, artinya ada perubahan di resources/ (atau package-lock.json) yang bundelnya belum di-commit,
+      # atau bundel di-commit dengan versi alat yang lain.
+      - name: Bandingkan public/build dengan yang di-commit
+        run: |
+          perubahan=$(git status --porcelain --untracked-files=all -- public/build)
+          if [ -z "$perubahan" ]; then
+            echo "public/build sinkron dengan sumber."
+            echo "### public/build sinkron dengan sumber" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Bundel tidak sinkron::public/build yang di-commit berbeda dengan hasil npm run build dari sumber ini. Jalankan npm ci lalu npm run build di komputer pengembang dan commit public/build (hosting tanpa Node memakai bundel yang di-commit)."
+            echo "$perubahan"
+            {
+              echo "### Bundel tidak sinkron"
+              echo
+              echo "Berkas di public/build yang berbeda dari hasil build (M = ubah, D = hilang dari build, ?? = baru di build):"
+              echo
+              echo '```'
+              echo "$perubahan"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
