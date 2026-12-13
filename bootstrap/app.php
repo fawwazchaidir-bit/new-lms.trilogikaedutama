@@ -20,6 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.key' => \App\Http\Middleware\ApiKeyMiddleware::class,
         ]);
 
+        // Paket D6: header keamanan di grup web. Di awal grup (bukan akhir) supaya galat dari middleware
+        // lain di grup yang sama (mis. 419 CSRF) juga membawanya.
+        $middleware->web(prepend: [
+            \App\Http\Middleware\SecurityHeaders::class,
+        ]);
+
         $middleware->validateCsrfTokens(except: [
             'api/*',
             'api/midtrans/callback',
