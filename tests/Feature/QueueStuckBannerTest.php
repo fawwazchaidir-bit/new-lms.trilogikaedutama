@@ -85,8 +85,21 @@ class QueueStuckBannerTest extends TestCase
     public function test_banner_does_not_leak_to_pages_outside_the_admin_layout(): void
     {
         $this->jobAged(120);
+        $admin = $this->makeUser('admin');
 
-        $this->actingAs($this->makeUser('admin'))->get('/login')->assertDontSee(self::TEXT);
+        // Halaman yang benar-benar dirender (200) untuk admin yang sudah masuk, BUKAN yang hanya mengalihkan:
+        // /login oleh pengguna yang sudah masuk hanya 302, sehingga assertDontSee pada badan redirect selalu lulus.
+        // Kontrol: di layout admin banner tampil; di layout guest (konfirmasi sandi) dan app (checkout) tidak.
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee(self::TEXT);
+        $this->actingAs($admin)->get(route('password.confirm'))->assertOk()->assertDontSee(self::TEXT);
+        $this->actingAs($admin)->get(route('courses.index'))->assertOk()->assertDontSee(self::TEXT);
+
+        // layouts.app hanya dipakai halaman checkout (butuh gateway pembayaran), jadi dirender langsung.
+        foreach (['layouts.app', 'layouts.guest'] as $layout) {
+            $html = view($layout, ['slot' => new \Illuminate\Support\HtmlString('isi')])->render();
+            $this->assertStringContainsString('isi', $html, $layout);
+            $this->assertStringNotContainsString(self::TEXT, $html, "{$layout} tidak boleh memuat banner antrean.");
+        }
     }
 
     public function test_banner_shows_on_other_admin_pages_too_because_it_lives_in_the_layout(): void

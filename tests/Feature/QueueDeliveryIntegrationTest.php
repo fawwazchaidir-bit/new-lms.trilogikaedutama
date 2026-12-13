@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Enrollment;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Notifications\AdminPaymentReceivedNotification;
 use App\Notifications\PaymentInvoiceNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
@@ -88,7 +89,10 @@ class QueueDeliveryIntegrationTest extends TestCase
 
     private function work(int $tries = 1): void
     {
-        Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--tries' => $tries, '--sleep' => 0]);
+        // --memory: bawaan queue:work 128 MB diperiksa terhadap memori PROSES PHPUnit (bukan hanya worker). Pada suite
+        // penuh berurutan acak proses sudah melewati itu, worker keluar tanpa memproses satu job pun, dan tes gagal
+        // secara acak ("Worker menguras antrean: 4 vs 0"). Batas dinaikkan agar tes tidak bergantung pada urutan.
+        Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--tries' => $tries, '--sleep' => 0, '--memory' => 1024]);
     }
 
     /** @return list<array{level: string, message: string, context: array}> */
@@ -162,10 +166,11 @@ class QueueDeliveryIntegrationTest extends TestCase
         $this->assertStringContainsString('PaymentInvoiceNotification', $dump);
     }
 
-    public function test_queue_dispatch_failure_after_payment_is_logged_with_transaction_code_and_keeps_status(): void
+    public function test_queue_dispatch_failure_after_payment_is_logged_once_per_site_with_transaction_code_and_without_pii(): void
     {
         // Tabel antrean tidak bisa ditulis: notify() melempar galat. Pembayaran yang sudah lunas tidak boleh ikut gagal.
         config(['queue.connections.database.table' => 'tabel_antrean_hilang']);
+        $admin = $this->makeUser('admin'); // tanpa admin, situs "pembayaran masuk" tidak pernah dijalankan
         [$buyer, $trx] = $this->pendingTransaction();
         $logs = $this->captureLogs();
 
@@ -173,8 +178,42 @@ class QueueDeliveryIntegrationTest extends TestCase
 
         $this->assertSame('paid', $trx->fresh()->status);
         $this->assertTrue(Enrollment::where('user_id', $buyer->id)->exists());
-        $mine = collect($logs)->filter(fn ($l) => $l['level'] === 'error' && ($l['context']['transaction_code'] ?? null) === $trx->code);
-        $this->assertGreaterThanOrEqual(1, $mine->count(), 'Kegagalan mengantrekan invoice dicatat dengan kode transaksi.');
-        $this->assertStringNotContainsString($buyer->email, json_encode($mine->values()->all()));
+
+        // Empat situs di CheckoutService (butir 5 D1): masing-masing TEPAT satu baris, memuat kode transaksi, tanpa email/nama.
+        foreach ([
+            'Failed to send enrollment notification',
+            'Failed to send instructor enrollment notification',
+            'Failed to send invoice notification',
+            'Failed to send admin payment notification',
+        ] as $message) {
+            $rows = collect($logs)->where('message', $message)->values();
+            $this->assertCount(1, $rows, "Situs log '{$message}' harus tercatat tepat satu kali.");
+            $this->assertSame('error', $rows[0]['level'], $message);
+            $this->assertSame($trx->code, $rows[0]['context']['transaction_code'] ?? null, "{$message}: wajib memuat kode transaksi.");
+            $dump = json_encode($rows[0]);
+            foreach ([$buyer->email, $buyer->name, $admin->email] as $secret) {
+                $this->assertStringNotContainsString($secret, $dump, "{$message}: log tidak boleh memuat data pribadi.");
+            }
+        }
+    }
+
+    public function test_every_transactional_notification_logs_its_final_failure_with_the_transaction_code(): void
+    {
+        [$buyer, $trx] = $this->pendingTransaction();
+        $logs = $this->captureLogs();
+
+        foreach ([PaymentInvoiceNotification::class, AdminPaymentReceivedNotification::class] as $class) {
+            $notification = new $class($trx);
+            $this->assertTrue(method_exists($notification, 'failed'), "{$class} harus mencatat kegagalan permanennya.");
+            $notification->failed(new TransportException('550 <'.$buyer->email.'> rejected'));
+        }
+
+        $rows = collect($logs)->where('message', 'Notifikasi transaksi gagal terkirim')->values();
+        $this->assertCount(2, $rows);
+        $this->assertEqualsCanonicalizing(['PaymentInvoiceNotification', 'AdminPaymentReceivedNotification'], $rows->pluck('context.notification')->all());
+        foreach ($rows as $row) {
+            $this->assertSame($trx->code, $row['context']['transaction_code']);
+            $this->assertStringNotContainsString($buyer->email, json_encode($row), 'Pesan galat SMTP memuat alamat penerima: tidak boleh ikut dicatat.');
+        }
     }
 }
