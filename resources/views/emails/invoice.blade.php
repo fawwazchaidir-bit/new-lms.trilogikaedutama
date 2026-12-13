@@ -120,7 +120,7 @@
                                             <tr>
                                                 <td style="color: #64748b; font-size: 13px;">Tanggal</td>
                                                 <td align="right" style="color: #1e293b; font-size: 13px; font-weight: 600;">
-                                                    {{ $transaction->updated_at->translatedFormat('d M Y, H:i') }} WIB
+                                                    {{ $transaction->updated_at->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB
                                                 </td>
                                             </tr>
                                         </table>

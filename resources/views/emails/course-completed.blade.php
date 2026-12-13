@@ -66,7 +66,7 @@
                                 <tr>
                                     <td style="color: #64748b; font-size: 13px;" class="dark-text-muted">Tanggal Penerbitan</td>
                                     <td align="right" style="color: #1e293b; font-size: 13px; font-weight: 600;" class="dark-text-primary">
-                                        {{ $certificate->issued_at->translatedFormat('d M Y') }}
+                                        {{ $certificate->issued_at->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}
                                     </td>
                                 </tr>
                             </table>

@@ -74,7 +74,7 @@
                                         📅 Batas Waktu
                                     </td>
                                     <td align="right" style="color: #dc2626; font-size: 13px; font-weight: 700;">
-                                        {{ $deadline->translatedFormat('d M Y, H:i') }} WIB
+                                        {{ $deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB
                                     </td>
                                 </tr>
                             </table>

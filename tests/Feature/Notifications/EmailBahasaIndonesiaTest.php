@@ -462,7 +462,9 @@ PHP;
 
         $this->assertStringContainsString('Sistem Manajemen Pembelajaran', $html);
         $this->assertStringContainsString('Semua hak dilindungi.', $html);
-        $this->assertStringContainsString('12 Des 2026, 09:05 WIB', $html);
+        // Waktu uji 09:05 UTC (zona aplikasi) = 16:05 WIB; label WIB tidak boleh dipasang pada jam UTC.
+        $this->assertStringContainsString('12 Des 2026, 16:05 WIB', $html);
+        $this->assertStringNotContainsString('09:05', $html);
         $this->assertStringContainsString('Transfer Bank', $html);
         $this->assertStringNotContainsString('Bank transfer', $html);
         $this->assertStringContainsString('Rp 150.000', $html);
@@ -578,6 +580,83 @@ PHP;
         $graded = collect($pesan)->first(fn ($m) => str_starts_with($m->getSubject(), 'Nilai Tugas'));
         $this->assertStringContainsString('82', $this->badanEmail($graded));
         $this->assertStringContainsString('Luar Biasa!', $this->badanEmail($graded));
+    }
+
+    /** @return array<string, array{0: ?string, 1: string}> */
+    public static function metodeBayar(): array
+    {
+        return [
+            'transfer bank' => ['bank_transfer', 'Transfer Bank'],
+            'mandiri bill' => ['echannel', 'Mandiri Bill Payment'],
+            'kartu kredit' => ['credit_card', 'Kartu Kredit'],
+            'gopay' => ['gopay', 'GoPay'],
+            'shopeepay' => ['shopeepay', 'ShopeePay'],
+            'qris' => ['qris', 'QRIS'],
+            'gerai retail' => ['cstore', 'Gerai Retail'],
+            'akulaku' => ['akulaku', 'Akulaku'],
+            'kredivo' => ['kredivo', 'Kredivo'],
+            'bca klikpay' => ['bca_klikpay', 'BCA KlikPay'],
+            'klikbca' => ['bca_klikbca', 'KlikBCA'],
+            'bri epay' => ['bri_epay', 'e-Pay BRI'],
+            'cimb clicks' => ['cimb_clicks', 'CIMB Clicks'],
+            'danamon online' => ['danamon_online', 'Danamon Online Banking'],
+            'uob ezpay' => ['uob_ezpay', 'UOB EZ Pay'],
+            'manual' => ['manual', 'Manual'],
+            'gratis' => ['free', 'Gratis'],
+            'tanpa metode' => [null, '-'],
+            // Tipe yang tidak dikenal tidak boleh bocor sebagai kode Inggris ("Foo bar").
+            'tipe baru dari Midtrans' => ['metode_baru_midtrans', 'Pembayaran Online'],
+        ];
+    }
+
+    #[DataProvider('metodeBayar')]
+    public function test_invoice_shows_the_payment_method_in_indonesian_for_every_midtrans_type(?string $type, string $label): void
+    {
+        $student = $this->makeUser('student');
+        $course = $this->makeCourse($this->makeUser('instructor'));
+        $transaction = Transaction::create([
+            'user_id' => $student->id, 'course_id' => $course->id, 'code' => 'TRX-UJI0003',
+            'original_amount' => 200000, 'amount' => $type === 'free' ? 0 : 200000, 'discount_amount' => 0,
+            'status' => 'paid', 'payment_type' => $type,
+        ]);
+
+        $html = (string) (new PaymentInvoiceNotification($transaction))->toMail($student)->render();
+
+        $this->assertMatchesRegularExpression('/Metode Pembayaran\s*<\/td>\s*<td[^>]*>\s*'.preg_quote($label, '/').'\s*</', $html);
+        $this->assertStringNotContainsString('Bca klikpay', $html);
+        $this->assertStringNotContainsString('Metode baru midtrans', $html);
+    }
+
+    public function test_email_times_labelled_wib_are_converted_from_the_app_timezone(): void
+    {
+        // Zona aplikasi UTC (APP_TIMEZONE=UTC): 20:30 UTC tanggal 12 = 03:30 WIB tanggal 13. Jam dan tanggal di email
+        // harus dikonversi, bukan hanya diberi label WIB (selisih 7 jam, sertifikat bisa mundur sehari).
+        Carbon::setTestNow(Carbon::parse('2026-12-12 20:30:00', 'UTC'));
+        $instructor = $this->makeUser('instructor');
+        $student = $this->makeUser('student');
+        $course = $this->makeCourse($instructor, ['title' => 'Dasar K3 Konstruksi', 'slug' => 'dasar-k3']);
+
+        $invoice = (string) (new PaymentInvoiceNotification(Transaction::create([
+            'user_id' => $student->id, 'course_id' => $course->id, 'code' => 'TRX-UJI0002',
+            'original_amount' => 200000, 'amount' => 200000, 'discount_amount' => 0, 'status' => 'paid', 'payment_type' => 'qris',
+        ])))->toMail($student)->render();
+        $sertifikat = (string) (new CourseCompletedNotification($course, Certificate::create([
+            'user_id' => $student->id, 'course_id' => $course->id, 'certificate_code' => 'LMS-2026-00043',
+            'uuid' => (string) \Illuminate\Support\Str::uuid(), 'status' => 'published', 'final_score' => 90, 'grade' => 'A', 'issued_at' => now(),
+        ])))->toMail($student)->render();
+        $pengingat = new AssignmentReminderNotification($course, now(), false);
+        $submission = $this->submissionFor($student, $course, 80, 'graded');
+        $nilai = (string) (new AssignmentGradedNotification($submission))->toMail($student)->render();
+        $masuk = (string) (new InstructorNewSubmissionNotification($submission))->toMail($instructor)->render();
+
+        $this->assertStringContainsString('13 Des 2026, 03:30 WIB', $invoice);
+        $this->assertStringContainsString('13 Des 2026', $sertifikat);
+        $this->assertStringNotContainsString('12 Des 2026', $sertifikat);
+        $this->assertStringContainsString('13 Des 2026, 03:30 WIB', (string) $pengingat->toMail($student)->render());
+        $this->assertStringContainsString('Batas waktu: 13 Des 2026', $pengingat->toArray($student)['message']);
+        $this->assertStringContainsString('Dikumpulkan: 13 Des 2026, 03:30 WIB', $nilai);
+        $this->assertStringContainsString('Dinilai pada: 13 Des 2026, 03:30 WIB', $nilai);
+        $this->assertStringContainsString('Dikumpulkan: 13 Des 2026, 03:30 WIB', $masuk);
     }
 
     public function test_certificate_email_shows_the_certificate_code_and_indonesian_labels(): void
