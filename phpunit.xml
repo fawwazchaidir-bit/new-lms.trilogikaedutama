@@ -20,9 +20,8 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
-        <!-- Pin locale: tes tidak boleh bergantung pada .env lokal (salinan lama .env.example masih berisi APP_LOCALE=en). -->
-        <env name="APP_LOCALE" value="id"/>
-        <env name="APP_FALLBACK_LOCALE" value="id"/>
+        <!-- Locale (id) dikunci di config/app.php, sengaja TIDAK dipaku di sini: .env lokal yang masih berisi APP_LOCALE=en
+             harus tetap menghasilkan tes hijau, itulah yang melindungi dari .env produksi yang tidak diketahui. -->
         <env name="APP_FAKER_LOCALE" value="id_ID"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>

@@ -24,26 +24,74 @@ class LocaleIndonesiaTest extends TestCase
         $this->assertSame('id', config('app.fallback_locale'));
     }
 
-    public function test_code_defaults_are_indonesian_even_if_env_does_not_define_the_keys(): void
+    /**
+     * Boot aplikasi di proses terpisah dengan variabel lingkungan tertentu, seperti worker `queue:work` (CLI):
+     * keluarannya locale, kalimat terjemahan, nama bulan, dan selisih waktu.
+     *
+     * @param  array<string, string|false>  $env
+     * @return array<string, string>
+     */
+    private function bootInSeparateProcess(array $env): array
     {
-        // Muat config/app.php di proses terpisah TANPA variabel locale: menguji bawaan KODE, bukan .env produksi
-        // (yang belum memuat APP_LOCALE).
-        $script = 'require getcwd()."/vendor/autoload.php"; $c = require getcwd()."/config/app.php"; echo json_encode([$c["locale"], $c["fallback_locale"], $c["faker_locale"]]);';
-        $process = new Process([PHP_BINARY, '-r', $script], base_path(), ['APP_LOCALE' => false, 'APP_FALLBACK_LOCALE' => false, 'APP_FAKER_LOCALE' => false]);
+        $script = <<<'PHP'
+require getcwd().'/vendor/autoload.php';
+$app = require getcwd().'/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+echo json_encode([
+    'locale' => app()->getLocale(),
+    'fallback' => config('app.fallback_locale'),
+    'gagal_login' => trans('auth.failed'),
+    'wajib' => trans('validation.required', ['attribute' => 'nama']),
+    'bulan' => Illuminate\Support\Carbon::parse('2026-12-12 09:05:00')->translatedFormat('d M Y'),
+    'lalu' => Illuminate\Support\Carbon::parse('2026-12-05 09:05:00')->diffForHumans(Illuminate\Support\Carbon::parse('2026-12-12 09:05:00')),
+]);
+PHP;
+        $process = new Process([PHP_BINARY, '-r', $script], base_path(), $env);
         $process->mustRun();
 
-        $this->assertSame(['id', 'id', 'id_ID'], json_decode($process->getOutput(), true));
+        return json_decode($process->getOutput(), true);
     }
 
-    public function test_env_example_documents_the_indonesian_locale_next_to_app_url(): void
+    /** @return array<string, array{0: array<string, string|false>}> */
+    public static function envLocaleBerbeda(): array
     {
-        $lines = file(base_path('.env.example'), FILE_IGNORE_NEW_LINES);
-        $position = fn (string $line) => array_search($line, $lines, true);
+        return [
+            'kunci tidak ada' => [['APP_LOCALE' => false, 'APP_FALLBACK_LOCALE' => false]],
+            // .env yang disalin dari .env.example lama (Laravel bawaan) memuat en: tidak boleh memengaruhi.
+            'APP_LOCALE=en' => [['APP_LOCALE' => 'en', 'APP_FALLBACK_LOCALE' => 'en']],
+            // Kunci ada tetapi kosong: terjemahan tampil sebagai kunci mentah ("auth.failed") bila dipakai apa adanya.
+            'APP_LOCALE kosong' => [['APP_LOCALE' => '', 'APP_FALLBACK_LOCALE' => '']],
+        ];
+    }
 
-        foreach (['APP_LOCALE=id', 'APP_FALLBACK_LOCALE=id', 'APP_FAKER_LOCALE=id_ID'] as $line) {
-            $this->assertNotFalse($position($line), "{$line} belum ada di .env.example.");
-        }
-        $this->assertLessThan(8, abs($position('APP_LOCALE=id') - $position('APP_URL=http://localhost')), 'APP_LOCALE harus berdekatan dengan APP_URL.');
+    /**
+     * Locale dikunci di KODE (aplikasi satu bahasa), bukan dibaca dari .env: .env produksi tidak diketahui dan
+     * tidak diubah oleh deploy (zip kode tanpa .env), jadi isinya tidak boleh menentukan bahasa email/validasi.
+     *
+     * @param  array<string, string|false>  $env
+     */
+    #[DataProvider('envLocaleBerbeda')]
+    public function test_locale_is_locked_to_indonesian_whatever_the_env_says(array $env): void
+    {
+        $hasil = $this->bootInSeparateProcess($env);
+
+        $this->assertSame('id', $hasil['locale']);
+        $this->assertSame('id', $hasil['fallback']);
+        $this->assertSame('Email atau kata sandi tidak sesuai.', $hasil['gagal_login']);
+        $this->assertSame('Nama wajib diisi.', $hasil['wajib']);
+        $this->assertSame('12 Des 2026', $hasil['bulan']);
+        $this->assertSame('1 minggu sebelumnya', $hasil['lalu']);
+    }
+
+    public function test_env_example_does_not_suggest_that_env_controls_the_locale(): void
+    {
+        $env = file_get_contents(base_path('.env.example'));
+
+        // Kunci APP_LOCALE/APP_FALLBACK_LOCALE tidak lagi dibaca config: jangan menyisakan baris yang menyesatkan.
+        $this->assertDoesNotMatchRegularExpression('/^APP_LOCALE=/m', $env);
+        $this->assertDoesNotMatchRegularExpression('/^APP_FALLBACK_LOCALE=/m', $env);
+        $this->assertStringContainsString('dikunci "id" di config/app.php', $env);
+        $this->assertStringContainsString('APP_FAKER_LOCALE=id_ID', $env);
     }
 
     // ------------------------------------------------------------------ kelengkapan berkas lang/id

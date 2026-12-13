@@ -78,12 +78,14 @@ return [
     |
     */
 
-    // Bawaan KODE = Indonesia (bukan hanya .env.example): .env produksi lama belum memuat kunci APP_LOCALE,
-    // dan tanpa bawaan ini email/validasi kembali berbahasa Inggris. Folder lang/ memuat id (auth, passwords,
-    // validation, pagination); tanpa berkas itu kunci terjemahan tampil mentah ("validation.required").
-    'locale' => env('APP_LOCALE', 'id'),
+    // Locale DIKUNCI di kode (aplikasi satu bahasa), tidak dibaca dari .env: .env yang disalin dari
+    // .env.example Laravel memuat APP_LOCALE=en, deploy memakai zip kode tanpa .env (isinya tidak berubah),
+    // dan kunci kosong membuat terjemahan tampil mentah ("auth.failed"). Folder lang/ memuat id (auth,
+    // passwords, validation, pagination, id.json); email dan nama bulan/hari ikut locale ini, termasuk di
+    // worker CLI (`queue:work`). Mengubah bahasa berarti mengubah baris ini dan menambah folder lang/<kode>.
+    'locale' => 'id',
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'id'),
+    'fallback_locale' => 'id',
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'id_ID'),
 
