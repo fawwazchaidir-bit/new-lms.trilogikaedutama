@@ -123,7 +123,7 @@ class EnrollmentApiController extends Controller
 
         if ($isNewUser) {
             try {
-                $this->sendResetLinkQueued($user->email);
+                $this->sendResetLinkQueued($user->email, newAccount: true);
             } catch (\Throwable $e) {
                 Log::error('Gagal kirim tautan atur-password (API enroll)', ['exception' => $e::class, 'error' => self::loggable($e)]);
             }
@@ -225,12 +225,13 @@ class EnrollmentApiController extends Controller
     /**
      * Buat token reset dan kirim email tautannya TANPA menahan respons API (lihat deliver()).
      * Pembatasan 60 detik per pengguna dan token tetap diurus PasswordBroker. Alur "lupa password" Breeze di
-     * web LMS tidak ikut berubah.
+     * web LMS tidak ikut berubah. $newAccount: pengguna baru dibuat oleh panggilan enroll yang sama, jadi email
+     * memakai teks "akun Anda sudah dibuat", bukan teks permintaan atur ulang yang tidak pernah mereka minta.
      */
-    private function sendResetLinkQueued(string $email): string
+    private function sendResetLinkQueued(string $email, bool $newAccount = false): string
     {
-        return Password::sendResetLink(['email' => $email], function ($user, $token) {
-            $this->deliver($user, new QueuedResetPassword($token), 'tautan atur password');
+        return Password::sendResetLink(['email' => $email], function ($user, $token) use ($newAccount) {
+            $this->deliver($user, new QueuedResetPassword($token, $newAccount), 'tautan atur password');
 
             return Password::RESET_LINK_SENT;
         });

@@ -128,6 +128,98 @@ class EmailBahasaIndonesiaTest extends TestCase
         }
     }
 
+    /** @return array<string, array{0: string}> */
+    public static function namaBerbahaya(): array
+    {
+        return [
+            'tautan dan gambar markdown' => ['[Klaim hadiah Anda di sini](http://evil.test/klaim) ![x](http://evil.test/pixel.png)'],
+            'html dan penekanan markdown' => ['<script>alert(1)</script> *x* **y** _z_ [a](http://evil.test)'],
+            'tautan telanjang' => ['Budi http://evil.test/langsung <http://evil.test/auto>'],
+            'baris baru memutus judul' => ["Budi\n\n[Klik](http://evil.test/baris-baru)\n\n![p](http://evil.test/p.png)"],
+        ];
+    }
+
+    #[DataProvider('namaBerbahaya')]
+    public function test_reset_email_shows_a_hostile_user_name_as_plain_text(string $name): void
+    {
+        // Nama bebas diisi siapa pun di /register dan di API enroll. Penyerang yang mendaftarkan email korban lalu
+        // memicu "lupa password" tidak boleh membuat email resmi LMS memuat tautan, gambar, atau gaya buatannya.
+        $user = User::factory()->create(['name' => $name]);
+
+        $html = (string) (new QueuedResetPassword('token-uji'))->toMail($user)->render();
+
+        $this->assertDoesNotMatchRegularExpression('/href="[^"]*evil\.test/i', $html, 'Nama pengguna menjadi tautan di email.');
+        $this->assertStringNotContainsString('<img', $html, 'Nama pengguna menjadi gambar (pelacak) di email.');
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('<em>', $html);
+        $this->assertStringNotContainsString('<strong>y</strong>', $html);
+        // Spasi/baris baru dipadatkan (satu baris di sapaan), isinya tampil apa adanya sebagai teks.
+        $this->assertStringContainsString(e(trim((string) preg_replace('/\\s+/u', ' ', $name))), $html, 'Nama harus tampil sebagai teks.');
+    }
+
+    public function test_hostile_user_name_stays_plain_text_in_the_email_actually_sent_by_the_web_flow(): void
+    {
+        config(['mail.default' => 'array']);
+        $user = User::factory()->create(['name' => '[Klaim hadiah](http://evil.test/klaim) ![x](http://evil.test/pixel.png)']);
+
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
+
+        $body = $this->badanEmail($this->emailTerkirim()[0]);
+        $this->assertDoesNotMatchRegularExpression('/href=3D"[^"]*evil\.test|href="[^"]*evil\.test/i', $body);
+        $this->assertStringNotContainsString('<img', $body);
+    }
+
+    public function test_reset_email_for_a_brand_new_account_does_not_claim_a_reset_was_requested(): void
+    {
+        // Pembeli baru dari web utama menerima email ini sebagai SATU-SATUNYA cara mengatur kata sandi: tidak boleh
+        // berkata "permintaan atur ulang... abaikan saja... kata sandi tidak berubah", yang membuat mereka mengabaikannya.
+        $user = User::factory()->create(['name' => 'Rina Wulandari']);
+        $mail = (new QueuedResetPassword('token-uji', newAccount: true))->toMail($user);
+        $html = (string) $mail->render();
+
+        $this->assertSame('Atur Kata Sandi Akun Baru — LMS Trilogika', $mail->subject);
+        $this->assertStringContainsString('Halo, Rina Wulandari!', $html);
+        $this->assertStringContainsString('Akun Anda di LMS Trilogika sudah dibuat', $html);
+        $this->assertStringContainsString('Atur Kata Sandi', $html);
+        $this->assertStringContainsString(config('auth.passwords.users.expire').' menit', $html);
+        $this->assertStringContainsString('reset-password/token-uji?email=', $html);
+        $this->assertStringContainsString('Salam, Tim Trilogika Edutama', $html);
+        foreach (['permintaan', 'abaikan', 'tidak akan berubah', 'Atur Ulang'] as $frasa) {
+            $this->assertStringNotContainsString($frasa, $html, "Teks akun baru masih memuat \"{$frasa}\".");
+        }
+    }
+
+    public function test_new_account_flag_survives_queue_serialization_and_old_payloads_keep_reset_wording(): void
+    {
+        $baru = unserialize(serialize(new QueuedResetPassword('token-uji', newAccount: true)));
+        $this->assertTrue($baru->newAccount);
+
+        // Job lama di tabel jobs (diantrekan sebelum properti ada) tidak memuat newAccount; Laravel juga tidak
+        // menyerialisasi nilai bawaan, jadi payload lama dan payload "false" sama: harus dirender sebagai reset biasa.
+        $payload = serialize(new QueuedResetPassword('token-uji'));
+        $this->assertStringNotContainsString('newAccount', $payload);
+
+        $lama = unserialize($payload);
+        $this->assertFalse($lama->newAccount);
+        $this->assertSame('Atur Ulang Kata Sandi — LMS Trilogika', $lama->toMail(User::factory()->create())->subject);
+    }
+
+    public function test_api_enroll_of_a_new_user_sends_the_new_account_variant_but_the_reset_endpoint_does_not(): void
+    {
+        config(['mail.default' => 'array']);
+        $course = $this->makeCourse();
+        $header = ['X-API-KEY' => self::API_KEY];
+
+        $this->postJson('/api/v1/enroll', ['name' => 'Pembeli Baru', 'email' => 'baru@contoh.test', 'course_id' => $course->id], $header)->assertOk();
+        $this->postJson('/api/v1/reset-password', ['email' => User::factory()->create()->email], $header)->assertOk();
+
+        $subjek = array_map(fn ($m) => $m->getSubject(), $this->emailTerkirim());
+        $this->assertContains('Atur Kata Sandi Akun Baru — LMS Trilogika', $subjek, 'Pembeli baru harus menerima teks akun baru.');
+        $this->assertContains('Atur Ulang Kata Sandi — LMS Trilogika', $subjek, 'Permintaan reset biasa tetap memakai teks reset.');
+        $this->assertCount(1, array_keys($subjek, 'Atur Kata Sandi Akun Baru — LMS Trilogika'));
+        $this->assertCount(1, array_keys($subjek, 'Atur Ulang Kata Sandi — LMS Trilogika'));
+    }
+
     public function test_reset_email_validity_follows_the_configured_expiry(): void
     {
         config(['auth.passwords.users.expire' => 15]);

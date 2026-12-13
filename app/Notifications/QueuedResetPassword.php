@@ -31,25 +31,42 @@ class QueuedResetPassword extends ResetPassword implements ShouldQueue
     public int $backoff = 30;
 
     /**
-     * Isi email. Subjek, tombol, dan penutup sengaja ditulis langsung (bukan lewat berkas lang) seperti kelas
-     * notifikasi lain di folder ini. Masa berlaku dibaca dari config supaya selalu sama dengan yang dipakai broker.
-     * Tautan dari resetUrl() bawaan: url(route('password.reset', ['token', 'email'], false)).
+     * Akun yang baru dibuat web utama lewat API enroll: email ini satu-satunya cara pembeli baru mengatur kata
+     * sandi, jadi tidak boleh berbunyi "Anda meminta atur ulang ... abaikan saja". Properti (bukan promosi
+     * konstruktor) supaya job lama di tabel jobs, yang diserialisasi tanpanya, tetap bisa dirender (nilai false).
+     */
+    public bool $newAccount = false;
+
+    public function __construct($token, bool $newAccount = false)
+    {
+        parent::__construct($token);
+
+        $this->newAccount = $newAccount;
+    }
+
+    /**
+     * Isi email: view buatan sendiri (emails.reset-password, rangka yang sama dengan email lain), BUKAN email markdown
+     * bawaan Laravel. Alasannya keamanan dan bahasa: nama pengguna bebas diisi siapa pun saat daftar, dan lewat
+     * markdown tautan/gambar di dalam nama ikut dirender di email resmi LMS; teks tetap Indonesia walau terjemahan
+     * framework berubah. Masa berlaku dibaca dari config supaya selalu sama dengan yang dipakai broker. Tautan dari
+     * resetUrl() bawaan: url(route('password.reset', ['token', 'email'], false)).
      *
      * @param  mixed  $notifiable
      */
     public function toMail($notifiable): MailMessage
     {
-        $name = trim((string) ($notifiable->name ?? ''));
-        $expire = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
+        $url = $this->resetUrl($notifiable);
+        $actionText = $this->newAccount ? 'Atur Kata Sandi' : 'Atur Ulang Kata Sandi';
 
         return (new MailMessage)
-            ->subject('Atur Ulang Kata Sandi — LMS Trilogika')
-            ->greeting($name !== '' ? "Halo, {$name}!" : 'Halo!')
-            ->line('Kami menerima permintaan untuk mengatur ulang kata sandi akun Anda di LMS Trilogika. Klik tombol di bawah ini untuk membuat kata sandi yang baru.')
-            ->action('Atur Ulang Kata Sandi', $this->resetUrl($notifiable))
-            ->line("Tautan ini berlaku selama {$expire} menit. Setelah itu, Anda perlu meminta tautan yang baru.")
-            ->line('Jika Anda tidak merasa meminta pengaturan ulang kata sandi, abaikan saja email ini. Kata sandi Anda tidak akan berubah.')
-            ->salutation('Salam, Tim Trilogika Edutama');
+            ->subject($this->newAccount ? 'Atur Kata Sandi Akun Baru — LMS Trilogika' : 'Atur Ulang Kata Sandi — LMS Trilogika')
+            ->action($actionText, $url)
+            ->view('emails.reset-password', [
+                'name' => trim((string) preg_replace('/\s+/u', ' ', (string) ($notifiable->name ?? ''))),
+                'url' => $url,
+                'expire' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire'),
+                'newAccount' => $this->newAccount,
+            ]);
     }
 
     /**
