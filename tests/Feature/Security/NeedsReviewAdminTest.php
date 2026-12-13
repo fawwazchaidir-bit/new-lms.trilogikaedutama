@@ -31,6 +31,12 @@ class NeedsReviewAdminTest extends TestCase
     /** Jawaban khusus per order_id (menang atas $midtrans). */
     private array $orders = [];
 
+    /** Cara Midtrans menjawab order tak dikenal: HTTP 404, atau HTTP 200 dengan status_code 404 di isi. */
+    private int $notFoundHttp = 404;
+
+    /** Bila diisi, semua panggilan status dijawab dengan kode HTTP ini (mis. 401 kunci salah, 500). */
+    private ?int $failHttp = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -42,8 +48,12 @@ class NeedsReviewAdminTest extends TestCase
                 return Http::response($this->orders[urldecode($m[1])], 200);
             }
 
+            if ($this->failHttp !== null) {
+                return Http::response(['status_message' => 'ditolak'], $this->failHttp);
+            }
+
             return $this->midtrans === null
-                ? Http::response(['status_code' => '404', 'status_message' => "Transaction doesn't exist."], 404)
+                ? Http::response(['status_code' => '404', 'status_message' => "Transaction doesn't exist."], $this->notFoundHttp)
                 : Http::response($this->midtrans, 200);
         });
     }
@@ -263,5 +273,63 @@ class NeedsReviewAdminTest extends TestCase
         $this->actingAs($buyer)->get(route('payment.show', $flagged->code))
             ->assertOk()
             ->assertDontSee('TRX-LAMA-RAHASIA');
+    }
+
+    // ------------------------------------------------------------------ Pencarian memakai buku kode
+
+    public function test_search_finds_a_transaction_by_a_code_it_used_before_the_promo_changed_it(): void
+    {
+        // Order ID dari dasbor Midtrans yang dicari pemilik bisa jadi kode LAMA: harus ketemu, bukan "tidak dikenal".
+        $admin = $this->makeUser('admin');
+        $buyer = $this->makeUser('student');
+        $trx = $this->trx($buyer, ['code' => 'TRX-KODE-LAMA-ABC123']);
+        $trx->update(['code' => 'TRX-KODE-AKTIF-XYZ789', 'amount' => 135000]);
+        $other = $this->trx($buyer, ['code' => 'TRX-BUKAN-INI-000111']);
+
+        Livewire::actingAs($admin)->test(TransactionManager::class)
+            ->set('search', 'TRX-KODE-LAMA-ABC123')
+            ->assertSee('TRX-KODE-AKTIF-XYZ789')
+            ->assertDontSee($other->code)
+            ->set('search', 'LAMA-ABC')                         // sebagian kode
+            ->assertSee('TRX-KODE-AKTIF-XYZ789')
+            ->assertDontSee($other->code)
+            ->set('search', 'TRX-KODE-AKTIF-XYZ789')            // kode aktif tetap ketemu
+            ->assertSee('TRX-KODE-AKTIF-XYZ789')
+            ->set('search', 'TRX-TIDAK-ADA-DI-MANA-MANA')
+            ->assertDontSee('TRX-KODE-AKTIF-XYZ789')
+            ->assertDontSee($other->code);
+    }
+
+    // ------------------------------------------------------------------ Sinkron admin: cara Midtrans menjawab
+
+    public function test_http_200_with_status_code_404_in_the_body_also_expires_a_pending_but_not_a_flagged_transaction(): void
+    {
+        $this->notFoundHttp = 200;
+        $admin = $this->makeUser('admin');
+        $buyer = $this->makeUser('student');
+        $flagged = $this->flagged($buyer);
+        $normal = $this->trx($buyer);
+        $this->midtrans = null;
+
+        $component = Livewire::actingAs($admin)->test(TransactionManager::class);
+        $component->call('syncMidtrans', $normal->id);
+        $component->call('syncMidtrans', $flagged->id);
+
+        $this->assertSame('expired', $normal->fresh()->status, 'varian HTTP 200 + status_code 404 di isi = order tidak ada');
+        $this->assertSame('pending', $flagged->fresh()->status);
+    }
+
+    public function test_a_failure_reply_from_midtrans_is_reported_as_an_error_not_as_in_sync(): void
+    {
+        $admin = $this->makeUser('admin');
+        $buyer = $this->makeUser('student');
+        $trx = $this->trx($buyer);
+        $this->failHttp = 401;   // kunci server salah
+
+        Livewire::actingAs($admin)->test(TransactionManager::class)->call('syncMidtrans', $trx->id)
+            ->assertSee('Gagal sinkronisasi Midtrans: HTTP 401')
+            ->assertDontSee('sudah sinkron');   // tidak boleh dilaporkan seolah-olah sinkron
+
+        $this->assertSame('pending', $trx->fresh()->status);
     }
 }

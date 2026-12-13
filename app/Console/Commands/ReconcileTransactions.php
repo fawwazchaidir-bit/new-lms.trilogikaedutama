@@ -20,9 +20,13 @@ use Illuminate\Console\Command;
  * jalur idempoten yang sama dengan webhook. Selain itu hanya dilaporkan: nominal berbeda, pembayaran ganda, dsb.
  * diputuskan pemilik.
  *
- * Batas: kode LAMA (token Snap yang sudah diganti pasang/lepas promo) tidak diperiksa kecuali --include-old-codes, dan
- * hanya kode yang tercatat sejak migrasi transaction_codes yang bisa diperiksa; kode yang sudah terganti SEBELUM
- * migrasi tidak tersimpan di mana pun (cek di dasbor Midtrans).
+ * Kode LAMA (token Snap yang sudah diganti pasang/lepas promo) yang tercatat di transaction_codes dan belum diproses
+ * IKUT diperiksa secara bawaan (pembeli bisa membayar lewat token itu), karena pertanyaan perintah ini adalah apakah
+ * transaksi pending benar-benar belum dibayar. --active-only mematikannya; keluaran lalu menyebut berapa kode lama
+ * yang tidak diperiksa.
+ *
+ * Batas: hanya kode yang tercatat sejak migrasi transaction_codes yang bisa diperiksa; kode yang sudah terganti
+ * SEBELUM migrasi tidak tersimpan di mana pun (cek di dasbor Midtrans); keluaran selalu mengingatkan hal ini.
  */
 class ReconcileTransactions extends Command
 {
@@ -35,7 +39,7 @@ class ReconcileTransactions extends Command
         {--delay-ms=250 : Jeda antar panggilan ke Midtrans (hindari rate limit)}
         {--timeout=10 : Batas waktu tiap panggilan ke Midtrans (detik)}
         {--max-errors=5 : Berhenti bila sekian panggilan gagal berturut-turut (biasanya kunci server/jaringan bermasalah)}
-        {--include-old-codes : Periksa juga kode lama (token Snap yang sudah diganti) dari tabel transaction_codes}';
+        {--active-only : Periksa HANYA kode aktif (bawaan: kode lama yang tercatat di transaction_codes dan belum diproses ikut diperiksa)}';
 
     protected $description = 'Bandingkan transaksi pending LMS dengan Midtrans (dry-run bawaan; --execute --yes menerapkan yang lunas dan cocok)';
 
@@ -55,7 +59,7 @@ class ReconcileTransactions extends Command
         self::GANDA => 'beberapa kode satu transaksi lunas (uang masuk dua kali): tinjau manual',
         self::MASIH_PENDING => 'order ada, belum dibayar',
         self::DITUTUP => 'expire/cancel/deny di Midtrans',
-        self::TIDAK_DITEMUKAN => 'tidak pernah dibayar: Midtrans tidak mengenal order ini',
+        self::TIDAK_DITEMUKAN => 'Midtrans tidak mengenal kode ini: tidak ada pembayaran untuk kode ini',
         self::GALAT => 'gagal ditanyakan ke Midtrans (periksa lagi nanti)',
         self::LAINNYA => 'status lain (refund, chargeback, dll.)',
     ];
@@ -77,7 +81,7 @@ class ReconcileTransactions extends Command
         $delayMs = max(0, (int) $this->option('delay-ms'));
         $timeout = max(1, min(30, (int) $this->option('timeout')));
         $maxErrors = max(1, (int) $this->option('max-errors'));
-        $includeOld = (bool) $this->option('include-old-codes');
+        $includeOld = ! $this->option('active-only');
 
         if (trim((string) config('services.midtrans.server_key')) === '') {
             $this->error('MIDTRANS_SERVER_KEY kosong di konfigurasi: tidak bisa bertanya ke Midtrans. Isi di .env lalu bersihkan cache konfigurasi.');
@@ -93,6 +97,9 @@ class ReconcileTransactions extends Command
             ? 'EXECUTE (menerapkan hanya baris lunas-cocok lewat jalur idempoten)'
             : 'DRY-RUN (hanya membaca; tidak ada perubahan data)'));
         $this->line("Cakupan       : pending dibuat <= {$days} hari terakhir, nominal > 0, maksimal {$limit} transaksi per jalankan");
+        $this->line('Kode lama     : '.($includeOld
+            ? 'IKUT diperiksa (kode yang pernah dipakai transaksi dan belum diproses; ditandai "(lama)")'
+            : 'TIDAK diperiksa (--active-only): hanya kode aktif'));
         $this->newLine();
 
         $base = Transaction::query()->where('status', 'pending')->where('created_at', '>=', now()->subDays($days));
@@ -150,9 +157,14 @@ class ReconcileTransactions extends Command
             }
         }
 
+        // Hanya dihitung bila dilewati: kode lama tercatat yang belum diproses dan bukan kode aktif.
+        $uncheckedOld = $includeOld || $batch->isEmpty() ? 0 : TransactionCode::whereIn('transaction_id', $batch->pluck('id'))
+            ->whereNull('settled_at')->whereNotIn('code', $batch->pluck('code'))->count();
+
         $this->renderTable($rows);
         $applied = $execute ? $this->applyMatching($checkout, $rows) : null;
         $this->renderSummary($rows, $skippedFree, $batch->count(), $applied);
+        $this->renderNotes($uncheckedOld);
 
         if ($abort !== null) {
             $this->newLine();
@@ -216,7 +228,8 @@ class ReconcileTransactions extends Command
     /** @return array<string, mixed> baris tabel + data untuk --execute */
     private function classify(int $transactionId, array $target, array $result): array
     {
-        $lms = Transaction::cents($target['amount']);
+        // Nominal yang DITAGIH Snap (rupiah bulat; harga pecahan 99999.50 ditagih 99999), bukan amount mentah.
+        $lms = Transaction::snapCents($target['amount']);
         $row = [
             'tx_id' => $transactionId,
             'code' => $target['code'].($target['old'] ? ' (lama)' : ''),
@@ -318,6 +331,19 @@ class ReconcileTransactions extends Command
             $this->line(sprintf('  Sudah lunas      : %d (tidak ada efek ganda)', $applied['already']));
             $this->line(sprintf('  Hasil lain/gagal : %d', $applied['other']));
         }
+    }
+
+    /** Keterbatasan yang tidak boleh terlewat saat membaca `tidak-ditemukan`. */
+    private function renderNotes(int $uncheckedOld): void
+    {
+        $this->newLine();
+        $this->info('Catatan');
+
+        if ($uncheckedOld > 0) {
+            $this->line("  - {$uncheckedOld} kode lama yang tercatat TIDAK diperiksa pada jalankan ini (--active-only): `tidak-ditemukan` hanya berarti kode AKTIF tidak dibayar. Jalankan tanpa --active-only untuk memeriksanya juga.");
+        }
+
+        $this->line('  - Kode yang sudah diganti (pasang/lepas promo) SEBELUM migrasi transaction_codes tidak tersimpan di mana pun, jadi tidak bisa ditanyakan di sini. Untuk transaksi pending yang pernah memakai promo, periksa juga dasbor Midtrans (Transactions, saring Settlement) bila hasilnya `tidak-ditemukan`.');
     }
 
     /** @return array{paid: int, already: int, other: int} */

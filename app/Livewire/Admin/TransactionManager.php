@@ -288,6 +288,10 @@ class TransactionManager extends Component
         if ($this->search) {
             $query->where(function ($q) {
                 $q->where('code', 'like', '%' . $this->search . '%')
+                  // Kode LAMA (order ID Midtrans yang sudah diganti pasang/lepas promo): yang dicari pemilik dari dasbor Midtrans.
+                  ->orWhereHas('codes', function ($cq) {
+                      $cq->where('code', 'like', '%' . $this->search . '%');
+                  })
                   ->orWhereHas('user', function ($uq) {
                       $uq->where('name', 'like', '%' . $this->search . '%')
                          ->orWhere('email', 'like', '%' . $this->search . '%');

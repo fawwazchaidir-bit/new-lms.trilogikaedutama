@@ -34,6 +34,9 @@ class ReconcileTransactionsTest extends TestCase
 
     private array $urls = [];
 
+    /** Cara Midtrans menjawab order yang tidak dikenal: HTTP 404, atau HTTP 200 dengan status_code 404 di isi. */
+    private int $notFoundHttp = 404;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -49,7 +52,7 @@ class ReconcileTransactionsTest extends TestCase
             $this->calls[] = $orderId;
             $this->urls[] = $request->url();
 
-            $behavior = $this->behaviors[$orderId] ?? ['http' => 404, 'body' => ['status_code' => '404', 'status_message' => "Transaction doesn't exist."]];
+            $behavior = $this->behaviors[$orderId] ?? ['http' => $this->notFoundHttp, 'body' => ['status_code' => '404', 'status_message' => "Transaction doesn't exist."]];
             if ($behavior['throw'] ?? false) {
                 throw new ConnectionException('cURL error 28: Operation timed out');
             }
@@ -365,32 +368,67 @@ class ReconcileTransactionsTest extends TestCase
 
     // ------------------------------------------------------------------ Kode lama
 
-    public function test_old_codes_are_not_checked_by_default_but_can_be_with_the_option(): void
+    /** Transaksi pending yang kodenya berganti karena promo: [transaksi, kode lama (150.000), kode aktif (135.000)]. */
+    private function pendingWithOldCode(User $buyer): array
     {
-        $buyer = $this->makeUser('student');
-        $this->makeUser('admin');
         $trx = $this->pending($buyer, 150000);
         $oldCode = $trx->code;
         $trx->update(['code' => Transaction::generateCode('TRX'), 'amount' => 135000]);   // kode berganti: yang lama masuk buku kode
-        $activeCode = $trx->code;
-        $this->midtrans($oldCode, 'settlement', '150000.00');
+
+        return [$trx, $oldCode, $trx->code];
+    }
+
+    public function test_old_codes_are_checked_by_default_and_an_old_code_payment_is_found_and_applied(): void
+    {
+        $buyer = $this->makeUser('student');
+        $this->makeUser('admin');
+        [$trx, $oldCode, $activeCode] = $this->pendingWithOldCode($buyer);
+        $this->midtrans($oldCode, 'settlement', '150000.00');   // pembeli membayar token LAMA; webhooknya tak pernah sampai
 
         [, $out] = $this->reconcile();
-        $this->assertSame([$activeCode], $this->calls, 'bawaan: hanya kode aktif');
-        $this->assertStringNotContainsString($oldCode, $out);
-
-        $this->calls = [];
-        [, $out] = $this->reconcile(['--include-old-codes' => true]);
-        $this->assertEqualsCanonicalizing([$activeCode, $oldCode], $this->calls);
-        $this->assertStringContainsString($oldCode, $out);
+        $this->assertEqualsCanonicalizing([$activeCode, $oldCode], $this->calls, 'bawaan: kode aktif DAN kode lama yang tercatat');
+        $this->assertStringContainsString($oldCode.' (lama)', $out);
         $this->assertStringContainsString('lunas-cocok', $out);
+        $this->assertStringNotContainsString('tidak pernah dibayar', $out, 'baris kode aktif tidak boleh menenangkan keliru');
         $this->assertSame('pending', $trx->fresh()->status, 'tanpa --execute tidak ada perubahan');
 
-        [, $out] = $this->reconcile(['--include-old-codes' => true, '--execute' => true, '--yes' => true]);
+        [, $out] = $this->reconcile(['--execute' => true, '--yes' => true]);
         $fresh = $trx->fresh();
         $this->assertSame('paid', $fresh->status);
         $this->assertSame(150000, (int) $fresh->amount, 'dilunasi lewat kode lama dengan nominalnya sendiri');
         $this->assertSame(1, Enrollment::where('user_id', $buyer->id)->count());
+
+        // Dijalankan ulang: tidak ada efek ganda (transaksi tak lagi pending).
+        $this->reconcile(['--execute' => true, '--yes' => true]);
+        $this->assertSame(1, Enrollment::where('user_id', $buyer->id)->count());
+        Notification::assertSentToTimes($buyer, PaymentInvoiceNotification::class, 1);
+    }
+
+    public function test_active_only_skips_old_codes_and_says_how_many_were_not_checked(): void
+    {
+        $buyer = $this->makeUser('student');
+        [, $oldCode, $activeCode] = $this->pendingWithOldCode($buyer);
+        $this->midtrans($oldCode, 'settlement', '150000.00');
+
+        [, $out] = $this->reconcile(['--active-only' => true]);
+
+        $this->assertSame([$activeCode], $this->calls, '--active-only: hanya kode aktif');
+        $this->assertStringNotContainsString($oldCode, $out);
+        $this->assertMatchesRegularExpression('/1 kode lama yang tercatat TIDAK diperiksa/', $out);
+        $this->assertStringContainsString('hanya berarti kode AKTIF', $out);
+    }
+
+    public function test_the_output_always_warns_that_codes_replaced_before_the_migration_cannot_be_checked(): void
+    {
+        $buyer = $this->makeUser('student');
+        $this->pending($buyer, 150000);                         // Midtrans: tidak ada
+
+        [, $out] = $this->reconcile();
+
+        $this->assertStringContainsString('tidak-ditemukan', $out);
+        $this->assertStringContainsString('SEBELUM migrasi', $out);
+        $this->assertStringContainsString('dasbor Midtrans', $out);
+        $this->assertStringNotContainsString('tidak pernah dibayar', $out);
     }
 
     public function test_two_settled_codes_of_one_transaction_are_reported_as_double_and_not_applied(): void
@@ -402,10 +440,85 @@ class ReconcileTransactionsTest extends TestCase
         $this->midtrans($oldCode, 'settlement', '150000.00');
         $this->midtrans($trx->code, 'settlement', '135000.00');
 
-        [, $out] = $this->reconcile(['--include-old-codes' => true, '--execute' => true, '--yes' => true]);
+        [, $out] = $this->reconcile(['--execute' => true, '--yes' => true]);
 
         $this->assertStringContainsString('lunas-ganda', $out);
         $this->assertSame('pending', $trx->fresh()->status, 'uang masuk dua kali: tidak diterapkan otomatis, pemilik memutuskan');
         $this->assertSame(0, Enrollment::count());
+    }
+
+    // ------------------------------------------------------------------ Harga pecahan
+
+    public function test_fractional_price_is_compared_with_what_snap_was_asked_to_charge(): void
+    {
+        // Snap menagih (int) amount: harga 99999.50 ditagih 99999, jadi settlement 99999 adalah lunas-cocok.
+        $buyer = $this->makeUser('student');
+        $this->makeUser('admin');
+        $trx = $this->pending($buyer, 150000);
+        $trx->forceFill(['amount' => 99999.50, 'original_amount' => 99999.50])->save();
+        $this->midtrans($trx->code, 'settlement', '99999.00');
+
+        [, $out] = $this->reconcile();
+
+        $this->assertStringContainsString('lunas-cocok', $out);
+        $this->assertStringNotContainsString('lunas-selisih', $out);
+
+        $this->reconcile(['--execute' => true, '--yes' => true]);
+        $this->assertSame('paid', $trx->fresh()->status);
+        $this->assertSame(1, Enrollment::where('user_id', $buyer->id)->count());
+    }
+
+    // ------------------------------------------------------------------ Cara Midtrans menjawab dan galat beruntun
+
+    public function test_http_200_with_status_code_404_in_the_body_is_not_found_and_does_not_abort_the_run(): void
+    {
+        // Midtrans menjawab order yang tidak dikenal dengan HTTP 404 ATAU HTTP 200 + status_code 404 di isi. Bila varian
+        // kedua dianggap galat, 5 transaksi tak dikenal berturut-turut menghentikan perintah ("periksa kunci server").
+        $this->notFoundHttp = 200;
+        $buyer = $this->makeUser('student');
+        for ($i = 0; $i < 7; $i++) {   // lebih banyak dari --max-errors bawaan (5)
+            $this->pending($buyer, 100000 + $i);
+        }
+
+        [$exit, $out] = $this->reconcile();
+
+        $this->assertSame(0, $exit, $out);
+        $this->assertMatchesRegularExpression('/tidak-ditemukan\s*:\s*7 transaksi/', $out);
+        $this->assertDoesNotMatchRegularExpression('/galat\s*:\s*\d/', $out, 'order tak dikenal bukan galat');
+    }
+
+    public function test_errors_that_are_not_consecutive_do_not_abort_the_run(): void
+    {
+        $buyer = $this->makeUser('student');
+        $codes = [];
+        for ($i = 0; $i < 5; $i++) {
+            $codes[] = $this->pending($buyer, 100000 + $i)->code;
+        }
+        // galat, ok, galat, ok, galat: tidak pernah dua berturut-turut, jadi --max-errors=2 tidak boleh memutus.
+        foreach ([0, 2, 4] as $i) {
+            $this->behaviors[$codes[$i]] = ['http' => 500, 'body' => ['message' => 'internal error']];
+        }
+        foreach ([1, 3] as $i) {
+            $this->midtrans($codes[$i], 'pending', (string) (100000 + $i).'.00');
+        }
+
+        [$exit, $out] = $this->reconcile(['--max-errors' => 2]);
+
+        $this->assertSame(0, $exit, $out);
+        $this->assertMatchesRegularExpression('/galat\s*:\s*3 transaksi/', $out);
+        $this->assertMatchesRegularExpression('/masih-pending\s*:\s*2 transaksi/', $out);
+    }
+
+    public function test_a_reply_without_transaction_status_is_reported_as_an_error_row_not_a_crash(): void
+    {
+        $buyer = $this->makeUser('student');
+        $trx = $this->pending($buyer, 150000);
+        $this->behaviors[$trx->code] = ['http' => 200, 'body' => ['status_code' => '200', 'order_id' => $trx->code]];
+
+        [$exit, $out] = $this->reconcile();
+
+        $this->assertSame(0, $exit, $out);
+        $this->assertStringContainsString('respons tidak dikenali', $out);
+        $this->assertMatchesRegularExpression('/galat\s*:\s*1 transaksi/', $out);
     }
 }
