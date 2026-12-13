@@ -55,7 +55,9 @@ url="${@: -1}"; rest="${url#*://}"; path="${rest#*/}"
 kode=200
 [ "$path" = ".env" ] && kode=403
 [ -f "$MOCK_APP/app/http-sakit" ] && kode=500
-[ -f "$MOCK_APP/app/http500" ] && grep -qxF -- "$path" "$MOCK_APP/app/http500" && kode=500
+for k in 500 502 503 000; do   # berkas app/http<kode> berisi daftar jalur yang dijawab dengan kode itu (000 = gagal tersambung)
+  [ -f "$MOCK_APP/app/http$k" ] && grep -qxF -- "$path" "$MOCK_APP/app/http$k" && kode=$k
+done
 [ "$path" = ".env" ] && [ -f "$MOCK_APP/app/env-terbuka" ] && kode=200
 printf '%s' "$kode"
 SH
@@ -82,6 +84,9 @@ buat_rilis() { # $1=folder rilis $2=varian: baik | rusak-boot | http500 | lambat
     case "$v" in
       rusak-boot)   touch "$t/1/app/rusak-boot" ;;
       http500)      echo login > "$t/1/app/http500" ;;
+      http502)      echo login > "$t/1/app/http502" ;;
+      http503)      echo login > "$t/1/app/http503" ;;
+      http000)      echo login > "$t/1/app/http000" ;;
       lambat)       touch "$t/1/app/lambat" ;;
       env-terbuka)  touch "$t/1/app/env-terbuka" ;;
       bentrok)      rm -rf "$t/3"; mkdir "$t/3"; echo "bukan folder" > "$t/3/public" ;;
@@ -121,6 +126,10 @@ deploy() { ( umask 077; bash "$DEPLOY" t1 "$@" ) > "$H/keluaran.txt" 2>&1; echo 
 rc() { cat "$H/rc"; }
 tak_diubah() { grep -q LAMA "$APP/app/versi.txt" && [ ! -e "$APP/storage/framework/down" ] && grep -q 'LAMA' "$APP/vendor/autoload.php" && [ "$(cat "$APP/storage/app/data-peserta.txt")" = "data peserta (harus selamat)" ]; }
 
+# deploy_di: seperti deploy, tetapi dijalankan DARI folder HOME tiruan (jalur relatif dibaca terhadap folder ini).
+deploy_di() { ( cd "$H" && umask 077 && bash "$DEPLOY" t1 "$@" ) > "$H/keluaran.txt" 2>&1; echo $? > "$H/rc"; }
+semua_664_775() { test "$(find "$APP" \( -path "$APP/storage/app" -o -path "$APP/.env" \) -prune -o \( -type f ! -perm 664 -o -type d ! -perm 775 \) -print | wc -l)" = 0; }
+
 # ---- kasus --------------------------------------------------------------------------------------
 echo "== A. jalur sukses (2 migrasi pending dibaca di salinan uji, 0 dijalankan)"
 siapkan A baik 2; deploy --pending 2
@@ -142,6 +151,8 @@ cek "kode keluar 1" test "$(rc)" = 1
 cek "ROLLBACK dijalankan" berisi "ROLLBACK" "$H/keluaran.txt"
 cek "kode lama pulih, situs tidak tertinggal dalam mode pemeliharaan, data utuh" tak_diubah
 cek ".env tetap berizin 600 setelah rollback" test "$(stat -c %a "$APP/.env")" = 600
+cek "sesudah rollback: cache bootstrap kosong (cadangan membawa packages.php lama, harus dihapus)" bash -c "test \"\$(ls '$APP'/bootstrap/cache/*.php 2>/dev/null | wc -l)\" = 0"
+cek "sesudah rollback: izin dinormalkan (umask 077 + tar xzf menghasilkan 600/700 bila fixperm dilewati)" semua_664_775
 
 echo "== C. HTTP 500 pada /login setelah pasang -> rollback otomatis"
 siapkan C http500 2; deploy --pending 2
@@ -173,6 +184,12 @@ cek "tanpa zip vendor: BERHENTI" bash -c "grep -q 'BERHENTI: 2-vendor-baru.zip t
 siapkan G3 baik 2; head -c 300 "$R/1-app-kode.zip" > "$R/x" && mv "$R/x" "$R/1-app-kode.zip"; deploy --pending 2
 cek "zip terpotong: BERHENTI sebelum down" bash -c "grep -q 'BERHENTI: 1-app-kode.zip rusak' '$H/keluaran.txt'"
 cek "kode lama tetap" tak_diubah
+siapkan G4 baik 2; rm "$H/backup-db-pra-t1-20261210-0826.sql.gz"; deploy --pending 2
+cek "tanpa cadangan database: BERHENTI dan tidak ada yang diubah" bash -c "grep -q 'BERHENTI: backup database tidak ada' '$H/keluaran.txt'" 
+cek "kode lama tetap (tanpa cadangan DB)" tak_diubah
+siapkan G5 baik 2; echo "ini bukan gzip" > "$H/backup-db-pra-t1-20261210-0826.sql.gz"; deploy --pending 2
+cek "cadangan database bukan gzip: BERHENTI dan tidak ada yang diubah" bash -c "grep -q 'BERHENTI: backup database rusak' '$H/keluaran.txt'"
+cek "kode lama tetap (cadangan DB rusak)" tak_diubah
 
 echo "== H. skrip dihentikan (SIGTERM) di tengah pemasangan -> rollback otomatis lewat trap"
 siapkan H lambat 2
@@ -199,6 +216,12 @@ siapkan K baik 2
 ( umask 077; bash "$DEPLOY" t1 --zip '../../etc/passwd' > "$H/k4.txt" 2>&1 ); r4=$?
 cek "tanpa versi, versi '../x', --pending abc, --zip berbahaya: semuanya kode keluar 2" test "$r1$r2$r3$r4" = 2222
 cek "tidak ada yang diubah" tak_diubah
+( umask 077; bash "$DEPLOY" t1 --pending 2 --zip '' > "$H/k5.txt" 2>&1 ); r5=$?
+( umask 077; cd "$H" && bash "$DEPLOY" t1 --pending 2 --zip '*' > "$H/k6.txt" 2>&1 ); r6=$?
+( umask 077; bash "$DEPLOY" t1 --pending 2 --zip 1-app-kode --zip '' > "$H/k7.txt" 2>&1 ); r7=$?
+cek "--zip '' (nol zip dipasang, dulu tetap SELESAI), --zip '*' (glob), dan --zip kosong sesudah zip sah: kode keluar 2" test "$r5$r6$r7" = 222
+cek "--zip kosong ditolak dengan pesan GALAT, tidak sampai masuk mode pemeliharaan" bash -c "grep -q 'GALAT: nama zip tidak sah' '$H/k5.txt' && ! grep -q SELESAI '$H/k5.txt' && test ! -e '$APP/storage/framework/down'"
+cek "tidak ada yang diubah (setelah --zip kosong dan glob)" tak_diubah
 
 echo "== L. php artisan down gagal -> berhenti sebelum mengubah apa pun"
 siapkan L baik 2; touch "$APP/app/down-gagal"; deploy --pending 2
@@ -214,6 +237,37 @@ cek "tidak ada yang diubah" tak_diubah
 echo "== N. rollback itu sendiri gagal (tar xzf gagal) -> dilaporkan terang-terangan, bukan 'selesai'"
 siapkan N http500 2; TAR_GAGAL_XZF=1 deploy --pending 2
 cek "kode keluar 1, ROLLBACK GAGAL tercetak, 'rollback selesai' TIDAK tercetak" bash -c "test \"\$(cat '$H/rc')\" = 1 && grep -q 'ROLLBACK GAGAL' '$H/keluaran.txt' && ! grep -q 'rollback selesai' '$H/keluaran.txt'"
+cek "rollback gagal pun tidak meninggalkan situs dalam mode pemeliharaan (artisan up tetap dijalankan)" test ! -e "$APP/storage/framework/down"
+
+echo "== O. jalur RELATIF (--app/--rilis/--uji) dibaca terhadap folder tempat skrip dijalankan, bukan folder aplikasi"
+siapkan O baik 2; deploy_di --pending 2 --app public_html/lms.trilogikaedutama.id --rilis rilis-t1 --uji stg-t1
+cek "kode keluar 0, SELESAI, tanpa galat 'cd:' atau 'No such file'" bash -c "test \"\$(cat '$H/rc')\" = 0 && grep -q SELESAI '$H/keluaran.txt' && ! grep -qE 'cd:|No such file' '$H/keluaran.txt'"
+cek "normalisasi izin BENAR-BENAR berjalan: pesan tercetak dan semua berkas 664/775 walau zip 600 dan umask 077" bash -c "grep -q 'izin dinormalkan' '$H/keluaran.txt'" 
+cek "izin 664/775 di seluruh aplikasi (jalur relatif)" semua_664_775
+cek ".env tetap 600" test "$(stat -c %a "$APP/.env")" = 600
+cek "versi.txt = BARU" grep -q BARU "$APP/app/versi.txt"
+
+echo "== O2. jalur relatif + HTTP 500 -> rollback otomatis harus BERHASIL (dulu: tar ... Cannot open, ROLLBACK GAGAL)"
+siapkan O2 http500 2; deploy_di --pending 2 --app public_html/lms.trilogikaedutama.id --rilis rilis-t1 --uji stg-t1
+cek "kode keluar 1, rollback selesai, ROLLBACK GAGAL tidak tercetak" bash -c "test \"\$(cat '$H/rc')\" = 1 && grep -q 'rollback selesai' '$H/keluaran.txt' && ! grep -q 'ROLLBACK GAGAL' '$H/keluaran.txt'"
+cek "kode lama pulih" tak_diubah
+cek "izin dinormalkan sesudah rollback" semua_664_775
+
+echo "== O3. jalur relatif yang tidak ada -> pesan jelas sebelum menyentuh apa pun"
+siapkan O3 baik 2; deploy_di --pending 2 --app public_html/tidak-ada
+cek "BERHENTI karena folder tidak ada (jalur mutlak dicetak), tidak ada yang diubah" bash -c "test \"\$(cat '$H/rc')\" = 1 && grep -q 'BERHENTI: folder aplikasi tidak ada: $H/public_html/tidak-ada' '$H/keluaran.txt'"
+cek "kode lama tetap" tak_diubah
+
+echo "== P. HTTP 503 dan koneksi gagal (000) pada /login juga memicu rollback otomatis"
+siapkan P http503 2; deploy --pending 2
+cek "503: kode keluar 1, '/login -> 503' terlihat, rollback selesai" bash -c "test \"\$(cat '$H/rc')\" = 1 && grep -q '/login -> 503' '$H/keluaran.txt' && grep -q 'rollback selesai' '$H/keluaran.txt'"
+cek "503: kode lama pulih" tak_diubah
+siapkan P2 http000 2; deploy --pending 2
+cek "000: kode keluar 1, '/login -> 000' terlihat, rollback selesai" bash -c "test \"\$(cat '$H/rc')\" = 1 && grep -q '/login -> 000' '$H/keluaran.txt' && grep -q 'rollback selesai' '$H/keluaran.txt'"
+cek "000: kode lama pulih" tak_diubah
+siapkan P3 http502 2; deploy --pending 2
+cek "502: kode keluar 1, rollback selesai, kode lama pulih" bash -c "test \"\$(cat '$H/rc')\" = 1 && grep -q '/login -> 502' '$H/keluaran.txt' && grep -q 'rollback selesai' '$H/keluaran.txt'" 
+cek "502: kode lama pulih" tak_diubah
 
 echo
 echo "Ringkasan: $LULUS lulus, $GAGAL gagal"

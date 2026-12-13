@@ -17,7 +17,7 @@ folder tiruan.
 | `build-release.sh --vendor-dari` | delta `72604ce` ke `b87a8ee` | tepat dua paket baru, sama dengan yang ditambahkan rilis 10 Des (bagian 2.3) |
 | `build-release.sh` jalur galat | 8 kasus (tanpa argumen, commit tak ada, keluaran bercampur, disk kurang, dst.) | semua berhenti dengan pesan jelas; tidak ada sisa folder kerja (bagian 2.5) |
 | `backup-lms.sh` | dijalankan sungguhan terhadap aplikasi tiruan dan MariaDB lokal | cadangan 600, kata sandi tidak tercetak, `umask` sesi tidak berubah (bagian 3) |
-| `deploy-lms.sh`, folder tiruan | `docs/paket-d/harness-deploy/uji-deploy-tiruan.sh`, kasus A sampai N | **42 pernyataan lulus**, 0 gagal; versi skrip sebelum perbaikan gagal pada 7 pernyataan baru (bagian 4.1) |
+| `deploy-lms.sh`, folder tiruan | `docs/paket-d/harness-deploy/uji-deploy-tiruan.sh`, kasus A sampai P | **68 pernyataan lulus**, 0 gagal; versi skrip sebelum perbaikan tinjauan gagal pada 10 pernyataan baru (bagian 4.1) |
 | `deploy-lms.sh`, artefak nyata | paket hasil `build-release.sh`, Laravel sungguhan, MariaDB, `php -S` | `--cek-saja` lulus; jalur sukses lulus; jalur gagal mereproduksi galat 10 Des dan **rollback otomatis memulihkan keadaan identik** (bagian 4.2) |
 | `validasi-env.php` | tiga kasus pada `.env.baru` | nilai berspasi tanpa kutip ditolak (kode 1); dengan kutip dan gaya `KUNCI =nilai` lolos (bagian 4.3) |
 
@@ -170,9 +170,31 @@ dengan `umask 077` (berkas 600, insiden 10 Des) dan skrip dijalankan di bawah `u
 | K | argumen salah (tanpa versi, `../x`, `--pending abc`, `--zip ../../etc/passwd`) | kode keluar 2 untuk keempatnya |
 | L | `php artisan down` gagal | `BERHENTI`, tidak ada yang diubah |
 | M | cadangan kode gzip sah tetapi bukan tar | `BERHENTI` (gate memakai `tar -tzf`, bukan hanya `gzip -t`) |
-| N | `tar xzf` gagal saat rollback | `ROLLBACK GAGAL` tercetak dan "rollback selesai" **tidak** tercetak |
+| N | `tar xzf` gagal saat rollback | `ROLLBACK GAGAL` tercetak dan "rollback selesai" **tidak** tercetak; situs tidak tertinggal dalam mode pemeliharaan |
+| O | **jalur relatif** (`--app public_html/...`, `--rilis`, `--uji`) dari folder HOME | normalisasi izin benar-benar berjalan (pesan tercetak, semua berkas 664/775), tanpa galat `cd:` |
+| O2 | jalur relatif + HTTP 500 pada `/login` | **rollback berhasil** (dulu `tar: ... Cannot open` lalu `ROLLBACK GAGAL`), kode lama pulih, izin dinormalkan |
+| O3 | jalur relatif ke folder yang tidak ada | `BERHENTI: folder aplikasi tidak ada: <jalur mutlak>`, tidak ada yang diubah |
+| P | HTTP 502, 503, dan koneksi gagal (000) pada `/login` | rollback otomatis untuk ketiganya (skrip memeriksa `5??` dan `000`, bukan hanya 500) |
+| G (tambahan) | cadangan database hilang, dan cadangan database bukan gzip | `BERHENTI` sebelum menyentuh apa pun |
+| K (tambahan) | `--zip ''`, `--zip '*'`, dan `--zip ''` sesudah zip yang sah | kode keluar 2 sebelum gate (dulu `--zip ''` memasang nol zip lalu mencetak SELESAI) |
+| B (tambahan) | setelah rollback otomatis | cache bootstrap kosong dan semua berkas 664/775 (cadangan memulihkan berkas 600/700 di bawah `umask 077` bila normalisasi dilewati) |
 
-Hasil akhir: **42 lulus, 0 gagal** (berkas harness tidak memakai jaringan, database, atau produksi).
+Hasil akhir: **68 lulus, 0 gagal** (berkas harness tidak memakai jaringan, database, atau produksi).
+
+**Perbaikan setelah tinjauan independen** (harness diperluas dari 42 ke 68 pernyataan; skrip lama gagal pada 10 pernyataan baru):
+
+- **Jalur relatif (R1).** `deploy-lms.sh` pindah ke `<APP>` (`cd`) lalu masih memakai `$APP`, `$RILIS`, dan `$STG` apa adanya. Dengan `--app public_html/...`
+  `fixperm` diam-diam dilewati (pesan "izin dinormalkan" tidak tercetak, skrip tetap SELESAI) dan, pada jalur gagal, rollback mencetak
+  `tar: ...: Cannot open` lalu `ROLLBACK GAGAL` (situs tertinggal di kode baru yang rusak). Sekarang `--app`, `--rilis`, `--uji`, `TMPDIR`, dan `PHP_BIN`
+  yang relatif dijadikan mutlak (terhadap folder tempat skrip dijalankan) sebelum gate dan sebelum `cd`.
+- **`--zip ''` dan glob (R2).** Nilai kosong menghasilkan daftar zip kosong: skrip melakukan `down`, `up`, uji HTTP, lalu mencetak SELESAI dengan versi tetap lama.
+  `--zip '*'` mengembang ke nama berkas di folder kerja. Sekarang tiap nilai `--zip` divalidasi saat argumen dibaca (tidak boleh kosong, hanya huruf, angka, titik,
+  garis bawah, tanda hubung) sehingga `$ZIPS` tidak pernah memuat nilai kosong atau karakter glob.
+- **`public/index.php` dan berkas terhapus (R4).** `3-public-aset.zip` sengaja tanpa `public/index.php`. `build-release.sh --vendor-dari` kini mencetak
+  `PERINGATAN` bila `public/index.php` berbeda antara dua commit dan mendaftar berkas yang dihapus dari repo (tertinggal di server karena `unzip` hanya
+  menambah dan menimpa); SOP bagian 7 memuat langkahnya. Diuji pada repo tiruan kecil (dua commit, `index.php` berbeda, satu berkas terhapus):
+  kedua peringatan tercetak; pada dua commit yang sama tidak ada peringatan. Pembangunan penuh dengan Composer tidak diulang untuk perubahan ini.
+- **Rollback manual mengembalikan `.env` dan `.htaccess` (R5).** Dicatat di SOP bagian 9 dan di komentar `rollback()`; rollback manual kini diawali menyimpan salinan keduanya.
 
 **Bukti bahwa kasus baru mendeteksi cacat (uji mutan).** Harness menerima `DEPLOY_LMS=<jalur skrip lain>`. Kasus L, M, N ditulis setelah
 menemukan tiga celah pada versi pertama skrip, dan `.env` 600 setelah menemukan normalisasi izin yang melonggarkannya jadi 664.

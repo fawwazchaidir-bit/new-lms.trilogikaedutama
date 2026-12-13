@@ -51,6 +51,9 @@ Berkas yang harus sudah ada (nama mengikuti SOP-RILIS-CPANEL.md):
   \$HOME/backup-db-pra-<versi>-<tag>.sql.gz    cadangan database
   <rilis>/<nama>.zip                           paket dari scripts/build-release.sh
 
+Jalur relatif (--app, --rilis, --uji, TMPDIR, PHP_BIN) dibaca terhadap folder tempat skrip dijalankan dan diubah
+menjadi jalur mutlak sebelum apa pun disentuh.
+
 Variabel lingkungan: PHP_BIN (bawaan php; di cPanel biasanya /usr/local/bin/ea-php82), LMS_APP.
 Skrip ini TIDAK menjalankan migrasi, tidak memasang .htaccess baru, tidak mengubah .env, dan tidak menulis
 version.txt: semuanya langkah terpisah di SOP, sesudah uji.
@@ -69,7 +72,11 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || salah_pakai "$1 butuh nilai"
       case "$1" in
         --tag) TAG=$2 ;; --rilis) RILIS=$2 ;; --app) APP=$2 ;; --uji) STG=$2 ;; --url) URL=$2 ;;
-        --pending) PENDING=$2 ;; --zip) ZIPS="$ZIPS $2" ;;
+        --pending) PENDING=$2 ;;
+        # Divalidasi di sini, SEBELUM masuk $ZIPS: nilai kosong akan menghasilkan daftar kosong (nol zip dipasang tetapi
+        # skrip tetap mencetak SELESAI), dan karakter glob seperti '*' akan mengembang di `for z in $ZIPS` di bawah.
+        --zip) case "$2" in ""|*[!A-Za-z0-9._-]*|.*) salah_pakai "nama zip tidak sah: '$2' (hanya huruf, angka, titik, garis bawah, tanda hubung; tidak boleh kosong)" ;; esac
+               ZIPS="$ZIPS $2" ;;
       esac
       shift 2 ;;
     --cek-saja) CEK_SAJA=1; shift ;;
@@ -82,13 +89,24 @@ done
 case "$VERSI" in *[!A-Za-z0-9._-]*|.*|"") salah_pakai "<versi> hanya boleh huruf, angka, titik, garis bawah, tanda hubung: '$VERSI'" ;; esac
 case "$PENDING" in ""|*[!0-9]*) salah_pakai "--pending harus bilangan bulat >= 0: '$PENDING'" ;; esac
 [ -n "$ZIPS" ] || ZIPS=" 1-app-kode 2-vendor-baru 3-public-aset"
-for z in $ZIPS; do
-  case "$z" in *[!A-Za-z0-9._-]*|.*) salah_pakai "nama zip tidak sah: '$z'" ;; esac
-done
 URL=${URL%/}
 [ -n "$APP" ] || APP="$HOME/public_html/lms.trilogikaedutama.id"
 [ -n "$RILIS" ] || RILIS="$HOME/rilis-$VERSI"
 [ -n "$STG" ] || STG="$HOME/stg-$VERSI"
+
+# Skrip ini pindah ke $APP (cd) lalu tetap memakai $APP, $RILIS, $STG, $TMPDIR, dan $PHP di bawahnya: jalur RELATIF
+# yang sah menurut --help (mis. --app public_html/lms.trilogikaedutama.id) lalu menunjuk ke tempat yang salah, yaitu
+# normalisasi izin diam-diam dilewati dan rollback otomatis GAGAL. Jadikan semuanya mutlak SEKARANG, sebelum gate dan
+# sebelum cd. Jalur yang belum ada tetap diberi awalan $PWD supaya gate memberi pesan "tidak ada" yang jelas.
+mutlak() {
+  case "$1" in
+    /*) printf '%s' "$1" ;;
+    *) local d; if d=$(cd "$1" 2>/dev/null && pwd); then printf '%s' "$d"; else printf '%s' "$PWD/$1"; fi ;;
+  esac
+}
+APP=$(mutlak "$APP"); RILIS=$(mutlak "$RILIS"); STG=$(mutlak "$STG")
+TMPBASE=$(mutlak "${TMPDIR:-/tmp}")
+case "$PHP" in /*) ;; */*) PHP="$PWD/$PHP" ;; esac   # PHP_BIN berisi garis miring tetapi relatif; tanpa garis miring dicari lewat PATH
 [ -n "$TAG" ] || TAG=$(cat "$HOME/rilis-tag.txt" 2>/dev/null)
 [ -n "$TAG" ] || die "penanda waktu cadangan kosong: isi --tag atau \$HOME/rilis-tag.txt"
 case "$TAG" in *[!A-Za-z0-9._-]*) salah_pakai "--tag hanya boleh huruf, angka, titik, garis bawah, tanda hubung: '$TAG'" ;; esac
@@ -97,12 +115,16 @@ BKDB="$HOME/backup-db-pra-$VERSI-$TAG.sql.gz"
 
 # ---- fungsi -------------------------------------------------------------------------------------
 MAINT=0   # 1 selama situs dalam mode pemeliharaan oleh skrip ini (rollback wajib bila skrip berhenti)
-TMP_STG=$(mktemp "${TMPDIR:-/tmp}/deploy-lms-stg.XXXXXX") || exit 1
-TMP_LIVE=$(mktemp "${TMPDIR:-/tmp}/deploy-lms-live.XXXXXX") || exit 1
+TMP_STG=$(mktemp "$TMPBASE/deploy-lms-stg.XXXXXX") || exit 1
+TMP_LIVE=$(mktemp "$TMPBASE/deploy-lms-live.XXXXXX") || exit 1
 
 # 775/664 di seluruh aplikasi, KECUALI storage/app (data peserta) dan .env (rahasia: izinnya jangan dilonggarkan ke 664).
 fixperm() { ( cd "$APP" && find . \( -path ./storage/app -o -path ./.env \) -prune -o -type d -exec chmod 775 {} + && find . \( -path ./storage/app -o -path ./.env \) -prune -o -type f -exec chmod 664 {} + ); }
 code() { curl -s -o /dev/null -m 25 -w '%{http_code}' "$URL/$1"; }
+# Rollback = tar xzf cadangan kode: SEMUA berkas di cadangan dipulihkan ke keadaan SAAT CADANGAN DIBUAT, termasuk .env
+# dan public/.htaccess. Dalam alur SOP penyuntingan .env dan .htaccess baru terjadi SESUDAH skrip ini selesai, jadi rollback
+# otomatis tidak membatalkan apa pun; tetapi rollback MANUAL yang dijalankan sesudah langkah itu akan membatalkannya
+# (SOP-RILIS-CPANEL.md, bagian 9: simpan salinan .env sebelum rollback manual).
 rollback() {
   MAINT=0   # supaya trap EXIT tidak mengulang rollback
   echo ">>> ROLLBACK ke versi lama"

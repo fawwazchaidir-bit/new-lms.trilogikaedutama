@@ -30,7 +30,7 @@ Jangan menempel `.env`, kunci API, atau kata sandi ke chat, tiket, atau terminal
 | 4 | Pasang kode **tanpa migrasi** | `deploy-lms.sh` | **Ya** (mode pemeliharaan beberapa detik) |
 | 5 | Uji manual | daftar di bagian 6 | Baca saja |
 | 6 | Migrasi (hanya bila rilis memilikinya) | `backup-lms.sh --db-saja`, `migrate --pretend`, `migrate --force` | **Ya** |
-| 7 | `.htaccess` baru | `cp` + uji HTTP | **Ya** |
+| 7 | `.htaccess` baru (dan `public/index.php` bila `build-release.sh` memperingatkan) | `cp` + uji HTTP | **Ya** |
 | 8 | `.env` (hanya bila rilis meminta kunci baru) | `.env.baru` + `validasi-env.php` | **Ya** |
 | 9 | `version.txt` | `cp` | Ya (penanda selesai) |
 | 10 | Pantau dan bersihkan | bagian 8 | Baca saja |
@@ -49,6 +49,9 @@ cd build-rilis/<hash> && sha256sum -c SHA256SUMS            # semua harus OK
 
 Bila build mencetak `PERINGATAN: ... paket diambil dari klon git`, arsip dist gagal diunduh (jaringan): hasilnya tetap berfungsi tetapi
 vendor lebih besar dan `SHA256SUMS` tidak sama dengan build normal; ulangi di jaringan lain bila ingin membandingkan sidik jari.
+
+Dengan `--vendor-dari`, `build-release.sh` juga **memperingatkan** bila `public/index.php` berbeda antara versi di server dan versi baru, dan
+mendaftar berkas yang dihapus dari repo (lihat "Berkas yang tidak ikut paket" di bagian 7). Baca peringatan itu sebelum mengunggah.
 
 Hasil di `build-rilis/<hash>/` (folder di-.gitignore): `1-app-kode.zip`, `2-vendor-baru.zip`, `3-public-aset.zip`,
 `4-htaccess-baru.txt`, `version.txt`, `SHA256SUMS`. Catat hash di `version.txt` sebagai `<VERSI>`.
@@ -167,6 +170,17 @@ for p in "" login build/manifest.json .env error_log; do printf '/%s -> ' "$p"; 
 # harapan: 200, 200, 200, 403, 403. Bila ada yang salah: cp ~/htaccess-public-lama-<tag> public/.htaccess
 ```
 
+**Berkas yang tidak ikut paket.** Dua hal yang tidak dibawa paket mana pun, dan paket tidak bisa memperbaikinya sendiri:
+
+- `public/index.php` sengaja **tidak ada** di `3-public-aset.zip` (sama dengan rilis 10 Des; `.htaccess` punya langkah sendiri di atas). Pada rilis
+  biasa isinya tidak berubah. Bila `build-release.sh --vendor-dari` mencetak `PERINGATAN: public/index.php BERBEDA` (mis. peningkatan Laravel), salin
+  manual. Di komputer pengembang: `git show <commit-baru>:public/index.php > index.php`, unggah ke `~/rilis-<VERSI>/`, lalu di server:
+  `cp public/index.php ~/index-php-lama-<tag>; cp ~/rilis-<VERSI>/index.php public/index.php`, dan uji seketika `curl -s -o /dev/null -w '%{http_code}\n' https://<domain-lms>/`
+  (harus 200; bila tidak: `cp ~/index-php-lama-<tag> public/index.php`). Lakukan bersama langkah `.htaccess`, kecuali catatan rilis menyebut harus lebih awal.
+- Berkas yang **dihapus** dari repo tetap tertinggal di server, karena `unzip` hanya menambah dan menimpa. Biasanya tidak berbahaya, tetapi berkas
+  usang (mis. migrasi, rute, atau komponen lama) bisa ikut termuat. `build-release.sh --vendor-dari` mendaftarkannya; tinjau lalu hapus manual yang
+  memang usang, dan jangan menghapus apa pun yang tidak Anda yakini.
+
 **`.env`** (hanya bila rilis meminta kunci baru; jangan menempelkan isi `.env` ke mana pun):
 
 ```bash
@@ -204,10 +218,16 @@ Rollback **otomatis** hanya menangani kode. Bila perlu manual:
 
 | Yang dipulihkan | Perintah |
 |---|---|
-| Kode | `umask 022; cd <APP>; php artisan down; tar xzf ~/backup-pra-<VERSI>-<tag>.tar.gz -C .; rm -f bootstrap/cache/*.php; php artisan up`, lalu normalkan izin (folder 775, berkas 664, kecuali `storage/app` dan `.env`). Berkas yang baru ditambahkan rilis tidak terhapus (aman, tidak dipakai kode lama). |
-| `.htaccess` | `cp ~/htaccess-public-lama-<tag> <APP>/public/.htaccess` |
-| `.env` | `cp ~/env-lms-asli-<tag> <APP>/.env`, lalu `php artisan optimize:clear` |
+| Kode | **Pertama simpan salinan** `.env` dan `.htaccess` sekarang: `cp <APP>/.env ~/env-lms-sebelum-rollback-<tag>; cp <APP>/public/.htaccess ~/htaccess-sebelum-rollback-<tag>` (alasannya di bawah tabel). Lalu `umask 022; cd <APP>; php artisan down; tar xzf ~/backup-pra-<VERSI>-<tag>.tar.gz -C .; rm -f bootstrap/cache/*.php; php artisan up`, lalu normalkan izin (folder 775, berkas 664, kecuali `storage/app` dan `.env`). Berkas yang baru ditambahkan rilis tidak terhapus (aman, tidak dipakai kode lama). |
+| `.htaccess` | `cp ~/htaccess-public-lama-<tag> <APP>/public/.htaccess` (kembali ke versi sebelum rilis), atau `cp ~/htaccess-sebelum-rollback-<tag> <APP>/public/.htaccess` (kembali ke versi tepat sebelum rollback kode) |
+| `.env` | Baris "Kode" di atas **sudah menimpa** `.env` ke keadaan saat cadangan. Bila perubahan `.env` sesudah cadangan masih dikehendaki: `cp ~/env-lms-sebelum-rollback-<tag> <APP>/.env`; bila ingin keadaan sebelum rilis: `cp ~/env-lms-asli-<tag> <APP>/.env`. Lalu `php artisan optimize:clear` dan uji `/`. |
 | Migrasi | `php artisan migrate:rollback --step=<jumlah migrasi rilis>`; cadangan terakhir: impor `~/backup-db-pra-migrasi-<tag>.sql.gz` lewat phpMyAdmin |
+
+**Mengapa salinan `.env` disimpan dulu:** cadangan kode (`backup-lms.sh`) memuat `.env` dan `public/.htaccess` apa adanya SAAT cadangan dibuat, dan
+`tar xzf` mengembalikan keduanya ke keadaan itu. Dalam urutan baku di atas, `.env` dan `.htaccess` diubah **sesudah** `deploy-lms.sh`, jadi rollback
+**otomatis** (yang hanya terjadi di dalam `deploy-lms.sh`) tidak membatalkan apa pun. Tetapi rollback **manual** yang dijalankan setelah langkah 7 atau 8
+diam-diam membatalkan perubahan itu (mis. kunci SMTP atau `APP_ENV` yang baru ditambahkan): email berhenti terkirim atau `APP_ENV` kembali ke nilai lama
+tanpa pesan galat. Karena itu salin dulu, lalu bandingkan dan kembalikan seperlunya.
 
 **Dokumen pemilik yang belum ada di `main`** (saat ini di branch `claude/lucid-pasteur-wjmdav`; baca dengan
 `git show origin/claude/lucid-pasteur-wjmdav:<jalur>`): `docs/CATATAN-DEPLOY-LMS-20261210.md` (catatan fakta deploy 10 Des, termasuk
@@ -219,4 +239,4 @@ bagian 5 masalah dan pelajaran, bagian 8 yang belum terverifikasi, bagian 10 ant
 Perilaku inti sama (gate, `down`, ekstrak, normalisasi izin, uji boot, `up`, uji HTTP, rollback). Yang berubah: versi, jalur, nama zip, dan
 jumlah migrasi pending yang diharapkan datang dari argumen; tidak ada `2b-vendor-autoload.zip` lagi; rollback juga berlaku bila skrip
 terputus, bila `/.env` menjawab 200, dan untuk semua 5xx (bukan hanya 500); cadangan kode dan database diperiksa utuh sebelum apa pun disentuh; `artisan down` yang gagal dan rollback yang gagal dilaporkan terang-terangan; log dibaca dari
-`laravel*.log`; ada `--cek-saja`. Rincian di kepala skrip: `bash ~/deploy-lms.sh --help`.
+`laravel*.log`; ada `--cek-saja`; jalur relatif pada `--app`/`--rilis`/`--uji` dijadikan mutlak dan `--zip` kosong ditolak. Rincian di kepala skrip: `bash ~/deploy-lms.sh --help`.

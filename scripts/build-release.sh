@@ -38,6 +38,8 @@ Opsi:
   --vendor-dari COMMIT  2-vendor-baru.zip hanya memuat paket yang BERUBAH atau BARU sejak COMMIT (dibandingkan
                         lewat composer.lock), ditambah vendor/autoload.php dan vendor/composer/. Pakai COMMIT yang
                         sama dengan isi public/version.txt di server. Tanpa opsi ini, seluruh vendor produksi dimasukkan.
+                        Dengan opsi ini skrip juga MEMPERINGATKAN bila public/index.php berbeda antara kedua commit
+                        (berkas itu tidak ikut paket mana pun) dan mendaftar berkas yang dihapus dari repo (tertinggal di server).
   --simpan-kerja        jangan hapus folder kerja (untuk diagnosis; ukurannya bisa ratusan MB)
   -h, --help            tampilkan bantuan ini
 
@@ -113,6 +115,19 @@ trap bersihkan EXIT
 bebas_mb=$(df -Pm "$WORK" | awk 'NR==2 {print $4}')
 echo "Commit      : $SHORT ($SHA)"
 [ -z "$VENDOR_DARI" ] || echo "Vendor dari : paket berubah sejak $(git -C "$REPO" rev-parse --short=7 "$SHA_LAMA")"
+if [ -n "$VENDOR_DARI" ]; then
+  # Dua hal yang TIDAK dibawa paket mana pun dan mudah terlewat (SOP-RILIS-CPANEL.md, "Berkas yang tidak ikut paket"):
+  # (1) public/index.php sengaja tidak ada di 3-public-aset.zip, jadi perubahannya (mis. peningkatan Laravel) harus disalin manual;
+  # (2) unzip hanya menimpa/menambah: berkas yang DIHAPUS dari repo tetap tertinggal di server dan bisa ikut termuat.
+  if [ "$(git -C "$REPO" rev-parse "$SHA_LAMA:public/index.php" 2> /dev/null || echo lama-tidak-ada)" != "$(git -C "$REPO" rev-parse "$SHA:public/index.php" 2> /dev/null || echo baru-tidak-ada)" ]; then
+    echo "PERINGATAN: public/index.php BERBEDA antara $VENDOR_DARI dan $COMMIT. Berkas ini tidak ada di paket mana pun: salin MANUAL ke public/index.php di server sebelum menguji (SOP-RILIS-CPANEL.md)."
+  fi
+  hapus=$(git -C "$REPO" diff --name-only --diff-filter=D "$SHA_LAMA" "$SHA" -- app bootstrap config database resources routes public lang artisan composer.json || true)
+  if [ -n "$hapus" ]; then
+    echo "PERINGATAN: $(printf '%s\n' "$hapus" | wc -l) berkas dihapus dari repo sejak $VENDOR_DARI tetapi MASIH ADA di server (unzip tidak menghapus). Tinjau, lalu hapus manual bila perlu (maksimal 40 pertama):"
+    printf '%s\n' "$hapus" | head -n 40 | sed 's/^/  - /'
+  fi
+fi
 echo "Folder kerja: $WORK (ruang bebas ${bebas_mb} MB)"
 [ "$bebas_mb" -ge "$MIN_BEBAS_MB" ] || err "ruang disk bebas ${bebas_mb} MB < ${MIN_BEBAS_MB} MB; kosongkan disk atau atur BUILD_MIN_FREE_MB"
 
