@@ -32,6 +32,7 @@ class InstructorNewSubmissionNotification extends Notification implements Should
             ->view('emails.instructor-submission', [
                 'instructor' => $notifiable,
                 'submission' => $this->submission,
+                'course' => $this->submission->course,
                 'hasAttachment' => $hasAttachment,
             ]);
     }

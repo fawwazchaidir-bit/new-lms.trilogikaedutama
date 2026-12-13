@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Notifications;
 
+use App\Livewire\Admin\SubmissionManager;
+use App\Livewire\Classroom\SubmissionForm;
 use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\CourseModule;
@@ -22,9 +24,13 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Carbon;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Security\BuildsLmsFixtures;
@@ -412,45 +418,29 @@ PHP;
                 'uuid' => (string) \Illuminate\Support\Str::uuid(), 'status' => 'published',
                 'final_score' => 90, 'grade' => 'A', 'issued_at' => now(),
             ])))->toMail($student),
-            'graded' => (new AssignmentGradedNotification($this->submissionFor($student, $course, $lessons[0], 80)))->toMail($student),
+            'graded' => (new AssignmentGradedNotification($this->submissionFor($student, $course, 80, 'graded')))->toMail($student),
             'assignment_reminder' => (new AssignmentReminderNotification($course, now()->addDays(2), false))->toMail($student),
             'learning_reminder' => (new LearningReminderNotification($enrollment, 1, 3))->toMail($student),
-            'instructor_submission' => $this->instructorSubmissionMail($student, $course, $lessons[0], $instructor),
+            'instructor_submission' => (new InstructorNewSubmissionNotification($this->submissionFor($student, $course)))->toMail($instructor),
         };
     }
 
     /**
-     * View instructor-submission memakai route('admin.courses'), nama yang TIDAK ada di aplikasi (yang ada:
-     * admin.courses.index) dan membaca $submission->lesson yang tidak ada di model Submission: bug lama di luar D5
-     * (email ini gagal dikirim oleh worker), dilaporkan di PR. Di tes, route pengganti didaftarkan agar teks view
-     * tetap bisa diperiksa bahasanya.
+     * Submission NYATA seperti yang disimpan SubmissionForm/SubmissionManager (kolom score, bukan "grade"; tidak ada
+     * relasi lesson; hanya course_id): diambil ulang dari database tanpa relasi atau atribut rekaan, supaya email
+     * dirender dari bentuk data yang benar-benar dikirim worker. Dulu tes memakai setRelation('lesson'),
+     * setAttribute('grade') dan route palsu, sehingga email yang gagal terkirim di produksi tampak hijau.
      */
-    private function instructorSubmissionMail(User $student, Course $course, Lesson $lesson, User $instructor): MailMessage
-    {
-        if (! \Illuminate\Support\Facades\Route::has('admin.courses')) {
-            \Illuminate\Support\Facades\Route::get('/uji-admin-courses', fn () => '')->name('admin.courses');
-            app('router')->getRoutes()->refreshNameLookups();
-        }
-
-        return (new InstructorNewSubmissionNotification($this->submissionFor($student, $course, $lesson, null)))->toMail($instructor);
-    }
-
-    /** Submission dengan relasi lesson/course, bentuk yang diharapkan view email (grade hanya untuk email nilai). */
-    private function submissionFor(User $student, Course $course, Lesson $lesson, ?int $grade): Submission
+    private function submissionFor(User $student, Course $course, ?float $score = null, string $status = 'pending'): Submission
     {
         $submission = Submission::create([
             'user_id' => $student->id, 'course_id' => $course->id, 'file_path' => 'x.pdf', 'file_name' => 'x.pdf',
-            'file_type' => 'application/pdf', 'file_size' => 4, 'status' => $grade ? 'graded' : 'pending',
-            'feedback' => 'Sudah baik, lengkapi lampiran.',
+            'file_type' => 'application/pdf', 'file_size' => 4, 'notes' => 'Laporan akhir sudah saya lampirkan.',
+            'status' => $status, 'score' => $score, 'feedback' => $score !== null ? 'Sudah baik, lengkapi lampiran.' : null,
+            'graded_at' => $score !== null ? now() : null,
         ]);
-        $submission->setRelation('lesson', $lesson);
-        $submission->setRelation('course', $course);
-        $submission->setRelation('user', $student);
-        if ($grade !== null) {
-            $submission->setAttribute('grade', $grade);
-        }
 
-        return $submission;
+        return Submission::findOrFail($submission->id);
     }
 
     #[DataProvider('mailNotifications')]
@@ -476,6 +466,118 @@ PHP;
         $this->assertStringContainsString('Transfer Bank', $html);
         $this->assertStringNotContainsString('Bank transfer', $html);
         $this->assertStringContainsString('Rp 150.000', $html);
+    }
+
+    /** @return array<string, array{0: ?float, 1: string, 2: string, 3: string}> */
+    public static function nilaiTugas(): array
+    {
+        return [
+            'sangat baik' => [90.0, 'graded', 'Luar Biasa!', '90'],
+            'cukup' => [65.0, 'graded', 'Kerja Bagus!', '65'],
+            'rendah' => [40.0, 'graded', 'Terus Berusaha!', '40'],
+            'desimal' => [87.5, 'graded', 'Luar Biasa!', '87,5'],
+            'revisi tanpa nilai' => [null, 'revision', 'Perlu Revisi', 'Perlu Revisi'],
+            'revisi dengan nilai' => [55.0, 'revision', 'Perlu Revisi', '55'],
+        ];
+    }
+
+    #[DataProvider('nilaiTugas')]
+    public function test_graded_email_renders_with_a_real_submission_in_every_grade_tier(?float $score, string $status, string $penanda, string $tampilan): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 09:05:00'));
+        $student = $this->makeUser('student');
+        $course = $this->makeCourse($this->makeUser('instructor'), ['title' => 'Dasar K3 Konstruksi', 'slug' => 'dasar-k3']);
+        $submission = $this->submissionFor($student, $course, $score, $status);
+
+        $mail = (new AssignmentGradedNotification($submission))->toMail($student);
+        $html = (string) $mail->render();
+
+        $this->assertStringContainsString($status === 'revision' ? 'Tugas Perlu Direvisi: Dasar K3 Konstruksi' : 'Nilai Tugas: Dasar K3 Konstruksi', $mail->subject);
+        $this->assertStringContainsString('Dasar K3 Konstruksi', $html);
+        $this->assertStringContainsString($penanda, $html);
+        $this->assertStringContainsString($tampilan, $html);
+        $this->assertStringContainsString(route('classroom.show', 'dasar-k3'), $html);
+        $this->assertStringContainsString('Dikumpulkan: 12 Des 2026', $html);
+        foreach (array_merge(self::FRASA_BAWAAN_LARAVEL, self::SISA_TEKS_INGGRIS) as $frasa) {
+            $this->assertStringNotContainsStringIgnoringCase($frasa, $html, "Teks Inggris \"{$frasa}\" muncul di email nilai tugas ({$penanda}).");
+        }
+    }
+
+    public function test_graded_notification_database_payload_works_with_a_real_submission(): void
+    {
+        $student = $this->makeUser('student');
+        $course = $this->makeCourse($this->makeUser('instructor'), ['title' => 'Dasar K3 Konstruksi', 'slug' => 'dasar-k3']);
+
+        $graded = (new AssignmentGradedNotification($this->submissionFor($student, $course, 85, 'graded')))->toArray($student);
+        $revisi = (new AssignmentGradedNotification($this->submissionFor($this->makeUser('student'), $course, null, 'revision')))->toArray($student);
+
+        $this->assertSame('Tugas Dinilai', $graded['title']);
+        $this->assertSame('Tugas akhir Dasar K3 Konstruksi telah dinilai: 85', $graded['message']);
+        $this->assertSame(route('classroom.show', 'dasar-k3'), $graded['url']);
+        $this->assertSame('Tugas akhir Dasar K3 Konstruksi perlu direvisi', $revisi['message']);
+    }
+
+    public function test_instructor_submission_email_renders_with_a_real_submission_and_links_to_the_course_submissions(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 09:05:00'));
+        $instructor = $this->makeUser('instructor');
+        $student = $this->makeUser('student');
+        $student->update(['name' => 'Rina Wulandari']);
+        $course = $this->makeCourse($instructor, ['title' => 'Dasar K3 Konstruksi', 'slug' => 'dasar-k3']);
+        $notification = new InstructorNewSubmissionNotification($this->submissionFor($student, $course));
+
+        $mail = $notification->toMail($instructor);
+        $html = (string) $mail->render();
+        $array = $notification->toArray($instructor);
+
+        $this->assertSame('📝 Tugas Baru Masuk - Dasar K3 Konstruksi', $mail->subject);
+        $this->assertStringContainsString('Rina Wulandari', $html);
+        $this->assertStringContainsString('Dasar K3 Konstruksi', $html);
+        $this->assertStringContainsString('Laporan akhir sudah saya lampirkan.', $html);
+        $this->assertStringContainsString(route('admin.courses.submissions', $course), $html);
+        $this->assertSame(route('admin.courses.submissions', $course, false), $array['url']);
+        $this->assertSame('Rina Wulandari mengumpulkan tugas di kursus Dasar K3 Konstruksi', $array['message']);
+    }
+
+    public function test_submitting_and_grading_an_assignment_really_sends_both_emails(): void
+    {
+        // Jalur nyata: komponen Livewire -> notify() -> antrean (sync di tes) -> pengiriman email. Kedua email dulu
+        // gagal dirender di worker ("Attempt to read property title on null"), sedangkan try/catch di komponen hanya
+        // menangkap kegagalan saat diantrekan, jadi tidak ada yang tahu sampai worker cron menjalankannya.
+        Storage::fake('local');
+        $instructor = $this->makeUser('instructor');
+        $student = $this->makeUser('student');
+        $course = $this->makeCourse($instructor, ['title' => 'Dasar K3 Konstruksi', 'slug' => 'dasar-k3']);
+        $this->enroll($student, $course);
+        Log::spy();
+
+        Livewire::actingAs($student)
+            ->test(SubmissionForm::class, ['course' => $course])
+            ->set('file', UploadedFile::fake()->createWithContent('tugas.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"))
+            ->set('notes', 'Laporan akhir sudah saya lampirkan.')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $submission = Submission::firstOrFail();
+        Livewire::actingAs($instructor)
+            ->test(SubmissionManager::class, ['course' => $course])
+            ->call('openGradingModal', $submission->id)
+            ->set('gradingScore', 82)
+            ->set('gradingFeedback', 'Sudah baik.')
+            ->call('saveGrading')
+            ->assertHasNoErrors();
+
+        $pesan = $this->emailTerkirim();
+        $subjek = array_map(fn ($m) => $m->getSubject(), $pesan);
+        $this->assertContains('📝 Tugas Baru Masuk - Dasar K3 Konstruksi', $subjek);
+        $this->assertContains('Nilai Tugas: Dasar K3 Konstruksi', $subjek);
+        Log::shouldNotHaveReceived('error');
+        $this->assertSame(1, $student->notifications()->count(), 'Notifikasi database nilai tugas harus tersimpan.');
+        $this->assertSame(1, $instructor->notifications()->count());
+
+        $graded = collect($pesan)->first(fn ($m) => str_starts_with($m->getSubject(), 'Nilai Tugas'));
+        $this->assertStringContainsString('82', $this->badanEmail($graded));
+        $this->assertStringContainsString('Luar Biasa!', $this->badanEmail($graded));
     }
 
     public function test_certificate_email_shows_the_certificate_code_and_indonesian_labels(): void

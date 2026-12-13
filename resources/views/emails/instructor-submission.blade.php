@@ -1,6 +1,6 @@
 @extends('emails.layout.base')
 
-@section('title', 'Tugas Baru Masuk - ' . $submission->lesson->title)
+@section('title', 'Tugas Baru Masuk - ' . $course->title)
 
 @section('content')
     {{-- Status Badge --}}
@@ -49,25 +49,25 @@
         <td style="background-color: #ffffff; padding: 0 40px 20px;" class="dark-bg-card">
             @component('emails.components.card', ['title' => 'Detail Tugas', 'icon' => '📝'])
                 <h3 style="color: #1e293b; font-size: 18px; font-weight: 700; margin: 0 0 8px;" class="dark-text-primary">
-                    {{ $submission->lesson->title }}
+                    Tugas Akhir
                 </h3>
                 
                 <p style="color: #64748b; font-size: 13px; margin: 0 0 4px;" class="dark-text-secondary">
-                    Kursus: <strong style="color: #4f46e5;">{{ $submission->course->title }}</strong>
+                    Kursus: <strong style="color: #4f46e5;">{{ $course->title }}</strong>
                 </p>
 
                 <p style="color: #64748b; font-size: 13px; margin: 0 0 16px;" class="dark-text-secondary">
-                    ⏰ Dikumpulkan: {{ $submission->created_at->translatedFormat('d M Y, H:i') }} WIB
+                    ⏰ Dikumpulkan: {{ $submission->created_at->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB
                 </p>
 
                 {{-- Pratinjau jawaban --}}
-                @if($submission->content)
+                @if($submission->notes)
                     <div style="background-color: #f8fafc; border-left: 3px solid #4f46e5; border-radius: 4px; padding: 12px 16px; margin-top: 12px;" class="dark-bg-highlight dark-border">
                         <p style="color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 6px; font-weight: 600;" class="dark-text-muted">
-                            Jawaban Siswa
+                            Catatan Siswa
                         </p>
                         <p style="color: #475569; font-size: 13px; margin: 0; line-height: 1.6;" class="dark-text-secondary">
-                            {{ Str::limit(strip_tags($submission->content), 200) }}
+                            {{ Str::limit(strip_tags($submission->notes), 200) }}
                         </p>
                     </div>
                 @endif
@@ -102,7 +102,7 @@
     <tr>
         <td style="background-color: #ffffff; padding: 10px 40px 30px;" class="dark-bg-card">
             @include('emails.components.button', [
-                'url' => route('admin.courses'),
+                'url' => route('admin.courses.submissions', $course),
                 'text' => 'Tinjau & Nilai Tugas',
                 'icon' => '✅'
             ])
