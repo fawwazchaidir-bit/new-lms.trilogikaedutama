@@ -4,6 +4,7 @@ namespace Tests\Feature\Certificates;
 
 use App\Livewire\Certificate\Validate;
 use App\Models\Certificate;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
@@ -27,6 +28,9 @@ class CertificateValidationTest extends TestCase
 
     private const PESAN_LIMIT = 'Terlalu banyak percobaan. Coba lagi sebentar.';
 
+    /** Judul kartu merah "tidak ditemukan" (T dan D kapital). assertSee/assertDontSee peka huruf besar-kecil. */
+    private const KARTU_TIDAK_DITEMUKAN = 'Sertifikat Tidak Ditemukan';
+
     /** Potongan yang TIDAK BOLEH muncul ketika pencarian lewat nomor. */
     private function rahasia(Certificate $c): array
     {
@@ -41,12 +45,12 @@ class CertificateValidationTest extends TestCase
     }
 
     /** Satu request mentah ke /livewire/update seperti klien sungguhan. */
-    private function updateRaw(array $snapshot, array $updates, array $calls): array
+    private function updateRaw(array $snapshot, array $updates, array $calls, array $headers = []): array
     {
         $response = $this->postJson(
             app(HandleRequests::class)->getUpdateUri(),
             ['components' => [['snapshot' => json_encode($snapshot), 'updates' => $updates, 'calls' => $calls]]],
-            ['X-Livewire' => '']
+            ['X-Livewire' => ''] + $headers
         );
         $response->assertOk();
 
@@ -214,7 +218,7 @@ class CertificateValidationTest extends TestCase
         // Angka lebar-penuh dianggap sama oleh collation unicode_ci tetapi bukan nomor yang sama.
         $t = Livewire::test(Validate::class)->set('searchQuery', 'LMS-2026-0000１')->call('search');
 
-        $t->assertDontSee('A**i W****a')->assertSee('tidak ditemukan');
+        $t->assertDontSee('A**i W****a')->assertSee('tidak ditemukan')->assertSee(self::KARTU_TIDAK_DITEMUKAN);
         $this->assertTidakBocor($t->html(), $c, 'lookalike');
     }
 
@@ -226,7 +230,7 @@ class CertificateValidationTest extends TestCase
 
         foreach ([self::KODE, self::UUID, 'LMS-2026-99999', str_repeat('A', 500)] as $q) {
             $t = Livewire::test(Validate::class)->set('searchQuery', $q)->call('search');
-            $t->assertSee('tidak ditemukan')->assertDontSee('A**i W****a');
+            $t->assertSee('tidak ditemukan')->assertSee(self::KARTU_TIDAK_DITEMUKAN)->assertDontSee('A**i W****a');
             $this->assertStringNotContainsString(self::UUID, $t->html());
         }
     }
@@ -253,10 +257,22 @@ class CertificateValidationTest extends TestCase
 
         // Ke-11: ditolak dengan pesan persis, dan hasil sebelumnya TIDAK boleh tersisa di komponen.
         $t->set('searchQuery', self::KODE)->call('search');
+        // Kartu merah berjudul "Sertifikat Tidak Ditemukan" (huruf kapital) tidak boleh muncul: pengunjung yang kena
+        // batas belum mencari apa pun, jadi kartu itu menyesatkan.
         $t->assertSee(self::PESAN_LIMIT)
             ->assertDontSee('A**i W****a')
             ->assertDontSee(self::JUDUL)
-            ->assertDontSee('tidak ditemukan');
+            ->assertDontSee('tidak ditemukan')
+            ->assertDontSee(self::KARTU_TIDAK_DITEMUKAN);
+    }
+
+    public function test_initial_page_and_url_without_a_query_show_no_not_found_card(): void
+    {
+        // Render awal (belum ada pencarian) tidak boleh memuat kartu merah, baik lewat komponen maupun HTTP.
+        Livewire::test(Validate::class)->assertDontSee(self::KARTU_TIDAK_DITEMUKAN)->assertDontSee('tidak ditemukan');
+
+        $html = $this->get('/certificate/validate')->assertOk()->getContent();
+        $this->assertStringNotContainsString(self::KARTU_TIDAK_DITEMUKAN, $html);
     }
 
     public function test_throttled_search_does_not_keep_a_previous_full_result(): void
@@ -270,26 +286,154 @@ class CertificateValidationTest extends TestCase
         }
 
         $t->call('search');
-        $t->assertSee(self::PESAN_LIMIT)->assertDontSee(self::JUDUL);
+        $t->assertSee(self::PESAN_LIMIT)->assertDontSee(self::JUDUL)->assertDontSee(self::KARTU_TIDAK_DITEMUKAN);
         $this->assertSame([], $t->get('result'), 'tidak ada hasil (UUID/nama/kursus) yang tersisa di state komponen');
     }
 
-    public function test_search_limit_is_per_ip_and_not_bypassed_by_forwarded_headers(): void
+    /** Satu POST /livewire/update sungguhan dari IP koneksi $ip (REMOTE_ADDR) dengan header tambahan; mengembalikan HTML. */
+    private function cariLewatHttp(array $snapshot, string $ip, array $headers = []): string
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => $ip]);
+
+        $r = $this->updateRaw(
+            $snapshot,
+            ['searchQuery' => self::KODE],
+            [['path' => '', 'method' => 'search', 'params' => []]],
+            $headers
+        );
+
+        return (string) $r['component']['effects']['html'];
+    }
+
+    public function test_search_limit_is_keyed_by_the_real_ip_and_not_bypassed_by_forwarded_headers_over_real_http(): void
+    {
+        $this->makeCertificate();
+        $snapshot = Livewire::test(Validate::class)->snapshot;
+        $penyerang = '203.0.113.50';
+        $lain = '203.0.113.51';
+        $palsu = ['192.0.2.1', '192.0.2.2', '192.0.2.3', '192.0.2.4', '192.0.2.5', '192.0.2.6', '192.0.2.7', '192.0.2.8', '192.0.2.9', '192.0.2.10'];
+
+        // 10 pencarian pertama lolos, masing-masing membawa X-Forwarded-For yang berbeda.
+        foreach ($palsu as $ip) {
+            $html = $this->cariLewatHttp($snapshot, $penyerang, ['X-Forwarded-For' => $ip]);
+            $this->assertStringContainsString('A**i W****a', $html);
+        }
+
+        // Ke-11 ditolak walau semua header "IP klien" yang umum dipalsukan.
+        $html = $this->cariLewatHttp($snapshot, $penyerang, [
+            'X-Forwarded-For' => '192.0.2.99, 192.0.2.98',
+            'X-Real-IP' => '192.0.2.97',
+            'CF-Connecting-IP' => '192.0.2.96',
+            'Forwarded' => 'for=192.0.2.95',
+        ]);
+        $this->assertStringContainsString(self::PESAN_LIMIT, $html);
+        $this->assertStringNotContainsString('A**i W****a', $html);
+
+        // Kunci yang terpakai adalah IP koneksi, bukan nilai header.
+        $dipakai = RateLimiter::attempts(Validate::throttleKey($penyerang));
+        $this->assertGreaterThanOrEqual(10, $dipakai);
+        foreach (array_merge($palsu, ['192.0.2.99', '192.0.2.97', '192.0.2.96', '192.0.2.95']) as $ip) {
+            $this->assertSame(0, RateLimiter::attempts(Validate::throttleKey($ip)), "header $ip tidak boleh menjadi kunci");
+        }
+
+        // Sebaliknya, pengunjung lain tidak bisa dikunci dengan memalsukan IP penyerang di header.
+        $html = $this->cariLewatHttp($snapshot, $lain, ['X-Forwarded-For' => $penyerang]);
+        $this->assertStringContainsString('A**i W****a', $html);
+        $this->assertSame(1, RateLimiter::attempts(Validate::throttleKey($lain)));
+        $this->assertSame($dipakai, RateLimiter::attempts(Validate::throttleKey($penyerang)), 'IP penyerang di header tidak menambah hitungan penyerang');
+    }
+
+    public function test_search_limit_of_one_ip_does_not_affect_other_ips(): void
     {
         $this->makeCertificate();
 
-        // IP lain sudah kehabisan jatah: tidak memengaruhi pengunjung ini.
-        for ($i = 0; $i < 12; $i++) {
-            RateLimiter::hit(Validate::throttleKey('198.51.100.7'), 60);
-        }
-        $this->assertTrue(RateLimiter::tooManyAttempts(Validate::throttleKey('198.51.100.7'), 10));
+        // IP lain sudah kehabisan jatah: tidak memengaruhi pengunjung ini (127.0.0.1).
+        Cache::put(Validate::throttleKey('198.51.100.7'), 12, 60);
+        $this->assertSame(12, RateLimiter::attempts(Validate::throttleKey('198.51.100.7')));
 
         Livewire::test(Validate::class)->set('searchQuery', self::KODE)->call('search')->assertSee('A**i W****a');
+    }
 
-        // Tanpa proxy tepercaya, X-Forwarded-For dari klien tidak mengubah kunci (tidak bisa dipakai menghindari batas).
-        $normal = \Illuminate\Http\Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '203.0.113.9']);
-        $spoof = \Illuminate\Http\Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '203.0.113.9', 'HTTP_X_FORWARDED_FOR' => '192.0.2.1']);
-        $this->assertSame($normal->ip(), $spoof->ip());
+    /** Ganti Cache: add() dan increment() mengembalikan nilai yang ditentukan tes; panggilan lain diteruskan. */
+    private function swapCounter(bool $add, int|false $increment): void
+    {
+        Cache::swap(new class(Cache::getFacadeRoot(), $add, $increment)
+        {
+            public function __construct(private $asli, private bool $add, private int|false $increment) {}
+
+            public function add($key, $value, $ttl = null)
+            {
+                return $this->add;
+            }
+
+            public function increment($key, $by = 1)
+            {
+                return $this->increment;
+            }
+
+            public function __call($metode, $args)
+            {
+                return $this->asli->$metode(...$args);
+            }
+        });
+    }
+
+    public function test_search_limit_decision_comes_from_the_atomic_counter_and_not_from_a_separate_check(): void
+    {
+        // Memeriksa lalu mencatat adalah dua langkah: permintaan paralel dari satu IP sama-sama lolos pemeriksaan
+        // sebelum ada yang tercatat (terukur: 12-13 hasil dari batas 10 pada cache database). increment() atomik
+        // mengembalikan hitungan baru, jadi keputusan hanya boleh diambil dari nilai itu. Di sini penghitung "sudah ada"
+        // dan hitungan barunya 11, sedangkan nilai tersimpan masih 0 (yang dilihat pemeriksaan terpisah): harus ditolak.
+        $this->makeCertificate();
+        $this->swapCounter(false, 11);
+
+        Livewire::test(Validate::class)->set('searchQuery', self::KODE)->call('search')
+            ->assertSee(self::PESAN_LIMIT)->assertDontSee('A**i W****a');
+    }
+
+    public function test_search_limit_allows_exactly_ten_from_the_atomic_counter(): void
+    {
+        $this->makeCertificate();
+        $this->swapCounter(false, 10);
+
+        Livewire::test(Validate::class)->set('searchQuery', self::KODE)->call('search')
+            ->assertSee('A**i W****a')->assertDontSee(self::PESAN_LIMIT);
+    }
+
+    public function test_counter_that_expires_between_add_and_increment_does_not_break_the_search(): void
+    {
+        // add() gagal (kunci ada), lalu kunci kedaluwarsa sebelum increment() (mengembalikan false): jangan galat.
+        $this->makeCertificate();
+        $this->swapCounter(false, false);
+
+        Livewire::test(Validate::class)->set('searchQuery', self::KODE)->call('search')
+            ->assertSee('A**i W****a')->assertDontSee(self::PESAN_LIMIT);
+    }
+
+    public function test_every_search_is_counted_including_rejected_ones_under_the_same_key_the_rate_limiter_reads(): void
+    {
+        $this->makeCertificate();
+        $t = Livewire::test(Validate::class);
+
+        for ($i = 1; $i <= 12; $i++) {
+            $t->set('searchQuery', self::KODE)->call('search');
+            $this->assertSame($i, RateLimiter::attempts(Validate::throttleKey('127.0.0.1')), "hitungan setelah pencarian ke-$i");
+        }
+    }
+
+    public function test_search_limit_window_resets_after_a_minute(): void
+    {
+        $this->makeCertificate();
+        $t = Livewire::test(Validate::class);
+        for ($i = 0; $i < 11; $i++) {
+            $t->set('searchQuery', self::KODE)->call('search');
+        }
+        $t->assertSee(self::PESAN_LIMIT);
+
+        // Jendela 60 detik dihitung dari pencarian pertama; permintaan yang ditolak tidak memperpanjangnya.
+        $this->travel(61)->seconds();
+
+        $t->set('searchQuery', self::KODE)->call('search')->assertDontSee(self::PESAN_LIMIT)->assertSee('A**i W****a');
     }
 
     public function test_throttle_key_is_a_fixed_length_hash_and_never_contains_user_input(): void
@@ -300,14 +444,21 @@ class CertificateValidationTest extends TestCase
         $this->assertStringNotContainsString('999', $kunci);
     }
 
-    // ------------------------------------------------------------------ (a) throttle HTTP: throttle:20,1
+    // ------------------------------------------------------------------ (a) throttle HTTP: 20/menit per IP
+
+    private const TAK_DIKENAL = '00000000-0000-4000-8000-000000000000';
+
+    private function cariNomor(int $i): string
+    {
+        return '/certificate/validate/LMS-2026-9' . str_pad((string) $i, 4, '0', STR_PAD_LEFT);
+    }
 
     public function test_validate_route_is_limited_to_20_requests_per_minute(): void
     {
         $this->makeCertificate();
 
         for ($i = 1; $i <= 20; $i++) {
-            $this->get('/certificate/validate/LMS-2026-9' . str_pad((string) $i, 4, '0', STR_PAD_LEFT))->assertOk();
+            $this->get($this->cariNomor($i))->assertOk();
         }
 
         $this->get('/certificate/validate/' . self::KODE)->assertStatus(429);
@@ -318,11 +469,102 @@ class CertificateValidationTest extends TestCase
         foreach (['certificate.pdf', 'certificate.show'] as $nama) {
             Cache::flush(); // jatah dihitung ulang untuk rute berikutnya
 
-            $unknown = '00000000-0000-4000-8000-000000000000';
             for ($i = 1; $i <= 20; $i++) {
-                $this->get(route($nama, $unknown))->assertNotFound();
+                $this->get(route($nama, self::TAK_DIKENAL))->assertNotFound();
             }
-            $this->get(route($nama, $unknown))->assertStatus(429);
+            $this->get(route($nama, self::TAK_DIKENAL))->assertStatus(429);
         }
+    }
+
+    public function test_pdf_and_show_routes_share_one_counter(): void
+    {
+        for ($i = 1; $i <= 10; $i++) {
+            $this->get(route('certificate.pdf', self::TAK_DIKENAL))->assertNotFound();
+            $this->get(route('certificate.show', self::TAK_DIKENAL))->assertNotFound();
+        }
+
+        $this->get(route('certificate.pdf', self::TAK_DIKENAL))->assertStatus(429);
+        $this->get(route('certificate.show', self::TAK_DIKENAL))->assertStatus(429);
+    }
+
+    public function test_validate_and_pdf_routes_have_separate_counters(): void
+    {
+        $this->makeCertificate();
+        for ($i = 1; $i <= 20; $i++) {
+            $this->get($this->cariNomor($i))->assertOk();
+        }
+        $this->get($this->cariNomor(21))->assertStatus(429);
+
+        // Jatah pencarian habis, tetapi PDF memakai penghitung lain: 404 biasa, bukan 429.
+        $this->get(route('certificate.pdf', self::TAK_DIKENAL))->assertNotFound();
+        $this->get(route('certificate.show', self::TAK_DIKENAL))->assertNotFound();
+    }
+
+    public function test_route_limits_reset_after_a_minute(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            $this->get($this->cariNomor($i))->assertOk();
+            $this->get(route('certificate.pdf', self::TAK_DIKENAL))->assertNotFound();
+        }
+        $this->get($this->cariNomor(21))->assertStatus(429);
+        $this->get(route('certificate.pdf', self::TAK_DIKENAL))->assertStatus(429);
+
+        $this->travel(61)->seconds();
+
+        $this->get($this->cariNomor(21))->assertOk();
+        $this->get(route('certificate.pdf', self::TAK_DIKENAL))->assertNotFound();
+    }
+
+    public function test_validate_route_limit_is_per_ip_and_not_per_account(): void
+    {
+        // Pendaftaran terbuka tanpa verifikasi: kalau jatah berkunci akun, N akun dari satu IP = N kali jatah.
+        $this->makeCertificate();
+        [$a, $b, $c] = [User::factory()->create(), User::factory()->create(), User::factory()->create()];
+
+        // Tamu 5 + akun A 10 + akun B 5 = 20 dari IP yang sama: satu penghitung.
+        for ($i = 1; $i <= 5; $i++) {
+            $this->get($this->cariNomor($i))->assertOk();
+        }
+        for ($i = 6; $i <= 15; $i++) {
+            $this->actingAs($a)->get($this->cariNomor($i))->assertOk();
+        }
+        for ($i = 16; $i <= 20; $i++) {
+            $this->actingAs($b)->get($this->cariNomor($i))->assertOk();
+        }
+
+        // Akun mana pun dari IP ini (termasuk akun yang belum pernah mencari) kini ditolak.
+        foreach ([$a, $b, $c] as $akun) {
+            $this->actingAs($akun)->get($this->cariNomor(21))->assertStatus(429);
+        }
+
+        // IP lain tidak terpengaruh.
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.77'])->actingAs($a)->get($this->cariNomor(21))->assertOk();
+    }
+
+    public function test_pdf_routes_limit_is_per_ip_and_not_per_account(): void
+    {
+        [$a, $b] = [User::factory()->create(), User::factory()->create()];
+
+        foreach (['certificate.pdf', 'certificate.show'] as $i => $nama) {
+            for ($n = 1; $n <= 10; $n++) {
+                $this->actingAs($i === 0 ? $a : $b)->get(route($nama, self::TAK_DIKENAL))->assertNotFound();
+            }
+        }
+
+        foreach ([$a, $b] as $akun) {
+            $this->actingAs($akun)->get(route('certificate.pdf', self::TAK_DIKENAL))->assertStatus(429);
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.78'])->actingAs($b)
+            ->get(route('certificate.pdf', self::TAK_DIKENAL))->assertNotFound();
+    }
+
+    public function test_route_limit_ignores_forwarded_headers_over_real_http(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            $this->withHeaders(['X-Forwarded-For' => "192.0.2.$i"])->get($this->cariNomor($i))->assertOk();
+        }
+
+        $this->withHeaders(['X-Forwarded-For' => '192.0.2.250', 'X-Real-IP' => '192.0.2.251'])
+            ->get($this->cariNomor(21))->assertStatus(429);
     }
 }

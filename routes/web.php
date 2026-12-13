@@ -161,14 +161,14 @@ Route::middleware('auth')->group(function () {
 Route::post('/api/midtrans/callback', [App\Http\Controllers\Api\MidtransWebhookController::class, 'handle'])->name('midtrans.callback');
 
 // Certificate Validation (public - no auth required)
-// Paket D2: throttle:20,1 per IP. Awalan ('certificate-validate' / 'certificate-pdf') memisahkan jatah dari rute
-// ber-throttle numerik lain (tanpa awalan, semua throttle:N,M tamu berbagi satu penghitung per IP).
+// Paket D2: 20 permintaan/menit per IP lewat pembatas bernama (AppServiceProvider). BUKAN `throttle:20,1`: bentuk
+// numerik berkunci ID pengguna untuk yang sudah login, jadi tiap akun tambahan (pendaftaran terbuka) mendapat jatah baru.
 // Pencarian lewat formulir Livewire (/livewire/update) tidak melewati middleware ini: dibatasi di Validate::search().
 Route::get('/certificate/validate/{uuid?}', \App\Livewire\Certificate\Validate::class)
-    ->middleware('throttle:20,1,certificate-validate')->name('certificate.validate');
+    ->middleware('throttle:certificate-validate')->name('certificate.validate');
 Route::get('/certificate/{certificate:uuid}/pdf', [App\Http\Controllers\CertificatePdfController::class, 'download'])
-    ->middleware('throttle:20,1,certificate-pdf')->name('certificate.pdf');
+    ->middleware('throttle:certificate-pdf')->name('certificate.pdf');
 Route::get('/certificate/{certificate:uuid}', [App\Http\Controllers\CertificatePdfController::class, 'download'])
-    ->middleware('throttle:20,1,certificate-pdf')->name('certificate.show');
+    ->middleware('throttle:certificate-pdf')->name('certificate.show');
 
 require __DIR__ . '/auth.php';

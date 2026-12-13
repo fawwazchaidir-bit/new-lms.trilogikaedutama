@@ -4,7 +4,7 @@ namespace App\Livewire\Certificate;
 
 use App\Models\Certificate;
 use App\Support\MaskName;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -28,8 +28,14 @@ use Livewire\Component;
 #[Layout('layouts.symposium')]
 class Validate extends Component
 {
-    /** Pencarian lewat formulir per IP per menit (rute GET dibatasi throttle:20,1 di routes/web.php). */
+    /**
+     * Pencarian lewat formulir per IP per menit. Rute GET punya pembatas sendiri (certificate-validate: 20/menit/IP,
+     * didefinisikan di AppServiceProvider); keduanya berkunci IP saja, tidak pernah akun.
+     */
     private const SEARCH_LIMIT = 10;
+
+    /** Jendela penghitung pencarian formulir, detik. */
+    private const WINDOW_SECONDS = 60;
 
     /** UUID 36 karakter, nomor 14; lebih panjang dari ini pasti bukan keduanya (tanpa kueri database). */
     private const MAX_QUERY_LENGTH = 64;
@@ -51,7 +57,7 @@ class Validate extends Component
     {
         $this->uuid = $uuid;
 
-        // Jalur URL /certificate/validate/{segmen}: segmen bisa UUID atau NOMOR; dibatasi throttle:20,1 pada rute.
+        // Jalur URL /certificate/validate/{segmen}: segmen bisa UUID atau NOMOR; dibatasi pembatas 'certificate-validate' pada rute.
         if (!empty($uuid)) {
             $this->lookup($uuid);
         }
@@ -63,15 +69,18 @@ class Validate extends Component
         $this->searchError = '';
 
         // /livewire/update tidak melewati middleware rute, jadi pencarian formulir dibatasi di sini.
+        // Catat dulu, baru putuskan dari hitungan yang dikembalikan: tidak ada jendela antara memeriksa dan mencatat.
+        // Memeriksa lalu mencatat (dua langkah) membiarkan permintaan paralel dari satu IP sama-sama lolos sebelum ada
+        // yang tercatat. Permintaan yang ditolak ikut dihitung, tetapi jendela 60 detik tetap dihitung dari pencarian
+        // pertama (kedaluwarsa ditetapkan saat penghitung dibuat dan tidak diperpanjang oleh increment).
         $kunci = self::throttleKey((string) request()->ip());
-        if (RateLimiter::tooManyAttempts($kunci, self::SEARCH_LIMIT)) {
+        if ($this->catatPencarian($kunci) > self::SEARCH_LIMIT) {
             // Hasil sebelumnya sudah dikosongkan di atas; jangan tampilkan kartu "tidak ditemukan" yang menyesatkan.
             $this->hasSearched = false;
             $this->searchError = 'Terlalu banyak percobaan. Coba lagi sebentar.';
 
             return;
         }
-        RateLimiter::hit($kunci, 60);
 
         $this->hasSearched = true;
 
@@ -84,6 +93,33 @@ class Validate extends Component
         }
 
         $this->lookup($query);
+    }
+
+    /**
+     * Menaikkan penghitung pencarian satu IP dan mengembalikan nilai barunya. Penghitung dibuat langsung bernilai 1
+     * dengan add() (satu INSERT atomik; kunci unik), sesudahnya increment() (transaksi dengan kunci baris pada cache
+     * database). Nilainya bisa dibaca dengan RateLimiter::attempts() karena memakai kunci yang sama.
+     *
+     * RateLimiter::hit() sengaja tidak dipakai: hit() membuat kunci bernilai 0 lalu menaikkannya, dan bila bukan ia yang
+     * membuat kunci serta hasilnya 1, ia MENIMPA kunci dengan 1 (put) untuk menangani kunci basi. Pada lonjakan
+     * permintaan paralel pertama dalam satu jendela, penimpaan itu menghapus hit yang baru dicatat permintaan lain,
+     * sehingga 11-15 pencarian lolos dari batas 10 (terukur pada ±25% lonjakan 60 permintaan serentak).
+     */
+    private function catatPencarian(string $kunci): int
+    {
+        // Dua percobaan: kunci bisa kedaluwarsa tepat di antara add() dan increment() (increment() mengembalikan false).
+        for ($percobaan = 0; $percobaan < 2; $percobaan++) {
+            if (Cache::add($kunci, 1, self::WINDOW_SECONDS)) {
+                return 1;
+            }
+
+            $hitungan = Cache::increment($kunci);
+            if ($hitungan !== false) {
+                return (int) $hitungan;
+            }
+        }
+
+        return 1;
     }
 
     /** Kunci pembatas: hash IP (panjang tetap), tidak pernah memuat input pengguna mentah. */
