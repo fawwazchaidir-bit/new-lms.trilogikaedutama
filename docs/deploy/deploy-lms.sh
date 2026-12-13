@@ -7,6 +7,7 @@
 # jalur datang dari argumen, bukan ditulis mati di skrip.
 #
 # Beda kecil dari skrip 10 Des (semuanya menambah keamanan, tidak mengurangi):
+#   - normalisasi izin tidak menyentuh .env (izin 600 tidak dilonggarkan jadi 664);
 #   - rollback juga bila skrip terputus (Ctrl-C, sesi terminal putus, galat tak terduga) setelah `down`;
 #   - kode HTTP 5xx atau 000 (bukan hanya 500) pada /, /login, dan build/manifest.json memicu rollback;
 #   - /.env yang menjawab 200 memicu rollback (rahasia terbuka lebih buruk daripada deploy gagal);
@@ -99,7 +100,8 @@ MAINT=0   # 1 selama situs dalam mode pemeliharaan oleh skrip ini (rollback waji
 TMP_STG=$(mktemp "${TMPDIR:-/tmp}/deploy-lms-stg.XXXXXX") || exit 1
 TMP_LIVE=$(mktemp "${TMPDIR:-/tmp}/deploy-lms-live.XXXXXX") || exit 1
 
-fixperm() { ( cd "$APP" && find . -path ./storage/app -prune -o -type d -exec chmod 775 {} + && find . -path ./storage/app -prune -o -type f -exec chmod 664 {} + ); }
+# 775/664 di seluruh aplikasi, KECUALI storage/app (data peserta) dan .env (rahasia: izinnya jangan dilonggarkan ke 664).
+fixperm() { ( cd "$APP" && find . \( -path ./storage/app -o -path ./.env \) -prune -o -type d -exec chmod 775 {} + && find . \( -path ./storage/app -o -path ./.env \) -prune -o -type f -exec chmod 664 {} + ); }
 code() { curl -s -o /dev/null -m 25 -w '%{http_code}' "$URL/$1"; }
 rollback() {
   MAINT=0   # supaya trap EXIT tidak mengulang rollback

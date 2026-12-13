@@ -100,8 +100,10 @@ siapkan() { # $1=nama kasus $2=varian rilis hidup $3=jumlah pending di salinan u
   echo '<?php // autoload LAMA' > "$APP/vendor/autoload.php"; echo '{"lama":true}' > "$APP/public/build/manifest.json"
   echo '# .htaccess root lama' > "$APP/.htaccess"; echo '<?php // cache' > "$APP/bootstrap/cache/packages.php"
   echo "data peserta (harus selamat)" > "$APP/storage/app/data-peserta.txt"; chmod 600 "$APP/storage/app/data-peserta.txt"
+  echo "APP_KEY=rahasia-tiruan" > "$APP/.env"   # izin 600 ditetapkan SESUDAH normalisasi di bawah
   echo "[2026-12-09 10:00:00] production.ERROR: galat lama" > "$APP/storage/logs/laravel-2026-12-09.log"
   find "$APP" -path "$APP/storage/app" -prune -o -type d -exec chmod 755 {} + ; find "$APP" -path "$APP/storage/app" -prune -o -type f -exec chmod 644 {} +
+  chmod 600 "$APP/.env"
   # cadangan kode (tanpa storage/app dan storage/logs, seperti 10 Des) dan cadangan DB
   tar czf "$H/backup-pra-t1-20261210-0826.tar.gz" -C "$APP" --exclude=./storage/app --exclude=./storage/logs .
   printf -- '-- dump\n-- Dump completed on 2026-12-10  8:26:00\n' | gzip > "$H/backup-db-pra-t1-20261210-0826.sql.gz"
@@ -128,7 +130,8 @@ cek "aset public baru terpasang" test -f "$APP/public/build/assets/baru.js"
 cek "storage/app selamat dan izin aslinya (600) tidak disentuh" bash -c "test \"\$(cat '$APP/storage/app/data-peserta.txt')\" = 'data peserta (harus selamat)' && test \"\$(stat -c %a '$APP/storage/app/data-peserta.txt')\" = 600"
 cek "log lama selamat" test -f "$APP/storage/logs/laravel-2026-12-09.log"
 cek "mode pemeliharaan sudah dicabut" test ! -e "$APP/storage/framework/down"
-cek "umask 077 + zip 600: semua berkas 664 dan folder 775 (di luar storage/app)" bash -c "test \"\$(find '$APP' -path '$APP/storage/app' -prune -o \\( -type f ! -perm 664 -o -type d ! -perm 775 \\) -print | wc -l)\" = 0"
+cek "umask 077 + zip 600: semua berkas 664 dan folder 775 (di luar storage/app dan .env)" bash -c "test \"\$(find '$APP' \\( -path '$APP/storage/app' -o -path '$APP/.env' \\) -prune -o \\( -type f ! -perm 664 -o -type d ! -perm 775 \\) -print | wc -l)\" = 0"
+cek ".env tetap berizin 600 (tidak dilonggarkan jadi 664)" test "$(stat -c %a "$APP/.env")" = 600
 cek "cache bootstrap lama dihapus" test ! -e "$APP/bootstrap/cache/packages.php"
 cek "keluaran memuat SELESAI dan jumlah pending hidup" bash -c "grep -q 'SELESAI' '$H/keluaran.txt' && grep -q 'pending di situs hidup: 2' '$H/keluaran.txt'"
 cek "galat log lama dilaporkan dari laravel-*.log (LOG_STACK=daily)" berisi "production.ERROR" "$H/keluaran.txt"
@@ -138,6 +141,7 @@ siapkan B rusak-boot 2; deploy --pending 2
 cek "kode keluar 1" test "$(rc)" = 1
 cek "ROLLBACK dijalankan" berisi "ROLLBACK" "$H/keluaran.txt"
 cek "kode lama pulih, situs tidak tertinggal dalam mode pemeliharaan, data utuh" tak_diubah
+cek ".env tetap berizin 600 setelah rollback" test "$(stat -c %a "$APP/.env")" = 600
 
 echo "== C. HTTP 500 pada /login setelah pasang -> rollback otomatis"
 siapkan C http500 2; deploy --pending 2
