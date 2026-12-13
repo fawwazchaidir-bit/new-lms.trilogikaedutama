@@ -87,9 +87,14 @@ jobs:
       - name: Pasang dependensi
         run: composer install --no-interaction --prefer-dist --no-progress
 
-      # Tidak ada .env: seluruh konfigurasi tes (APP_KEY uji, DB lms_test/lms/lms di 127.0.0.1, MAIL_MAILER=array,
-      # QUEUE_CONNECTION=sync, ...) berasal dari phpunit.xml. Tanpa --parallel: paratest tidak ada di composer.json
-      # dan dependensi baru memang tidak ditambah.
+      # Seluruh konfigurasi tes (APP_KEY uji, DB lms_test/lms/lms di 127.0.0.1, MAIL_MAILER=array, QUEUE_CONNECTION=sync, ...)
+      # berasal dari phpunit.xml dan menang atas .env. .env hanya disalin dari .env.example (tanpa rahasia) karena tanpa berkas itu
+      # phpdotenv memicu peringatan "file_get_contents(.env)" pada ±670 tes (terukur lokal: 49 lulus + 673 peringatan; dengan .env
+      # dari .env.example: 722 lulus, 0 peringatan).
+      - name: Siapkan .env dari .env.example
+        run: cp .env.example .env
+
+      # Tanpa --parallel: paratest tidak ada di composer.json dan dependensi baru memang tidak ditambah.
       - name: Jalankan tes
         run: php artisan test
 
