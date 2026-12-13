@@ -753,7 +753,9 @@ class CheckoutService
         $paid = Transaction::cents($gateway['gross_amount'] ?? 0);
         $expected = Transaction::cents($row->amount);
 
-        if ($paid !== $expected) {
+        // Kode gratis (nominal 0) tidak pernah punya order bayar di Midtrans (Snap menolak gross_amount 0): pembayaran
+        // "lunas" untuknya janggal, jadi diperlakukan sebagai tidak cocok (tanpa akses, ditinjau).
+        if ($paid !== $expected || $expected <= 0) {
             $row->update(['settled_at' => now(), 'settled_outcome' => TransactionCode::OUTCOME_MISMATCH]);
             $tx->markNeedsReview(sprintf(
                 'Kode lama %s lunas di Midtrans Rp %s, tetapi nominal saat kode itu terbit Rp %s. Akses TIDAK diberikan; periksa dasbor Midtrans lalu putuskan.',

@@ -785,6 +785,29 @@ class OldTransactionCodeTest extends TestCase
         $this->assertSame($trx->id, $row->transaction_id);
     }
 
+    public function test_removing_a_full_promo_restores_the_price_and_the_old_free_code_stays_recorded(): void
+    {
+        $this->admin();
+        $buyer = $this->makeUser('student');
+        $this->promo(100);
+        $trx = $this->checkout($buyer);
+
+        $free = $this->applyPromo($buyer, $trx->code);
+        $restored = $this->removePromo($buyer, $free);
+
+        $rows = TransactionCode::where('transaction_id', $trx->id)->orderBy('id')->get();
+        $this->assertSame(3, $rows->count());
+        $this->assertSame([150000, 0, 150000], $rows->map(fn ($r) => (int) $r->amount)->all());
+        $this->assertSame($restored, $trx->fresh()->code);
+        $this->assertNotNull($trx->fresh()->snap_token, 'harga penuh kembali punya token Snap');
+
+        // Midtrans tidak pernah menerbitkan token bernilai 0, jadi "pelunasan" untuk kode gratis itu janggal:
+        // tidak boleh memberi akses, hanya ditandai untuk ditinjau.
+        $this->pay($free, '0.00')->assertOk()->assertJson(['result' => 'needs_review']);
+        $this->assertSame(0, Enrollment::count());
+        $this->assertNotNull($trx->fresh()->needs_review_at);
+    }
+
     public function test_failed_snap_request_leaves_the_code_book_untouched(): void
     {
         $buyer = $this->makeUser('student');

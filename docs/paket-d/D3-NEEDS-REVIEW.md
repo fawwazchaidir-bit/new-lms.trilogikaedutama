@@ -15,6 +15,8 @@ Bahasa sederhana, untuk Anda sebagai pemilik. Tidak ada angka produksi di sini: 
 | **Nominal tidak cocok.** Midtrans melaporkan nomor lama lunas dengan nominal yang **berbeda** dari nominal yang tercatat saat nomor itu dibuat | Nomor lama dibuat Rp 150.000, tetapi Midtrans mencatat lunas Rp 100.000 | **Tidak.** Status tetap Pending | Tanda merah di daftar Pembayaran + catatan di Detail |
 | **Pembayaran ganda.** Transaksi sudah lunas lewat satu nomor, lalu nomor lain dari transaksi yang sama **juga** lunas di Midtrans | Peserta membayar lewat tab lama, lalu membayar lagi lewat tab baru | Akses sudah ada dari pembayaran pertama; **tidak ada akses, email, atau kuota promo ganda** | Tanda merah + catatan (uang masuk dua kali) |
 
+Kasus langka ketiga: Midtrans melaporkan "lunas" untuk nomor lama yang dulunya **transaksi gratis** (promo 100%, nominal Rp 0). Midtrans tidak pernah menerbitkan pembayaran bernilai 0, jadi ini janggal dan diperlakukan seperti nominal tidak cocok (tanpa akses, ditinjau).
+
 Yang **bukan** alasan tinjauan: kabar "kedaluwarsa", "dibatalkan", atau "ditolak" untuk nomor **lama**. Itu diabaikan (dicatat di log saja) dan **tidak mengubah** transaksinya, karena transaksi itu mungkin sudah dibayar lewat nomor baru atau masih menunggu nomor barunya. Nomor aktif yang kedaluwarsa tetap bekerja seperti biasa (tidak ada perubahan).
 
 ## Jawaban untuk "apa yang terjadi bila nominal tidak cocok?"
@@ -66,6 +68,34 @@ Ia menanyakan ke Midtrans (sumber yang benar) tiap transaksi **pending** berumur
 | `galat` | Gagal bertanya (jaringan, kunci salah, dsb.) | Ulangi nanti; periksa kunci server dan mode |
 
 Di akhir ada ringkasan jumlah per hasil dan total nominalnya, serta jumlah transaksi gratis yang dilewati.
+
+Contoh keluaran (**data sintetis** dan Midtrans palsu; bukan data produksi):
+
+```
+Rekonsiliasi transaksi pending LMS dengan Midtrans
+Mode Midtrans : SANDBOX (api.sandbox.midtrans.com)
+Mode jalankan : DRY-RUN (hanya membaca; tidak ada perubahan data)
+Cakupan       : pending dibuat <= 60 hari terakhir, nominal > 0, maksimal 100 transaksi per jalankan
+
++--------------------------------+-------------+-----------------------------+------------------+---------+-----------------+
+| Kode transaksi                 | Nominal LMS | Status Midtrans             | Nominal Midtrans | Selisih | Hasil           |
++--------------------------------+-------------+-----------------------------+------------------+---------+-----------------+
+| TRX-01M9QFGGZMQ66BDX609B070YD1 | 150.000     | settlement                  | 150.000          | 0       | lunas-cocok     |
+| TRX-01M9QFGGZNX99NK6H3DJPG07BB | 135.000     | pending                     | 135.000          | 0       | masih-pending   |
+| TRX-01M9QFGGZNX99NK6H3DJPG07BC | 150.000     | tidak ditemukan di Midtrans | -                | -       | tidak-ditemukan |
+| BDL-01M9QFGGZPA7WPHPE9F8Q91D4R | 250.000     | settlement                  | 200.000          | -50.000 | lunas-selisih   |
++--------------------------------+-------------+-----------------------------+------------------+---------+-----------------+
+
+Ringkasan
+  Diperiksa       : 4 (dari 4 transaksi pending)
+  lunas-cocok     : 1 transaksi, Rp 150.000  (lunas di Midtrans, nominal sama)
+  lunas-selisih   : 1 transaksi, Rp 250.000  (lunas di Midtrans, nominal BEDA: tinjau manual)
+  masih-pending   : 1 transaksi, Rp 135.000  (order ada, belum dibayar)
+  tidak-ditemukan : 1 transaksi, Rp 150.000  (tidak pernah dibayar: Midtrans tidak mengenal order ini)
+  Dilewati        : 1 transaksi gratis (nominal 0: tidak ada order di Midtrans)
+
+Ada transaksi yang lunas di Midtrans dengan nominal sama. Setelah tabel di atas diperiksa, terapkan HANYA baris itu dengan: php artisan transactions:reconcile --execute --yes
+```
 
 Setelah tabel diperiksa dan Anda setuju, **hanya** baris `lunas-cocok` dapat diterapkan:
 
