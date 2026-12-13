@@ -24,14 +24,19 @@ use Throwable;
  * 2. SIDIK JARI isi berubah. updated_at sertifikat saja tidak cukup: nama pengguna ada di tabel users dan judul
  *    kursus di tabel courses, sehingga ubah nama/judul tidak menyentuh baris sertifikat. Sidik jari (sha256) dihitung
  *    dari semua yang dirender ke PDF (kode, UUID, predikat, tanggal terbit, nama, judul kursus, URL QR) ditambah
- *    versi templat dan hash berkas templat/gambar. 16 hex pertamanya dipakai sebagai bagian nama berkas, jadi
- *    tidak perlu kolom tambahan; ETag HTTP juga diturunkan dari sidik jari yang sama.
+ *    versi templat, hash berkas templat/gambar, dan LOCALE aplikasi (nama bulan pada tanggal terbit mengikutinya,
+ *    mis. October/Oktober). 16 hex pertamanya dipakai sebagai bagian nama berkas, jadi tidak perlu kolom
+ *    tambahan; ETag HTTP juga diturunkan dari sidik jari yang sama.
  *
  * Penyimpanan: disk 'local' (storage/app/private), tidak terjangkau web. Nama berkas
  * `certificate-pdf/<hmac(uuid)>-<sidik>.pdf` tidak memuat UUID/kode, hanya heksadesimal (tidak bisa menjadi
  * path traversal), dan kolom pdf_path hanya dipercaya bila sama persis dengan nama yang dihitung ulang.
  * Saat PDF dibuat ulang, berkas lama dihapus: satu berkas per sertifikat, tidak menumpuk (±266 kB per PDF,
  * terukur di sandbox, karena gambar latar dan logo ikut tertanam).
+ *
+ * Gagal-aman: cache hanyalah optimasi. Bila berkas tidak bisa ditulis (kuota cPanel, izin, disk penuh) PDF yang
+ * sudah dirender tetap disajikan langsung (CertificatePdfResult::bytes) dan hanya peringatan yang dicatat. Begitu
+ * pula bila driver cache tidak punya kunci, kunci rusak (galat), atau kolom pdf_* belum ada.
  */
 class CertificatePdfCache
 {
@@ -45,8 +50,8 @@ class CertificatePdfCache
     /** ±15 detik menunggu pembuat lain sebelum membuat sendiri (jangan pernah gagal 500 karena kunci). */
     private const WAIT_MAX_POLLS = 100;
 
-    /** @var array<string, string>|null */
-    private static ?array $assetHashes = null;
+    /** Memo per instance (satu permintaan): berkas gambar tidak di-hash berulang kali dalam satu permintaan. */
+    private ?array $assetHashes = null;
 
     public function __construct(private readonly CertificatePdfGenerator $generator) {}
 
@@ -57,8 +62,9 @@ class CertificatePdfCache
         $certificate->loadMissing(['user:id,name', 'course:id,title']);
 
         return hash('sha256', json_encode([
-            'versi' => self::TEMPLATE_VERSION,
-            'templat' => self::assetHashes(),
+            'versi' => static::TEMPLATE_VERSION,
+            'templat' => $this->assetHashes(),
+            'locale' => app()->getLocale(),
             'kode' => $certificate->certificate_code,
             'uuid' => $certificate->uuid,
             'predikat' => $certificate->grade,
@@ -91,44 +97,49 @@ class CertificatePdfCache
     // ------------------------------------------------------------------ pemakaian
 
     /**
-     * Path absolut PDF yang sah untuk sertifikat; membuatnya (sekali, dengan kunci) bila belum ada atau basi.
+     * PDF yang sah untuk sertifikat; dibuat (sekali, dengan kunci) bila belum ada atau basi.
      *
-     * @throws Throwable bila PDF gagal dibuat
+     * @throws Throwable bila PDF gagal dibuat (merender). Gagal MENYIMPAN tidak melempar: byte dikembalikan langsung.
      */
-    public function ensure(Certificate $certificate): string
+    public function ensure(Certificate $certificate): CertificatePdfResult
     {
         $disk = Storage::disk('local');
         $fingerprint = $this->fingerprint($certificate);
 
         // Jalur cepat: tanpa kunci dan tanpa kueri tambahan.
         if ($path = $this->validPath($certificate, $fingerprint)) {
-            return $disk->path($path);
+            return CertificatePdfResult::file($disk->path($path));
         }
 
         $lock = $this->makeLock($certificate);
         $held = false;
 
         try {
-            if ($lock !== null) {
-                for ($poll = 0; ! ($held = $this->acquire($lock)); $poll++) {
-                    // Permintaan lain sedang membuat PDF yang sama: tunggu sebentar lalu sajikan hasilnya.
-                    if ($poll >= self::WAIT_MAX_POLLS) {
-                        break; // pemegang kunci macet/lambat: layani sendiri daripada gagal
-                    }
-                    Sleep::for(self::WAIT_POLL_MS)->milliseconds();
-                    if ($path = $this->validPath($this->reload($certificate), $fingerprint)) {
-                        return $disk->path($path);
-                    }
+            for ($poll = 0; $lock !== null; $poll++) {
+                $status = $this->acquire($lock);
+                if ($status === true) {
+                    $held = true;
+                    break;
+                }
+                // Kunci ERROR (store rusak/tabel kunci hilang) bukan "dipegang orang lain": menunggu tidak akan
+                // menolong, jadi langsung layani tanpa kunci (paling buruk PDF dibuat dua kali).
+                // Kunci dipegang pembuat lain: tunggu sebentar; setelah batas tunggu, layani sendiri (bukan 500).
+                if ($status === null || $poll >= self::WAIT_MAX_POLLS) {
+                    break;
+                }
+                Sleep::for(self::WAIT_POLL_MS)->milliseconds();
+                if ($path = $this->validPath($this->reload($certificate), $fingerprint)) {
+                    return CertificatePdfResult::file($disk->path($path));
                 }
             }
 
             // Periksa ulang di dalam kunci: pembuat sebelumnya mungkin sudah selesai.
             $fresh = $this->reload($certificate);
             if ($path = $this->validPath($fresh, $fingerprint)) {
-                return $disk->path($path);
+                return CertificatePdfResult::file($disk->path($path));
             }
 
-            return $disk->path($this->generate($fresh, $fingerprint));
+            return $this->generate($fresh, $fingerprint);
         } finally {
             if ($held) {
                 $this->releaseQuietly($lock);
@@ -158,7 +169,7 @@ class CertificatePdfCache
         return $path;
     }
 
-    private function generate(Certificate $certificate, string $fingerprint): string
+    private function generate(Certificate $certificate, string $fingerprint): CertificatePdfResult
     {
         $disk = Storage::disk('local');
         // Dicatat SEBELUM membaca/merender: perubahan sertifikat selama proses membuat updated_at > pdf_generated_at.
@@ -173,17 +184,14 @@ class CertificatePdfCache
         $path = $this->pathFromFingerprint($certificate, $fingerprint);
         $lama = $certificate->pdf_path;
 
-        // Tulis ke berkas sementara lalu ganti nama: pembaca lain tidak pernah melihat PDF setengah jadi.
-        $sementara = self::DIR . '/.tmp-' . Str::random(16);
         try {
-            $disk->put($sementara, $bytes);
-            if (! $disk->move($sementara, $path)) {
-                throw new RuntimeException('Gagal menyimpan PDF.');
-            }
-        } finally {
-            if ($disk->exists($sementara)) {
-                $disk->delete($sementara);
-            }
+            $this->store($disk, $path, $bytes);
+        } catch (Throwable $e) {
+            // Cache hanya optimasi: folder tidak bisa dibuat/ditulis (kuota, izin, disk penuh) tidak boleh membuat
+            // sertifikat tidak bisa diunduh (sebelum D2 PDF tidak menyentuh disk sama sekali). Sajikan byte-nya.
+            Log::warning('certificate.pdf.store_failed', ['certificate_id' => $certificate->id, 'exception' => $e::class]);
+
+            return CertificatePdfResult::bytes($bytes);
         }
 
         try {
@@ -194,7 +202,7 @@ class CertificatePdfCache
             // (perilaku lama) sampai migrasi dijalankan. Unduhan tidak boleh gagal karena ini.
             Log::warning('certificate.pdf.cache_pointer_failed', ['certificate_id' => $certificate->id, 'sqlstate' => $e->getCode()]);
 
-            return $path;
+            return CertificatePdfResult::file($disk->path($path));
         }
 
         // Ganti, bukan menumpuk: hapus berkas versi sebelumnya (hanya bila namanya berbentuk milik kita).
@@ -208,7 +216,30 @@ class CertificatePdfCache
             'ms' => (int) round((microtime(true) - $t0) * 1000),
         ]);
 
-        return $path;
+        return CertificatePdfResult::file($disk->path($path));
+    }
+
+    /**
+     * Tulis ke berkas sementara lalu ganti nama: pembaca lain tidak pernah melihat PDF setengah jadi.
+     *
+     * @throws Throwable bila folder/berkas tidak bisa ditulis
+     */
+    private function store(\Illuminate\Contracts\Filesystem\Filesystem $disk, string $path, string $bytes): void
+    {
+        $sementara = self::DIR . '/.tmp-' . Str::random(16);
+        try {
+            if ($disk->put($sementara, $bytes) === false || ! $disk->move($sementara, $path)) {
+                throw new RuntimeException('Gagal menyimpan PDF.');
+            }
+        } finally {
+            try {
+                if ($disk->exists($sementara)) {
+                    $disk->delete($sementara);
+                }
+            } catch (Throwable) {
+                // Pembersihan berkas sementara tidak boleh menutupi galat aslinya.
+            }
+        }
     }
 
     /** Query builder, bukan Eloquent: menyimpan penunjuk cache tidak boleh mengubah updated_at sertifikat. */
@@ -242,14 +273,15 @@ class CertificatePdfCache
         }
     }
 
-    private function acquire(\Illuminate\Contracts\Cache\Lock $lock): bool
+    /** true = kunci didapat; false = dipegang pembuat lain; null = kunci ERROR (dicatat satu kali, jangan menunggu). */
+    private function acquire(\Illuminate\Contracts\Cache\Lock $lock): ?bool
     {
         try {
             return $lock->get();
         } catch (Throwable $e) {
             Log::warning('certificate.pdf.lock_unavailable', ['error' => $e::class]);
 
-            return false;
+            return null;
         }
     }
 
@@ -262,24 +294,29 @@ class CertificatePdfCache
         }
     }
 
-    /** Hash isi templat dan gambar yang dirender ke PDF: mengganti gambar latar/tanda tangan membuat cache basi. */
-    private static function assetHashes(): array
+    /** Berkas yang isinya ikut menentukan tampilan PDF (templat dan gambar). */
+    protected function assetFiles(): array
     {
-        if (self::$assetHashes === null) {
-            $berkas = [
-                resource_path('views/livewire/certificate/show.blade.php'),
-                public_path('img/bg-sertif.png'),
-                public_path('img/trilogika.png'),
-                public_path('img/lalpk-akre.png'),
-                public_path('img/qr-3logika.png'),
-                public_path('img/ttd.png'),
-            ];
-            self::$assetHashes = [];
-            foreach ($berkas as $b) {
-                self::$assetHashes[basename($b)] = is_file($b) ? (string) md5_file($b) : 'hilang';
+        return [
+            resource_path('views/livewire/certificate/show.blade.php'),
+            public_path('img/bg-sertif.png'),
+            public_path('img/trilogika.png'),
+            public_path('img/lalpk-akre.png'),
+            public_path('img/qr-3logika.png'),
+            public_path('img/ttd.png'),
+        ];
+    }
+
+    /** Hash isi templat dan gambar yang dirender ke PDF: mengganti gambar latar/tanda tangan membuat cache basi. */
+    private function assetHashes(): array
+    {
+        if ($this->assetHashes === null) {
+            $this->assetHashes = [];
+            foreach ($this->assetFiles() as $berkas) {
+                $this->assetHashes[basename($berkas)] = is_file($berkas) ? (string) md5_file($berkas) : 'hilang';
             }
         }
 
-        return self::$assetHashes;
+        return $this->assetHashes;
     }
 }

@@ -7,9 +7,12 @@ use App\Models\Course;
 use App\Models\User;
 use App\Services\CertificatePdfCache;
 use App\Services\CertificatePdfGenerator;
+use App\Support\QrPng;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Tests\TestCase;
@@ -33,24 +36,101 @@ class CertificatePdfTest extends TestCase
         Storage::fake('local');
     }
 
-    /** Ganti pembuat PDF dengan versi palsu yang mencatat setiap pemanggilan; isinya memuat nama pengguna saat dibuat. */
-    private function fakeGenerator(): void
+    /**
+     * Ganti pembuat PDF dengan versi palsu yang mencatat setiap pemanggilan; isinya memuat nama pengguna saat dibuat.
+     * $saatRender (opsional) dipanggil di tengah proses membuat, untuk meniru kejadian yang terjadi selama render.
+     */
+    private function fakeGenerator(?\Closure $saatRender = null): void
     {
         $this->panggilan = [];
-        $this->app->bind(CertificatePdfGenerator::class, function () {
-            return new class($this->panggilan) extends CertificatePdfGenerator
+        $this->app->bind(CertificatePdfGenerator::class, function () use ($saatRender) {
+            return new class($this->panggilan, $saatRender) extends CertificatePdfGenerator
             {
-                public function __construct(private array &$log) {}
+                public function __construct(private array &$log, private ?\Closure $saatRender = null) {}
 
                 public function render(Certificate $certificate): string
                 {
                     $certificate->loadMissing(['user', 'course']);
                     $this->log[] = $certificate->user->name . '|' . $certificate->course->title;
+                    if ($this->saatRender) {
+                        ($this->saatRender)($certificate);
+                    }
 
                     return '%PDF-1.4 palsu ' . $certificate->user->name . ' ' . count($this->log) . "\n%%EOF";
                 }
             };
         });
+    }
+
+    /** Ganti Cache::lock(): get() menjalankan $saatGet (mengembalikan bool atau melempar); release() tidak berbuat apa pun. */
+    private function swapLock(\Closure $saatGet): void
+    {
+        Cache::swap(new class(Cache::getFacadeRoot(), $saatGet)
+        {
+            public function __construct(private $asli, private \Closure $saatGet) {}
+
+            public function lock(...$args)
+            {
+                return new class($this->saatGet) implements \Illuminate\Contracts\Cache\Lock
+                {
+                    public function __construct(private \Closure $saatGet) {}
+
+                    public function get($callback = null)
+                    {
+                        return ($this->saatGet)();
+                    }
+
+                    public function block($seconds, $callback = null)
+                    {
+                        return true;
+                    }
+
+                    public function release()
+                    {
+                        return true;
+                    }
+
+                    public function owner()
+                    {
+                        return 'uji';
+                    }
+
+                    public function forceRelease(): void {}
+                };
+            }
+
+            public function __call($metode, $args)
+            {
+                return $this->asli->$metode(...$args);
+            }
+        });
+    }
+
+    /**
+     * Ganti disk 'local' dengan pembungkus yang mencatat setiap put(); mode 'false' membuat put() gagal (return false),
+     * seperti disk dengan throw=false yang penuh/tidak bisa ditulis.
+     */
+    private function diskPencatat(string $mode = 'normal'): object
+    {
+        $asli = Storage::fake('local');
+        $disk = new class($asli->getDriver(), $asli->getAdapter(), $asli->getConfig()) extends FilesystemAdapter
+        {
+            public string $mode = 'normal';
+
+            /** @var array<int, string> */
+            public array $puts = [];
+
+            public function put($path, $contents, $options = [])
+            {
+                $this->puts[] = $path;
+
+                return $this->mode === 'false' ? false : parent::put($path, $contents, $options);
+            }
+        };
+        $disk->mode = $mode;
+        Storage::set('local', $disk);
+
+        return $disk;
     }
 
     private function unduh(Certificate $c, string $rute = 'certificate.pdf', array $header = [])
@@ -448,21 +528,389 @@ class CertificatePdfTest extends TestCase
         $this->assertTrue(Cache::lock('certpdf:' . $c->uuid, 5)->get(), 'kunci dilepas setelah gagal');
     }
 
-    // ------------------------------------------------------------------ (d) PDF sungguhan + QR
+    // ------------------------------------------------------------------ gagal-aman: cache hanya optimasi
 
-    public function test_real_pdf_starts_with_pdf_header_and_embeds_the_qr_image(): void
+    public function test_unwritable_cache_folder_still_serves_the_pdf_instead_of_500(): void
     {
+        $this->fakeGenerator();
+        $c = $this->makeCertificate();
+        // Folder cache tidak bisa dibuat/ditulis (kuota, izin, disk penuh): BERKAS biasa menggantikan folder certificate-pdf.
+        $penghalang = Storage::disk('local')->path('certificate-pdf');
+        file_put_contents($penghalang, 'bukan folder');
+        Log::spy();
+
+        $r = $this->unduh($c)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        $this->assertStringStartsWith('%PDF', $this->isiBerkas($r));
+        $this->assertStringContainsString('private', (string) $r->headers->get('Cache-Control'));
+        $this->assertStringContainsString('max-age=3600', (string) $r->headers->get('Cache-Control'));
+        $this->assertNotEmpty($r->headers->get('ETag'));
+        $this->assertStringContainsString('certificate-' . self::KODE . '.pdf', (string) $r->headers->get('Content-Disposition'));
+        $this->assertNull($c->fresh()->pdf_path, 'tidak ada penunjuk ke berkas yang tidak pernah ada');
+        Log::shouldHaveReceived('warning')->withArgs(fn ($pesan) => $pesan === 'certificate.pdf.store_failed')->once();
+        Log::shouldNotHaveReceived('error');
+
+        // Setelah folder dipulihkan, unduhan berikutnya kembali disimpan dan disajikan dari cache.
+        unlink($penghalang);
+        $this->unduh($c)->assertOk();
+        $this->assertNotNull($c->fresh()->pdf_path);
+        $this->unduh($c)->assertOk();
+        $this->assertCount(2, $this->panggilan, 'dibuat dua kali (gagal simpan, lalu berhasil), ketiga dari cache');
+    }
+
+    public function test_write_returning_false_still_serves_the_pdf_and_leaves_no_pointer(): void
+    {
+        $this->fakeGenerator();
+        $this->diskPencatat('false');
         $c = $this->makeCertificate();
 
         $r = $this->unduh($c)->assertOk();
-        $pdf = $this->isiBerkas($r);
+
+        $this->assertStringStartsWith('%PDF', $this->isiBerkas($r));
+        $this->assertNull($c->fresh()->pdf_path);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_pdf_that_cannot_be_rendered_is_still_a_500(): void
+    {
+        // Gagal MENYIMPAN dimaafkan; gagal MEMBUAT PDF tetap 500 (tidak ada yang bisa disajikan).
+        $this->app->bind(CertificatePdfGenerator::class, fn () => new class extends CertificatePdfGenerator
+        {
+            public function render(Certificate $certificate): string
+            {
+                return '<html>bukan pdf</html>';
+            }
+        });
+        $c = $this->makeCertificate();
+
+        $this->unduh($c)->assertStatus(500);
+
+        $this->assertNull($c->fresh()->pdf_path);
+        $this->assertSame([], Storage::disk('local')->allFiles(), 'keluaran yang bukan PDF tidak pernah disimpan');
+    }
+
+    public function test_lock_error_does_not_wait_and_logs_once(): void
+    {
+        // Kunci ERROR (mis. tabel cache_locks hilang) berbeda dari kunci DIPEGANG orang lain: menunggu 100 x 150 ms
+        // (±16 detik) dan 101 baris log tidak akan menolong. Layani langsung tanpa kunci.
+        $this->fakeGenerator();
+        $c = $this->makeCertificate();
+        Sleep::fake();
+        Log::spy();
+        $this->swapLock(fn () => throw new \RuntimeException('tabel cache_locks tidak ada'));
+
+        $r = $this->unduh($c)->assertOk();
+
+        $this->assertStringStartsWith('%PDF', $this->isiBerkas($r));
+        $this->assertCount(1, $this->panggilan);
+        Sleep::assertNeverSlept();
+        Log::shouldHaveReceived('warning')->withArgs(fn ($pesan) => $pesan === 'certificate.pdf.lock_unavailable')->once();
+        $this->assertNotNull($c->fresh()->pdf_path, 'tetap disimpan ke cache');
+    }
+
+    public function test_lock_that_is_merely_held_is_still_waited_for(): void
+    {
+        // Pembeda dari kunci error: kunci dipegang (get() = false) memang ditunggu sampai batas, lalu dilayani sendiri.
+        $this->fakeGenerator();
+        $c = $this->makeCertificate();
+        Sleep::fake();
+        $this->swapLock(fn () => false);
+
+        $this->unduh($c)->assertOk();
+
+        Sleep::assertSleptTimes(100);
+        $this->assertCount(1, $this->panggilan);
+    }
+
+    public function test_a_pdf_finished_by_another_request_just_before_the_lock_is_acquired_is_served_not_rebuilt(): void
+    {
+        $this->fakeGenerator();
+        $c = $this->makeCertificate();
+        $this->swapLock(function () use ($c) {
+            // Permintaan lain menyelesaikan PDF persis di antara pemeriksaan jalur cepat dan perolehan kunci.
+            $path = app(CertificatePdfCache::class)->pathFor($c);
+            Storage::disk('local')->put($path, '%PDF-1.4 hasil proses lain');
+            DB::table('certificates')->where('id', $c->id)->update(['pdf_path' => $path, 'pdf_generated_at' => now()->addSecond()]);
+
+            return true;
+        });
+
+        $r = $this->unduh($c)->assertOk();
+
+        $this->assertSame('%PDF-1.4 hasil proses lain', $this->isiBerkas($r));
+        $this->assertCount(0, $this->panggilan, 'pemeriksaan ulang di dalam kunci: tidak membuat PDF kedua');
+    }
+
+    public function test_lock_held_while_building_expires_by_itself_if_the_holder_dies(): void
+    {
+        // Kunci tanpa TTL (0) pada store array tidak pernah kedaluwarsa; pemegang yang mati menahan sertifikat selamanya.
+        $this->fakeGenerator(function (Certificate $c) {
+            $sama = Cache::lock('certpdf:' . $c->uuid, 30);
+            $this->assertFalse($sama->get(), 'kunci dipegang selama PDF dibuat');
+
+            $this->travel(31)->seconds();
+
+            $this->assertTrue($sama->get(), 'kunci kedaluwarsa sendiri sesudah 30 detik');
+            $sama->release();
+        });
+        $c = $this->makeCertificate();
+
+        $this->unduh($c)->assertOk();
+    }
+
+    public function test_certificate_changed_while_the_pdf_is_being_built_makes_the_cache_stale(): void
+    {
+        // pdf_generated_at dicatat SEBELUM render. Kalau dicatat sesudahnya, perubahan sertifikat selama render
+        // (updated_at lebih baru dari awal render) tidak terdeteksi dan PDF lama disajikan.
+        $this->fakeGenerator(function (Certificate $c) {
+            $this->travel(5)->seconds();
+            DB::table('certificates')->where('id', $c->id)->update(['updated_at' => now()]);
+        });
+        $c = $this->makeCertificate();
+
+        $this->unduh($c)->assertOk();
+        $this->unduh($c)->assertOk();
+
+        $this->assertCount(2, $this->panggilan, 'diubah selama render -> unduhan berikutnya membuat ulang');
+    }
+
+    public function test_pdf_is_written_to_a_temp_file_and_moved_never_written_directly_to_its_final_name(): void
+    {
+        $this->fakeGenerator();
+        $disk = $this->diskPencatat();
+        $c = $this->makeCertificate();
+
+        $this->unduh($c)->assertOk();
+
+        $akhir = $c->fresh()->pdf_path;
+        $this->assertNotEmpty($disk->puts);
+        $this->assertNotContains($akhir, $disk->puts, 'pembaca tidak boleh melihat PDF setengah jadi pada nama akhir');
+        $this->assertMatchesRegularExpression('~^certificate-pdf/\.tmp-~', $disk->puts[0]);
+        $this->assertSame([$akhir], Storage::disk('local')->allFiles(), 'berkas sementara tidak tertinggal');
+    }
+
+    public function test_cache_file_name_is_a_keyed_hash_and_not_derivable_from_the_uuid(): void
+    {
+        $this->fakeGenerator();
+        $c = $this->makeCertificate();
+        $this->unduh($c)->assertOk();
+
+        $path = $c->fresh()->pdf_path;
+        $nama = substr($path, strlen('certificate-pdf/'), 32);
+
+        $this->assertNotSame(str_replace('-', '', $c->uuid), $nama, 'bukan UUID tanpa strip');
+        $this->assertNotSame(md5($c->uuid), $nama);
+        $this->assertNotSame(hash('sha256', $c->uuid), $nama . substr(hash('sha256', $c->uuid), 32));
+        $this->assertSame(substr(hash_hmac('sha256', $c->uuid, config('app.key')), 0, 32), $nama, 'HMAC berkunci APP_KEY');
+
+        // Tanpa APP_KEY nama tidak bisa dihitung ulang: kunci lain -> nama lain.
+        $asli = app(CertificatePdfCache::class)->pathFor($c);
+        config(['app.key' => 'base64:' . base64_encode(str_repeat('k', 32))]);
+        $this->assertNotSame($asli, app(CertificatePdfCache::class)->pathFor($c));
+    }
+
+    // ------------------------------------------------------------------ sidik jari: locale, templat, versi
+
+    public function test_changing_the_app_locale_rebuilds_the_cached_pdf(): void
+    {
+        // Nama bulan pada tanggal terbit mengikuti locale (October/Oktober). Tanpa locale di sidik jari, sertifikat
+        // yang sama tampil berbeda tergantung kapan pertama kali diunduh (mis. setelah APP_LOCALE=id dipasang).
+        $this->fakeGenerator();
+        $c = $this->makeCertificate();
+        $semula = app()->getLocale();
+
+        try {
+            app()->setLocale('en');
+            $etagEn = $this->unduh($c)->assertOk()->headers->get('ETag');
+            $this->unduh($c)->assertOk();
+            $this->assertCount(1, $this->panggilan);
+
+            app()->setLocale('id');
+            $r = $this->unduh($c)->assertOk();
+
+            $this->assertCount(2, $this->panggilan, 'locale berubah -> PDF dibuat ulang');
+            $this->assertNotSame($etagEn, $r->headers->get('ETag'), 'validator HTTP ikut berubah');
+            $this->assertCount(1, Storage::disk('local')->files('certificate-pdf'), 'berkas lama diganti, tidak menumpuk');
+        } finally {
+            app()->setLocale($semula);
+        }
+    }
+
+    /** CertificatePdfCache yang daftar berkas templat/gambarnya diganti (dan versi templatnya, bila diberikan). */
+    private function bindCache(array $berkas, int $versi = 1): void
+    {
+        $this->app->bind(CertificatePdfCache::class, function ($app) use ($berkas, $versi) {
+            $kelas = $versi === 2
+                ? new class($app->make(CertificatePdfGenerator::class), $berkas) extends CertificatePdfCache
+                {
+                    public const TEMPLATE_VERSION = 2;
+
+                    public function __construct(CertificatePdfGenerator $g, private array $berkas)
+                    {
+                        parent::__construct($g);
+                    }
+
+                    protected function assetFiles(): array
+                    {
+                        return $this->berkas;
+                    }
+                }
+                : new class($app->make(CertificatePdfGenerator::class), $berkas) extends CertificatePdfCache
+                {
+                    public function __construct(CertificatePdfGenerator $g, private array $berkas)
+                    {
+                        parent::__construct($g);
+                    }
+
+                    protected function assetFiles(): array
+                    {
+                        return $this->berkas;
+                    }
+                };
+
+            return $kelas;
+        });
+    }
+
+    public function test_changing_a_template_or_image_file_rebuilds_the_cached_pdf(): void
+    {
+        $this->fakeGenerator();
+        Storage::disk('local')->put('uji/gambar-latar.png', 'versi 1');
+        $this->bindCache([Storage::disk('local')->path('uji/gambar-latar.png')]);
+        $c = $this->makeCertificate();
+
+        $this->unduh($c)->assertOk();
+        $this->unduh($c)->assertOk();
+        $this->assertCount(1, $this->panggilan);
+
+        Storage::disk('local')->put('uji/gambar-latar.png', 'versi 2 (gambar latar diganti)');
+        $this->unduh($c)->assertOk();
+
+        $this->assertCount(2, $this->panggilan, 'isi berkas templat/gambar berubah -> cache basi');
+        $this->assertCount(1, Storage::disk('local')->files('certificate-pdf'));
+    }
+
+    public function test_a_missing_template_file_is_part_of_the_fingerprint_too(): void
+    {
+        $this->fakeGenerator();
+        Storage::disk('local')->put('uji/ttd.png', 'ada');
+        $this->bindCache([Storage::disk('local')->path('uji/ttd.png')]);
+        $c = $this->makeCertificate();
+        $this->unduh($c)->assertOk();
+
+        Storage::disk('local')->delete('uji/ttd.png');
+        $this->unduh($c)->assertOk();
+
+        $this->assertCount(2, $this->panggilan);
+    }
+
+    public function test_bumping_the_template_version_rebuilds_the_cached_pdf(): void
+    {
+        $this->fakeGenerator();
+        $this->bindCache([], 1);
+        $c = $this->makeCertificate();
+        $this->unduh($c)->assertOk();
+        $this->unduh($c)->assertOk();
+        $this->assertCount(1, $this->panggilan);
+
+        $this->bindCache([], 2); // rilis berikutnya menaikkan TEMPLATE_VERSION
+        $this->unduh($c)->assertOk();
+
+        $this->assertCount(2, $this->panggilan, 'versi templat berubah -> cache basi');
+    }
+
+    // ------------------------------------------------------------------ (d) PDF sungguhan + QR
+
+    /** PDF sungguhan (Html2Pdf) untuk sertifikat; APP_URL sengaja BUKAN host permintaan tes (http://localhost). */
+    private function pdfSungguhan(): array
+    {
+        config(['app.url' => 'https://lms.contoh-verifikasi.test']);
+        $c = $this->makeCertificate();
+
+        return [$c, $this->isiBerkas($this->unduh($c)->assertOk())];
+    }
+
+    /** Gabungan data semua chunk IDAT sebuah PNG (TCPDF menanamkannya apa adanya ke objek gambar PDF). */
+    private function idat(string $png): string
+    {
+        $idat = '';
+        for ($o = 8; $o < strlen($png);) {
+            $panjang = unpack('N', substr($png, $o, 4))[1];
+            if (substr($png, $o + 4, 4) === 'IDAT') {
+                $idat .= substr($png, $o + 8, $panjang);
+            }
+            $o += 12 + $panjang;
+        }
+
+        return $idat;
+    }
+
+    /** Teks isi halaman: semua aliran FlateDecode di PDF dibuka dan digabung. */
+    private function isiHalaman(string $pdf): string
+    {
+        $isi = '';
+        preg_match_all('~stream\r?\n(.*?)\r?\nendstream~s', $pdf, $m);
+        foreach ($m[1] as $aliran) {
+            $buka = @gzuncompress($aliran);
+            if ($buka !== false) {
+                $isi .= $buka . "\n";
+            }
+        }
+
+        return $isi;
+    }
+
+    public function test_real_pdf_starts_with_pdf_header_and_embeds_the_qr_image(): void
+    {
+        [$c, $pdf] = $this->pdfSungguhan();
 
         $this->assertStringStartsWith('%PDF', $pdf);
         $this->assertGreaterThan(20_000, strlen($pdf));
 
         // Gambar QR: PNG GD persegi dengan sisi = (modul + zona tenang) x skala. Cari objek /Image dengan ukuran itu.
-        $qr = \App\Support\QrPng::make(CertificatePdfGenerator::validationUrl($c));
+        $qr = QrPng::make(CertificatePdfGenerator::validationUrl($c));
         $this->assertSame(1, preg_match_all('~/Subtype\s*/Image\s*/Width\s+' . $qr['size'] . '\s*/Height\s+' . $qr['size'] . '~', $pdf), 'tepat satu gambar QR (' . $qr['size'] . 'px) di PDF');
+    }
+
+    public function test_real_pdf_qr_encodes_the_validation_url_built_from_app_url(): void
+    {
+        // Fungsi validationUrl() sendiri diuji terpisah; di sini yang dibuktikan adalah apa yang BENAR-BENAR tertanam
+        // di PDF: QR menyandikan URL verifikasi berbasis APP_URL (bukan host permintaan, bukan URL PDF).
+        [$c, $pdf] = $this->pdfSungguhan();
+
+        $url = CertificatePdfGenerator::validationUrl($c);
+        $this->assertSame('https://lms.contoh-verifikasi.test/certificate/validate/' . $c->uuid, $url);
+        $this->assertNotSame('https://lms.contoh-verifikasi.test', request()->root(), 'APP_URL berbeda dari host permintaan tes');
+
+        $this->assertTrue(str_contains($pdf, $this->idat(QrPng::make($url)['png'])), 'QR di PDF = URL verifikasi berbasis APP_URL');
+
+        foreach ([
+            'URL PDF' => route('certificate.pdf', $c->uuid),
+            'URL verifikasi berbasis host permintaan' => route('certificate.validate', $c->uuid),
+        ] as $nama => $salah) {
+            $this->assertFalse(str_contains($pdf, $this->idat(QrPng::make($salah)['png'])), "QR di PDF bukan $nama");
+        }
+    }
+
+    public function test_real_pdf_shows_the_qr_at_90px_square(): void
+    {
+        [, $pdf] = $this->pdfSungguhan();
+
+        // 90 px = 67,5 pt. Gambar QR digambar persegi pada ukuran itu (QR yang terlalu kecil tidak terpindai).
+        $this->assertSame(1, preg_match_all('~q 67\.5\d* 0 0 67\.5\d* [\d.]+ [\d.]+ cm /I\d+ Do Q~', $this->isiHalaman($pdf)), 'tepat satu gambar 67,5 x 67,5 pt');
+    }
+
+    public function test_real_pdf_text_has_the_holder_course_code_and_date_on_a_landscape_a4_page(): void
+    {
+        [$c, $pdf] = $this->pdfSungguhan();
+        $isi = $this->isiHalaman($pdf);
+
+        $this->assertStringContainsString('(' . self::NAMA . ')', $isi, 'nama peserta tercetak');
+        $this->assertStringContainsString('(' . self::JUDUL . ')', $isi, 'judul kursus tercetak');
+        $this->assertStringContainsString('(' . self::KODE . ')', $isi, 'nomor sertifikat tercetak');
+        $this->assertStringContainsString('(Yogyakarta, ' . $c->issued_at->translatedFormat('d F Y') . ')', $isi, 'tanggal terbit tercetak');
+        $this->assertSame(1, preg_match('~/MediaBox\s*\[0\.0+ 0\.0+ 841\.8\d+ 595\.2\d+\]~', $pdf), 'A4 lanskap (841,89 x 595,28 pt)');
+        $this->assertSame(1, preg_match_all('~/Type\s*/Page[^s]~', $pdf), 'satu halaman');
     }
 
     public function test_real_pdf_second_download_is_served_from_cache_byte_for_byte(): void

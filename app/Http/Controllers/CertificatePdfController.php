@@ -6,14 +6,17 @@ use App\Models\Certificate;
 use App\Services\CertificatePdfCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Unduhan/pratinjau PDF sertifikat (rute publik certificate.pdf dan certificate.show, dibatasi throttle:20,1).
+ * Unduhan/pratinjau PDF sertifikat (rute publik certificate.pdf dan certificate.show, dibatasi 20/menit per IP
+ * lewat pembatas 'certificate-pdf').
  *
  * PDF dibuat sekali lalu disajikan dari disk privat (lihat CertificatePdfCache); permintaan berikutnya tidak
- * memanggil Html2Pdf lagi, dan browser yang sudah punya salinan mendapat 304 tanpa kerja apa pun.
+ * memanggil Html2Pdf lagi, dan browser yang sudah punya salinan mendapat 304 tanpa kerja apa pun. Bila berkas
+ * cache tidak bisa ditulis, PDF yang baru dirender disajikan langsung (tanpa cache) alih-alih 500.
  */
 class CertificatePdfController extends Controller
 {
@@ -38,7 +41,7 @@ class CertificatePdfController extends Controller
         }
 
         try {
-            $path = $pdf->ensure($certificate);
+            $hasil = $pdf->ensure($certificate);
         } catch (Throwable $e) {
             // Pesan Html2Pdf kadang memuat potongan HTML (nama peserta): hanya kelas galat dan awal pesan yang dicatat.
             Log::error('PDF sertifikat gagal dibuat', [
@@ -51,10 +54,18 @@ class CertificatePdfController extends Controller
 
         $nama = 'certificate-' . preg_replace('/[^A-Za-z0-9._-]+/', '_', (string) $certificate->certificate_code) . '.pdf';
 
+        if ($hasil->path === null) {
+            // Berkas cache tidak bisa ditulis: sajikan byte yang sudah dirender (header sama dengan jalur berkas).
+            $response = response($hasil->bytes, 200, $headers + ['Content-Type' => 'application/pdf']);
+            $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $nama));
+
+            return $response->setPrivate()->setMaxAge(3600);
+        }
+
         // BinaryFileResponse memanggil setPublic() di konstruktor dan menimpa header Cache-Control di atas;
         // karena itu dipaksa private lagi sesudah dibuat.
         return response()
-            ->file($path, $headers + ['Content-Type' => 'application/pdf'])
+            ->file($hasil->path, $headers + ['Content-Type' => 'application/pdf'])
             ->setPrivate()
             ->setMaxAge(3600)
             ->setContentDisposition('inline', $nama);
