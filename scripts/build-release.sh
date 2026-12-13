@@ -7,7 +7,7 @@
 #   3-public-aset.zip    public/ tanpa index.php dan .htaccess (termasuk public/build yang di-commit)
 #   4-htaccess-baru.txt  public/.htaccess dari commit itu (dipasang TERPISAH, sesudah uji; lihat docs/SOP-RILIS-CPANEL.md)
 #   version.txt          hash commit pendek (isi public/version.txt di server, langkah terakhir)
-#   SHA256SUMS           sidik jari keenam berkas di atas; periksa dengan: sha256sum -c SHA256SUMS
+#   SHA256SUMS           sidik jari kelima berkas sebelumnya (zip, htaccess, version.txt); periksa dengan: sha256sum -c SHA256SUMS
 #
 # Aturan: bangun dari `git archive <commit>` (bukan dari folder kerja), jadi berkas yang belum di-commit,
 # .env, .git, tests, node_modules, dan docs TIDAK ikut. Sama dengan rilis 10 Des 2026, tetapi dengan
@@ -129,12 +129,16 @@ done
 
 # ---- 2. composer install --no-dev ---------------------------------------------------------------
 info "[2/6] composer install --no-dev --optimize-autoloader --no-scripts"
-( cd "$SRC" && "$COMPOSER_BIN" install --no-dev --prefer-dist --optimize-autoloader --no-scripts --no-plugins --no-interaction --no-progress 2>&1 \
-    | { grep -vE '^(Warning: Ambiguous class resolution|To resolve ambiguity)' || true; } ) \
-  || err "composer install gagal (jaringan? ruang disk? composer.lock tidak sinkron dengan composer.json?)"
+# Keluaran composer (ratusan baris) disimpan di berkas; hanya ekornya ditampilkan bila gagal.
+if ! ( cd "$SRC" && "$COMPOSER_BIN" install --no-dev --prefer-dist --optimize-autoloader --no-scripts --no-plugins --no-interaction --no-progress ) > "$WORK/composer.log" 2>&1; then
+  tail -n 25 "$WORK/composer.log" >&2
+  err "composer install gagal (jaringan? ruang disk? composer.lock tidak sinkron dengan composer.json?)"
+fi
 for f in vendor/autoload.php vendor/composer/autoload_real.php vendor/composer/installed.json; do
   [ -f "$SRC/$f" ] || err "hasil composer tidak lengkap, $f tidak ada"
 done
+n_paket=$(cd "$SRC" && "$PHP_BIN" -r 'echo count(json_decode((string) file_get_contents("vendor/composer/installed.json"), true)["packages"] ?? []);')
+echo "composer: $n_paket paket terpasang (--no-dev). Log lengkap ada di $WORK/composer.log bila memakai --simpan-kerja."
 [ ! -d "$SRC/vendor/phpunit" ] || err "vendor/phpunit ada: --no-dev tidak berlaku"
 # Bila dist tidak tersedia, composer mengkloning dari git dan meninggalkan .git di tiap paket. Jangan ikut dibawa ke server.
 find "$SRC/vendor" -name .git -prune -exec rm -rf {} +
