@@ -12,9 +12,9 @@ use Tests\TestCase;
 
 /**
  * Paket D (D3): migrasi transaction_codes (aditif) dan isi ulang (backfill) dari transactions.code.
- * DDL (create/drop table) tidak dipakai di sini karena MySQL meng-commit transaksi tes; yang diuji adalah
- * logika backfill-nya (dipanggil langsung) dan bentuk skema hasil migrasi. Latihan penuh (pretend/migrate/rollback)
- * ada di docs/paket-d/D3-LATIHAN-MIGRASI.md.
+ * Yang diuji: logika backfill-nya (dipanggil langsung), bentuk skema hasil migrasi, dan down() (dijalankan sungguhan
+ * oleh SATU tes khusus, tanpa baris data karena DDL meng-commit transaksi tes MySQL, dengan skema dipulihkan di
+ * finally). Latihan penuh dengan data (pretend/migrate/rollback) ada di docs/paket-d/D3-LATIHAN-MIGRASI.md.
  */
 class TransactionCodesMigrationTest extends TestCase
 {
@@ -138,17 +138,41 @@ class TransactionCodesMigrationTest extends TestCase
         $this->assertSame([$a, $b, $c->id], TransactionCode::orderBy('transaction_id')->pluck('transaction_id')->all());
     }
 
-    public function test_rollback_only_drops_the_new_structures(): void
+    public function test_rollback_really_drops_only_the_new_structures_and_migrating_again_restores_them(): void
     {
-        // down() dijalankan di latihan migrasi (DDL meng-commit transaksi tes); di sini cukup memastikan metodenya ada
-        // dan tidak menyentuh tabel lama.
-        $source = file_get_contents(base_path('database/migrations/2026_12_13_100000_create_transaction_codes_table.php'));
-        $this->assertStringContainsString("Schema::dropIfExists('transaction_codes')", $source);
-        $this->assertStringNotContainsString("dropIfExists('transactions')", $source);
+        // down() DIJALANKAN (bukan membaca teks sumbernya). DDL meng-commit transaksi tes di MySQL, jadi tes ini tidak
+        // menyisipkan baris apa pun (tidak ada yang bisa tertinggal) dan selalu memulihkan skema di finally. Urutannya
+        // sama dengan `php artisan migrate:rollback --step=2`: migrasi tanda tinjauan dulu, lalu buku kode.
+        $codes = $this->migration();
+        $review = require base_path('database/migrations/2026_12_13_100100_add_needs_review_to_transactions_table.php');
 
-        $second = file_get_contents(base_path('database/migrations/2026_12_13_100100_add_needs_review_to_transactions_table.php'));
-        $this->assertStringContainsString('dropColumn(', $second);
-        $this->assertStringContainsString("'needs_review_at', 'needs_review_note'", $second);
-        $this->assertStringNotContainsString('->change()', $second, 'kolom lama tidak diubah');
+        $columnsBefore = Schema::getColumnListing('transactions');
+        $oldColumns = array_values(array_diff($columnsBefore, ['needs_review_at', 'needs_review_note']));
+        $this->assertContains('payment_type', $oldColumns, 'prasyarat: kolom lama ada');
+        $this->assertTrue(Schema::hasTable('promo_codes') && Schema::hasTable('promo_code_usage'));
+
+        try {
+            $review->down();
+            $codes->down();
+
+            $this->assertFalse(Schema::hasTable('transaction_codes'), 'buku kode dibuang');
+            $this->assertFalse(Schema::hasColumn('transactions', 'needs_review_at'));
+            $this->assertFalse(Schema::hasColumn('transactions', 'needs_review_note'));
+            $this->assertSame($oldColumns, Schema::getColumnListing('transactions'), 'hanya dua kolom baru yang hilang; semua kolom lama utuh');
+            $this->assertTrue(Schema::hasTable('transactions') && Schema::hasTable('promo_codes') && Schema::hasTable('promo_code_usage'), 'tabel lama utuh');
+
+            // Aman diulang (rollback yang terhenti di tengah lalu dijalankan lagi tidak boleh galat).
+            $review->down();
+            $codes->down();
+        } finally {
+            $codes->up();
+            $review->up();
+        }
+
+        $this->assertTrue(Schema::hasTable('transaction_codes'));
+        $this->assertEqualsCanonicalizing($columnsBefore, Schema::getColumnListing('transactions'));
+        $this->assertTrue(Schema::hasColumns('transaction_codes', [
+            'id', 'transaction_id', 'code', 'amount', 'discount_amount', 'promo_code_id', 'settled_at', 'settled_outcome', 'created_at',
+        ]));
     }
 }
