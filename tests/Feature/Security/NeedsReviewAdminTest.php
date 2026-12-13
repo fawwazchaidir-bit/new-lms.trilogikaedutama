@@ -7,11 +7,16 @@ use App\Models\Enrollment;
 use App\Models\Transaction;
 use App\Models\TransactionCode;
 use App\Models\User;
+use App\Services\CheckoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -44,6 +49,12 @@ class NeedsReviewAdminTest extends TestCase
     /** order_id => kode HTTP kegagalan khusus untuk order itu saja (mis. 500, 429); order lain tidak terpengaruh. */
     private array $failOrder = [];
 
+    /** Teks galat yang dilempar untuk order_id di $unreachable (tes kebocoran memakai teks unik). */
+    private string $unreachableMessage = 'cURL error 28: Operation timed out';
+
+    /** Penanda di isi jawaban gagal Midtrans (HTTP 5xx/429/...): tidak boleh sampai ke pesan admin. */
+    private const FAIL_BODY_MARKER = 'RAHASIA-UNIK-3';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -55,11 +66,11 @@ class NeedsReviewAdminTest extends TestCase
                 $orderId = urldecode($m[1]);
 
                 if (in_array($orderId, $this->unreachable, true)) {
-                    throw new ConnectionException('cURL error 28: Operation timed out');
+                    throw new ConnectionException($this->unreachableMessage);
                 }
 
                 if (isset($this->failOrder[$orderId])) {
-                    return Http::response(['status_message' => 'gagal'], $this->failOrder[$orderId]);
+                    return Http::response(['status_message' => 'gagal ' . self::FAIL_BODY_MARKER], $this->failOrder[$orderId]);
                 }
 
                 if (isset($this->orders[$orderId])) {
@@ -370,12 +381,73 @@ class NeedsReviewAdminTest extends TestCase
         return [$trx, $oldCode];
     }
 
-    private function settlementOf(string $orderId, string $gross = '150000.00', string $status = 'settlement'): array
+    private function settlementOf(string $orderId, string $gross = '150000.00', string $status = 'settlement', string $fraud = 'accept'): array
     {
         return [
             'status_code' => '200', 'order_id' => $orderId, 'gross_amount' => $gross,
-            'payment_type' => 'qris', 'transaction_status' => $status, 'fraud_status' => 'accept',
+            'payment_type' => 'qris', 'transaction_status' => $status, 'fraud_status' => $fraud,
         ];
+    }
+
+    /**
+     * Pesan flash yang tampil di halaman admin: jenis (success/error/info/warning) => teks. Dibaca dari HTML karena
+     * Livewire mengosongkan flash sesi begitu komponen selesai dirender; jenisnya dibedakan oleh warna kotaknya.
+     *
+     * @return array<string, string>
+     */
+    private function shownFlashes(Testable $component): array
+    {
+        $kinds = ['emerald' => 'success', 'red' => 'error', 'blue' => 'info', 'amber' => 'warning'];
+        $shown = [];
+
+        preg_match_all(
+            '#<div class="mb-4 p-4 bg-(emerald|red|blue|amber)-50 border border-\1-200 text-\1-700 rounded-xl text-sm flex items-center gap-2">(.*?)</div>#s',
+            $component->html(),
+            $found,
+            PREG_SET_ORDER
+        );
+        foreach ($found as $box) {
+            $text = html_entity_decode(strip_tags(preg_replace('#<svg.*?</svg>#s', '', $box[2])), ENT_QUOTES | ENT_HTML5);
+            $shown[$kinds[$box[1]]] = trim((string) preg_replace('/\s+/', ' ', $text));
+        }
+
+        return $shown;
+    }
+
+    /** Tangkap semua log yang ditulis sesudah ini (level, pesan, konteks) tanpa mengganti Log facade. */
+    private function captureLogs(): \ArrayObject
+    {
+        $logs = new \ArrayObject();
+        Event::listen(MessageLogged::class, function (MessageLogged $event) use ($logs) {
+            $logs[] = ['level' => $event->level, 'message' => (string) $event->message, 'context' => $event->context];
+        });
+
+        return $logs;
+    }
+
+    private function logsAsText(\ArrayObject $logs): string
+    {
+        return (string) json_encode($logs->getArrayCopy(), JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_UNESCAPED_SLASHES);
+    }
+
+    /** CheckoutService asli, kecuali menerapkan status untuk $orderId melempar $error (galat DB/aplikasi saat menerapkan). */
+    private function checkoutThatFailsFor(string $orderId, \Throwable $error): CheckoutService
+    {
+        return new class($orderId, $error) extends CheckoutService {
+            public function __construct(private string $failOrderId, private \Throwable $error)
+            {
+                parent::__construct();
+            }
+
+            public function applyGatewayStatus(Transaction $transaction, array $gateway): string
+            {
+                if (($gateway['order_id'] ?? '') === $this->failOrderId) {
+                    throw $this->error;
+                }
+
+                return parent::applyGatewayStatus($transaction, $gateway);
+            }
+        };
     }
 
     /** Berapa kali API status Midtrans ditanya untuk order_id ini. */
@@ -464,8 +536,18 @@ class NeedsReviewAdminTest extends TestCase
         $this->assertNotNull($fresh->needs_review_at, 'pembayaran ganda ditandai untuk ditinjau pemilik');
         $this->assertSame(1, Enrollment::where('user_id', $buyer->id)->count(), 'tanpa akses ganda');
 
+        // Yang tampil harus PERINGATAN perlu tinjauan, BUKAN pesan sukses "pembayaran masuk lewat kode lama" (itu hanya
+        // untuk transaksi yang baru lunas karena kode lama; di sini uang masuk dua kali).
+        $flashes = $this->shownFlashes($component);
+        $this->assertSame(['warning'], array_keys($flashes), 'hanya peringatan, tanpa pesan sukses/info');
+        $this->assertStringContainsString('PERLU TINJAUAN', $flashes['warning']);
+
         $component
-            ->assertSee("kode lama {$oldCode}: duplicate_payment");
+            ->assertSee('PERLU TINJAUAN')
+            ->assertSee("kode lama {$oldCode}: duplicate_payment")
+            ->assertDontSee('pembayaran masuk lewat kode lama')
+            ->assertDontSee('paid → paid')
+            ->assertDontSee('di-sinkronisasi');
     }
 
     /** @return array<string, array{0: int}> */
@@ -502,7 +584,7 @@ class NeedsReviewAdminTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function nonPaidOldCodeStatuses(): array
     {
-        return ['expire' => ['expire'], 'cancel' => ['cancel'], 'deny' => ['deny'], 'pending' => ['pending']];
+        return ['expire' => ['expire'], 'cancel' => ['cancel'], 'deny' => ['deny'], 'failure' => ['failure'], 'pending' => ['pending']];
     }
 
     /**
@@ -551,7 +633,8 @@ class NeedsReviewAdminTest extends TestCase
             ->assertSee('tidak bisa memastikan')
             ->assertSee($oldCode)
             ->assertSee('coba')
-            ->assertDontSee('pending → expired');
+            ->assertDontSee('pending → expired')
+            ->assertDontSee(self::FAIL_BODY_MARKER);   // isi jawaban gagal Midtrans tidak ikut ditampilkan
     }
 
     public function test_active_code_404_and_old_code_that_times_out_does_not_expire_and_asks_to_retry(): void
@@ -568,22 +651,40 @@ class NeedsReviewAdminTest extends TestCase
         $component
             ->assertSee('tidak bisa memastikan')
             ->assertSee('coba')
-            ->assertDontSee('pending → expired');
+            ->assertDontSee('pending → expired')
+            ->assertDontSee('cURL error')            // teks galat jaringan tidak ditampilkan ke admin
+            ->assertDontSee('Operation timed out');
     }
 
-    public function test_active_code_404_and_old_code_with_an_unreadable_reply_does_not_expire(): void
+    /** @return array<string, array{0: array}> isi jawaban HTTP 200 yang tidak bisa dibaca sebagai status */
+    public static function unreadableReplies(): array
+    {
+        return [
+            'tanpa transaction_status' => [['status_code' => '200', 'status_message' => 'tanpa status transaksi ' . self::FAIL_BODY_MARKER]],
+            'transaction_status bukan teks' => [['status_code' => '200', 'transaction_status' => ['settlement'], 'status_message' => self::FAIL_BODY_MARKER]],
+        ];
+    }
+
+    /** @dataProvider unreadableReplies */
+    public function test_active_code_404_and_old_code_with_an_unreadable_reply_does_not_expire(array $reply): void
     {
         $admin = $this->makeUser('admin');
         $buyer = $this->makeUser('student');
         [$trx, $oldCode] = $this->promoSwapped($buyer);
-        $this->orders[$oldCode] = ['status_code' => '200', 'status_message' => 'tanpa status transaksi'];
+        $this->orders[$oldCode] = $reply;
+        $logs = $this->captureLogs();
 
         $component = Livewire::actingAs($admin)->test(TransactionManager::class)->call('syncMidtrans', $trx->id);
 
         $this->assertSame('pending', $trx->fresh()->status);
+        $this->assertTrue(
+            collect($logs)->contains(fn ($log) => $log['level'] === 'warning' && ($log['context']['error'] ?? '') === 'jawaban tanpa transaction_status'),
+            'jawaban yang tak terbaca ditolak secara eksplisit (bukan lewat galat konversi)'
+        );
 
         $component
-            ->assertSee('tidak bisa memastikan');
+            ->assertSee('tidak bisa memastikan')
+            ->assertDontSee(self::FAIL_BODY_MARKER);
     }
 
     public function test_an_uncertain_old_code_holds_the_expiry_even_when_another_old_code_is_a_confirmed_404(): void
@@ -728,5 +829,245 @@ class NeedsReviewAdminTest extends TestCase
             ->assertSee('tidak bisa memastikan')
             ->assertSee($oldCode)
             ->assertDontSee('sudah sinkron');
+    }
+
+    // ------------------------------------------------------------------ Alasan kegagalan tidak membocorkan teks galat
+
+    /**
+     * Teks galat (jaringan, SQL) hanya boleh ke LOG; pesan ke admin berisi alasan generik. Teks unik dilempar lewat
+     * dua jalan: timeout jaringan (ConnectionException) dan galat saat menerapkan status (mis. SQL gagal).
+     *
+     * @return array<string, array{0: string, 1: bool}> jalan gagal, apakah kode aktif 404 (jalur expire) atau dijawab (jalur sukses)
+     */
+    public static function leakyFailures(): array
+    {
+        return [
+            'timeout, kode aktif 404' => ['timeout', true],
+            'timeout, kode aktif dijawab' => ['timeout', false],
+            'galat penerapan, kode aktif 404' => ['apply', true],
+            'galat penerapan, kode aktif dijawab' => ['apply', false],
+        ];
+    }
+
+    /** @dataProvider leakyFailures */
+    public function test_the_reason_an_old_code_failed_never_shows_the_exception_text_to_the_admin_but_the_log_keeps_it(string $failure, bool $activeIs404): void
+    {
+        $admin = $this->makeUser('admin');
+        $buyer = $this->makeUser('student');
+        [$trx, $oldCode] = $this->promoSwapped($buyer);
+        if (! $activeIs404) {
+            $this->orders[$trx->code] = $this->settlementOf($trx->code, '135000.00', 'pending');
+        }
+
+        if ($failure === 'timeout') {
+            $this->unreachable = [$oldCode];
+            $this->unreachableMessage = "cURL error 28 RAHASIA-UNIK-1: Operation timed out after 15001 milliseconds for https://api.sandbox.midtrans.com/v2/{$oldCode}/status";
+            $forbidden = ['RAHASIA-UNIK-1', 'cURL error', 'timed out', 'api.sandbox.midtrans.com', '/v2/'];
+        } else {
+            $this->orders[$oldCode] = $this->settlementOf($oldCode);   // lunas: penerapannya yang gagal
+            $this->app->instance(CheckoutService::class, $this->checkoutThatFailsFor(
+                $oldCode,
+                new \RuntimeException('SQLSTATE[HY000]: SQL RAHASIA-UNIK-2 (Connection: mysql, SQL: update `transactions` set `status` = paid)')
+            ));
+            $forbidden = ['RAHASIA-UNIK-2', 'SQLSTATE', 'HY000', 'update `transactions`', 'Connection: mysql'];
+        }
+
+        $logs = $this->captureLogs();
+
+        $component = Livewire::actingAs($admin)->test(TransactionManager::class)->call('syncMidtrans', $trx->id);
+
+        $this->assertSame('pending', $trx->fresh()->status, 'kode lama tak pasti: tidak ada perubahan');
+        $this->assertNotEmpty($this->shownFlashes($component));
+        $component->assertSee('tidak bisa memastikan')->assertSee($oldCode);
+
+        $flashText = implode("\n", $this->shownFlashes($component));
+        foreach ($forbidden as $fragment) {
+            $component->assertDontSee($fragment);
+            $this->assertStringNotContainsString($fragment, $flashText, "pesan admin membocorkan: {$fragment}");
+        }
+
+        // Log: diagnosis lengkap BOLEH ada, tetapi kegagalannya harus tercatat dan tidak ada kunci server/Authorization.
+        $this->assertTrue(
+            collect($logs)->contains(fn ($log) => $log['level'] === 'warning'
+                && str_contains($log['message'], 'kode lama')
+                && ($log['context']['old_code'] ?? null) === $oldCode),
+            'kegagalan kode lama harus tercatat di log dengan kode lamanya'
+        );
+        $logText = $this->logsAsText($logs);
+        $this->assertStringNotContainsString(self::SERVER_KEY, $logText, 'kunci server tidak boleh masuk log');
+        $this->assertStringNotContainsString(base64_encode(self::SERVER_KEY . ':'), $logText, 'header Authorization tidak boleh masuk log');
+        $this->assertStringNotContainsStringIgnoringCase('authorization', $logText);
+    }
+
+    // ------------------------------------------------------------------ Status kode lama selain lima status "tak dibayar" = tidak pasti
+
+    /**
+     * Hanya expire, cancel, deny, failure, dan pending yang berarti "kode itu tidak dibayar". Refund/chargeback berarti
+     * uang PERNAH masuk; authorize dan capture dengan fraud challenge/deny masih bisa menjadi lunas; status tak dikenal
+     * tidak boleh ditebak. Semuanya: transaksi TIDAK di-expire, admin diminta memeriksa dasbor Midtrans.
+     *
+     * @return array<string, array{0: string, 1: string}> status transaksi, status fraud
+     */
+    public static function oldCodeStatusesThatAreNotConfirmedUnpaid(): array
+    {
+        return [
+            'refund' => ['refund', 'accept'],
+            'partial_refund' => ['partial_refund', 'accept'],
+            'chargeback' => ['chargeback', 'accept'],
+            'partial_chargeback' => ['partial_chargeback', 'accept'],
+            'authorize' => ['authorize', 'accept'],
+            'capture dengan fraud challenge' => ['capture', 'challenge'],
+            'capture dengan fraud deny' => ['capture', 'deny'],
+            'status acak' => ['zzz_acak', 'accept'],
+        ];
+    }
+
+    /** @dataProvider oldCodeStatusesThatAreNotConfirmedUnpaid */
+    public function test_active_code_404_and_old_code_in_a_status_that_is_not_confirmed_unpaid_is_not_expired(string $status, string $fraud): void
+    {
+        $admin = $this->makeUser('admin');
+        $buyer = $this->makeUser('student');
+        [$trx, $oldCode] = $this->promoSwapped($buyer);
+        $this->orders[$oldCode] = $this->settlementOf($oldCode, '150000.00', $status, $fraud);
+
+        $component = Livewire::actingAs($admin)->test(TransactionManager::class)->call('syncMidtrans', $trx->id);
+
+        $fresh = $trx->fresh();
+        $this->assertSame('pending', $fresh->status, "status kode lama '{$status}' tidak boleh membuat transaksi expired");
+        $this->assertNull($fresh->needs_review_at);
+        $this->assertSame(0, Enrollment::where('user_id', $buyer->id)->count());
+        $this->assertNull(TransactionCode::where('code', $oldCode)->value('settled_at'), 'tidak ditandai selesai: masih harus diperiksa');
+
+        $flashes = $this->shownFlashes($component);
+        $this->assertSame(['warning'], array_keys($flashes), 'peringatan, bukan sukses/info');
+        $this->assertStringNotContainsString($status, $flashes['warning'], 'isi jawaban Midtrans tidak ditampilkan; pesannya generik');
+
+        $component
+            ->assertSee('tidak bisa memastikan')
+            ->assertSee($oldCode)
+            ->assertSee('dasbor Midtrans')
+            ->assertDontSee('pending → expired')
+            ->assertDontSee('Status diubah');
+    }
+
+    public function test_when_the_active_code_is_answered_an_old_code_in_an_unconfirmed_status_is_reported_without_changing_the_status(): void
+    {
+        $admin = $this->makeUser('admin');
+        $buyer = $this->makeUser('student');
+        [$trx, $oldCode] = $this->promoSwapped($buyer);
+        $this->orders[$trx->code] = $this->settlementOf($trx->code, '135000.00', 'pending');
+        $this->orders[$oldCode] = $this->settlementOf($oldCode, '150000.00', 'chargeback');
+
+        $component = Livewire::actingAs($admin)->test(TransactionManager::class)->call('syncMidtrans', $trx->id);
+
+        $this->assertSame('pending', $trx->fresh()->status);
+        $flashes = $this->shownFlashes($component);
+        $this->assertSame(['warning'], array_keys($flashes));
+        $this->assertStringNotContainsString('chargeback', $flashes['warning']);
+
+        $component
+            ->assertSee('tidak bisa memastikan')
+            ->assertSee($oldCode)
+            ->assertSee('dasbor Midtrans')
+            ->assertDontSee('sudah sinkron');
+    }
+
+    // ------------------------------------------------------------------ Expire atomik: tidak menimpa perubahan yang masuk di sela
+
+    /** Mulai mencatat UPDATE ke tabel transactions: sql (tanpa tanda kutip) dan bindings. */
+    private function captureTransactionUpdates(): \ArrayObject
+    {
+        $updates = new \ArrayObject();
+        DB::listen(function ($query) use ($updates) {
+            $sql = str_replace(['`', '"'], '', $query->sql);
+            if (preg_match('/^update transactions set /i', $sql)) {
+                $updates[] = ['sql' => $sql, 'bindings' => $query->bindings];
+            }
+        });
+
+        return $updates;
+    }
+
+    public function test_expiring_a_pending_transaction_is_one_conditional_update_on_status_and_review_flag(): void
+    {
+        $admin = $this->makeUser('admin');
+        $buyer = $this->makeUser('student');
+        [$trx, $oldCode] = $this->promoSwapped($buyer);
+        $updates = $this->captureTransactionUpdates();
+
+        Livewire::actingAs($admin)->test(TransactionManager::class)->call('syncMidtrans', $trx->id);
+
+        $this->assertSame('expired', $trx->fresh()->status);
+
+        $expiring = array_values(array_filter($updates->getArrayCopy(), fn ($u) => in_array('expired', $u['bindings'], true)));
+        $this->assertCount(1, $expiring, 'tepat satu UPDATE yang menulis expired');
+
+        $this->assertSame(1, preg_match('/ where (.*)$/i', $expiring[0]['sql'], $m), 'UPDATE expire harus punya klausa WHERE');
+        $this->assertMatchesRegularExpression('/\bstatus = \?/i', $m[1], 'syarat status ada di WHERE (bukan hanya di SET)');
+        $this->assertMatchesRegularExpression('/\bneeds_review_at is null\b/i', $m[1], 'transaksi bertanda tinjauan tidak ikut di-expire');
+        $this->assertContains('pending', $expiring[0]['bindings'], 'hanya baris yang masih pending');
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function changesLandingBetweenReReadAndExpire(): array
+    {
+        return [
+            'webhook melunasi' => ['paid'],
+            'webhook menandai perlu tinjauan' => ['flagged'],
+        ];
+    }
+
+    /**
+     * Balapan: sesudah syncMidtrans membaca ulang transaksi (refresh) namun sebelum meng-expire, webhook lain mengubah
+     * barisnya. Perubahan itu disuntikkan tepat setelah pembacaan ulang selesai (event `retrieved` milik refresh), jadi
+     * model di memori masih "pending" sedangkan barisnya sudah lain. Expire tidak boleh menimpanya.
+     *
+     * @dataProvider changesLandingBetweenReReadAndExpire
+     */
+    public function test_a_change_that_lands_between_the_re_read_and_the_expire_is_not_overwritten(string $change): void
+    {
+        $admin = $this->makeUser('admin');
+        $buyer = $this->makeUser('student');
+        [$trx, $oldCode] = $this->promoSwapped($buyer);
+
+        $armed = true;
+        $id = (int) $trx->getKey();
+        Transaction::retrieved(function (Transaction $loaded) use (&$armed, $id, $change) {
+            if (! $armed || (int) $loaded->getKey() !== $id) {
+                return;
+            }
+
+            $insideRefresh = collect(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 40))
+                ->contains(fn ($frame) => ($frame['function'] ?? '') === 'refresh');
+            if (! $insideRefresh) {
+                return;
+            }
+
+            $armed = false;
+            DB::table('transactions')->where('id', $id)->update($change === 'paid'
+                ? ['status' => 'paid']
+                : ['needs_review_at' => now(), 'needs_review_note' => 'Kode lama lunas dengan nominal berbeda']);
+        });
+
+        $component = Livewire::actingAs($admin)->test(TransactionManager::class)->call('syncMidtrans', $trx->id);
+
+        $this->assertFalse($armed, 'perubahan harus sudah disuntikkan tepat setelah pembacaan ulang');
+
+        $fresh = $trx->fresh();
+        if ($change === 'paid') {
+            $this->assertSame('paid', $fresh->status, 'lunas dari webhook tidak boleh ditimpa expired');
+        } else {
+            $this->assertSame('pending', $fresh->status, 'bertanda tinjauan: tidak boleh di-expire');
+            $this->assertNotNull($fresh->needs_review_at);
+        }
+
+        // Tidak mengaku expired; pesan netral meminta admin memuat ulang.
+        $flashes = $this->shownFlashes($component);
+        $this->assertSame(['info'], array_keys($flashes), 'pesan netral, bukan peringatan "kemungkinan expired"');
+        $component
+            ->assertSee('berubah saat disinkronkan')
+            ->assertSee('Muat ulang halaman')
+            ->assertDontSee('→ expired')
+            ->assertDontSee('Status diubah');
     }
 }

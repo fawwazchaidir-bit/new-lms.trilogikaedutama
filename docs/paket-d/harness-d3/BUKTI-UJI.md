@@ -125,3 +125,49 @@ Yang **tidak** ditutup tes (jujur): timeout panggilan status (`->timeout(10)` pa
 ### 5.5 Sinkron admin saat kode aktif 404 (temuan auditor jalur D3)
 
 `syncMidtrans` meng-expire transaksi pending begitu kode aktif 404 tanpa memeriksa kode lama (token lama bisa sudah dibayar, webhook hilang). Merah sebelum perbaikan (`NeedsReviewAdminTest` pada `b13b1d1`): **17 gagal, 22 lulus**, mis. `dibayar lewat kode lama, BUKAN expired: -'paid' +'expired'` dan `status tidak berubah bila kode lama tak bisa dipastikan: -'pending' +'expired'` (HTTP 500/503/429/401/403, timeout, jawaban tak terbaca); hijau sesudah: **39 lulus, 0 gagal**; 18 mutan (lewati kode lama, expire sebelum memeriksa, tanpa `refresh()`, penjaga "tidak pasti" dihapus, 5xx dianggap 404, `settled_at` diabaikan, panggilan ganda di jalur sukses, dan lainnya) semuanya tertangkap, masing-masing oleh 1 sampai 16 tes.
+
+#### Putaran 2 (temuan verifikator independen atas `b54d2f2`)
+
+Dua mutan lolos dari 39 tes putaran pertama, dan dua perilaku kode memang keliru. Tes ditulis lebih dulu dan dijalankan pada kode `b54d2f2`.
+
+**Tes lemah yang diperkuat (hijau pada kode asli, merah pada mutan):**
+
+- **M19**: alasan kegagalan kode lama diisi `$e->getMessage()` (teks jaringan atau SQL tampil ke admin). Kini ada tes yang melempar `ConnectionException` berisi teks unik (`cURL error 28 RAHASIA-UNIK-1 ... api.sandbox.midtrans.com/v2/<order>/status`) dan galat penerapan berisi teks unik lain (`SQLSTATE ... SQL RAHASIA-UNIK-2`, lewat `CheckoutService` pengganti di container), masing-masing pada jalur kode aktif 404 dan kode aktif dijawab; pesan admin (dibaca dari HTML dan dari teks flash) tidak boleh memuat teks itu. Log boleh memuat galat lengkap, tetapi harus mencatat kegagalannya dan tidak boleh memuat kunci server maupun `Authorization`. Tes timeout dan tes HTTP gagal juga memeriksa bahwa teks galat dan isi jawaban gagal tidak tampil.
+- **M20**: syarat "belum lunas, kini lunas" pada cabang pertama `handleMidtransNotFound` dibuang, sehingga pembayaran ganda lewat kode lama pada transaksi yang sudah lunas tampil sebagai pesan SUKSES. Tes pembayaran ganda kini memeriksa jenis flash (hanya `warning`, tanpa `success`/`info`), teks `PERLU TINJAUAN`, dan tidak adanya `pembayaran masuk lewat kode lama` serta `paid → paid`. (Flash dibaca dari HTML karena Livewire mengosongkan flash sesi begitu komponen selesai dirender.)
+
+**Kode yang diperbaiki (merah dulu pada `b54d2f2`: 13 gagal, 44 lulus; hijau sesudah: 57 lulus, 0 gagal dalam berkas ini):**
+
+1. Hanya `expire`, `cancel`, `deny`, `failure`, `pending` yang berarti "kode lama tidak dibayar". Status lain yang tidak berujung `paid`/`needs_review`/`duplicate_payment` (refund, partial_refund, chargeback, partial_chargeback, authorize, capture dengan fraud challenge atau deny, status tak dikenal) kini TIDAK PASTI: transaksi tidak di-expire dan muncul peringatan generik (tanpa isi jawaban Midtrans) "tidak bisa memastikan ... coba lagi atau periksa dasbor Midtrans". Sebelumnya semuanya dianggap tidak dibayar lalu transaksi di-expire padahal refund/chargeback berarti uang pernah masuk. Merah pada `b54d2f2`: `status kode lama 'refund' tidak boleh membuat transaksi expired: -'pending' +'expired'` (juga partial_refund, chargeback, partial_chargeback, authorize, capture+challenge, capture+deny, `zzz_acak`), jalur kode aktif dijawab (`-'warning' +'info'`), dan jawaban `transaction_status` bukan teks (kini ditolak eksplisit). Kontrol expire/cancel/deny/failure/pending tetap berujung expired.
+2. Expire memakai UPDATE bersyarat atomik (`UPDATE ... WHERE id = ? AND status = 'pending' AND needs_review_at IS NULL`) dan memeriksa jumlah baris. Bila 0 baris, tidak ada klaim expired: model dibaca ulang dan muncul pesan netral "status berubah saat disinkronkan, muat ulang". Merah pada `b54d2f2`: bentuk SQL (`syarat status ada di WHERE: 'id = ?' tidak cocok`) dan dua tes balapan (`lunas dari webhook tidak boleh ditimpa expired: -'paid' +'expired'`; `bertanda tinjauan: tidak boleh di-expire: -'pending' +'expired'`). Balapan disimulasikan dengan menyuntikkan perubahan lewat event `retrieved` milik `refresh()` (model di memori masih `pending`, barisnya sudah lain); itu satu-satunya sela yang bisa dijangkau tes. Balapan nyata antarproses MariaDB tidak diuji di sini.
+
+**Bukti mutasi.** Pada kode `b54d2f2`, mutan M19, M19b (`'HTTP ' . $response->body()`), dan M20 membuat tes yang ditulis untuknya gagal (di luar 13 tes yang memang merah pada kode itu). Pada kode sesudah perbaikan, 22 mutan semuanya tertangkap (dipulihkan tiap kali):
+
+| Mutan | Tes gagal |
+|---|---|
+| N1 daftar "tak dibayar" diperlebar dengan semua status pasca-bayar/authorize/capture | 8 |
+| N1b, N1c, N1d diperlebar dengan refund / authorize / capture | 1, 1, 2 |
+| N1e semua status dianggap tak dibayar (cabang tidak pasti dimatikan) | 9 |
+| N2 expire tanpa syarat `status = pending` | 2 |
+| N3 expire tanpa syarat `needs_review_at IS NULL` | 2 |
+| N4 jumlah baris diabaikan | 2 |
+| N5 (= M19) alasan generik diganti `getMessage()` | 5 |
+| N5b alasan memuat status dari jawaban Midtrans | 9 |
+| N5c (= M19b) alasan HTTP memuat isi jawaban | 5 |
+| N6 `uncertain` untuk status tak dikenal dihapus | 9 |
+| N7 kembali ke `save()` tanpa syarat | 3 |
+| N8, N8b `failure` / `pending` dianggap tidak pasti | 1, 2 |
+| N9 0 baris tetap jatuh ke pesan "diubah menjadi expired" | 2 |
+| N10 pesan 0 baris memakai jenis `warning` | 2 |
+| N11 log memuat kunci server | 4 |
+| N12 `refresh()` dibuang | 4 |
+| N13 saran "periksa dasbor Midtrans" hilang | 8 |
+| N14 pemeriksaan `transaction_status` bukan teks dibuang | 1 |
+| M20 syarat "belum lunas" cabang pertama dibuang | 1 |
+
+**Suite penuh sesudah putaran ini** (shell bersih, `DB_DATABASE=lms_test_d3 php artisan test`, dua kali berturut-turut): **869 lulus, 0 gagal** (4647 assertions); sebelum putaran ini 851, jadi 18 tes baru (`NeedsReviewAdminTest` 39 menjadi 57).
+
+**Batasan yang jujur:**
+
+- `syncOldCodes` bertanya berurutan dengan timeout 15 detik per kode lama, sehingga transaksi dengan banyak kode lama yang semuanya macet bisa melewati batas waktu eksekusi PHP hosting; amannya, tidak ada expire bila prosesnya terpotong (expire hanya terjadi sesudah semua kode lama dijawab).
+- Pesan galat mentah pada `catch` luar `syncMidtrans` untuk kode AKTIF (`'Gagal sinkronisasi Midtrans: ' . $e->getMessage()`) sudah ada sebelum perubahan ini dan di luar diff D3; sengaja tidak diubah di sini.
+- Transaksi yang kode lamanya berstatus refund/chargeback tidak pernah di-expire oleh sinkron (peringatan muncul tiap kali); admin memutuskan lewat Ubah Status atau dasbor Midtrans.

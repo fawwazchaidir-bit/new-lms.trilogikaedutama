@@ -16,6 +16,13 @@ class TransactionManager extends Component
     use WithPagination;
     use RequiresAdmin;
 
+    /**
+     * Status Midtrans yang berarti "kode lama itu tidak (atau tidak jadi) dibayar". HANYA ini yang boleh dianggap
+     * terkonfirmasi tidak dibayar. Status lain (refund/chargeback berarti uang PERNAH masuk; authorize dan capture
+     * dengan fraud challenge masih bisa menjadi lunas; status tak dikenal tidak boleh ditebak) = tidak pasti.
+     */
+    private const OLD_CODE_UNPAID_STATUSES = ['expire', 'cancel', 'deny', 'failure', 'pending'];
+
     // Filters
     public $search = '';
     public $statusFilter = '';
@@ -158,7 +165,7 @@ class TransactionManager extends Component
             if ($oldStatus !== $newStatus) {
                 session()->flash('success', "Status transaksi {$transaction->code} di-sinkronisasi: {$oldStatus} → {$newStatus}" . $oldCodeNote);
             } elseif ($oldCodes['uncertain'] !== []) {
-                session()->flash('warning', "Status transaksi {$transaction->code} menurut kode aktifnya: {$newStatus}, tetapi kode lamanya belum bisa dipastikan{$oldCodeNote}. Coba sinkronkan lagi nanti.");
+                session()->flash('warning', "Status transaksi {$transaction->code} menurut kode aktifnya: {$newStatus}, tetapi kode lamanya belum bisa dipastikan{$oldCodeNote}. Coba sinkronkan lagi nanti atau periksa dasbor Midtrans.");
             } else {
                 session()->flash('info', "Status transaksi {$transaction->code} sudah sinkron ({$newStatus})." . $oldCodeNote);
             }
@@ -174,8 +181,11 @@ class TransactionManager extends Component
      * baru diputuskan:
      *  - lunas lewat kode lama: transaksi jadi paid (lewat applyGatewayStatus), TIDAK di-expire;
      *  - bertanda perlu tinjauan (sebelumnya atau karena nominal beda/ganda): TIDAK di-expire;
-     *  - ada kode lama yang tidak bisa dipastikan (galat, timeout, 429, 5xx): TIDAK di-expire, admin diminta mencoba lagi;
-     *  - semua kode lama yang belum diproses terkonfirmasi 404/non-lunas (atau tidak ada): perilaku lama, pending di-expire.
+     *  - ada kode lama yang tidak bisa dipastikan (galat, timeout, 429, 5xx, atau status selain expire/cancel/deny/
+     *    failure/pending seperti refund, chargeback, authorize): TIDAK di-expire, admin diminta mencoba lagi atau
+     *    memeriksa dasbor Midtrans;
+     *  - semua kode lama yang belum diproses terkonfirmasi 404/tak dibayar (atau tidak ada): perilaku lama, pending
+     *    di-expire, lewat UPDATE bersyarat atomik supaya webhook yang masuk di sela tidak tertimpa.
      */
     private function handleMidtransNotFound(CheckoutService $checkout, Transaction $transaction): void
     {
@@ -200,15 +210,27 @@ class TransactionManager extends Component
         }
 
         if ($oldCodes['uncertain'] !== []) {
-            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans, tetapi status kode lamanya belum bisa dipastikan{$oldCodeNote}. Statusnya tidak diubah ({$transaction->status}); coba sinkronkan lagi nanti.");
+            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans, tetapi status kode lamanya belum bisa dipastikan{$oldCodeNote}. Statusnya tidak diubah ({$transaction->status}); coba sinkronkan lagi nanti atau periksa dasbor Midtrans.");
             Log::warning("Midtrans 404 for {$transaction->code}: kode lama tidak bisa dipastikan, tidak di-expire. Local status: {$transaction->status}", ['uncertain' => array_keys($oldCodes['uncertain'])]);
             return;
         }
 
         // Auto-mark as expired if still pending
-        if (in_array($transaction->status, ['pending'])) {
-            $transaction->status = 'expired';
-            $transaction->save();
+        if ($transaction->status === 'pending') {
+            // UPDATE bersyarat atomik, bukan save(): webhook yang melunasi atau menandai transaksi ini SESUDAH pembacaan
+            // ulang di atas tidak boleh tertimpa. Baris yang sudah berubah tidak cocok dengan syaratnya (0 baris).
+            $expired = Transaction::whereKey($transaction->getKey())
+                ->where('status', 'pending')
+                ->whereNull('needs_review_at')
+                ->update(['status' => 'expired']);
+
+            if ($expired === 0) {
+                $transaction->refresh();
+                session()->flash('info', "Status transaksi {$transaction->code} berubah saat disinkronkan (sekarang: {$transaction->status}), jadi sinkron ini tidak mengubahnya. Muat ulang halaman untuk melihat status terbaru.");
+                Log::warning("Midtrans 404 for {$transaction->code}: status berubah saat sinkron admin, tidak di-expire. Local status: {$transaction->status}");
+                return;
+            }
+
             session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans (kemungkinan sudah expired). Status diubah: {$oldStatus} → expired");
         } else {
             session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans. Kemungkinan transaksi sudah lama expired atau belum pernah diproses di payment gateway. Status lokal tetap: {$transaction->status}");
@@ -223,10 +245,15 @@ class TransactionManager extends Component
      *
      * Jawaban Midtrans dibedakan:
      *  - 404 (HTTP 404 atau HTTP 200 + status_code '404') = kode itu tak pernah dibayar, aman diabaikan;
-     *  - jawaban berstatus (lunas atau bukan) = diterapkan lewat applyGatewayStatus; hanya paid/needs_review/
-     *    duplicate_payment yang dilaporkan sebagai hasil;
+     *  - jawaban berstatus diterapkan lewat applyGatewayStatus; hanya paid/needs_review/duplicate_payment yang
+     *    dilaporkan sebagai hasil. Status yang terkonfirmasi tidak dibayar hanya expire/cancel/deny/failure/pending
+     *    (OLD_CODE_UNPAID_STATUSES); status lain yang tidak berujung paid/needs_review/duplicate_payment (refund,
+     *    chargeback, authorize, capture dengan fraud challenge, status tak dikenal) = TIDAK pasti;
      *  - selain itu (HTTP 5xx/429/401/403, timeout, jawaban tak terbaca, galat saat menerapkan) = TIDAK pasti: kode
      *    itu bisa saja sudah dibayar, jadi pemanggil tidak boleh menyimpulkan "tak pernah dibayar".
+     *
+     * Alasan ketidakpastian yang dikembalikan GENERIK (tanpa teks galat atau isi jawaban Midtrans): teks galat hanya
+     * ke log, bukan ke layar admin.
      *
      * @return array{notes: list<string>, uncertain: array<string, string>} uncertain: kode lama => alasan singkat
      */
@@ -252,7 +279,7 @@ class TransactionManager extends Component
                 }
 
                 $data = $response->json();
-                if (!is_array($data) || !isset($data['transaction_status'])) {
+                if (!is_array($data) || !isset($data['transaction_status']) || !is_string($data['transaction_status'])) {
                     $uncertain[$oldCode] = 'jawaban tidak terbaca';
                     Log::warning('Midtrans sync kode lama tidak pasti', ['code' => $transaction->code, 'old_code' => $oldCode, 'error' => 'jawaban tanpa transaction_status']);
                     continue;
@@ -261,6 +288,11 @@ class TransactionManager extends Component
                 $outcome = $checkout->applyGatewayStatus($transaction, ['order_id' => $oldCode] + $data);
                 if (in_array($outcome, ['paid', 'needs_review', 'duplicate_payment'], true)) {
                     $notes[] = "kode lama {$oldCode}: {$outcome}";
+                } elseif (! in_array($data['transaction_status'], self::OLD_CODE_UNPAID_STATUSES, true)) {
+                    // Tidak berujung lunas/tinjauan, tetapi juga BUKAN status "tak dibayar": mis. refund/chargeback (uang
+                    // pernah masuk) atau authorize/capture challenge (masih bisa lunas). Jangan ditebak, jangan di-expire.
+                    $uncertain[$oldCode] = 'status di Midtrans perlu diperiksa manual';
+                    Log::warning('Midtrans sync kode lama tidak pasti', ['code' => $transaction->code, 'old_code' => $oldCode, 'gateway_status' => $data['transaction_status'], 'outcome' => $outcome]);
                 }
             } catch (\Throwable $e) {
                 $uncertain[$oldCode] = $e instanceof ConnectionException ? 'jaringan/timeout' : 'galat';
