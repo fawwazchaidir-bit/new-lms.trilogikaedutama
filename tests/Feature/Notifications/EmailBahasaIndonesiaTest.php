@@ -80,7 +80,12 @@ class EmailBahasaIndonesiaTest extends TestCase
         'Feedback',
         'Deadline',
         'Beginner',
+        'Intermediate',
+        'Advanced',
         'Level:',
+        'Certificate',
+        'submit',
+        'Free',
     ];
 
     protected function setUp(): void
@@ -102,6 +107,17 @@ class EmailBahasaIndonesiaTest extends TestCase
         $transport = app('mail.manager')->mailer('array')->getSymfonyTransport();
 
         return array_map(fn ($sent) => $sent->getOriginalMessage(), $transport->messages()->all());
+    }
+
+    /**
+     * Teks yang terlihat pembaca email: tanpa <head>/<style>, tag, dan atribut (URL seperti /certificate/... atau
+     * nama kelas CSS bukan teks yang dibaca peserta, tetapi membuat pemeriksaan frasa tak sensitif huruf berisik).
+     */
+    private function teksTerlihat(string $html): string
+    {
+        $tanpaHead = preg_replace('#<head>.*?</head>#s', '', $html);
+
+        return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($tanpaHead), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
 
     private function badanEmail($message): string
@@ -443,15 +459,22 @@ PHP;
         return Submission::findOrFail($submission->id);
     }
 
+    /** Tak sensitif huruf ("Deadline" dan "deadline" sama-sama salah) dan hanya pada teks yang terlihat pembaca. */
+    private function assertTidakAdaTeksInggris(string $html, string $konteks): void
+    {
+        $teks = $this->teksTerlihat($html);
+        foreach (array_merge(self::FRASA_BAWAAN_LARAVEL, self::SISA_TEKS_INGGRIS) as $frasa) {
+            $this->assertStringNotContainsStringIgnoringCase($frasa, $teks, "Teks Inggris \"{$frasa}\" masih muncul di email {$konteks}.");
+        }
+    }
+
     #[DataProvider('mailNotifications')]
     public function test_other_emails_have_no_english_leftovers(string $kind): void
     {
         $html = (string) $this->buildMail($kind)->render();
 
         $this->assertStringContainsString('<html lang="id"', $html);
-        foreach (array_merge(self::FRASA_BAWAAN_LARAVEL, self::SISA_TEKS_INGGRIS) as $frasa) {
-            $this->assertStringNotContainsString($frasa, $html, "Teks Inggris \"{$frasa}\" masih muncul di email {$kind}.");
-        }
+        $this->assertTidakAdaTeksInggris($html, $kind);
         // Tanggal memakai nama bulan Indonesia (Des), bukan Dec.
         $this->assertDoesNotMatchRegularExpression('/\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d/', $html);
     }
@@ -500,9 +523,7 @@ PHP;
         $this->assertStringContainsString($tampilan, $html);
         $this->assertStringContainsString(route('classroom.show', 'dasar-k3'), $html);
         $this->assertStringContainsString('Dikumpulkan: 12 Des 2026', $html);
-        foreach (array_merge(self::FRASA_BAWAAN_LARAVEL, self::SISA_TEKS_INGGRIS) as $frasa) {
-            $this->assertStringNotContainsStringIgnoringCase($frasa, $html, "Teks Inggris \"{$frasa}\" muncul di email nilai tugas ({$penanda}).");
-        }
+        $this->assertTidakAdaTeksInggris($html, "nilai tugas ({$penanda})");
     }
 
     public function test_graded_notification_database_payload_works_with_a_real_submission(): void
@@ -625,6 +646,59 @@ PHP;
         $this->assertMatchesRegularExpression('/Metode Pembayaran\s*<\/td>\s*<td[^>]*>\s*'.preg_quote($label, '/').'\s*</', $html);
         $this->assertStringNotContainsString('Bca klikpay', $html);
         $this->assertStringNotContainsString('Metode baru midtrans', $html);
+    }
+
+    /** @return array<string, array{0: int, 1: string}> */
+    public static function sisaHariPengingat(): array
+    {
+        return [
+            'besok' => [1, 'Batas Waktu Besok!'],
+            'dua hari' => [2, 'Batas Waktu Dekat'],
+            'tiga hari' => [3, 'Batas Waktu Dekat'],
+            'seminggu' => [7, 'Pengingat Tugas'],
+        ];
+    }
+
+    #[DataProvider('sisaHariPengingat')]
+    public function test_assignment_reminder_branches_are_indonesian_for_every_days_left(int $hari, string $badge): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 09:05:00'));
+        $student = $this->makeUser('student');
+        $course = $this->makeCourse($this->makeUser('instructor'), ['title' => 'Dasar K3 Konstruksi', 'slug' => 'dasar-k3']);
+
+        $html = (string) (new AssignmentReminderNotification($course, now()->addDays($hari), false))->toMail($student)->render();
+
+        $this->assertStringContainsString($badge, $this->teksTerlihat($html));
+        $this->assertTidakAdaTeksInggris($html, "pengingat tugas ({$hari} hari)");
+        $this->assertStringContainsString($hari <= 1 ? 'berakhir besok' : 'segera berakhir', $this->teksTerlihat($html));
+    }
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function levelKursus(): array
+    {
+        return [
+            'pemula' => ['beginner', 'Pemula'],
+            'menengah' => ['intermediate', 'Menengah'],
+            'mahir' => ['advanced', 'Mahir'],
+            'huruf besar' => ['Advanced', 'Mahir'],
+        ];
+    }
+
+    #[DataProvider('levelKursus')]
+    public function test_enrollment_email_translates_every_course_level(string $level, string $label): void
+    {
+        $student = $this->makeUser('student');
+        $course = $this->makeCourse($this->makeUser('instructor'), ['title' => 'Dasar K3 Konstruksi', 'slug' => 'dasar-k3']);
+        $enrollment = $this->enroll($student, $course);
+        // Tabel courses belum punya kolom level (view memetakannya bila atributnya ada; kini selalu "Pemula"): atribut
+        // dipasang di model, tanpa disimpan, hanya untuk memeriksa pemetaan teksnya.
+        $course->setAttribute('level', $level);
+        $enrollment->setRelation('course', $course);
+
+        $html = (string) (new NewEnrollmentNotification($enrollment))->toMail($student)->render();
+
+        $this->assertStringContainsString($label, $this->teksTerlihat($html));
+        $this->assertTidakAdaTeksInggris($html, "pendaftaran ({$level})");
     }
 
     public function test_email_times_labelled_wib_are_converted_from_the_app_timezone(): void

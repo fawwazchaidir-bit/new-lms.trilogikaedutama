@@ -117,7 +117,7 @@
                     💡 Catatan Penting
                 </p>
                 <p style="color: #92400e; font-size: 12px; margin: 0; line-height: 1.6;" class="dark-text-secondary">
-                    Berikan feedback yang konstruktif dan detail untuk membantu siswa berkembang. Siswa menunggu penilaian Anda!
+                    Berikan masukan yang konstruktif dan detail untuk membantu siswa berkembang. Siswa menunggu penilaian Anda!
                 </p>
             </div>
         </td>
