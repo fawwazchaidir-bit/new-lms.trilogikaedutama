@@ -1,66 +1,198 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# LMS Trilogika Edutama
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[![tests](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/actions/workflows/tests.yml)
 
-## About Laravel
+Sistem pembelajaran daring (LMS) milik Trilogika Edutama. Peserta mendaftar, membayar (Midtrans), belajar lewat kelas
+(video YouTube, dokumen PDF, teks, tugas, kuis), mengerjakan pre-test dan post-test berbank soal, lalu menerima sertifikat
+PDF yang bisa diverifikasi publik. Admin dan instruktur mengelola kursus, soal, nilai, transaksi, dan kode promo. Website
+utama Trilogika terhubung lewat API dan webhook.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Produksi berjalan di hosting cPanel **tanpa SSH** (PHP 8.2). Karena itu repositori ini meng-commit hasil build front-end
+(`public/build`) dan memiliki prosedur rilis tersendiri: lihat [Rilis ke produksi](#rilis-ke-produksi).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Isi sistem
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Area | Rute utama | Keterangan |
+|---|---|---|
+| Publik | `/`, `/courses`, `/courses/{slug}`, `/promos/{slug}`, `/help-center`, `/certificate/validate/{uuid?}` | Katalog kursus, pusat bantuan, verifikasi sertifikat |
+| Peserta | `/dashboard`, `/courses/{course:slug}/learn/{lesson?}`, `/checkout/{course:slug}`, `/payment/{transaction:code}` | Kelas (Livewire), checkout, pembayaran, sertifikat |
+| Admin dan instruktur | `/admin/*` | Kursus, kurikulum, bank soal, pre-test dan post-test, nilai, penilaian tugas. Khusus admin: pengguna, enrollment manual, kode promo, pusat bantuan, transaksi |
+| API | `/api/v1/*`, `/api/midtrans/callback` | Integrasi website utama (kunci `X-API-KEY`) dan notifikasi pembayaran Midtrans |
 
-## Learning Laravel
+Peran (Spatie Permission): `admin`, `instructor`, `student`. Daftar rute lengkap: `php artisan route:list --except-vendor`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Stack
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+Versi diambil dari `composer.lock` dan `package-lock.json` (bukan dari rentang di `composer.json`).
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Lapisan | Teknologi |
+|---|---|
+| Bahasa dan kerangka | PHP `^8.2` (produksi 8.2), Laravel 11.47 |
+| Antarmuka | Livewire 3.7 (membawa Alpine.js), Blade, Tailwind CSS 3.4, Vite 6 |
+| Basis data | MySQL atau MariaDB (migrasi memakai `ALTER TABLE ... MODIFY`, jadi SQLite tidak didukung) |
+| Peran dan izin | spatie/laravel-permission 6.24 |
+| Autentikasi API | laravel/sanctum 4.2 |
+| Pembayaran | midtrans/midtrans-php 2.6 (Snap) |
+| PDF dan QR | spipu/html2pdf 5.3 (sertifikat), simplesoftwareio/simple-qrcode 4.2, pdfjs-dist 5.4 (penampil PDF materi di browser) |
+| Sanitasi HTML | symfony/html-sanitizer 7.4 |
+| Tes | PHPUnit 11 lewat `php artisan test` |
 
-## Laravel Sponsors
+## Menjalankan di komputer sendiri
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Prasyarat: PHP 8.2 atau lebih baru dengan ekstensi yang diminta `composer.lock` (di antaranya `curl`, `dom`, `fileinfo`,
+`gd`, `mbstring`, `openssl`, `xml`; `composer install` memberi tahu bila ada yang kurang) ditambah `pdo_mysql`,
+Composer 2, dan MySQL atau MariaDB. Node.js **tidak** diperlukan untuk menjalankan aplikasi.
 
-### Premium Partners
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+# Sunting .env: DB_CONNECTION=mysql lalu DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD
+# (bawaan .env.example adalah sqlite, yang tidak bisa menjalankan migrasi proyek ini).
+php artisan migrate
+php artisan db:seed      # opsional: data contoh (peran, 14 akun contoh, kategori, kursus, dst.). Hanya untuk lokal, lihat catatan di bawah.
+php artisan serve
+```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+Hal yang perlu diketahui saat bekerja lokal:
 
-## Contributing
+- **Data contoh**: `db:seed` membuat akun admin, instruktur, dan peserta dari `database/seeders/data/users.json`; kata sandinya
+  tertulis di repositori. **Jangan pernah menjalankannya di produksi** dan jangan memakai akun itu di server mana pun.
+- **Email** tidak terkirim bila `MAIL_MAILER=log` (bawaan); isinya hanya dicatat di `storage/logs`.
+- **Antrean**: notifikasi email berjalan lewat antrean (`QUEUE_CONNECTION=database`). Jalankan `php artisan queue:work`
+  di terminal lain, atau pakai `QUEUE_CONNECTION=sync` supaya terkirim langsung.
+- **Front-end**: `public/build` sudah di-commit, jadi tidak perlu `npm`. Hanya bila mengubah `resources/js` atau
+  `resources/css`: `npm ci`, lalu `npm run dev` (pengembangan) atau `npm run build` **dan commit hasil `public/build`**
+  (hosting tidak punya Node). CI memberi peringatan bila bundel yang di-commit tidak sinkron dengan sumber.
+- Midtrans, website utama, dan SMTP butuh kunci sungguhan; tanpa itu bagian tersebut tidak bisa dicoba lokal.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Menjalankan tes
 
-## Code of Conduct
+Tes memakai MySQL atau MariaDB sungguhan, bukan SQLite. Seluruh pengaturan tes ada di `phpunit.xml`: database
+`lms_test` di `127.0.0.1:3306`, pengguna `lms`, kata sandi `lms` (akun khusus tes lokal, jangan dipakai di tempat lain).
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```sql
+CREATE DATABASE lms_test CHARACTER SET utf8mb4;
+CREATE USER 'lms'@'127.0.0.1' IDENTIFIED BY 'lms';
+GRANT ALL PRIVILEGES ON lms_test.* TO 'lms'@'127.0.0.1';
+```
 
-## Security Vulnerabilities
+```bash
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- Tes membangun ulang tabel di database tes (`RefreshDatabase`). **Jangan** mengarahkannya ke database yang berisi data nyata.
+  Untuk memakai database lain: `DB_DATABASE=nama_lain php artisan test`.
+- Satu proses penuh memakai ±135 MB memori; pastikan `memory_limit` CLI minimal 256M.
+- `--parallel` tidak tersedia (paratest tidak ada di `composer.json`).
+- Tidak butuh `.env`: `APP_KEY` uji, `MAIL_MAILER=array`, `QUEUE_CONNECTION=sync`, dan lainnya ditetapkan `phpunit.xml`.
 
-## License
+### CI
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+`.github/workflows/tests.yml` berjalan pada setiap pull request dan push ke `main`:
+
+- `tests`: `php artisan test` pada PHP 8.2 dan 8.3 dengan MySQL 8.0. Harus hijau sebelum merge.
+- `build-check`: menjalankan `npm ci && npm run build` lalu membandingkan `public/build` dengan yang di-commit. Hanya memberi
+  peringatan ("Bundel tidak sinkron"), tidak pernah menggagalkan workflow.
+
+## Kunci `.env`
+
+Hanya nama dan fungsi; **tidak ada nilai** di sini. Daftar mengikuti `.env.example` dan hanya memuat kunci yang dibaca
+kode aplikasi lewat `config/`.
+
+| Kunci | Fungsi |
+|---|---|
+| `APP_NAME`, `APP_URL` | Nama aplikasi dan alamat dasar. `APP_URL` dipakai untuk tautan di email yang dibuat worker/CLI; di produksi harus `https://...` yang benar. |
+| `APP_ENV`, `APP_DEBUG` | `production` dan `false` di produksi. `APP_DEBUG=true` membocorkan isi request (termasuk kata sandi) pada halaman galat. |
+| `APP_KEY` | Kunci enkripsi (`php artisan key:generate`). Mengganti kuncinya membatalkan sesi dan data terenkripsi. |
+| `APP_TIMEZONE`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE` | Zona waktu dan bahasa. |
+| `APP_MAINTENANCE_DRIVER` | Penyimpanan status mode pemeliharaan (`php artisan down`). |
+| `BCRYPT_ROUNDS` | Biaya hash kata sandi. |
+| `PHP_CLI_SERVER_WORKERS` | Jumlah worker `php artisan serve` (hanya lokal). |
+| `LOG_CHANNEL`, `LOG_STACK`, `LOG_LEVEL`, `LOG_DEPRECATIONS_CHANNEL` | Tujuan dan tingkat log. `LOG_STACK=daily` menulis `storage/logs/laravel-YYYY-MM-DD.log`. |
+| `LOG_DAILY_DAYS` | Jumlah hari berkas log harian disimpan (bawaan 14) sebelum dihapus otomatis. |
+| `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Koneksi basis data (MySQL/MariaDB). |
+| `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_PATH`, `SESSION_DOMAIN` | Pengaturan sesi. |
+| `CACHE_STORE`, `CACHE_PREFIX` | Penyimpanan cache. |
+| `QUEUE_CONNECTION` | Driver antrean. `database` membutuhkan `queue:work` yang benar-benar berjalan (di produksi lewat cron); tanpa itu email tertahan di tabel `jobs`. |
+| `BROADCAST_CONNECTION`, `FILESYSTEM_DISK` | Siaran dan disk berkas bawaan. |
+| `MEMCACHED_HOST`, `REDIS_CLIENT`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT`, `AWS_*` | Bawaan kerangka Laravel; tidak dipakai selama cache, antrean, dan sesi memakai driver `database` dan berkas disimpan lokal. |
+| `MAIL_MAILER` | `log` hanya mencatat (email tidak terkirim); produksi wajib `smtp`. |
+| `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Server SMTP. Nilai berspasi atau berkarakter khusus harus diberi tanda kutip, bila tidak `.env` gagal di-parse. |
+| `MAIL_TIMEOUT` | Batas waktu soket SMTP (detik), mencegah SMTP macet menahan request atau worker. |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Alamat dan nama pengirim. |
+| `API_RESET_MAIL_MODE` | Cara email atur-kata-sandi dari API dikirim: `after_response` (bawaan, tanpa worker) atau `queue` (hanya bila `queue:work` berjalan). |
+| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION` | Midtrans Snap. Kunci server berawalan `SB-` untuk sandbox dan `Mid-server-` untuk produksi; `MIDTRANS_IS_PRODUCTION` harus sejalan dengan kuncinya. |
+| `LMS_API_KEY` | Kunci inbound dari website utama (header `X-API-KEY`). Wajib di produksi, minimal 32 karakter acak; bila kosong semua request API ber-kunci ditolak. |
+| `WEB_UTAMA_WEBHOOK_URL`, `WEB_UTAMA_WEBHOOK_SECRET` | Webhook kursus LMS ke website utama (HMAC-SHA256). Kosong berarti tidak ada yang dikirim. Nama lama `MAIN_WEB_WEBHOOK_URL` dan `LMS_WEBHOOK_SECRET` masih dibaca bila nama baru kosong. |
+| `TRILOGIKA_API_URL`, `TRILOGIKA_API_KEY` | Terdaftar di `config/services.php` tetapi tidak dibaca kode aplikasi saat ini (sisa integrasi sertifikat lama). |
+| `VITE_APP_NAME` | Nama aplikasi untuk bundel Vite. |
+
+## Struktur repositori
+
+```
+app/Console/Commands   perintah artisan (pengingat, sanitasi konten, sinkronisasi ke website utama, dst.)
+app/Http               pengontrol web dan API, middleware
+app/Livewire           halaman interaktif: Admin, Classroom, Course, Certificate, Payment, User, HelpCenter
+app/Models             model Eloquent
+app/Notifications      notifikasi email
+app/Services           CheckoutService, CertificateService, GradingService, WebUtamaWebhook, dst.
+app/Support            RichText (sanitasi HTML), YouTube
+bootstrap/             boot aplikasi
+config/                konfigurasi (lihat tabel kunci .env)
+database/              migrations, factories, seeders
+docs/                  dokumentasi, audit, instruksi, SOP (lihat di bawah)
+public/                docroot; public/build = bundel Vite yang di-commit
+resources/             views Blade, js, css
+routes/                web.php, api.php, auth.php, console.php
+scripts/               build-release.sh (pembangun paket rilis)
+tests/                 Feature dan Unit (PHPUnit)
+.github/workflows/     CI
+```
+
+## Dokumentasi (`docs/`)
+
+| Dokumen | Isi |
+|---|---|
+| [`SOP-RILIS-CPANEL.md`](docs/SOP-RILIS-CPANEL.md) | Prosedur baku rilis ke cPanel dan pelajaran dari deploy 10 Des 2026 |
+| `deploy/` | `deploy-lms.sh` (pemasang rilis dengan rollback otomatis), `backup-lms.sh` (cadangan kode dan database sebelum rilis atau migrasi), dan `validasi-env.php` (periksa sintaks `.env` sebelum ditimpa) |
+| `paket-d/` | Bukti pekerjaan Paket D (mis. `D9-BUKTI-RILIS.md`) dan harness ujinya |
+| `paket-c/` | Bukti Paket C (penampil PDF, bundel PDF.js, video YouTube) beserta harness ujinya |
+| `integrasi-web-utama/`, `KONFIRMASI-LMS-UNTUK-WEB-UTAMA.md` | Kontrak dan checklist integrasi dengan website utama |
+| `INSTRUKSI-DEV-PAKET-A.md`, `-B.md`, `-B-LANJUTAN.md`, `-C.md`, `INSTRUKSI-DEV-PERBAIKAN-*.md` | Instruksi pekerjaan yang sudah dikerjakan |
+| `AUDIT-*.md` | Audit keamanan, performa, dan verifikasi perbaikan |
+| `SPEK-BANK-SOAL-PER-UK.md` | Spesifikasi bank soal acak per unit kompetensi |
+| `SOP-KOMPRES-PDF-MATERI.md` | Cara mengompres PDF materi tanpa membuatnya buram |
+| `pr7-r2/` | Harness uji kuis offline |
+
+**Dokumen pemilik yang belum ada di `main`**: saat ini hanya di branch `claude/lucid-pasteur-wjmdav`. Bacalah dengan
+`git fetch origin claude/lucid-pasteur-wjmdav` lalu `git show origin/claude/lucid-pasteur-wjmdav:<jalur>`.
+
+- `docs/CATATAN-DEPLOY-LMS-20261210.md`: catatan fakta deploy produksi 10 Des 2026 dan addendum antrean email 12 Des.
+- `docs/INSTRUKSI-DEV-PAKET-D.md`: instruksi Paket D.
+- `docs/deploy/deploy-lms-b87a8ee.sh`: skrip deploy 10 Des yang menjadi dasar `docs/deploy/deploy-lms.sh`.
+
+`docs/ops/CRON-CPANEL.md` (isi crontab produksi: worker antrean, pemantauan, rotasi log) akan masuk lewat PR #14 yang
+belum di-merge; sampai itu terjadi berkasnya belum ada di repositori ini.
+
+## Rilis ke produksi
+
+Produksi tidak punya SSH dan tidak punya Node, jadi rilis dipasang dari paket zip. Ringkasnya:
+
+1. Bangun paket dari commit: `scripts/build-release.sh <commit>` menghasilkan `1-app-kode.zip`, `2-vendor-baru.zip`,
+   `3-public-aset.zip`, `4-htaccess-baru.txt`, `version.txt`, dan `SHA256SUMS` di `build-rilis/<hash>/` (folder ini di-.gitignore).
+2. Ikuti [`docs/SOP-RILIS-CPANEL.md`](docs/SOP-RILIS-CPANEL.md): cek, cadangan kode dan database, pasang kode tanpa migrasi
+   dengan `docs/deploy/deploy-lms.sh`, uji, migrasi, `.htaccess`, `.env`, `version.txt`.
+
+Rilis dilakukan oleh pemilik atau orang yang ditunjuknya; pengembang tidak menyentuh produksi.
+
+## Keamanan
+
+- **Jangan commit `.env`** (sudah di `.gitignore`), kunci API, kunci Midtrans, kata sandi SMTP, cadangan database
+  (`*.sql`, `*.sql.gz`), atau cadangan kode (`*.tar.gz`). Cadangan memuat data pribadi peserta dan salinan `.env`.
+- **Rotasi kunci** segera bila ada yang tercatat di chat, tiket, log, tangkapan layar, atau commit: kunci server Midtrans
+  (dasbor Midtrans), `LMS_API_KEY` (ganti di kedua sisi: LMS dan website utama), `WEB_UTAMA_WEBHOOK_SECRET`, dan kata sandi
+  SMTP. Mengganti `APP_KEY` membatalkan semua sesi.
+- `APP_DEBUG` harus `false` dan `APP_ENV` harus `production` di produksi.
+- Kata sandi tidak boleh ada di URL (`GET /api/v1/auth` sudah ditandai usang; pakai `POST`).
+- Temuan kerentanan: sampaikan langsung kepada pemilik (CEO Trilogika Edutama), bukan lewat issue publik.
