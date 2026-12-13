@@ -98,15 +98,38 @@ PR D3 terpasang, `php artisan transactions:reconcile` (dry-run dulu) melakukan p
   blok D11 di `Livewire\Payment\Show::regenerateToken` ditaruh tepat sebelum pemanggilan gateway (setelah penyusunan `$params`), jauh dari penjaga
   status dan penjaga `needs_review_at` milik D3, sehingga tidak berebut baris. Metode `CheckoutService` yang disentuh keduanya
   (`findOrCreate*Transaction`, `regenerateSnap`) bergabung bersih.
-- **Satu tes D3 harus disesuaikan** setelah keduanya bergabung (berkas milik PR-3, jadi tidak diubah di PR ini):
-  `tests/Feature/Security/OldTransactionCodeTest.php`, `test_no_midtrans_call_at_all_when_the_server_key_is_not_configured`. Tes itu mengosongkan
-  `services.midtrans.server_key` **sebelum** membuat transaksi (`$this->checkout($buyer)`) dan memasang promo 10%. Sejak D11 keduanya ditolak
-  karena server key kosong adalah konfigurasi tidak valid ("Pembayaran sedang tidak tersedia, hubungi admin."): membuat transaksi baru (`checkout.kursus.baru`)
-  dan meminta token baru untuk promo bernominal (`checkout.promo`). Pada pohon gabungan tes itu gagal dengan `CheckoutException`; PR ini
-  tidak mengubah tes tersebut. Penyesuaian yang dianjurkan: buat transaksi dan terapkan promo dengan konfigurasi valid, **lalu** kosongkan server key
-  hanya untuk bagian yang memang diuji (tidak ada panggilan status ke Midtrans dan tidak ada pembatalan order lama saat server key kosong), misalnya
-  dengan memanggil langsung metode D3 yang melakukan pembatalan, atau cukup menegaskan penolakan D11 bila yang dimaksud adalah alur promo di
-  HTTP. Keputusan bentuk akhirnya ada pada pemilik PR-3.
+- **Satu tes D3 harus disesuaikan** setelah keduanya bergabung (berkas milik PR-3, tidak ada di cabang ini, jadi tidak diubah di PR ini):
+  `tests/Feature/Security/OldTransactionCodeTest.php`, `test_no_midtrans_call_at_all_when_the_server_key_is_not_configured`. Tes itu
+  mengosongkan `services.midtrans.server_key` **sebelum** membuat transaksi (`$this->checkout($buyer)`) lalu memasang promo 10%. Sejak D11 keduanya
+  ditolak karena server key kosong adalah konfigurasi tidak valid ("Pembayaran sedang tidak tersedia, hubungi admin."): membuat transaksi baru
+  (`checkout.kursus.baru`) dan meminta token baru untuk promo bernominal (`checkout.promo`). Pada pohon gabungan (`git merge-tree` cabang ini
+  dengan cabang D3; suite penuh 941 tes) tes itu satu-satunya yang gagal, dengan `CheckoutException` dari `checkout()`. Penyesuaian yang sudah
+  dicoba pada pohon gabungan dan lulus (tujuan tes tetap: tidak ada panggilan ke Midtrans sama sekali saat server key kosong; kini ditegaskan bersama
+  penolakan D11):
+
+  ```php
+  public function test_no_midtrans_call_at_all_when_the_server_key_is_not_configured(): void
+  {
+      $buyer = $this->makeUser('student');
+      $this->promo();
+      $trx = $this->checkout($buyer); // konfigurasi valid: D11 menolak transaksi baru bila server key kosong
+      $kode = $trx->code;
+
+      config(['services.midtrans.server_key' => '']);
+
+      // D11: pasang promo bernominal butuh token baru, jadi ditolak dengan pesan jelas SEBELUM gateway disentuh.
+      $this->actingAs($buyer)->postJson(route('promo.validate'), ['code' => 'HEMAT10', 'transaction_code' => $kode])
+          ->assertOk()
+          ->assertJson(['success' => false, 'message' => \App\Services\MidtransConfigCheck::PESAN_PEMBELI]);
+
+      $this->assertSame([], $this->statusCalls);
+      $this->assertSame([], $this->cancelled);
+      $this->assertSame($kode, $trx->fresh()->code);
+  }
+  ```
+
+  Perbaikan ini sebaiknya masuk di PR-3 sebelum digabung (atau sebagai satu commit susulan segera setelah PR-7 digabung); PR-3 sendiri tetap hijau karena
+  penjaga D11 belum ada di dalamnya.
 
 ## Yang TIDAK bisa diperiksa dari kode
 
