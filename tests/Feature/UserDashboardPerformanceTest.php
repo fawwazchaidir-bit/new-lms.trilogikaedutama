@@ -15,6 +15,7 @@ use App\Models\PostTestAttempt;
 use App\Models\User;
 use App\Models\UserPoint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Feature\Security\BuildsLmsFixtures;
@@ -117,7 +118,11 @@ class UserDashboardPerformanceTest extends TestCase
      * Skenario karakterisasi untuk satu siswa ($a) dengan siswa lain ($others) sebagai pengganggu:
      * semuanya memberi progres, nilai, post-test lulus dan sertifikat pada kursus yang sama.
      *
-     * @return array{student: User, courses: array<string, Course>, certificate: Certificate}
+     * `others` dibuat setelah `student` (id lebih besar), jadi `student` selalu ber-id TERKECIL; tes yang menjaga
+     * pembatasan per-pengguna wajib juga memakai penonton ber-id tengah dan terbesar, bukan hanya `student`: filter
+     * bocor seperti `user_id <= penonton` atau `>= penonton` tidak terlihat dari penonton ber-id ujung.
+     *
+     * @return array{student: User, others: Collection<int, User>, courses: array<string, Course>, certificate: Certificate}
      */
     private function buildScenario(int $otherStudents = 2): array
     {
@@ -189,7 +194,21 @@ class UserDashboardPerformanceTest extends TestCase
             ]);
         }
 
-        return ['student' => $a, 'courses' => compact('c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'), 'certificate' => $certificate];
+        return ['student' => $a, 'others' => $others, 'courses' => compact('c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'), 'certificate' => $certificate];
+    }
+
+    /**
+     * Semua baris nilai kursus yang dimuat dashboard untuk $viewer (daftar aktif dan selesai).
+     *
+     * @return Collection<int, CourseGrade>
+     */
+    private function gradesLoadedFor(User $viewer): Collection
+    {
+        $component = Livewire::actingAs($viewer)->test(Dashboard::class)->assertOk();
+
+        return $component->viewData('enrolledCourses')
+            ->concat($component->viewData('completedCourses'))
+            ->flatMap(fn ($enrollment) => $enrollment->course->grades);
     }
 
     /** Teks yang terlihat pada halaman: tag dibuang, spasi dirapatkan. */
@@ -333,6 +352,20 @@ class UserDashboardPerformanceTest extends TestCase
         $this->assertSame(2, $seen);
         $c1 = $enrollments->first(fn ($e) => $e->course->title === 'Kursus Satu');
         $this->assertSame('88.00', (string) $c1->course->grades->first()->final_score);
+
+        // A ber-id TERKECIL: filter yang bocor ke id lebih kecil (`user_id <= penonton`) tidak terlihat dari A, dan
+        // `>= penonton` tidak terlihat dari penonton ber-id terbesar. Periksa juga penonton di tengah dan di ujung atas.
+        // Pengganggu memberi nilai 60 + n pada C1, C2, C5 (n = urutan pembuatan, mulai 0).
+        foreach ([[$s['others'][0], 60.0, 'tengah'], [$s['others'][1], 61.0, 'terbesar']] as [$viewer, $score, $position]) {
+            $grades = $this->gradesLoadedFor($viewer);
+
+            $this->assertSame(
+                [$viewer->id], $grades->pluck('user_id')->unique()->values()->all(),
+                "Penonton ber-id {$position}: nilai siswa lain ikut dimuat (user_id ".json_encode($grades->pluck('user_id')->unique()->values()->all()).')'
+            );
+            $this->assertCount(3, $grades, "Penonton ber-id {$position}: nilainya sendiri (C1, C2, C5) harus termuat utuh");
+            $this->assertEquals([$score], $grades->pluck('final_score')->map(fn ($v) => (float) $v)->unique()->values()->all());
+        }
     }
 
     public function test_lesson_content_is_never_selected_on_the_dashboard(): void
@@ -390,8 +423,9 @@ class UserDashboardPerformanceTest extends TestCase
         $with3 = $grades;
 
         // Tambah 7 siswa lagi (total 10) pada kursus yang sama, masing-masing dengan nilai.
+        $students = collect([$s['student']])->concat($s['others']);
         foreach (range(1, 7) as $i) {
-            $other = $this->makeUser('student');
+            $students->push($other = $this->makeUser('student'));
             foreach (['c1', 'c2', 'c5'] as $key) {
                 $this->enrollAt($other, $s['courses'][$key]);
                 $this->grade($other, $s['courses'][$key], 50 + $i);
@@ -404,6 +438,14 @@ class UserDashboardPerformanceTest extends TestCase
         // Hanya 2 nilai milik A (C1 dan C5) yang boleh dimuat, berapa pun jumlah siswanya.
         $this->assertSame(2, $with3, "dengan 3 siswa dimuat {$with3} baris nilai");
         $this->assertSame(2, $with10, "dengan 10 siswa dimuat {$with10} baris nilai");
+
+        // A ber-id terkecil, jadi pembatasan yang bocor ke id lebih kecil (`user_id <= penonton`) tidak terlihat dari A.
+        // Ulangi dengan penonton ber-id di tengah (siswa ke-5 dari 10): hanya 3 nilai miliknya (C1, C2, C5) yang boleh
+        // dimuat, bukan nilai A dan siswa lain ber-id lebih kecil.
+        $middle = $students->sortBy('id')->values()[4];
+        $grades = 0;
+        Livewire::actingAs($middle)->test(Dashboard::class)->assertOk();
+        $this->assertSame(3, $grades, "penonton ber-id tengah (dari 10 siswa) memuat {$grades} baris nilai");
     }
 
     // ------------------------------------------------------------------ Penjaga regresi: jumlah query
