@@ -289,6 +289,11 @@ class CheckoutService
      */
     private function regenerateSnap(Transaction $transaction, int $amount): array
     {
+        // Pasang/lepas promo nominal > 0 meminta token baru: bila konfigurasi Midtrans pasti gagal, tolak dengan pesan yang
+        // sama seperti checkout baru (bukan "Gagal memperbarui pembayaran" setelah gateway ditembak). Berjalan SEBELUM
+        // menulis apa pun, jadi transaksi tetap utuh. Promo 100% tidak lewat sini (tanpa gateway).
+        app(MidtransConfigCheck::class)->assertUsable('checkout.promo');
+
         $newCode = Transaction::generateCode($transaction->bundle_id ? 'BDL' : 'TRX');
         $itemName = $transaction->bundle_id
             ? $this->itemName($transaction->bundle?->title, 'Bundle')

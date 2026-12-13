@@ -306,10 +306,192 @@ class MidtransCheckoutGuardTest extends TestCase
 
         Livewire::actingAs($buyer)->test(PaymentShow::class, ['transaction' => $trx])
             ->call('regenerateToken')
-            ->assertDispatched('token-regeneration-failed', message: MidtransConfigCheck::PESAN_PEMBELI);
+            ->assertDispatched('token-regeneration-failed', message: MidtransConfigCheck::PESAN_PEMBELI)
+            // Penolakan BERHENTI di situ: tidak ada event kedua dengan pesan umum yang menimpa pesan jelas, dan tidak
+            // ada event token baru. (Show memanggil \Midtrans\Snap langsung, jadi $this->snapCalls tidak bisa
+            // mendeteksi panggilan gateway di sini; yang bisa diamati adalah efek lanjutannya.)
+            ->assertNotDispatched('token-regeneration-failed', message: 'Gagal memuat ulang pembayaran. Silakan coba lagi.')
+            ->assertNotDispatched('token-regenerated');
 
-        $this->assertSame([], $this->snapCalls);
         $this->assertNull($trx->fresh()->snap_token);
         Log::shouldHaveReceived('error')->withArgs(fn (string $message) => $message === 'midtrans.config_invalid')->once();
+        // Tanpa `return` setelah penolakan, kode lanjut ke SDK dan menulis log "Midtrans Token Error" tambahan.
+        Log::shouldNotHaveReceived('error', [\Mockery::pattern('/^Midtrans Token Error/')]);
+    }
+
+    public function test_payment_page_status_check_comes_before_the_configuration_check(): void
+    {
+        // Transaksi yang tidak lagi pending harus mendapat pesan "tidak lagi menunggu pembayaran", bukan pesan konfigurasi,
+        // dan tidak mencatat midtrans.config_invalid: urutan penjaga di regenerateToken tidak boleh tertukar.
+        $this->fakeSnap();
+        $this->breakConfig();
+        $buyer = $this->makeUser('student');
+        $trx = $this->pending($buyer, $this->makeCourse(null, ['price' => 150000]), ['status' => 'paid']);
+        Log::spy();
+
+        Livewire::actingAs($buyer)->test(PaymentShow::class, ['transaction' => $trx])
+            ->call('regenerateToken')
+            ->assertDispatched('token-regeneration-failed', message: 'Transaksi ini tidak lagi menunggu pembayaran.')
+            ->assertNotDispatched('token-regeneration-failed', message: MidtransConfigCheck::PESAN_PEMBELI);
+
+        Log::shouldNotHaveReceived('error');
+    }
+
+    // ------------------------------------------------------------------ Bundel bertoken, promo, dan pesan di halaman
+
+    public function test_buyer_can_continue_an_existing_pending_bundle_transaction_with_its_old_token(): void
+    {
+        $this->fakeSnap();
+        $buyer = $this->makeUser('student');
+        $bundle = \App\Models\Bundle::create(['title' => 'Paket Uji', 'slug' => 'paket-uji', 'price' => 200000, 'is_active' => true]);
+        $bundle->courses()->attach($this->makeCourse()->id);
+        $pending = $this->pending($buyer, null, ['bundle_id' => $bundle->id, 'code' => Transaction::generateCode('BDL'), 'amount' => 200000, 'original_amount' => 200000]);
+        $this->breakConfig();
+
+        $result = app(CheckoutService::class)->findOrCreateBundleTransaction($buyer, $bundle->load('courses'));
+
+        $this->assertTrue($result['is_existing']);
+        $this->assertSame($pending->id, $result['transaction']->id);
+        $this->assertSame('tok-lama', $result['transaction']->snap_token);
+        $this->assertSame([], $this->snapCalls);
+    }
+
+    private function partialPromo(): PromoCode
+    {
+        return PromoCode::create([
+            'code' => 'HEMAT10', 'slug' => 'hemat10', 'name' => 'Hemat', 'value' => 10,
+            'is_percentage' => true, 'is_active' => true, 'start_date' => now()->subDay(), 'end_date' => now()->addDay(),
+        ]);
+    }
+
+    public function test_applying_a_partial_promo_is_refused_with_the_clear_message_and_leaves_the_transaction_untouched(): void
+    {
+        $this->fakeSnap();
+        $buyer = $this->makeUser('student');
+        $trx = $this->pending($buyer, $this->makeCourse(null, ['price' => 150000]));
+        $this->partialPromo();
+        $this->breakConfig();
+        $before = $trx->fresh()->only(['code', 'amount', 'original_amount', 'snap_token', 'promo_code_id']);
+        Log::spy();
+
+        $this->actingAs($buyer);
+        try {
+            app(CheckoutService::class)->applyPromoCode($trx, 'HEMAT10');
+            $this->fail('CheckoutException diharapkan');
+        } catch (CheckoutException $e) {
+            $this->assertSame(MidtransConfigCheck::PESAN_PEMBELI, $e->getMessage(), 'bukan "Gagal memperbarui pembayaran" dari gateway');
+        }
+
+        $this->assertSame([], $this->snapCalls, 'gateway tidak boleh ditembak pada konfigurasi yang pasti gagal');
+        $this->assertSame($before, $trx->fresh()->only(['code', 'amount', 'original_amount', 'snap_token', 'promo_code_id']));
+        Log::shouldHaveReceived('error')->withArgs(fn (string $m, array $c = []) => $m === 'midtrans.config_invalid' && ($c['konteks'] ?? null) === 'checkout.promo')->once();
+    }
+
+    public function test_promo_endpoint_shows_the_clear_message_to_the_buyer_when_configuration_is_invalid(): void
+    {
+        $this->fakeSnap();
+        $buyer = $this->makeUser('student');
+        $trx = $this->pending($buyer, $this->makeCourse(null, ['price' => 150000]));
+        $this->partialPromo();
+        $this->breakConfig();
+
+        $this->actingAs($buyer)->postJson(route('promo.validate'), ['code' => 'HEMAT10', 'transaction_code' => $trx->code])
+            ->assertOk()
+            ->assertJson(['success' => false, 'message' => MidtransConfigCheck::PESAN_PEMBELI]);
+
+        $this->assertSame([], $this->snapCalls);
+    }
+
+    public function test_removing_a_promo_is_refused_with_the_clear_message_and_leaves_the_transaction_untouched(): void
+    {
+        $this->fakeSnap();
+        $buyer = $this->makeUser('student');
+        $promo = $this->partialPromo();
+        $trx = $this->pending($buyer, $this->makeCourse(null, ['price' => 150000]), [
+            'promo_code_id' => $promo->id, 'original_amount' => 150000, 'discount_amount' => 15000, 'amount' => 135000,
+        ]);
+        $this->breakConfig();
+        $before = $trx->fresh()->only(['code', 'amount', 'original_amount', 'discount_amount', 'snap_token', 'promo_code_id']);
+
+        try {
+            app(CheckoutService::class)->removePromoCode($trx);
+            $this->fail('CheckoutException diharapkan');
+        } catch (CheckoutException $e) {
+            $this->assertSame(MidtransConfigCheck::PESAN_PEMBELI, $e->getMessage());
+        }
+
+        $this->assertSame([], $this->snapCalls);
+        $this->assertSame($before, $trx->fresh()->only(['code', 'amount', 'original_amount', 'discount_amount', 'snap_token', 'promo_code_id']));
+    }
+
+    public function test_promo_flow_still_works_on_a_valid_configuration(): void
+    {
+        $this->fakeSnap();
+        $buyer = $this->makeUser('student');
+        $trx = $this->pending($buyer, $this->makeCourse(null, ['price' => 150000]));
+        $this->partialPromo();
+
+        $this->actingAs($buyer);
+        $result = app(CheckoutService::class)->applyPromoCode($trx, 'HEMAT10');
+
+        $this->assertSame(135000, $result['final_amount']);
+        $this->assertCount(1, $this->snapCalls);
+        $this->assertSame($result['new_transaction_code'], $trx->fresh()->code);
+    }
+
+    public function test_log_reason_lists_only_the_blocking_codes_not_every_issue(): void
+    {
+        $this->fakeSnap();
+        $this->breakConfig();                          // dua galat pemblokir: server_key_beda_mode, client_key_beda_mode
+        config(['app.url' => 'http://lms.contoh.test']); // ditambah galat yang TIDAK memblokir: app_url_bukan_https
+        Log::spy();
+
+        try {
+            app(CheckoutService::class)->findOrCreateCourseTransaction($this->makeUser('student'), $this->makeCourse(null, ['price' => 150000]));
+            $this->fail('CheckoutException diharapkan');
+        } catch (CheckoutException) {
+        }
+
+        Log::shouldHaveReceived('error')->once()->withArgs(function (string $message, array $context = []) {
+            $this->assertSame('midtrans.config_invalid', $message);
+            $this->assertSame(['server_key_beda_mode', 'client_key_beda_mode'], $context['alasan']);
+
+            return true;
+        });
+    }
+
+    public function test_direct_link_to_checkout_lands_on_the_course_page_where_the_message_is_visible(): void
+    {
+        // Tautan langsung (email, WhatsApp, atau sesudah login) tidak punya halaman kursus sebagai Referer: back() akan
+        // mendaratkan pembeli di halaman lain yang tidak menampilkan pesan (F5 peninjau).
+        $this->fakeSnap();
+        $this->breakConfig();
+        $buyer = $this->makeUser('student');
+        $course = $this->makeCourse(null, ['price' => 150000]);
+
+        $this->actingAs($buyer)->get(route('checkout.show', $course->slug))
+            ->assertRedirect(route('courses.show', $course->slug))
+            ->assertSessionHas('error', MidtransConfigCheck::PESAN_PEMBELI);
+
+        $this->actingAs($buyer)->from(route('dashboard'))->followingRedirects()
+            ->get(route('checkout.show', $course->slug))
+            ->assertOk()
+            ->assertSee('data-checkout-error', false)
+            ->assertSee(MidtransConfigCheck::PESAN_PEMBELI);
+
+        $this->assertSame(0, Transaction::count());
+    }
+
+    public function test_unexpected_checkout_error_also_lands_on_the_course_page_not_on_the_previous_page(): void
+    {
+        $buyer = $this->makeUser('student');
+        $course = $this->makeCourse(null, ['price' => 150000]);
+        $this->mock(CheckoutService::class, function ($mock) {
+            $mock->shouldReceive('findOrCreateCourseTransaction')->andThrow(new \RuntimeException('rincian internal'));
+        });
+
+        $this->actingAs($buyer)->from(route('dashboard'))->get(route('checkout.show', $course->slug))
+            ->assertRedirect(route('courses.show', $course->slug))
+            ->assertSessionHas('error', 'Terjadi kesalahan. Silakan coba lagi.');
     }
 }

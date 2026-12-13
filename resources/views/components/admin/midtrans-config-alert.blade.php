@@ -21,7 +21,11 @@
                     <p class="font-semibold">Konfigurasi pembayaran Midtrans bermasalah</p>
                     @if ($midtransReport->blocksCheckout())
                         <p class="mt-1">Selama belum diperbaiki, peserta tidak bisa membuat transaksi baru dan melihat pesan
-                            "Pembayaran sedang tidak tersedia". Transaksi yang sudah ada dan webhook tetap diproses.</p>
+                            "Pembayaran sedang tidak tersedia". Transaksi pending yang sudah punya token tetap bisa dibuka dan dibayar.</p>
+                        <p class="mt-1">Perhatian: bila yang salah adalah server key, notifikasi pembayaran (webhook) dari Midtrans
+                            dan pengecekan status ke Midtrans juga bisa ditolak, jadi pembayaran yang masuk selama kunci salah
+                            mungkin <strong>belum tercatat</strong>. Setelah diperbaiki, periksa dasbor Midtrans (daftar Settlement)
+                            dan cocokkan dengan transaksi pending di LMS.</p>
                     @endif
                     @foreach ($midtransReport->errors() as $issue)
                         <p class="mt-1">&bull; {{ $issue['message'] }}</p>

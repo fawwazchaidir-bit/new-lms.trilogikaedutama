@@ -34,7 +34,8 @@ class MidtransConfigCheck
         $clientKeyKind = $this->checkKey($clientKey, 'client', 'MIDTRANS_CLIENT_KEY', $issues);
 
         // 2. Mode. SDK dan view memakai kebenaran PHP (truthy) atas nilai ini, jadi "no"/"off" akan menjadi
-        //    production tanpa suara: hanya boolean sungguhan (atau "1"/"0" dengan peringatan) yang diterima.
+        //    production tanpa suara: hanya boolean sungguhan yang diterima bersih. "1"/"0" dan nilai kosong/null
+        //    (falsy = sandbox) diterima dengan peringatan; teks lain adalah galat yang memblokir checkout.
         $mode = $this->resolveMode(config('services.midtrans.is_production'), $issues);
 
         // 3. Kesesuaian jenis kunci dengan mode, dan antara server key dengan client key.
@@ -198,11 +199,27 @@ class MidtransConfigCheck
             return $raw === 1 || $raw === '1' ? 'production' : 'sandbox';
         }
 
+        // Baris "MIDTRANS_IS_PRODUCTION=" (kosong) dan "null" menghasilkan '' atau null: keduanya FALSY di PHP, jadi SDK dan
+        // view membacanya sebagai sandbox, persis seperti sebelum D11. Bukan galat (konfigurasi sandbox/staging dengan nilai
+        // kosong berjalan normal dan tidak boleh tiba-tiba ditolak); cukup diperingatkan agar ditulis eksplisit. Kunci
+        // production dengan nilai kosong tetap tertangkap sebagai server_key_beda_mode/client_key_beda_mode di atas.
+        if ($raw === null || $raw === '') {
+            $issues[] = $this->issue(
+                'is_production_kosong',
+                MidtransConfigReport::LEVEL_WARNING,
+                'MIDTRANS_IS_PRODUCTION kosong atau tidak diatur: dibaca sebagai sandbox (false). Tulis true untuk production atau false untuk sandbox secara eksplisit.',
+                false,
+            );
+
+            return 'sandbox';
+        }
+
+        // Yang tersisa: teks seperti "no"/"off"/"yes" (truthy di PHP, jadi production tanpa suara) atau tipe lain.
         // Nilai mentahnya sengaja tidak dicetak: bisa saja kunci yang salah tempat.
         $issues[] = $this->issue(
             'is_production_bukan_boolean',
             MidtransConfigReport::LEVEL_ERROR,
-            'MIDTRANS_IS_PRODUCTION bukan boolean ('.(is_string($raw) ? ($raw === '' ? 'kosong' : 'berupa teks') : 'tidak diatur').'): tulis true untuk production atau false untuk sandbox; teks seperti "no" atau "off" dibaca PHP sebagai production.',
+            'MIDTRANS_IS_PRODUCTION bukan boolean ('.(is_string($raw) ? 'berupa teks' : 'bertipe tidak dikenali').'): tulis true untuk production atau false untuk sandbox; teks seperti "no" atau "off" dibaca PHP sebagai production.',
             true,
         );
 

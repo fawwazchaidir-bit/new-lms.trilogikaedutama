@@ -88,19 +88,19 @@ trait ConfiguresMidtransForTests
     }
 
     /**
-     * Tidak sedikit pun dari kunci boleh muncul: nilai utuh, 4 karakter awal, 4 karakter akhir, dan (bila $windows)
-     * setiap potongan 4 karakter yang memuat bagian acak kunci. Potongan yang seluruhnya berada di prefiks tetap
-     * ("SB-Mid-server-") dilewati karena kata "server"/"client" memang ada di teks biasa.
+     * Tidak sedikit pun dari kunci boleh muncul: nilai utuh, 4 karakter awal, 4 karakter akhir, dan setiap potongan
+     * 4 karakter yang memuat bagian acak kunci. Potongan yang seluruhnya berada di prefiks tetap ("SB-Mid-server-")
+     * dilewati karena kata "server"/"client" memang ada di teks biasa.
+     *
+     * HANYA untuk haystack kecil dan berteks biasa (keluaran perintah, konteks log, teks banner): 4 karakter heksa acak
+     * bisa kebetulan sama dengan data heksa di HTML satu halaman penuh (path SVG, id), sehingga tes menjadi gagal acak.
+     * Untuk HTML satu halaman pakai assertNoLongKeyFragment().
      */
-    protected function assertNoKeyFragment(string $haystack, string $key, string $where, bool $windows = true): void
+    protected function assertNoKeyFragment(string $haystack, string $key, string $where): void
     {
         $this->assertStringNotContainsString($key, $haystack, "nilai kunci utuh bocor di {$where}");
         $this->assertStringNotContainsString(substr($key, 0, 4), $haystack, "4 karakter awal kunci bocor di {$where}");
         $this->assertStringNotContainsString(substr($key, -4), $haystack, "4 karakter akhir kunci bocor di {$where}");
-
-        if (!$windows) {
-            return;
-        }
 
         $prefixLength = strrpos($key, '-') + 1;
         for ($i = 0; $i + 4 <= strlen($key); $i++) {
@@ -108,6 +108,23 @@ trait ConfiguresMidtransForTests
                 continue;
             }
             $this->assertStringNotContainsString(substr($key, $i, 4), $haystack, "potongan kunci (posisi {$i}) bocor di {$where}");
+        }
+    }
+
+    /**
+     * Untuk HTML satu halaman penuh: kunci utuh, bagian acaknya, dan setiap potongan $length karakter bagian acak
+     * (bukan 4: dengan ±40 potongan heksa 4 karakter di sebuah halaman admin, kebetulan sama itu ±0,1% per jalan).
+     * Peluang kebetulan untuk potongan 12 karakter dari 28 karakter acak praktis nol, sedangkan kebocoran sungguhan
+     * (nilai utuh, atau potongan panjang apa pun) tetap tertangkap.
+     */
+    protected function assertNoLongKeyFragment(string $haystack, string $key, string $where, int $length = 12): void
+    {
+        $random = substr($key, strrpos($key, '-') + 1);
+
+        $this->assertStringNotContainsString($key, $haystack, "nilai kunci utuh bocor di {$where}");
+        $this->assertStringNotContainsString($random, $haystack, "bagian acak kunci bocor di {$where}");
+        for ($i = 0; $i + $length <= strlen($random); $i++) {
+            $this->assertStringNotContainsString(substr($random, $i, $length), $haystack, "potongan {$length} karakter kunci (posisi {$i}) bocor di {$where}");
         }
     }
 }

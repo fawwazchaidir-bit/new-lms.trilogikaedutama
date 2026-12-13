@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\MidtransConfigCheck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\ConfiguresMidtransForTests;
@@ -128,6 +129,26 @@ class MidtransConfigCheckTest extends TestCase
 
         $this->assertContains('kunci_beda_jenis', $this->codes('error'));
         $this->assertContains('client_key_beda_mode', $this->codes('error'));
+        $this->assertTrue(app(MidtransConfigCheck::class)->run()->blocksCheckout(), 'kunci beda lingkungan PASTI gagal di gateway');
+    }
+
+    public function test_mixed_key_kinds_are_listed_among_the_blocking_codes(): void
+    {
+        // Server key production + client key sandbox pada mode production: `kunci_beda_jenis` menyala bersama
+        // `client_key_beda_mode`. Kode pertama tidak pernah menyala sendirian (selalu salah satu kunci juga beda mode),
+        // jadi sifat "memblokir"-nya hanya teramati lewat daftar kode pemblokir.
+        $this->midtrans([
+            'server' => 'Mid-server-'.strtoupper(bin2hex(random_bytes(10))),
+            'client' => 'SB-Mid-client-'.strtoupper(bin2hex(random_bytes(10))),
+            'production' => true,
+        ]);
+
+        $report = app(MidtransConfigCheck::class)->run();
+
+        $this->assertContains('kunci_beda_jenis', $report->blockingCodes());
+        $this->assertContains('client_key_beda_mode', $report->blockingCodes());
+        $this->assertNotContains('server_key_beda_mode', $report->blockingCodes());
+        $this->assertTrue($report->blocksCheckout());
     }
 
     public function test_whitespace_inside_a_key_is_detected(): void
@@ -136,6 +157,17 @@ class MidtransConfigCheckTest extends TestCase
 
         $this->assertContains('server_key_berspasi', $this->codes('error'));
         $this->assertContains('client_key_berspasi', $this->codes('error'));
+        $this->assertTrue(app(MidtransConfigCheck::class)->run()->blocksCheckout(), 'kunci berspasi ditolak gateway (401)');
+    }
+
+    public function test_whitespace_in_only_one_key_blocks_checkout_with_just_that_code(): void
+    {
+        $this->midtrans(['server' => $this->serverKey.' ']);
+
+        $report = app(MidtransConfigCheck::class)->run();
+
+        $this->assertSame(['server_key_berspasi'], $report->blockingCodes());
+        $this->assertTrue($report->blocksCheckout());
     }
 
     #[DataProvider('nonBooleanModes')]
@@ -154,8 +186,70 @@ class MidtransConfigCheckTest extends TestCase
     {
         return [
             'yes' => ['yes'], 'no (truthy di PHP!)' => ['no'], 'off' => ['off'], 'teks production' => ['production'],
-            'kosong' => [''], 'tidak diatur (null)' => [null], 'array' => [['true']],
+            'array' => [['true']],
         ];
+    }
+
+    /** @return array<string, array{0: mixed}> */
+    public static function emptyModes(): array
+    {
+        return ['kosong (baris "MIDTRANS_IS_PRODUCTION=")' => [''], 'null (tertulis "null")' => [null]];
+    }
+
+    #[DataProvider('emptyModes')]
+    public function test_empty_or_null_is_production_is_read_as_sandbox_with_a_warning_and_does_not_block_checkout(mixed $nilai): void
+    {
+        // PHP membaca '' dan null sebagai falsy: SDK dan view memakai sandbox. Sebelum D11 konfigurasi sandbox/staging
+        // seperti ini berjalan normal, jadi tidak boleh tiba-tiba ditolak (F4 peninjau).
+        $this->midtrans(['production' => $nilai]);
+
+        $report = app(MidtransConfigCheck::class)->run();
+
+        $this->assertSame('sandbox', $report->mode);
+        $this->assertFalse($report->hasErrors());
+        $this->assertFalse($report->blocksCheckout());
+        $this->assertSame(['is_production_kosong'], $this->codes('warning'));
+        $this->assertSame([], $this->codes('error'));
+        $this->assertFalse((bool) $nilai, 'jaminan tafsir PHP yang menjadi dasar peringatan ini (bukan galat)');
+    }
+
+    public function test_empty_is_production_with_production_keys_is_still_blocked_by_the_mode_mismatch(): void
+    {
+        // Kunci production + nilai kosong = SDK memakai host sandbox dengan kunci production: pasti gagal.
+        $this->midtrans([
+            'server' => 'Mid-server-'.strtoupper(bin2hex(random_bytes(10))),
+            'client' => 'Mid-client-'.strtoupper(bin2hex(random_bytes(10))),
+            'production' => '',
+        ]);
+
+        $report = app(MidtransConfigCheck::class)->run();
+
+        $this->assertContains('server_key_beda_mode', $report->blockingCodes());
+        $this->assertTrue($report->blocksCheckout());
+    }
+
+    public function test_command_exits_zero_with_a_warning_for_empty_is_production_and_does_not_mention_no_or_off(): void
+    {
+        $this->midtrans(['production' => '']);
+
+        $exit = Artisan::call('midtrans:check');
+        $output = Artisan::output();
+
+        $this->assertSame(0, $exit);
+        $this->assertStringContainsString('is_production_kosong', $output);
+        $this->assertStringContainsString('mode sandbox', $output);
+        $this->assertStringNotContainsString('"no"', $output, 'pesan "no/off dibaca production" salah untuk nilai kosong');
+        $this->assertStringNotContainsString('TIDAK VALID', $output);
+    }
+
+    public function test_text_non_boolean_message_does_not_claim_the_value_is_empty(): void
+    {
+        $this->midtrans(['production' => 'no']);
+
+        $message = app(MidtransConfigCheck::class)->run()->errors()[0]['message'];
+
+        $this->assertStringContainsString('berupa teks', $message);
+        $this->assertStringNotContainsString('kosong', $message);
     }
 
     public function test_numeric_one_and_zero_are_accepted_with_a_warning_only(): void
@@ -164,12 +258,15 @@ class MidtransConfigCheckTest extends TestCase
         $report = app(MidtransConfigCheck::class)->run();
         $this->assertSame('sandbox', $report->mode);
         $this->assertFalse($report->hasErrors());
+        $this->assertFalse($report->blocksCheckout(), '"0" berperilaku sama dengan false: tidak boleh memblokir checkout');
         $this->assertContains('is_production_angka', $this->codes('warning'));
 
         $this->midtrans(['server' => 'Mid-server-'.strtoupper(bin2hex(random_bytes(10))), 'client' => 'Mid-client-'.strtoupper(bin2hex(random_bytes(10))), 'production' => '1']);
         $report = app(MidtransConfigCheck::class)->run();
         $this->assertSame('production', $report->mode);
         $this->assertFalse($report->hasErrors());
+        $this->assertFalse($report->blocksCheckout(), '"1" berperilaku sama dengan true: tidak boleh memblokir checkout');
+        $this->assertContains('is_production_angka', $this->codes('warning'));
     }
 
     public function test_unrecognized_key_format_is_only_a_warning(): void
@@ -210,6 +307,7 @@ class MidtransConfigCheckTest extends TestCase
 
         $this->assertContains('sandbox_di_produksi', $this->codes('warning'));
         $this->assertFalse($report->hasErrors());
+        $this->assertFalse($report->blocksCheckout(), 'server staging berAPP_ENV=production yang memakai sandbox adalah konfigurasi sah');
     }
 
     public function test_checker_reads_config_and_never_env(): void
@@ -349,8 +447,83 @@ class MidtransConfigCheckTest extends TestCase
         $response->assertSee('data-midtrans-config-alert', false)
             ->assertSee('Konfigurasi pembayaran Midtrans bermasalah')
             ->assertSee('MIDTRANS_CLIENT_KEY kosong');
-        $this->assertNoKeyFragment($response->getContent(), $this->serverKey, 'halaman admin', windows: false);
-        $this->assertNoKeyFragment($response->getContent(), $this->clientKey, 'halaman admin', windows: false);
+        // Potongan 12 karakter, bukan 4: 4 karakter heksa acak bisa kebetulan sama dengan data heksa di HTML satu halaman
+        // penuh (±0,1% per jalan, tes gagal acak). Pemeriksaan 4 karakter dilakukan pada TEKS banner saja (di bawah).
+        $this->assertNoLongKeyFragment($response->getContent(), $this->serverKey, 'halaman admin');
+        $this->assertNoLongKeyFragment($response->getContent(), $this->clientKey, 'halaman admin');
+    }
+
+    /** Teks banner saja (komponen dirender sendiri, tanpa halaman admin penuh), dipakai sebagai admin yang sedang login. */
+    private function bannerText(): string
+    {
+        $this->actingAs($this->makeUser('admin'));
+
+        return html_entity_decode(strip_tags(Blade::render('<x-admin.midtrans-config-alert />')), ENT_QUOTES);
+    }
+
+    #[DataProvider('bannerScenarios')]
+    public function test_banner_text_never_contains_any_part_of_the_keys_not_even_four_middle_characters(string $skenario): void
+    {
+        match ($skenario) {
+            'mode_salah' => $this->midtrans(['production' => true]),
+            'client_kosong' => $this->midtrans(['client' => '', 'production' => true]),
+            'berspasi' => $this->midtrans(['server' => $this->serverKey.' ']),
+            'production_salah' => $this->midtrans(['server' => 'Mid-server-'.strtoupper(bin2hex(random_bytes(14))), 'client' => 'Mid-client-'.strtoupper(bin2hex(random_bytes(14))), 'production' => false]),
+        };
+        $server = trim((string) config('services.midtrans.server_key'));
+        $client = trim((string) config('services.midtrans.client_key'));
+
+        $text = $this->bannerText();
+
+        $this->assertStringContainsString('Konfigurasi pembayaran Midtrans bermasalah', $text, 'banner harus tampil agar pemeriksaan ini bermakna');
+        foreach (array_filter([$server, $client]) as $key) {
+            $this->assertNoKeyFragment($text, $key, 'teks banner');
+        }
+    }
+
+    public static function bannerScenarios(): array
+    {
+        return ['mode salah' => ['mode_salah'], 'client kosong' => ['client_kosong'], 'berspasi' => ['berspasi'], 'production salah' => ['production_salah']];
+    }
+
+    public function test_banner_for_a_blocking_error_explains_the_impact_on_buyers_and_incoming_payments_accurately(): void
+    {
+        $this->breakConfig();
+        $admin = $this->makeUser('admin');
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+
+        $response->assertSee('peserta tidak bisa membuat transaksi baru')
+            ->assertSee('belum tercatat')
+            ->assertSee('Settlement')
+            ->assertDontSee('webhook tetap diproses');
+    }
+
+    public function test_banner_shows_a_non_blocking_error_but_without_the_checkout_impact_paragraph(): void
+    {
+        // Production + APP_URL http: galat (kode keluar 1) tetapi tidak memblokir checkout. Banner mengikuti hasErrors(),
+        // bukan blocksCheckout() (spesifikasi D11 butir 2: banner bila pemeriksa mendeteksi galat).
+        $this->validProduction();
+        config(['app.url' => 'http://lms.contoh.test']);
+        $admin = $this->makeUser('admin');
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+
+        $response->assertSee('data-midtrans-config-alert', false)
+            ->assertSee('APP_URL bukan https')
+            ->assertDontSee('peserta tidak bisa membuat transaksi baru')
+            ->assertDontSee('belum tercatat');
+    }
+
+    public function test_banner_lists_warnings_next_to_the_errors(): void
+    {
+        $this->midtrans(['client' => '', 'env' => 'production']); // galat client key kosong + peringatan sandbox di production
+        $admin = $this->makeUser('admin');
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('MIDTRANS_CLIENT_KEY kosong')
+            ->assertSee('(peringatan)')
+            ->assertSee('APP_ENV=production tetapi Midtrans masih mode sandbox');
     }
 
     public function test_banner_sits_before_the_content_container_not_inside_it(): void
