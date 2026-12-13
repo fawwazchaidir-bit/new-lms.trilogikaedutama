@@ -101,7 +101,7 @@ Ringkasan; tabel lengkap di #15. Sengaja dibiarkan: "Invoice" dan "Bundle" (isti
 - **Midtrans nyata** (Snap, dasbor, webhook, Payment Notification URL) dan **YouTube nyata**: sandbox tanpa internet; semua uji memakai stub.
 - **cPanel/Apache/LiteSpeed**: `deploy-lms.sh`, `backup-lms.sh` (hanya diperiksa sintaksnya), `.htaccess`, `ea-php82`, izin berkas multi-pengguna, header di belakang Apache, format Raw Access Logs (perintah `zgrep`/`awk` di #19 hanya diuji pada log tiruan).
 - **SMTP nyata** (selain transport `array`), laju worker nyata 1 job/menit (waktu disimulasikan), cache `database` pada beban nyata.
-- **PDF sertifikat dengan `imagick`** terpasang dan pembacaan QR hasil cetak; PDF dibaca dengan zxing pada hasil render sandbox.
+- **PDF sertifikat dengan `imagick`** terpasang (sandbox tidak punya) dan QR hasil cetak kertas/kamera; QR hasil render sandbox hanya diuji dengan zxing.
 - **Dampak performa D4 di produksi**: terukur pada data sintetis (DB mengirim ±1.987 KB → ±22 KB, memori puncak 4.447 → 420 KB, 50 siswa × 40 lesson @50 KB; waktu respons di sandbox tidak berubah), bukan pada data produksi.
 - **Jumlah penerima pengingat hari pertama (D1)**: tidak diketahui; cara menghitungnya ada di bagian 5 butir 4.
 - **Browser**: hanya Chromium headless; Safari/iOS dan Firefox tidak diuji.
