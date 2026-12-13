@@ -166,6 +166,21 @@ Dua mutan lolos dari 39 tes putaran pertama, dan dua perilaku kode memang keliru
 
 **Suite penuh sesudah putaran ini** (shell bersih, `DB_DATABASE=lms_test_d3 php artisan test`, dua kali berturut-turut): **869 lulus, 0 gagal** (4647 assertions); sebelum putaran ini 851, jadi 18 tes baru (`NeedsReviewAdminTest` 39 menjadi 57).
 
+#### Putaran 3 (celah tes yang lolos mutasi verifikator atas `1db0d6d`)
+
+Verifikator putaran 2 menyatakan kode produksi benar tetapi 7 dari 28 mutannya lolos (celah tes, bukan celah kode). Empat yang bernilai ditutup:
+
+| Mutan | Penjaga baru |
+|---|---|
+| V10 URL Midtrans di alasan HTTP pada pesan admin | penjaga render umum: tiap render komponen admin di tes ini tidak boleh memuat kunci server, base64 Authorization, `api.sandbox.midtrans.com`, `api.midtrans.com`, atau kata `Authorization` (5 tes gagal pada mutan) |
+| V12 kunci server di flash jalur sukses | penjaga render umum yang sama (1 gagal) |
+| V14 `refresh()` cabang 0-baris dibuang | tes balapan kini memeriksa teks `sekarang: paid` / `sekarang: pending` di layar dan `Local status:` di log (1 gagal) |
+| V23 kunci server di konteks log jalur 404 | penjaga log umum di `tearDown`: tidak ada tes yang boleh menulis kunci server atau base64 Authorization ke log (13 gagal) |
+
+Ditambah satu perubahan kode kecil dari nit verifikator: UPDATE expire kini juga terikat ke kode aktif yang dibaca (`where code = ...`), supaya transaksi yang kodenya berganti di sela sinkron (pembeli memasang promo lagi) tidak ikut di-expire. Tesnya: kasus balapan ketiga ("pembeli memasang promo lagi") dan bentuk SQL (`code = ?`); mutan V29 (syarat dibuang) menggagalkan 2 tes. `tearDown` penjaga log memakai `try/finally` agar rollback transaksi tes tetap jalan bila asersi gagal (tanpa itu tes berikutnya menggantung menunggu kunci). Anotasi `@dataProvider` diganti atribut `#[DataProvider]` (PHPUnit 12 menghapus anotasi).
+
+Yang sengaja tidak ditindaklanjuti (minor, dicatat): V18 (`\Throwable` dipersempit jadi `\Exception`), V19 (log cabang tak-pasti dihapus), V28 (timeout 15 dtk, tidak terjangkau `Http::fake`); serta S4 (kode AKTIF dijawab HTTP 200 berisi `status_code` 401 tanpa `transaction_status` dilaporkan "sudah sinkron"), perilaku lama di `main`.
+
 **Batasan yang jujur:**
 
 - `syncOldCodes` bertanya berurutan dengan timeout 15 detik per kode lama, sehingga transaksi dengan banyak kode lama yang semuanya macet bisa melewati batas waktu eksekusi PHP hosting; amannya, tidak ada expire bila prosesnya terpotong (expire hanya terjadi sesudah semua kode lama dijawab).

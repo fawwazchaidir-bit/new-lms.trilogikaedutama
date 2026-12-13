@@ -219,8 +219,11 @@ class TransactionManager extends Component
         if ($transaction->status === 'pending') {
             // UPDATE bersyarat atomik, bukan save(): webhook yang melunasi atau menandai transaksi ini SESUDAH pembacaan
             // ulang di atas tidak boleh tertimpa. Baris yang sudah berubah tidak cocok dengan syaratnya (0 baris).
+            // Terikat juga ke kode aktif yang dibaca: pembeli yang memasang promo di sela sinkron menerbitkan kode baru,
+            // dan transaksi dengan kode baru itu tidak boleh ikut di-expire oleh jawaban 404 untuk kode lama.
             $expired = Transaction::whereKey($transaction->getKey())
                 ->where('status', 'pending')
+                ->where('code', $transaction->code)
                 ->whereNull('needs_review_at')
                 ->update(['status' => 'expired']);
 

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportTesting\Testable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -55,11 +56,33 @@ class NeedsReviewAdminTest extends TestCase
     /** Penanda di isi jawaban gagal Midtrans (HTTP 5xx/429/...): tidak boleh sampai ke pesan admin. */
     private const FAIL_BODY_MARKER = 'RAHASIA-UNIK-3';
 
+    /** Log yang ditangkap sepanjang tes (diperiksa di tearDown: kunci server/Authorization tidak boleh masuk log). */
+    private ?\ArrayObject $allLogs = null;
+
+    /** Potongan yang tidak boleh tampil di layar admin pada jalur sinkron mana pun. */
+    private function forbiddenOnScreen(): array
+    {
+        return [self::SERVER_KEY, base64_encode(self::SERVER_KEY . ':'), 'api.sandbox.midtrans.com', 'api.midtrans.com', 'Authorization'];
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
 
         config(['services.midtrans.server_key' => self::SERVER_KEY, 'services.midtrans.is_production' => false]);
+
+        // Penjaga umum: SETIAP render komponen admin di tes ini (jalur sukses, 404, tidak pasti, gagal; semua flash)
+        // tidak boleh memuat kunci server, header Authorization, atau alamat API Midtrans.
+        \Livewire\on('render', function () {
+            return function ($html) {
+                foreach ($this->forbiddenOnScreen() as $secret) {
+                    $this->assertStringNotContainsString($secret, (string) $html, 'layar admin tidak boleh memuat: ' . $secret);
+                }
+
+                return $html;
+            };
+        });
+        $this->allLogs = $this->captureLogs();
         Notification::fake();
         Http::fake(function (Request $request) {
             if (preg_match('#/v2/(.+)/status$#', $request->url(), $m)) {
@@ -86,6 +109,21 @@ class NeedsReviewAdminTest extends TestCase
                 ? Http::response(['status_code' => '404', 'status_message' => "Transaction doesn't exist."], $this->notFoundHttp)
                 : Http::response($this->midtrans, 200);
         });
+    }
+
+    protected function tearDown(): void
+    {
+        // try/finally: bila asersi gagal, parent::tearDown() (rollback transaksi RefreshDatabase) tetap harus jalan,
+        // kalau tidak transaksi terbuka menahan kunci dan tes berikutnya menggantung.
+        try {
+            if ($this->allLogs !== null) {
+                $text = $this->logsAsText($this->allLogs);
+                $this->assertStringNotContainsString(self::SERVER_KEY, $text, 'kunci server tidak boleh masuk log (tes apa pun)');
+                $this->assertStringNotContainsString(base64_encode(self::SERVER_KEY . ':'), $text, 'header Authorization tidak boleh masuk log (tes apa pun)');
+            }
+        } finally {
+            parent::tearDown();
+        }
     }
 
     private function trx(User $buyer, array $attributes = []): Transaction
@@ -559,9 +597,8 @@ class NeedsReviewAdminTest extends TestCase
     /**
      * Kontrol (perilaku lama): kode lama pun tak dikenal Midtrans = tak pernah dibayar, jadi aman diabaikan dan
      * transaksi pending tetap kedaluwarsa.
-     *
-     * @dataProvider notFoundReplies
      */
+    #[DataProvider('notFoundReplies')]
     public function test_active_code_404_and_old_code_404_still_expires_the_pending_transaction(int $notFoundHttp): void
     {
         $this->notFoundHttp = $notFoundHttp;
@@ -590,9 +627,8 @@ class NeedsReviewAdminTest extends TestCase
     /**
      * Kontrol (perilaku lama): kode lama yang dijawab Midtrans dengan status BUKAN lunas = terkonfirmasi tidak
      * dibayar, jadi tidak menahan kedaluwarsa dan tidak mengubah apa pun pada kode itu.
-     *
-     * @dataProvider nonPaidOldCodeStatuses
      */
+    #[DataProvider('nonPaidOldCodeStatuses')]
     public function test_active_code_404_and_old_code_confirmed_not_paid_still_expires_the_pending_transaction(string $status): void
     {
         $admin = $this->makeUser('admin');
@@ -613,7 +649,7 @@ class NeedsReviewAdminTest extends TestCase
         return ['HTTP 500' => [500], 'HTTP 503' => [503], 'HTTP 429 (dibatasi)' => [429], 'HTTP 401 (kunci salah)' => [401], 'HTTP 403' => [403]];
     }
 
-    /** @dataProvider uncertainHttpFailures */
+    #[DataProvider('uncertainHttpFailures')]
     public function test_active_code_404_and_old_code_that_cannot_be_confirmed_does_not_expire_and_asks_to_retry(int $http): void
     {
         $admin = $this->makeUser('admin');
@@ -665,7 +701,7 @@ class NeedsReviewAdminTest extends TestCase
         ];
     }
 
-    /** @dataProvider unreadableReplies */
+    #[DataProvider('unreadableReplies')]
     public function test_active_code_404_and_old_code_with_an_unreadable_reply_does_not_expire(array $reply): void
     {
         $admin = $this->makeUser('admin');
@@ -849,7 +885,7 @@ class NeedsReviewAdminTest extends TestCase
         ];
     }
 
-    /** @dataProvider leakyFailures */
+    #[DataProvider('leakyFailures')]
     public function test_the_reason_an_old_code_failed_never_shows_the_exception_text_to_the_admin_but_the_log_keeps_it(string $failure, bool $activeIs404): void
     {
         $admin = $this->makeUser('admin');
@@ -922,7 +958,7 @@ class NeedsReviewAdminTest extends TestCase
         ];
     }
 
-    /** @dataProvider oldCodeStatusesThatAreNotConfirmedUnpaid */
+    #[DataProvider('oldCodeStatusesThatAreNotConfirmedUnpaid')]
     public function test_active_code_404_and_old_code_in_a_status_that_is_not_confirmed_unpaid_is_not_expired(string $status, string $fraud): void
     {
         $admin = $this->makeUser('admin');
@@ -1006,6 +1042,8 @@ class NeedsReviewAdminTest extends TestCase
         $this->assertMatchesRegularExpression('/\bstatus = \?/i', $m[1], 'syarat status ada di WHERE (bukan hanya di SET)');
         $this->assertMatchesRegularExpression('/\bneeds_review_at is null\b/i', $m[1], 'transaksi bertanda tinjauan tidak ikut di-expire');
         $this->assertContains('pending', $expiring[0]['bindings'], 'hanya baris yang masih pending');
+        $this->assertMatchesRegularExpression('/\bcode = \?/i', $m[1], 'terikat ke kode aktif yang dibaca: kode yang berganti di sela tidak ikut di-expire');
+        $this->assertContains($trx->fresh()->code, $expiring[0]['bindings'], 'kode aktif ikut sebagai binding');
     }
 
     /** @return array<string, array{0: string}> */
@@ -1014,6 +1052,7 @@ class NeedsReviewAdminTest extends TestCase
         return [
             'webhook melunasi' => ['paid'],
             'webhook menandai perlu tinjauan' => ['flagged'],
+            'pembeli memasang promo lagi (kode aktif berganti)' => ['recoded'],
         ];
     }
 
@@ -1021,9 +1060,8 @@ class NeedsReviewAdminTest extends TestCase
      * Balapan: sesudah syncMidtrans membaca ulang transaksi (refresh) namun sebelum meng-expire, webhook lain mengubah
      * barisnya. Perubahan itu disuntikkan tepat setelah pembacaan ulang selesai (event `retrieved` milik refresh), jadi
      * model di memori masih "pending" sedangkan barisnya sudah lain. Expire tidak boleh menimpanya.
-     *
-     * @dataProvider changesLandingBetweenReReadAndExpire
      */
+    #[DataProvider('changesLandingBetweenReReadAndExpire')]
     public function test_a_change_that_lands_between_the_re_read_and_the_expire_is_not_overwritten(string $change): void
     {
         $admin = $this->makeUser('admin');
@@ -1044,11 +1082,14 @@ class NeedsReviewAdminTest extends TestCase
             }
 
             $armed = false;
-            DB::table('transactions')->where('id', $id)->update($change === 'paid'
-                ? ['status' => 'paid']
-                : ['needs_review_at' => now(), 'needs_review_note' => 'Kode lama lunas dengan nominal berbeda']);
+            DB::table('transactions')->where('id', $id)->update(match ($change) {
+                'paid' => ['status' => 'paid'],
+                'flagged' => ['needs_review_at' => now(), 'needs_review_note' => 'Kode lama lunas dengan nominal berbeda'],
+                'recoded' => ['code' => 'TRX-KODE-BARU-DI-SELA', 'amount' => 120000, 'discount_amount' => 30000],
+            });
         });
 
+        $logs = $this->captureLogs();
         $component = Livewire::actingAs($admin)->test(TransactionManager::class)->call('syncMidtrans', $trx->id);
 
         $this->assertFalse($armed, 'perubahan harus sudah disuntikkan tepat setelah pembacaan ulang');
@@ -1056,18 +1097,34 @@ class NeedsReviewAdminTest extends TestCase
         $fresh = $trx->fresh();
         if ($change === 'paid') {
             $this->assertSame('paid', $fresh->status, 'lunas dari webhook tidak boleh ditimpa expired');
-        } else {
+        } elseif ($change === 'flagged') {
             $this->assertSame('pending', $fresh->status, 'bertanda tinjauan: tidak boleh di-expire');
             $this->assertNotNull($fresh->needs_review_at);
+        } else {
+            $this->assertSame('pending', $fresh->status, 'kode aktif berganti di sela sinkron: transaksi dengan kode barunya tidak boleh di-expire');
+            $this->assertSame('TRX-KODE-BARU-DI-SELA', $fresh->code);
         }
 
         // Tidak mengaku expired; pesan netral meminta admin memuat ulang.
         $flashes = $this->shownFlashes($component);
         $this->assertSame(['info'], array_keys($flashes), 'pesan netral, bukan peringatan "kemungkinan expired"');
+        // Pesan memuat status TERBARU dari database (bukan status basi di memori): tanpa pembacaan ulang pada cabang
+        // 0-baris, admin membaca "sekarang: pending" padahal barisnya sudah lunas.
         $component
             ->assertSee('berubah saat disinkronkan')
+            ->assertSee($change === 'paid' ? 'sekarang: paid' : 'sekarang: pending')
             ->assertSee('Muat ulang halaman')
             ->assertDontSee('→ expired')
             ->assertDontSee('Status diubah');
+
+        if ($change === 'recoded') {
+            $component->assertSee('TRX-KODE-BARU-DI-SELA');
+        }
+
+        $this->assertStringContainsString(
+            $change === 'paid' ? 'Local status: paid' : 'Local status: pending',
+            $this->logsAsText($logs),
+            'log memuat status terbaru, bukan status basi'
+        );
     }
 }
