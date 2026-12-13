@@ -595,7 +595,7 @@ class CheckoutService
             try {
                 $transaction->user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
             } catch (\Exception $e) {
-                Log::error('Failed to send enrollment notification: ' . $e->getMessage());
+                Log::error('Failed to send enrollment notification', ['transaction_code' => $transaction->code, 'exception' => get_class($e)]);
             }
         }
 
@@ -606,7 +606,7 @@ class CheckoutService
                     $course->instructor->notify(new \App\Notifications\InstructorNewEnrollmentNotification($transaction->user, $course));
                 }
             } catch (\Exception $e) {
-                Log::error('Failed to send instructor enrollment notification: ' . $e->getMessage());
+                Log::error('Failed to send instructor enrollment notification', ['transaction_code' => $transaction->code, 'exception' => get_class($e)]);
             }
         }
     }
@@ -619,7 +619,8 @@ class CheckoutService
         try {
             $transaction->user->notify(new \App\Notifications\PaymentInvoiceNotification($transaction));
         } catch (\Exception $e) {
-            Log::error('Failed to send invoice notification: ' . $e->getMessage());
+            // Hanya kode transaksi dan kelas galat: pesan galat bisa memuat data penerima. Status transaksi tidak disentuh.
+            Log::error('Failed to send invoice notification', ['transaction_code' => $transaction->code, 'exception' => get_class($e)]);
         }
 
         try {
@@ -628,7 +629,7 @@ class CheckoutService
                 $admin->notify(new \App\Notifications\AdminPaymentReceivedNotification($transaction));
             }
         } catch (\Exception $e) {
-            Log::error('Failed to send admin payment notification: ' . $e->getMessage());
+            Log::error('Failed to send admin payment notification', ['transaction_code' => $transaction->code, 'exception' => get_class($e)]);
         }
     }
 }
