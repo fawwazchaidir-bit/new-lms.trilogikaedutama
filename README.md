@@ -85,7 +85,8 @@ php artisan test
   Untuk memakai database lain: `DB_DATABASE=nama_lain php artisan test`.
 - Satu proses penuh memakai ±135 MB memori; pastikan `memory_limit` CLI minimal 256M.
 - `--parallel` tidak tersedia (paratest tidak ada di `composer.json`).
-- Tidak butuh `.env`: `APP_KEY` uji, `MAIL_MAILER=array`, `QUEUE_CONNECTION=sync`, dan lainnya ditetapkan `phpunit.xml`.
+- `APP_KEY` uji, `MAIL_MAILER=array`, `QUEUE_CONNECTION=sync`, dan lainnya ditetapkan `phpunit.xml` dan menang atas `.env`. Berkas `.env`
+  tetap perlu ada (salin dari `.env.example`, seperti CI): tanpa itu tes tetap lulus tetapi `php artisan test` melaporkan ratusan peringatan palsu.
 
 ### CI
 
@@ -156,7 +157,7 @@ tests/                 Feature dan Unit (PHPUnit)
 |---|---|
 | [`SOP-RILIS-CPANEL.md`](docs/SOP-RILIS-CPANEL.md) | Prosedur baku rilis ke cPanel dan pelajaran dari deploy 10 Des 2026 |
 | `deploy/` | `deploy-lms.sh` (pemasang rilis dengan rollback otomatis), `backup-lms.sh` (cadangan kode dan database sebelum rilis atau migrasi), dan `validasi-env.php` (periksa sintaks `.env` sebelum ditimpa) |
-| `paket-d/` | Bukti pekerjaan Paket D (mis. `D9-BUKTI-RILIS.md`) dan harness ujinya |
+| `paket-d/` | Bukti pekerjaan Paket D: `D8-BUKTI-CI.md`, `D9-BUKTI-RILIS.md`, dan harness uji deploy (`harness-deploy/`) |
 | `paket-c/` | Bukti Paket C (penampil PDF, bundel PDF.js, video YouTube) beserta harness ujinya |
 | `integrasi-web-utama/`, `KONFIRMASI-LMS-UNTUK-WEB-UTAMA.md` | Kontrak dan checklist integrasi dengan website utama |
 | `INSTRUKSI-DEV-PAKET-A.md`, `-B.md`, `-B-LANJUTAN.md`, `-C.md`, `INSTRUKSI-DEV-PERBAIKAN-*.md` | Instruksi pekerjaan yang sudah dikerjakan |

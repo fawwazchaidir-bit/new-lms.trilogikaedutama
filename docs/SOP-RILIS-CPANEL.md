@@ -47,6 +47,9 @@ scripts/build-release.sh origin/main --vendor-dari <isi public/version.txt di se
 cd build-rilis/<hash> && sha256sum -c SHA256SUMS            # semua harus OK
 ```
 
+Bila build mencetak `PERINGATAN: ... paket diambil dari klon git`, arsip dist gagal diunduh (jaringan): hasilnya tetap berfungsi tetapi
+vendor lebih besar dan `SHA256SUMS` tidak sama dengan build normal; ulangi di jaringan lain bila ingin membandingkan sidik jari.
+
 Hasil di `build-rilis/<hash>/` (folder di-.gitignore): `1-app-kode.zip`, `2-vendor-baru.zip`, `3-public-aset.zip`,
 `4-htaccess-baru.txt`, `version.txt`, `SHA256SUMS`. Catat hash di `version.txt` sebagai `<VERSI>`.
 
