@@ -1,7 +1,7 @@
 # Cron di cPanel: worker antrean email dan pengingat harian
 
 Dokumen operasional untuk **pemilik** dan developer. Tidak memuat kredensial. Ganti `<APP>` dengan folder aplikasi
-LMS di server (lihat `docs/CATATAN-DEPLOY-LMS-20261210.md`, bagian 1). Perintah di bawah dijalankan lewat
+LMS di server (lihat Catatan Deploy LMS 10 Des 2026 yang dipegang pemilik, bagian 1; dokumen itu belum ada di `main`). Perintah di bawah dijalankan lewat
 cPanel → Terminal (tidak ada SSH), memakai PHP 8.2 akun: `/usr/local/bin/ea-php82`.
 
 ## 1. Apa yang berjalan di produksi (per 12 Des 2026)
@@ -74,7 +74,7 @@ Bila laju worker dinaikkan (`--max-jobs`, bagian 6), jeda boleh diperkecil seimb
 |---|---|---|
 | Ringkasan antrean | `/usr/local/bin/ea-php82 <APP>/artisan queue:summary` | Baca-saja. Job per kelas (kolom Mail = jumlah email), umur job tertua, job yang pernah dicoba (`attempts > 0`), `failed_jobs`. Kode keluar 1 bila macet. Tidak mencetak payload atau identitas. |
 | Banner | Panel admin (hanya akun **admin**) | Dihitung dari angka yang sama dengan `queue:summary`, di-cache 60 detik. |
-| Log worker | `tail -n 50 ~/queue-cron.log` | Satu baris `RUNNING`/`DONE`/`FAIL` per job. Kosong berarti tidak ada job (bukan kerusakan). |
+| Log worker | `tail -n 50 ~/queue-cron.log` | Dua baris per job: `RUNNING`, lalu `DONE` atau `FAIL`. Kosong berarti tidak ada job (bukan kerusakan). |
 | Job gagal | `/usr/local/bin/ea-php82 <APP>/artisan queue:failed` | Menampilkan ID, kelas, dan waktu. Kolom `exception` di tabel `failed_jobs` bisa memuat potongan pesan server SMTP (kadang alamat penerima): jangan menempelnya ke chat/tiket. |
 | Kegagalan invoice | `grep "Notifikasi transaksi gagal terkirim" <APP>/storage/logs/laravel*.log` | Satu baris `error` per job yang gagal permanen, berisi `transaction_code`, kelas notifikasi, dan kelas galat (tanpa email). Status transaksi tidak berubah. |
 | Email ditolak (bounce) | cPanel → Email → **Track Delivery** | Satu-satunya tempat melihat apakah server tujuan menolak email. |
@@ -177,7 +177,7 @@ Waktu menguras ≈ jumlah job ÷ `--max-jobs` menit (100 job pada `--max-jobs=1`
    * * * * * /usr/local/bin/ea-php82 <APP>/artisan schedule:run >> /dev/null 2>&1
    ```
    Scheduler LMS hanya menjadwalkan `notifications:send-reminders` (harian pada `reminder_send_time`). Ia **tidak** menjalankan `queue:work`.
-5. Hari pertama: pantau `queue:summary`, `~/queue-cron.log`, dan Track Delivery. Perubahan `.env` ikuti SOP aman (salin `.env`, validasi sintaks, baru timpa; lihat `CATATAN-DEPLOY-LMS-20261210.md` bagian 5).
+5. Hari pertama: pantau `queue:summary`, `~/queue-cron.log`, dan Track Delivery. Perubahan `.env` ikuti SOP aman (salin `.env`, validasi sintaks, baru timpa; lihat Catatan Deploy LMS 10 Des 2026 bagian 5).
 6. **`optimize:clear` (langkah baku deploy) juga memanggil `cache:clear`** (terlihat di keluarannya: baris `cache ... DONE`). Penanda "sudah diantrekan" memang disimpan di cache, tetapi selama job pengingat masih menunggu di antrean eksekusi nyata dilewati (pengaman "Tidak menumpuk"), jadi pengosongan cache di sela tidak lagi menggandakan pengingat. Pengingat yang sudah diproses worker tercatat di tabel `notifications`.
 
 ## 8. Peringatan: `APP_URL`
@@ -197,7 +197,7 @@ Tanpa akses root, pakai cron akun. Pangkas ke 1.000 baris terakhir setiap Minggu
 ```
 
 Cara manual (mengosongkan): `: > ~/queue-cron.log`. Jangan merotasi dengan `mv`: worker yang sedang berjalan akan terus menulis ke berkas lama yang sudah dilepas. Bila hosting menyediakan `logrotate` pengguna, pakai `copytruncate`.
-`laravel.log` dirotasi oleh Laravel bila `LOG_STACK=daily` (lihat `.env.example`; pemilik yang mengubah `.env` produksi).
+`laravel.log` dirotasi oleh Laravel hanya bila `LOG_STACK=daily`; nilai di `.env.example` saat ini `single` (tidak dirotasi), dan pemilik yang mengubah `.env` produksi.
 
 ## 10. Ringkasan larangan
 
