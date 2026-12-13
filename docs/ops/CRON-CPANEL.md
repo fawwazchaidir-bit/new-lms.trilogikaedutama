@@ -46,10 +46,27 @@ Hitungan ini terbukti dari payload nyata di tes `QueueSummaryCommandTest`.
 
 Banner "Antrean email macet" muncul bila **job tertua menunggu > 30 menit** atau **`failed_jobs` > 10**. "Menunggu" dihitung dari
 `available_at` (kapan job boleh diproses), bukan `created_at`: job yang sengaja ditunda ke masa depan atau menunggu percobaan ulang
-bukan macet. Karena worker hanya mengambil 1 job per menit, **lonjakan lebih dari ±30 job akan menimbulkan banner sementara**
-(mis. 50 pengingat = 100 job = ±100 menit untuk habis). Itu antrean yang lambat, bukan mati: periksa `queue:summary` dan
+bukan macet. Karena worker hanya mengambil 1 job per menit, **lonjakan lebih dari ±30 job yang semuanya langsung siap** (mis. banyak
+pembayaran sekaligus) menimbulkan banner sementara. Itu antrean yang lambat, bukan mati: periksa `queue:summary` dan
 `~/queue-cron.log`; bila jumlah job turun tiap menit, worker hidup. Banner hilang sendiri (cache 60 detik) setelah antrean terkejar.
-Untuk mengurangi alarm itu, naikkan laju (bagian 6) atau turunkan `REMINDER_MAX_PER_RUN` (bagian 7).
+
+**Pengingat harian tidak boleh menjadi penyebab lonjakan itu.** Antrean database adalah **FIFO satu antrean (`default`)**: job diambil menurut
+urutan masuk. Bila 50 pengingat (= 100 job) dimasukkan sekaligus, email transaksi yang masuk sesudahnya (**invoice, pendaftaran, sertifikat, nilai tugas,
+atur ulang kata sandi lewat antrean**) harus menunggu sampai seluruh pengingat habis. Simulasi developer (data sintetis, 500 enrollment, worker 1 job/menit, tanpa jeda):
+invoice terlambat ±97 menit dan banner menyala ±72 menit **setiap hari**, sampai admin terbiasa mengabaikan banner (kegagalan diam yang justru hendak dicegah).
+Email atur ulang kata sandi (hanya bila `API_RESET_MAIL_MODE=queue`) lebih parah: `QueuedResetPassword::shouldSend` membuang email yang baru diproses setelah token kedaluwarsa (60 menit,
+`auth.passwords.users.expire`) **tanpa `failed_jobs` dan tanpa log**.
+
+Pengamannya: `notifications:send-reminders` memberi **jeda antar pengingat** (`REMINDER_SPACING_SECONDS`, bawaan **150 detik**; kedua kanal satu pengingat
+memakai slot waktu yang sama). Job pengingat menjadi "tertunda" (bukan "menunggu"), sehingga tidak memicu banner, dan email transaksi yang masuk
+sesudahnya diambil paling lambat setelah pengingat pertama (±2 menit). Bahan pertimbangan:
+
+| Jeda | Hasil pada worker 1 job/menit (simulasi developer, data sintetis; belum pernah dicoba di produksi) |
+|---|---|
+| 0 atau 60 detik | Tetap ±97 menit: 60 detik sama dengan laju worker, jadi tidak ada ruang untuk job lain. **Jangan** menurunkan di bawah ±120 detik. |
+| 150 detik (bawaan) | Email transaksi tertunda ±2 menit, banner 0 menit. 50 pengingat tersebar ±123 menit. |
+
+Bila laju worker dinaikkan (`--max-jobs`, bagian 6), jeda boleh diperkecil seimbang; `--dry-run` mencetak sebaran waktunya.
 
 ## 4. Memantau
 
@@ -89,13 +106,16 @@ membatasi lamanya satu job menggantung.
 ## 7. Pengingat harian (`notifications:send-reminders`)
 
 Perintah ini **belum pernah berjalan di produksi**. Pada hari pertama ia menyasar semua peserta yang memenuhi syarat sekaligus,
-maka ada tiga pengaman sebelum `schedule:run` dipasang:
+maka ada pengaman sebelum `schedule:run` dipasang:
 
 | Pengaman | Perilaku |
 |---|---|
-| `--dry-run` | Hanya menghitung. Tidak mengirim, tidak menulis apa pun (tidak ada baris `notifications`, `jobs`, `failed_jobs`; cache juga tidak diisi). Mencetak jumlah penerima per jenis dan 5 contoh **ID** peserta (tanpa nama/email). |
-| `--limit=N` | Batas **total** pengingat per eksekusi, belajar dan tugas akhir digabung. Bawaan dari `REMINDER_MAX_PER_RUN` di `.env` (awal **50**). Sisanya terkirim pada eksekusi berikutnya. Nilai 0, negatif, atau bukan angka **ditolak** (0 bukan "tanpa batas"). |
+| `--dry-run` | Hanya menghitung. **Tidak mengirim dan tidak mengubah data aplikasi** (tidak ada baris `notifications`, `jobs`, `failed_jobs`, dan tidak menulis log). Mencetak jumlah penerima per jenis, 5 contoh **ID** peserta (tanpa nama/email), perkiraan job, dan sebaran waktu. **Catatan jujur tentang tabel `cache`** (bila `CACHE_STORE=database`, nilai produksi): dry-run sendiri tidak mengisi cache, tetapi (1) setiap perintah artisan, termasuk `queue:work`, `queue:summary`, dan `artisan list`, mengisi cache pengaturan jam kirim lewat `routes/console.php` saat boot, dan (2) cache database menghapus entri yang sudah kedaluwarsa begitu entri itu dibaca. Keduanya hanya perawatan tabel `cache`, bukan data peserta. |
+| `--limit=N` | Batas **total** pengingat per eksekusi, belajar dan tugas akhir digabung. Bawaan dari `REMINDER_MAX_PER_RUN` di `.env` (awal **50**). Sisanya terkirim pada eksekusi berikutnya. Nilai 0, negatif, kosong, atau bukan angka **ditolak** dengan kode keluar 1 (0 bukan "tanpa batas") dan **dicatat di `laravel.log`** beserta nilai aslinya (crontab membuang keluaran). |
+| Jeda antar pengingat | `REMINDER_SPACING_SECONDS` (bawaan 150 detik): pengingat ke-*i* baru boleh diproses *i* × jeda detik setelah eksekusi. Mencegah pengingat menahan email transaksi (bagian 3). 0 = tanpa jeda; nilai bukan angka memakai bawaan (bukan 0) dan dicatat. |
 | Idempoten | Peserta yang sudah diingatkan dalam `reminder_frequency_days` (bawaan 7, minimal 1) untuk kursus yang sama tidak diantrekan lagi, termasuk bila perintah dijalankan dua kali sebelum worker sempat memproses antrean. |
+| Tidak menumpuk | **Selama masih ada job pengingat di antrean database, eksekusi nyata DILEWATI** (dicatat `warning` di `laravel.log`, kode keluar 0) dan dilanjutkan otomatis setelah antrean itu habis. Ini menjaga dua hal tanpa bergantung pada cache: (a) `cache:clear`/`optimize:clear` (langkah baku deploy) saat pengingat belum diproses worker **tidak** mengantrekan peserta yang sama dua kali; (b) bila worker mati, pengingat tidak menumpuk 100 job per hari dan tidak diulang pada hari ke-8. `--dry-run` menampilkan peringatan `DILEWATI` bila keadaan itu berlaku. |
+| Galat | Pengingat yang gagal diantrekan: kode keluar **1**, dicatat di log (ID saja), dihitung sebagai "sisa", dan penandanya dilepas supaya dicoba lagi. Setelah **5 kegagalan beruntun** perintah berhenti (antrean atau email bermasalah, bukan satu peserta). Bila tabel `jobs` tidak terbaca, tidak ada yang dikirim dan kode keluar 1. |
 
 **Urutan.** Jenis belajar dan tugas dipilih **selang-seling** agar salah satu tidak menghabiskan seluruh batas. Dalam tiap jenis: peserta yang belum
 pernah diingatkan lebih dulu, lalu yang pengingat terakhirnya paling lama, lalu ID enrollment terkecil. Dengan begitu, bila penerima
@@ -108,6 +128,14 @@ lebih banyak daripada `limit × frequency_days`, peserta di belakang tidak terus
 | Pengingat belajar (`notif_learning_reminder` = 1) | Enrollment berstatus `active` (bukan `completed`/`cancelled`); belum menamatkan semua lesson; tidak ada kemajuan belajar selama ≥ `reminder_inactive_days` hari (bawaan 3; tanpa kemajuan sama sekali dihitung sejak enrollment dibuat); belum diingatkan dalam `reminder_frequency_days` hari. |
 | Pengingat tugas akhir (`notif_assignment_reminder` = 1) | Enrollment `active` di kursus yang `submission_enabled`; tenggat (global atau relatif sejak enrollment) belum lewat; belum mengumpulkan tugas, atau tugasnya berstatus `revision`; belum diingatkan dalam `reminder_frequency_days` hari. **Tidak ada syarat tidak-aktif**: peserta yang baru mendaftar pun termasuk. |
 | Keduanya | Harus `reminder_enabled` = 1. Peserta tanpa enrollment memenuhi syarat tidak pernah dikirimi. |
+
+**Hal yang perlu diputuskan pemilik sebelum memasang `schedule:run`** (perilaku asli dipertahankan; angka `--dry-run` hari pertama **sudah mencakup** kelompok ini, terbukti pada data sintetis):
+
+1. **Peserta yang baru mendaftar** ikut diingatkan tugas akhir (tidak ada syarat tidak-aktif): peserta yang mendaftar 1 jam lalu di kursus bertugas langsung memenuhi syarat, dan bila kursus tidak punya tenggat ia diingatkan tiap `reminder_frequency_days` hari tanpa batas.
+2. **Kursus berstatus `draft`** tetap memicu pengingat bagi enrollment aktifnya (status kursus tidak diperiksa).
+3. **Kursus tanpa lesson** tetap memicu pengingat belajar "Lanjutkan Belajar" (0 lesson tidak dianggap selesai).
+
+Usul bila pemilik setuju (perubahan kode kecil, belum dikerjakan): hanya kursus `published`, abaikan kursus tanpa lesson, dan pakai `reminder_inactive_days` juga untuk pengingat tugas akhir.
 
 Catatan: halaman Pengaturan Notifikasi di panel admin **dinonaktifkan** di repo (rute dikomentari), jadi nilai-nilai di atas hanya bisa diubah
 lewat database/tinker, dan `NotificationSetting` menyimpannya di cache 1 jam.
@@ -125,7 +153,7 @@ Tidak ada angka produksi di sandbox developer, jadi angkanya **hanya bisa diliha
 Contoh bentuk keluaran (angka hanya ilustrasi):
 
 ```
-[DRY-RUN] Hanya menghitung: tidak ada yang dikirim dan tidak ada yang ditulis.
+[DRY-RUN] Hanya menghitung: tidak ada yang dikirim dan tidak ada data aplikasi yang diubah (notifications, jobs, failed_jobs, log).
 Batas per eksekusi (--limit): 50
 Pengingat belajar     : memenuhi syarat 120 (90 peserta unik), dikirim pada eksekusi ini 25
   contoh ID peserta  : 3, 7, 9, 12, 15
@@ -133,10 +161,11 @@ Pengingat tugas akhir : memenuhi syarat 40 (38 peserta unik), dikirim pada eksek
   contoh ID peserta  : 3, 8, 9, 20, 31
 Total memenuhi syarat 160, dikirim pada eksekusi ini 50, sisa 110 (hari-hari berikutnya).
 Perkiraan job antrean         : 100 (2 per pengingat: kanal mail + database)
+Jeda antar pengingat         : 150 detik; 50 pengingat dibagi selama ±123 menit (email transaksi tidak antre di belakangnya)
 ```
 
 Baca: "memenuhi syarat" = jumlah pengingat menurut kriteria di atas (satu peserta di dua kursus = dua pengingat, maka ada hitungan "peserta unik"), "dikirim pada eksekusi ini" = bagian yang lolos batas.
-Waktu menguras ≈ jumlah job ÷ `--max-jobs` menit (100 job pada `--max-jobs=1` ≈ 100 menit, dan selama itu banner dapat muncul; lihat bagian 3).
+Waktu menguras ≈ jumlah job ÷ `--max-jobs` menit (100 job pada `--max-jobs=1` ≈ 100 menit). Karena ada jeda antar pengingat, pengingat terakhir baru boleh diproses ±123 menit setelah eksekusi dan banner tidak menyala (bagian 3). Gelombang berikutnya baru diantrekan setelah gelombang ini habis (pengaman "Tidak menumpuk"): bila `limit` × jeda melebihi ±24 jam, eksekusi harian akan sebagian dilewati; turunkan `REMINDER_MAX_PER_RUN`.
 
 ### Memasang `schedule:run` LMS (urutan; keputusan ada pada pemilik)
 
@@ -149,7 +178,7 @@ Waktu menguras ≈ jumlah job ÷ `--max-jobs` menit (100 job pada `--max-jobs=1`
    ```
    Scheduler LMS hanya menjadwalkan `notifications:send-reminders` (harian pada `reminder_send_time`). Ia **tidak** menjalankan `queue:work`.
 5. Hari pertama: pantau `queue:summary`, `~/queue-cron.log`, dan Track Delivery. Perubahan `.env` ikuti SOP aman (salin `.env`, validasi sintaks, baru timpa; lihat `CATATAN-DEPLOY-LMS-20261210.md` bagian 5).
-6. Jangan menjalankan `cache:clear` selama antrean pengingat belum habis: penanda "sudah diantrekan" disimpan di cache. (Pengingat yang sudah diproses worker tetap aman karena tercatat di tabel `notifications`.)
+6. **`optimize:clear` (langkah baku deploy) juga memanggil `cache:clear`** (terlihat di keluarannya: baris `cache ... DONE`). Penanda "sudah diantrekan" memang disimpan di cache, tetapi selama job pengingat masih menunggu di antrean eksekusi nyata dilewati (pengaman "Tidak menumpuk"), jadi pengosongan cache di sela tidak lagi menggandakan pengingat. Pengingat yang sudah diproses worker tercatat di tabel `notifications`.
 
 ## 8. Peringatan: `APP_URL`
 
@@ -173,6 +202,8 @@ Cara manual (mengosongkan): `: > ~/queue-cron.log`. Jangan merotasi dengan `mv`:
 ## 10. Ringkasan larangan
 
 - Jangan menambah `queue:work` ke scheduler atau memasang worker kedua.
-- Jangan memasang `schedule:run` LMS sebelum `--dry-run` dibaca.
+- Jangan memasang `schedule:run` LMS sebelum `--dry-run` dibaca dan keputusan pemilik di bagian 7 (peserta baru, kursus draft, kursus tanpa lesson) diambil.
+- Jangan mengubah `REMINDER_SPACING_SECONDS` menjadi 0 atau di bawah ±120 detik pada worker 1 job/menit: email transaksi dan atur ulang kata sandi akan antre di belakang pengingat (bagian 3).
+- `optimize:clear` dan `cache:clear` aman bagi pengingat selama pengaman "Tidak menumpuk" aktif (bagian 7), tetapi tetap hindari bila tidak perlu.
 - Jangan `queue:flush` tanpa izin pemilik; ekspor `jobs` sebelum menghapus baris apa pun.
 - Jangan menempelkan `.env`, kunci, isi `failed_jobs.exception`, atau alamat peserta ke chat/tiket/commit.

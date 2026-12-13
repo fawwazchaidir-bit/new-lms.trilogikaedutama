@@ -12,7 +12,7 @@ class NotificationSetting extends Model
     /**
      * Get a setting value by key
      *
-     * @param bool $remember false = hanya BACA cache (jangan mengisinya): dipakai mode --dry-run yang tidak boleh menulis apa pun.
+     * @param bool $remember false = hanya BACA cache (jangan mengisinya): dipakai mode --dry-run. (Cache database tetap menghapus entri kedaluwarsa saat dibaca; itu perilaku Laravel, bukan penulisan data aplikasi.)
      */
     public static function getValue(string $key, $default = null, bool $remember = true)
     {

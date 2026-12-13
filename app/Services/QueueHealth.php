@@ -35,6 +35,9 @@ class QueueHealth
     /** Banner dibaca di tiap muat halaman admin: cukup periksa tabel antrean sekali per menit. */
     public const CACHE_SECONDS = 60;
 
+    /** Baris payload yang dibaca sekali jalan oleh countByClass/countPendingOf (memori konstan pada backlog besar). */
+    private const CHUNK = 500;
+
     /** Label bila payload tidak bisa dibaca. */
     public const UNKNOWN = '(tidak dikenali)';
 
@@ -129,16 +132,48 @@ class QueueHealth
     public function countByClass(): array
     {
         $counts = [];
-        foreach ($this->jobsQuery()->select('payload')->cursor() as $row) {
-            [$label, $isMail] = $this->classify((string) $row->payload);
-            $counts[$label] ??= ['jobs' => 0, 'mail' => 0];
-            $counts[$label]['jobs']++;
-            $counts[$label]['mail'] += $isMail ? 1 : 0;
-        }
+        // Dibaca per potongan (chunkById), BUKAN ->cursor(): driver MySQL PDO memakai query ter-buffer, jadi cursor tetap
+        // memuat seluruh kolom payload ke memori PHP (±85 MB untuk 75 ribu job nyata, mati di memory_limit 64M),
+        // tepat ketika antrean menumpuk dan alat ini paling dibutuhkan. Dengan potongan, memori konstan.
+        $this->jobsQuery()->select('id', 'payload')->chunkById(self::CHUNK, function ($rows) use (&$counts) {
+            foreach ($rows as $row) {
+                [$label, $isMail] = $this->classify((string) $row->payload);
+                $counts[$label] ??= ['jobs' => 0, 'mail' => 0];
+                $counts[$label]['jobs']++;
+                $counts[$label]['mail'] += $isMail ? 1 : 0;
+            }
+        });
 
         uasort($counts, fn ($a, $b) => $b['jobs'] <=> $a['jobs']);
 
         return $counts;
+    }
+
+    /**
+     * Jumlah job di tabel antrean (menunggu, tertunda, atau sedang dikerjakan) yang kelasnya salah satu dari
+     * $shortNames (nama pendek di App\Notifications, mis. "LearningReminderNotification"). Penyaring LIKE hanya
+     * mempersempit baris; kecocokan NAMA PENUH tetap dipastikan lewat classify() (alasan yang sama dengan countByClass).
+     * Melempar galat bila tabel tidak terbaca: pemanggil memutuskan.
+     *
+     * @param list<string> $shortNames
+     */
+    public function countPendingOf(array $shortNames): int
+    {
+        $count = 0;
+        $query = $this->jobsQuery()->select('id', 'payload')->where(function ($q) use ($shortNames) {
+            foreach ($shortNames as $name) {
+                $q->orWhere('payload', 'like', '%'.$name.'%');
+            }
+        });
+        $query->chunkById(self::CHUNK, function ($rows) use (&$count, $shortNames) {
+            foreach ($rows as $row) {
+                if (in_array($this->classify((string) $row->payload)[0], $shortNames, true)) {
+                    $count++;
+                }
+            }
+        });
+
+        return $count;
     }
 
     /** @return array{0: string, 1: bool} [label kelas, apakah job berkanal mail] */

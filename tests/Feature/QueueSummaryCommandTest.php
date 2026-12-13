@@ -233,4 +233,99 @@ class QueueSummaryCommandTest extends TestCase
         Cache::flush();
         $this->assertSame(1, $health->status()['total']);
     }
+
+    // ------------------------------------------------------------------ Semantik umur job tertua (audit A2, A9)
+
+    private function insertJob(array $overrides = []): void
+    {
+        $now = time();
+        DB::table('jobs')->insert(array_merge([
+            'queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'reserved_at' => null, 'available_at' => $now, 'created_at' => $now,
+        ], $overrides));
+    }
+
+    public function test_age_counts_from_available_at_not_created_at_for_a_job_that_was_released_for_retry(): void
+    {
+        // Dibuat 2 jam lalu, tetapi baru boleh diproses 1 menit lalu (mis. ditunda lalu jatuh tempo): umur ±60 detik, bukan macet.
+        $this->insertJob(['created_at' => time() - 7200, 'available_at' => time() - 60]);
+
+        $summary = app(QueueHealth::class)->summary();
+
+        $this->assertEqualsWithDelta(60, $summary['oldest_age_seconds'], 5);
+        $this->assertFalse($summary['stuck']);
+    }
+
+    public function test_only_delayed_jobs_means_there_is_no_oldest_waiting_job(): void
+    {
+        $this->insertJob(['available_at' => time() + 3600, 'created_at' => time() - 100]);
+
+        $summary = app(QueueHealth::class)->summary();
+
+        $this->assertNull($summary['oldest_age_seconds']);
+        $this->assertNull($summary['oldest_available_at']);
+        $this->assertFalse($summary['stuck']);
+        $this->assertSame(1, $summary['delayed']);
+
+        Artisan::call('queue:summary');
+        $this->assertMatchesRegularExpression('/menunggu worker \.+ -\s*$/m', Artisan::output(), 'Tanpa job yang menunggu, umur tertua dicetak "-".');
+    }
+
+    public function test_a_job_held_by_a_live_worker_is_not_counted_as_waiting(): void
+    {
+        $this->insertJob(['available_at' => time() - 7200, 'created_at' => time() - 7200, 'reserved_at' => time() - 10, 'attempts' => 1]);
+
+        $summary = app(QueueHealth::class)->summary();
+
+        $this->assertNull($summary['oldest_age_seconds'], 'Worker sedang memegang job ini (reserved_at 10 detik lalu): bukan menunggu.');
+        $this->assertFalse($summary['stuck']);
+    }
+
+    public function test_a_job_reserved_by_a_dead_worker_counts_as_waiting_again_after_retry_after(): void
+    {
+        // reserved_at 2 jam lalu >> retry_after (90 dtk): worker itu mati dan worker lain boleh mengambilnya, jadi macet.
+        $this->insertJob(['available_at' => time() - 7200, 'created_at' => time() - 7200, 'reserved_at' => time() - 7200, 'attempts' => 1]);
+
+        $summary = app(QueueHealth::class)->summary();
+
+        $this->assertEqualsWithDelta(7200, $summary['oldest_age_seconds'], 5);
+        $this->assertTrue($summary['stuck']);
+    }
+
+    public function test_delayed_count_only_counts_jobs_whose_available_at_is_in_the_future(): void
+    {
+        $this->insertJob(['available_at' => time() - 100]);
+        $this->insertJob(['available_at' => time() - 200]);
+        $this->assertSame(0, app(QueueHealth::class)->summary()['delayed'], 'Semua job sudah boleh diproses: tidak ada yang tertunda.');
+
+        $this->insertJob(['available_at' => time() + 600]);
+        $this->insertJob(['available_at' => time() + 900]);
+        $summary = app(QueueHealth::class)->summary();
+        $this->assertSame(2, $summary['delayed'], 'Dua job tertunda, dua siap.');
+        $this->assertSame(4, $summary['total']);
+    }
+
+    // ------------------------------------------------------------------ Backlog besar (queue-ops F1)
+
+    public function test_by_class_reads_payloads_in_chunks_so_a_huge_backlog_does_not_exhaust_php_memory(): void
+    {
+        // Driver MySQL PDO memakai query ter-buffer: ->cursor() memuat SEMUA payload sekaligus ke memori PHP (±85 MB untuk
+        // 75 ribu job nyata, mati di memory_limit 64M). Dibaca per potongan, memori tetap konstan.
+        $payload = json_encode(['displayName' => 'App\\Notifications\\NewEnrollmentNotification', 'data' => ['command' => 'x']]);
+        $now = time();
+        foreach (array_chunk(range(1, 1200), 400) as $chunk) {
+            DB::table('jobs')->insert(array_map(fn () => ['queue' => 'default', 'payload' => $payload, 'attempts' => 0, 'reserved_at' => null, 'available_at' => $now, 'created_at' => $now], $chunk));
+        }
+
+        $selects = 0;
+        DB::listen(function ($query) use (&$selects) {
+            if (preg_match('/^\s*select\b.*\bpayload\b.*from\s+[`"]?jobs[`"]?/i', $query->sql)) {
+                $selects++;
+            }
+        });
+
+        $by = app(QueueHealth::class)->countByClass();
+
+        $this->assertSame(['NewEnrollmentNotification' => ['jobs' => 1200, 'mail' => 0]], $by);
+        $this->assertGreaterThanOrEqual(3, $selects, '1200 baris dibaca dalam potongan (<= 500 baris per query), bukan satu query raksasa.');
+    }
 }

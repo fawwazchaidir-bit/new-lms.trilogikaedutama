@@ -9,33 +9,49 @@ use App\Models\Submission;
 use App\Models\User;
 use App\Notifications\AssignmentReminderNotification;
 use App\Notifications\LearningReminderNotification;
+use App\Services\QueueHealth;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Pengingat harian untuk peserta yang tidak aktif belajar dan yang belum mengumpulkan tugas akhir.
  *
  * Paket D (D1): perintah ini belum pernah berjalan di produksi, jadi pada hari pertama ia akan menyasar SEMUA peserta
  * yang memenuhi syarat. Karena itu:
- *  - `--dry-run`: hanya menghitung (tidak mengirim, tidak menulis apa pun), mencetak jumlah penerima per jenis dan
- *    contoh ID peserta (ID saja, tanpa nama/email).
+ *  - `--dry-run`: hanya menghitung (tidak mengirim, tidak menulis data aplikasi: `notifications`, `jobs`,
+ *    `failed_jobs`, log), mencetak jumlah penerima per jenis dan contoh ID peserta (ID saja, tanpa nama/email).
+ *    Catatan jujur: Laravel sendiri menghapus entri CACHE yang sudah kedaluwarsa saat entri itu dibaca (cache database),
+ *    dan bootstrap artisan (routes/console.php) mengisi cache pengaturan jam kirim pada setiap perintah artisan.
+ *    Keduanya hanya housekeeping tabel `cache`; dry-run sendiri tidak mengisi cache.
  *  - `--limit=N` (bawaan config `queue.reminder_max_per_run` dari REMINDER_MAX_PER_RUN, awal 50): batas TOTAL pengingat
  *    per eksekusi untuk kedua jenis sekaligus. Sisanya terkirim pada eksekusi berikutnya.
+ *  - Jeda (`queue.reminder_spacing_seconds`, awal 150 detik): pengingat ke-i baru boleh diproses i x jeda detik setelah
+ *    eksekusi. Antrean database FIFO, jadi tanpa jeda 100 job pengingat membuat email transaksi yang masuk sesudahnya
+ *    menunggu ±100 menit (worker produksi 1 job/menit) dan memicu banner "antrean macet" palsu tiap hari.
  *  - Idempoten: penerima yang sudah diingatkan dalam `reminder_frequency_days` (minimal 1 hari) tidak diantrekan lagi.
+ *    Penanda "sudah diantrekan" ada di cache (baris `notifications` baru ditulis worker), jadi cache yang dikosongkan
+ *    (mis. `optimize:clear` saat deploy) TIDAK boleh membuka pintu bagi pengingat ganda: selama masih ada job pengingat
+ *    di antrean database, eksekusi nyata DILEWATI sama sekali. Ini sekaligus backpressure: worker mati tidak membuat
+ *    pengingat menumpuk 100 job per hari.
+ *  - Galat: kode keluar 1 bila ada pengingat gagal diantrekan, dan berhenti setelah beberapa kegagalan beruntun
+ *    (antrean/transport rusak) alih-alih mencoba ratusan kandidat.
  *
  * Kriteria penerima (satu pengingat per pasangan peserta-kursus):
  *  - Belajar: enrollment `active`, belum menamatkan semua lesson, tanpa kemajuan belajar selama `reminder_inactive_days`
  *    (tanpa kemajuan sama sekali: dihitung sejak enrollment dibuat).
  *  - Tugas akhir: enrollment `active` di kursus `submission_enabled`, tenggat belum lewat, belum mengumpulkan
  *    (atau berstatus `revision`).
+ *  Perilaku asli ini dipertahankan; catatan keputusan pemilik (kursus draft, kursus tanpa lesson, peserta yang baru
+ *  mendaftar) ada di docs/ops/CRON-CPANEL.md bagian 7.
  */
 class SendReminderNotifications extends Command
 {
     protected $signature = 'notifications:send-reminders
-        {--dry-run : Hanya hitung penerima: tidak mengirim dan tidak menulis apa pun}
+        {--dry-run : Hanya hitung penerima: tidak mengirim dan tidak mengubah data aplikasi}
         {--limit= : Batas TOTAL pengingat per eksekusi (belajar + tugas akhir). Bawaan: REMINDER_MAX_PER_RUN}';
 
     protected $description = 'Kirim notifikasi pengingat untuk siswa yang tidak aktif dan tugas akhir yang belum dikerjakan';
@@ -43,23 +59,51 @@ class SendReminderNotifications extends Command
     /** Satu pengingat = dua job antrean (kanal mail dan database). */
     private const JOBS_PER_REMINDER = 2;
 
-    public function handle(): int
+    /** Jeda bawaan antar pengingat (detik): lebih lambat daripada worker produksi (1 job per 60 detik = 2 job per 120 detik). */
+    private const DEFAULT_SPACING_SECONDS = 150;
+
+    /** Berhenti setelah sekian kegagalan mengantrekan BERUNTUN: antrean/transport rusak, bukan masalah satu peserta. */
+    private const MAX_CONSECUTIVE_FAILURES = 5;
+
+    /** Nama pendek kelas pengingat di App\Notifications (untuk memeriksa antrean yang belum habis). */
+    private const REMINDER_CLASSES = ['LearningReminderNotification', 'AssignmentReminderNotification'];
+
+    public function handle(QueueHealth $health): int
     {
-        $limit = $this->resolveLimit();
+        $dryRun = (bool) $this->option('dry-run');
+        $limit = $this->resolveLimit($dryRun);
         if ($limit === null) {
             return self::FAILURE;
         }
-        $dryRun = (bool) $this->option('dry-run');
-        // Dry-run tidak boleh menulis apa pun, termasuk mengisi cache pengaturan (tabel cache bila CACHE_STORE=database).
+        // Dry-run tidak mengisi cache pengaturan (tabel cache bila CACHE_STORE=database): hanya membaca.
         $remember = !$dryRun;
 
         $this->info($dryRun
-            ? '[DRY-RUN] Hanya menghitung: tidak ada yang dikirim dan tidak ada yang ditulis.'
+            ? '[DRY-RUN] Hanya menghitung: tidak ada yang dikirim dan tidak ada data aplikasi yang diubah (notifications, jobs, failed_jobs, log).'
             : 'Memulai pengiriman notifikasi pengingat...');
 
         // Cek master toggle dari settings
         if (!NotificationSetting::isEnabled('reminder_enabled', $remember)) {
             $this->info('Reminder dinonaktifkan dari panel admin. Dilewati.');
+
+            return self::SUCCESS;
+        }
+
+        $spacing = $this->resolveSpacing($dryRun);
+
+        // Backpressure dan idempotensi yang tidak bergantung cache: gelombang pengingat sebelumnya belum habis diproses.
+        $pending = $this->pendingReminderJobs($health);
+        if ($pending === null) {
+            $this->error('Tidak dapat memeriksa antrean (tabel jobs tidak terbaca). '.($dryRun ? 'Eksekusi nyata akan dibatalkan.' : 'Tidak ada yang dikirim.'));
+            if (!$dryRun) {
+                Log::error('Pengingat dibatalkan: antrean tidak dapat diperiksa');
+
+                return self::FAILURE;
+            }
+        } elseif ($pending > 0 && !$dryRun) {
+            $this->warn("Pengingat dilewati: masih ada {$pending} job pengingat menunggu di antrean (gelombang sebelumnya belum habis diproses worker). Tidak ada yang diantrekan.");
+            $this->line('Periksa `queue:summary` dan ~/queue-cron.log: bila job tidak berkurang, worker mati. Pengingat dilanjutkan otomatis setelah antrean habis.');
+            Log::warning('Pengingat dilewati: gelombang sebelumnya belum habis di antrean', ['job_pengingat_menunggu' => $pending]);
 
             return self::SUCCESS;
         }
@@ -86,41 +130,84 @@ class SendReminderNotifications extends Command
         $ordered = $this->interleave($learning, $assignment);
 
         if ($dryRun) {
-            $this->reportDryRun($learning, $assignment, $ordered, $limit);
+            $this->reportDryRun($learning, $assignment, $ordered, $limit, $spacing, $pending);
 
             return self::SUCCESS;
         }
 
-        $this->send($ordered, $limit, $frequencyDays, count($learning), count($assignment));
-
-        return self::SUCCESS;
+        return $this->send($ordered, $limit, $frequencyDays, $spacing, count($learning), count($assignment));
     }
 
-    // ------------------------------------------------------------------ Batas
+    // ------------------------------------------------------------------ Batas, jeda, antrean
 
-    private function resolveLimit(): ?int
+    /** @param bool $quiet true (dry-run) = hanya mencetak, tidak menulis log */
+    private function resolveLimit(bool $quiet): ?int
     {
-        $raw = $this->option('limit');
-        if ($raw === null || $raw === '') {
-            $raw = config('queue.reminder_max_per_run');
-        }
+        $fromOption = $this->option('limit') !== null && $this->option('limit') !== '';
+        $raw = $fromOption ? $this->option('limit') : config('queue.reminder_max_per_run');
 
         // 0 dan nilai negatif SENGAJA ditolak: "0" tidak boleh ditafsirkan sebagai "tanpa batas".
-        if (!preg_match('/^[1-9]\d*$/', trim((string) $raw))) {
-            $this->error('Batas tidak valid ('.(is_scalar($raw) ? $raw : '?').'): harus bilangan bulat >= 1. Tidak ada yang dikirim.');
-
-            return null;
+        if (is_int($raw) || is_string($raw)) {
+            if (preg_match('/^[1-9]\d*$/', trim((string) $raw))) {
+                return (int) $raw;
+            }
         }
 
-        return (int) $raw;
+        // Nilai asli ikut dicetak DAN dicatat di log: crontab membuang keluaran (>> /dev/null), jadi tanpa log
+        // pengingat berhenti total tanpa jejak. Nilai batas bukan data pribadi.
+        $shown = !is_scalar($raw) ? '?' : ((string) $raw === '' ? 'kosong' : Str::limit((string) $raw, 40));
+        $source = $fromOption ? '--limit' : 'REMINDER_MAX_PER_RUN';
+        $this->error("Batas tidak valid ({$shown}) dari {$source}: harus bilangan bulat >= 1. Tidak ada yang dikirim.");
+        if (!$quiet) {
+            Log::error('Pengingat dibatalkan: batas per eksekusi tidak valid', ['sumber' => $source, 'nilai' => $shown]);
+        }
+
+        return null;
+    }
+
+    /** Jeda antar pengingat (detik). Nilai salah memakai bawaan (bukan 0): jeda yang hilang diam-diam membawa masalah antrean FIFO kembali. */
+    private function resolveSpacing(bool $quiet): int
+    {
+        $raw = config('queue.reminder_spacing_seconds');
+        if ((is_int($raw) || is_string($raw)) && preg_match('/^\d+$/', trim((string) $raw))) {
+            return (int) $raw;
+        }
+
+        $shown = !is_scalar($raw) ? '?' : ((string) $raw === '' ? 'kosong' : Str::limit((string) $raw, 40));
+        $this->warn("Nilai jeda antar pengingat tidak valid ({$shown}): memakai bawaan ".self::DEFAULT_SPACING_SECONDS.' detik.');
+        if (!$quiet) {
+            Log::warning('Jeda antar pengingat tidak valid, memakai bawaan', ['nilai' => $shown, 'bawaan' => self::DEFAULT_SPACING_SECONDS]);
+        }
+
+        return self::DEFAULT_SPACING_SECONDS;
+    }
+
+    /**
+     * Jumlah job pengingat yang masih menunggu (atau sedang dikerjakan) di antrean database; 0 bila antrean bawaan
+     * bukan database; null bila tabel antrean tidak terbaca.
+     */
+    private function pendingReminderJobs(QueueHealth $health): ?int
+    {
+        $default = (string) config('queue.default');
+        if (config("queue.connections.{$default}.driver") !== 'database') {
+            return 0;
+        }
+
+        try {
+            return $health->countPendingOf(self::REMINDER_CLASSES);
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ Pengiriman
 
-    private function send(array $ordered, int $limit, int $frequencyDays, int $eligibleLearning, int $eligibleAssignment): void
+    private function send(array $ordered, int $limit, int $frequencyDays, int $spacing, int $eligibleLearning, int $eligibleAssignment): int
     {
         $sent = ['learning' => 0, 'assignment' => 0];
         $failed = 0;
+        $consecutiveFailures = 0;
+        $aborted = false;
         $total = 0;
 
         foreach ($ordered as $candidate) {
@@ -130,18 +217,26 @@ class SendReminderNotifications extends Command
 
             // Penanda "sudah diantrekan": baris `notifications` baru ditulis OLEH WORKER (kanal database ikut antre,
             // worker produksi 1 job/menit), jadi eksekusi kedua sebelum worker selesai tidak melihatnya. Cache::add
-            // atomik: dua eksekusi bersamaan pun tidak mengantrekan peserta yang sama dua kali.
+            // atomik: dua eksekusi bersamaan pun tidak mengantrekan peserta yang sama dua kali. (Bila cache dikosongkan
+            // saat job masih menunggu, handle() sudah melewati seluruh eksekusi.)
             if (!Cache::add($candidate['marker'], 1, now()->addDays($frequencyDays))) {
                 continue;
             }
 
             try {
-                $candidate['user']->notify($candidate['notification']());
+                $notification = $candidate['notification']();
+                if ($spacing > 0 && $total > 0) {
+                    // Kedua kanal (mail + database) satu pengingat memakai slot waktu yang sama.
+                    $notification->delay($total * $spacing);
+                }
+                $candidate['user']->notify($notification);
                 $sent[$candidate['kind']]++;
                 $total++;
+                $consecutiveFailures = 0;
             } catch (\Throwable $e) {
                 Cache::forget($candidate['marker']); // gagal mengantrekan: boleh dicoba lagi pada eksekusi berikutnya
                 $failed++;
+                $consecutiveFailures++;
                 // Hanya ID dan kelas galat: pesan galat dan nama/email peserta tidak dicatat.
                 Log::error('Gagal mengantrekan pengingat', [
                     'jenis' => $candidate['kind'],
@@ -149,6 +244,11 @@ class SendReminderNotifications extends Command
                     'course_id' => $candidate['course']->id,
                     'exception' => get_class($e),
                 ]);
+
+                if ($consecutiveFailures >= self::MAX_CONSECUTIVE_FAILURES) {
+                    $aborted = true;
+                    break;
+                }
             }
         }
 
@@ -157,15 +257,21 @@ class SendReminderNotifications extends Command
         if ($failed > 0) {
             $this->error("Gagal mengantrekan {$failed} pengingat (lihat log, hanya berisi ID).");
         }
-        $remaining = max(0, count($ordered) - $total - $failed);
+        if ($aborted) {
+            $this->error('Dihentikan setelah '.self::MAX_CONSECUTIVE_FAILURES.' kegagalan beruntun: antrean atau pengiriman email bermasalah, bukan satu peserta. Periksa `queue:summary` dan konfigurasi email.');
+        }
+        // Yang gagal dan yang belum dicoba sama-sama BELUM terkirim: dihitung sebagai sisa.
+        $remaining = max(0, count($ordered) - $total);
         $this->info("Total diantrekan {$total} dari batas {$limit}; sisa {$remaining} (diantrekan pada eksekusi berikutnya).");
 
-        Log::info('Pengingat diantrekan', ['belajar' => $sent['learning'], 'tugas_akhir' => $sent['assignment'], 'gagal' => $failed, 'sisa' => $remaining, 'batas' => $limit]);
+        Log::info('Pengingat diantrekan', ['belajar' => $sent['learning'], 'tugas_akhir' => $sent['assignment'], 'gagal' => $failed, 'dihentikan' => $aborted, 'sisa' => $remaining, 'batas' => $limit, 'jeda_detik' => $spacing]);
+
+        return $failed > 0 ? self::FAILURE : self::SUCCESS;
     }
 
     // ------------------------------------------------------------------ Dry-run
 
-    private function reportDryRun(array $learning, array $assignment, array $ordered, int $limit): void
+    private function reportDryRun(array $learning, array $assignment, array $ordered, int $limit, int $spacing, ?int $pending): void
     {
         $plan = array_slice($ordered, 0, $limit);
         $planned = ['learning' => 0, 'assignment' => 0];
@@ -184,6 +290,16 @@ class SendReminderNotifications extends Command
         $eligible = count($ordered);
         $this->info("Total memenuhi syarat {$eligible}, dikirim pada eksekusi ini ".count($plan).', sisa '.max(0, $eligible - count($plan)).' (hari-hari berikutnya).');
         $this->line('Perkiraan job antrean         : '.(count($plan) * self::JOBS_PER_REMINDER).' (2 per pengingat: kanal mail + database)');
+        if ($spacing > 0 && count($plan) > 1) {
+            $minutes = (int) round((count($plan) - 1) * $spacing / 60);
+            $this->line("Jeda antar pengingat         : {$spacing} detik; ".count($plan)." pengingat dibagi selama ±{$minutes} menit (email transaksi tidak antre di belakangnya)");
+        } else {
+            $this->line('Jeda antar pengingat         : '.($spacing > 0 ? $spacing.' detik' : 'tanpa jeda'));
+        }
+
+        if ($pending !== null && $pending > 0) {
+            $this->warn("PERHATIAN: masih ada {$pending} job pengingat di antrean. Eksekusi nyata akan DILEWATI sampai antrean itu habis (angka di atas baru terkirim sesudahnya).");
+        }
     }
 
     // ------------------------------------------------------------------ Pengumpulan penerima

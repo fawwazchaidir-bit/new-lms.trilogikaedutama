@@ -111,15 +111,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Batas Pengingat per Eksekusi (Paket D, D1)
+    | Batas dan Jeda Pengingat (Paket D, D1)
     |--------------------------------------------------------------------------
     |
-    | `notifications:send-reminders` mengirim paling banyak sejumlah ini per eksekusi, TOTAL untuk pengingat belajar
-    | dan tugas akhir. Sisanya terkirim pada eksekusi hari berikutnya. Opsi `--limit=` mengalahkan nilai ini.
-    | Satu pengingat = dua job antrean (kanal mail + database); worker cron produksi memproses 1 job per menit.
+    | `reminder_max_per_run`: `notifications:send-reminders` mengantrekan paling banyak sejumlah ini per eksekusi, TOTAL
+    | untuk pengingat belajar dan tugas akhir. Sisanya hari berikutnya. Opsi `--limit=` mengalahkan nilai ini. Nilai
+    | SENGAJA tidak di-cast ke int: nilai salah ("abc", kosong) harus sampai ke perintah apa adanya supaya ditolak dan
+    | dicatat dengan nilai aslinya, bukan diam-diam menjadi 0.
+    |
+    | `reminder_spacing_seconds`: jeda antar pengingat dalam satu eksekusi (detik). Satu pengingat = dua job (mail +
+    | database) dan antrean database diambil menurut urutan id (FIFO): tanpa jeda, 50 pengingat = 100 job menghalangi
+    | email transaksi (invoice, pendaftaran, sertifikat) di belakangnya selama ±100 menit pada worker 1 job/menit.
+    | Bawaan 150 detik = lebih lambat daripada laju worker produksi (1 job per 60 detik = 2 job per 120 detik), jadi job
+    | transaksi yang masuk kemudian selalu mendapat giliran. 0 = tanpa jeda.
     |
     */
 
-    'reminder_max_per_run' => (int) env('REMINDER_MAX_PER_RUN', 50),
+    'reminder_max_per_run' => env('REMINDER_MAX_PER_RUN', 50),
+
+    'reminder_spacing_seconds' => env('REMINDER_SPACING_SECONDS', 150),
 
 ];
