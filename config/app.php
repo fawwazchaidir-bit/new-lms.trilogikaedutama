@@ -78,11 +78,14 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    // Bawaan KODE = Indonesia (bukan hanya .env.example): .env produksi lama belum memuat kunci APP_LOCALE,
+    // dan tanpa bawaan ini email/validasi kembali berbahasa Inggris. Folder lang/ memuat id (auth, passwords,
+    // validation, pagination); tanpa berkas itu kunci terjemahan tampil mentah ("validation.required").
+    'locale' => env('APP_LOCALE', 'id'),
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'id'),
 
-    'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+    'faker_locale' => env('APP_FAKER_LOCALE', 'id_ID'),
 
     /*
     |--------------------------------------------------------------------------
