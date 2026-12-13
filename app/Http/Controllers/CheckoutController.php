@@ -189,7 +189,12 @@ class CheckoutController extends Controller
             return view('checkout.success', compact('transaction'));
         }
 
-        $isSuccess = $this->checkoutService->handlePaymentSuccess($transaction);
+        // Tab pembayaran lama (kode sudah diganti promo) mengalihkan ke /checkout/success/{kode lama}: yang ditanyakan
+        // ke Midtrans adalah kode yang dibayar pembeli itu, bukan kode aktif.
+        $requested = (string) $request->route()->originalParameter('transaction');
+        $paidCode = $requested !== '' && $requested !== $transaction->code ? $requested : null;
+
+        $isSuccess = $this->checkoutService->handlePaymentSuccess($transaction, $paidCode);
 
         if ($isSuccess) {
             return view('checkout.success', compact('transaction'));

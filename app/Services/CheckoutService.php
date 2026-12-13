@@ -9,8 +9,11 @@ use App\Models\Enrollment;
 use App\Models\PromoCode;
 use App\Models\PromoCodeUsage;
 use App\Models\Transaction;
+use App\Models\TransactionCode;
 use App\Models\User;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Midtrans\Config;
 use Midtrans\Snap;
@@ -59,9 +62,17 @@ class CheckoutService
     /**
      * Transaksi pending yang sudah lewat 24 jam tidak dipakai ulang: token Snap-nya kedaluwarsa dan tombol
      * Bayar akan gagal tanpa jalan keluar. Ditandai 'expired' (webhook susulan tetap bisa melunasinya).
+     *
+     * Pengecualian (D3): transaksi bertanda "perlu tinjauan" TIDAK dibuang: uangnya mungkin sudah masuk dan admin
+     * yang memutuskan. Ia tetap dikembalikan sebagai transaksi pending milik pembeli, sehingga pembeli juga tidak
+     * bisa membuat transaksi baru ganda untuk kursus/bundle yang sama.
      */
     private function discardIfStale(?Transaction $existing): ?Transaction
     {
+        if ($existing && $existing->needs_review_at) {
+            return $existing;
+        }
+
         if ($existing && $existing->created_at && $existing->created_at->copy()->addHours(24)->isPast()) {
             $existing->update(['status' => 'expired']);
 
@@ -89,6 +100,11 @@ class CheckoutService
         );
 
         if ($existing) {
+            // Sedang ditinjau admin: tampilkan apa adanya (jangan minta token baru, jangan hapus).
+            if ($existing->needs_review_at) {
+                return ['transaction' => $existing, 'is_existing' => true];
+            }
+
             // Promo 100% menyisakan transaksi tanpa token (Snap tidak menerima gross_amount 0). Itu keadaan sah:
             // pembeli tinggal menekan "Selesaikan Transaksi", jangan dihapus.
             if (empty($existing->snap_token) && (int) $existing->amount > 0) {
@@ -155,6 +171,11 @@ class CheckoutService
         );
 
         if ($existing) {
+            // Sedang ditinjau admin: tampilkan apa adanya (jangan hapus/buat ulang).
+            if ($existing->needs_review_at) {
+                return ['transaction' => $existing, 'is_existing' => true];
+            }
+
             // Transaksi gratis hasil promo 100% memang tanpa token; jangan dihapus (lihat catatan di atas).
             if (empty($existing->snap_token) && (int) $existing->amount > 0) {
                 $existing->delete();
@@ -308,14 +329,41 @@ class CheckoutService
     }
 
     /**
+     * Kunci baris transaksi (SELECT ... FOR UPDATE) dan pastikan masih boleh diubah promonya. Dipanggil di awal
+     * transaksi DB: urutan kunci SAMA dengan applyGatewayStatus (transaksi dulu, baru promo), sehingga webhook yang
+     * datang bersamaan tidak bisa saling mengunci (deadlock) dan tidak bisa melunasi transaksi di tengah pergantian kode.
+     *
+     * @throws CheckoutException
+     */
+    private function lockForPromoChange(Transaction $transaction): Transaction
+    {
+        $tx = Transaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+        if (! $tx || $tx->status !== 'pending') {
+            throw new CheckoutException('Transaksi ini tidak lagi menunggu pembayaran.');
+        }
+
+        if ($tx->needs_review_at) {
+            throw new CheckoutException('Pembayaran untuk transaksi ini sedang ditinjau tim kami, jadi kode promo tidak dapat diubah. Silakan hubungi admin.');
+        }
+
+        return $tx;
+    }
+
+    /**
      * Apply promo code to a transaction with row locking to prevent race conditions.
+     *
+     * Kode transaksi berganti, jadi kode LAMA dicatat di transaction_codes (otomatis oleh Transaction::saved, di
+     * transaksi DB yang sama) dan order Midtrans lama dibatalkan SETELAH commit sebagai usaha terbaik.
      *
      * @return array Result data for JSON response
      * @throws CheckoutException if validation fails or the gateway cannot issue a new token
      */
     public function applyPromoCode(Transaction $transaction, string $promoCodeStr): array
     {
-        return DB::transaction(function () use ($transaction, $promoCodeStr) {
+        [$result, $supersededCode] = DB::transaction(function () use ($transaction, $promoCodeStr) {
+            $tx = $this->lockForPromoChange($transaction);
+
             // Lock the promo code row to prevent concurrent usage beyond limit
             $promoCode = PromoCode::where('code', strtoupper($promoCodeStr))
                 ->lockForUpdate()
@@ -327,28 +375,30 @@ class CheckoutService
 
             // Rupiah tidak punya sen dan Snap hanya menerima bilangan bulat: bulatkan di sini supaya nominal yang
             // disimpan, ditampilkan, dan ditagih Midtrans sama.
-            $originalAmount = (int) round($transaction->original_amount ?? $transaction->amount);
+            $originalAmount = (int) round($tx->original_amount ?? $tx->amount);
 
             // Re-validate after locking (another user might have used it concurrently)
-            $validationError = $promoCode->getValidationError($originalAmount, $transaction->id);
+            $validationError = $promoCode->getValidationError($originalAmount, $tx->id);
             if ($validationError) {
                 throw new CheckoutException($validationError);
             }
 
-            $this->assertPromoAppliesTo($promoCode, $transaction);
+            $this->assertPromoAppliesTo($promoCode, $tx);
 
             $discountAmount = (int) round($promoCode->calculateDiscount($originalAmount));
             $finalAmount = max(0, $originalAmount - $discountAmount);
 
             if ($finalAmount > 0) {
-                $snap = $this->regenerateSnap($transaction, $finalAmount);
+                $snap = $this->regenerateSnap($tx, $finalAmount);
             } else {
                 // Snap tidak bisa membuat token bernilai 0: transaksi gratis diselesaikan tanpa gateway.
-                $snap = ['code' => Transaction::generateCode($transaction->bundle_id ? 'BDL' : 'TRX'), 'snap_token' => null];
+                $snap = ['code' => Transaction::generateCode($tx->bundle_id ? 'BDL' : 'TRX'), 'snap_token' => null];
             }
 
+            $supersededCode = $tx->code;
+
             // Satu penulisan setelah gateway sukses, jadi tidak ada keadaan setengah jadi.
-            $transaction->update([
+            $tx->update([
                 'promo_code_id' => $promoCode->id,
                 'original_amount' => $originalAmount,
                 'discount_amount' => $discountAmount,
@@ -356,16 +406,21 @@ class CheckoutService
                 'code' => $snap['code'],
                 'snap_token' => $snap['snap_token'],
             ]);
+            $transaction->refresh();
 
-            return [
+            return [[
                 'discount_label' => $promoCode->discount_label,
                 'discount_amount' => $discountAmount,
                 'final_amount' => $finalAmount,
                 'formatted_discount' => 'Rp ' . number_format($discountAmount, 0, ',', '.'),
                 'formatted_final' => 'Rp ' . number_format($finalAmount, 0, ',', '.'),
-                'new_transaction_code' => $transaction->code,
-            ];
+                'new_transaction_code' => $tx->code,
+            ], $supersededCode];
         });
+
+        $this->cancelSupersededOrder($supersededCode, $result['new_transaction_code']);
+
+        return $result;
     }
 
     /**
@@ -376,39 +431,109 @@ class CheckoutService
      */
     public function removePromoCode(Transaction $transaction): array
     {
-        $originalAmount = (int) round($transaction->original_amount ?? $transaction->amount);
+        [$result, $supersededCode] = DB::transaction(function () use ($transaction) {
+            $tx = $this->lockForPromoChange($transaction);
 
-        $snap = $this->regenerateSnap($transaction, $originalAmount);
+            $originalAmount = (int) round($tx->original_amount ?? $tx->amount);
 
-        $transaction->update([
-            'promo_code_id' => null,
-            'discount_amount' => 0,
-            'amount' => $originalAmount,
-            'code' => $snap['code'],
-            'snap_token' => $snap['snap_token'],
-        ]);
+            $snap = $this->regenerateSnap($tx, $originalAmount);
+            $supersededCode = $tx->code;
 
-        return [
-            'original_amount' => $originalAmount,
-            'formatted_amount' => 'Rp ' . number_format($originalAmount, 0, ',', '.'),
-            'new_transaction_code' => $transaction->code,
-        ];
+            $tx->update([
+                'promo_code_id' => null,
+                'discount_amount' => 0,
+                'amount' => $originalAmount,
+                'code' => $snap['code'],
+                'snap_token' => $snap['snap_token'],
+            ]);
+            $transaction->refresh();
+
+            return [[
+                'original_amount' => $originalAmount,
+                'formatted_amount' => 'Rp ' . number_format($originalAmount, 0, ',', '.'),
+                'new_transaction_code' => $tx->code,
+            ], $supersededCode];
+        });
+
+        $this->cancelSupersededOrder($supersededCode, $result['new_transaction_code']);
+
+        return $result;
+    }
+
+    /**
+     * Batalkan order Midtrans untuk kode yang baru saja diganti (usaha terbaik; SETELAH commit dan di luar transaksi DB).
+     *
+     * Aturan keselamatan (jangan sampai pembayaran yang sedang berlangsung hilang tanpa terdeteksi):
+     *  - hanya dibatalkan bila Midtrans melaporkan status persis 'pending' (mis. VA/QRIS sudah dibuat, belum dibayar).
+     *    Order yang tidak dikenal Midtrans (token belum dipakai), 'capture', 'authorize', 'settlement' atau status
+     *    lain TIDAK disentuh: capture/authorize kartu masih bisa dibatalkan Midtrans (void) dan itu akan menghapus
+     *    pembayaran yang sebenarnya sudah dilakukan pembeli;
+     *  - bila Midtrans menolak karena sudah settlement, tidak ada yang hilang: webhook settlement untuk kode lama
+     *    ditangani applyGatewayStatus (transaction_codes);
+     *  - kegagalan apa pun (timeout, penolakan, galat) hanya dicatat, TIDAK menggagalkan pemasangan promo.
+     * Dapat dimatikan dengan MIDTRANS_CANCEL_SUPERSEDED=false.
+     */
+    private function cancelSupersededOrder(string $oldCode, string $newCode): void
+    {
+        // Tanpa kunci server tidak ada yang bisa ditanyakan ke Midtrans (mis. lingkungan lokal/tes tanpa konfigurasi).
+        if ($oldCode === $newCode
+            || ! config('services.midtrans.cancel_superseded', true)
+            || trim((string) config('services.midtrans.server_key')) === '') {
+            return;
+        }
+
+        try {
+            $response = $this->requestMidtransStatus($oldCode, 10);
+            $status = $response->successful() ? (string) $response->json('transaction_status') : '';
+
+            if ($status !== 'pending') {
+                Log::info('Midtrans: order lama tidak dibatalkan (bukan pending di Midtrans)', [
+                    'code' => $newCode,
+                    'old_code' => $oldCode,
+                    'gateway_status' => $status !== '' ? $status : 'tidak ada',
+                ]);
+
+                return;
+            }
+
+            $this->cancelGatewayOrder($oldCode);
+        } catch (\Throwable $e) {
+            Log::warning('Midtrans: gagal membatalkan order lama (diabaikan)', [
+                'code' => $newCode,
+                'old_code' => $oldCode,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /** Satu-satunya titik panggil API pembatalan SDK (bisa diganti pada tes; tidak pernah dipanggil dari tes). */
+    public function cancelGatewayOrder(string $orderCode): void
+    {
+        \Midtrans\Transaction::cancel($orderCode);
     }
 
     /**
      * Handle payment success callback (pembeli kembali dari Midtrans): cek status ke Midtrans lalu
      * terapkan lewat jalur yang sama dengan webhook dan aksi admin (applyGatewayStatus).
      *
+     * $paidCode diisi bila pembeli kembali dari token LAMA (kode yang sudah diganti): yang diperiksa ke Midtrans
+     * adalah kode itu, lalu diterapkan lewat applyGatewayStatus (yang mengenali kode lama dan mencocokkan nominalnya).
+     *
      * @return bool True if the transaction is paid
      */
-    public function handlePaymentSuccess(Transaction $transaction): bool
+    public function handlePaymentSuccess(Transaction $transaction, ?string $paidCode = null): bool
     {
         if ($transaction->isPaid()) {
             return true;
         }
 
+        // D3: bertanda perlu tinjauan = admin yang memutuskan; halaman sukses tidak boleh melunasinya sendiri.
+        if ($transaction->fresh()?->needs_review_at) {
+            return false;
+        }
+
         try {
-            if ((float) $transaction->amount <= 0) {
+            if ($paidCode === null && (float) $transaction->amount <= 0) {
                 $outcome = $this->applyGatewayStatus($transaction, [
                     'transaction_status' => 'settlement',
                     'gross_amount' => 0,
@@ -416,9 +541,13 @@ class CheckoutService
                     'status_message' => 'Free transaction via promo',
                 ]);
             } else {
-                $gateway = $this->fetchMidtransStatus($transaction->code);
+                $gateway = $this->fetchMidtransStatus($paidCode ?? $transaction->code);
                 if ($gateway === null) {
                     return false;
+                }
+
+                if ($paidCode !== null) {
+                    $gateway['order_id'] = $paidCode;
                 }
 
                 $outcome = $this->applyGatewayStatus($transaction, $gateway);
@@ -432,18 +561,33 @@ class CheckoutService
     }
 
     /**
+     * Panggilan mentah ke API status Midtrans (GET /v2/{order_id}/status). Dipisah dari fetchMidtransStatus supaya
+     * pemanggil yang perlu membedakan 404 (order tidak ada), 401 (kunci salah), 429 dan 5xx (rekonsiliasi, admin)
+     * dapat membaca kode HTTP-nya.
+     */
+    public function requestMidtransStatus(string $orderId, ?int $timeout = null): Response
+    {
+        $apiUrl = config('services.midtrans.is_production')
+            ? 'https://api.midtrans.com/v2/' . $orderId . '/status'
+            : 'https://api.sandbox.midtrans.com/v2/' . $orderId . '/status';
+
+        $http = Http::withBasicAuth((string) config('services.midtrans.server_key'), '');
+
+        if ($timeout !== null) {
+            $http = $http->timeout($timeout);
+        }
+
+        return $http->get($apiUrl);
+    }
+
+    /**
      * Ambil status transaksi dari API Midtrans (sumber otoritatif; body webhook tidak dipercaya).
      *
      * @return array|null null bila respons tidak sukses
      */
     public function fetchMidtransStatus(string $orderId): ?array
     {
-        $apiUrl = config('services.midtrans.is_production')
-            ? 'https://api.midtrans.com/v2/' . $orderId . '/status'
-            : 'https://api.sandbox.midtrans.com/v2/' . $orderId . '/status';
-
-        $response = \Illuminate\Support\Facades\Http::withBasicAuth((string) config('services.midtrans.server_key'), '')
-            ->get($apiUrl);
+        $response = $this->requestMidtransStatus($orderId);
 
         if (!$response->successful()) {
             return null;
@@ -458,7 +602,15 @@ class CheckoutService
      * Satu-satunya tempat status transaksi berubah akibat gateway atau aksi admin. Idempoten:
      * webhook, redirect pembeli, dan sinkronisasi admin boleh datang bersamaan atau berulang.
      *
+     * Semuanya berjalan di bawah kunci baris transaksi (SELECT ... FOR UPDATE) di dalam satu transaksi DB; webhook
+     * kode lama dan kode baru yang datang bersamaan saling menunggu di kunci itu, jadi akses, kuota promo, dan
+     * notifikasi hanya terjadi sekali.
+     *
+     * Pembayaran lewat KODE LAMA (D3): bila $gateway['order_id'] bukan kode aktif transaksi, yang dibayar adalah token
+     * Snap lama (kode yang sudah diganti oleh pasang/lepas promo). Lihat applyOldCodePayment.
+     *
      * @return string paid | already_paid | underpaid | ignored | pending | failed | cancelled | expired
+     *                | needs_review | duplicate_payment | old_code_ignored
      */
     public function applyGatewayStatus(Transaction $transaction, array $gateway): string
     {
@@ -468,6 +620,12 @@ class CheckoutService
             $gatewayStatus = (string) ($gateway['transaction_status'] ?? '');
             $new = Transaction::statusFromGateway($gatewayStatus, (string) ($gateway['fraud_status'] ?? 'accept'));
 
+            // Diputuskan DI DALAM kunci: kode aktif bisa saja berganti antara pencarian webhook dan titik ini.
+            $orderId = (string) ($gateway['order_id'] ?? '');
+            if ($orderId !== '' && $orderId !== $tx->code) {
+                return $this->applyOldCodePayment($tx, $orderId, $gateway, $new);
+            }
+
             // Sudah lunas: tidak turun, tidak ada efek ulang.
             if ($tx->isPaid()) {
                 if ($new === null) {
@@ -475,6 +633,12 @@ class CheckoutService
                         'code' => $tx->code,
                         'gateway_status' => $gatewayStatus,
                     ]);
+                }
+
+                // Kode aktif lunas padahal transaksi sudah dilunasi lewat kode LAIN (mis. pembeli membayar token lama
+                // lalu membayar lagi token aktif): uang masuk dua kali. Tidak ada efek ke akses/promo; hanya ditandai.
+                if ($new === 'paid' && $orderId !== '' && $this->isDuplicateOfOtherCode($tx, $orderId, $gateway)) {
+                    return ['duplicate_payment', null];
                 }
 
                 return ['already_paid', null];
@@ -487,6 +651,17 @@ class CheckoutService
             $paymentType = $gateway['payment_type'] ?? $tx->payment_type;
 
             if ($new !== 'paid') {
+                // D3: transaksi bertanda perlu tinjauan tetap 'pending' (admin yang memutuskan); kabar kedaluwarsa/batal
+                // dari kode aktif tidak boleh melepaskannya dari penjagaan (mis. membuka jalan transaksi baru ganda).
+                if ($tx->needs_review_at) {
+                    Log::info('Midtrans: status non-lunas diabaikan karena transaksi bertanda perlu tinjauan', [
+                        'code' => $tx->code,
+                        'gateway_status' => $gatewayStatus,
+                    ]);
+
+                    return ['ignored', null];
+                }
+
                 $tx->update(['status' => $new, 'payment_type' => $paymentType, 'raw_response' => $gateway]);
 
                 return [$new, null];
@@ -505,6 +680,11 @@ class CheckoutService
             }
 
             $tx->update(['status' => 'paid', 'payment_type' => $paymentType, 'raw_response' => $gateway]);
+            if ($orderId !== '') {
+                // Catat kode mana yang melunasi (pembeda webhook ulang vs pembayaran ganda lewat kode lain).
+                TransactionCode::where('transaction_id', $tx->id)->where('code', $orderId)->whereNull('settled_at')
+                    ->update(['settled_at' => now(), 'settled_outcome' => TransactionCode::OUTCOME_APPLIED]);
+            }
             $this->recordPromoUsage($tx);
 
             return ['paid', $this->enrollFromTransaction($tx)];
@@ -518,6 +698,152 @@ class CheckoutService
         }
 
         return $outcome;
+    }
+
+    /**
+     * Pembayaran untuk order_id yang BUKAN kode aktif transaksi (token Snap lama, D3). Dipanggil di dalam kunci
+     * baris transaksi.
+     *
+     * Aturan:
+     *  - kode harus tercatat di transaction_codes milik transaksi ini; yang tidak dikenal diabaikan (tanpa efek);
+     *  - status selain settlement/capture-accept (expire, cancel, deny, pending, ...) TIDAK mengubah transaksi induk:
+     *    induknya mungkin sudah dibayar lewat kode lain atau masih menunggu kode barunya, jadi kedaluwarsa/batalnya
+     *    token lama tidak boleh menghanguskan token aktif;
+     *  - nominal Midtrans dibandingkan (dalam sen, bukan string) dengan nominal SAAT kode itu terbit. Tidak sama:
+     *    tanda "perlu tinjauan", TANPA akses, dicatat ke log dengan kode transaksi (tanpa data pribadi);
+     *  - cocok dan transaksi belum lunas: transaksi dilunasi dengan nominal/potongan/promo milik kode itu (yang
+     *    sungguh dibayar pembeli), lalu efek biasa (promo, akses) lewat jalur yang sama dengan kode aktif;
+     *  - cocok tetapi transaksi sudah lunas lewat kode lain (atau gratis/manual): pembayaran GANDA. Tidak ada akses,
+     *    promo, atau email ganda; ditandai perlu tinjauan karena uang masuk dua kali;
+     *  - pemrosesan pertama dicatat (settled_at/settled_outcome) sehingga webhook ulang tidak mengulang efek maupun log.
+     *
+     * @return array{0: string, 1: array|null}
+     */
+    private function applyOldCodePayment(Transaction $tx, string $orderId, array $gateway, ?string $new): array
+    {
+        $row = TransactionCode::where('transaction_id', $tx->id)->where('code', $orderId)->lockForUpdate()->first();
+
+        if (! $row) {
+            Log::warning('Midtrans: order_id bukan kode milik transaksi ini, diabaikan', [
+                'code' => $tx->code,
+                'order_id' => $orderId,
+            ]);
+
+            return ['ignored', null];
+        }
+
+        if ($new !== 'paid') {
+            Log::info('Midtrans: status kode lama tidak mengubah transaksi', [
+                'code' => $tx->code,
+                'old_code' => $orderId,
+                'gateway_status' => (string) ($gateway['transaction_status'] ?? ''),
+            ]);
+
+            return ['old_code_ignored', null];
+        }
+
+        if ($row->settled_at !== null) {
+            return [match ($row->settled_outcome) {
+                TransactionCode::OUTCOME_DUPLICATE => 'duplicate_payment',
+                TransactionCode::OUTCOME_MISMATCH => 'needs_review',
+                default => 'already_paid',
+            }, null];
+        }
+
+        $paid = Transaction::cents($gateway['gross_amount'] ?? 0);
+        $expected = Transaction::cents($row->amount);
+
+        if ($paid !== $expected) {
+            $row->update(['settled_at' => now(), 'settled_outcome' => TransactionCode::OUTCOME_MISMATCH]);
+            $tx->markNeedsReview(sprintf(
+                'Kode lama %s lunas di Midtrans Rp %s, tetapi nominal saat kode itu terbit Rp %s. Akses TIDAK diberikan; periksa dasbor Midtrans lalu putuskan.',
+                $orderId, number_format($paid / 100, 0, ',', '.'), number_format($expected / 100, 0, ',', '.')
+            ));
+            Log::critical('Midtrans: kode lama lunas dengan nominal berbeda, akses TIDAK dibuka (perlu tinjauan)', [
+                'code' => $tx->code,
+                'old_code' => $orderId,
+                'paid_amount' => $paid / 100,
+                'expected_amount' => $expected / 100,
+            ]);
+
+            return ['needs_review', null];
+        }
+
+        if ($tx->isPaid()) {
+            $this->flagDuplicatePayment($tx, $row, $gateway);
+
+            return ['duplicate_payment', null];
+        }
+
+        $tx->update([
+            'status' => 'paid',
+            'payment_type' => $gateway['payment_type'] ?? $tx->payment_type,
+            'raw_response' => $gateway,
+            // Yang dibayar pembeli adalah nominal kode ini; promo hanya berlaku bila kode ini membawanya.
+            'amount' => $row->amount,
+            'discount_amount' => $row->discount_amount,
+            'promo_code_id' => $row->promo_code_id,
+        ]);
+        $row->update(['settled_at' => now(), 'settled_outcome' => TransactionCode::OUTCOME_APPLIED]);
+        $this->recordPromoUsage($tx);
+
+        Log::notice('Midtrans: transaksi dilunasi lewat kode lama', ['code' => $tx->code, 'old_code' => $orderId]);
+
+        return ['paid', $this->enrollFromTransaction($tx)];
+    }
+
+    /**
+     * Kode aktif lunas di Midtrans sementara transaksi sudah dilunasi lewat kode lama (outcome 'applied'): tandai.
+     * Idempoten: baris kode ditandai sehingga webhook ulang tidak mencatat/log lagi.
+     */
+    private function isDuplicateOfOtherCode(Transaction $tx, string $orderId, array $gateway): bool
+    {
+        $row = TransactionCode::where('transaction_id', $tx->id)->where('code', $orderId)->lockForUpdate()->first();
+
+        if (! $row) {
+            return false;
+        }
+
+        if ($row->settled_at !== null) {
+            return $row->settled_outcome === TransactionCode::OUTCOME_DUPLICATE;
+        }
+
+        $paidVia = TransactionCode::where('transaction_id', $tx->id)
+            ->where('code', '!=', $orderId)
+            ->where('settled_outcome', TransactionCode::OUTCOME_APPLIED)
+            ->value('code');
+
+        if ($paidVia === null) {
+            return false; // dilunasi manual/gratis/kode ini sendiri: perilaku lama (tidak ada tanda)
+        }
+
+        $this->flagDuplicatePayment($tx, $row, $gateway, $paidVia);
+
+        return true;
+    }
+
+    private function flagDuplicatePayment(Transaction $tx, TransactionCode $row, array $gateway, ?string $paidVia = null): void
+    {
+        $row->update(['settled_at' => now(), 'settled_outcome' => TransactionCode::OUTCOME_DUPLICATE]);
+
+        $paidVia ??= TransactionCode::where('transaction_id', $tx->id)
+            ->where('code', '!=', $row->code)
+            ->where('settled_outcome', TransactionCode::OUTCOME_APPLIED)
+            ->value('code');
+
+        $paid = Transaction::cents($gateway['gross_amount'] ?? 0) / 100;
+        $tx->markNeedsReview(sprintf(
+            'Pembayaran ganda: transaksi sudah lunas%s, tetapi kode %s juga lunas di Midtrans Rp %s. Uang masuk dua kali; tidak ada akses/promo/email ganda. Putuskan pengembalian dana lewat dasbor Midtrans.',
+            $paidVia ? ' lewat kode '.$paidVia : ' ('.($tx->payment_type ?? 'tanpa jenis').')',
+            $row->code,
+            number_format($paid, 0, ',', '.')
+        ));
+        Log::critical('Midtrans: pembayaran ganda untuk satu transaksi, perlu tinjauan', [
+            'code' => $tx->code,
+            'duplicate_code' => $row->code,
+            'paid_via_code' => $paidVia,
+            'amount' => $paid,
+        ]);
     }
 
     /**

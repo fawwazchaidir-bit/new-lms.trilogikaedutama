@@ -115,7 +115,10 @@ class TransactionManager extends Component
     }
 
     /**
-     * Sync status with Midtrans for a specific transaction
+     * Sync status with Midtrans for a specific transaction.
+     *
+     * Memakai lapisan HTTP yang sama dengan webhook (CheckoutService::requestMidtransStatus) supaya kode lama
+     * (token Snap yang sudah diganti) juga bisa ditarik dari Midtrans bila webhook-nya tidak pernah sampai.
      */
     public function syncMidtrans($id)
     {
@@ -126,45 +129,114 @@ class TransactionManager extends Component
         }
 
         try {
-            \Midtrans\Config::$serverKey = config('services.midtrans.server_key');
-            \Midtrans\Config::$isProduction = config('services.midtrans.is_production');
+            $checkout = app(CheckoutService::class);
+            $response = $checkout->requestMidtransStatus($transaction->code, 15);
 
-            $status = \Midtrans\Transaction::status($transaction->code);
+            // Midtrans menjawab "Transaction doesn't exist" dengan HTTP 404 atau HTTP 200 + status_code 404 di isi.
+            $notFound = $response->status() === 404
+                || ($response->successful() && (string) $response->json('status_code') === '404');
+
+            if ($notFound) {
+                $this->handleMidtransNotFound($transaction);
+                return;
+            }
+
+            if (!$response->successful()) {
+                throw new \RuntimeException('HTTP ' . $response->status());
+            }
 
             $oldStatus = $transaction->status;
 
-            app(CheckoutService::class)->applyGatewayStatus($transaction, json_decode(json_encode($status), true) ?? []);
+            $checkout->applyGatewayStatus($transaction, ['order_id' => $transaction->code] + ($response->json() ?? []));
+
+            $oldCodeNote = $this->syncOldCodes($checkout, $transaction);
 
             $newStatus = $transaction->fresh()->status;
 
             if ($oldStatus !== $newStatus) {
-                session()->flash('success', "Status transaksi {$transaction->code} di-sinkronisasi: {$oldStatus} → {$newStatus}");
+                session()->flash('success', "Status transaksi {$transaction->code} di-sinkronisasi: {$oldStatus} → {$newStatus}" . $oldCodeNote);
             } else {
-                session()->flash('info', "Status transaksi {$transaction->code} sudah sinkron ({$newStatus}).");
+                session()->flash('info', "Status transaksi {$transaction->code} sudah sinkron ({$newStatus})." . $oldCodeNote);
             }
         } catch (\Exception $e) {
-            $errorMsg = $e->getMessage();
+            Log::error('Midtrans sync failed for ' . $transaction->code . ': ' . $e->getMessage());
+            session()->flash('error', 'Gagal sinkronisasi Midtrans: ' . $e->getMessage());
+        }
+    }
 
-            // Handle Midtrans 404 — transaction not found (common for old/expired sandbox transactions)
-            if (str_contains($errorMsg, '404') || str_contains($errorMsg, "doesn't exist")) {
-                $oldStatus = $transaction->status;
+    /** Order aktif tidak dikenal Midtrans (404): transaksi biasa ditandai expired, yang bertanda tinjauan TIDAK. */
+    private function handleMidtransNotFound(Transaction $transaction): void
+    {
+        $oldStatus = $transaction->status;
 
-                // Auto-mark as expired if still pending
-                if (in_array($oldStatus, ['pending'])) {
-                    $transaction->status = 'expired';
-                    $transaction->save();
-                    session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans (kemungkinan sudah expired). Status diubah: {$oldStatus} → expired");
-                } else {
-                    session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans. Kemungkinan transaksi sudah lama expired atau belum pernah diproses di payment gateway. Status lokal tetap: {$oldStatus}");
+        if ($transaction->needs_review_at) {
+            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans, tetapi bertanda PERLU TINJAUAN (uang mungkin masuk lewat kode lama), jadi statusnya tidak diubah otomatis. Lihat catatan di Detail.");
+            Log::warning("Midtrans 404 for {$transaction->code}: transaksi bertanda perlu tinjauan, tidak di-expire. Local status: {$oldStatus}");
+            return;
+        }
+
+        // Auto-mark as expired if still pending
+        if (in_array($oldStatus, ['pending'])) {
+            $transaction->status = 'expired';
+            $transaction->save();
+            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans (kemungkinan sudah expired). Status diubah: {$oldStatus} → expired");
+        } else {
+            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans. Kemungkinan transaksi sudah lama expired atau belum pernah diproses di payment gateway. Status lokal tetap: {$oldStatus}");
+        }
+
+        Log::warning("Midtrans 404 for {$transaction->code}: transaction not found on Midtrans. Local status: {$oldStatus}");
+    }
+
+    /**
+     * Periksa juga kode LAMA transaksi (belum pernah diproses) dan terapkan lewat jalur idempoten yang sama dengan
+     * webhook. Kegagalan satu kode tidak menggagalkan sinkronisasi kode aktif.
+     */
+    private function syncOldCodes(CheckoutService $checkout, Transaction $transaction): string
+    {
+        $notes = [];
+
+        $oldCodes = $transaction->codes()->where('code', '!=', $transaction->code)->whereNull('settled_at')->orderBy('id')->pluck('code');
+        foreach ($oldCodes as $oldCode) {
+            try {
+                $response = $checkout->requestMidtransStatus($oldCode, 15);
+                $data = $response->successful() ? $response->json() : null;
+                if (!is_array($data) || !isset($data['transaction_status'])) {
+                    continue; // 404 = token lama tidak pernah dipakai
                 }
 
-                Log::warning("Midtrans 404 for {$transaction->code}: transaction not found on Midtrans. Local status: {$oldStatus}");
-                return;
+                $outcome = $checkout->applyGatewayStatus($transaction, ['order_id' => $oldCode] + $data);
+                if (in_array($outcome, ['paid', 'needs_review', 'duplicate_payment'], true)) {
+                    $notes[] = "kode lama {$oldCode}: {$outcome}";
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Midtrans sync kode lama gagal', ['code' => $transaction->code, 'old_code' => $oldCode, 'error' => $e->getMessage()]);
             }
-
-            Log::error('Midtrans sync failed for ' . $transaction->code . ': ' . $errorMsg);
-            session()->flash('error', 'Gagal sinkronisasi Midtrans: ' . $errorMsg);
         }
+
+        return $notes === [] ? '' : ' (' . implode('; ', $notes) . ')';
+    }
+
+    /**
+     * Tandai transaksi yang bertanda "perlu tinjauan" sudah selesai ditinjau (setelah admin memutuskan: beri akses
+     * manual lewat Ubah Status, kembalikan dana lewat dasbor Midtrans, atau tidak perlu apa-apa). Catatan lama
+     * tetap disimpan; hanya tandanya dilepas.
+     */
+    public function resolveReview($id)
+    {
+        $transaction = Transaction::find($id);
+        if (!$transaction || !$transaction->needs_review_at) {
+            session()->flash('error', 'Transaksi ini tidak bertanda perlu tinjauan.');
+            return;
+        }
+
+        $admin = auth()->user();
+        $transaction->forceFill([
+            'needs_review_at' => null,
+            'needs_review_note' => trim($transaction->needs_review_note . "\n[" . now()->format('Y-m-d H:i') . "] Selesai ditinjau oleh admin #{$admin->id}."),
+        ])->save();
+
+        Log::info("Transaction {$transaction->code} ditandai selesai ditinjau oleh admin #{$admin->id}");
+        session()->flash('success', "Transaksi {$transaction->code} ditandai selesai ditinjau.");
     }
 
     /**
@@ -177,6 +249,12 @@ class TransactionManager extends Component
 
         if ($transaction->isPaid()) {
             session()->flash('error', 'Transaksi yang berhasil tidak dapat dihapus.');
+            return;
+        }
+
+        // Bertanda perlu tinjauan = uang mungkin sudah masuk; menghapusnya menghilangkan buktinya.
+        if ($transaction->needs_review_at) {
+            session()->flash('error', 'Transaksi ini bertanda perlu tinjauan dan tidak bisa dihapus. Selesaikan tinjauannya dulu (Detail → Tandai selesai ditinjau).');
             return;
         }
 
@@ -196,6 +274,7 @@ class TransactionManager extends Component
             'success' => Transaction::whereIn('status', Transaction::PAID_STATUSES)->count(),
             'expired' => Transaction::where('status', 'expired')->count(),
             'failed' => Transaction::whereIn('status', ['failed', 'cancelled'])->count(),
+            'needs_review' => Transaction::needsReview()->count(),
             'revenue' => Transaction::whereIn('status', Transaction::PAID_STATUSES)->sum('amount'),
         ];
     }
@@ -220,7 +299,9 @@ class TransactionManager extends Component
         }
 
         // Status filter
-        if ($this->statusFilter) {
+        if ($this->statusFilter === 'needs_review') {
+            $query->needsReview();
+        } elseif ($this->statusFilter) {
             $query->where('status', $this->statusFilter);
         }
 
@@ -235,13 +316,18 @@ class TransactionManager extends Component
         $transactions = $query->latest()->paginate(15);
 
         $selectedTransaction = $this->selectedTransactionId
-            ? Transaction::with(['user', 'course', 'bundle.courses', 'promoCode'])->find($this->selectedTransactionId)
+            ? Transaction::with(['user', 'course', 'bundle.courses', 'promoCode', 'codes'])->find($this->selectedTransactionId)
             : null;
+
+        $statusTransactionNeedsReview = $this->showStatusModal && $this->statusTransactionId
+            ? Transaction::whereKey($this->statusTransactionId)->needsReview()->exists()
+            : false;
 
         return view('livewire.admin.transaction-manager', [
             'transactions' => $transactions,
             'stats' => $this->stats,
             'selectedTransaction' => $selectedTransaction,
+            'statusTransactionNeedsReview' => $statusTransactionNeedsReview,
         ]);
     }
 }
