@@ -124,7 +124,8 @@ class CheckoutService
         }
 
         $transactionCode = Transaction::generateCode('TRX');
-        $transaction = Transaction::create([
+        // Baris transaksi dan catatan kode awalnya (Transaction::saved) commit bersama atau batal bersama.
+        $transaction = DB::transaction(fn () => Transaction::create([
             'user_id' => $user->id,
             'course_id' => $course->id,
             'code' => $transactionCode,
@@ -132,7 +133,7 @@ class CheckoutService
             'amount' => $course->price,
             'discount_amount' => 0,
             'status' => 'pending',
-        ]);
+        ]));
 
         $itemDetails = [
             ['id' => $course->id, 'price' => (int) $course->price, 'quantity' => 1, 'name' => $this->itemName($course->title, 'Course')]
@@ -187,7 +188,7 @@ class CheckoutService
 
         $bundleCourseIds = $bundle->courses->pluck('id')->toArray();
         $transactionCode = Transaction::generateCode('BDL');
-        $transaction = Transaction::create([
+        $transaction = DB::transaction(fn () => Transaction::create([
             'user_id' => $user->id,
             'bundle_id' => $bundle->id,
             'code' => $transactionCode,
@@ -195,7 +196,7 @@ class CheckoutService
             'amount' => $bundle->price,
             'discount_amount' => 0,
             'status' => 'pending',
-        ]);
+        ]));
 
         $itemDetails = [];
         foreach ($bundle->courses as $course) {
