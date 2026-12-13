@@ -259,7 +259,13 @@ class SecurityHeadersTest extends TestCase
 
         $pdf = $this->get(route('certificate.pdf', $published->uuid))->assertOk();
         $this->assertSame('application/pdf', $pdf->headers->get('Content-Type'));
-        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        // Isi PDF dibaca dari berkas bila responsnya BinaryFileResponse (PDF sertifikat disajikan dari cache berkas, lihat D2);
+        // getContent() pada BinaryFileResponse selalu kosong. Tes ini harus lulus sebelum maupun sesudah D2 digabung.
+        $respons = $pdf->baseResponse;
+        $isi = $respons instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse
+            ? (string) file_get_contents($respons->getFile()->getPathname())
+            : (string) $pdf->getContent();
+        $this->assertStringStartsWith('%PDF', $isi);
         $this->assertSecurityHeaders($pdf, 'pada PDF sertifikat');
 
         $this->assertSecurityHeaders(
