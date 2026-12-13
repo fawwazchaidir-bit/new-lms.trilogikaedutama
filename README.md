@@ -83,7 +83,7 @@ php artisan test
 
 - Tes membangun ulang tabel di database tes (`RefreshDatabase`). **Jangan** mengarahkannya ke database yang berisi data nyata.
   Untuk memakai database lain: `DB_DATABASE=nama_lain php artisan test`.
-- Satu proses penuh memakai ±135 MB memori; pastikan `memory_limit` CLI minimal 256M.
+- Satu proses penuh memakai ±150 MB memori puncak (bertambah seiring jumlah tes; 128M tidak cukup dan proses mati); pastikan `memory_limit` CLI minimal 256M.
 - `--parallel` tidak tersedia (paratest tidak ada di `composer.json`).
 - `APP_KEY` uji, `MAIL_MAILER=array`, `QUEUE_CONNECTION=sync`, dan lainnya ditetapkan `phpunit.xml` dan menang atas `.env`. Berkas `.env`
   tetap perlu ada (salin dari `.env.example`, seperti CI): tanpa itu tes tetap lulus tetapi `php artisan test` melaporkan ratusan peringatan palsu.

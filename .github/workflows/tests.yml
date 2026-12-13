@@ -89,8 +89,9 @@ jobs:
 
       # Seluruh konfigurasi tes (APP_KEY uji, DB lms_test/lms/lms di 127.0.0.1, MAIL_MAILER=array, QUEUE_CONNECTION=sync, ...)
       # berasal dari phpunit.xml dan menang atas .env. .env hanya disalin dari .env.example (tanpa rahasia) karena tanpa berkas itu
-      # phpdotenv memicu peringatan "file_get_contents(.env)" pada ±670 tes (terukur lokal: 49 lulus + 673 peringatan; dengan .env
-      # dari .env.example: 722 lulus, 0 peringatan).
+      # phpdotenv memicu peringatan "file_get_contents(.env)" pada hampir semua tes (terukur lokal: hanya puluhan tes yang lulus
+      # bersih dan ratusan sisanya berstatus peringatan; dengan .env dari .env.example: 0 peringatan). Angka tepatnya bertambah
+      # tiap PR, jadi tidak ditulis di sini: lihat docs/paket-d/D8-BUKTI-CI.md bagian 3.
       - name: Siapkan .env dari .env.example
         run: cp .env.example .env
 

@@ -23,8 +23,8 @@ Pilihan yang berbeda dari dokumen instruksi, dengan alasannya:
   `php artisan test --parallel` tidak tersedia. Dependensi tidak ditambah.
 - **Matriks PHP 8.3 disertakan**: produksi memakai 8.2 (`composer.json`: `^8.2`), pengembang memakai 8.3. Dua pekerjaan berjalan **paralel**,
   jadi waktu tunggu tidak bertambah.
-- **`memory_limit=1G`**: satu proses PHPUnit penuh memakai ±135 MB; pada batas 128M proses mati (`Allowed memory size of 134217728 bytes
-  exhausted`; terukur di sandbox, bagian 3).
+- **`memory_limit=1G`**: satu proses PHPUnit penuh memakai ±150 MB memori puncak (150,5 MB pada 793 tes; naik seiring jumlah tes, dulu ±135 MB
+  pada 722 tes); pada batas 128M proses mati (`Allowed memory size of 134217728 bytes exhausted`; terukur di sandbox, bagian 3). 192M dan 256M cukup.
 - **`cp .env.example .env`**: lihat bagian 3 (peringatan palsu).
 - **`mkdir -p bootstrap/cache`**: folder itu tidak ada di git (isinya di-`.gitignore`), padahal `composer install` menjalankan
   `artisan package:discover` yang menulis ke sana.
@@ -41,12 +41,15 @@ Pilihan yang berbeda dari dokumen instruksi, dengan alasannya:
 Dilakukan dari shell bersih (`env -i`), dengan database MariaDB lokal khusus (`DB_DATABASE=lms_test_d11`; `phpunit.xml` tidak memaksa nilai
 sehingga variabel lingkungan menang). Bukan CI sungguhan: PHP 8.3.6 saja, **MariaDB 10.11 (bukan MySQL 8.0)**.
 
-| Skenario | Hasil |
-|---|---|
-| `php artisan test`, `.env` lokal pengembang | 722 lulus, 3.434 pernyataan, ±50 detik (sama dengan `main` pada `b87a8ee`) |
-| `php artisan test`, **tanpa** `.env` | kode keluar 0, tetapi `673 warnings, 49 passed`: phpdotenv menyebut `file_get_contents(.../.env): Failed to open stream` pada 673 tes |
-| `php artisan test`, `.env` hasil `cp .env.example .env`, `memory_limit=1G` | **722 lulus, 0 peringatan**, 3.434 pernyataan |
-| `php -d memory_limit=128M vendor/bin/phpunit` | **mati**: `Allowed memory size of 134217728 bytes exhausted` |
+Angka tes **bertambah di tiap PR**, jadi kolom ukuran dicatat dua kali: pengukuran awal D8 (sebelum tes D11 ditambahkan; sama dengan `main` pada
+`b87a8ee`) dan pengukuran ulang pada HEAD cabang ini setelah perbaikan temuan tinjauan. Komentar di `tests.yml` sengaja tidak menyebut angka tepat.
+
+| Skenario | Pengukuran awal D8 (722 tes) | HEAD cabang ini (793 tes) |
+|---|---|---|
+| `php artisan test`, `.env` lokal pengembang | 722 lulus, 3.434 pernyataan, ±50 detik | **793 lulus**, 4.355 pernyataan, ±48 detik |
+| `php artisan test`, **tanpa** `.env` | kode keluar 0, tetapi `673 warnings, 49 passed`: phpdotenv menyebut `file_get_contents(.../.env): Failed to open stream` | kode keluar 0, tetapi `744 warnings, 49 passed` (sebab yang sama) |
+| `php artisan test`, `.env` hasil `cp .env.example .env`, `memory_limit=1G` | **722 lulus, 0 peringatan**, 3.434 pernyataan | **793 lulus, 0 peringatan**, 4.355 pernyataan, ±47 detik (diukur ulang pada HEAD ini dengan `.env` = salinan `.env.example`) |
+| `php -d memory_limit=128M vendor/bin/phpunit` | **mati**: `Allowed memory size of 134217728 bytes exhausted` | **mati** (sama); `256M`: `OK (793 tests, 4355 assertions)`, `Memory: 150.50 MB` |
 
 Catatan: `php -d memory_limit=... artisan test` tidak membatasi proses PHPUnit anak (opsi `-d` tidak diwariskan), jadi batas 128M diuji
 langsung pada `vendor/bin/phpunit`. Di CI, `ini-values: memory_limit=1G` dari `setup-php` menulis ke berkas ini sehingga diwarisi.
