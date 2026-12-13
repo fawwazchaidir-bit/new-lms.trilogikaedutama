@@ -109,4 +109,17 @@ return [
         'table' => 'failed_jobs',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Batas Pengingat per Eksekusi (Paket D, D1)
+    |--------------------------------------------------------------------------
+    |
+    | `notifications:send-reminders` mengirim paling banyak sejumlah ini per eksekusi, TOTAL untuk pengingat belajar
+    | dan tugas akhir. Sisanya terkirim pada eksekusi hari berikutnya. Opsi `--limit=` mengalahkan nilai ini.
+    | Satu pengingat = dua job antrean (kanal mail + database); worker cron produksi memproses 1 job per menit.
+    |
+    */
+
+    'reminder_max_per_run' => (int) env('REMINDER_MAX_PER_RUN', 50),
+
 ];
