@@ -31,6 +31,7 @@ Yang **bukan** alasan tinjauan: kabar "kedaluwarsa", "dibatalkan", atau "ditolak
 
 - **Panel admin → Pembayaran:** bila ada, muncul **banner merah** "N transaksi perlu tinjauan" (klik untuk menyaring), lencana **"Perlu tinjauan"** di baris, dan pilihan filter **"Perlu tinjauan"**. Klik ikon mata (Detail) untuk melihat **catatan** dan **Riwayat kode** (semua nomor/order ID yang pernah dipakai transaksi itu, nominalnya, mana yang aktif, mana yang melunasi). **Kotak pencarian juga mencari nomor lama**: tempel order ID dari dasbor Midtrans (aktif maupun yang sudah diganti promo) dan transaksinya muncul.
 - **Perintah (dijalankan Anda, dry-run dulu):** `php artisan transactions:reconcile` (lihat bagian terakhir).
+- **Tombol "Sync Midtrans" di baris transaksi:** menanyakan nomor aktif ke Midtrans, lalu juga nomor lama yang belum diproses. Bila nomor aktif belum dikenal Midtrans (umum sesudah promo dipasang), **nomor lama diperiksa lebih dulu** sebelum transaksi dianggap kedaluwarsa: nomor lama yang lunas melunasi transaksi (atau menandainya "Perlu tinjauan" bila nominal beda/ganda), dan bila Midtrans tidak menjawab dengan jelas untuk nomor lama (galat, timeout, batas laju) transaksi **tidak** dikedaluwarsakan dan muncul peringatan "tidak bisa memastikan, coba lagi". Hanya bila semua nomor lama terkonfirmasi tidak pernah dibayar, transaksi pending ditandai expired seperti biasa.
 
 ## Yang perlu Anda putuskan
 

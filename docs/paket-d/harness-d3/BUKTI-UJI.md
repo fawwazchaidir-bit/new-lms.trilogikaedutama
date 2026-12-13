@@ -121,3 +121,7 @@ Mutan A06, A09, A18, A20, W02, A21, A21b, A26, A30b, A31d, A42, A43, A04, A04b, 
 | X-recnote reconcile: tanpa catatan keterbatasan | 2 |
 
 Yang **tidak** ditutup tes (jujur): timeout panggilan status (`->timeout(10)` pada pembatalan, `->timeout(15)` pada sinkron admin) tidak bisa dibaca dari `Http::fake`, jadi mutan yang membuang timeout tetap lolos (A21c, A51 pada laporan peninjau); itu hanya melemahkan batas waktu, bukan kebenaran uang.
+
+### 5.5 Sinkron admin saat kode aktif 404 (temuan auditor jalur D3)
+
+`syncMidtrans` meng-expire transaksi pending begitu kode aktif 404 tanpa memeriksa kode lama (token lama bisa sudah dibayar, webhook hilang). Merah sebelum perbaikan (`NeedsReviewAdminTest` pada `b13b1d1`): **17 gagal, 22 lulus**, mis. `dibayar lewat kode lama, BUKAN expired: -'paid' +'expired'` dan `status tidak berubah bila kode lama tak bisa dipastikan: -'pending' +'expired'` (HTTP 500/503/429/401/403, timeout, jawaban tak terbaca); hijau sesudah: **39 lulus, 0 gagal**; 18 mutan (lewati kode lama, expire sebelum memeriksa, tanpa `refresh()`, penjaga "tidak pasti" dihapus, 5xx dianggap 404, `settled_at` diabaikan, panggilan ganda di jalur sukses, dan lainnya) semuanya tertangkap, masing-masing oleh 1 sampai 16 tes.

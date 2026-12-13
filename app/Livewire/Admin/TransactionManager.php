@@ -8,6 +8,7 @@ use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Layout;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Log;
 
 class TransactionManager extends Component
@@ -137,7 +138,7 @@ class TransactionManager extends Component
                 || ($response->successful() && (string) $response->json('status_code') === '404');
 
             if ($notFound) {
-                $this->handleMidtransNotFound($transaction);
+                $this->handleMidtransNotFound($checkout, $transaction);
                 return;
             }
 
@@ -149,12 +150,15 @@ class TransactionManager extends Component
 
             $checkout->applyGatewayStatus($transaction, ['order_id' => $transaction->code] + ($response->json() ?? []));
 
-            $oldCodeNote = $this->syncOldCodes($checkout, $transaction);
+            $oldCodes = $this->syncOldCodes($checkout, $transaction);
+            $oldCodeNote = $this->describeOldCodes($oldCodes);
 
             $newStatus = $transaction->fresh()->status;
 
             if ($oldStatus !== $newStatus) {
                 session()->flash('success', "Status transaksi {$transaction->code} di-sinkronisasi: {$oldStatus} → {$newStatus}" . $oldCodeNote);
+            } elseif ($oldCodes['uncertain'] !== []) {
+                session()->flash('warning', "Status transaksi {$transaction->code} menurut kode aktifnya: {$newStatus}, tetapi kode lamanya belum bisa dipastikan{$oldCodeNote}. Coba sinkronkan lagi nanti.");
             } else {
                 session()->flash('info', "Status transaksi {$transaction->code} sudah sinkron ({$newStatus})." . $oldCodeNote);
             }
@@ -164,24 +168,50 @@ class TransactionManager extends Component
         }
     }
 
-    /** Order aktif tidak dikenal Midtrans (404): transaksi biasa ditandai expired, yang bertanda tinjauan TIDAK. */
-    private function handleMidtransNotFound(Transaction $transaction): void
+    /**
+     * Order aktif tidak dikenal Midtrans (404). Ini keadaan UMUM sesudah pembeli memasang promo (kode baru belum punya
+     * order), padahal token LAMA mungkin sudah dibayar dan webhook-nya hilang. Karena itu kode lama diperiksa DULU,
+     * baru diputuskan:
+     *  - lunas lewat kode lama: transaksi jadi paid (lewat applyGatewayStatus), TIDAK di-expire;
+     *  - bertanda perlu tinjauan (sebelumnya atau karena nominal beda/ganda): TIDAK di-expire;
+     *  - ada kode lama yang tidak bisa dipastikan (galat, timeout, 429, 5xx): TIDAK di-expire, admin diminta mencoba lagi;
+     *  - semua kode lama yang belum diproses terkonfirmasi 404/non-lunas (atau tidak ada): perilaku lama, pending di-expire.
+     */
+    private function handleMidtransNotFound(CheckoutService $checkout, Transaction $transaction): void
     {
         $oldStatus = $transaction->status;
 
+        $oldCodes = $this->syncOldCodes($checkout, $transaction);
+        $oldCodeNote = $this->describeOldCodes($oldCodes);
+
+        // applyGatewayStatus bekerja pada salinan terkunci: baca ulang status dan tanda tinjauan yang sebenarnya.
+        $transaction->refresh();
+
+        if (! in_array($oldStatus, Transaction::PAID_STATUSES, true) && $transaction->isPaid()) {
+            session()->flash('success', "Status transaksi {$transaction->code} di-sinkronisasi: {$oldStatus} → {$transaction->status}{$oldCodeNote}. Kode aktifnya tidak ditemukan di Midtrans; pembayaran masuk lewat kode lama.");
+            Log::notice("Midtrans 404 for {$transaction->code}: dilunasi lewat kode lama saat sinkron admin, tidak di-expire.");
+            return;
+        }
+
         if ($transaction->needs_review_at) {
-            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans, tetapi bertanda PERLU TINJAUAN (uang mungkin masuk lewat kode lama), jadi statusnya tidak diubah otomatis. Lihat catatan di Detail.");
-            Log::warning("Midtrans 404 for {$transaction->code}: transaksi bertanda perlu tinjauan, tidak di-expire. Local status: {$oldStatus}");
+            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans, tetapi bertanda PERLU TINJAUAN (uang mungkin masuk lewat kode lama), jadi statusnya tidak diubah otomatis. Lihat catatan di Detail.{$oldCodeNote}");
+            Log::warning("Midtrans 404 for {$transaction->code}: transaksi bertanda perlu tinjauan, tidak di-expire. Local status: {$transaction->status}");
+            return;
+        }
+
+        if ($oldCodes['uncertain'] !== []) {
+            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans, tetapi status kode lamanya belum bisa dipastikan{$oldCodeNote}. Statusnya tidak diubah ({$transaction->status}); coba sinkronkan lagi nanti.");
+            Log::warning("Midtrans 404 for {$transaction->code}: kode lama tidak bisa dipastikan, tidak di-expire. Local status: {$transaction->status}", ['uncertain' => array_keys($oldCodes['uncertain'])]);
             return;
         }
 
         // Auto-mark as expired if still pending
-        if (in_array($oldStatus, ['pending'])) {
+        if (in_array($transaction->status, ['pending'])) {
             $transaction->status = 'expired';
             $transaction->save();
             session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans (kemungkinan sudah expired). Status diubah: {$oldStatus} → expired");
         } else {
-            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans. Kemungkinan transaksi sudah lama expired atau belum pernah diproses di payment gateway. Status lokal tetap: {$oldStatus}");
+            session()->flash('warning', "Transaksi {$transaction->code} tidak ditemukan di Midtrans. Kemungkinan transaksi sudah lama expired atau belum pernah diproses di payment gateway. Status lokal tetap: {$transaction->status}");
         }
 
         Log::warning("Midtrans 404 for {$transaction->code}: transaction not found on Midtrans. Local status: {$oldStatus}");
@@ -189,19 +219,43 @@ class TransactionManager extends Component
 
     /**
      * Periksa juga kode LAMA transaksi (belum pernah diproses) dan terapkan lewat jalur idempoten yang sama dengan
-     * webhook. Kegagalan satu kode tidak menggagalkan sinkronisasi kode aktif.
+     * webhook. Kegagalan satu kode tidak menggagalkan sinkronisasi kode lainnya.
+     *
+     * Jawaban Midtrans dibedakan:
+     *  - 404 (HTTP 404 atau HTTP 200 + status_code '404') = kode itu tak pernah dibayar, aman diabaikan;
+     *  - jawaban berstatus (lunas atau bukan) = diterapkan lewat applyGatewayStatus; hanya paid/needs_review/
+     *    duplicate_payment yang dilaporkan sebagai hasil;
+     *  - selain itu (HTTP 5xx/429/401/403, timeout, jawaban tak terbaca, galat saat menerapkan) = TIDAK pasti: kode
+     *    itu bisa saja sudah dibayar, jadi pemanggil tidak boleh menyimpulkan "tak pernah dibayar".
+     *
+     * @return array{notes: list<string>, uncertain: array<string, string>} uncertain: kode lama => alasan singkat
      */
-    private function syncOldCodes(CheckoutService $checkout, Transaction $transaction): string
+    private function syncOldCodes(CheckoutService $checkout, Transaction $transaction): array
     {
         $notes = [];
+        $uncertain = [];
 
         $oldCodes = $transaction->codes()->where('code', '!=', $transaction->code)->whereNull('settled_at')->orderBy('id')->pluck('code');
         foreach ($oldCodes as $oldCode) {
             try {
                 $response = $checkout->requestMidtransStatus($oldCode, 15);
-                $data = $response->successful() ? $response->json() : null;
+
+                // Sama dengan kode aktif: Midtrans menjawab "Transaction doesn't exist" dengan HTTP 404 atau HTTP 200 + status_code 404.
+                if ($response->status() === 404 || ($response->successful() && (string) $response->json('status_code') === '404')) {
+                    continue; // token lama tidak pernah dipakai
+                }
+
+                if (! $response->successful()) {
+                    $uncertain[$oldCode] = 'HTTP ' . $response->status();
+                    Log::warning('Midtrans sync kode lama tidak pasti', ['code' => $transaction->code, 'old_code' => $oldCode, 'http' => $response->status()]);
+                    continue;
+                }
+
+                $data = $response->json();
                 if (!is_array($data) || !isset($data['transaction_status'])) {
-                    continue; // 404 = token lama tidak pernah dipakai
+                    $uncertain[$oldCode] = 'jawaban tidak terbaca';
+                    Log::warning('Midtrans sync kode lama tidak pasti', ['code' => $transaction->code, 'old_code' => $oldCode, 'error' => 'jawaban tanpa transaction_status']);
+                    continue;
                 }
 
                 $outcome = $checkout->applyGatewayStatus($transaction, ['order_id' => $oldCode] + $data);
@@ -209,11 +263,24 @@ class TransactionManager extends Component
                     $notes[] = "kode lama {$oldCode}: {$outcome}";
                 }
             } catch (\Throwable $e) {
+                $uncertain[$oldCode] = $e instanceof ConnectionException ? 'jaringan/timeout' : 'galat';
                 Log::warning('Midtrans sync kode lama gagal', ['code' => $transaction->code, 'old_code' => $oldCode, 'error' => $e->getMessage()]);
             }
         }
 
-        return $notes === [] ? '' : ' (' . implode('; ', $notes) . ')';
+        return ['notes' => $notes, 'uncertain' => $uncertain];
+    }
+
+    /** Catatan pendek untuk pesan admin: hasil kode lama yang diterapkan, dan kode lama yang tidak bisa dipastikan. */
+    private function describeOldCodes(array $oldCodes): string
+    {
+        $parts = $oldCodes['notes'];
+
+        foreach ($oldCodes['uncertain'] as $code => $reason) {
+            $parts[] = "kode lama {$code}: tidak bisa memastikan, {$reason}";
+        }
+
+        return $parts === [] ? '' : ' (' . implode('; ', $parts) . ')';
     }
 
     /**
