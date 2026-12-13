@@ -3,6 +3,7 @@
 namespace Tests\Feature\Security;
 
 use App\Http\Middleware\DeprecatedApiAuthGet;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -133,15 +134,70 @@ class ApiAuthGetDeprecationTest extends TestCase
         $this->assertNotSame('', $lines[0]['context']['user_agent']);
     }
 
-    public function test_get_without_user_agent_logs_empty_string_not_null(): void
+    public function test_get_with_blank_user_agent_header_logs_empty_string(): void
     {
         config(['services.api_auth.allow_get' => true]);
 
+        // Header ADA tetapi kosong. Untuk header yang benar-benar tidak ada lihat tes berikutnya.
         $this->withServerVariables(['HTTP_USER_AGENT' => ''])->getJson(self::URL.'?email=x%40example.com&password=salah')->assertStatus(401);
 
         $lines = $this->usedLogLines();
         $this->assertCount(1, $lines);
         $this->assertSame('', $lines[0]['context']['user_agent']);
+    }
+
+    /**
+     * `curl -A ''` membuang header User-Agent sama sekali, sehingga $request->userAgent() bernilai NULL (bukan ''). Cast (string)
+     * di AuthController menjaga konteks log tetap string kosong. Request dibangun manual karena Request::create() selalu mengisi
+     * User-Agent bawaan "Symfony", dan header kosong lewat withServerVariables() tidak sama dengan header yang absen.
+     */
+    public function test_get_without_any_user_agent_header_logs_empty_string_not_null(): void
+    {
+        config(['services.api_auth.allow_get' => true]);
+
+        $request = Request::create(self::URL.'?email=x%40example.com&password=salah', 'GET', [], [], [], ['REMOTE_ADDR' => '203.0.113.9']);
+        $request->headers->set('Accept', 'application/json');
+        $request->headers->remove('User-Agent');
+        $this->assertNull($request->userAgent(), 'Prasyarat: header User-Agent harus benar-benar absen');
+
+        $response = $this->app->make(Kernel::class)->handle($request);
+
+        $this->assertSame(401, $response->getStatusCode());
+        $lines = $this->usedLogLines();
+        $this->assertCount(1, $lines);
+        $this->assertSame('203.0.113.9', $lines[0]['context']['ip']);
+        $this->assertArrayHasKey('user_agent', $lines[0]['context']);
+        $this->assertSame('', $lines[0]['context']['user_agent'], 'User-Agent yang absen harus tercatat "" (bukan null)');
+    }
+
+    /** Pemakaian lewat HEAD juga bagian dari yang diukur: tanpa baris ini, pemanggil HEAD luput dari hitungan 7 hari. */
+    public function test_head_request_with_flag_true_is_logged_and_marked_deprecated(): void
+    {
+        config(['services.api_auth.allow_get' => true]);
+
+        $this->call('HEAD', self::URL, ['email' => 'x@example.com', 'password' => self::SECRET], [], [], ['REMOTE_ADDR' => '203.0.113.7'])
+            ->assertStatus(401)
+            ->assertHeader('Deprecation', 'true');
+
+        $lines = $this->usedLogLines();
+        $this->assertCount(1, $lines, 'Satu HEAD harus menghasilkan tepat satu baris api.auth.get_used');
+        $this->assertSame(['ip', 'user_agent'], array_keys($lines[0]['context']));
+        $this->assertSame('203.0.113.7', $lines[0]['context']['ip']);
+        $this->assertStringNotContainsString(self::SECRET, $this->logContents());
+    }
+
+    /** GET polos tanpa parameter (mis. uji hidup di dokumen pemilik) juga harus terukur, walau validasi menjawab 422. */
+    public function test_get_without_any_parameter_is_still_logged_once(): void
+    {
+        config(['services.api_auth.allow_get' => true]);
+
+        $this->getJson(self::URL)
+            ->assertStatus(422)
+            ->assertHeader('Deprecation', 'true');
+
+        $lines = $this->usedLogLines();
+        $this->assertCount(1, $lines, 'GET tanpa parameter harus tetap menghasilkan tepat satu baris api.auth.get_used');
+        $this->assertSame(['ip', 'user_agent'], array_keys($lines[0]['context']));
     }
 
     public function test_deprecation_header_is_also_sent_on_failed_get_responses(): void
@@ -340,17 +396,30 @@ class ApiAuthGetDeprecationTest extends TestCase
         ];
     }
 
+    /**
+     * Env::get() membaca tiga sumber sekaligus ($_ENV, $_SERVER, dan getenv()/putenv()), dan phpunit.xml mengunci kunci ini lewat
+     * putenv (force="true"). Karena itu ketiganya harus diatur bersama: membersihkan $_ENV dan $_SERVER saja membuat kasus
+     * "tidak diisi" tetap membaca nilai dari putenv, dan tes tidak lagi menguji nilai bawaan yang sebenarnya.
+     */
     #[DataProvider('envValueProvider')]
     public function test_env_value_is_parsed_into_a_strict_boolean_in_services_config(?string $raw, bool $expected): void
     {
         $key = 'API_AUTH_ALLOW_GET';
-        $before = [$_ENV[$key] ?? null, $_SERVER[$key] ?? null];
+        $before = [$_ENV[$key] ?? null, $_SERVER[$key] ?? null, getenv($key)];
 
         try {
             if ($raw === null) {
                 unset($_ENV[$key], $_SERVER[$key]);
+                putenv($key); // tanpa tanda "=": menghapus variabel dari lingkungan proses
             } else {
                 $_ENV[$key] = $_SERVER[$key] = $raw;
+                putenv($key.'='.$raw);
+            }
+
+            if ($raw === null) {
+                $this->assertFalse(getenv($key), 'Prasyarat: kasus "tidak diisi" harus tanpa nilai di getenv()');
+                $this->assertArrayNotHasKey($key, $_ENV);
+                $this->assertArrayNotHasKey($key, $_SERVER);
             }
 
             $services = require config_path('services.php');
@@ -366,6 +435,7 @@ class ApiAuthGetDeprecationTest extends TestCase
             };
             $restore($_ENV, $before[0]);
             $restore($_SERVER, $before[1]);
+            putenv($before[2] === false ? $key : $key.'='.$before[2]);
         }
     }
 }
