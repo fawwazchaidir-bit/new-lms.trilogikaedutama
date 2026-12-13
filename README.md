@@ -123,7 +123,7 @@ ditandai di barisnya.
 | `MAIL_TIMEOUT` | Batas waktu soket SMTP (detik), mencegah SMTP macet menahan request atau worker. |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Alamat dan nama pengirim. |
 | `API_RESET_MAIL_MODE` | Cara email atur-kata-sandi dari API dikirim: `after_response` (bawaan, tanpa worker) atau `queue` (hanya bila `queue:work` berjalan). |
-| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION` | Midtrans Snap. Kunci server berawalan `SB-` untuk sandbox dan `Mid-server-` untuk produksi; `MIDTRANS_IS_PRODUCTION` harus sejalan dengan kuncinya. |
+| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION` | Midtrans Snap. Kunci server berawalan `SB-` untuk sandbox dan `Mid-server-` untuk produksi; `MIDTRANS_IS_PRODUCTION` harus sejalan dengan kuncinya. Periksa dengan `php artisan midtrans:check` (tidak menampilkan nilai kunci; lihat [`docs/paket-d/D11-PEMERIKSA-MIDTRANS.md`](docs/paket-d/D11-PEMERIKSA-MIDTRANS.md)). Konfigurasi yang salah membuat checkout baru ditolak dan banner muncul di panel admin. |
 | `LMS_API_KEY` | Kunci inbound dari website utama (header `X-API-KEY`). Wajib di produksi, minimal 32 karakter acak; bila kosong semua request API ber-kunci ditolak. |
 | `WEB_UTAMA_WEBHOOK_URL`, `WEB_UTAMA_WEBHOOK_SECRET` | Webhook kursus LMS ke website utama (HMAC-SHA256). Kosong berarti tidak ada yang dikirim. Nama lama `MAIN_WEB_WEBHOOK_URL` dan `LMS_WEBHOOK_SECRET` masih dibaca bila nama baru kosong. |
 | `TRILOGIKA_API_URL`, `TRILOGIKA_API_KEY` | Terdaftar di `config/services.php` tetapi tidak dibaca kode aplikasi saat ini (sisa integrasi sertifikat lama). |

@@ -40,6 +40,14 @@
                         </span>
                     </div>
                     
+                    {{-- Galat checkout (mis. "Pembayaran sedang tidak tersedia, hubungi admin."): CheckoutController
+                         mengembalikan pembeli ke halaman ini dengan back()->with('error'); tanpa blok ini pesannya tidak terlihat. --}}
+                    @if (session('error'))
+                        <div class="mt-6 bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 text-sm" role="alert" data-checkout-error>
+                            {{ session('error') }}
+                        </div>
+                    @endif
+
                     <div class="mt-6">
                         @php
                             $isEnrolled = auth()->check() && \App\Models\Enrollment::where('user_id', auth()->id())

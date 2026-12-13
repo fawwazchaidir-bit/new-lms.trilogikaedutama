@@ -5,7 +5,9 @@ namespace App\Livewire\Payment;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use App\Exceptions\CheckoutException;
 use App\Models\Transaction;
+use App\Services\MidtransConfigCheck;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
@@ -41,6 +43,17 @@ class Show extends Component
         // Transaksi yang sudah lunas/gagal/kedaluwarsa tidak boleh dibuatkan token bayar baru.
         if ($this->transaction->status !== 'pending') {
             $this->dispatch('token-regeneration-failed', message: 'Transaksi ini tidak lagi menunggu pembayaran.');
+
+            return;
+        }
+
+        // Konfigurasi Midtrans salah: pesan jelas ke pembeli (rinciannya di log, kata kunci midtrans.config_invalid)
+        // dan jangan menembak gateway yang pasti menolak.
+        try {
+            app(MidtransConfigCheck::class)->assertUsable('payment.regenerate_token');
+        } catch (CheckoutException $e) {
+            $this->dispatch('token-regeneration-failed', message: $e->getMessage());
+            session()->flash('error', $e->getMessage());
 
             return;
         }
