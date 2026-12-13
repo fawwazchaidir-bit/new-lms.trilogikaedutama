@@ -139,6 +139,10 @@ for f in vendor/autoload.php vendor/composer/autoload_real.php vendor/composer/i
 done
 n_paket=$(cd "$SRC" && "$PHP_BIN" -r 'echo count(json_decode((string) file_get_contents("vendor/composer/installed.json"), true)["packages"] ?? []);')
 echo "composer: $n_paket paket terpasang (--no-dev). Log lengkap ada di $WORK/composer.log bila memakai --simpan-kerja."
+# Bila arsip dist gagal diunduh (mis. github.com menolak), composer mengkloning dari git. Hasilnya berfungsi sama, tetapi
+# isinya lain (folder tests/docs paket ikut): vendor jauh lebih besar dan SHA256SUMS tidak sama dengan build yang memakai dist.
+n_sumber=$(grep -c 'Now trying to download from source' "$WORK/composer.log" || true)
+[ "${n_sumber:-0}" = 0 ] || echo "PERINGATAN: $n_sumber paket diambil dari klon git karena arsip dist gagal diunduh. Hasil tetap berfungsi, tetapi vendor lebih besar dan 2-vendor-baru.zip tidak akan sama bit-demi-bit dengan build yang memakai dist."
 [ ! -d "$SRC/vendor/phpunit" ] || err "vendor/phpunit ada: --no-dev tidak berlaku"
 # Bila dist tidak tersedia, composer mengkloning dari git dan meninggalkan .git di tiap paket. Jangan ikut dibawa ke server.
 find "$SRC/vendor" -name .git -prune -exec rm -rf {} +
