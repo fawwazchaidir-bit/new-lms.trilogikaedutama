@@ -2,6 +2,29 @@
 
 Dilatih di MariaDB 10.11 lokal, database `lms_br_d3`, dengan **data sintetis** (tanpa data nyata; nama/surel peserta fiktif `@example.test`). Skrip pendukung: `docs/paket-d/harness-d3/`. Belum dilatih di MySQL 8 sungguhan (hosting produksi); sintaks yang dipakai (`CREATE TABLE`, `ALTER TABLE ADD`, `INSERT IGNORE ... SELECT`) standar untuk keduanya.
 
+## URUTAN PEMASANGAN (penting): migrasi lebih dulu atau dalam jendela yang sama, JANGAN sesudah situs naik
+
+Kode D3 memakai tabel `transaction_codes` pada **setiap pembuatan transaksi** (event model) dan saat **pembayaran kode aktif lunas**, dan kolom `needs_review_at` pada panel admin Pembayaran. Selama migrasi belum jalan, yang **terbukti terjadi** (kode D3 terpasang, migrasi dirollback, MariaDB sandbox):
+
+```
+tabel transaction_codes ada? TIDAK
+checkout: GAGAL Illuminate\Database\QueryException SQLSTATE[42S02]: Base table or view not found: 1146 Table '...transaction_codes' doesn't exist
+transaksi pembeli tersimpan: 0
+webhook kode aktif (lunas): HTTP 500 Internal error
+status transaksi sesudah webhook: pending ; enrollment=0
+```
+
+Artinya: **checkout baru gagal**, **webhook pembayaran yang sah dijawab 500** (transaksi tetap `pending`, tanpa akses; Midtrans mengulang webhook sehingga pulih setelah migrasi, tetapi jangan mengandalkannya), dan halaman admin Pembayaran gagal. Migrasi bersifat aditif dan **kode lama mengabaikan** tabel/kolom baru, jadi menjalankan migrasi lebih dulu tidak berisiko.
+
+Pada rilis 10 Des migrasi dijalankan ±20 menit **sesudah** situs naik (`up`). Pola itu **tidak boleh** dipakai untuk D3. Dua cara yang aman (pilih satu):
+
+| Cara | Urutan |
+|---|---|
+| **A. Satu jendela pemeliharaan (disarankan)** | `php artisan down` → ekstrak paket kode → `php artisan migrate --force` → `php artisan optimize:clear` → `php artisan up`. Migrasi berdurasi puluhan milidetik; jendelanya sama dengan jendela deploy yang sudah ada. |
+| **B. Migrasi lebih dulu** | Salin dua berkas migrasi (`2026_12_13_100000_...`, `2026_12_13_100100_...`) ke `database/migrations/` di server selagi kode lama masih berjalan, `php artisan migrate --force`, baru pasang kode. |
+
+**Rollback dibalik:** kembalikan **kode** lama dulu (atau di dalam jendela `down` yang sama), **baru** `php artisan migrate:rollback --step=2`. Menjalankan `migrate:rollback` sementara kode D3 masih terpasang menimbulkan keadaan galat di atas. Catatan untuk SOP rilis (D9): urutan "pasang kode tanpa migrasi, uji, baru migrasi" **tidak berlaku untuk D3**; PR ini adalah pengecualiannya.
+
 ## Isi migrasi (aditif)
 
 | Berkas | Isi |
@@ -200,10 +223,31 @@ Dua urutan tiba muncul: webhook lebih dulu (promo ditolak karena transaksi sudah
 
 Temuan penting: dengan kunci baris di `applyPromoCode`/`removePromoCode` **dihapus** (keadaan kode SEBELUM D3: kedua metode itu tidak mengunci transaksi), 9 dari 60 putaran berakhir dengan transaksi yang sudah lunas Rp 150.000 tetapi **nominalnya tertimpa 135.000 dan promo terpasang** (pemakaian promo tidak tercatat). Jadi balapan ini sudah ada di kode lama; D3 menutupnya dengan mengunci baris transaksi (urutan kunci sama dengan `applyGatewayStatus`: transaksi dulu, baru promo) dan menolak pasang/lepas promo bila status bukan `pending`.
 
+### Webhook kode lama berpromo sama, serentak (`harness-d3/concurrency3.php`)
+
+Temuan peninjau: empat pembeli berbeda memasang lalu melepas promo yang **sama** (kode lama membawa promo), lalu empat webhook settlement untuk kode-kode lama itu dikirim bersamaan dari proses PHP terpisah. `applyOldCodePayment` menulis `transactions.promo_code_id` (InnoDB mengambil kunci **S** pada baris promo untuk cek FK) lalu `recordPromoUsage` meminta kunci **X** pada baris yang sama: proses-proses itu saling menunggu dan korban deadlock dijawab **500** (transaksi dibatalkan utuh, tidak ada data rusak; Midtrans mengulang). Perbaikan: baris promo dikunci **sebelum** `promo_code_id` ditulis (urutan transaksi lalu promo, sama dengan `applyPromoCode`).
+
+```
+MUTAN (kunci promo dibuang, = keadaan sebelum perbaikan):
+Putaran: 8 | pembeli serentak per putaran: 4 | respons 5xx: 14 | putaran melanggar: 8
+KODE SEBENARNYA:
+Putaran: 20 | pembeli serentak per putaran: 4 | respons 5xx: 0 | putaran melanggar: 0
+  20 x  paid,paid,paid,paid
+```
+
+Selain harness, tes PHPUnit `test_old_code_payment_locks_the_promo_row_before_writing_the_promo_to_the_transaction` memeriksa urutan kueri secara deterministik (FOR UPDATE pada `promo_codes` harus mendahului `UPDATE transactions SET promo_code_id`).
+
+### Kuota promo dan harga pecahan
+
+- **Kuota promo (`max_uses`)** dihitung dari pemakaian tercatat + transaksi pending yang membawa promo. Pembeli yang melepas promo membebaskan slotnya padahal token berdiskonnya masih hidup; bila pembeli lain mengambil slot terakhir lalu token berdiskon itu dibayar, `used_count` melampaui `max_uses`. Pembayaran sah **tidak ditolak** (akses diberikan, pemakaian tercatat), tetapi transaksi diberi tanda "Perlu tinjauan" dan log `warning` memuat kode transaksi dan kode promo (tanpa data pribadi). Sebelumnya: `max_uses=1, used_count=2, needs_review kosong`.
+- **Harga pecahan** (mis. 99999,50): Snap menagih `(int) amount` = 99999, tetapi buku kode menyimpan 99999,50. Pembayaran sah lewat token awal dulu dianggap "nominal beda". Pembandingan kini memakai nominal yang **ditagih Snap** (rupiah bulat), dan catatan tinjauan menampilkan sen bila ada.
+- **Kode yang digantikan** kini dijamin tercatat di buku (dengan nominal/potongan/promo saat itu) setiap kali `transactions.code` berganti, walau kode itu sebelumnya tidak punya baris buku (mis. transaksi dibuat di antara migrasi dan pemasangan kode, atau lewat penulisan tanpa event model).
+
 ## Langkah untuk pemilik (saat PR D3 dipasang)
 
 1. Backup database baru (phpMyAdmin Export), simpan di luar `public_html`.
-2. `php artisan migrate --pretend`: bandingkan dengan SQL di atas (hanya `CREATE TABLE`, `ADD CONSTRAINT/UNIQUE`, `INSERT IGNORE ... SELECT`, dua `ALTER TABLE ... ADD`).
-3. `php artisan migrate --force`.
+2. Ikuti **Urutan pemasangan** di atas (cara A atau B): migrasi **tidak** boleh menyusul sesudah situs naik dengan kode D3.
+3. `php artisan migrate --pretend`: bandingkan dengan SQL di atas (hanya `CREATE TABLE`, `ADD CONSTRAINT/UNIQUE`, `INSERT IGNORE ... SELECT`, dua `ALTER TABLE ... ADD`). Lalu `php artisan migrate --force`.
 4. Periksa (hanya `SELECT`): `SELECT COUNT(*) FROM transactions;` harus sama dengan `SELECT COUNT(*) FROM transaction_codes;` (satu kode aktif per transaksi saat ini), dan `SELECT COUNT(*) FROM transactions WHERE needs_review_at IS NOT NULL;` harus 0.
-5. `php artisan transactions:reconcile` (dry-run), baca tabelnya; lihat `D3-NEEDS-REVIEW.md`.
+5. Uji ringan: buka panel admin Pembayaran (harus tampil), lalu buat satu transaksi uji sebagai peserta.
+6. `php artisan transactions:reconcile` (dry-run; kode lama yang tercatat ikut diperiksa), baca tabelnya dan bagian **Catatan** di akhir keluarannya; lihat `D3-NEEDS-REVIEW.md`.

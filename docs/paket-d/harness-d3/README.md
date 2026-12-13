@@ -8,6 +8,7 @@ Skrip bantu untuk `docs/paket-d/D3-LATIHAN-MIGRASI.md`. **Hanya untuk database l
 | `postrelease.php` | Alur pasca-rilis lewat layanan dan kernel HTTP sungguhan: pasang/lepas/pasang promo (4 kode), webhook kode lama diulang 3x, kode aktif, nominal tidak cocok, pembatalan order lama |
 | `concurrency.php` + `worker.php` | **Balapan webhook**: kode lama dan kode baru (dan kode lama ganda) dikirim bersamaan dari proses PHP terpisah; memeriksa invarian satu akses, satu invoice, satu pemakaian promo |
 | `concurrency2.php` + `worker-promo.php` | **Balapan webhook vs pembeli menekan "Terapkan promo"** pada saat yang sama (jitter 0 sampai 120 ms) |
+| `concurrency3.php` (memakai `worker.php`) | **Balapan webhook kode lama berpromo sama**: K pembeli memasang lalu melepas promo yang sama, lalu K webhook kode lama dikirim serentak; harus 0 respons 5xx (deadlock kunci S lalu X pada baris promo sebelum perbaikan) |
 | `BUKTI-UJI.md` | Tes ditulis dulu dan merah pada kode lama, hijau sesudahnya, dan 26 mutan yang harus ditangkap tes |
 
 ## Cara pakai (contoh)
@@ -20,6 +21,7 @@ php docs/paket-d/harness-d3/seed-before.php        # data sintetis keadaan sebel
 php docs/paket-d/harness-d3/postrelease.php
 php docs/paket-d/harness-d3/concurrency.php 20     # 20 putaran balapan
 php docs/paket-d/harness-d3/concurrency2.php 40
+php docs/paket-d/harness-d3/concurrency3.php 20 4   # 20 putaran, 4 pembeli serentak; berdiri sendiri (membuat datanya sendiri)
 ```
 
 Environment: `DB_CONNECTION=mysql DB_DATABASE=lms_br_xxx` (dst.), `APP_ENV=local`, `QUEUE_CONNECTION=sync` (notifikasi database tercatat langsung), `MAIL_MAILER=array`.

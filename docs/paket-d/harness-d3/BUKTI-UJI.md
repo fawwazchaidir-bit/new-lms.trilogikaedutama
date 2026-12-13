@@ -66,3 +66,58 @@ Tiga mutan (M12, M17, M24) awalnya **selamat** (lolos tes): ketiganya mengungkap
 | `lockForUpdate` dihapus dari `applyGatewayStatus` | 20/20 putaran melanggar invarian (dua invoice, dua kode `applied`) |
 | `lockForUpdate` dihapus dari `lockForPromoChange` (keadaan kode lama) | 9/60 putaran menimpa transaksi **yang sudah lunas** (nominal 135.000 dan promo terpasang padahal dibayar 150.000) |
 | Kode sebenarnya | 0 pelanggaran, 0 respons 5xx (balapan webhook 20 putaran; webhook vs promo 40 putaran) |
+
+## 5. Putaran perbaikan setelah tinjauan independen
+
+Peninjau independen melaporkan 11 temuan uang dan 11 celah tes (mutan yang selamat). Tiap temuan direproduksi dulu, tesnya ditulis dan dijalankan pada kode **sebelum** perbaikan (merah), lalu perbaikan diterapkan (hijau).
+
+### 5.1 Merah sebelum perbaikan (kode pada `4236e43`)
+
+```
+FAILED  old code payment that exceeds the promo quota keeps access but is flagged
+        pelampauan kuota harus terlihat oleh pemilik      Failed asserting that null is not null.
+FAILED  old code payment locks the promo row before writing the promo to the transaction
+        kunci baris promo harus diambil sebelum transactions.promo_code_id ditulis   Failed asserting that 7 is less than 5.
+FAILED  first code of a fractional priced course is paid through the old token without review
+        Unable to find JSON {"result":"paid"} within {"message":"OK","result":"needs_review"}
+FAILED  fractional price still flags a payment that differs from what snap charged
+FAILED  previous code missing from the book is recorded when a promo replaces or removes it
+FAILED  old codes are checked by default and an old code payment is found and applied        (hanya kode aktif ditanyakan)
+FAILED  active only skips old codes and says how many were not checked                       (opsi belum ada)
+FAILED  the output always warns that codes replaced before the migration cannot be checked   (tanpa catatan)
+FAILED  two settled codes of one transaction are reported as double and not applied          (bawaan menerapkan kode aktif)
+FAILED  fractional price is compared with what snap was asked to charge                      (lunas-selisih)
+FAILED  search finds a transaction by a code it used before the promo changed it
+```
+
+Satu tes kontrol lulus pada kode lama dan harus tetap lulus: `old code payment that just fills the promo quota is not flagged` (tepat mencapai batas bukan pelampauan).
+
+### 5.2 Hijau sesudah
+
+Suite penuh: **826 lulus, 0 gagal** (4314 assertions; sebelum putaran ini 794), dari shell bersih (`DB_DATABASE=lms_test_d3 php artisan test`).
+
+### 5.3 Harness balapan MariaDB (`concurrency3.php`: 4 webhook kode lama berpromo sama, serentak)
+
+| Kode | Hasil |
+|---|---|
+| Sebelum perbaikan (peninjau, `driver2.php`) | 13 respons 5xx dalam 6 putaran (deadlock kunci S lalu X pada baris promo), pulih setelah diulang satu per satu |
+| Mutan: kunci promo dibuang dari `applyOldCodePayment` | 14 respons 5xx dalam 8 putaran, 8/8 putaran melanggar |
+| Kode sebenarnya | **0** respons 5xx dalam 20 putaran, 0 pelanggaran (4 pembayaran, 4 akses, 4 pemakaian promo, `used_count` = 4 di tiap putaran) |
+
+### 5.4 Uji mutasi pada tes yang diperkuat (31 mutan, semuanya tertangkap)
+
+Mutan A06, A09, A18, A20, W02, A21, A21b, A26, A30b, A31d, A42, A43, A04, A04b, R11, R13, R14, E01, E02, G04, G05, G06 adalah mutan yang **selamat** dari seluruh suite sebelum putaran ini (audit F-01 sampai F-11); kini semuanya gagal di tepat tes yang ditulis untuknya. Sembilan mutan tambahan untuk perbaikan baru juga tertangkap:
+
+| Mutan | Tes gagal |
+|---|---|
+| X-F1 kuota promo terlampaui tidak ditandai | 1 |
+| X-F1b ditandai juga saat tepat mencapai batas | 1 |
+| X-F3 baris promo tidak dikunci sebelum `promo_code_id` ditulis | 1 |
+| X-F5 nominal yang diharapkan = `amount` mentah (bukan yang ditagih Snap) | 2 |
+| X-F5r reconcile: nominal LMS = `amount` mentah | 1 |
+| X-F4w kode yang digantikan tidak dicatat | 1 |
+| X-adm pencarian admin tidak mencari kode lama | 1 |
+| X-rec reconcile: kode lama tidak diperiksa secara bawaan | 2 |
+| X-recnote reconcile: tanpa catatan keterbatasan | 2 |
+
+Yang **tidak** ditutup tes (jujur): timeout panggilan status (`->timeout(10)` pada pembatalan, `->timeout(15)` pada sinkron admin) tidak bisa dibaca dari `Http::fake`, jadi mutan yang membuang timeout tetap lolos (A21c, A51 pada laporan peninjau); itu hanya melemahkan batas waktu, bukan kebenaran uang.

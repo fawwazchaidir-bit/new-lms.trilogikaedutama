@@ -14,6 +14,7 @@ Bahasa sederhana, untuk Anda sebagai pemilik. Tidak ada angka produksi di sini: 
 |---|---|---|---|
 | **Nominal tidak cocok.** Midtrans melaporkan nomor lama lunas dengan nominal yang **berbeda** dari nominal yang tercatat saat nomor itu dibuat | Nomor lama dibuat Rp 150.000, tetapi Midtrans mencatat lunas Rp 100.000 | **Tidak.** Status tetap Pending | Tanda merah di daftar Pembayaran + catatan di Detail |
 | **Pembayaran ganda.** Transaksi sudah lunas lewat satu nomor, lalu nomor lain dari transaksi yang sama **juga** lunas di Midtrans | Peserta membayar lewat tab lama, lalu membayar lagi lewat tab baru | Akses sudah ada dari pembayaran pertama; **tidak ada akses, email, atau kuota promo ganda** | Tanda merah + catatan (uang masuk dua kali) |
+| **Kuota promo terlampaui.** Peserta memasang lalu melepas promo (slot kuota dibebaskan), tetapi token berdiskonnya masih hidup; peserta lain mengambil slot terakhir; lalu token berdiskon itu dibayar | Promo `max_uses` = 1, sudah dipakai peserta lain, lalu nomor lama berdiskon milik peserta ini lunas Rp 135.000 | **Ya**, akses tetap diberikan (uang sudah masuk, pembayaran sah tidak ditolak); pemakaian promo tercatat apa adanya (jadi melebihi batas) | Tanda merah + catatan "Kuota promo ... terlampaui" |
 
 Kasus langka ketiga: Midtrans melaporkan "lunas" untuk nomor lama yang dulunya **transaksi gratis** (promo 100%, nominal Rp 0). Midtrans tidak pernah menerbitkan pembayaran bernilai 0, jadi ini janggal dan diperlakukan seperti nominal tidak cocok (tanpa akses, ditinjau).
 
@@ -28,7 +29,7 @@ Yang **bukan** alasan tinjauan: kabar "kedaluwarsa", "dibatalkan", atau "ditolak
 
 ## Cara melihatnya
 
-- **Panel admin → Pembayaran:** bila ada, muncul **banner merah** "N transaksi perlu tinjauan" (klik untuk menyaring), lencana **"Perlu tinjauan"** di baris, dan pilihan filter **"Perlu tinjauan"**. Klik ikon mata (Detail) untuk melihat **catatan** dan **Riwayat kode** (semua nomor/order ID yang pernah dipakai transaksi itu, nominalnya, mana yang aktif, mana yang melunasi).
+- **Panel admin → Pembayaran:** bila ada, muncul **banner merah** "N transaksi perlu tinjauan" (klik untuk menyaring), lencana **"Perlu tinjauan"** di baris, dan pilihan filter **"Perlu tinjauan"**. Klik ikon mata (Detail) untuk melihat **catatan** dan **Riwayat kode** (semua nomor/order ID yang pernah dipakai transaksi itu, nominalnya, mana yang aktif, mana yang melunasi). **Kotak pencarian juga mencari nomor lama**: tempel order ID dari dasbor Midtrans (aktif maupun yang sudah diganti promo) dan transaksinya muncul.
 - **Perintah (dijalankan Anda, dry-run dulu):** `php artisan transactions:reconcile` (lihat bagian terakhir).
 
 ## Yang perlu Anda putuskan
@@ -37,6 +38,7 @@ Yang **bukan** alasan tinjauan: kabar "kedaluwarsa", "dibatalkan", atau "ditolak
 |---|---|---|
 | Nominal tidak cocok | Berapa yang benar-benar masuk (cek dasbor Midtrans, cari order ID di catatan)? Apakah pembeli berhak atas akses? | **Beri akses** bila nominalnya wajar dan Anda menerimanya; **atau kembalikan dana** lewat dasbor Midtrans bila tidak |
 | Pembayaran ganda | Pembayaran mana yang dikembalikan? | **Kembalikan dana pembayaran kedua** di dasbor Midtrans (LMS tidak mengembalikan dana) |
+| Kuota promo terlampaui | Apakah pelampauan itu dapat diterima? | Biasanya **terima**: peserta sudah membayar sah. Bila tidak ingin kuota terlampaui lagi, naikkan batas promo atau nonaktifkannya; lalu **"Tandai selesai ditinjau"** |
 
 ## Cara memberi akses manual (panel admin yang sudah ada)
 
@@ -55,7 +57,7 @@ Perintah ini **dijalankan oleh Anda**, **dry-run dulu** (bawaan; hanya membaca, 
 php artisan transactions:reconcile
 ```
 
-Ia menanyakan ke Midtrans (sumber yang benar) tiap transaksi **pending** berumur ≤ 60 hari (nominal > 0), lalu mencetak tabel: kode transaksi, nominal LMS, status Midtrans, nominal Midtrans, selisih, dan hasil. Baris header menyebut mode (**PRODUCTION** atau **SANDBOX**); pastikan sesuai. Hasil per baris:
+Ia menanyakan ke Midtrans (sumber yang benar) tiap transaksi **pending** berumur ≤ 60 hari (nominal > 0) **beserta kode lama yang tercatat dan belum diproses** (baris bertanda `(lama)`; token lama masih bisa dibayar), lalu mencetak tabel: kode transaksi, nominal LMS (yang ditagih Snap, rupiah bulat), status Midtrans, nominal Midtrans, selisih, dan hasil. Baris header menyebut mode (**PRODUCTION** atau **SANDBOX**); pastikan sesuai. Hasil per baris:
 
 | Hasil | Artinya | Tindakan |
 |---|---|---|
@@ -64,10 +66,10 @@ Ia menanyakan ke Midtrans (sumber yang benar) tiap transaksi **pending** berumur
 | `lunas-ganda` | Lebih dari satu kode dari transaksi yang sama lunas | **Tinjau manual** (uang masuk dua kali) |
 | `masih-pending` | Order ada di Midtrans (mis. nomor VA dibuat) tetapi belum dibayar | Tunggu; tidak ada tindakan |
 | `ditutup` | Kedaluwarsa/dibatalkan/ditolak di Midtrans | Tidak ada tindakan |
-| `tidak-ditemukan` | Midtrans **tidak mengenal** order ini: peserta tidak pernah memilih cara bayar (biasanya keranjang yang ditinggalkan) | Tidak ada tindakan |
+| `tidak-ditemukan` | Midtrans **tidak mengenal kode ini**: tidak ada pembayaran untuk kode ini (biasanya peserta tidak pernah memilih cara bayar). Ini **bukan** bukti bahwa transaksinya tidak pernah dibayar: lihat keterbatasan 1 dan 2 | Bila transaksi itu pernah memakai promo sebelum rilis, cek dasbor Midtrans |
 | `galat` | Gagal bertanya (jaringan, kunci salah, dsb.) | Ulangi nanti; periksa kunci server dan mode |
 
-Di akhir ada ringkasan jumlah per hasil dan total nominalnya, serta jumlah transaksi gratis yang dilewati.
+Di akhir ada ringkasan jumlah per hasil dan total nominalnya, jumlah transaksi gratis yang dilewati, dan **Catatan** keterbatasan (kode yang diganti sebelum rilis tidak bisa ditanyakan).
 
 Contoh keluaran (**data sintetis** dan Midtrans palsu; bukan data produksi):
 
@@ -76,6 +78,7 @@ Rekonsiliasi transaksi pending LMS dengan Midtrans
 Mode Midtrans : SANDBOX (api.sandbox.midtrans.com)
 Mode jalankan : DRY-RUN (hanya membaca; tidak ada perubahan data)
 Cakupan       : pending dibuat <= 60 hari terakhir, nominal > 0, maksimal 100 transaksi per jalankan
+Kode lama     : IKUT diperiksa (kode yang pernah dipakai transaksi dan belum diproses; ditandai "(lama)")
 
 +--------------------------------+-------------+-----------------------------+------------------+---------+-----------------+
 | Kode transaksi                 | Nominal LMS | Status Midtrans             | Nominal Midtrans | Selisih | Hasil           |
@@ -91,8 +94,11 @@ Ringkasan
   lunas-cocok     : 1 transaksi, Rp 150.000  (lunas di Midtrans, nominal sama)
   lunas-selisih   : 1 transaksi, Rp 250.000  (lunas di Midtrans, nominal BEDA: tinjau manual)
   masih-pending   : 1 transaksi, Rp 135.000  (order ada, belum dibayar)
-  tidak-ditemukan : 1 transaksi, Rp 150.000  (tidak pernah dibayar: Midtrans tidak mengenal order ini)
+  tidak-ditemukan : 1 transaksi, Rp 150.000  (Midtrans tidak mengenal kode ini: tidak ada pembayaran untuk kode ini)
   Dilewati        : 1 transaksi gratis (nominal 0: tidak ada order di Midtrans)
+
+Catatan
+  - Kode yang sudah diganti (pasang/lepas promo) SEBELUM migrasi transaction_codes tidak tersimpan di mana pun, jadi tidak bisa ditanyakan di sini. Untuk transaksi pending yang pernah memakai promo, periksa juga dasbor Midtrans (Transactions, saring Settlement) bila hasilnya `tidak-ditemukan`.
 
 Ada transaksi yang lunas di Midtrans dengan nominal sama. Setelah tabel di atas diperiksa, terapkan HANYA baris itu dengan: php artisan transactions:reconcile --execute --yes
 ```
@@ -103,15 +109,16 @@ Setelah tabel diperiksa dan Anda setuju, **hanya** baris `lunas-cocok` dapat dit
 php artisan transactions:reconcile --execute --yes
 ```
 
-Kedua opsi **wajib** (tanpa `--yes`, perintah menolak dan tidak mengubah apa pun). Penerapan memakai jalur pembayaran yang sama (akses, kuota promo, email sekali; aman diulang). Selain `lunas-cocok`, perintah **hanya melaporkan**. Opsi lain: `--limit=100` (batas per jalankan; bila masih ada sisa, dicetak `--after-id=…` untuk lanjutannya), `--days=60`, `--delay-ms=250` (jeda antar panggilan agar tidak kena batas laju Midtrans), `--include-old-codes` (periksa juga nomor lama yang tercatat; lihat keterbatasan). Bila Midtrans membatasi laju (HTTP 429) atau gagal berturut-turut, perintah berhenti dengan rapi dan mencetak cara melanjutkan.
+Kedua opsi **wajib** (tanpa `--yes`, perintah menolak dan tidak mengubah apa pun). Penerapan memakai jalur pembayaran yang sama (akses, kuota promo, email sekali; aman diulang). Selain `lunas-cocok`, perintah **hanya melaporkan**. Opsi lain: `--limit=100` (batas transaksi per jalankan; bila masih ada sisa, dicetak `--after-id=…` untuk lanjutannya), `--days=60`, `--delay-ms=250` (jeda antar panggilan agar tidak kena batas laju Midtrans), `--active-only` (HANYA kode aktif; nomor lama tidak ditanyakan dan keluaran menyebut berapa yang dilewati; lihat keterbatasan). Bila Midtrans membatasi laju (HTTP 429) atau gagal berturut-turut, perintah berhenti dengan rapi dan mencetak cara melanjutkan.
 
 ## Keterbatasan yang jujur
 
 1. **Nomor lama yang sudah terlanjur diganti SEBELUM rilis ini tidak tersimpan di mana pun.** Buku kode baru hanya mengenal nomor aktif pada saat migrasi dan semua nomor sesudahnya. Pembayaran lewat nomor lama yang terbit **sebelum** rilis hanya bisa dilacak lewat **dasbor Midtrans**: buka Transactions, saring **Settlement**, lalu cari order ID yang **tidak ada** di tabel `transactions` LMS. Jejak kedua yang mungkin ada: bila Payment Notification URL Midtrans benar, setiap kabar untuk nomor tak dikenal dicatat di `storage/logs/laravel.log` dengan teks `Midtrans webhook: transaksi tidak ditemukan` beserta `order_id`-nya (`grep "transaksi tidak ditemukan" storage/logs/laravel.log`); **tidak adanya** baris itu tidak membuktikan tidak ada pembayaran (bisa saja kabarnya memang tidak pernah sampai). Kolom `raw_response` tidak membantu karena kabar nomor lama dulu ditolak sebelum disimpan.
-2. **`transactions:reconcile` bawaan hanya memeriksa nomor aktif.** Nomor lama yang tercatat sesudah rilis bisa ikut diperiksa dengan `--include-old-codes`; nomor lama sebelum rilis tidak bisa (butir 1).
+2. **`transactions:reconcile` memeriksa nomor aktif dan nomor lama yang tercatat sesudah rilis** (bawaan; `--active-only` mematikannya). Nomor lama sebelum rilis tidak bisa diperiksa (butir 1), jadi `tidak-ditemukan` tidak membuktikan transaksi itu tidak pernah dibayar bila ia pernah memakai promo sebelum rilis.
 3. **Cara kerja pembatalan order lama (usaha terbaik):** setelah promo dipasang/dilepas, LMS menanyakan ke Midtrans status order lama dan **hanya bila statusnya persis `pending`** (mis. nomor VA sudah dibuat tetapi belum dibayar) memintanya dibatalkan. Order yang tidak dikenal Midtrans atau berstatus lain (settlement, capture) **tidak disentuh**, supaya pembayaran yang sedang berlangsung tidak hilang. Kegagalan pembatalan tidak menggagalkan promo. Perilaku API pembatalan Midtrans **belum diuji pada Midtrans nyata**; bila mengganggu, matikan dengan `MIDTRANS_CANCEL_SUPERSEDED=false` di `.env` (pembayaran lewat nomor lama tetap dikenali).
 4. Tab/popup Snap **lama yang masih terbuka** di browser peserta tidak bisa diblokir oleh LMS; bila peserta membayar lewat itu setelah transaksinya ditandai, pembayaran itu dikenali sebagai ganda (atau tidak cocok) dan ikut ditandai, bukan hilang.
-5. Pencocokan nominal dilakukan dalam sen (bukan perbandingan teks) terhadap nominal **kode itu**; selisih sekecil Rp 0,50 sudah dianggap tidak cocok.
+5. Pencocokan nominal dilakukan dalam sen (bukan perbandingan teks; "150000", "150000.0", dan "150000.00" sama) terhadap nominal yang **ditagih Snap untuk kode itu**. Snap hanya menerima rupiah bulat dan LMS mengirim `(int) amount`, jadi harga kursus pecahan (mis. 99999,50) ditagih 99999 dan itulah yang dicocokkan; selisih sekecil Rp 0,01 pada nominal Midtrans tetap dianggap tidak cocok.
+6. **Kuota promo** dihitung dari pemakaian yang tercatat + transaksi pending yang membawa promo itu. Peserta yang melepas promo membebaskan slotnya walau token berdiskonnya masih hidup, jadi pembayaran lewat token itu bisa melampaui batas: sengaja **tidak ditolak** (uang sudah masuk), tetapi ditandai "Perlu tinjauan" (lihat tabel di atas).
 
 ## Mengapa tanda ini bukan "status needs_review" di kolom status
 
