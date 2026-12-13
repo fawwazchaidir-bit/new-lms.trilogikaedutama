@@ -7,6 +7,8 @@ use App\Models\Certificate;
 use App\Models\CourseModule;
 use App\Models\Lesson;
 use App\Models\Submission;
+use Illuminate\Contracts\Foundation\MaintenanceMode;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
@@ -297,16 +299,90 @@ class SecurityHeadersTest extends TestCase
         $this->assertSecurityHeaders($response, 'pada /livewire/update');
     }
 
-    public function test_livewire_routes_are_in_the_web_group_that_carries_the_middleware(): void
+    public function test_middleware_is_the_outermost_global_middleware_so_every_other_layer_error_carries_the_headers(): void
     {
-        $router = app(Router::class);
+        // Urutan menentukan apakah respons galat dari middleware lain (419 CSRF, 503 pemeliharaan, 413) ikut membawa
+        // header: SecurityHeaders harus yang PERTAMA (terluar). assertContains saja tidak menangkap pergeseran urutan.
+        $global = app(\Illuminate\Contracts\Http\Kernel::class)->getGlobalMiddleware();
+        $this->assertSame(SecurityHeaders::class, $global[0], 'SecurityHeaders harus middleware global pertama (bootstrap/app.php).');
 
-        $web = $router->getMiddlewareGroups()['web'];
-        $this->assertContains(SecurityHeaders::class, $web, 'SecurityHeaders harus terdaftar di grup web (bootstrap/app.php)');
-
-        $update = $router->getRoutes()->getByName('livewire.update');
+        $update = app(Router::class)->getRoutes()->getByName('livewire.update');
         $this->assertNotNull($update);
         $this->assertContains('web', $update->gatherMiddleware());
+    }
+
+    // ---------------------------------------------------------------- galat dan respons di luar rute
+
+    public function test_unknown_url_404_carries_the_headers(): void
+    {
+        // 404 untuk URL yang tidak cocok rute dilempar sebelum grup `web` jalan: dulu tanpa satu pun header.
+        foreach (['/tidak-ada-halaman', '/folder/tidak/ada', '/livewire/tidak-ada'] as $uri) {
+            $this->assertSecurityHeaders($this->get($uri)->assertNotFound(), "pada 404 {$uri}");
+        }
+        $this->assertSecurityHeaders($this->post('/tidak-ada-halaman')->assertStatus(404), 'pada POST 404');
+    }
+
+    public function test_method_not_allowed_405_carries_the_headers(): void
+    {
+        $this->assertSecurityHeaders($this->put('/')->assertStatus(405), 'pada 405');
+    }
+
+    public function test_health_endpoint_carries_the_headers(): void
+    {
+        $this->assertSecurityHeaders($this->get('/up')->assertOk(), 'pada /up');
+    }
+
+    public function test_csrf_mismatch_419_carries_the_headers(): void
+    {
+        // CSRF dimatikan saat PHPUnit (runningUnitTests): nyalakan lagi agar 419 yang sebenarnya terjadi.
+        $this->app->bind(ValidateCsrfToken::class, fn ($app) => new class($app, $app['encrypter']) extends ValidateCsrfToken
+        {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        });
+
+        $login = $this->post('/login', ['email' => 'a@contoh.test', 'password' => 'x']);
+        $this->assertSame(419, $login->getStatusCode(), 'CSRF seharusnya aktif di tes ini.');
+        $this->assertSecurityHeaders($login, 'pada 419 POST /login');
+
+        $livewire = $this->postJson('/livewire/update', ['components' => []], ['X-Livewire' => 'true']);
+        $this->assertSame(419, $livewire->getStatusCode());
+        $this->assertSecurityHeaders($livewire, 'pada 419 POST /livewire/update');
+    }
+
+    public function test_maintenance_mode_503_carries_the_headers(): void
+    {
+        $this->app->bind(MaintenanceMode::class, fn () => new class implements MaintenanceMode
+        {
+            public function activate(array $payload): void {}
+
+            public function deactivate(): void {}
+
+            public function active(): bool
+            {
+                return true;
+            }
+
+            public function data(): array
+            {
+                return ['retry' => 60, 'status' => 503];
+            }
+        });
+
+        $response = $this->get('/login');
+
+        $this->assertSame(503, $response->getStatusCode(), 'Mode pemeliharaan seharusnya aktif di tes ini.');
+        $this->assertSecurityHeaders($response, 'pada 503 pemeliharaan');
+    }
+
+    public function test_oversized_post_413_carries_the_headers(): void
+    {
+        $response = $this->call('POST', '/login', [], [], [], ['CONTENT_LENGTH' => 9999999999]);
+
+        $this->assertSame(413, $response->getStatusCode(), 'ValidatePostSize seharusnya menolak isi sebesar ini.');
+        $this->assertSecurityHeaders($response, 'pada 413');
     }
 
     // ---------------------------------------------------------------- API: keputusan D6
@@ -317,6 +393,9 @@ class SecurityHeadersTest extends TestCase
         // (web utama), tidak pernah dibingkai atau dirender. Rute api/* di luar grup `web`.
         $this->assertNoSecurityHeaders($this->postJson('/api/v1/auth', []), 'pada POST /api/v1/auth');
         $this->assertNoSecurityHeaders($this->getJson('/api/v1/courses'), 'pada GET /api/v1/courses');
+        // Termasuk 404 untuk jalur api yang tidak ada: pengecualian ini berlaku per jalur, bukan per grup rute.
+        $this->assertNoSecurityHeaders($this->getJson('/api/v1/tidak-ada'), 'pada 404 /api/v1/tidak-ada');
+        $this->assertNoSecurityHeaders($this->postJson('/api/tidak-ada'), 'pada 404 /api/tidak-ada');
     }
 
     // ---------------------------------------------------------------- perilaku middleware

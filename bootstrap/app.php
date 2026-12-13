@@ -20,11 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.key' => \App\Http\Middleware\ApiKeyMiddleware::class,
         ]);
 
-        // Paket D6: header keamanan di grup web. Di awal grup (bukan akhir) supaya galat dari middleware
-        // lain di grup yang sama (mis. 419 CSRF) juga membawanya.
-        $middleware->web(prepend: [
-            \App\Http\Middleware\SecurityHeaders::class,
-        ]);
+        // Paket D6: header keamanan di middleware global PERTAMA (terluar), bukan di grup web: 404 untuk URL yang tidak
+        // cocok rute, /up, serta galat middleware global (503 pemeliharaan, 413) tidak melewati grup web. 419 CSRF
+        // (middleware grup web) tetap membawanya karena SecurityHeaders membungkus semuanya. Pengecualian api/*
+        // ada di dalam middleware. Urutan dijaga SecurityHeadersTest.
+        $middleware->prepend(\App\Http\Middleware\SecurityHeaders::class);
 
         $middleware->validateCsrfTokens(except: [
             'api/*',

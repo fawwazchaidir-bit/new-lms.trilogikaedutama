@@ -7,9 +7,16 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Paket D6: header keamanan untuk semua respons grup `web` (halaman, unduhan PDF, Livewire).
+ * Paket D6: header keamanan untuk SEMUA respons yang dilihat browser: halaman, unduhan PDF, Livewire, redirect,
+ * dan galat (404 untuk URL yang tidak cocok rute, 405, 419 CSRF, 503 pemeliharaan, 413), juga /up.
  *
- * Tidak dipasang di `api/*`: API hanya JSON server-ke-server, tidak pernah dirender atau dibingkai browser.
+ * Didaftarkan sebagai middleware GLOBAL PERTAMA (bootstrap/app.php), bukan di grup `web`: 404 untuk URL yang tidak
+ * cocok rute dan respons middleware global (pemeliharaan, batas ukuran POST) tidak pernah melewati grup `web`.
+ * Pipeline kernel mengubah galat menjadi respons di setiap lapisan, jadi lapisan terluar ini melihat semuanya.
+ * Urutannya dikunci oleh SecurityHeadersTest.
+ *
+ * Tidak dipasang di `api/*` (termasuk 404-nya): API hanya JSON server-ke-server, tidak pernah dirender atau
+ * dibingkai browser.
  *
  * Catatan nilai (jangan diubah tanpa menguji ulang embed YouTube dan Midtrans Snap):
  * - Referrer-Policy sengaja BUKAN `no-referrer`: embed YouTube Unlisted membutuhkan referer berupa
@@ -34,6 +41,10 @@ class SecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+
+        if ($request->is('api/*')) {
+            return $response;
+        }
 
         foreach (self::HEADERS as $name => $value) {
             // Header yang sudah dikirim controller (mis. nosniff pada PDF/unduhan) dibiarkan, supaya
