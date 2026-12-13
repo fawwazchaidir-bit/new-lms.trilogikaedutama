@@ -28,7 +28,7 @@ Diuji di server dev (kolom dibuang lewat `migrate:rollback`, lalu `migrate` lagi
 ## Cara menjalankan di produksi (oleh pemilik)
 
 1. Backup database seperti biasa (rilis ini aditif, tetapi kebiasaan yang sama tetap dipakai).
-2. `php artisan migrate --pretend` dan cocokkan dengan keluaran di bagian 1 di bawah (dua `alter table ... add`, tidak ada `drop`).
+2. `php artisan migrate --pretend` dan cocokkan dengan keluaran di bawah: dua `alter table ... add` (ditambah dua baris `select column_name ...` dari pengaman `hasColumn`, tidak mengubah apa pun), tidak ada `drop`.
 3. `php artisan migrate --force`.
 4. Rollback bila perlu: `php artisan migrate:rollback --step=1` (membuang dua kolom; data sertifikat lain tidak berubah).
 
@@ -49,7 +49,7 @@ Urutan tahap di bawah dijalankan oleh satu skrip (seed data fiktif lewat factory
 | 6 | unduh lagi setelah migrate ulang | PDF dibangun ulang otomatis; berkas di disk memakai nama yang sama (2 berkas sebelum, 2 sesudah): tidak menumpuk |
 | 7 | `migrate:status` | `2026_12_13_100000_add_pdf_cache_to_certificates_table [2] Ran` |
 
-Keluaran `--pretend` (tahap 1):
+Keluaran `--pretend` (tahap 1). Pada keluaran sebenarnya, sebelum dua `alter` ini juga tercetak dua baris `select column_name ...` (pengecekan `Schema::hasColumn` di `up()`; hanya membaca skema). Ringkasan dua `alter`-nya:
 
 ```
 2026_12_13_100000_add_pdf_cache_to_certificates_table
