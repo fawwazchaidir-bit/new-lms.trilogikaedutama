@@ -44,6 +44,9 @@ class OldTransactionCodeTest extends TestCase
     /** order_id yang ditanyakan ke API status, berurutan. */
     private array $statusCalls = [];
 
+    /** URL penuh tiap panggilan ke API status, berurutan. */
+    private array $statusUrls = [];
+
     private array $snapCalls = [];
 
     /** order_id yang diminta dibatalkan. */
@@ -62,6 +65,7 @@ class OldTransactionCodeTest extends TestCase
             if (preg_match('#/v2/(.+)/status$#', $request->url(), $m)) {
                 $orderId = urldecode($m[1]);
                 $this->statusCalls[] = $orderId;
+                $this->statusUrls[] = $request->url();
 
                 return isset($this->orders[$orderId])
                     ? Http::response($this->orders[$orderId], 200)
@@ -943,5 +947,202 @@ class OldTransactionCodeTest extends TestCase
         $last = end($this->snapCalls);
         $this->assertSame($c2, $last['transaction_details']['order_id']);
         $this->assertSame(135000, $last['transaction_details']['gross_amount']);
+    }
+
+    // ------------------------------------------------------------------ Perbaikan temuan peninjau (D3)
+
+    /**
+     * Pembeli X memasang lalu melepas promo: slot kuota dibebaskan, tetapi token berdiskon (kode B) tetap hidup.
+     * Pembeli Y mengambil slot terakhir. Kode B kemudian dibayar: uangnya sudah masuk jadi akses tetap diberikan,
+     * tetapi pelampauan kuota harus terlihat oleh pemilik.
+     */
+    private function overshootQuota(int $maxUses): array
+    {
+        $admin = $this->admin();
+        $course = $this->paidCourse();
+        $promo = $this->promo();
+        $promo->update(['max_uses' => $maxUses]);
+
+        $x = $this->makeUser('student');
+        $y = $this->makeUser('student');
+        $tx = $this->checkout($x, $course);
+        $xb = $this->applyPromo($x, $tx->code);
+        $this->removePromo($x, $xb);
+
+        $ty = $this->checkout($y, $course);
+        $yb = $this->applyPromo($y, $ty->code);
+        $this->pay($yb, '135000.00')->assertOk()->assertJson(['result' => 'paid']);
+
+        return [$x, $course, $promo, $tx, $xb];
+    }
+
+    public function test_old_code_payment_that_exceeds_the_promo_quota_keeps_access_but_is_flagged(): void
+    {
+        Log::spy();
+        [$x, $course, $promo, $tx, $xb] = $this->overshootQuota(1);
+        $this->assertSame(1, $promo->fresh()->used_count);
+
+        $this->pay($xb, '135000.00')->assertOk()->assertJson(['result' => 'paid']);
+
+        $fresh = $tx->fresh();
+        $this->assertSame('paid', $fresh->status, 'uang sudah masuk: pembayaran tidak boleh ditolak');
+        $this->assertSame(1, Enrollment::where('user_id', $x->id)->where('course_id', $course->id)->count(), 'akses tetap diberikan');
+        $this->assertSame(2, $promo->fresh()->used_count, 'pemakaian tercatat apa adanya');
+        $this->assertNotNull($fresh->needs_review_at, 'pelampauan kuota harus terlihat oleh pemilik');
+        $this->assertStringContainsString('Kuota promo HEMAT10 terlampaui', (string) $fresh->needs_review_note);
+        $this->assertStringContainsString($xb, (string) $fresh->needs_review_note);
+        $this->assertStringNotContainsString($x->email, (string) $fresh->needs_review_note);
+
+        Log::shouldHaveReceived('warning')->withArgs(function ($message, $context = []) use ($fresh) {
+            return str_contains((string) $message, 'kuota promo terlampaui')
+                && ($context['code'] ?? null) === $fresh->code
+                && ($context['promo'] ?? null) === 'HEMAT10'
+                && ($context['used_count'] ?? null) === 2
+                && ($context['max_uses'] ?? null) === 1
+                && ! array_key_exists('email', $context) && ! array_key_exists('user_id', $context);
+        })->once();
+
+        // Webhook diulang: tidak ada catatan, log, atau pemakaian tambahan.
+        $this->webhookFor($xb, '135000.00')->assertOk()->assertJson(['result' => 'already_paid']);
+        $this->assertSame(1, substr_count((string) $tx->fresh()->needs_review_note, 'Kuota promo'));
+        $this->assertSame(2, $promo->fresh()->used_count);
+    }
+
+    public function test_old_code_payment_that_just_fills_the_promo_quota_is_not_flagged(): void
+    {
+        [$x, , $promo, $tx, $xb] = $this->overshootQuota(2);
+
+        $this->pay($xb, '135000.00')->assertOk()->assertJson(['result' => 'paid']);
+
+        $this->assertSame(2, $promo->fresh()->used_count);
+        $this->assertNull($tx->fresh()->needs_review_at, 'tepat mencapai batas bukan pelampauan');
+    }
+
+    public function test_old_code_payment_locks_the_promo_row_before_writing_the_promo_to_the_transaction(): void
+    {
+        // Deadlock InnoDB: UPDATE transactions SET promo_code_id mengambil kunci S pada baris promo (cek FK), lalu
+        // recordPromoUsage meminta kunci X pada baris yang sama. Beberapa webhook kode lama berpromo sama yang serentak
+        // saling menahan S sambil menunggu X. Urutan kunci harus transaksi -> promo (sama dengan applyPromoCode),
+        // yaitu kunci X promo diambil SEBELUM promo_code_id ditulis. (Balapan sungguhan: harness-d3/concurrency3.php.)
+        $this->admin();
+        $buyer = $this->makeUser('student');
+        $this->promo();
+        $trx = $this->checkout($buyer);
+        $withPromo = $this->applyPromo($buyer, $trx->code);
+        $this->removePromo($buyer, $withPromo);
+        $this->midtransHas($withPromo, 'settlement', '135000.00');
+
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = $query->sql;
+        });
+        $this->webhookFor($withPromo, '135000.00')->assertOk()->assertJson(['result' => 'paid']);
+
+        $lock = $write = null;
+        foreach ($queries as $i => $sql) {
+            if ($lock === null && str_contains($sql, 'from `promo_codes`') && str_contains($sql, 'for update')) {
+                $lock = $i;
+            }
+            if ($write === null && str_starts_with($sql, 'update `transactions`') && str_contains($sql, '`promo_code_id`')) {
+                $write = $i;
+            }
+        }
+
+        $this->assertNotNull($lock, 'baris promo harus dikunci (FOR UPDATE)');
+        $this->assertNotNull($write, 'prasyarat: promo_code_id kode lama ditulis ke transaksi');
+        $this->assertLessThan($write, $lock, 'kunci baris promo harus diambil sebelum transactions.promo_code_id ditulis');
+    }
+
+    // ------------------------------------------------------------------ Harga pecahan
+
+    public function test_first_code_of_a_fractional_priced_course_is_paid_through_the_old_token_without_review(): void
+    {
+        // Snap hanya menerima rupiah bulat: harga 99999.50 ditagih 99999 (gross_amount = (int) amount).
+        $admin = $this->admin();
+        $buyer = $this->makeUser('student');
+        $course = $this->makeCourse(null, ['price' => 99999.50]);
+        $this->promo();
+        $trx = $this->checkout($buyer, $course);
+        $old = $trx->code;
+        $this->assertSame(99999, end($this->snapCalls)['transaction_details']['gross_amount']);
+        $this->applyPromo($buyer, $old);
+
+        $this->pay($old, '99999.00')->assertOk()->assertJson(['result' => 'paid']);
+
+        $fresh = $trx->fresh();
+        $this->assertSame('paid', $fresh->status);
+        $this->assertNull($fresh->needs_review_at);
+        $this->assertSame(1, Enrollment::where('user_id', $buyer->id)->where('course_id', $course->id)->count());
+    }
+
+    public function test_fractional_price_still_flags_a_payment_that_differs_from_what_snap_charged(): void
+    {
+        $this->admin();
+        $buyer = $this->makeUser('student');
+        $course = $this->makeCourse(null, ['price' => 99999.50]);
+        $this->promo();
+        $trx = $this->checkout($buyer, $course);
+        $old = $trx->code;
+        $this->applyPromo($buyer, $old);
+
+        $this->pay($old, '99999.50')->assertOk()->assertJson(['result' => 'needs_review']);   // bukan yang ditagih Snap
+
+        $this->assertSame(0, Enrollment::where('user_id', $buyer->id)->count());
+        $this->assertStringContainsString(
+            'lunas di Midtrans Rp 99.999,50, tetapi nominal saat kode itu terbit Rp 99.999.',
+            (string) $trx->fresh()->needs_review_note,
+            'catatan menyebut nominal yang ditagih Snap dan sen yang dibayar, tanpa pembulatan yang menyamarkan selisih'
+        );
+    }
+
+    // ------------------------------------------------------------------ Kode awal yang belum tercatat di buku
+
+    public function test_previous_code_missing_from_the_book_is_recorded_when_a_promo_replaces_or_removes_it(): void
+    {
+        // Transaksi yang tidak punya baris buku untuk kode aktifnya (dibuat lewat penulisan tanpa event model, atau di
+        // antara migrasi dan pemasangan kode bila urutan deploy dibalik): kode yang digantikan tetap harus tercatat,
+        // bila tidak, token lamanya dijawab 404 dan pembeli membayar tanpa akses.
+        $this->admin();
+        $buyer = $this->makeUser('student');
+        $course = $this->paidCourse();
+        $promo = $this->promo();
+        $now = now();
+        $insert = fn (string $code, array $extra = []) => DB::table('transactions')->insertGetId(array_merge([
+            'user_id' => $buyer->id, 'course_id' => $course->id, 'code' => $code, 'original_amount' => 150000,
+            'amount' => 150000, 'discount_amount' => 0, 'status' => 'pending', 'snap_token' => 'tok',
+            'created_at' => $now, 'updated_at' => $now,
+        ], $extra));
+
+        // (1) kode awal tanpa buku, lalu promo dipasang
+        $id1 = $insert('TRX-TANPA-BUKU-1');
+        $this->assertSame(0, TransactionCode::where('transaction_id', $id1)->count());
+        $new1 = $this->applyPromo($buyer, 'TRX-TANPA-BUKU-1');
+
+        $this->assertEqualsCanonicalizing(['TRX-TANPA-BUKU-1', $new1], TransactionCode::where('transaction_id', $id1)->pluck('code')->all());
+        $row = TransactionCode::where('code', 'TRX-TANPA-BUKU-1')->first();
+        $this->assertSame(150000, (int) $row->amount, 'nominal SAAT kode itu terbit, bukan nominal sesudah promo');
+        $this->assertNull($row->promo_code_id);
+        $this->pay('TRX-TANPA-BUKU-1', '150000.00')->assertOk()->assertJson(['result' => 'paid']);
+        $this->assertSame('paid', Transaction::find($id1)->status);
+
+        // (2) kode berpromo tanpa buku, lalu promo dilepas: nominal, potongan, dan promo kode lama ikut tercatat
+        $buyer2 = $this->makeUser('student');
+        $id2 = DB::table('transactions')->insertGetId([
+            'user_id' => $buyer2->id, 'course_id' => $this->paidCourse()->id, 'code' => 'TRX-TANPA-BUKU-2', 'promo_code_id' => $promo->id,
+            'original_amount' => 150000, 'amount' => 135000, 'discount_amount' => 15000, 'status' => 'pending', 'snap_token' => 'tok',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $this->removePromo($buyer2, 'TRX-TANPA-BUKU-2');
+
+        $row2 = TransactionCode::where('code', 'TRX-TANPA-BUKU-2')->first();
+        $this->assertNotNull($row2, 'kode berpromo yang dilepas harus tercatat');
+        $this->assertSame($id2, $row2->transaction_id);
+        $this->assertSame(135000, (int) $row2->amount);
+        $this->assertSame(15000, (int) $row2->discount_amount);
+        $this->assertSame($promo->id, $row2->promo_code_id);
+        $this->pay('TRX-TANPA-BUKU-2', '135000.00')->assertOk()->assertJson(['result' => 'paid']);
+        $paid2 = Transaction::find($id2);
+        $this->assertSame(135000, (int) $paid2->amount);
+        $this->assertSame($promo->id, $paid2->promo_code_id);
     }
 }

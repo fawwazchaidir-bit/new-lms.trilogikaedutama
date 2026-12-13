@@ -45,6 +45,14 @@ class Transaction extends Model
     protected static function booted(): void
     {
         static::saved(function (Transaction $transaction) {
+            // Pada event saved nilai LAMA masih ada di getOriginal(): kode yang sedang digantikan dijamin tercatat
+            // (dengan nominal/potongan/promonya SAAT itu) walau belum pernah ada di buku (baris tanpa event model,
+            // atau dibuat sebelum migrasi). Tanpa itu token lamanya dijawab 404 dan pembeli membayar tanpa akses.
+            // wasRecentlyCreated tidak dipakai di sini: nilainya tetap true pada instans yang baru dibuat.
+            if ($transaction->wasChanged('code')) {
+                $transaction->rememberPreviousCode();
+            }
+
             if ($transaction->wasRecentlyCreated || $transaction->wasChanged('code')) {
                 $transaction->rememberCode();
             }
@@ -61,6 +69,29 @@ class Transaction extends Model
                 'amount' => $this->amount ?? 0,
                 'discount_amount' => $this->discount_amount ?? 0,
                 'promo_code_id' => $this->promo_code_id,
+            ]
+        );
+    }
+
+    /**
+     * Catat kode yang BARU SAJA digantikan, dengan nilai transaksi sebelum perubahan (getOriginal). Hanya bermakna
+     * di dalam event saved sesudah code berubah; tidak menimpa baris yang sudah ada.
+     */
+    public function rememberPreviousCode(): ?TransactionCode
+    {
+        $previous = $this->getOriginal('code');
+
+        if (! is_string($previous) || $previous === '') {
+            return null;
+        }
+
+        return TransactionCode::firstOrCreate(
+            ['code' => $previous],
+            [
+                'transaction_id' => $this->getKey(),
+                'amount' => $this->getOriginal('amount') ?? 0,
+                'discount_amount' => $this->getOriginal('discount_amount') ?? 0,
+                'promo_code_id' => $this->getOriginal('promo_code_id'),
             ]
         );
     }
@@ -110,6 +141,16 @@ class Transaction extends Model
     public static function cents(mixed $amount): int
     {
         return (int) round(((float) $amount) * 100);
+    }
+
+    /**
+     * Nominal (sen) yang BENAR-BENAR ditagihkan ke Snap untuk sebuah nominal transaksi: Snap hanya menerima rupiah
+     * bulat. Kode awal dikirim sebagai (int) amount (terpotong; harga pecahan 99999.50 ditagih 99999), kode sesudah
+     * promo sudah bilangan bulat. Bandingkan nominal Midtrans dengan ini, bukan dengan amount mentah.
+     */
+    public static function snapCents(mixed $amount): int
+    {
+        return self::cents((int) $amount);
     }
 
     public function isPaid(): bool

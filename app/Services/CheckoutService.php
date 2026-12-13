@@ -751,8 +751,10 @@ class CheckoutService
             }, null];
         }
 
+        // Yang dibandingkan adalah yang DITAGIH Snap untuk kode itu (rupiah bulat; kode awal dari harga pecahan 99999.50
+        // ditagih 99999), dalam sen, bukan teks: "150000", "150000.0", dan "150000.00" sama.
         $paid = Transaction::cents($gateway['gross_amount'] ?? 0);
-        $expected = Transaction::cents($row->amount);
+        $expected = Transaction::snapCents($row->amount);
 
         // Kode gratis (nominal 0) tidak pernah punya order bayar di Midtrans (Snap menolak gross_amount 0): pembayaran
         // "lunas" untuknya janggal, jadi diperlakukan sebagai tidak cocok (tanpa akses, ditinjau).
@@ -760,7 +762,7 @@ class CheckoutService
             $row->update(['settled_at' => now(), 'settled_outcome' => TransactionCode::OUTCOME_MISMATCH]);
             $tx->markNeedsReview(sprintf(
                 'Kode lama %s lunas di Midtrans Rp %s, tetapi nominal saat kode itu terbit Rp %s. Akses TIDAK diberikan; periksa dasbor Midtrans lalu putuskan.',
-                $orderId, number_format($paid / 100, 0, ',', '.'), number_format($expected / 100, 0, ',', '.')
+                $orderId, $this->rupiah($paid), $this->rupiah($expected)
             ));
             Log::critical('Midtrans: kode lama lunas dengan nominal berbeda, akses TIDAK dibuka (perlu tinjauan)', [
                 'code' => $tx->code,
@@ -778,6 +780,12 @@ class CheckoutService
             return ['duplicate_payment', null];
         }
 
+        // Urutan kunci SAMA dengan applyPromoCode (transaksi sudah terkunci, lalu baris promo) dan kunci promo diambil
+        // SEBELUM transactions.promo_code_id ditulis: penulisan itu membuat InnoDB mengambil kunci S pada baris promo
+        // (cek FK), lalu recordPromoUsage meminta kunci X pada baris yang sama. Beberapa webhook kode lama berpromo
+        // sama yang serentak saling menahan S sambil menunggu X (deadlock; webhook dijawab 500).
+        $promoCode = $row->promo_code_id ? PromoCode::lockForUpdate()->find($row->promo_code_id) : null;
+
         $tx->update([
             'status' => 'paid',
             'payment_type' => $gateway['payment_type'] ?? $tx->payment_type,
@@ -788,11 +796,38 @@ class CheckoutService
             'promo_code_id' => $row->promo_code_id,
         ]);
         $row->update(['settled_at' => now(), 'settled_outcome' => TransactionCode::OUTCOME_APPLIED]);
-        $this->recordPromoUsage($tx);
+
+        if ($this->recordPromoUsage($tx) && $promoCode) {
+            $this->flagPromoQuotaExceeded($tx, $promoCode->refresh(), $orderId);
+        }
 
         Log::notice('Midtrans: transaksi dilunasi lewat kode lama', ['code' => $tx->code, 'old_code' => $orderId]);
 
         return ['paid', $this->enrollFromTransaction($tx)];
+    }
+
+    /**
+     * Pembayaran lewat kode lama membawa promonya kembali setelah slot kuotanya dipakai pembeli lain (pembeli melepas
+     * promo: slot dibebaskan, padahal token berdiskon masih hidup). Uangnya sudah masuk, jadi akses TETAP diberikan dan
+     * pemakaian tercatat apa adanya; yang ditambahkan adalah tanda supaya pemilik tahu kuota terlampaui.
+     */
+    private function flagPromoQuotaExceeded(Transaction $tx, PromoCode $promoCode, string $oldCode): void
+    {
+        if (! $promoCode->max_uses || $promoCode->used_count <= $promoCode->max_uses) {
+            return;
+        }
+
+        $tx->markNeedsReview(sprintf(
+            'Kuota promo %s terlampaui: kode lama %s lunas dengan promo itu setelah slot terakhirnya dipakai transaksi lain (terpakai %d dari batas %d). Akses TETAP diberikan karena uang sudah masuk; periksa kuota promo.',
+            $promoCode->code, $oldCode, $promoCode->used_count, $promoCode->max_uses
+        ));
+        Log::warning('Midtrans: kuota promo terlampaui oleh pembayaran lewat kode lama (akses tetap diberikan)', [
+            'code' => $tx->code,
+            'old_code' => $oldCode,
+            'promo' => $promoCode->code,
+            'used_count' => $promoCode->used_count,
+            'max_uses' => $promoCode->max_uses,
+        ]);
     }
 
     /**
@@ -834,33 +869,41 @@ class CheckoutService
             ->where('settled_outcome', TransactionCode::OUTCOME_APPLIED)
             ->value('code');
 
-        $paid = Transaction::cents($gateway['gross_amount'] ?? 0) / 100;
+        $paid = Transaction::cents($gateway['gross_amount'] ?? 0);
         $tx->markNeedsReview(sprintf(
             'Pembayaran ganda: transaksi sudah lunas%s, tetapi kode %s juga lunas di Midtrans Rp %s. Uang masuk dua kali; tidak ada akses/promo/email ganda. Putuskan pengembalian dana lewat dasbor Midtrans.',
             $paidVia ? ' lewat kode '.$paidVia : ' ('.($tx->payment_type ?? 'tanpa jenis').')',
             $row->code,
-            number_format($paid, 0, ',', '.')
+            $this->rupiah($paid)
         ));
         Log::critical('Midtrans: pembayaran ganda untuk satu transaksi, perlu tinjauan', [
             'code' => $tx->code,
             'duplicate_code' => $row->code,
             'paid_via_code' => $paidVia,
-            'amount' => $paid,
+            'amount' => $paid / 100,
         ]);
+    }
+
+    /** Sen -> "150.000" (rupiah tanpa sen; "99.999,50" hanya bila ada sen, supaya selisih kecil tidak tersamar pembulatan). */
+    private function rupiah(int $cents): string
+    {
+        return number_format($cents / 100, $cents % 100 === 0 ? 0 : 2, ',', '.');
     }
 
     /**
      * Catat pemakaian promo tepat satu kali per transaksi (kunci unik transaction_id sebagai jaring pengaman).
+     *
+     * @return bool true bila pemakaian BARU dicatat (used_count naik)
      */
-    private function recordPromoUsage(Transaction $transaction): void
+    private function recordPromoUsage(Transaction $transaction): bool
     {
         if (!$transaction->promo_code_id) {
-            return;
+            return false;
         }
 
         $promoCode = PromoCode::lockForUpdate()->find($transaction->promo_code_id);
         if (!$promoCode) {
-            return;
+            return false;
         }
 
         $usage = PromoCodeUsage::firstOrCreate(
@@ -875,7 +918,11 @@ class CheckoutService
 
         if ($usage->wasRecentlyCreated) {
             $promoCode->incrementUsage();
+
+            return true;
         }
+
+        return false;
     }
 
     /**
