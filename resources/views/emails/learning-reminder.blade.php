@@ -23,12 +23,12 @@
         </td>
     </tr>
 
-    {{-- Progress Card --}}
+    {{-- Kartu kemajuan --}}
     <tr>
         <td style="background-color: #ffffff; padding: 20px 40px;" class="dark-bg-card">
-            @component('emails.components.card', ['title' => 'Progress Anda', 'icon' => '📊'])
+            @component('emails.components.card', ['title' => 'Kemajuan Anda', 'icon' => '📊'])
                 <table width="100%" cellspacing="0" cellpadding="0">
-                    {{-- Progress Bar --}}
+                    {{-- Bilah kemajuan --}}
                     <tr>
                         <td style="padding-bottom: 16px;">
                             <div style="background-color: #e2e8f0; border-radius: 50px; height: 12px; overflow: hidden; position: relative;" class="dark-bg-highlight">
@@ -51,7 +51,7 @@
                                             {{ $completedLessons }}
                                         </div>
                                         <div style="color: #64748b; font-size: 12px;" class="dark-text-muted">
-                                            Lessons Selesai
+                                            Materi Selesai
                                         </div>
                                     </td>
                                     <td width="50%" style="padding: 8px; text-align: center;">
@@ -59,7 +59,7 @@
                                             {{ $totalLessons - $completedLessons }}
                                         </div>
                                         <div style="color: #64748b; font-size: 12px;" class="dark-text-muted">
-                                            Lessons Tersisa
+                                            Materi Tersisa
                                         </div>
                                     </td>
                                 </tr>

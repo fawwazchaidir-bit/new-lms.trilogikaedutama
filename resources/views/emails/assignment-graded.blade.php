@@ -38,7 +38,7 @@
                 </p>
                 
                 <p style="color: #64748b; font-size: 13px; margin: 0;" class="dark-text-secondary">
-                    Dikumpulkan: {{ $submission->created_at->format('d M Y, H:i') }} WIB
+                    Dikumpulkan: {{ $submission->created_at->translatedFormat('d M Y, H:i') }} WIB
                 </p>
             @endcomponent
         </td>
@@ -64,15 +64,15 @@
                                 <td align="right" style="vertical-align: top;">
                                     @if($submission->grade >= 75)
                                         <div style="background: #ecfdf5; border-radius: 8px; padding: 8px 16px; display: inline-block;">
-                                            <span style="color: #059669; font-size: 13px; font-weight: 700;">🎉 Excellent!</span>
+                                            <span style="color: #059669; font-size: 13px; font-weight: 700;">🎉 Luar Biasa!</span>
                                         </div>
                                     @elseif($submission->grade >= 60)
                                         <div style="background: #fef3c7; border-radius: 8px; padding: 8px 16px; display: inline-block;">
-                                            <span style="color: #d97706; font-size: 13px; font-weight: 700;">👍 Good Job!</span>
+                                            <span style="color: #d97706; font-size: 13px; font-weight: 700;">👍 Kerja Bagus!</span>
                                         </div>
                                     @else
                                         <div style="background: #fee2e2; border-radius: 8px; padding: 8px 16px; display: inline-block;">
-                                            <span style="color: #dc2626; font-size: 13px; font-weight: 700;">💪 Keep Trying!</span>
+                                            <span style="color: #dc2626; font-size: 13px; font-weight: 700;">💪 Terus Berusaha!</span>
                                         </div>
                                     @endif
                                 </td>
@@ -81,12 +81,12 @@
                     </td>
                 </tr>
 
-                {{-- Feedback Row --}}
+                {{-- Baris masukan --}}
                 @if($submission->feedback)
                     <tr>
                         <td style="padding: 16px 20px; border-top: 1px solid #e2e8f0;" class="dark-border dark-bg-card">
                             <p style="color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px; font-weight: 600;" class="dark-text-muted">
-                                💬 Feedback dari Instruktur
+                                💬 Masukan dari Instruktur
                             </p>
                             <p style="color: #475569; font-size: 13px; margin: 0; line-height: 1.6;" class="dark-text-secondary">
                                 {{ $submission->feedback }}
@@ -101,7 +101,7 @@
                         <table width="100%" cellspacing="0" cellpadding="0">
                             <tr>
                                 <td style="color: #64748b; font-size: 12px;" class="dark-text-muted">
-                                    Dinilai pada: {{ $submission->updated_at->format('d M Y, H:i') }} WIB
+                                    Dinilai pada: {{ $submission->updated_at->translatedFormat('d M Y, H:i') }} WIB
                                 </td>
                             </tr>
                         </table>

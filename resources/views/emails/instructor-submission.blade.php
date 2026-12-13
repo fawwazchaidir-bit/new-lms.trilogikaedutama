@@ -1,12 +1,12 @@
 @extends('emails.layout.base')
 
-@section('title', 'Submission Baru - ' . $submission->lesson->title)
+@section('title', 'Tugas Baru Masuk - ' . $submission->lesson->title)
 
 @section('content')
     {{-- Status Badge --}}
     <tr>
         <td style="background-color: #ffffff; padding: 0 40px;" class="dark-bg-card">
-            @include('emails.components.badge', ['type' => 'info', 'text' => 'Submission Baru'])
+            @include('emails.components.badge', ['type' => 'info', 'text' => 'Tugas Baru Masuk'])
         </td>
     </tr>
 
@@ -44,7 +44,7 @@
         </td>
     </tr>
 
-    {{-- Submission Details --}}
+    {{-- Detail tugas --}}
     <tr>
         <td style="background-color: #ffffff; padding: 0 40px 20px;" class="dark-bg-card">
             @component('emails.components.card', ['title' => 'Detail Tugas', 'icon' => '📝'])
@@ -57,10 +57,10 @@
                 </p>
 
                 <p style="color: #64748b; font-size: 13px; margin: 0 0 16px;" class="dark-text-secondary">
-                    ⏰ Dikumpulkan: {{ $submission->created_at->format('d M Y, H:i') }} WIB
+                    ⏰ Dikumpulkan: {{ $submission->created_at->translatedFormat('d M Y, H:i') }} WIB
                 </p>
 
-                {{-- Submission Preview --}}
+                {{-- Pratinjau jawaban --}}
                 @if($submission->content)
                     <div style="background-color: #f8fafc; border-left: 3px solid #4f46e5; border-radius: 4px; padding: 12px 16px; margin-top: 12px;" class="dark-bg-highlight dark-border">
                         <p style="color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 6px; font-weight: 600;" class="dark-text-muted">
@@ -81,7 +81,7 @@
                     </div>
                 @endif
 
-                {{-- Submission Stats --}}
+                {{-- Status penilaian --}}
                 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 16px;">
                     <tr>
                         <td style="padding: 12px; background-color: #f8fafc; border-radius: 8px; text-align: center;" class="dark-bg-highlight">
@@ -103,7 +103,7 @@
         <td style="background-color: #ffffff; padding: 10px 40px 30px;" class="dark-bg-card">
             @include('emails.components.button', [
                 'url' => route('admin.courses'),
-                'text' => 'Review & Nilai Tugas',
+                'text' => 'Tinjau & Nilai Tugas',
                 'icon' => '✅'
             ])
         </td>

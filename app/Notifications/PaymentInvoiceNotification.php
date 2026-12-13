@@ -12,6 +12,20 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /** Metode pembayaran Midtrans/internal -> label Indonesia (selain ini: kode diubah jadi kata, mis. "Bank transfer"). */
+    private const PAYMENT_LABELS = [
+        'bank_transfer' => 'Transfer Bank',
+        'echannel' => 'Mandiri Bill Payment',
+        'credit_card' => 'Kartu Kredit',
+        'gopay' => 'GoPay',
+        'shopeepay' => 'ShopeePay',
+        'qris' => 'QRIS',
+        'cstore' => 'Gerai Retail',
+        'akulaku' => 'Akulaku',
+        'manual' => 'Manual',
+        'free' => 'Gratis',
+    ];
+
     protected $transaction;
 
     public function __construct(Transaction $transaction)
@@ -38,12 +52,18 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
             $ctaUrl = $transaction->course ? url('/classroom/' . $transaction->course->slug) : url('/courses');
         }
 
+        $paymentType = $transaction->payment_type;
+        $paymentLabel = $paymentType
+            ? (self::PAYMENT_LABELS[$paymentType] ?? ucfirst(str_replace('_', ' ', $paymentType)))
+            : '-';
+
         return (new MailMessage)
             ->subject('✅ Invoice Pembayaran - ' . $transaction->code)
             ->view('emails.invoice', [
                 'transaction' => $transaction,
                 'itemName' => $itemName,
                 'ctaUrl' => $ctaUrl,
+                'paymentLabel' => $paymentLabel,
             ]);
     }
 

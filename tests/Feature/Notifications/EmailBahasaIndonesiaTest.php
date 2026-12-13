@@ -1,0 +1,428 @@
+<?php
+
+namespace Tests\Feature\Notifications;
+
+use App\Models\Certificate;
+use App\Models\Course;
+use App\Models\CourseModule;
+use App\Models\Enrollment;
+use App\Models\Lesson;
+use App\Models\Submission;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Notifications\AssignmentGradedNotification;
+use App\Notifications\AssignmentReminderNotification;
+use App\Notifications\CourseCompletedNotification;
+use App\Notifications\InstructorNewSubmissionNotification;
+use App\Notifications\LearningReminderNotification;
+use App\Notifications\NewEnrollmentNotification;
+use App\Notifications\PaymentInvoiceNotification;
+use App\Notifications\QueuedResetPassword;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Process\Process;
+use Tests\Feature\Security\BuildsLmsFixtures;
+use Tests\TestCase;
+
+/**
+ * Paket D (D5): semua email yang dikirim ke peserta berbahasa Indonesia.
+ *
+ * Email reset password: SATU kelas (QueuedResetPassword) dipakai jalur web (lupa password) dan jalur API
+ * server-to-server. Email lain (invoice, pendaftaran, sertifikat, pengingat, nilai tugas) tidak boleh memuat
+ * frasa Inggris bawaan Laravel maupun sisa teks Inggris di view.
+ */
+class EmailBahasaIndonesiaTest extends TestCase
+{
+    use RefreshDatabase;
+    use BuildsLmsFixtures;
+
+    private const API_KEY = 'kunci-uji';
+
+    /** Frasa Inggris bawaan Laravel (email markdown) yang tidak boleh muncul di email mana pun. */
+    private const FRASA_BAWAAN_LARAVEL = [
+        'You are receiving',
+        'Reset Password Notification',
+        'This password reset link will expire',
+        "If you're having trouble",
+        'If you did not request',
+        'Regards',
+        'Hello!',
+        'Whoops',
+        'All rights reserved',
+    ];
+
+    /** Sisa teks Inggris yang dulu ada di view email buatan sendiri. */
+    private const SISA_TEKS_INGGRIS = [
+        'Learning Management System',
+        'N/A',
+        'Lessons',
+        'Completed',
+        'Excellent',
+        'Good Job',
+        'Keep Trying',
+        'Download',
+        'Ready',
+        'Submission',
+        'Review &',
+        'Progress Anda',
+        'Feedback',
+        'Deadline',
+        'Beginner',
+        'Level:',
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['services.lms.api_key' => self::API_KEY, 'services.api_reset_mail.mode' => 'after_response']);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    /** Pesan email yang ditangkap transport "array" (didecode dari quoted-printable). */
+    private function emailTerkirim(): array
+    {
+        $transport = app('mail.manager')->mailer('array')->getSymfonyTransport();
+
+        return array_map(fn ($sent) => $sent->getOriginalMessage(), $transport->messages()->all());
+    }
+
+    private function badanEmail($message): string
+    {
+        return quoted_printable_decode($message->toString());
+    }
+
+    // ------------------------------------------------------------------ reset password: isi email
+
+    public function test_reset_email_is_fully_indonesian_with_exact_subject_and_body(): void
+    {
+        $user = User::factory()->create(['name' => 'Budi Santoso']);
+        $notification = new QueuedResetPassword('token-uji');
+
+        $mail = $notification->toMail($user);
+        $html = (string) $mail->render();
+        $expire = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
+
+        $this->assertSame('Atur Ulang Kata Sandi — LMS Trilogika', $mail->subject);
+        $this->assertSame('Atur Ulang Kata Sandi', $mail->actionText);
+        $this->assertStringContainsString('Halo, Budi Santoso!', $html);
+        $this->assertStringContainsString('mengatur ulang kata sandi', $html);
+        $this->assertStringContainsString('Atur Ulang Kata Sandi', $html);
+        $this->assertStringContainsString("{$expire} menit", $html);
+        $this->assertStringContainsString('abaikan', $html);
+        $this->assertStringContainsString('Salam, Tim Trilogika Edutama', $html);
+
+        foreach (self::FRASA_BAWAAN_LARAVEL as $frasa) {
+            $this->assertStringNotContainsString($frasa, $html, "Frasa Inggris \"{$frasa}\" masih muncul di email reset.");
+        }
+    }
+
+    public function test_reset_email_validity_follows_the_configured_expiry(): void
+    {
+        config(['auth.passwords.users.expire' => 15]);
+        $user = User::factory()->create();
+
+        $html = (string) (new QueuedResetPassword('token-uji'))->toMail($user)->render();
+
+        $this->assertStringContainsString('15 menit', $html);
+        $this->assertStringNotContainsString('60 menit', $html);
+    }
+
+    public function test_reset_email_button_and_fallback_link_point_to_the_password_reset_route(): void
+    {
+        $user = User::factory()->create(['email' => 'peserta@contoh.test']);
+        $mail = (new QueuedResetPassword('token-uji'))->toMail($user);
+        $html = (string) $mail->render();
+
+        $expected = route('password.reset', ['token' => 'token-uji', 'email' => 'peserta@contoh.test']);
+
+        $this->assertSame($expected, $mail->actionUrl);
+        // Tombol (href) dan tautan cadangan (teks) sama-sama ada di email.
+        $this->assertGreaterThanOrEqual(2, substr_count($html, 'reset-password/token-uji?email=peserta%40contoh.test'));
+        $this->assertStringContainsString('Jika tombol', $html);
+        $this->assertStringContainsString('tidak berfungsi', $html);
+    }
+
+    public function test_reset_link_host_comes_from_app_url_when_sent_from_the_queue_worker(): void
+    {
+        // Worker (artisan CLI) tidak punya request: host tautan harus dari config('app.url'), bukan localhost.
+        $script = <<<'PHP'
+require getcwd().'/vendor/autoload.php';
+$app = require getcwd().'/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$user = new App\Models\User(['name' => 'Budi', 'email' => 'budi@contoh.test']);
+echo (new App\Notifications\QueuedResetPassword('token-uji'))->toMail($user)->actionUrl;
+PHP;
+        $process = new Process([PHP_BINARY, '-r', $script], base_path(), ['APP_URL' => 'https://lms.contoh.test']);
+        $process->mustRun();
+
+        $this->assertSame('https://lms.contoh.test/reset-password/token-uji?email=budi%40contoh.test', trim($process->getOutput()));
+    }
+
+    // ------------------------------------------------------------------ reset password: perilaku kelas
+
+    public function test_notification_is_still_queueable_and_keeps_its_retry_settings(): void
+    {
+        $notification = new QueuedResetPassword('token-uji');
+
+        $this->assertInstanceOf(ShouldQueue::class, $notification);
+        $this->assertSame(3, $notification->tries);
+        $this->assertSame(30, $notification->backoff);
+    }
+
+    public function test_should_send_rejects_an_expired_token(): void
+    {
+        $user = User::factory()->create();
+        $token = Password::createToken($user);
+        $notification = new QueuedResetPassword($token);
+
+        $this->assertTrue($notification->shouldSend($user, 'mail'), 'Token baru harus dikirim.');
+
+        $this->travel((int) config('auth.passwords.users.expire') + 1)->minutes();
+
+        $this->assertFalse($notification->shouldSend($user, 'mail'), 'Token kedaluwarsa tidak boleh dikirim sebagai tautan mati.');
+    }
+
+    public function test_should_send_rejects_a_token_replaced_by_a_newer_request(): void
+    {
+        $user = User::factory()->create();
+        $old = Password::createToken($user);
+        $new = Password::createToken($user);
+
+        $this->assertFalse((new QueuedResetPassword($old))->shouldSend($user, 'mail'));
+        $this->assertTrue((new QueuedResetPassword($new))->shouldSend($user, 'mail'));
+    }
+
+    // ------------------------------------------------------------------ dua jalur, satu kelas
+
+    public function test_web_forgot_password_and_api_reset_use_the_same_notification_class(): void
+    {
+        Notification::fake();
+        $webUser = $this->makeUser('student');
+        $apiUser = $this->makeUser('student');
+
+        $this->post('/forgot-password', ['email' => $webUser->email])->assertSessionHasNoErrors();
+        $this->postJson('/api/v1/reset-password', ['email' => $apiUser->email], ['X-API-KEY' => self::API_KEY])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        Notification::assertSentToTimes($webUser, QueuedResetPassword::class, 1);
+        Notification::assertSentToTimes($apiUser, QueuedResetPassword::class, 1);
+        // Tidak ada lagi email reset bawaan Laravel (berbahasa Inggris) dari jalur mana pun.
+        Notification::assertNotSentTo($webUser, \Illuminate\Auth\Notifications\ResetPassword::class);
+        Notification::assertNotSentTo($apiUser, \Illuminate\Auth\Notifications\ResetPassword::class);
+    }
+
+    public function test_web_forgot_password_sends_the_indonesian_email_immediately_without_the_queue(): void
+    {
+        // Lupa password di web dikirim langsung (seperti sebelumnya): tidak menunggu worker cron per menit.
+        config(['mail.default' => 'array', 'queue.default' => 'database']);
+        Queue::fake();
+        $user = User::factory()->create(['name' => 'Siti Aminah']);
+
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
+
+        Queue::assertNothingPushed();
+        $messages = $this->emailTerkirim();
+        $this->assertCount(1, $messages);
+        $this->assertSame('Atur Ulang Kata Sandi — LMS Trilogika', $messages[0]->getSubject());
+        $this->assertSame($user->email, $messages[0]->getTo()[0]->getAddress());
+
+        $body = $this->badanEmail($messages[0]);
+        $this->assertStringContainsString('Halo, Siti Aminah!', $body);
+        $this->assertStringContainsString('Salam, Tim Trilogika Edutama', $body);
+        $this->assertStringContainsString('/reset-password/', $body);
+        foreach (self::FRASA_BAWAAN_LARAVEL as $frasa) {
+            $this->assertStringNotContainsString($frasa, $body);
+        }
+    }
+
+    public function test_link_in_the_web_email_opens_the_reset_screen_and_resets_the_password(): void
+    {
+        config(['mail.default' => 'array']);
+        $user = User::factory()->create();
+
+        $this->post('/forgot-password', ['email' => $user->email]);
+
+        preg_match('#reset-password/([A-Za-z0-9]+)\?email=#', $this->badanEmail($this->emailTerkirim()[0]), $m);
+        $this->assertNotEmpty($m[1] ?? null, 'Tautan reset tidak ditemukan di email.');
+
+        $this->get('/reset-password/'.$m[1].'?email='.urlencode($user->email))->assertOk();
+        $this->post('/reset-password', [
+            'token' => $m[1],
+            'email' => $user->email,
+            'password' => 'Sandi-Baru-123',
+            'password_confirmation' => 'Sandi-Baru-123',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+    }
+
+    public function test_api_path_delivers_the_same_indonesian_email_over_the_mail_transport(): void
+    {
+        config(['mail.default' => 'array']);
+        $user = $this->makeUser('student');
+
+        $this->postJson('/api/v1/reset-password', ['email' => $user->email], ['X-API-KEY' => self::API_KEY])->assertOk();
+
+        $messages = $this->emailTerkirim();
+        $this->assertCount(1, $messages);
+        $this->assertSame('Atur Ulang Kata Sandi — LMS Trilogika', $messages[0]->getSubject());
+        $this->assertStringContainsString('Salam, Tim Trilogika Edutama', $this->badanEmail($messages[0]));
+    }
+
+    // ------------------------------------------------------------------ email lain: tidak ada teks Inggris
+
+    /** @return array<string, array{0: string}> */
+    public static function mailNotifications(): array
+    {
+        return [
+            'invoice' => ['invoice'],
+            'pendaftaran' => ['enrollment'],
+            'sertifikat' => ['completed'],
+            'nilai tugas' => ['graded'],
+            'pengingat tugas' => ['assignment_reminder'],
+            'pengingat belajar' => ['learning_reminder'],
+            'tugas masuk (instruktur)' => ['instructor_submission'],
+        ];
+    }
+
+    private function buildMail(string $kind): MailMessage
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 09:05:00'));
+
+        $instructor = $this->makeUser('instructor');
+        $student = $this->makeUser('student');
+        $student->update(['name' => 'Rina Wulandari']);
+        $course = $this->makeCourse($instructor, ['title' => 'Dasar K3 Konstruksi', 'slug' => 'dasar-k3']);
+        $module = CourseModule::factory()->create(['course_id' => $course->id]);
+        $lessons = Lesson::factory()->count(3)->create(['module_id' => $module->id]);
+        $enrollment = $this->enroll($student, $course);
+
+        return match ($kind) {
+            'invoice' => (new PaymentInvoiceNotification(Transaction::create([
+                'user_id' => $student->id, 'course_id' => $course->id, 'code' => 'TRX-UJI0001',
+                'original_amount' => 200000, 'amount' => 150000, 'discount_amount' => 50000,
+                'status' => 'paid', 'payment_type' => 'bank_transfer',
+            ])))->toMail($student),
+            'enrollment' => (new NewEnrollmentNotification($enrollment))->toMail($student),
+            'completed' => (new CourseCompletedNotification($course, Certificate::create([
+                'user_id' => $student->id, 'course_id' => $course->id, 'certificate_code' => 'LMS-2026-00042',
+                'uuid' => (string) \Illuminate\Support\Str::uuid(), 'status' => 'published',
+                'final_score' => 90, 'grade' => 'A', 'issued_at' => now(),
+            ])))->toMail($student),
+            'graded' => (new AssignmentGradedNotification($this->submissionFor($student, $course, $lessons[0], 80)))->toMail($student),
+            'assignment_reminder' => (new AssignmentReminderNotification($course, now()->addDays(2), false))->toMail($student),
+            'learning_reminder' => (new LearningReminderNotification($enrollment, 1, 3))->toMail($student),
+            'instructor_submission' => $this->instructorSubmissionMail($student, $course, $lessons[0], $instructor),
+        };
+    }
+
+    /**
+     * View instructor-submission memakai route('admin.courses'), nama yang TIDAK ada di aplikasi (yang ada:
+     * admin.courses.index) dan membaca $submission->lesson yang tidak ada di model Submission: bug lama di luar D5
+     * (email ini gagal dikirim oleh worker), dilaporkan di PR. Di tes, route pengganti didaftarkan agar teks view
+     * tetap bisa diperiksa bahasanya.
+     */
+    private function instructorSubmissionMail(User $student, Course $course, Lesson $lesson, User $instructor): MailMessage
+    {
+        if (! \Illuminate\Support\Facades\Route::has('admin.courses')) {
+            \Illuminate\Support\Facades\Route::get('/uji-admin-courses', fn () => '')->name('admin.courses');
+            app('router')->getRoutes()->refreshNameLookups();
+        }
+
+        return (new InstructorNewSubmissionNotification($this->submissionFor($student, $course, $lesson, null)))->toMail($instructor);
+    }
+
+    /** Submission dengan relasi lesson/course, bentuk yang diharapkan view email (grade hanya untuk email nilai). */
+    private function submissionFor(User $student, Course $course, Lesson $lesson, ?int $grade): Submission
+    {
+        $submission = Submission::create([
+            'user_id' => $student->id, 'course_id' => $course->id, 'file_path' => 'x.pdf', 'file_name' => 'x.pdf',
+            'file_type' => 'application/pdf', 'file_size' => 4, 'status' => $grade ? 'graded' : 'pending',
+            'feedback' => 'Sudah baik, lengkapi lampiran.',
+        ]);
+        $submission->setRelation('lesson', $lesson);
+        $submission->setRelation('course', $course);
+        $submission->setRelation('user', $student);
+        if ($grade !== null) {
+            $submission->setAttribute('grade', $grade);
+        }
+
+        return $submission;
+    }
+
+    #[DataProvider('mailNotifications')]
+    public function test_other_emails_have_no_english_leftovers(string $kind): void
+    {
+        $html = (string) $this->buildMail($kind)->render();
+
+        $this->assertStringContainsString('<html lang="id"', $html);
+        foreach (array_merge(self::FRASA_BAWAAN_LARAVEL, self::SISA_TEKS_INGGRIS) as $frasa) {
+            $this->assertStringNotContainsString($frasa, $html, "Teks Inggris \"{$frasa}\" masih muncul di email {$kind}.");
+        }
+        // Tanggal memakai nama bulan Indonesia (Des), bukan Dec.
+        $this->assertDoesNotMatchRegularExpression('/\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d/', $html);
+    }
+
+    public function test_invoice_email_is_indonesian_with_localized_date_and_payment_method(): void
+    {
+        $html = (string) $this->buildMail('invoice')->render();
+
+        $this->assertStringContainsString('Sistem Manajemen Pembelajaran', $html);
+        $this->assertStringContainsString('Semua hak dilindungi.', $html);
+        $this->assertStringContainsString('12 Des 2026, 09:05 WIB', $html);
+        $this->assertStringContainsString('Transfer Bank', $html);
+        $this->assertStringNotContainsString('Bank transfer', $html);
+        $this->assertStringContainsString('Rp 150.000', $html);
+    }
+
+    public function test_certificate_email_shows_the_certificate_code_and_indonesian_labels(): void
+    {
+        $html = (string) $this->buildMail('completed')->render();
+
+        // Dulu view membaca atribut yang tidak ada (certificate_number): baris "Nomor Sertifikat" kosong.
+        $this->assertStringContainsString('LMS-2026-00042', $html);
+        $this->assertStringContainsString('Unduh Sertifikat', $html);
+        $this->assertStringContainsString('12 Des 2026', $html);
+        $this->assertStringContainsString('Materi', $html);
+        $this->assertStringContainsString('Selesai', $html);
+    }
+
+    public function test_learning_reminder_uses_indonesian_relative_time(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 09:05:00'));
+        $student = User::factory()->create();
+        $course = $this->makeCourse();
+        $enrollment = $this->enroll($student, $course);
+        $enrollment->forceFill(['updated_at' => now()->subDays(9)])->saveQuietly();
+
+        $html = (string) (new LearningReminderNotification($enrollment->fresh(), 1, 3))->toMail($student)->render();
+
+        $this->assertStringContainsString('yang lalu', $html);
+        $this->assertStringNotContainsString(' ago', $html);
+    }
+
+    public function test_database_notification_texts_are_indonesian(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 09:05:00'));
+        $student = $this->makeUser('student');
+        $course = $this->makeCourse(null, ['title' => 'Dasar K3', 'slug' => 'dasar-k3']);
+        $enrollment = $this->enroll($student, $course);
+
+        $learning = (new LearningReminderNotification($enrollment, 1, 4))->toArray($student);
+        $assignment = (new AssignmentReminderNotification($course, Carbon::parse('2026-12-20'), false))->toArray($student);
+
+        $this->assertSame('Dasar K3 — Kemajuan: 25%', $learning['message']);
+        $this->assertSame('Dasar K3 — Belum mengumpulkan tugas akhir — Batas waktu: 20 Des 2026', $assignment['message']);
+    }
+}

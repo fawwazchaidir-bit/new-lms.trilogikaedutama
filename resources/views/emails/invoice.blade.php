@@ -20,7 +20,7 @@
                                         <h1 style="color: #ffffff; font-size: 24px; font-weight: 700; margin: 0 0 4px;">
                                             {{ config('app.name', 'LMS Trilogika') }}
                                         </h1>
-                                        <p style="color: rgba(255,255,255,0.8); font-size: 13px; margin: 0;">Learning Management System</p>
+                                        <p style="color: rgba(255,255,255,0.8); font-size: 13px; margin: 0;">Sistem Manajemen Pembelajaran</p>
                                     </td>
                                     <td align="right" style="vertical-align: top;">
                                         <div style="background: rgba(255,255,255,0.2); border-radius: 12px; padding: 10px 18px; display: inline-block;">
@@ -120,7 +120,7 @@
                                             <tr>
                                                 <td style="color: #64748b; font-size: 13px;">Tanggal</td>
                                                 <td align="right" style="color: #1e293b; font-size: 13px; font-weight: 600;">
-                                                    {{ $transaction->updated_at->format('d M Y, H:i') }} WIB
+                                                    {{ $transaction->updated_at->translatedFormat('d M Y, H:i') }} WIB
                                                 </td>
                                             </tr>
                                         </table>
@@ -132,7 +132,7 @@
                                             <tr>
                                                 <td style="color: #64748b; font-size: 13px;">Metode Pembayaran</td>
                                                 <td align="right" style="color: #1e293b; font-size: 13px; font-weight: 600;">
-                                                    {{ ucfirst(str_replace('_', ' ', $transaction->payment_type ?? 'N/A')) }}
+                                                    {{ $paymentLabel }}
                                                 </td>
                                             </tr>
                                         </table>
@@ -223,7 +223,7 @@
                                 Jika ada pertanyaan, hubungi kami di <a href="mailto:support@trilogikaedutama.id" style="color: #4f46e5; text-decoration: none;">support@trilogikaedutama.id</a>
                             </p>
                             <p style="color: #cbd5e1; font-size: 11px; margin: 16px 0 0; text-align: center;">
-                                © {{ date('Y') }} {{ config('app.name', 'LMS Trilogika') }}. All rights reserved.
+                                © {{ date('Y') }} {{ config('app.name', 'LMS Trilogika') }}. Semua hak dilindungi.
                             </p>
                         </td>
                     </tr>

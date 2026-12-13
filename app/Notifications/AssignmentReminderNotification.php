@@ -58,7 +58,7 @@ class AssignmentReminderNotification extends Notification implements ShouldQueue
             : 'Belum mengumpulkan tugas akhir';
 
         if ($this->deadline) {
-            $message .= ' — Deadline: ' . $this->deadline->format('d M Y');
+            $message .= ' — Batas waktu: ' . $this->deadline->translatedFormat('d M Y');
         }
 
         return [
