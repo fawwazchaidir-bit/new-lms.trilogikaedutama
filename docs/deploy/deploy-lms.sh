@@ -11,7 +11,8 @@
 #   - kode HTTP 5xx atau 000 (bukan hanya 500) pada /, /login, dan build/manifest.json memicu rollback;
 #   - /.env yang menjawab 200 memicu rollback (rahasia terbuka lebih buruk daripada deploy gagal);
 #   - log galat dibaca dari laravel.log DAN laravel-YYYY-MM-DD.log (LOG_STACK=daily, Paket D10);
-#   - cadangan kode/DB diperiksa utuh (gzip -t) sebelum apa pun disentuh;
+#   - cadangan kode (tar -tzf) dan DB (gzip -t) diperiksa utuh sebelum apa pun disentuh; `artisan down` yang gagal menghentikan skrip;
+#     rollback yang gagal dilaporkan terang-terangan (tidak berpura-pura selesai);
 #   - berkas sementara lewat mktemp (bukan /tmp/stg-ms.txt tetap) dan opsi --cek-saja.
 #   Paket vendor kini membawa vendor/autoload.php sendiri, jadi 2b-vendor-autoload.zip tidak ada lagi.
 #
@@ -103,10 +104,17 @@ code() { curl -s -o /dev/null -m 25 -w '%{http_code}' "$URL/$1"; }
 rollback() {
   MAINT=0   # supaya trap EXIT tidak mengulang rollback
   echo ">>> ROLLBACK ke versi lama"
-  tar xzf "$BK" -C "$APP" && rm -f "$APP"/bootstrap/cache/*.php
-  fixperm
-  (cd "$APP" && "$PHP" artisan up)
-  echo ">>> rollback selesai"
+  if tar xzf "$BK" -C "$APP"; then
+    rm -f "$APP"/bootstrap/cache/*.php
+    fixperm
+    (cd "$APP" && "$PHP" artisan up)
+    echo ">>> rollback selesai"
+  else
+    # Jangan berpura-pura berhasil: kode di $APP bisa setengah lama setengah baru.
+    fixperm
+    (cd "$APP" && "$PHP" artisan up)
+    echo "!!! ROLLBACK GAGAL: tar xzf $BK gagal. Kode di $APP mungkin campuran lama dan baru. Pulihkan MANUAL (SOP-RILIS-CPANEL.md, bagian 9) sebelum apa pun."
+  fi
 }
 bersihkan() {
   local kode=$?
@@ -124,7 +132,7 @@ trap 'exit 143' TERM
 # ---- gate: tidak menyentuh apa pun --------------------------------------------------------------
 echo "versi: $VERSI | aplikasi: $APP | rilis: $RILIS | uji: $STG | url: $URL | pending diharapkan: $PENDING"
 [ -s "$BK" ] || die "backup kode tidak ada: $BK"
-gzip -t "$BK" 2>/dev/null || die "backup kode rusak (gzip -t gagal): $BK"
+tar -tzf "$BK" > /dev/null 2>&1 || die "backup kode rusak (tar -tzf gagal): $BK"
 [ -s "$BKDB" ] || die "backup database tidak ada: $BKDB"
 gzip -t "$BKDB" 2>/dev/null || die "backup database rusak (gzip -t gagal): $BKDB"
 if ! gzip -dc "$BKDB" 2>/dev/null | tail -n 5 | grep -q 'Dump completed'; then
@@ -152,7 +160,7 @@ fi
 
 # ---- pasang -------------------------------------------------------------------------------------
 echo "== Pasang"
-"$PHP" artisan down --retry=60
+"$PHP" artisan down --retry=60 || die "php artisan down gagal; belum ada yang diubah"
 MAINT=1
 for z in $ZIPS; do
   if unzip -oq "$RILIS/$z.zip" -d .; then echo "ok $z"; else echo "unzip $z gagal"; rollback; exit 1; fi

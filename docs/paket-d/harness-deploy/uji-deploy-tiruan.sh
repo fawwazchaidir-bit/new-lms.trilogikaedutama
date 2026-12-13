@@ -39,7 +39,9 @@ switch ($cmd) {
         for ($i = 1; $i <= 3; $i++) { echo "  Ran   2026_01_0$i-dummy\n"; }
         for ($i = 1; $i <= $n; $i++) { echo "  Pending   2026_12_1$i-baru\n"; }
         exit(0);
-    case 'down': @mkdir("$dir/storage/framework", 0775, true); touch("$dir/storage/framework/down"); echo "mode pemeliharaan aktif\n"; exit(0);
+    case 'down':
+        if (is_file("$dir/app/down-gagal")) { fwrite(STDERR, "tidak bisa menulis storage/framework/down\n"); exit(1); }
+        @mkdir("$dir/storage/framework", 0775, true); touch("$dir/storage/framework/down"); echo "mode pemeliharaan aktif\n"; exit(0);
     case 'up': @unlink("$dir/storage/framework/down"); echo "situs aktif\n"; exit(0);
     case 'optimize:clear': exit(0);
 }
@@ -58,6 +60,14 @@ kode=200
 printf '%s' "$kode"
 SH
 chmod +x "$W/bin/curl"
+# tar TIRUAN: meneruskan ke tar asli, kecuali "tar xzf" (rollback) ketika TAR_GAGAL_XZF diisi.
+TAR_ASLI=$(command -v tar)
+cat > "$W/bin/tar" <<SH
+#!/bin/bash
+if [ -n "\${TAR_GAGAL_XZF:-}" ] && [ "\$1" = xzf ]; then echo "tar tiruan: gagal sesuai skenario" >&2; exit 2; fi
+exec "$TAR_ASLI" "\$@"
+SH
+chmod +x "$W/bin/tar"
 
 # ---- membangun satu kasus -----------------------------------------------------------------------
 # Paket rilis: zip dibuat dengan umask 077 (berkas 600) seperti insiden 10 Des, supaya normalisasi izin ikut teruji.
@@ -185,6 +195,21 @@ siapkan K baik 2
 ( umask 077; bash "$DEPLOY" t1 --zip '../../etc/passwd' > "$H/k4.txt" 2>&1 ); r4=$?
 cek "tanpa versi, versi '../x', --pending abc, --zip berbahaya: semuanya kode keluar 2" test "$r1$r2$r3$r4" = 2222
 cek "tidak ada yang diubah" tak_diubah
+
+echo "== L. php artisan down gagal -> berhenti sebelum mengubah apa pun"
+siapkan L baik 2; touch "$APP/app/down-gagal"; deploy --pending 2
+cek "kode keluar 1 dan pesan BERHENTI" bash -c "test \"\$(cat '$H/rc')\" = 1 && grep -q 'BERHENTI: php artisan down gagal' '$H/keluaran.txt'"
+cek "tidak ada yang diubah" tak_diubah
+
+echo "== M. cadangan kode berupa gzip sah tetapi bukan tar -> berhenti (gzip -t saja tidak cukup)"
+# Isi dibuat 4096 byte: GNU tar membiarkan masukan yang lebih pendek dari satu blok (512 byte) tanpa galat.
+siapkan M baik 2; yes "bukan tar" | head -c 4096 | gzip > "$H/backup-pra-t1-20261210-0826.tar.gz"; deploy --pending 2
+cek "kode keluar 1 dan pesan BERHENTI cadangan rusak" bash -c "test \"\$(cat '$H/rc')\" = 1 && grep -q 'BERHENTI: backup kode rusak' '$H/keluaran.txt'"
+cek "tidak ada yang diubah" tak_diubah
+
+echo "== N. rollback itu sendiri gagal (tar xzf gagal) -> dilaporkan terang-terangan, bukan 'selesai'"
+siapkan N http500 2; TAR_GAGAL_XZF=1 deploy --pending 2
+cek "kode keluar 1, ROLLBACK GAGAL tercetak, 'rollback selesai' TIDAK tercetak" bash -c "test \"\$(cat '$H/rc')\" = 1 && grep -q 'ROLLBACK GAGAL' '$H/keluaran.txt' && ! grep -q 'rollback selesai' '$H/keluaran.txt'"
 
 echo
 echo "Ringkasan: $LULUS lulus, $GAGAL gagal"
