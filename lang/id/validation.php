@@ -182,12 +182,16 @@ return [
     | Nama Atribut
     |--------------------------------------------------------------------------
     |
-    | Nama kolom yang tampil di pesan, supaya "password" menjadi "kata sandi".
-    | Hanya kolom umum di formulir publik (masuk, daftar, atur ulang kata sandi).
+    | Nama kolom yang tampil di pesan, supaya "password" menjadi "kata sandi" dan
+    | "category_id" menjadi "kategori", bukan nama kolom mentah ("Category id wajib
+    | diisi."). Berlaku untuk formulir publik (masuk, daftar, atur ulang kata sandi)
+    | dan formulir admin/instruktur (Livewire). Nama atribut yang dipasang langsung
+    | di komponen tetap menang. Kolom baru yang divalidasi: tambahkan di sini.
     |
     */
 
     'attributes' => [
+        // Formulir publik
         'name' => 'nama',
         'email' => 'email',
         'password' => 'kata sandi',
@@ -195,6 +199,84 @@ return [
         'current_password' => 'kata sandi saat ini',
         'token' => 'token',
         'phone' => 'nomor telepon',
+
+        // Kursus dan materi
+        'title' => 'judul',
+        'slug' => 'alamat URL (slug)',
+        'description' => 'deskripsi',
+        'long_description' => 'deskripsi lengkap',
+        'category_id' => 'kategori',
+        'course_id' => 'kursus',
+        'thumbnail' => 'gambar sampul',
+        'image' => 'gambar',
+        'icon' => 'ikon',
+        'articleImage' => 'gambar artikel',
+        'price' => 'harga',
+        'status' => 'status',
+        'is_active' => 'status aktif',
+        'order' => 'urutan',
+        'notes' => 'catatan',
+        'content' => 'isi',
+        'file' => 'berkas',
+        'key_takeaways' => 'poin penting',
+        'key_takeaways.*' => 'poin penting',
+        'terms_conditions' => 'syarat dan ketentuan',
+        'bnsp_certification_link' => 'tautan sertifikasi BNSP',
+        'lessonTitle' => 'judul materi',
+        'lessonType' => 'jenis materi',
+        'duration_minutes' => 'durasi (menit)',
+
+        // Tugas akhir dan penilaian
+        'submission_enabled' => 'pengumpulan tugas',
+        'submission_deadline' => 'batas waktu pengumpulan tugas',
+        'submission_validity_days' => 'masa berlaku pengumpulan tugas (hari)',
+        'submission_instructions' => 'petunjuk tugas',
+        'taskNotes' => 'catatan tugas',
+        'taskFile' => 'berkas tugas',
+        'gradingScore' => 'nilai',
+        'gradingFeedback' => 'masukan',
+        'gradingStatus' => 'status penilaian',
+        'passing_grade' => 'nilai kelulusan',
+
+        // Kuis, pre-test, dan post-test
+        'passing_score' => 'nilai kelulusan',
+        'quiz_weight' => 'bobot kuis',
+        'post_test_weight' => 'bobot post-test',
+        'shuffle_questions' => 'acak soal',
+        'shuffle_options' => 'acak pilihan jawaban',
+        'allow_retry' => 'izin mengulang',
+        'max_attempts' => 'batas percobaan',
+        'random_questions_count' => 'jumlah soal acak',
+        'questionText' => 'teks soal',
+        'questionPoint' => 'poin soal',
+        'options' => 'pilihan jawaban',
+        'options.*.text' => 'teks pilihan jawaban',
+        'correctOptionIndex' => 'jawaban benar',
+
+        // Promo, transaksi, dan peserta
+        'code' => 'kode',
+        'value' => 'nilai',
+        'is_percentage' => 'jenis diskon (persen)',
+        'min_purchase_amount' => 'minimum pembelian',
+        'max_uses' => 'batas pemakaian',
+        'start_date' => 'tanggal mulai',
+        'end_date' => 'tanggal berakhir',
+        'transaction_code' => 'kode transaksi',
+        'payment_ref' => 'referensi pembayaran',
+        'reason' => 'alasan',
+        'newStatus' => 'status baru',
+        'role' => 'peran',
+        'is_admin_only' => 'khusus admin',
+        'selectedUserId' => 'peserta',
+        'selectedCourseId' => 'kursus',
+        'selectedCourses' => 'kursus yang dipilih',
+        'selected_courses' => 'kursus yang dipilih',
+        'selected_courses.*' => 'kursus yang dipilih',
+
+        // Pengaturan pengingat
+        'settings.reminder_send_time' => 'jam pengiriman pengingat',
+        'settings.reminder_inactive_days' => 'batas hari tidak aktif',
+        'settings.reminder_frequency_days' => 'frekuensi pengingat (hari)',
     ],
 
 ];

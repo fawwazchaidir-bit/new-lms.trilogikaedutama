@@ -132,6 +132,41 @@ PHP;
         $this->assertStringNotContainsString('validation.', $messages->toJson());
     }
 
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function kolomFormAdmin(): array
+    {
+        return [
+            'title' => ['title', 'Judul wajib diisi.'],
+            'category_id' => ['category_id', 'Kategori wajib diisi.'],
+            'price' => ['price', 'Harga wajib diisi.'],
+            'slug' => ['slug', 'Alamat URL (slug) wajib diisi.'],
+            'thumbnail' => ['thumbnail', 'Gambar sampul wajib diisi.'],
+            'promo code' => ['code', 'Kode wajib diisi.'],
+            'description' => ['description', 'Deskripsi wajib diisi.'],
+            'nilai penilaian' => ['gradingScore', 'Nilai wajib diisi.'],
+            'teks soal' => ['questionText', 'Teks soal wajib diisi.'],
+            'batas waktu tugas' => ['submission_deadline', 'Batas waktu pengumpulan tugas wajib diisi.'],
+            'tanggal mulai' => ['start_date', 'Tanggal mulai wajib diisi.'],
+            'jam pengingat' => ['settings.reminder_send_time', 'Jam pengiriman pengingat wajib diisi.'],
+        ];
+    }
+
+    #[DataProvider('kolomFormAdmin')]
+    public function test_admin_form_validation_messages_use_indonesian_field_names(string $field, string $expected): void
+    {
+        // Dulu: "Category id wajib diisi." (nama kolom mentah di tengah kalimat Indonesia).
+        $errors = Validator::make([], [$field => 'required'])->errors();
+
+        $this->assertSame($expected, $errors->first($field));
+    }
+
+    public function test_admin_form_wildcard_field_names_are_indonesian(): void
+    {
+        $errors = Validator::make(['options' => [['text' => '']]], ['options.*.text' => 'required'])->errors();
+
+        $this->assertSame('Teks pilihan jawaban wajib diisi.', $errors->first('options.0.text'));
+    }
+
     public function test_framework_messages_are_indonesian(): void
     {
         $this->assertSame('Kata sandi yang Anda masukkan salah.', trans('auth.password'));
@@ -140,6 +175,55 @@ PHP;
         $this->assertStringContainsString('Sebelumnya', trans('pagination.previous'));
         $this->assertStringContainsString('Berikutnya', trans('pagination.next'));
         $this->assertStringNotContainsString('validation.', trans('validation.unique', ['attribute' => 'email']));
+    }
+
+    // ------------------------------------------------------------------ terjemahan benar-benar Indonesia
+
+    /** @return array<string, mixed> */
+    private function flatten(array $lines, string $prefix = ''): array
+    {
+        $out = [];
+        foreach ($lines as $key => $value) {
+            is_array($value) ? $out += $this->flatten($value, $prefix.$key.'.') : $out[$prefix.$key] = $value;
+        }
+
+        return $out;
+    }
+
+    public function test_no_indonesian_lang_line_is_left_as_the_english_framework_text(): void
+    {
+        // Tes kelengkapan di atas hanya memeriksa KUNCI ada; kalimat yang masih Inggris (mis. passwords.token) lolos.
+        $sama = [];
+        foreach (['auth', 'passwords', 'pagination', 'validation'] as $file) {
+            $english = $this->flatten(require base_path("vendor/laravel/framework/src/Illuminate/Translation/lang/en/{$file}.php"));
+            $indonesian = $this->flatten(require base_path("lang/id/{$file}.php"));
+            foreach ($english as $key => $value) {
+                if (isset($indonesian[$key]) && $indonesian[$key] === $value) {
+                    $sama[] = "{$file}.{$key}";
+                }
+            }
+        }
+        $this->assertSame([], $sama, 'Baris lang/id yang masih sama dengan teks Inggris framework.');
+
+        // id.json: kunci adalah teks Inggris; nilai harus berbeda, kecuali kata yang memang sama.
+        $sama = [];
+        foreach (json_decode(file_get_contents(base_path('lang/id.json')), true) as $kunci => $nilai) {
+            if ($kunci === $nilai && ! in_array($kunci, ['Email'], true)) {
+                $sama[] = $kunci;
+            }
+        }
+        $this->assertSame([], $sama, 'Entri lang/id.json yang belum diterjemahkan.');
+    }
+
+    public function test_password_broker_statuses_and_secure_area_texts_are_indonesian(): void
+    {
+        $this->assertSame('Token pengaturan ulang kata sandi tidak valid atau sudah kedaluwarsa.', trans('passwords.token'));
+        $this->assertSame('Kata sandi Anda telah diatur ulang.', trans('passwords.reset'));
+        $this->assertSame('Mohon tunggu sebentar sebelum mencoba lagi.', trans('passwords.throttled'));
+        $this->assertSame('Kata Sandi', __('Password'));
+        $this->assertSame('Konfirmasi', __('Confirm'));
+        $this->assertSame('Konfirmasi Kata Sandi', __('Confirm Password'));
+        $this->assertStringStartsWith('Ini adalah area aman aplikasi.', __('This is a secure area of the application. Please confirm your password before continuing.'));
     }
 
     // ------------------------------------------------------------------ formulir publik
@@ -222,5 +306,11 @@ PHP;
         $this->assertStringContainsString('hasil', $html);
         $this->assertStringNotContainsString('pagination.previous', $html);
         $this->assertStringNotContainsString('Showing', $html);
+
+        // Kalimat penuh: "to"/"of" yang lolos terjemahan membuatnya setengah Inggris ("Menampilkan 6 to 10 of 40 hasil").
+        $teks = preg_replace('/\s+/', ' ', trim(strip_tags($html)));
+        $this->assertStringContainsString('Menampilkan 6 sampai 10 dari 40 hasil', $teks);
+        $this->assertStringContainsString('aria-label="Navigasi Halaman"', $html);
+        $this->assertStringContainsString('aria-label="Ke halaman 3"', $html);
     }
 }
