@@ -44,6 +44,9 @@ return [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
+        // Paket D (D3): batalkan order Midtrans lama (usaha terbaik, hanya bila masih pending) setelah promo
+        // dipasang/dilepas. Matikan dengan MIDTRANS_CANCEL_SUPERSEDED=false bila perilaku Midtrans mengganggu.
+        'cancel_superseded' => env('MIDTRANS_CANCEL_SUPERSEDED', true),
     ],
 
     /*
@@ -65,6 +68,19 @@ return [
     */
     'lms' => [
         'api_key' => env('LMS_API_KEY'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Rute lama GET /api/v1/auth (email dan kata sandi di URL) — Paket D (D7)
+    |--------------------------------------------------------------------------
+    | allow_get : true (bawaan) = rute GET masih jalan, tetapi tiap pemakaian dicatat (api.auth.get_used) dan diberi
+    |             header Deprecation. false = GET dijawab 405 "Gunakan POST" tanpa memproses kredensial. POST tidak terpengaruh.
+    | Dibaca lewat config() supaya tetap jalan setelah `php artisan config:cache`. filter_var memastikan nilai "false",
+    | "0", "off", kosong, atau salah ketik terbaca false (gagal-tertutup); hanya true/1/on/yes yang terbaca true.
+    */
+    'api_auth' => [
+        'allow_get' => filter_var(env('API_AUTH_ALLOW_GET', true), FILTER_VALIDATE_BOOLEAN),
     ],
 
     /*

@@ -31,6 +31,15 @@
         <p class="text-sm text-gray-500 mt-1">Pantau dan kelola semua transaksi pembayaran</p>
     </div>
 
+    {{-- Peringatan transaksi perlu tinjauan (D3): uang mungkin sudah masuk, admin harus memutuskan --}}
+    @if($stats['needs_review'] > 0)
+        <button type="button" wire:click="$set('statusFilter', 'needs_review')"
+            class="mb-4 w-full text-left p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm flex items-center gap-2">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+            <span><strong>{{ number_format($stats['needs_review']) }} transaksi perlu tinjauan</strong>: uang mungkin sudah masuk tetapi akses belum diberikan otomatis. Klik untuk melihat daftarnya.</span>
+        </button>
+    @endif
+
     {{-- Stats Cards --}}
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
         <div class="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
@@ -68,7 +77,7 @@
                     <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
-                    <input wire:model.live.debounce.300ms="search" type="text" placeholder="Cari kode transaksi, nama user, email, atau kursus..."
+                    <input wire:model.live.debounce.300ms="search" type="text" placeholder="Cari kode transaksi (juga kode lama), nama user, email, atau kursus..."
                         class="w-full pl-10 pr-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition-all">
                 </div>
             </div>
@@ -83,6 +92,7 @@
                     <option value="expired">⏰ Expired</option>
                     <option value="failed">❌ Gagal</option>
                     <option value="cancelled">🚫 Dibatalkan</option>
+                    <option value="needs_review">⚠️ Perlu tinjauan</option>
                 </select>
             </div>
 
@@ -165,6 +175,11 @@
                                 <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusConfig['bg'] }} {{ $statusConfig['text'] }}">
                                     {{ $statusConfig['label'] }}
                                 </span>
+                                @if($txn->needs_review_at)
+                                    <span class="mt-1 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700" title="Uang mungkin sudah masuk; buka Detail untuk catatannya">
+                                        ⚠️ Perlu tinjauan
+                                    </span>
+                                @endif
                             </td>
 
                             {{-- Date --}}
@@ -335,6 +350,50 @@
                             </div>
                         @endif
                     </div>
+
+                    {{-- Perlu tinjauan (D3) --}}
+                    @if($selectedTransaction->needs_review_at)
+                        <div class="bg-red-50 border border-red-200 rounded-xl p-4 space-y-2">
+                            <p class="text-xs text-red-600 uppercase tracking-wide font-bold">⚠️ Perlu tinjauan sejak {{ $selectedTransaction->needs_review_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }}</p>
+                            <p class="text-sm text-red-800" style="white-space: pre-line">{{ $selectedTransaction->needs_review_note }}</p>
+                            <p class="text-xs text-red-700">Akses tidak diberikan otomatis. Periksa dasbor Midtrans, putuskan (beri akses lewat Ubah Status, atau kembalikan dana di Midtrans), lalu tandai selesai.</p>
+                            <button wire:click="resolveReview({{ $selectedTransaction->id }})"
+                                wire:confirm="Tandai transaksi {{ $selectedTransaction->code }} sudah selesai ditinjau?"
+                                class="px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700 transition-colors">
+                                Tandai selesai ditinjau
+                            </button>
+                        </div>
+                    @elseif($selectedTransaction->needs_review_note)
+                        <div class="bg-gray-50 rounded-xl p-4">
+                            <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Catatan tinjauan (selesai)</p>
+                            <p class="text-xs text-gray-600" style="white-space: pre-line">{{ $selectedTransaction->needs_review_note }}</p>
+                        </div>
+                    @endif
+
+                    {{-- Riwayat kode (D3): setiap kode/order_id Midtrans yang pernah dipakai transaksi ini --}}
+                    @if($selectedTransaction->codes->isNotEmpty())
+                        <div class="bg-gray-50 rounded-xl p-4 space-y-2">
+                            <p class="text-xs text-gray-400 uppercase tracking-wide mb-1">Riwayat kode (order_id Midtrans)</p>
+                            @foreach($selectedTransaction->codes->sortBy('id') as $codeRow)
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <span class="font-mono text-gray-700 break-all">{{ $codeRow->code }}</span>
+                                    <span class="flex items-center gap-1 flex-shrink-0">
+                                        <span class="text-gray-500">Rp {{ number_format($codeRow->amount, 0, ',', '.') }}</span>
+                                        @if($codeRow->code === $selectedTransaction->code)
+                                            <span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 rounded font-semibold">aktif</span>
+                                        @endif
+                                        @if($codeRow->settled_outcome === 'applied')
+                                            <span class="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded font-semibold">melunasi</span>
+                                        @elseif($codeRow->settled_outcome === 'duplicate')
+                                            <span class="px-1.5 py-0.5 bg-red-50 text-red-700 rounded font-semibold">lunas ganda</span>
+                                        @elseif($codeRow->settled_outcome === 'mismatch')
+                                            <span class="px-1.5 py-0.5 bg-red-50 text-red-700 rounded font-semibold">nominal beda</span>
+                                        @endif
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
 
                 {{-- Footer --}}
@@ -382,6 +441,12 @@
                             class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none resize-none"
                             placeholder="Alasan perubahan status..."></textarea>
                     </div>
+
+                    @if($statusTransactionNeedsReview)
+                        <div class="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+                            Transaksi ini bertanda <strong>perlu tinjauan</strong>. Mengubah status tidak melepas tandanya; setelah memutuskan, buka Detail lalu klik "Tandai selesai ditinjau".
+                        </div>
+                    @endif
 
                     @if(in_array($newStatus, ['paid', 'success'], true))
                         <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700 flex items-start gap-2">

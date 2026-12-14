@@ -11,12 +11,16 @@ class NotificationSetting extends Model
 
     /**
      * Get a setting value by key
+     *
+     * @param bool $remember false = hanya BACA cache (jangan mengisinya): dipakai mode --dry-run. (Cache database tetap menghapus entri kedaluwarsa saat dibaca; itu perilaku Laravel, bukan penulisan data aplikasi.)
      */
-    public static function getValue(string $key, $default = null)
+    public static function getValue(string $key, $default = null, bool $remember = true)
     {
-        $setting = Cache::remember('notif_setting_' . $key, 3600, function () use ($key) {
-            return static::where('key', $key)->first();
-        });
+        $setting = $remember
+            ? Cache::remember('notif_setting_' . $key, 3600, function () use ($key) {
+                return static::where('key', $key)->first();
+            })
+            : (Cache::get('notif_setting_' . $key) ?? static::where('key', $key)->first());
 
         if (!$setting) return $default;
 
@@ -39,8 +43,8 @@ class NotificationSetting extends Model
     /**
      * Check if a notification type is enabled
      */
-    public static function isEnabled(string $key): bool
+    public static function isEnabled(string $key, bool $remember = true): bool
     {
-        return (bool) static::getValue($key, true);
+        return (bool) static::getValue($key, true, $remember);
     }
 }

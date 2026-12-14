@@ -22,6 +22,15 @@ class LearningReminderNotification extends Notification implements ShouldQueue
         $this->totalLessons = $totalLessons;
     }
 
+    /**
+     * Tautan yang tersimpan di kolom `data` tabel notifications. `notifications:send-reminders` memakai nilai yang
+     * SAMA untuk mengenali pengingat yang sudah terkirim (jangan menulis ulang string ini di tempat lain).
+     */
+    public static function urlFor($course): string
+    {
+        return '/courses/' . $course->slug . '/learn';
+    }
+
     public function via(object $notifiable): array
     {
         return ['mail', 'database'];
@@ -58,7 +67,7 @@ class LearningReminderNotification extends Notification implements ShouldQueue
         return [
             'title' => '📚 Lanjutkan Belajar',
             'message' => $course->title . ' — Kemajuan: ' . $progress . '%',
-            'url' => '/courses/' . $course->slug . '/learn',
+            'url' => self::urlFor($course),
             'type' => 'learning_reminder',
         ];
     }

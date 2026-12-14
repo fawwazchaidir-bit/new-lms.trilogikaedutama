@@ -25,6 +25,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // (middleware grup web) tetap membawanya karena SecurityHeaders membungkus semuanya. Pengecualian api/*
         // ada di dalam middleware. Urutan dijaga SecurityHeadersTest.
         $middleware->prepend(\App\Http\Middleware\SecurityHeaders::class);
+        // Paket D (D7): Laravel mengurutkan ulang middleware rute menurut daftar prioritas, dan ThrottleRequests ada di daftar itu
+        // sedangkan middleware kita tidak, sehingga throttle bisa melompati penjaga GET /api/v1/auth. Daftarkan penjaga tepat
+        // sebelum throttle supaya GET yang sudah dimatikan (API_AUTH_ALLOW_GET=false) tidak menghabiskan anggaran throttle.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            prepend: \App\Http\Middleware\DeprecatedApiAuthGet::class,
+        );
 
         $middleware->validateCsrfTokens(except: [
             'api/*',

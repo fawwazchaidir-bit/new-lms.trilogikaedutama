@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Transaction;
+use App\Notifications\Concerns\LogsTransactionDeliveryFailure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -11,6 +12,7 @@ use Illuminate\Notifications\Notification;
 class PaymentInvoiceNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use LogsTransactionDeliveryFailure;
 
     /**
      * Metode pembayaran Midtrans/internal -> label Indonesia. Tipe yang tidak ada di daftar ini memakai
