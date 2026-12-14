@@ -108,6 +108,10 @@ class CheckoutService
             // Promo 100% menyisakan transaksi tanpa token (Snap tidak menerima gross_amount 0). Itu keadaan sah:
             // pembeli tinggal menekan "Selesaikan Transaksi", jangan dihapus.
             if (empty($existing->snap_token) && (int) $existing->amount > 0) {
+                // Token baru = panggilan gateway. Bila konfigurasi Midtrans salah, tolak SEBELUM mencoba (galat SDK di
+                // bawah menghapus baris ini); baris pending yang ada dibiarkan utuh.
+                app(MidtransConfigCheck::class)->assertUsable('checkout.kursus.lanjut');
+
                 $itemDetails = [
                     ['id' => $course->id, 'price' => (int) $existing->amount, 'quantity' => 1, 'name' => $this->itemName($course->title, 'Course')]
                 ];
@@ -122,6 +126,11 @@ class CheckoutService
             }
             return ['transaction' => $existing, 'is_existing' => true];
         }
+
+        // Konfigurasi Midtrans salah: jangan membuat baris transaksi baru sama sekali (pembeli diberi pesan jelas,
+        // alasan teknis masuk log dengan kata kunci midtrans.config_invalid). Transaksi pending yang sudah punya
+        // token tidak lewat sini, jadi pembeli tetap bisa melanjutkan pembayarannya.
+        app(MidtransConfigCheck::class)->assertUsable('checkout.kursus.baru');
 
         $transactionCode = Transaction::generateCode('TRX');
         // Baris transaksi dan catatan kode awalnya (Transaction::saved) commit bersama atau batal bersama.
@@ -179,12 +188,18 @@ class CheckoutService
 
             // Transaksi gratis hasil promo 100% memang tanpa token; jangan dihapus (lihat catatan di atas).
             if (empty($existing->snap_token) && (int) $existing->amount > 0) {
+                // Dibuat ulang berarti memanggil gateway: bila konfigurasi salah, tolak sebelum baris ini dihapus.
+                app(MidtransConfigCheck::class)->assertUsable('checkout.bundle.lanjut');
+
                 $existing->delete();
                 // Return a signal to redirect back so it recreates
                 throw new CheckoutException('REDIRECT_RECREATE');
             }
             return ['transaction' => $existing, 'is_existing' => true];
         }
+
+        // Lihat catatan di findOrCreateCourseTransaction: tidak ada baris transaksi baru bila konfigurasi salah.
+        app(MidtransConfigCheck::class)->assertUsable('checkout.bundle.baru');
 
         $bundleCourseIds = $bundle->courses->pluck('id')->toArray();
         $transactionCode = Transaction::generateCode('BDL');
@@ -296,6 +311,11 @@ class CheckoutService
      */
     private function regenerateSnap(Transaction $transaction, int $amount): array
     {
+        // Pasang/lepas promo nominal > 0 meminta token baru: bila konfigurasi Midtrans pasti gagal, tolak dengan pesan yang
+        // sama seperti checkout baru (bukan "Gagal memperbarui pembayaran" setelah gateway ditembak). Berjalan SEBELUM
+        // menulis apa pun, jadi transaksi tetap utuh. Promo 100% tidak lewat sini (tanpa gateway).
+        app(MidtransConfigCheck::class)->assertUsable('checkout.promo');
+
         $newCode = Transaction::generateCode($transaction->bundle_id ? 'BDL' : 'TRX');
         $itemName = $transaction->bundle_id
             ? $this->itemName($transaction->bundle?->title, 'Bundle')

@@ -69,11 +69,21 @@ class CheckoutController extends Controller
 
             return redirect()->route('payment.show', $transactionCode);
         } catch (CheckoutException $e) {
-            return back()->with('error', $e->getMessage());
+            return $this->backToCourse($course, $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
-            return back()->with('error', self::GENERIC_ERROR);
+            return $this->backToCourse($course, self::GENERIC_ERROR);
         }
+    }
+
+    /**
+     * Galat checkout kembali ke halaman kursus (yang menampilkan pesannya), BUKAN back(): pembeli yang membuka
+     * /checkout/{slug} lewat tautan langsung (email, WhatsApp, atau setelah login) tidak punya halaman kursus sebagai
+     * Referer, sehingga back() mendaratkan mereka di halaman lain (mis. /dashboard) yang tidak menampilkan pesan.
+     */
+    private function backToCourse(Course $course, string $message)
+    {
+        return redirect()->route('courses.show', $course->slug)->with('error', $message);
     }
 
     /**

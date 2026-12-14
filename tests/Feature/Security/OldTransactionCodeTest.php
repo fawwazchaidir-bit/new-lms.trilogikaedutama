@@ -926,16 +926,21 @@ class OldTransactionCodeTest extends TestCase
 
     public function test_no_midtrans_call_at_all_when_the_server_key_is_not_configured(): void
     {
-        config(['services.midtrans.server_key' => '']);
         $buyer = $this->makeUser('student');
         $this->promo();
-        $trx = $this->checkout($buyer);
+        $trx = $this->checkout($buyer); // konfigurasi valid: D11 menolak transaksi baru bila server key kosong
+        $kode = $trx->code;
 
-        $c2 = $this->applyPromo($buyer, $trx->code);
+        config(['services.midtrans.server_key' => '']);
+
+        // D11: pasang promo bernominal butuh token baru, jadi ditolak dengan pesan jelas SEBELUM gateway disentuh.
+        $this->actingAs($buyer)->postJson(route('promo.validate'), ['code' => 'HEMAT10', 'transaction_code' => $kode])
+            ->assertOk()
+            ->assertJson(['success' => false, 'message' => \App\Services\MidtransConfigCheck::PESAN_PEMBELI]);
 
         $this->assertSame([], $this->statusCalls);
         $this->assertSame([], $this->cancelled);
-        $this->assertSame($c2, $trx->fresh()->code);
+        $this->assertSame($kode, $trx->fresh()->code);
     }
 
     public function test_promo_flow_does_not_change_the_snap_amounts_it_already_sent(): void
