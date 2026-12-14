@@ -50,16 +50,16 @@
                             <table cellspacing="0" cellpadding="0">
                                 <tr>
                                     <td style="padding-right: 20px;">
-                                        <span style="color: #94a3b8; font-size: 12px;" class="dark-text-muted">📖 Lessons:</span>
+                                        <span style="color: #94a3b8; font-size: 12px;" class="dark-text-muted">📖 Materi:</span>
                                         <strong style="color: #1e293b; font-size: 13px; margin-left: 4px;" class="dark-text-primary">{{ $totalLessons ?? 0 }}</strong>
                                     </td>
                                     <td style="padding-right: 20px;">
                                         <span style="color: #94a3b8; font-size: 12px;" class="dark-text-muted">⏱️ Durasi:</span>
-                                        <strong style="color: #1e293b; font-size: 13px; margin-left: 4px;" class="dark-text-primary">{{ $course->duration ?? 'N/A' }}</strong>
+                                        <strong style="color: #1e293b; font-size: 13px; margin-left: 4px;" class="dark-text-primary">{{ $course->duration ?? '-' }}</strong>
                                     </td>
                                     <td>
-                                        <span style="color: #94a3b8; font-size: 12px;" class="dark-text-muted">📊 Level:</span>
-                                        <strong style="color: #1e293b; font-size: 13px; margin-left: 4px;" class="dark-text-primary">{{ ucfirst($course->level ?? 'Beginner') }}</strong>
+                                        <span style="color: #94a3b8; font-size: 12px;" class="dark-text-muted">📊 Tingkat:</span>
+                                        <strong style="color: #1e293b; font-size: 13px; margin-left: 4px;" class="dark-text-primary">{{ ['beginner' => 'Pemula', 'intermediate' => 'Menengah', 'advanced' => 'Mahir'][strtolower((string) ($course->level ?? 'beginner'))] ?? ucfirst((string) $course->level) }}</strong>
                                     </td>
                                 </tr>
                             </table>

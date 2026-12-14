@@ -39,7 +39,7 @@ class CourseCompletedNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $totalLessons = $this->course->lessons()->count();
-        $duration = $this->course->duration ?? 'N/A';
+        $duration = $this->course->duration ?? '-';
 
         return (new MailMessage)
             ->subject('Selamat! Anda Telah Menyelesaikan Kursus ' . $this->course->title)
@@ -49,7 +49,7 @@ class CourseCompletedNotification extends Notification implements ShouldQueue
                 'certificate' => $this->certificate,
                 'totalLessons' => $totalLessons,
                 'duration' => $duration,
-                'headerBadge' => '<p style="color: #ffffff; font-size: 11px; margin: 0 0 2px; text-transform: uppercase; letter-spacing: 1px;">Certificate</p><p style="color: #ffffff; font-size: 14px; font-weight: 700; margin: 0;">🏆 Ready</p>',
+                'headerBadge' => '<p style="color: #ffffff; font-size: 11px; margin: 0 0 2px; text-transform: uppercase; letter-spacing: 1px;">Sertifikat</p><p style="color: #ffffff; font-size: 14px; font-weight: 700; margin: 0;">🏆 Siap</p>',
             ]);
     }
 

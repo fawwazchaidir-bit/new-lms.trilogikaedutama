@@ -5,7 +5,9 @@ namespace App\Livewire\Payment;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use App\Exceptions\CheckoutException;
 use App\Models\Transaction;
+use App\Services\MidtransConfigCheck;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
@@ -45,6 +47,13 @@ class Show extends Component
             return;
         }
 
+        // D3: sedang ditinjau admin (uang mungkin sudah masuk): jangan beri kesempatan membayar lagi.
+        if ($this->transaction->fresh()?->needs_review_at) {
+            $this->dispatch('token-regeneration-failed', message: 'Pembayaran Anda sedang ditinjau. Mohon jangan membayar ulang; hubungi admin bila perlu.');
+
+            return;
+        }
+
         // Regenerate Snap Token
         $params = [
             'transaction_details' => [
@@ -57,6 +66,18 @@ class Show extends Component
             ],
             // Item details could be added here if needed, but simple transaction is fine
         ];
+
+        // Konfigurasi Midtrans salah (diperiksa tepat sebelum memanggil gateway, bukan di awal metode, supaya tidak
+        // berebut baris dengan penjaga status di atas): pesan jelas ke pembeli (rinciannya di log, kata kunci midtrans.config_invalid)
+        // dan jangan menembak gateway yang pasti menolak.
+        try {
+            app(MidtransConfigCheck::class)->assertUsable('payment.regenerate_token');
+        } catch (CheckoutException $e) {
+            $this->dispatch('token-regeneration-failed', message: $e->getMessage());
+            session()->flash('error', $e->getMessage());
+
+            return;
+        }
 
         try {
             \Midtrans\Config::$serverKey = config('services.midtrans.server_key');

@@ -3,8 +3,8 @@
 @section('title', 'Selamat! Kursus Selesai - ' . $course->title)
 
 @php
-    $headerBadge = '<p style="color: #ffffff; font-size: 11px; margin: 0 0 2px; text-transform: uppercase; letter-spacing: 1px;">Certificate</p>
-                    <p style="color: #ffffff; font-size: 14px; font-weight: 700; margin: 0;">🏆 Ready</p>';
+    $headerBadge = '<p style="color: #ffffff; font-size: 11px; margin: 0 0 2px; text-transform: uppercase; letter-spacing: 1px;">Sertifikat</p>
+                    <p style="color: #ffffff; font-size: 14px; font-weight: 700; margin: 0;">🏆 Siap</p>';
 @endphp
 
 @section('content')
@@ -54,7 +54,7 @@
                                 <tr>
                                     <td style="color: #64748b; font-size: 13px;" class="dark-text-muted">Nomor Sertifikat</td>
                                     <td align="right" style="color: #1e293b; font-size: 13px; font-weight: 600; font-family: monospace;" class="dark-text-primary">
-                                        {{ $certificate->certificate_number }}
+                                        {{ $certificate->certificate_code }}
                                     </td>
                                 </tr>
                             </table>
@@ -66,7 +66,7 @@
                                 <tr>
                                     <td style="color: #64748b; font-size: 13px;" class="dark-text-muted">Tanggal Penerbitan</td>
                                     <td align="right" style="color: #1e293b; font-size: 13px; font-weight: 600;" class="dark-text-primary">
-                                        {{ $certificate->issued_at->format('d M Y') }}
+                                        {{ $certificate->issued_at->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}
                                     </td>
                                 </tr>
                             </table>
@@ -78,7 +78,7 @@
                                 <tr>
                                     <td style="color: #64748b; font-size: 13px;" class="dark-text-muted">Instruktur</td>
                                     <td align="right" style="color: #1e293b; font-size: 13px; font-weight: 600;" class="dark-text-primary">
-                                        {{ $course->instructor->name ?? 'N/A' }}
+                                        {{ $course->instructor->name ?? '-' }}
                                     </td>
                                 </tr>
                             </table>
@@ -104,13 +104,13 @@
                                             {{ $totalLessons ?? 0 }}
                                         </div>
                                         <div style="color: #64748b; font-size: 11px; text-transform: uppercase;" class="dark-text-muted">
-                                            Lessons
+                                            Materi
                                         </div>
                                     </td>
                                     <td style="padding: 0 20px; text-align: center;">
                                         <div style="font-size: 28px; margin-bottom: 4px;">⏱️</div>
                                         <div style="color: #4f46e5; font-size: 20px; font-weight: 700; margin-bottom: 2px;">
-                                            {{ $duration ?? 'N/A' }}
+                                            {{ $duration ?? '-' }}
                                         </div>
                                         <div style="color: #64748b; font-size: 11px; text-transform: uppercase;" class="dark-text-muted">
                                             Durasi
@@ -122,7 +122,7 @@
                                             100%
                                         </div>
                                         <div style="color: #64748b; font-size: 11px; text-transform: uppercase;" class="dark-text-muted">
-                                            Completed
+                                            Selesai
                                         </div>
                                     </td>
                                 </tr>
@@ -134,12 +134,12 @@
         </td>
     </tr>
 
-    {{-- Download CTA --}}
+    {{-- Tombol unduh --}}
     <tr>
         <td style="background-color: #ffffff; padding: 10px 40px 30px;" class="dark-bg-card">
             @include('emails.components.button', [
                 'url' => route('certificate.show', $certificate->uuid),
-                'text' => 'Download Sertifikat',
+                'text' => 'Unduh Sertifikat',
                 'icon' => '📥'
             ])
         </td>

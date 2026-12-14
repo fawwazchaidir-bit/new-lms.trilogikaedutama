@@ -20,6 +20,9 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <!-- Locale (id) dikunci di config/app.php, sengaja TIDAK dipaku di sini: .env lokal yang masih berisi APP_LOCALE=en
+             harus tetap menghasilkan tes hijau, itulah yang melindungi dari .env produksi yang tidak diketahui. -->
+        <env name="APP_FAKER_LOCALE" value="id_ID"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
         <!-- Migrasi proyek memakai ALTER ... MODIFY ENUM (MySQL/MariaDB), jadi sqlite :memory: tidak bisa. -->
@@ -29,6 +32,9 @@
         <env name="DB_USERNAME" value="lms"/>
         <env name="DB_PASSWORD" value="lms"/>
         <env name="DB_DATABASE" value="lms_test"/>
+        <!-- Paket D (D7): kunci sakelar GET /api/v1/auth agar tes tidak ikut berubah bila shell atau .env pengembang
+             (mis. salinan .env produksi) memuat API_AUTH_ALLOW_GET=false. Tes yang butuh false memasang config sendiri. -->
+        <env name="API_AUTH_ALLOW_GET" value="true" force="true"/>
         <env name="APP_KEY" value="base64:WDS4AEK7UACIK+QNXlC2Rbtxn8dVMcPn3aLPePO7qh4="/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

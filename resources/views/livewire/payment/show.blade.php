@@ -208,7 +208,12 @@
                     class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 sticky top-24">
                     <h3 class="font-bold text-midnight-navy dark:text-white mb-4">Lakukan Pembayaran</h3>
 
-                    @if($transaction->amount <= 0)
+                    @if($transaction->needs_review_at)
+                        <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
+                            <p class="font-bold mb-1">Pembayaran Anda sedang ditinjau</p>
+                            <p>Kami menerima pembayaran untuk transaksi ini dan tim kami sedang memeriksanya. Mohon <strong>jangan membayar ulang</strong>. Bila ada pertanyaan, hubungi admin dengan menyebut nomor transaksi di atas.</p>
+                        </div>
+                    @elseif($transaction->amount <= 0)
                         <p class="text-sm text-slate-blue dark:text-white/60 mb-6">
                             Transaksi ini gratis. Klik tombol di bawah untuk menyelesaikan proses.
                         </p>

@@ -6,11 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
     public function login(Request $request)
     {
+        // Paket D (D7): rute GET lama (kata sandi di URL) diukur dulu sebelum dihapus. Catat HANYA IP dan user_agent:
+        // jangan pernah email, kata sandi, query string, atau URL penuh (semuanya bisa memuat kredensial).
+        // Header Deprecation dan penolakan 405 (API_AUTH_ALLOW_GET=false) ada di middleware DeprecatedApiAuthGet.
+        if (! $request->isMethod('POST')) {
+            Log::warning('api.auth.get_used', [
+                'ip' => $request->ip(),
+                'user_agent' => Str::limit((string) $request->userAgent(), 200, ''),
+            ]);
+        }
+
         $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
