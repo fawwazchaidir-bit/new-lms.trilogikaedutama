@@ -20,6 +20,9 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <!-- Locale (id) dikunci di config/app.php, sengaja TIDAK dipaku di sini: .env lokal yang masih berisi APP_LOCALE=en
+             harus tetap menghasilkan tes hijau, itulah yang melindungi dari .env produksi yang tidak diketahui. -->
+        <env name="APP_FAKER_LOCALE" value="id_ID"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
         <!-- Migrasi proyek memakai ALTER ... MODIFY ENUM (MySQL/MariaDB), jadi sqlite :memory: tidak bisa. -->

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\QueuedResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -57,6 +58,19 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Email "Lupa password" di web: kelas yang sama dengan jalur API (QueuedResetPassword, berbahasa Indonesia).
+     * Dikirim langsung (notifyNow), bukan diantrekan: pengguna menunggu email ini, sedangkan worker cron hanya
+     * memproses 1 job per menit dan bisa tertahan di belakang antrean lain. Sama dengan perilaku sebelumnya
+     * (ResetPassword bawaan juga tidak diantrekan).
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notifyNow(new QueuedResetPassword($token));
     }
 
     public function enrollments()

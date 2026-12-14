@@ -14,6 +14,33 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
     use Queueable;
     use LogsTransactionDeliveryFailure;
 
+    /**
+     * Metode pembayaran Midtrans/internal -> label Indonesia. Tipe yang tidak ada di daftar ini memakai
+     * FALLBACK_LABEL, bukan kodenya diubah jadi kata Inggris ("Bca klikpay"); tambahkan di sini bila Midtrans
+     * mengaktifkan tipe baru.
+     */
+    private const PAYMENT_LABELS = [
+        'bank_transfer' => 'Transfer Bank',
+        'echannel' => 'Mandiri Bill Payment',
+        'credit_card' => 'Kartu Kredit',
+        'gopay' => 'GoPay',
+        'shopeepay' => 'ShopeePay',
+        'qris' => 'QRIS',
+        'cstore' => 'Gerai Retail',
+        'akulaku' => 'Akulaku',
+        'kredivo' => 'Kredivo',
+        'bca_klikpay' => 'BCA KlikPay',
+        'bca_klikbca' => 'KlikBCA',
+        'bri_epay' => 'e-Pay BRI',
+        'cimb_clicks' => 'CIMB Clicks',
+        'danamon_online' => 'Danamon Online Banking',
+        'uob_ezpay' => 'UOB EZ Pay',
+        'manual' => 'Manual',
+        'free' => 'Gratis',
+    ];
+
+    private const FALLBACK_LABEL = 'Pembayaran Online';
+
     protected $transaction;
 
     public function __construct(Transaction $transaction)
@@ -40,12 +67,18 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
             $ctaUrl = $transaction->course ? url('/classroom/' . $transaction->course->slug) : url('/courses');
         }
 
+        $paymentType = $transaction->payment_type;
+        $paymentLabel = $paymentType
+            ? (self::PAYMENT_LABELS[$paymentType] ?? self::FALLBACK_LABEL)
+            : '-';
+
         return (new MailMessage)
             ->subject('✅ Invoice Pembayaran - ' . $transaction->code)
             ->view('emails.invoice', [
                 'transaction' => $transaction,
                 'itemName' => $itemName,
                 'ctaUrl' => $ctaUrl,
+                'paymentLabel' => $paymentLabel,
             ]);
     }
 
