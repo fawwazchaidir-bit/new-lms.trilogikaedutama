@@ -1,6 +1,7 @@
 # CI LMS (Paket D8). Dua pekerjaan:
 #   tests        : php artisan test pada MySQL 8 (WAJIB hijau).
-#   build-check  : bandingkan public/build yang di-commit dengan hasil `npm run build` (HANYA peringatan).
+#   build-check  : bandingkan public/build yang di-commit dengan hasil `npm run build` (HANYA peringatan; butuh composer install karena
+#                  Tailwind memindai view paginasi di vendor/).
 #
 # Aturan: tanpa secrets, izin hanya baca, tidak ada skrip dari input tak tepercaya (judul PR, nama cabang, dll.
 # tidak pernah dipakai di perintah). Workflow ini aman dijalankan untuk PR dari fork.
@@ -118,6 +119,21 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: package-lock.json
+
+      # tailwind.config.js memindai view paginasi di vendor/laravel/framework dan vendor/livewire. Tanpa vendor/ Tailwind
+      # diam-diam membuang kelas paginasi (-ml-px, focus:z-10, dst.), sehingga job ini akan SELALU melapor "tidak sinkron"
+      # walau bundel yang di-commit sudah benar. --no-scripts cukup: build hanya butuh berkas view, bukan package:discover.
+      - name: Pasang PHP (untuk view paginasi di vendor)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+          tools: composer:v2
+
+      - name: Pasang dependensi Composer (Tailwind memindai vendor/)
+        run: |
+          mkdir -p bootstrap/cache
+          composer install --no-interaction --prefer-dist --no-progress --no-scripts
 
       - name: Pasang dependensi npm
         run: npm ci --no-audit --no-fund
