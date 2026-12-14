@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeederDemo;
 use Illuminate\Database\Seeder;
 use App\Models\Category;
 use Illuminate\Support\Facades\File;
@@ -9,12 +10,16 @@ use Illuminate\Support\Str;
 
 class CategorySeeder extends Seeder
 {
+    use SeederDemo;
+
     public function run()
     {
+        $this->pastikanSeedAman();
+
         $jsonPath = database_path('seeders/data/categories.json');
 
         if (!File::exists($jsonPath)) {
-            $this->command->error("File categories.json not found at $jsonPath");
+            $this->command?->error("File categories.json not found at $jsonPath");
             return;
         }
 

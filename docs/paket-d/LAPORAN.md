@@ -111,7 +111,7 @@ Ringkasan; tabel lengkap di #15. Sengaja dibiarkan: "Invoice" dan "Bundle" (isti
 - **Jumlah penerima pengingat hari pertama (D1)**: tidak diketahui; cara menghitungnya ada di bagian 5 butir 4.
 - **Browser**: hanya Chromium headless; Safari/iOS dan Firefox tidak diuji.
 - Penyimpangan sadar dari dokumen, semuanya dijelaskan di PR masing-masing: `status` ENUM transaksi tidak diubah (penanda tinjauan di kolom `needs_review_at/note`); locale dikunci di `config/app.php`; `select('lessons.id')` di D4 (saran dokumen error SQL 1052); header/405 D7 di middleware, bukan controller; `deploy-lms.sh` menambah pengaman di luar skrip 10 Des; `--include-old-codes` diganti `--active-only` di D3.
-- **Pra-ada, di luar lingkup, tidak diubah**: `QuizAnswerPolicyTest` bergantung pada id auto-increment dan urutan eksekusi; `database/seeders/data/users.json` (14 akun berkata sandi) ada di repositori (jangan `db:seed` di produksi); `QueryException` Laravel menulis email ke `laravel.log` saat DB tidak terjangkau; `catch` luar `syncMidtrans` kode aktif menampilkan pesan galat mentah.
+- **Pra-ada, di luar lingkup, tidak diubah**: `QuizAnswerPolicyTest` bergantung pada id auto-increment dan urutan eksekusi; `database/seeders/data/users.json` memuat 14 akun dengan kata sandi teks biasa (diperbaiki di PR terpisah: seeder tanpa kata sandi, `docs/paket-d/SEEDER-TANPA-KATA-SANDI.md`; kata sandi lamanya tetap ada di riwayat git); `QueryException` Laravel menulis email ke `laravel.log` saat DB tidak terjangkau; `catch` luar `syncMidtrans` kode aktif menampilkan pesan galat mentah.
 
 ## 8. Yang tidak dikerjakan
 

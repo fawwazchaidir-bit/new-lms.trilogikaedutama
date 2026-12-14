@@ -50,14 +50,16 @@ php artisan key:generate
 # Sunting .env: DB_CONNECTION=mysql lalu DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD
 # (bawaan .env.example adalah sqlite, yang tidak bisa menjalankan migrasi proyek ini).
 php artisan migrate
-php artisan db:seed      # opsional: data contoh (peran, 14 akun contoh, kategori, kursus, dst.). Hanya untuk lokal, lihat catatan di bawah.
+php artisan db:seed      # opsional: data contoh (peran, 15 akun contoh, kategori, kursus, dst.). Hanya untuk lokal, lihat catatan di bawah.
 php artisan serve
 ```
 
 Hal yang perlu diketahui saat bekerja lokal:
 
-- **Data contoh**: `db:seed` membuat akun admin, instruktur, dan peserta dari `database/seeders/data/users.json`; kata sandinya
-  tertulis di repositori. **Jangan pernah menjalankannya di produksi** dan jangan memakai akun itu di server mana pun.
+- **Data contoh**: `db:seed` membuat akun admin, instruktur, dan peserta dari `database/seeders/data/users.json` (berkas itu **tanpa
+  kata sandi**). Kata sandi acak dibuat saat seeding dan dicetak **sekali** di konsol. Seeder menolak berjalan di luar `APP_ENV=local`
+  atau `testing`, dan menolak database yang berisi akun selain akun contoh. **Jangan pernah menjalankannya di produksi**; rincian di
+  `docs/paket-d/SEEDER-TANPA-KATA-SANDI.md`.
 - **Email** tidak terkirim bila `MAIL_MAILER=log` (bawaan); isinya hanya dicatat di `storage/logs`.
 - **Antrean**: notifikasi email berjalan lewat antrean (`QUEUE_CONNECTION=database`). Jalankan `php artisan queue:work`
   di terminal lain, atau pakai `QUEUE_CONNECTION=sync` supaya terkirim langsung.

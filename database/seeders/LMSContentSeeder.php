@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeederDemo;
+use Database\Seeders\Support\SeedGuard;
 use Illuminate\Database\Seeder;
 use App\Models\Course;
 use App\Models\CourseModule;
@@ -15,13 +17,29 @@ use Illuminate\Support\Facades\File;
 
 class LMSContentSeeder extends Seeder
 {
+    use SeederDemo;
+
     public function run()
     {
-        $instructor = User::where('email', 'instructor@lms.com')->first();
+        $this->pastikanSeedAman();
+
+        try {
+            $this->seedKonten();
+        } finally {
+            // Walau seeding gagal di tengah jalan, kata sandi akun yang sempat dibuat tetap ditayangkan (sekali).
+            $this->tayangkanKataSandiBaru();
+        }
+    }
+
+    private function seedKonten(): void
+    {
+        $instructor = User::where('email', SeedGuard::EMAIL_INSTRUKTUR_KONTEN)->first();
         if (!$instructor) {
+            // Kata sandi dibuat saat seeding (bukan kata sandi bawaan factory yang sudah publik) dan ditayangkan sekali.
             $instructor = User::factory()->create([
                 'name' => 'Budi Santoso (Instruktur)',
-                'email' => 'instructor@lms.com',
+                'email' => SeedGuard::EMAIL_INSTRUKTUR_KONTEN,
+                'password' => $this->hashKataSandiBaru(SeedGuard::EMAIL_INSTRUKTUR_KONTEN),
             ]);
             $instructor->assignRole('instructor');
         }
@@ -29,19 +47,19 @@ class LMSContentSeeder extends Seeder
         $jsonPath = database_path('seeders/data/courses.json');
         
         if (!File::exists($jsonPath)) {
-            $this->command->error("File courses.json not found at $jsonPath");
+            $this->command?->error("File courses.json not found at $jsonPath");
             return;
         }
 
         $coursesData = json_decode(File::get($jsonPath), true);
 
         if (!$coursesData) {
-            $this->command->error("Invalid JSON format in courses.json");
+            $this->command?->error("Invalid JSON format in courses.json");
             return;
         }
 
         foreach ($coursesData as $courseData) {
-            $this->command->info("Seeding course: " . $courseData['title']);
+            $this->command?->info("Seeding course: " . $courseData['title']);
             
             // Create or Find Category
             $categorySlug = Str::slug($courseData['category']);

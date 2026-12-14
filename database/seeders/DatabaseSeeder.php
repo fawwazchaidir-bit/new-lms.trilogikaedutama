@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeederDemo;
+use Database\Seeders\Support\SeedPasswords;
 use App\Models\User;
 use App\Models\Category;
 use App\Models\Course;
@@ -14,11 +16,17 @@ use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
+    use SeederDemo;
+
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
+        $this->pastikanSeedAman();
+        // Tolak lebih awal (sebelum ada yang ditulis) bila SEED_USER_PASSWORD terisi tetapi tidak layak.
+        SeedPasswords::pastikanKonfigurasiValid();
+
         // 0. Reset cached roles and permissions
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
@@ -31,15 +39,21 @@ class DatabaseSeeder extends Seeder
         }
 
         // 2. Call Seeders
-        $this->call([
-            UserSeeder::class,
-            CategorySeeder::class,
-            LMSContentSeeder::class,
-            EnrollmentSeeder::class,
-            SubmissionSeeder::class,
-            LessonProgressSeeder::class,
-            QuizAttemptSeeder::class,
-            CertificateSeeder::class,
-        ]);
+        try {
+            $this->call([
+                UserSeeder::class,
+                CategorySeeder::class,
+                LMSContentSeeder::class,
+                EnrollmentSeeder::class,
+                SubmissionSeeder::class,
+                LessonProgressSeeder::class,
+                QuizAttemptSeeder::class,
+                CertificateSeeder::class,
+            ]);
+        } finally {
+            // Kata sandi akun baru ditampilkan SEKALI di sini (seeder anak tidak menayangkan sendiri-sendiri),
+            // juga bila seeder berikutnya gagal: akun yang sempat dibuat tidak boleh kehilangan kata sandinya.
+            $this->tayangkanKataSandiBaru();
+        }
     }
 }
