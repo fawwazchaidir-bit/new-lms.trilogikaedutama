@@ -19,8 +19,22 @@ class Dashboard extends Component
     {
         $user = Auth::user();
 
+        // Relasi untuk kartu dashboard: hanya yang benar-benar dibaca halaman ini (Paket D4).
+        // - lessons: hanya `id` (menghitung total/selesai dan jumlah menit). Kolom `content` (longText, puluhan KB per
+        //   materi) tidak dibaca dashboard. Relasi ini hasManyThrough (lessons -> course_modules), jadi kolom wajib
+        //   diawali nama tabel: `id` saja ambigu dengan course_modules.id. Kunci pencocok eager loading
+        //   (laravel_through_key) ditambahkan Laravel sendiri. Bila view kelak membaca kolom lesson lain, tambahkan di
+        //   sini; atribut yang tidak dipilih menjadi null tanpa galat (angka/teks salah diam-diam).
+        // - grades: hanya nilai milik pengguna ini. Tanpa pembatasan, tiap siswa memuat nilai SEMUA siswa pada kursusnya.
+        $with = [
+            'course.category',
+            'course.lessons' => fn ($query) => $query->select('lessons.id'),
+            'course.postTest',
+            'course.grades' => fn ($query) => $query->where('user_id', $user->id),
+        ];
+
         // Get enrolled courses with progress calculation and eager load relationships
-        $enrolledCourses = Enrollment::with(['course.category', 'course.lessons', 'course.postTest', 'course.grades'])
+        $enrolledCourses = Enrollment::with($with)
             ->where('user_id', $user->id)
             ->grantsAccess()
             ->whereDoesntHave('course.certificates', function ($query) use ($user) {
@@ -30,7 +44,7 @@ class Dashboard extends Component
             ->get();
 
         // Get completed courses (with certificates)
-        $completedCourses = Enrollment::with(['course.category', 'course.lessons', 'course.postTest', 'course.grades'])
+        $completedCourses = Enrollment::with($with)
             ->where('user_id', $user->id)
             ->grantsAccess()
             ->whereHas('course.certificates', function ($query) use ($user) {
