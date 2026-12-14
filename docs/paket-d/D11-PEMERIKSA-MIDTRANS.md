@@ -92,44 +92,16 @@ Penjaga D11 hanya menutup pembuatan transaksi baru. Ia tidak mengubah apa yang t
 Karena itu setelah memperbaiki `.env`: buka dasbor Midtrans (daftar Settlement) dan cocokkan dengan transaksi `pending` di LMS. Setelah
 PR D3 terpasang, `php artisan transactions:reconcile` (dry-run dulu) melakukan pencocokan itu. Banner admin memuat peringatan yang sama.
 
-## Urutan gabung dengan PR lain (D3)
+## Penyesuaian tes D3 (sudah diterapkan di PR ini)
 
-- **PR-3 (D3) digabung lebih dulu, PR-7 (D8 sampai D11) sesudahnya.** Dengan `git merge-tree`, PR ini dan cabang D3 bergabung **tanpa konflik teks**:
-  blok D11 di `Livewire\Payment\Show::regenerateToken` ditaruh tepat sebelum pemanggilan gateway (setelah penyusunan `$params`), jauh dari penjaga
-  status dan penjaga `needs_review_at` milik D3, sehingga tidak berebut baris. Metode `CheckoutService` yang disentuh keduanya
-  (`findOrCreate*Transaction`, `regenerateSnap`) bergabung bersih.
-- **Satu tes D3 harus disesuaikan** setelah keduanya bergabung (berkas milik PR-3, tidak ada di cabang ini, jadi tidak diubah di PR ini):
-  `tests/Feature/Security/OldTransactionCodeTest.php`, `test_no_midtrans_call_at_all_when_the_server_key_is_not_configured`. Tes itu
-  mengosongkan `services.midtrans.server_key` **sebelum** membuat transaksi (`$this->checkout($buyer)`) lalu memasang promo 10%. Sejak D11 keduanya
-  ditolak karena server key kosong adalah konfigurasi tidak valid ("Pembayaran sedang tidak tersedia, hubungi admin."): membuat transaksi baru
-  (`checkout.kursus.baru`) dan meminta token baru untuk promo bernominal (`checkout.promo`). Pada pohon gabungan (`git merge-tree` cabang ini
-  dengan cabang D3; suite penuh 941 tes) tes itu satu-satunya yang gagal, dengan `CheckoutException` dari `checkout()`. Penyesuaian yang sudah
-  dicoba pada pohon gabungan dan lulus (tujuan tes tetap: tidak ada panggilan ke Midtrans sama sekali saat server key kosong; kini ditegaskan bersama
-  penolakan D11):
-
-  ```php
-  public function test_no_midtrans_call_at_all_when_the_server_key_is_not_configured(): void
-  {
-      $buyer = $this->makeUser('student');
-      $this->promo();
-      $trx = $this->checkout($buyer); // konfigurasi valid: D11 menolak transaksi baru bila server key kosong
-      $kode = $trx->code;
-
-      config(['services.midtrans.server_key' => '']);
-
-      // D11: pasang promo bernominal butuh token baru, jadi ditolak dengan pesan jelas SEBELUM gateway disentuh.
-      $this->actingAs($buyer)->postJson(route('promo.validate'), ['code' => 'HEMAT10', 'transaction_code' => $kode])
-          ->assertOk()
-          ->assertJson(['success' => false, 'message' => \App\Services\MidtransConfigCheck::PESAN_PEMBELI]);
-
-      $this->assertSame([], $this->statusCalls);
-      $this->assertSame([], $this->cancelled);
-      $this->assertSame($kode, $trx->fresh()->code);
-  }
-  ```
-
-  Perbaikan ini sebaiknya masuk di PR-3 sebelum digabung (atau sebagai satu commit susulan segera setelah PR-7 digabung); PR-3 sendiri tetap hijau karena
-  penjaga D11 belum ada di dalamnya.
+D3 sudah masuk `main` lebih dulu (PR #17), dan PR ini disinkronkan dengan `main` sebelum digabung. Penjaga D11 menolak membuat transaksi baru dan
+meminta token baru untuk promo bernominal bila server key kosong ("Pembayaran sedang tidak tersedia, hubungi admin."), sehingga satu tes D3,
+`tests/Feature/Security/OldTransactionCodeTest.php::test_no_midtrans_call_at_all_when_the_server_key_is_not_configured`, yang mengosongkan server key
+**sebelum** membuat transaksi, tidak lagi bisa berjalan apa adanya. Tes itu disesuaikan: transaksi dibuat dengan konfigurasi valid, server key baru
+dikosongkan sesudahnya, lalu pemasangan promo harus ditolak dengan `MidtransConfigCheck::PESAN_PEMBELI`, tanpa satu pun panggilan ke Midtrans (status maupun
+pembatalan) dan kode transaksi tidak berubah. Tujuan tes asli (tidak menyentuh gateway saat server key kosong) tetap, kini ditegaskan bersama penolakan D11.
+Blok D11 di `Livewire\Payment\Show::regenerateToken` ditaruh tepat sebelum pemanggilan gateway, jauh dari penjaga status dan `needs_review_at` milik D3, jadi
+kedua perubahan bergabung tanpa konflik teks.
 
 ## Yang TIDAK bisa diperiksa dari kode
 

@@ -232,7 +232,7 @@ tanpa pesan galat. Karena itu salin dulu, lalu bandingkan dan kembalikan seperlu
 **Dokumen pemilik yang belum ada di `main`** (saat ini di branch `claude/lucid-pasteur-wjmdav`; baca dengan
 `git show origin/claude/lucid-pasteur-wjmdav:<jalur>`): `docs/CATATAN-DEPLOY-LMS-20261210.md` (catatan fakta deploy 10 Des, termasuk
 bagian 5 masalah dan pelajaran, bagian 8 yang belum terverifikasi, bagian 10 antrean email), `docs/INSTRUKSI-DEV-PAKET-D.md`, dan
-`docs/deploy/deploy-lms-b87a8ee.sh` (skrip asal `deploy-lms.sh`). `docs/ops/CRON-CPANEL.md` (crontab produksi) baru masuk lewat PR #14 yang belum di-merge.
+`docs/deploy/deploy-lms-b87a8ee.sh` (skrip asal `deploy-lms.sh`). `docs/ops/CRON-CPANEL.md` (crontab produksi) sudah ada di repositori ini (masuk lewat PR #14).
 
 ## 10. Beda `deploy-lms.sh` dengan skrip 10 Des
 

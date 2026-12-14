@@ -173,8 +173,7 @@ tests/                 Feature dan Unit (PHPUnit)
 - `docs/INSTRUKSI-DEV-PAKET-D.md`: instruksi Paket D.
 - `docs/deploy/deploy-lms-b87a8ee.sh`: skrip deploy 10 Des yang menjadi dasar `docs/deploy/deploy-lms.sh`.
 
-`docs/ops/CRON-CPANEL.md` (isi crontab produksi: worker antrean, pemantauan, rotasi log) akan masuk lewat PR #14 yang
-belum di-merge; sampai itu terjadi berkasnya belum ada di repositori ini.
+`docs/ops/CRON-CPANEL.md` (isi crontab produksi: worker antrean, pemantauan, rotasi log) sudah ada di repositori ini (masuk lewat PR #14).
 
 ## Rilis ke produksi
 
