@@ -3,6 +3,7 @@
 namespace Tests\Feature\Seeding;
 
 use App\Models\User;
+use App\Models\Category;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\Support\SeedPasswords;
 use Database\Seeders\UserSeeder;
@@ -253,6 +254,9 @@ class KataSandiSeedTest extends TestCase
             'password' => ['password'], 'Password' => ['Password'], 'PASSWORD' => ['PASSWORD'], 'pass' => ['pass'],
             'passwd' => ['passwd'], 'password_hash' => ['password_hash'], 'user_secret' => ['user_secret'],
             'api_token' => ['api_token'], 'hash' => ['hash'], 'Hash' => ['Hash'], 'secret' => ['secret'],
+            // Nama yang tidak berbau 'pass/secret/token/hash' tetapi tetap tempat menyimpan kata sandi: daftar putih menolaknya.
+            'pwd' => ['pwd'], 'pw' => ['pw'], 'sandi' => ['sandi'], 'kata_sandi' => ['kata_sandi'], 'credential' => ['credential'],
+            'cred' => ['cred'], 'login' => ['login'], 'api_key' => ['api_key'], 'lainnya' => ['lainnya'],
         ];
     }
 
@@ -347,6 +351,221 @@ class KataSandiSeedTest extends TestCase
 
         $this->assertSame([], $tabel);
         $this->assertSame($hashLama, User::where('email', self::EMAIL_INSTRUKTUR_KONTEN)->value('password'));
+    }
+
+    public function test_kunci_rahasia_bersarang_di_bawah_kunci_lain_juga_ditolak(): void
+    {
+        $nilaiAcak = Str::random(20);
+        $path = $this->tulisDataUji([
+            ['name' => 'Aman', 'email' => 'aman@trilogika.id', 'role' => 'student'],
+            ['name' => 'Bersarang', 'email' => 'bersarang@trilogika.id', 'role' => 'student', 'meta' => ['password' => $nilaiAcak]],
+        ]);
+
+        try {
+            $e = $this->tangkapPenolakan(fn () => $this->seederDenganData($path)->run());
+        } finally {
+            @unlink($path);
+        }
+
+        $this->assertNotNull($e, 'Kunci password di dalam objek bersarang harus ditolak.');
+        $this->assertStringNotContainsString($nilaiAcak, $e->getMessage());
+        $this->assertSame(0, User::count());
+    }
+
+    // (8b) Validasi bentuk data: ditolak sebelum menulis apa pun ---------------------------------------------------
+
+    /** @return array<string, array{array}> */
+    public static function barisTidakValid(): array
+    {
+        $baik = ['name' => 'Baik', 'email' => 'baik@trilogika.id', 'role' => 'student'];
+
+        return [
+            'tanpa email' => [[$baik, ['name' => 'Tanpa Email', 'role' => 'student']]],
+            'tanpa name' => [[$baik, ['email' => 'tanpa.nama@trilogika.id', 'role' => 'student']]],
+            'email kosong' => [[$baik, ['name' => 'Kosong', 'email' => '   ', 'role' => 'student']]],
+            'email bukan teks' => [[$baik, ['name' => 'Array', 'email' => ['a@b.c'], 'role' => 'student']]],
+            'name bukan teks' => [[$baik, ['name' => 123, 'email' => 'angka@trilogika.id', 'role' => 'student']]],
+            'baris bukan objek' => [[$baik, 'teks biasa']],
+            'baris berupa daftar' => [[$baik, ['Daftar', 'daftar@trilogika.id', 'student']]],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('barisTidakValid')]
+    public function test_baris_data_tidak_valid_ditolak_sebelum_menulis_apa_pun(array $baris): void
+    {
+        $path = $this->tulisDataUji($baris);
+        $sebelum = $this->hitungSemuaBaris();
+
+        try {
+            $e = $this->tangkapPenolakan(fn () => $this->seederDenganData($path)->run());
+        } finally {
+            @unlink($path);
+        }
+
+        $this->assertNotNull($e, 'Baris tidak valid harus ditolak.');
+        $this->assertStringContainsString('users.json', $e->getMessage());
+        $this->assertSame(0, User::count(), 'Baris sehat sebelum baris bermasalah pun tidak boleh sempat ditulis.');
+        $this->assertSame($sebelum, $this->hitungSemuaBaris());
+        $this->assertSame([], SeedPasswords::issued(), 'Tidak ada kata sandi yang boleh diterbitkan.');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function isiBukanDaftar(): array
+    {
+        return [
+            'JSON rusak' => ['bukan json {'],
+            'teks' => ['"abc"'],
+            'angka' => ['42'],
+            'null' => ['null'],
+            'satu objek akun (bukan daftar)' => ['{"name":"Satu","email":"satu@trilogika.id","role":"student"}'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('isiBukanDaftar')]
+    public function test_users_json_yang_bukan_daftar_akun_ditolak_sebelum_menulis_apa_pun(string $isi): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'seed');
+        file_put_contents($path, $isi);
+        $sebelum = $this->hitungSemuaBaris();
+
+        try {
+            $e = $this->tangkapPenolakan(fn () => $this->seederDenganData($path)->run());
+        } finally {
+            @unlink($path);
+        }
+
+        $this->assertNotNull($e, 'Isi yang bukan daftar akun harus ditolak.');
+        $this->assertStringContainsString('users.json', $e->getMessage());
+        $this->assertSame($sebelum, $this->hitungSemuaBaris());
+    }
+
+    // (11) Mode senyap (-q) tidak boleh menghilangkan kata sandi acak --------------------------------------------
+
+    public function test_mode_senyap_tanpa_seed_user_password_ditolak_sebelum_akun_dibuat(): void
+    {
+        $sebelum = $this->hitungSemuaBaris();
+
+        foreach ([['--quiet' => true], ['--quiet' => true, '--class' => UserSeeder::class], ['--quiet' => true, '--class' => 'Database\\Seeders\\LMSContentSeeder']] as $opsi) {
+            $e = $this->tangkapPenolakan(fn () => Artisan::call('db:seed', $opsi + ['--no-interaction' => true]));
+            $this->assertNotNull($e, 'db:seed '.json_encode($opsi).' seharusnya ditolak: kata sandi acak akan hilang tanpa jejak.');
+            $this->assertStringContainsString('Mode senyap', $e->getMessage());
+            $this->assertStringContainsString('SEED_USER_PASSWORD', $e->getMessage());
+            $this->assertStringContainsString('Tidak ada akun yang dibuat', $e->getMessage());
+            // Mode senyap menyembunyikan galat; penolakannya tetap harus terbaca di keluaran.
+            $this->assertStringContainsString('Mode senyap', Artisan::output(), 'Penolakan di mode senyap harus tetap menjelaskan dirinya.');
+        }
+
+        $this->assertSame(0, User::count(), 'Tidak boleh ada akun yang sempat dibuat dengan kata sandi yang tak akan terlihat.');
+        $this->assertSame([], SeedPasswords::issued());
+        $this->assertSame($sebelum['users'], $this->hitungSemuaBaris()['users']);
+    }
+
+    public function test_mode_senyap_dengan_seed_user_password_berjalan_dan_tidak_mencetak_apa_pun(): void
+    {
+        $nilai = Str::random(24).'qZ7';
+        config(['seeding.password' => $nilai]);
+
+        $kode = Artisan::call('db:seed', ['--quiet' => true, '--no-interaction' => true]);
+        $keluaran = Artisan::output();
+
+        $this->assertSame(0, $kode);
+        $this->assertSame('', $keluaran, 'Mode senyap tidak mencetak apa pun.');
+        $this->assertSame(15, User::count());
+        foreach (User::all() as $user) {
+            $this->assertTrue(Hash::check($nilai, $user->password));
+        }
+    }
+
+    public function test_mode_senyap_tanpa_akun_baru_tetap_berjalan(): void
+    {
+        $this->seedLewatKonsol();
+        $hash = $this->hashPerEmail();
+
+        $kode = Artisan::call('db:seed', ['--quiet' => true, '--no-interaction' => true]);
+
+        $this->assertSame(0, $kode, 'Run ulang senyap tanpa akun baru tidak kehilangan kata sandi apa pun, jadi tidak perlu ditolak.');
+        $this->assertSame($hash, $this->hashPerEmail());
+    }
+
+    // (12) Kata sandi tetap ditayangkan walau seeding gagal di tengah jalan -------------------------------------------
+
+    public function test_databaseseeder_gagal_di_seeder_anak_tetap_menayangkan_kata_sandi_akun_yang_sempat_dibuat(): void
+    {
+        Category::creating(function () {
+            throw new \RuntimeException('gagal disengaja untuk tes');
+        });
+
+        $e = $this->tangkapPenolakan(fn () => Artisan::call('db:seed', ['--no-interaction' => true]));
+        $keluaran = Artisan::output();
+
+        $this->assertNotNull($e, 'Seeding harus gagal pada CategorySeeder.');
+        $this->assertStringContainsString('gagal disengaja untuk tes', $e->getMessage());
+
+        $tabel = $this->bacaTabelKataSandi($keluaran);
+        $this->assertCount(14, $tabel, 'Ke-14 akun yang sempat dibuat UserSeeder harus tetap ditayangkan kata sandinya.');
+        foreach ($tabel as $email => $baris) {
+            $this->assertTrue(Hash::check($baris['sandi'], User::where('email', $email)->value('password')), "Kata sandi $email tidak lolos Hash::check.");
+            $this->assertSame(1, substr_count($keluaran, $baris['sandi']), 'Tercetak tepat sekali (tidak dobel oleh seeder anak).');
+        }
+        $this->assertSame(1, substr_count($keluaran, 'ditampilkan sekali'));
+    }
+
+    public function test_seeder_anak_yang_gagal_tidak_membuat_kedalaman_tersangkut_untuk_seeder_berikutnya(): void
+    {
+        Category::creating(function () {
+            throw new \RuntimeException('gagal disengaja untuk tes');
+        });
+        $this->tangkapPenolakan(fn () => Artisan::call('db:seed', ['--no-interaction' => true]));
+
+        $this->assertSame(0, SeedPasswords::kedalaman(), 'keluarSeederInduk() harus dipanggil walau seeder anak gagal.');
+    }
+
+    public function test_userseeder_gagal_di_tengah_jalan_tetap_menayangkan_kata_sandi_akun_yang_sempat_dibuat(): void
+    {
+        // Baris ke-3 gagal saat peran dibuat; baris 1 dan 2 sudah lengkap dan harus tetap ditayangkan.
+        Role::creating(function ($peran) {
+            if ($peran->name === 'peran-gagal') {
+                throw new \RuntimeException('gagal disengaja untuk tes');
+            }
+        });
+        $path = $this->tulisDataUji([
+            ['name' => 'Satu', 'email' => 'satu@trilogika.id', 'role' => 'student'],
+            ['name' => 'Dua', 'email' => 'dua@trilogika.id', 'role' => 'instructor'],
+            ['name' => 'Tiga', 'email' => 'tiga@trilogika.id', 'role' => 'peran-gagal'],
+        ]);
+        $this->app->bind(UserSeeder::class, fn () => $this->seederDenganData($path));
+
+        try {
+            $e = $this->tangkapPenolakan(fn () => Artisan::call('db:seed', ['--class' => UserSeeder::class, '--no-interaction' => true]));
+            $keluaran = Artisan::output();
+        } finally {
+            @unlink($path);
+        }
+
+        $this->assertNotNull($e);
+        $tabel = $this->bacaTabelKataSandi($keluaran);
+        $this->assertArrayHasKey('satu@trilogika.id', $tabel);
+        $this->assertArrayHasKey('dua@trilogika.id', $tabel);
+        foreach (['satu@trilogika.id', 'dua@trilogika.id'] as $email) {
+            $this->assertTrue(Hash::check($tabel[$email]['sandi'], User::where('email', $email)->value('password')));
+        }
+        $this->assertSame(1, substr_count($keluaran, 'ditampilkan sekali'));
+    }
+
+    public function test_lmscontentseeder_gagal_setelah_instruktur_dibuat_tetap_menayangkan_kata_sandinya(): void
+    {
+        Role::firstOrCreate(['name' => 'instructor', 'guard_name' => 'web']);
+        Category::creating(function () {
+            throw new \RuntimeException('gagal disengaja untuk tes');
+        });
+
+        $e = $this->tangkapPenolakan(fn () => Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\LMSContentSeeder', '--no-interaction' => true]));
+        $keluaran = Artisan::output();
+
+        $this->assertNotNull($e, 'LMSContentSeeder harus gagal saat membuat kategori.');
+        $tabel = $this->bacaTabelKataSandi($keluaran);
+        $this->assertSame([self::EMAIL_INSTRUKTUR_KONTEN], array_keys($tabel));
+        $this->assertTrue(Hash::check($tabel[self::EMAIL_INSTRUKTUR_KONTEN]['sandi'], User::where('email', self::EMAIL_INSTRUKTUR_KONTEN)->value('password')));
     }
 
     // Pembantu ---------------------------------------------------------------------------------------------------

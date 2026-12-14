@@ -162,4 +162,107 @@ class DataSeederTanpaKataSandiTest extends TestCase
         $this->assertStringContainsString("env('SEED_USER_PASSWORD')", $kode);
         $this->assertDoesNotMatchRegularExpression('/[\'"]password[\'"]\s*=>\s*[\'"]/', $kode, 'config/seeding.php tidak boleh memuat nilai bawaan.');
     }
+
+    public function test_config_seeding_tidak_punya_nilai_bawaan_di_sumbernya(): void
+    {
+        $kode = $this->kodeTanpaKomentar(config_path('seeding.php'));
+
+        // env() tepat satu argumen: env('SEED_USER_PASSWORD', 'nilai') adalah nilai bawaan yang ikut ke repo.
+        $this->assertSame(1, preg_match_all('/\benv\s*\(/', $kode), 'Hanya satu pemanggilan env() yang diizinkan.');
+        $this->assertSame(1, preg_match('/\benv\s*\(\s*\'SEED_USER_PASSWORD\'\s*\)/', $kode), "Harus persis env('SEED_USER_PASSWORD') tanpa argumen kedua.");
+
+        // Tanpa operator yang menyuntikkan nilai bawaan (?: atau ??) dan tanpa fungsi pembungkus lain.
+        foreach (token_get_all($kode) as $token) {
+            $this->assertNotSame('?', $token, "config/seeding.php tidak boleh memakai operator ternary/?: (nilai bawaan).");
+            if (is_array($token)) {
+                $this->assertNotSame(T_COALESCE, $token[0], 'config/seeding.php tidak boleh memakai ?? (nilai bawaan).');
+            }
+        }
+
+        $this->assertDoesNotMatchRegularExpression('/[\'"]password[\'"]\s*=>\s*+(?!env\()/', $kode, "Nilai 'password' harus langsung env(...).");
+    }
+
+    public function test_config_seeding_bernilai_null_bila_env_tidak_diisi(): void
+    {
+        // Evaluasi berkas config yang SEBENARNYA (bukan config() yang ditimpa setUp tes lain): tanpa SEED_USER_PASSWORD
+        // nilainya harus null. Menangkap nilai bawaan literal yang disisipkan dengan cara apa pun.
+        $hasil = $this->denganEnv('SEED_USER_PASSWORD', null, fn () => require config_path('seeding.php'));
+
+        $this->assertSame(['password' => null], $hasil);
+    }
+
+    public function test_config_seeding_mengikuti_env_bila_diisi(): void
+    {
+        // Pasangan tes di atas: membuktikan mekanisme pembersihan env bekerja (bukan lulus karena sebab lain).
+        $nilai = bin2hex(random_bytes(10));
+
+        $hasil = $this->denganEnv('SEED_USER_PASSWORD', $nilai, fn () => require config_path('seeding.php'));
+
+        $this->assertSame($nilai, $hasil['password']);
+    }
+
+    public function test_env_example_dan_phpunit_xml_tidak_memuat_nilai_seed_user_password(): void
+    {
+        $contoh = (string) file_get_contents(base_path('.env.example'));
+        preg_match_all('/^[ \t]*#?[ \t]*SEED_USER_PASSWORD[ \t]*=(.*)$/m', $contoh, $cocok);
+        foreach ($cocok[1] as $nilai) {
+            $this->assertSame('', trim($nilai, " \t\"'"), '.env.example tidak boleh memuat nilai SEED_USER_PASSWORD (nilainya sengaja tidak ditampilkan).');
+        }
+
+        foreach (['phpunit.xml', 'phpunit.xml.dist'] as $nama) {
+            if (is_file(base_path($nama))) {
+                $this->assertStringNotContainsString('SEED_USER_PASSWORD', (string) file_get_contents(base_path($nama)), "$nama tidak boleh menyetel SEED_USER_PASSWORD.");
+            }
+        }
+    }
+
+    public function test_tidak_ada_literal_kata_sandi_di_config_seeding(): void
+    {
+        $pola = [
+            'Hash::make dengan literal' => '/Hash::make\(\s*[\'"]/',
+            'bcrypt dengan literal' => '/\bbcrypt\(\s*[\'"]/',
+            'kunci password berisi literal' => '/[\'"]password[\'"]\s*=>\s*[\'"]/i',
+        ];
+
+        $kode = $this->kodeTanpaKomentar(config_path('seeding.php'));
+        foreach ($pola as $nama => $regex) {
+            $this->assertSame(0, preg_match($regex, $kode), "config/seeding.php: ditemukan $nama");
+        }
+    }
+
+    /**
+     * Jalankan $aksi dengan variabel lingkungan $nama dihapus ($nilai null) atau diisi $nilai di SEMUA tempat Laravel
+     * membacanya ($_ENV, $_SERVER, getenv), lalu pulihkan.
+     */
+    private function denganEnv(string $nama, ?string $nilai, callable $aksi): mixed
+    {
+        $semula = [
+            'env' => [array_key_exists($nama, $_ENV), $_ENV[$nama] ?? null],
+            'server' => [array_key_exists($nama, $_SERVER), $_SERVER[$nama] ?? null],
+            'getenv' => getenv($nama),
+        ];
+
+        unset($_ENV[$nama], $_SERVER[$nama]);
+        putenv($nama);
+        if ($nilai !== null) {
+            $_ENV[$nama] = $_SERVER[$nama] = $nilai;
+            putenv("$nama=$nilai");
+        }
+
+        try {
+            return $aksi();
+        } finally {
+            unset($_ENV[$nama], $_SERVER[$nama]);
+            putenv($nama);
+            if ($semula['env'][0]) {
+                $_ENV[$nama] = $semula['env'][1];
+            }
+            if ($semula['server'][0]) {
+                $_SERVER[$nama] = $semula['server'][1];
+            }
+            if ($semula['getenv'] !== false) {
+                putenv("$nama={$semula['getenv']}");
+            }
+        }
+    }
 }

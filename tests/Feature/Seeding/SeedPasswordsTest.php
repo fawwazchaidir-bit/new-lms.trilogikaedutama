@@ -110,8 +110,83 @@ class SeedPasswordsTest extends TestCase
     {
         $kode = $this->kodeTanpaKomentar(database_path('seeders/Support/SeedPasswords.php'));
 
-        foreach (['file_put_contents', 'fwrite', 'fopen', 'Log::', 'logger(', 'cache(', 'Cache::', 'DB::', 'Storage::', 'File::put', 'session('] as $terlarang) {
+        foreach (['file_put_contents', 'fwrite', 'fopen', 'Log::', 'logger(', 'cache(', 'Cache::', 'DB::', 'Storage::', 'File::put', 'session(', 'error_log', 'syslog', 'trigger_error', 'app(', 'resolve(', 'Redis', 'Mail', 'Http::', 'event(', 'dispatch('] as $terlarang) {
             $this->assertStringNotContainsString($terlarang, $kode, "SeedPasswords tidak boleh memakai $terlarang");
         }
+    }
+
+    public function test_sumber_tidak_mencetak_dan_tidak_memakai_pembangkit_acak_yang_dapat_diprediksi(): void
+    {
+        $kode = $this->kodeTanpaKomentar(database_path('seeders/Support/SeedPasswords.php'));
+
+        // Kata sandi hanya boleh berasal dari CSPRNG; PRNG berbenih (mt_srand) membuat kata sandi dapat diturunkan dari kode.
+        $this->assertSame(
+            0,
+            preg_match('/\b(?:mt_rand|rand|mt_srand|srand|shuffle|str_shuffle|uniqid|lcg_value|array_rand|mt_getrandmax|getrandmax)\s*\(/i', $kode),
+            'SeedPasswords tidak boleh memakai pembangkit acak yang dapat diprediksi.'
+        );
+        $this->assertMatchesRegularExpression('/\brandom_(?:int|bytes)\s*\(/', $kode, 'SeedPasswords harus memakai random_int()/random_bytes().');
+
+        // Tidak mencetak ke keluaran mana pun.
+        $this->assertSame(0, preg_match('/\b(?:echo|print|printf|print_r|var_dump|var_export|dump|dd)\b/', $kode), 'SeedPasswords tidak boleh mencetak.');
+    }
+
+    public function test_kata_sandi_tidak_dapat_diprediksi_dari_benih_php_dan_berbeda_antar_rangkaian(): void
+    {
+        // Bila generator memakai PRNG berbenih, dua rangkaian dengan benih sama menghasilkan nilai yang sama.
+        $rangkaian = function (): array {
+            SeedPasswords::reset();
+            mt_srand(20240101);
+            srand(20240101);
+            $hasil = [];
+            for ($i = 0; $i < 5; $i++) {
+                $hasil[] = SeedPasswords::issue("akun$i@contoh.test");
+            }
+
+            return $hasil;
+        };
+
+        try {
+            $pertama = $rangkaian();
+            $kedua = $rangkaian();
+        } finally {
+            mt_srand(); // benih acak lagi: jangan mengunci PRNG untuk tes lain di proses ini
+            srand();
+        }
+
+        $this->assertNotSame($pertama, $kedua, 'Dua rangkaian dengan benih PRNG sama tidak boleh menghasilkan kata sandi sama.');
+        $this->assertSame([], array_intersect($pertama, $kedua), 'Tidak boleh ada kata sandi yang sama antar rangkaian.');
+    }
+
+    public function test_issue_tidak_mencetak_tidak_menulis_error_log_dan_tidak_menaruh_apa_pun_di_cache(): void
+    {
+        $berkasLog = tempnam(sys_get_temp_dir(), 'errlog');
+        $lama = ini_set('error_log', $berkasLog);
+        $logAplikasiSebelum = $this->isiSemuaLog();
+
+        ob_start();
+        try {
+            $sandi = SeedPasswords::issue('a@contoh.test');
+            SeedPasswords::ambilBelumDitayangkan();
+            SeedPasswords::issued();
+        } finally {
+            $cetakan = ob_get_clean();
+            ini_set('error_log', $lama === false ? '' : $lama);
+        }
+
+        $isiErrorLog = (string) file_get_contents($berkasLog);
+        @unlink($berkasLog);
+
+        $this->assertSame('', $cetakan, 'issue() tidak boleh mencetak apa pun.');
+        $this->assertStringNotContainsString($sandi, $isiErrorLog, 'Kata sandi tidak boleh masuk error_log PHP.');
+        $this->assertSame($logAplikasiSebelum, $this->isiSemuaLog(), 'Log aplikasi tidak boleh berubah.');
+
+        // Isi SELURUH penyimpanan cache (bukan hanya satu kunci): kata sandi tidak boleh ada di sana.
+        $toko = app('cache')->getStore();
+        if ($toko instanceof \Illuminate\Cache\ArrayStore) {
+            $properti = new \ReflectionProperty(\Illuminate\Cache\ArrayStore::class, 'storage');
+            $this->assertStringNotContainsString($sandi, serialize($properti->getValue($toko)), 'Kata sandi tidak boleh ada di cache.');
+        }
+        $this->assertNull(cache()->get('seed:a@contoh.test'));
     }
 }

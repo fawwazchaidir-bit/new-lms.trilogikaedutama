@@ -7,7 +7,6 @@ use Database\Seeders\Concerns\SeederDemo;
 use Database\Seeders\Support\SeedPasswords;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
 
@@ -39,7 +38,8 @@ class UserSeeder extends Seeder
 
         $usersData = json_decode(File::get($jsonPath), true);
 
-        if (!is_array($usersData)) {
+        // Harus DAFTAR akun (array berindeks 0..n); satu objek akun tunggal atau teks/angka ditolak dengan pesan jelas.
+        if (!is_array($usersData) || !array_is_list($usersData)) {
             throw new RuntimeException('Format users.json tidak valid: harus berupa daftar akun.');
         }
 
@@ -57,7 +57,7 @@ class UserSeeder extends Seeder
                     $user = User::create([
                         'name' => $userData['name'],
                         'email' => $userData['email'],
-                        'password' => Hash::make(SeedPasswords::issue($userData['email'])),
+                        'password' => $this->hashKataSandiBaru($userData['email']),
                     ]);
                 }
 
@@ -75,10 +75,14 @@ class UserSeeder extends Seeder
         }
     }
 
+    /** Satu-satunya kunci yang boleh ada di tiap baris users.json. */
+    private const KUNCI_DIIZINKAN = ['name', 'email', 'role'];
+
     /**
-     * Satu baris data akun: wajib punya name dan email, dan TIDAK boleh memuat kunci yang berbau rahasia
-     * (pass, secret, token, hash; tak peka huruf besar). Ini mencegah kata sandi ditaruh kembali di repo.
-     * Pesan tidak pernah memuat nilai apa pun dari baris tersebut.
+     * Satu baris data akun: wajib punya name dan email, dan HANYA boleh berisi kunci name/email/role (daftar putih,
+     * hanya tingkat atas: nilai bersarang berada di bawah kunci lain dan ikut ditolak). Kunci apa pun selain itu, mis.
+     * password, pwd, sandi, credential, token, secret, ditolak, sehingga kata sandi tidak bisa ditaruh kembali di repo
+     * dengan nama kunci yang tidak terduga. Pesan tidak pernah memuat nama kunci maupun nilai dari baris tersebut.
      */
     private function validasiBaris(mixed $userData, int $nomor): void
     {
@@ -87,9 +91,9 @@ class UserSeeder extends Seeder
         }
 
         foreach (array_keys($userData) as $kunci) {
-            if (preg_match('/pass|secret|token|hash/i', (string) $kunci)) {
+            if (!in_array($kunci, self::KUNCI_DIIZINKAN, true)) {
                 throw new RuntimeException(
-                    "users.json baris ke-$nomor memuat kunci yang berbau rahasia (pass/secret/token/hash). "
+                    "users.json baris ke-$nomor memuat kunci selain name/email/role (mis. kunci kata sandi atau rahasia). "
                     .'Kata sandi tidak boleh disimpan di repo: seeder membuatnya sendiri saat dijalankan. Tidak ada data yang ditulis.'
                 );
             }

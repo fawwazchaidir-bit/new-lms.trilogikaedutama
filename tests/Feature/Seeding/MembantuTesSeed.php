@@ -23,9 +23,6 @@ trait MembantuTesSeed
     /** Pengecualian EKSPLISIT penjaga seeding: migrasi data peran lama, tanpa akun dan tanpa kata sandi. */
     protected const SEEDER_DIKECUALIKAN = ['RoleMigrationSeeder'];
 
-    /** Folder yang berisi kelas pendukung (bukan seeder yang dijalankan db:seed). */
-    protected const FOLDER_PENDUKUNG = ['Support', 'Concerns'];
-
     /** Panggil dari setUp(). */
     protected function bersihkanCatatanKataSandi(): void
     {
@@ -61,10 +58,13 @@ trait MembantuTesSeed
         return null;
     }
 
-    /** Semua berkas PHP di database/seeders (rekursif), dipetakan nama kelas => path. */
-    protected function semuaBerkasSeeder(): array
+    /**
+     * Semua berkas PHP di $akar (bawaan database/seeders), rekursif, dipetakan nama kelas => path.
+     * Tidak ada folder yang dilewati: kelas pendukung (trait, kelas final non-Seeder) tersaring oleh seederDemo().
+     */
+    protected function semuaBerkasSeeder(?string $akar = null): array
     {
-        $akar = database_path('seeders');
+        $akar ??= database_path('seeders');
         $hasil = [];
         foreach (File::allFiles($akar) as $berkas) {
             if ($berkas->getExtension() !== 'php') {
@@ -79,18 +79,16 @@ trait MembantuTesSeed
     }
 
     /**
-     * Seeder yang WAJIB dijaga: ditemukan otomatis dari berkas, kecuali kelas pendukung dan pengecualian eksplisit.
+     * Seeder yang WAJIB dijaga: SEMUA kelas turunan Seeder di $akar (folder mana pun, termasuk Support/ dan Concerns/),
+     * kecuali pengecualian eksplisit. Kelas pendukung yang bukan Seeder tidak ikut karena bukan turunan Seeder.
      *
      * @return list<class-string<Seeder>>
      */
-    protected function seederDemo(): array
+    protected function seederDemo(?string $akar = null): array
     {
         $hasil = [];
-        foreach ($this->semuaBerkasSeeder() as $kelas => $path) {
+        foreach ($this->semuaBerkasSeeder($akar) as $kelas => $path) {
             $relatif = substr($kelas, strlen('Database\\Seeders\\'));
-            if (in_array(explode('\\', $relatif)[0], self::FOLDER_PENDUKUNG, true)) {
-                continue;
-            }
             if (in_array($relatif, self::SEEDER_DIKECUALIKAN, true)) {
                 continue;
             }
@@ -100,6 +98,15 @@ trait MembantuTesSeed
         }
 
         return $hasil;
+    }
+
+    /** Apakah baris pertama run() di berkas ini `$this->pastikanSeedAman();` (komentar diabaikan)? */
+    protected function menjagaBarisPertama(string $path): bool
+    {
+        return preg_match(
+            '/function\s+run\s*\([^)]*\)\s*(:\s*\w+)?\s*\{\s*\$this->pastikanSeedAman\(\)\s*;/',
+            $this->kodeTanpaKomentar($path)
+        ) === 1;
     }
 
     /** Jalankan seeder lewat jalur yang sama dengan db:seed (__invoke dengan container). */

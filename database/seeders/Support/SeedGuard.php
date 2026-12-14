@@ -10,10 +10,13 @@ use RuntimeException;
  *
  * Seeder demo membuat akun (termasuk admin) dan data contoh; ia hanya boleh menyentuh database lokal/uji.
  * Dua lapis:
- *  1. APP_ENV (setelah dinormalisasi) harus 'local' atau 'testing'. Apa pun yang lain ditolak.
+ *  1. Lingkungan harus 'local' atau 'testing' menurut KEDUA sumber: app()->environment() dan config('app.env').
+ *     Opsi artisan --env=<nama> hanya menimpa app()->environment() pada proses itu, sedangkan config('app.env')
+ *     tetap bernilai APP_ENV sebenarnya; karena itu kedua nilai wajib lolos (bila salah satu ditolak, seeding ditolak).
  *  2. Sabuk kedua bila APP_ENV salah label: tabel users tidak boleh berisi akun yang BUKAN akun demo.
  *
- * Penolakan berupa RuntimeException sebelum ada yang ditulis.
+ * Penolakan berupa RuntimeException sebelum ada yang ditulis. Penjaga hanya menjaga langkah seeding: perintah
+ * lain seperti migrate:fresh atau db:wipe di luar jangkauannya.
  */
 final class SeedGuard
 {
@@ -31,14 +34,21 @@ final class SeedGuard
      */
     public static function pastikan(): void
     {
+        // Dua sumber: lingkungan yang terdeteksi proses ini (bisa ditimpa --env=...) dan config('app.env') (APP_ENV).
         $label = app()->environment();
-        $lingkungan = is_string($label) ? strtolower(trim($label)) : '';
+        $labelConfig = config('app.env');
 
-        if (! in_array($lingkungan, self::LINGKUNGAN_DIIZINKAN, true)) {
+        if (! self::diizinkan($label) || ! self::diizinkan($labelConfig)) {
             throw new RuntimeException(
                 'db:seed hanya untuk database lokal/uji (APP_ENV local atau testing); lingkungan '
-                .self::tampilkanLabel($label).' ditolak. Seeder demo membuat akun (termasuk admin) dan data contoh: '
-                .'jangan pernah menjalankannya di produksi. Tidak ada data yang ditulis.'
+                .self::tampilkanLabel($label)
+                .(self::normalisasi($label) === self::normalisasi($labelConfig)
+                    ? ''
+                    : ' dengan config app.env '.self::tampilkanLabel($labelConfig))
+                .' ditolak (opsi --env tidak dapat membuka penjaga ini: keduanya wajib local/testing). '
+                .'Seeder demo membuat akun (termasuk admin) dan data contoh: jangan pernah menjalankannya di produksi. '
+                .'Bila ini mesin lokal Anda, set APP_ENV=local di .env lokal lalu ulangi; bila ini server, jangan lanjutkan. '
+                .'Tidak ada data yang ditulis.'
             );
         }
 
@@ -48,7 +58,10 @@ final class SeedGuard
             throw new RuntimeException(
                 "Seeding ditolak: tabel users berisi $nonDemo akun yang bukan akun demo, jadi database ini tampaknya "
                 .'bukan database lokal/uji (mungkin produksi dengan APP_ENV yang salah). '
-                .'Gunakan database kosong (php artisan migrate:fresh --seed). Tidak ada data yang ditulis.'
+                .'BERHENTI: jangan menjalankan migrate:fresh atau db:wipe pada database ini; keduanya menghapus semua tabel, '
+                .'lalu seeding berjalan karena tabel sudah kosong. '
+                .'Periksa APP_ENV dan DB_DATABASE di .env: untuk seeding, arahkan ke database lokal KOSONG yang baru dibuat. '
+                .'Tidak ada data yang ditulis.'
             );
         }
     }
@@ -86,6 +99,18 @@ final class SeedGuard
         $placeholder = implode(',', array_fill(0, count($demo), '?'));
 
         return DB::table('users')->whereRaw("LOWER(email) NOT IN ($placeholder)", $demo)->count();
+    }
+
+    /** Lingkungan tersebut (setelah dinormalisasi) termasuk yang boleh di-seed? */
+    private static function diizinkan(mixed $label): bool
+    {
+        return in_array(self::normalisasi($label), self::LINGKUNGAN_DIIZINKAN, true);
+    }
+
+    /** strtolower(trim(label)); nilai yang bukan teks menjadi '' (ditolak). */
+    private static function normalisasi(mixed $label): string
+    {
+        return is_string($label) ? strtolower(trim($label)) : '';
     }
 
     /** Label lingkungan untuk pesan: JSON, dipotong, supaya spasi/karakter aneh terlihat jelas. */

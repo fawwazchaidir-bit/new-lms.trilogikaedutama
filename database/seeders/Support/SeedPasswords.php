@@ -72,6 +72,15 @@ final class SeedPasswords
     }
 
     /**
+     * Apakah SEED_USER_PASSWORD terisi (dan valid)? Bila ya, konsol tidak perlu menampilkan kata sandi akun baru.
+     * Nilai yang terisi tetapi tidak layak melempar RuntimeException (tanpa memuat nilainya).
+     */
+    public static function memakaiKonfigurasi(): bool
+    {
+        return self::nilaiKonfigurasi() !== null;
+    }
+
+    /**
      * Ambil catatan yang belum ditayangkan lalu tandai sudah ditayangkan (tayang sekali, tidak diulang).
      *
      * @return array<string, array{password: string, konfigurasi: bool}>

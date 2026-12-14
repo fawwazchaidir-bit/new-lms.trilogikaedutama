@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use Database\Seeders\Concerns\SeederDemo;
 use Database\Seeders\Support\SeedGuard;
-use Database\Seeders\Support\SeedPasswords;
 use Illuminate\Database\Seeder;
 use App\Models\Course;
 use App\Models\CourseModule;
@@ -15,7 +14,6 @@ use App\Models\Question;
 use App\Models\QuestionOption;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Hash;
 
 class LMSContentSeeder extends Seeder
 {
@@ -41,7 +39,7 @@ class LMSContentSeeder extends Seeder
             $instructor = User::factory()->create([
                 'name' => 'Budi Santoso (Instruktur)',
                 'email' => SeedGuard::EMAIL_INSTRUKTUR_KONTEN,
-                'password' => Hash::make(SeedPasswords::issue(SeedGuard::EMAIL_INSTRUKTUR_KONTEN)),
+                'password' => $this->hashKataSandiBaru(SeedGuard::EMAIL_INSTRUKTUR_KONTEN),
             ]);
             $instructor->assignRole('instructor');
         }
