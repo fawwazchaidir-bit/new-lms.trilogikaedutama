@@ -1,22 +1,24 @@
 # Laporan akhir Paket D (D1–D11)
 
-Dibuat 13 Des 2026. Basis semua PR: `main` b87a8ee (rilis 10 Des). **Semua PR belum di-merge dan belum di-deploy; tidak ada yang menyentuh produksi.** D12 sengaja **tidak dikerjakan** (butuh persetujuan pemilik).
+Dibuat 13 Des 2026, diperbarui 14 Des 2026. Basis semua PR: `main` b87a8ee (rilis 10 Des).
+
+**Status merge (14 Des):** [#14](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/14), [#16](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/16), [#17](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/17), [#18](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/18), dan [#19](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/19) sudah di-merge ke `main` oleh pemilik (1.096 tes gabungan lulus menurut pemilik; = 722 + 69 + 115 + 148 + 8 + 34). [#15](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/15) dan [#20](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/20) sudah disinkronkan dengan `main` (merge, bukan rebase) dan menunggu digabung. **Belum ada yang di-deploy; tidak ada yang menyentuh produksi.** D12 sengaja **tidak dikerjakan** (butuh persetujuan pemilik).
 
 ## 1. Status per item
 
 | Item | Isi | Status | PR |
 |---|---|---|---|
-| D1 | Antrean email: `queue:summary`, banner antrean macet, `send-reminders --dry-run`/`--limit`, idempoten | **Selesai** | [#14](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/14) |
-| D2 | Sertifikat: nama tersamarkan di pencarian nomor, throttle per IP, cache PDF, QR tanpa imagick | **Sebagian**: perubahan 5 dokumen (job pra-generasi PDF) sengaja tidak dikerjakan (worker hanya 1 job/menit; job PDF berat akan menahan email invoice/sertifikat) | [#16](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/16) |
-| D3 | Pembayaran lewat kode transaksi lama (buku kode, webhook, tinjauan `needs_review`, `transactions:reconcile`) | **Selesai** | [#17](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/17) |
-| D4 | Dashboard siswa tidak memuat nilai semua siswa dan isi materi | **Selesai** | [#18](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/18) |
-| D5 | Email/notifikasi berbahasa Indonesia, locale `id` | **Selesai** | [#15](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/15) |
-| D6 | Header keamanan | **Sebagian**: kode dan tes selesai; uji manual dengan **YouTube dan Midtrans nyata belum dilakukan** (hanya stub di sandbox), harus dilakukan pemilik | [#15](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/15) |
-| D7 | Ukur dan siapkan pemadaman `GET /api/v1/auth` | **Selesai** (pemadaman sendiri = langkah pemilik setelah 7 hari ukur) | [#19](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/19) |
-| D8 | CI GitHub Actions | **Sebagian**: berkas workflow valid (PyYAML, actionlint 1.7.7), tetapi **belum pernah berjalan**; run pertama gagal start karena penagihan akun GitHub (lihat bagian 5). PR sengaja merah belum dibuat | [#20](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/20) |
-| D9 | README, SOP rilis cPanel, `build-release.sh`, `deploy-lms.sh`, `backup-lms.sh`, `validasi-env.php` | **Selesai di sandbox**; skrip belum pernah jalan di cPanel sungguhan | [#20](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/20) |
-| D10 | `LOG_STACK=daily`, `LOG_DAILY_DAYS=14` | **Selesai di `.env.example`**; `.env` produksi diubah pemilik | [#20](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/20) |
-| D11 | `midtrans:check`, banner admin, tolak checkout baru bila konfigurasi pasti gagal | **Selesai** | [#20](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/20) |
+| D1 | Antrean email: `queue:summary`, banner antrean macet, `send-reminders --dry-run`/`--limit`, idempoten | **Selesai** | [#14](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/14) (di-merge) |
+| D2 | Sertifikat: nama tersamarkan di pencarian nomor, throttle per IP, cache PDF, QR tanpa imagick | **Sebagian**: perubahan 5 dokumen (job pra-generasi PDF) sengaja tidak dikerjakan (worker hanya 1 job/menit; job PDF berat akan menahan email invoice/sertifikat) | [#16](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/16) (di-merge) |
+| D3 | Pembayaran lewat kode transaksi lama (buku kode, webhook, tinjauan `needs_review`, `transactions:reconcile`) | **Selesai** | [#17](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/17) (di-merge) |
+| D4 | Dashboard siswa tidak memuat nilai semua siswa dan isi materi | **Selesai** | [#18](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/18) (di-merge) |
+| D5 | Email/notifikasi berbahasa Indonesia, locale `id` | **Selesai** | [#15](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/15) (siap digabung) |
+| D6 | Header keamanan | **Sebagian**: kode dan tes selesai; uji manual dengan **YouTube dan Midtrans nyata belum dilakukan** (hanya stub di sandbox), harus dilakukan pemilik | [#15](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/15) (siap digabung) |
+| D7 | Ukur dan siapkan pemadaman `GET /api/v1/auth` | **Selesai** (pemadaman sendiri = langkah pemilik setelah 7 hari ukur) | [#19](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/19) (di-merge) |
+| D8 | CI GitHub Actions | **Sebagian**: berkas workflow valid (PyYAML, actionlint 1.7.7), tetapi **belum pernah berjalan**; run pertama gagal start karena penagihan akun GitHub (lihat bagian 5). PR sengaja merah belum dibuat | [#20](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/20) (siap digabung) |
+| D9 | README, SOP rilis cPanel, `build-release.sh`, `deploy-lms.sh`, `backup-lms.sh`, `validasi-env.php` | **Selesai di sandbox**; skrip belum pernah jalan di cPanel sungguhan | [#20](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/20) (siap digabung) |
+| D10 | `LOG_STACK=daily`, `LOG_DAILY_DAYS=14` | **Selesai di `.env.example`**; `.env` produksi diubah pemilik | [#20](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/20) (siap digabung) |
+| D11 | `midtrans:check`, banner admin, tolak checkout baru bila konfigurasi pasti gagal | **Selesai** | [#20](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/20) (siap digabung) |
 | D12 | (butuh persetujuan pemilik) | **Tidak dikerjakan** | — |
 
 Pengelompokan PR mengikuti instruksi: PR-1 = D1, PR-2 = D5+D6, PR-3 = D3, PR-4 = D2, PR-5 = D4, PR-6 = D7, PR-7 = D8–D11.
@@ -34,10 +36,13 @@ Semua angka dari `php artisan test` (kecuali #18: `php vendor/bin/phpunit`, liha
 | #18 D4 | 722 | 730 | +8 |
 | #19 D7 | 722 | 756 | +34 |
 | #20 D8–D11 | 722 | 793 | +71 |
-| **Semua PR digabung** (worktree sementara, tidak di-push) | 722 | **1.297** | +575 (= jumlah tambahan di atas) |
+| **Semua PR digabung** (dicoba di worktree sementara sebelum merge; = `main` 1.096 + 130 + 71) | 722 | **1.297** | +575 (= jumlah tambahan di atas) |
+| `main` setelah #14, #16, #17, #18, #19 (verifikasi pemilik) | 722 | 1.096 | +374 |
+| Cabang #15 sesudah disinkronkan dengan `main` | 1.096 | 1.226 | +130 |
+| Cabang #20 sesudah disinkronkan dengan `main` dan tes D3 disesuaikan | 1.096 | 1.167 | +71 |
 
 Catatan:
-- Pohon gabungan hanya lulus setelah tiga penyesuaian (lihat bagian 4). Tanpa penyesuaian: 2 tes gagal.
+- Pohon gabungan hanya lulus setelah tiga penyesuaian (lihat bagian 4); tanpa penyesuaian 2 tes gagal. Ketiganya sudah diterapkan di #15 dan #20. Angka 1.226 dan 1.167 saya jalankan sendiri (shell bersih, satu kali tiap cabang); 1.096 adalah angka pemilik.
 - #18: `php artisan test` fatal di worktree sandbox (vendor di-symlink, autoloader Composer terdeklarasi dua kali). Bukan masalah repositori; dijalankan dengan `php vendor/bin/phpunit` (phpunit.xml dan DB sama).
 - Uang (D3): tes ditulis dulu pada kode lama, **56 dari 63 gagal**, lalu lulus sesudah perbaikan; tinjauan independen dua putaran; harness balapan MariaDB: 0 pelanggaran dengan kunci, 20/20 melanggar tanpa kunci.
 - Sandbox memakai PHP 8.3.6 dan MariaDB 10.11; produksi PHP 8.2 dan MySQL. Hasil tes belum diulang di lingkungan itu (itu tugas CI D8 setelah penagihan GitHub beres).
@@ -53,22 +58,22 @@ Catatan:
 
 PR lain (#14, #15, #18, #19, #20): tanpa migrasi.
 
-## 4. Urutan merge dan konflik yang sudah diketahui
+## 4. Urutan merge dan konflik (sudah diselesaikan)
 
-Dicek dengan `git merge-tree` pasangan demi pasangan, lalu dengan menggabung semua cabang di worktree sementara dan menjalankan suite penuh.
+Dicek dengan `git merge-tree` pasangan demi pasangan, lalu dengan menggabung semua cabang di worktree sementara dan menjalankan suite penuh. Setelah #14, #16–#19 masuk `main`, #15 dan #20 disinkronkan dengan **merge `origin/main` ke cabangnya** (tanpa rebase dan tanpa force-push: rebase cabang yang sudah di-push menimpa riwayat PR dan melanggar aturan main Paket D).
 
 | Pasangan | Konflik | Penyelesaian |
 |---|---|---|
-| #14 ↔ #15 | Satu baris di `app/Notifications/LearningReminderNotification.php` (`message` dari #15, `url` dari #14) | Setelah #14 masuk, #15 disinkronkan dengan merge `main` |
-| #15 ↔ #19 | `bootstrap/app.php`: dua blok `withMiddleware` yang independen | Pertahankan keduanya; sinkronkan yang belakangan |
-| #17 ↔ #20 | Bukan konflik teks: D11 menolak transaksi baru bila server key kosong, dan satu tes D3 (`OldTransactionCodeTest::test_no_midtrans_call_at_all_when_the_server_key_is_not_configured`) membuat transaksi dengan server key kosong → 1 tes gagal | Penyesuaian tes di `docs/paket-d/D11-PEMERIKSA-MIDTRANS.md` (#20), sudah dicoba: 66 tes `OldTransactionCodeTest` lulus dan suite gabungan 1.297 lulus. Diterapkan di #20 setelah #17 masuk |
-| #15 ↔ #16 | Bukan konflik teks: tes header PDF di #15 membaca `getContent()` yang kosong untuk respons berkas milik #16 | **Sudah diperbaiki** di #15 (commit `bfb5154`, hanya tes; lulus sebelum dan sesudah #16) |
+| #14 ↔ #15 | Satu baris di `app/Notifications/LearningReminderNotification.php` (`message` dari #15, `url` dari #14) | **Selesai** di cabang #15 (merge `d68e989`): pesan "Kemajuan" dari #15 dan `self::urlFor($course)` dari #14 |
+| #15 ↔ #19 | `bootstrap/app.php`: dua blok `withMiddleware` yang independen | **Selesai** di cabang #15 (merge `d68e989`): kedua blok dipertahankan |
+| #17 ↔ #20 | Bukan konflik teks: D11 menolak transaksi baru bila server key kosong, dan satu tes D3 (`OldTransactionCodeTest::test_no_midtrans_call_at_all_when_the_server_key_is_not_configured`) membuat transaksi dengan server key kosong → 1 tes gagal | **Selesai** di cabang #20 (commit `56b9b4b`): transaksi dibuat dengan konfigurasi valid, server key dikosongkan sesudahnya, promo harus ditolak dengan pesan D11 tanpa panggilan ke Midtrans |
+| #15 ↔ #16 | Bukan konflik teks: tes header PDF di #15 membaca `getContent()` yang kosong untuk respons berkas milik #16 | **Selesai** di #15 (commit `bfb5154`, hanya tes) |
 
-Urutan yang disarankan: **#14 → #15 (sync) → #16 → #17 → #18 → #19 (sync) → #20 (sync + penyesuaian tes D3)**. #16, #17, #18 saling independen. Setiap kali ada yang di-merge, kabari saya supaya PR berikutnya disinkronkan dengan merge `main` (bukan rebase/force-push) sebelum Anda menekan "Create a merge commit".
+Yang tersisa: gabungkan **#15** lalu **#20** (keduanya tidak saling konflik). Setelah keduanya masuk, `main` seharusnya 1.297 tes; jalankan suite sekali lagi di `main` sebelum rilis. Yang menghalangi centang hijau #20 hanya penagihan GitHub (bagian 5 butir 1).
 
 ## 5. Hal yang perlu ditangani pemilik
 
-1. **Penagihan GitHub Actions.** Run CI pertama di #20 tidak dimulai: *"The job was not started because recent account payments have failed or your spending limit needs to be increased."* Periksa Settings → Billing & plans. Setelah beres: "Re-run all jobs" di #20, lalu saya buka PR sengaja merah yang tidak di-merge untuk membuktikan CI menolak (syarat "Selesai bila" D8). Sampai itu, D8 tidak boleh dianggap terbukti.
+1. **Penagihan GitHub Actions.** Run CI di #20 tidak dimulai (diulang pada commit `56b9b4b`, 14 Des, pesan sama): *"The job was not started because recent account payments have failed or your spending limit needs to be increased."* Periksa Settings → Billing & plans. Setelah beres: "Re-run all jobs" di #20, lalu saya buka PR sengaja merah yang tidak di-merge untuk membuktikan CI menolak (syarat "Selesai bila" D8). Sampai itu, D8 tidak boleh dianggap terbukti.
 2. **Uji manual D6 setelah deploy** (YouTube nyata dan popup Midtrans sandbox, langkah di `docs/paket-d/D6-BUKTI-HEADER.md` di #15). Di sandbox hanya stub; header sesudah melewati Apache/LiteSpeed cPanel belum diperiksa. Konfirmasi juga bahwa web utama **tidak membingkai (iframe)** halaman LMS: `X-Frame-Options: SAMEORIGIN` akan memblokirnya.
 3. **D11 setelah deploy:** jalankan `php artisan midtrans:check` segera. Bila hasilnya `TIDAK VALID`, checkout baru ditolak sampai `.env` diperbaiki. Nilai `MIDTRANS_IS_PRODUCTION` dan client key produksi belum pernah saya lihat.
 4. **D1 sebelum memasang `schedule:run`:** jalankan `notifications:send-reminders --dry-run` untuk tahu jumlah penerima hari pertama. **Angka produksinya tidak saya ketahui.** Pengingat tugas tidak punya syarat tidak-aktif (peserta yang baru mendaftar pun masuk): keputusan pemilik sebelum cron dipasang. Rumus penerima ada di #14.
