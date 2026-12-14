@@ -44,6 +44,9 @@ return [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
+        // Paket D (D3): batalkan order Midtrans lama (usaha terbaik, hanya bila masih pending) setelah promo
+        // dipasang/dilepas. Matikan dengan MIDTRANS_CANCEL_SUPERSEDED=false bila perilaku Midtrans mengganggu.
+        'cancel_superseded' => env('MIDTRANS_CANCEL_SUPERSEDED', true),
     ],
 
     /*
