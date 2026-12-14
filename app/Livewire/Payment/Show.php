@@ -47,6 +47,13 @@ class Show extends Component
             return;
         }
 
+        // D3: sedang ditinjau admin (uang mungkin sudah masuk): jangan beri kesempatan membayar lagi.
+        if ($this->transaction->fresh()?->needs_review_at) {
+            $this->dispatch('token-regeneration-failed', message: 'Pembayaran Anda sedang ditinjau. Mohon jangan membayar ulang; hubungi admin bila perlu.');
+
+            return;
+        }
+
         // Regenerate Snap Token
         $params = [
             'transaction_details' => [
