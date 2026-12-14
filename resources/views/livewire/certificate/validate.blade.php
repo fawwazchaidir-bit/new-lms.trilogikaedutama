@@ -52,7 +52,7 @@
         </div>
 
         {{-- Certificate Result --}}
-        @if($isValid && $certificate)
+        @if(($result['mode'] ?? null) === 'uuid')
             <div class="relative">
                 {{-- Certificate Card --}}
                 <div class="bg-secondary rounded-3xl shadow-2xl overflow-hidden p-6 pt-8">
@@ -63,12 +63,12 @@
                             class="inline-block px-4 py-1.5 bg-white/20 backdrop-blur-sm rounded-full text-white text-sm font-medium mb-2">
                             Certificate of Completion
                         </span>
-                        <h2 class="text-xl font-bold text-gray-50">{{ $certificate->course->title }}</h2>
+                        <h2 class="text-xl font-bold text-gray-50">{{ $result['course_title'] }}</h2>
                     </div>
 
                     {{-- Certificate Preview (PDF.js) --}}
                     <div x-data="{
-                                                                        pdfUrl: '{{ route('certificate.pdf', $certificate->uuid) }}',
+                                                                        pdfUrl: '{{ route('certificate.pdf', $result['uuid']) }}',
                                                                         loading: true,
                                                                         error: null,
                                                                         init() {
@@ -151,7 +151,7 @@
                         <p class="text-white text-sm font-semibold mb-4">Ayo bagikan pencapaianmu!</p>
                         <div class="flex items-center justify-center gap-3">
                             {{-- Facebook --}}
-                            <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(route('certificate.validate', $certificate->uuid)) }}"
+                            <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(route('certificate.validate', $result['uuid'])) }}"
                                 target="_blank"
                                 class="w-11 h-11 bg-[#1877F2] hover:bg-[#166fe5] rounded-full flex items-center justify-center transition-transform hover:scale-110 shadow-lg">
                                 <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -161,7 +161,7 @@
                             </a>
 
                             {{-- Twitter/X --}}
-                            <a href="https://twitter.com/intent/tweet?url={{ urlencode(route('certificate.validate', $certificate->uuid)) }}&text={{ urlencode('Saya telah menyelesaikan kursus ' . $certificate->course->title . ' di LMS Trilogika Edutama!') }}"
+                            <a href="https://twitter.com/intent/tweet?url={{ urlencode(route('certificate.validate', $result['uuid'])) }}&text={{ urlencode('Saya telah menyelesaikan kursus ' . $result['course_title'] . ' di LMS Trilogika Edutama!') }}"
                                 target="_blank"
                                 class="w-11 h-11 bg-[#1DA1F2] hover:bg-[#1a8cd8] rounded-full flex items-center justify-center transition-transform hover:scale-110 shadow-lg">
                                 <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -171,7 +171,7 @@
                             </a>
 
                             {{-- LinkedIn --}}
-                            <a href="https://www.linkedin.com/shareArticle?mini=true&url={{ urlencode(route('certificate.validate', $certificate->uuid)) }}&title={{ urlencode('Certificate of Completion - ' . $certificate->course->title) }}"
+                            <a href="https://www.linkedin.com/shareArticle?mini=true&url={{ urlencode(route('certificate.validate', $result['uuid'])) }}&title={{ urlencode('Certificate of Completion - ' . $result['course_title']) }}"
                                 target="_blank"
                                 class="w-11 h-11 bg-[#0A66C2] hover:bg-[#095196] rounded-full flex items-center justify-center transition-transform hover:scale-110 shadow-lg">
                                 <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -181,7 +181,7 @@
                             </a>
 
                             {{-- WhatsApp --}}
-                            <a href="https://api.whatsapp.com/send?text={{ urlencode('Lihat sertifikat saya! ' . route('certificate.validate', $certificate->uuid)) }}"
+                            <a href="https://api.whatsapp.com/send?text={{ urlencode('Lihat sertifikat saya! ' . route('certificate.validate', $result['uuid'])) }}"
                                 target="_blank"
                                 class="w-11 h-11 bg-[#25D366] hover:bg-[#20bd5a] rounded-full flex items-center justify-center transition-transform hover:scale-110 shadow-lg">
                                 <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -191,7 +191,7 @@
                             </a>
 
                             {{-- Email --}}
-                            <a href="mailto:?subject={{ urlencode('Sertifikat Kursus - ' . $certificate->course->title) }}&body={{ urlencode('Lihat sertifikat saya dari LMS Trilogika Edutama: ' . route('certificate.validate', $certificate->uuid)) }}"
+                            <a href="mailto:?subject={{ urlencode('Sertifikat Kursus - ' . $result['course_title']) }}&body={{ urlencode('Lihat sertifikat saya dari LMS Trilogika Edutama: ' . route('certificate.validate', $result['uuid'])) }}"
                                 class="w-11 h-11 bg-slate-500 hover:bg-slate-600 rounded-full flex items-center justify-center transition-transform hover:scale-110 shadow-lg">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -201,7 +201,7 @@
                             </a>
 
                             {{-- Copy Link --}}
-                            <button onclick="copyToClipboard('{{ route('certificate.validate', $certificate->uuid) }}')"
+                            <button onclick="copyToClipboard('{{ route('certificate.validate', $result['uuid']) }}')"
                                 class="w-11 h-11 bg-slate-700 hover:bg-slate-800 rounded-full flex items-center justify-center transition-transform hover:scale-110 shadow-lg"
                                 title="Salin Link">
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -232,7 +232,44 @@
                 </script>
             </div>
 
-        @elseif($hasSearched && !$isValid)
+        @elseif(($result['mode'] ?? null) === 'code')
+            {{-- Pencarian lewat NOMOR: hanya nama tersamarkan, kursus, tanggal terbit, dan status valid (keputusan pemilik).
+                 Tidak ada pratinjau PDF dan tidak ada tautan bagikan: keduanya memuat UUID (dan PDF memuat nama penuh). --}}
+            <div class="bg-white rounded-3xl shadow-2xl overflow-hidden" data-testid="hasil-nomor">
+                <div class="bg-secondary px-6 py-5 text-center">
+                    <span
+                        class="inline-flex items-center gap-2 px-4 py-1.5 bg-white/20 rounded-full text-white text-sm font-semibold">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        Status: Valid
+                    </span>
+                </div>
+                <dl class="px-6 py-6 space-y-4 text-center sm:text-left">
+                    <div>
+                        <dt class="text-xs uppercase tracking-wide text-slate-500">Nama pemegang (disamarkan)</dt>
+                        <dd class="text-lg font-bold text-midnight-navy tracking-wider break-words">{{ $result['holder'] }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase tracking-wide text-slate-500">Kursus</dt>
+                        <dd class="text-base font-semibold text-slate-800">{{ $result['course_title'] }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase tracking-wide text-slate-500">Tanggal terbit</dt>
+                        <dd class="text-base font-semibold text-slate-800">{{ $result['issued_at'] }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase tracking-wide text-slate-500">Nomor sertifikat</dt>
+                        <dd class="text-base font-mono font-semibold text-slate-800">{{ $result['code'] }}</dd>
+                    </div>
+                </dl>
+                <p class="px-6 pb-6 text-xs text-slate-500 text-center leading-relaxed">
+                    Nama disamarkan untuk melindungi data pribadi pemegang sertifikat. Data lengkap hanya dapat dilihat
+                    lewat tautan atau QR pada sertifikat milik yang bersangkutan.
+                </p>
+            </div>
+
+        @elseif($hasSearched && $result === [])
             {{-- No Certificate Found State --}}
             <div class="bg-white rounded-2xl shadow-lg p-8 text-center">
                 <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">

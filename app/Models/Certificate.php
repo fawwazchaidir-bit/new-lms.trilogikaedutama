@@ -23,6 +23,7 @@ class Certificate extends Model
 
     protected $casts = [
         'issued_at' => 'datetime',
+        'pdf_generated_at' => 'datetime',
     ];
 
     /**
