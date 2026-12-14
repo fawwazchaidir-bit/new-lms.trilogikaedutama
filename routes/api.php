@@ -2,6 +2,7 @@
 
 // use App\Http\Controllers\Api\CertificateApiController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Middleware\DeprecatedApiAuthGet;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,7 +16,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // 1. Public Routes (No Auth / User Login)
-    Route::get('/auth', [AuthController::class, 'login'])->middleware('throttle:5,1');   // DEPRECATED: password di URL
+    // DEPRECATED: password di URL. DeprecatedApiAuthGet WAJIB berjalan sebelum throttle (prioritasnya diatur di bootstrap/app.php;
+    // lihat penjelasan di kelasnya). Rute ini dihapus di PR lanjutan D7.
+    Route::get('/auth', [AuthController::class, 'login'])->middleware([DeprecatedApiAuthGet::class, 'throttle:5,1']);
     Route::post('/auth', [AuthController::class, 'login'])->middleware('throttle:5,1');
     
     // Route::get('certificates/validate/{uuid}', [CertificateApiController::class, 'validate'])

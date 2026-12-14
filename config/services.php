@@ -72,6 +72,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Rute lama GET /api/v1/auth (email dan kata sandi di URL) — Paket D (D7)
+    |--------------------------------------------------------------------------
+    | allow_get : true (bawaan) = rute GET masih jalan, tetapi tiap pemakaian dicatat (api.auth.get_used) dan diberi
+    |             header Deprecation. false = GET dijawab 405 "Gunakan POST" tanpa memproses kredensial. POST tidak terpengaruh.
+    | Dibaca lewat config() supaya tetap jalan setelah `php artisan config:cache`. filter_var memastikan nilai "false",
+    | "0", "off", kosong, atau salah ketik terbaca false (gagal-tertutup); hanya true/1/on/yes yang terbaca true.
+    */
+    'api_auth' => [
+        'allow_get' => filter_var(env('API_AUTH_ALLOW_GET', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Webhook kursus LMS -> website utama (ditandatangani HMAC-SHA256)
     |--------------------------------------------------------------------------
     | webhook_url    : alamat lengkap, mis. https://<domain-web-utama>/api/webhooks/lms/course-update
