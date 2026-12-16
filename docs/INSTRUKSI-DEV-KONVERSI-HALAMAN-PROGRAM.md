@@ -1,6 +1,6 @@
 # Instruksi Developer: Konversi Halaman Program (Paket E)
 
-**Tanggal:** 15 Des 2026, revisi 2: 16 Des 2026 (menambah item J dan K dari laporan versi 2: E0, E11–E15)
+**Tanggal:** 15 Des 2026. Revisi 2, 16 Des 2026: menambah item J dan K dari laporan versi 2 (E0, E11–E15). Revisi 3, 16 Des 2026: dibagi menjadi 3 gelombang, E14 dipindah ke Gelombang 3.
 **Pemilik:** CEO Trilogika Edutama
 **Basis kode:** `main` @ `412bcce`. Versi ini sudah live di produksi (dicek 15 Des: `version.txt` = `412bcce`, header keamanan D6 aktif, CSS `app-Cz4LxOc0.css`).
 **Sumber:** "Laporan redesain & perbaikan konversi — halaman program LMS" versi 2 (15 Des 2026, dengan item J lengkap dan K) dan [kanvas desain](https://claude.ai/artifact/UzR218BEYQeqPMZnuQMZcv). Dokumen ini **menggantikan bagian spesifikasi teknis** laporan tersebut. Bila keduanya berbeda, ikuti dokumen ini; setiap perbedaan diberi alasan.
@@ -20,28 +20,73 @@ Aturan yang berlaku untuk semua PR di paket ini (sama dengan Paket D):
 5. Tidak ada rahasia di repo. ID pixel, token CAPI, dan ID Google masuk `.env` (contoh kosong di `.env.example`).
 6. Antarmuka berbahasa Indonesia, **mobile-first** (uji di 390 px lebih dulu).
 
-## 1. Ringkasan item dan urutan
+## 1. Gelombang, item, dan urutan
 
-| Item | Isi | Prioritas | Estimasi | Bergantung pada |
+Paket E dikerjakan dalam **3 gelombang development** (ditambah Gelombang 0 untuk konten tanpa developer). Dasar pembagiannya:
+
+1. **Satu gelombang = satu deploy** ke produksi, dengan checklist rilis sendiri seperti Paket D. Deploy cPanel masih manual, jadi jumlahnya dibatasi.
+2. **Setiap gelombang menghasilkan sesuatu yang langsung dipakai bisnis** begitu live.
+3. **Pekerjaan yang menunggu pihak luar** (vendor finance) ditaruh di gelombang terakhir supaya tidak menahan gelombang lain.
+
+Di dalam satu gelombang tetap **satu PR per item**. Auditor menjalankan CI lokal dan mengaudit setiap PR sebelum merge. Deploy dilakukan setelah semua item gelombang itu masuk `main`.
+
+### Gelombang 0 — Hari ini, tanpa developer
+
+| Item | Isi | Pelaksana |
+|---|---|---|
+| E0 (konten) | Ganti klaim BNSP/CPT/JPL/sesi live di halaman e-learning lewat admin (bagian 1A) | Tim konten |
+
+### Gelombang 1 — Siap iklan (±9–11 hari developer)
+
+**Hasil:** iklan bisa dijalankan dan dioptimasi ke pembelian. **Iklan boleh diarahkan ke website setelah gelombang ini live dan lolos bagian 9 (QA).**
+
+| Urut | Item | Isi | Estimasi | Bergantung pada |
 |---|---|---|---|---|
-| **E0** | Konten jujur + pengalihan slug lama (tanpa developer untuk konten) | **P0, hari ini** | 0,5 hari dev | — |
-| **E1** | Checkout tamu dengan akun otomatis + persetujuan "e-learning mandiri" | P0 | 3–4 hari | — |
-| **E2** | Persetujuan cookie + Meta Pixel + Conversions API | P0 | 3 hari | E1 (event `Lead`) |
-| **E3** | Google Tag: GA4 + Google Ads | P0 | 1 hari | E2 (banner persetujuan yang sama) |
-| **E4** | Tombol beli selalu terlihat (kartu sticky + bar bawah ponsel) | P0 | 1 hari | — |
-| **E11** | Blok perbandingan "E-Learning atau Program Sertifikasi BNSP?" + field tautan web utama | P0 | 1 hari | — |
-| **E5** | Field konten program di admin: fasilitator, testimoni, FAQ, catatan harga | P1 | 2–3 hari | — |
-| **E6** | Template baru `courses/show` (Opsi C + blok 3 jalur) | P1 | 3–5 hari | E1, E4, E5, E11 |
-| **E7** | "Invoice" → "Bukti Pembayaran", isian perusahaan + NPWP, ekspor CSV | P1 | 1–2 hari | E1 |
-| **E12** | Revisi sertifikat e-learning: predikat baru, halaman 2 "Course Content", halaman validasi, post-test e-learning tanpa batas | P1 | 3–4 hari | — |
-| **E13** | Halaman jembatan setelah selesai + kode alumni + "Kabari saya" | P1 | 2–3 hari LMS (+ kerja di repo web utama) | E11 |
-| **E14** | Integrasi API sistem finance (alur 1: transaksi Midtrans lunas) | P1 | 5–7 hari **setelah** dokumentasi + sandbox vendor diterima | E7 |
-| **E8** | Kartu 3 jalur (E-Learning di sini, Sertifikasi BNSP ke web utama, In-House form) | P2 | 1 hari | E6, E11 |
-| **E9** | Hitung mundur batch/promo dan sisa kursi dari data admin | P2 | 1 hari | E5 |
-| **E10** | Pengingat checkout yang ditinggalkan (email) | P2 | 1–2 hari | E1 |
-| **E15** | Metode "Invoice perusahaan" (bayar belakangan, alur 2 finance) | P2 | 2–3 hari | E14 |
+| 1 | **E0** (dev) | Pengalihan 301 slug lama | 0,5 hari | — |
+| 2 | **E4** | Tombol beli selalu terlihat (kartu sticky + bar bawah ponsel) | 1 hari | — |
+| 3 | **E11** | Blok perbandingan "E-Learning atau Program Sertifikasi BNSP?" + field tautan web utama | 1 hari | — |
+| 4 | **E1** | Checkout tamu dengan akun otomatis + persetujuan "e-learning mandiri" | 3–4 hari | — |
+| 5 | **E2** | Persetujuan cookie + Meta Pixel + Conversions API | 3 hari | E1 (event `Lead`) |
+| 6 | **E3** | Google Tag: GA4 + Google Ads | 1 hari | E2 (banner persetujuan yang sama) |
 
-**Iklan boleh diarahkan ke website setelah E0, E1–E4, dan E11 live dan lolos bagian 9 (QA).**
+E0, E4, dan E11 bisa dikerjakan paralel dengan E1. Yang ditunggu dari pemilik: ID Meta/Google dan teks kebijakan privasi (hanya untuk mengaktifkan E2/E3; kodenya bisa di-deploy dengan `.env` kosong).
+
+### Gelombang 2 — Konversi dan kepercayaan (±12–15 hari developer)
+
+**Hasil:** halaman lebih meyakinkan, sertifikat tidak lagi bisa disalahpahami sebagai sertifikat BNSP, dan alumni e-learning diarahkan ke program BNSP. Dikerjakan sambil iklan Gelombang 1 mengumpulkan baseline 14 hari.
+
+| Urut | Item | Isi | Estimasi | Bergantung pada |
+|---|---|---|---|---|
+| 1 | **E5** | Field konten program di admin: fasilitator, testimoni, FAQ, catatan harga | 2–3 hari | — |
+| 2 | **E7** | "Invoice" → "Bukti Pembayaran", data perusahaan + NPWP, email ke finance, ekspor CSV | 1–2 hari | E1 |
+| 3 | **E12** | Sertifikat e-learning: predikat baru, halaman 2 "Course Content", validasi, post-test e-learning tanpa batas | 3–4 hari | — |
+| 4 | **E6** | Template baru `courses/show` (Opsi C + blok 3 jalur) | 3–5 hari | E1, E4, E5, E11 |
+| 5 | **E13** | Halaman jembatan + kode alumni (sisi LMS) + "Kabari saya" | 2–3 hari | E11, E12 |
+
+Tidak menunggu pihak luar. Validasi kode alumni di checkout **web utama** (E13 butir 3) dijadwalkan terpisah dengan tim web utama. Sampai siap, admin web utama memvalidasi lewat API/halaman admin LMS.
+
+### Gelombang 3 — Finance dan optimasi (±10–13 hari developer)
+
+**Hasil:** invoice resmi B2B tersinkron otomatis, pembeli korporat bisa bayar belakangan, plus optimasi yang dipilih berdasarkan data iklan Gelombang 1.
+
+| Urut | Item | Isi | Estimasi | Bergantung pada |
+|---|---|---|---|---|
+| 1 | **E14** | Integrasi API sistem finance (alur 1: transaksi Midtrans lunas) | 5–7 hari | E7 + **dokumentasi dan sandbox vendor** |
+| 2 | **E15** | Metode "Invoice perusahaan" (bayar belakangan, alur 2) | 2–3 hari | E14 |
+| 3 | **E8** | Kartu 3 jalur + form In-House | 1 hari | E6, E11 |
+| 4 | **E9** | Hitung mundur batch/promo dan sisa kursi dari data admin | 1 hari | E5 |
+| 5 | **E10** | Pengingat checkout yang ditinggalkan (email) | 1–2 hari | E1 |
+
+Kerangka E14 (kontrak `FinanceGateway`, tabel, adapter palsu, bagian 8.8) boleh dibangun lebih awal, tetapi **tidak di-deploy** sebelum adapter vendor selesai dan lolos uji sandbox. Bila dokumentasi vendor terlambat, E8–E10 dirilis lebih dulu sebagai Gelombang 3a, dan E14–E15 menyusul sebagai 3b. Urutan E8–E10 boleh diubah pemilik berdasarkan data baseline.
+
+### Perkiraan linimasa (1 developer, belum termasuk waktu audit)
+
+```
+Minggu 1–2   Gelombang 1: develop → audit → deploy → QA di HP nyata → IKLAN JALAN
+Minggu 3–5   Gelombang 2: develop (iklan mengumpulkan baseline 14 hari)
+Minggu 6     Deploy Gelombang 2
+Minggu 6–8   Gelombang 3: E14 mulai begitu dokumentasi finance diterima
+```
 
 Yang **tidak** dikerjakan di paket ini (keputusan sudah diambil, jangan dibangun):
 
@@ -51,7 +96,7 @@ Yang **tidak** dikerjakan di paket ini (keputusan sudah diambil, jangan dibangun
 - Pengingat lewat WhatsApp (butuh layanan WA API berbayar, belum diputuskan).
 - *Magic link* untuk email yang sudah terdaftar. Diganti tombol masuk yang kembali ke checkout (E1 butir 5).
 
-## 1A. E0 — Konten jujur dan pengalihan slug lama (P0, hari ini)
+## 1A. E0 — Konten jujur dan pengalihan slug lama (Gelombang 0 + 1)
 
 ### Konten (tim konten lewat admin, tanpa developer)
 
@@ -73,7 +118,7 @@ URL `/courses/professional-trainer-tot-level-4` (dipakai di laporan dan mungkin 
 2. Bila `/courses/{slug}` tidak menemukan kursus tetapi slug ada di tabel itu, kirim **301** ke slug baru dengan query string (UTM, promo) utuh.
 3. Test: ganti slug → URL lama 301 ke URL baru dengan UTM utuh.
 
-## 2. E1 — Checkout tamu dengan akun otomatis (P0)
+## 2. E1 — Checkout tamu dengan akun otomatis (Gelombang 1)
 
 ### Keadaan sekarang
 
@@ -123,7 +168,7 @@ URL `/courses/professional-trainer-tot-level-4` (dipakai di laporan dan mungkin 
 - [ ] `EnrollmentApiController` memakai service bersama dan semua test API enroll tetap hijau.
 - [ ] Semua test D3 dan D11 hijau tanpa diubah.
 
-## 3. E2 — Persetujuan cookie + Meta Pixel + Conversions API (P0)
+## 3. E2 — Persetujuan cookie + Meta Pixel + Conversions API (Gelombang 1)
 
 ### 3.1 Persetujuan (wajib, satu PR dengan pixel)
 
@@ -177,7 +222,7 @@ Mengirim email dan nomor telepon (walau di-hash) ke Meta/Google adalah pemrosesa
 - [ ] Waktu jawab webhook tidak bertambah saat Meta lambat/mati (test dengan `Http::fake` timeout).
 - [ ] Antrean `jobs` tidak bertambah karena CAPI (test).
 
-## 4. E3 — Google Tag: GA4 + Google Ads (P0)
+## 4. E3 — Google Tag: GA4 + Google Ads (Gelombang 1)
 
 1. `gtag.js` dimuat dengan aturan persetujuan yang sama dengan E2. ID di `.env`: `GA4_MEASUREMENT_ID`, `GOOGLE_ADS_ID`, `GOOGLE_ADS_PURCHASE_LABEL`. Kosong = tidak ada skrip.
 2. Event GA4: `view_item`, `begin_checkout`, `generate_lead`, `add_payment_info`, `purchase`.
@@ -189,7 +234,7 @@ Mengirim email dan nomor telepon (walau di-hash) ke Meta/Google adalah pemrosesa
 - [ ] GA4 DebugView menerima kelima event, dan `purchase` tidak dobel untuk satu `transaction_id`.
 - [ ] `purchase` tercatat sebagai konversi di Google Ads (diverifikasi pemilik di akun Ads).
 
-## 5. E4 — Tombol beli selalu terlihat (P0)
+## 5. E4 — Tombol beli selalu terlihat (Gelombang 1)
 
 1. **Desktop (≥ 1024 px):** kartu harga di sisi kanan hero menjadi `position: sticky; top: <tinggi navbar + 16px>` sepanjang konten utama.
 2. **Ponsel (< 1024 px):** bar bawah `position: fixed; bottom: 0` berisi harga (setelah promo bila ada) + tombol beli, tinggi minimal 56 px, `padding-bottom: env(safe-area-inset-bottom)`. Bar muncul setelah tombol beli hero keluar layar (IntersectionObserver), dan disembunyikan saat footer terlihat.
@@ -203,7 +248,7 @@ Mengirim email dan nomor telepon (walau di-hash) ke Meta/Google adalah pemrosesa
 - [ ] Di 390×844: setelah hero digulir, bar bawah muncul dan tidak menutupi isi terakhir maupun banner persetujuan.
 - [ ] Tidak ada pergeseran tata letak saat bar muncul (CLS < 0,1).
 
-## 6. E5 — Konten program di admin (P1)
+## 6. E5 — Konten program di admin (Gelombang 2)
 
 Semua konten ini diisi admin per program, tanpa developer. Bila kosong, bagian di halaman **disembunyikan rapi** (tidak ada judul tanpa isi).
 
@@ -228,7 +273,7 @@ Semua konten ini diisi admin per program, tanpa developer. Bila kosong, bagian d
 - [ ] Semua field bisa diisi, diubah, dan dikosongkan dari admin, dan halaman tetap rapi saat kosong.
 - [ ] Test: pengguna non-admin tidak bisa mengubah konten (403), dan isi FAQ/testimoni di-escape (tidak ada XSS).
 
-## 7. E6 — Template baru `courses/show` (P1)
+## 7. E6 — Template baru `courses/show` (Gelombang 2)
 
 1. Ikuti **Opsi C** di kanvas (form di hero) **ditambah blok 3 jalur dari Opsi B** (E-Learning di sini, Sertifikasi BNSP ke web utama, In-House; isi kartu dari E8) dan blok perbandingan E11. Versi desktop dan mobile.
 2. **Form di hero = form tamu E1** (komponen yang sama, bukan salinan). Bagi pengguna login, hero menampilkan tombol beli biasa.
@@ -258,9 +303,9 @@ Semua konten ini diisi admin per program, tanpa developer. Bila kosong, bagian d
 - [ ] Layar pertama 390×844 memuat judul, harga, dan form/tombol beli.
 - [ ] Target sentuh ≥ 44×44 px.
 
-## 8. Item P1/P2 lainnya
+## 8. Item lainnya
 
-### 8.1 E7 — Bukti pembayaran dan data perusahaan (P1)
+### 8.1 E7 — Bukti pembayaran dan data perusahaan (Gelombang 2)
 
 1. Ganti istilah "Invoice" menjadi **"Bukti Pembayaran"** di email (`resources/views/emails/invoice.blade.php`, `app/Notifications/PaymentInvoiceNotification.php`), layar sukses, dan PDF unduhan. LMS **tidak** menerbitkan nomor invoice. Sistem finance satu-satunya penerbit invoice resmi.
 2. Di checkout, bagian lipat "Dibayar oleh perusahaan?" berisi **nama perusahaan**, **NPWP** (15 atau 16 digit), **alamat perusahaan**, dan **email penagihan**. Simpan di transaksi (kolom aditif `invoice_requested` boolean, `company_name`, `company_npwp`, `company_address`, `billing_email`), bukan di profil.
@@ -268,7 +313,7 @@ Semua konten ini diisi admin per program, tanpa developer. Bila kosong, bagian d
 4. Layar sukses menampilkan "Invoice resmi dikirim tim finance maks. 1×24 jam kerja" hanya bila `invoice_requested`.
 5. Ekspor CSV di admin Pembayaran: kode, tanggal, nama, email, perusahaan, NPWP, nominal, promo, metode, status, status finance (setelah E14), dan UTM. Filter rentang tanggal. Hanya admin.
 
-### 8.2 E8 — Kartu 3 jalur (P2)
+### 8.2 E8 — Kartu 3 jalur (Gelombang 3)
 
 Program Sertifikasi BNSP dijual di **web utama**, jadi LMS tidak perlu banyak harga per kursus.
 
@@ -278,16 +323,16 @@ Program Sertifikasi BNSP dijual di **web utama**, jadi LMS tidak perlu banyak ha
    - **In-House**: membuka form permintaan (nama, instansi, jumlah peserta, WhatsApp, email). Simpan di tabel `inhouse_requests` dan kirim ke `.env` `SALES_EMAIL`. Picu event `Lead` (tanpa `Purchase`). Rate limit + honeypot seperti E1.
 2. Kartu BNSP dan In-House disembunyikan bila field-nya kosong.
 
-### 8.3 E9 — Urgensi nyata (P2)
+### 8.3 E9 — Urgensi nyata (Gelombang 3)
 
 Hitung mundur (batch atau periode promo) dan sisa kursi hanya tampil bila diisi admin: `next_batch_at` / akhir promo (pakai `promo_codes.end_date` yang sudah ada untuk promo) dan `seats_left`. Tidak ada angka buatan, acak, atau yang di-reset otomatis. Setelah tanggalnya lewat, elemen hilang sendiri.
 
-### 8.4 E10 — Pengingat checkout ditinggalkan, lewat email (P2)
+### 8.4 E10 — Pengingat checkout ditinggalkan, lewat email (Gelombang 3)
 
 1. Perintah `checkout:remind-abandoned --dry-run` untuk transaksi `pending` 1 jam dan 24 jam setelah dibuat, yang belum dibayar, tidak bertanda tinjauan, bukan invoice perusahaan (E15), dan belum pernah diingatkan untuk tahap itu.
 2. Ikuti pola `notifications:send-reminders` D1: batas per eksekusi, jeda antar email (`REMINDER_SPACING_SECONDS`), dan idempoten. Jangan menjadwalkan cron di PR. Pemilik yang memasangnya.
 
-### 8.5 E11 — Pemisahan E-Learning dan Sertifikasi BNSP di halaman (P0)
+### 8.5 E11 — Pemisahan E-Learning dan Sertifikasi BNSP di halaman (Gelombang 1)
 
 1. **Field admin per kursus** (kolom aditif di `courses`):
    - `related_certification_url` (URL program di web utama, divalidasi `https://` dan domain `trilogikaedutama.id`);
@@ -297,7 +342,7 @@ Hitung mundur (batch atau periode promo) dan sisa kursi hanya tampil bila diisi 
 3. **Email dan layar sukses** pembelian e-learning menyebut "E-Learning Mandiri" pada nama produk.
 4. Tidak ada teks di LMS (view, email, sertifikat) yang menjanjikan Sertifikat Kompetensi BNSP, gelar CPT, atau sesi live untuk produk e-learning. Tambah test yang memindai view/email untuk frasa itu (daftar frasa di config), kecuali di blok perbandingan.
 
-### 8.6 E12 — Revisi sertifikat e-learning (P1)
+### 8.6 E12 — Revisi sertifikat e-learning (Gelombang 2)
 
 **Keadaan sekarang (dicek di kode):**
 - Templat `resources/views/livewire/certificate/show.blade.php` (Html2Pdf, A4 lanskap): "For Successfully Completing a Course with the Title of", predikat dari kolom `certificates.grade`, tanpa JPL.
@@ -337,7 +382,7 @@ Hitung mundur (batch atau periode promo) dan sisa kursi hanya tampil bila diisi 
    - Pre-Test tetap 1 kali di kedua jenis kursus;
    - tidak bisa memulai attempt kedua selagi satu attempt masih aktif.
 
-### 8.7 E13 — Halaman jembatan, kode alumni, "Kabari saya" (P1)
+### 8.7 E13 — Halaman jembatan, kode alumni, "Kabari saya" (Gelombang 2)
 
 1. **Halaman selesai** (`/courses/{slug}/completed`, sudah ada) menambah:
    - tombol unduh sertifikat;
@@ -361,7 +406,7 @@ Hitung mundur (batch atau periode promo) dan sisa kursi hanya tampil bila diisi 
    - picu event `Lead`.
    - Bila nanti ada CRM, tabel ini sumber ekspornya.
 
-### 8.8 E14 — Integrasi API sistem finance, alur 1 (P1, mulai setelah dokumentasi vendor diterima)
+### 8.8 E14 — Integrasi API sistem finance, alur 1 (Gelombang 3, mulai setelah dokumentasi vendor diterima)
 
 Sistem finance menyediakan API, tetapi dokumentasi dan sandbox **belum diterima** (laporan J6). Jangan membangun adapter dengan menebak format vendor.
 
@@ -388,7 +433,7 @@ Sistem finance menyediakan API, tetapi dokumentasi dan sandbox **belum diterima*
 7. **Rekonsiliasi harian** sebagai perintah `finance:reconcile --dry-run` (laporan selisih ke admin). `schedule:run` LMS **belum dipasang** di produksi (`docs/ops/CRON-CPANEL.md`), jadi perintah ini dijalankan manual sampai pemilik memutuskan memasang scheduler.
 8. Nominal rupiah bilangan bulat. PPN dihitung oleh sistem finance, tidak dihitung ulang di LMS.
 
-### 8.9 E15 — Metode "Invoice perusahaan", bayar belakangan (P2)
+### 8.9 E15 — Metode "Invoice perusahaan", bayar belakangan (Gelombang 3)
 
 **Perbedaan dari laporan:** laporan meminta status baru `awaiting_invoice` di kolom `transactions.status`. Kolom itu ENUM (`pending`, `paid`, `failed`, `cancelled`), dan D3 sengaja tidak mengubahnya. Mengubah ENUM pada tabel transaksi produksi berisiko (ALTER tabel uang, semua query/filter status harus ikut diubah). Gantinya:
 
@@ -404,14 +449,14 @@ Sistem finance menyediakan API, tetapi dokumentasi dan sandbox **belum diterima*
 4. Webhook finance `invoice.paid` → lunasi lewat **jalur pelunasan yang sama dengan Midtrans** (bukan menulis `status=paid` langsung). Satu titik masuk di `CheckoutService` yang mengunci baris transaksi, mencocokkan nominal, mencatat promo sekali, membuka akses sekali, mengirim email sekali, dan memicu CAPI/GA4 `Purchase` sekali. Nominal tidak cocok → `needs_review_at` seperti D3.
 5. Hanya tersedia bila `FINANCE_DRIVER` aktif dan pembeli mengisi data perusahaan (E7). Tampil sebagai pilihan di checkout desktop dan mobile.
 
-### 8.10 QA tambahan untuk item P1/P2
+### 8.10 QA tambahan untuk Gelombang 2 dan 3
 
 - [ ] E12: kursus e-learning mandiri mengizinkan post-test berulang tanpa batas, kursus lain tetap maks sesuai pengaturan; sertifikat baru 2 halaman dengan predikat baru; sertifikat lama berpredikat "Kompeten" tidak berubah dan halaman validasinya menampilkan catatan e-learning; edit kurikulum tidak mengubah sertifikat yang sudah terbit.
 - [ ] E13: kode alumni dibuat sekali per pengguna per kursus; `redeem` idempoten; kode kedaluwarsa/terpakai ditolak; API tanpa kunci ditolak.
 - [ ] E14: di sandbox finance, transaksi lunas tercatat **sekali** walau job diulang; webhook bertanda tangan salah ditolak; sinkronisasi gagal tampil di admin dan bisa dikirim ulang; email transaksi tidak tertahan oleh job finance.
 - [ ] E15: akses baru terbuka setelah `invoice.paid`, `Purchase` terkirim saat itu (sekali); transaksi invoice perusahaan tidak kedaluwarsa otomatis.
 
-## 9. QA sebelum iklan dijalankan (E0, E1–E4, E11)
+## 9. QA Gelombang 1, syarat sebelum iklan dijalankan
 
 Diuji di **Android dan iPhone nyata**, bukan hanya emulator.
 
@@ -427,7 +472,7 @@ Diuji di **Android dan iPhone nyata**, bukan hanya emulator.
 
 ## 10. Pertanyaan yang dijawab pemilik
 
-Menghalangi item tertentu saja; E0–E4 dan E11 bisa jalan tanpa menunggu.
+Menghalangi item tertentu saja; Gelombang 1 dan 2 bisa dikerjakan tanpa menunggu jawaban 2–3.
 
 | # | Pertanyaan | Menghalangi |
 |---|---|---|
@@ -441,7 +486,7 @@ Menghalangi item tertentu saja; E0–E4 dan E11 bisa jalan tanpa menunggu.
 
 ## 11. Rilis
 
-Ikuti `docs/SOP-RILIS-CPANEL.md` dan checklist rilis seperti Paket D. Catatan khusus paket ini:
+Satu rilis per gelombang. Ikuti `docs/SOP-RILIS-CPANEL.md`, dan auditor membuat checklist rilis tiap gelombang seperti Paket D. Catatan khusus paket ini:
 
 - Semua migrasi aditif. Bila ada migrasi yang dibutuhkan kode checkout baru (mis. `transactions.attribution`), jalankan **migrasi lebih dulu** seperti D3, jangan sesudah situs naik.
 - Variabel `.env` baru dibiarkan kosong saat deploy pertama. Pixel/GA aktif hanya setelah ID diisi dan QA bagian 9 lolos.
