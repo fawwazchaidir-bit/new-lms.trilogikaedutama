@@ -1,9 +1,9 @@
 # Instruksi Developer: Konversi Halaman Program (Paket E)
 
-**Tanggal:** 15 Des 2026. Revisi 2, 16 Des 2026: menambah item J dan K dari laporan versi 2 (E0, E11–E15). Revisi 3, 16 Des 2026: dibagi menjadi 3 gelombang, E14 dipindah ke Gelombang 3.
+**Tanggal:** 15 Des 2026. Revisi 2, 16 Des 2026: menambah item J dan K dari laporan versi 2 (E0, E11–E15). Revisi 3, 16 Des 2026: dibagi menjadi 3 gelombang, E14 dipindah ke Gelombang 3. **Revisi 4, 16 Des 2026: laporan v3 (Desain D final, item L). Halaman Desain D dan checkout Desain D masuk Gelombang 1; magic link disetujui; masa akses 12 bulan (E17) dan layar menunggu VA (E16) di Gelombang 2.**
 **Pemilik:** CEO Trilogika Edutama
 **Basis kode:** `main` @ `412bcce`. Versi ini sudah live di produksi (dicek 15 Des: `version.txt` = `412bcce`, header keamanan D6 aktif, CSS `app-Cz4LxOc0.css`).
-**Sumber:** "Laporan redesain & perbaikan konversi — halaman program LMS" versi 2 (15 Des 2026, dengan item J lengkap dan K) dan [kanvas desain](https://claude.ai/artifact/UzR218BEYQeqPMZnuQMZcv). Dokumen ini **menggantikan bagian spesifikasi teknis** laporan tersebut. Bila keduanya berbeda, ikuti dokumen ini; setiap perbedaan diberi alasan.
+**Sumber:** "Laporan redesain & perbaikan konversi — halaman program LMS" versi 3 (PDF 28 halaman, dengan item J, K, L dan lampiran Desain D final) dan [kanvas desain](https://claude.ai/artifact/UzR218BEYQeqPMZnuQMZcv). **Acuan visual final: Desain D gabungan** (halaman program) dan **checkout tamu Desain D**; kanvas tetap sumber terbaru bila ada revisi visual. Dokumen ini **menggantikan bagian spesifikasi teknis** laporan tersebut. Bila keduanya berbeda, ikuti dokumen ini; setiap perbedaan diberi alasan.
 
 **Posisi produk (dari item K laporan):** LMS menjual **E-Learning Mandiri** (video, modul, kuis; tanpa sesi live; Rp 299.000; sertifikat penyelesaian LMS). **Pelatihan & Sertifikasi BNSP** (sesi live, Sertifikat Kompetensi BNSP, gelar CPT) dijual di **web utama**, bukan di LMS. Semua halaman, email, dan sertifikat LMS harus konsisten dengan pemisahan ini.
 
@@ -35,33 +35,36 @@ Di dalam satu gelombang tetap **satu PR per item**. Auditor menjalankan CI lokal
 | Item | Isi | Pelaksana |
 |---|---|---|
 | E0 (konten) | Ganti klaim BNSP/CPT/JPL/sesi live di halaman e-learning lewat admin (bagian 1A) | Tim konten |
+| Aset (L5, L7) | Siapkan pelajaran bonus template dokumen, tandai 1 video modul 1 sebagai pratinjau, ambil tangkapan layar LMS (video, PDF, kuis, halaman kelas), dan foto dokumentasi yang berizin | Tim konten |
+| Web utama (L6) | Rapikan halaman ToT Level 4 di web utama menjadi satu halaman aktif ("mulai Rp2.025.000"), arsipkan yang lain | Tim web utama |
 
-### Gelombang 1 — Siap iklan (±9–11 hari developer)
+### Gelombang 1 — Siap iklan (±14–16 hari developer)
 
-**Hasil:** iklan bisa dijalankan dan dioptimasi ke pembelian. **Iklan boleh diarahkan ke website setelah gelombang ini live dan lolos bagian 9 (QA).**
+**Hasil:** landing page final **Desain D** dan checkout tamu Desain D live, iklan bisa dijalankan dan dioptimasi ke pembelian. **Iklan boleh diarahkan ke website setelah gelombang ini live dan lolos bagian 9 (QA).**
 
 | Urut | Item | Isi | Estimasi | Bergantung pada |
 |---|---|---|---|---|
-| 1 | **E0** (dev) | Pengalihan 301 slug lama | 0,5 hari | — |
-| 2 | **E4** | Tombol beli selalu terlihat (kartu sticky + bar bawah ponsel) | 1 hari | — |
-| 3 | **E11** | Blok perbandingan "E-Learning atau Program Sertifikasi BNSP?" + field tautan web utama | 1 hari | — |
-| 4 | **E1** | Checkout tamu dengan akun otomatis + persetujuan "e-learning mandiri" | 3–4 hari | — |
+| 1 | **E0** (dev) | Pengalihan 301 slug lama + riwayat slug | 0,5 hari | — |
+| 2 | **E11** | Field tautan/harga program BNSP + komponen blok perbandingan | 1 hari | — |
+| 3 | **E6** | **Halaman program Desain D** (termasuk E4 kartu sticky + bar beli ponsel, pratinjau gratis, angka dari data, klaim bersyarat) | 4–5 hari | E0, E11 |
+| 4 | **E1** | **Checkout tamu Desain D** (layar 1 data diri, 2 email terdaftar + magic link, 3 pilih metode, 5 berhasil) | 5–6 hari | E6 |
 | 5 | **E2** | Persetujuan cookie + Meta Pixel + Conversions API | 3 hari | E1 (event `Lead`) |
 | 6 | **E3** | Google Tag: GA4 + Google Ads | 1 hari | E2 (banner persetujuan yang sama) |
 
-E0, E4, dan E11 bisa dikerjakan paralel dengan E1. Yang ditunggu dari pemilik: ID Meta/Google dan teks kebijakan privasi (hanya untuk mengaktifkan E2/E3; kodenya bisa di-deploy dengan `.env` kosong).
+E0 dan E11 bisa paralel dengan awal E6. Yang ditunggu dari pemilik: ID Meta/Google dan teks kebijakan privasi (hanya untuk mengaktifkan E2/E3; kodenya bisa di-deploy dengan `.env` kosong), serta aset konten Gelombang 0 (bagian yang asetnya belum ada disembunyikan otomatis, bukan diisi placeholder).
 
-### Gelombang 2 — Konversi dan kepercayaan (±12–15 hari developer)
+### Gelombang 2 — Konversi dan kepercayaan (±14–17 hari developer)
 
-**Hasil:** halaman lebih meyakinkan, sertifikat tidak lagi bisa disalahpahami sebagai sertifikat BNSP, dan alumni e-learning diarahkan ke program BNSP. Dikerjakan sambil iklan Gelombang 1 mengumpulkan baseline 14 hari.
+**Hasil:** konten halaman bisa diisi admin sendiri, sertifikat tidak lagi bisa disalahpahami sebagai sertifikat BNSP, alumni e-learning diarahkan ke program BNSP, masa akses 12 bulan berlaku, dan layar menunggu bayar VA lengkap. Dikerjakan sambil iklan Gelombang 1 mengumpulkan baseline 14 hari.
 
 | Urut | Item | Isi | Estimasi | Bergantung pada |
 |---|---|---|---|---|
-| 1 | **E5** | Field konten program di admin: fasilitator, testimoni, FAQ, catatan harga | 2–3 hari | — |
-| 2 | **E7** | "Invoice" → "Bukti Pembayaran", data perusahaan + NPWP, email ke finance, ekspor CSV | 1–2 hari | E1 |
-| 3 | **E12** | Sertifikat e-learning: predikat baru, halaman 2 "Course Content", validasi, post-test e-learning tanpa batas | 3–4 hari | — |
-| 4 | **E6** | Template baru `courses/show` (Opsi C + blok 3 jalur) | 3–5 hari | E1, E4, E5, E11 |
-| 5 | **E13** | Halaman jembatan + kode alumni (sisi LMS) + "Kabari saya" | 2–3 hari | E11, E12 |
+| 1 | **E5** | Konten halaman program di admin (menggantikan config Gelombang 1): FAQ, testimoni, fasilitator, persona, kartu materi | 2–3 hari | E6 |
+| 2 | **E7** | "Invoice" → "Bukti Pembayaran" (unduh PDF), data perusahaan + NPWP, email ke finance, ekspor CSV | 1–2 hari | E1 |
+| 3 | **E16** | Layar 4 checkout: menunggu bayar Virtual Account | 2 hari | E1 |
+| 4 | **E17** | Masa akses 12 bulan (`expires_at`, perpanjangan saat beli ulang, pengingat) | 2 hari | — |
+| 5 | **E12** | Sertifikat e-learning: predikat baru, halaman 2 "Course Content", validasi, post-test e-learning tanpa batas | 3–4 hari | — |
+| 6 | **E13** | Halaman jembatan + kode alumni (sisi LMS) + "Kabari saya" | 2–3 hari | E11, E12 |
 
 Tidak menunggu pihak luar. Validasi kode alumni di checkout **web utama** (E13 butir 3) dijadwalkan terpisah dengan tim web utama. Sampai siap, admin web utama memvalidasi lewat API/halaman admin LMS.
 
@@ -72,8 +75,8 @@ Tidak menunggu pihak luar. Validasi kode alumni di checkout **web utama** (E13 b
 | Urut | Item | Isi | Estimasi | Bergantung pada |
 |---|---|---|---|---|
 | 1 | **E14** | Integrasi API sistem finance (alur 1: transaksi Midtrans lunas) | 5–7 hari | E7 + **dokumentasi dan sandbox vendor** |
-| 2 | **E15** | Metode "Invoice perusahaan" (bayar belakangan, alur 2) | 2–3 hari | E14 |
-| 3 | **E8** | Kartu 3 jalur + form In-House | 1 hari | E6, E11 |
+| 2 | **E15** | Metode "Invoice perusahaan" (bayar belakangan, alur 2) di layar 3 checkout | 2–3 hari | E14 |
+| 3 | **E8** | Form permintaan In-House (menggantikan tautan WhatsApp Gelombang 1) | 1 hari | E6 |
 | 4 | **E9** | Hitung mundur batch/promo dan sisa kursi dari data admin | 1 hari | E5 |
 | 5 | **E10** | Pengingat checkout yang ditinggalkan (email) | 1–2 hari | E1 |
 
@@ -82,19 +85,20 @@ Kerangka E14 (kontrak `FinanceGateway`, tabel, adapter palsu, bagian 8.8) boleh 
 ### Perkiraan linimasa (1 developer, belum termasuk waktu audit)
 
 ```
-Minggu 1–2   Gelombang 1: develop → audit → deploy → QA di HP nyata → IKLAN JALAN
-Minggu 3–5   Gelombang 2: develop (iklan mengumpulkan baseline 14 hari)
-Minggu 6     Deploy Gelombang 2
-Minggu 6–8   Gelombang 3: E14 mulai begitu dokumentasi finance diterima
+Minggu 1–3   Gelombang 1: develop → audit → deploy → QA di HP nyata → IKLAN JALAN (±minggu 3–4)
+Minggu 4–6   Gelombang 2: develop (iklan mengumpulkan baseline 14 hari)
+Minggu 7     Deploy Gelombang 2
+Minggu 7–9   Gelombang 3: E14 mulai begitu dokumentasi finance diterima
 ```
 
 Yang **tidak** dikerjakan di paket ini (keputusan sudah diambil, jangan dibangun):
 
-- Layar pilih metode bayar dan layar Virtual Account buatan sendiri (layar 3–4 kanvas). **Midtrans Snap tetap dipakai** untuk memilih metode dan menampilkan nomor VA. Alasan: layar itu butuh Midtrans Core API (simpan nomor VA, kedaluwarsa, uji ulang D3 dan D11). Itu proyek terpisah.
+- Midtrans Core API dan layar pembayaran yang memproses kartu/VA sendiri. **Midtrans Snap tetap jadi satu-satunya jalur pembayaran.** Layar 3 (pilih metode) memakai Snap (bagian 2.3), dan layar 4 (menunggu VA) hanya menampilkan data status dari Midtrans (E16).
+- Tombol **"Ganti metode"** di layar menunggu bayar. Mengganti metode berarti membuat order Midtrans baru, dan itu menyentuh logika kode transaksi lama D3. Pembeli menunggu VA kedaluwarsa atau menghubungi admin.
+- Kalimat "Instruksi juga dikirim ke WhatsApp, kami ingatkan 1 jam sebelum batas waktu". WA API belum ada. Ganti dengan "Instruksi juga dikirim ke email Anda" (pengingat lewat email di E10).
 - Status transaksi baru `awaiting_invoice` di kolom ENUM `status`. Diganti kolom penanda di E15 (alasan di sana).
-- Banyak harga dalam satu kursus (mengubah hitungan nominal di `CheckoutService`). Program Sertifikasi BNSP dijual di web utama, jadi tidak perlu (E8).
+- Banyak harga dalam satu kursus (mengubah hitungan nominal di `CheckoutService`). Program Sertifikasi BNSP dijual di web utama, jadi tidak perlu.
 - Pengingat lewat WhatsApp (butuh layanan WA API berbayar, belum diputuskan).
-- *Magic link* untuk email yang sudah terdaftar. Diganti tombol masuk yang kembali ke checkout (E1 butir 5).
 
 ## 1A. E0 — Konten jujur dan pengalihan slug lama (Gelombang 0 + 1)
 
@@ -118,15 +122,15 @@ URL `/courses/professional-trainer-tot-level-4` (dipakai di laporan dan mungkin 
 2. Bila `/courses/{slug}` tidak menemukan kursus tetapi slug ada di tabel itu, kirim **301** ke slug baru dengan query string (UTM, promo) utuh.
 3. Test: ganti slug → URL lama 301 ke URL baru dengan UTM utuh.
 
-## 2. E1 — Checkout tamu dengan akun otomatis (Gelombang 1)
+## 2. E1 — Checkout tamu Desain D dengan akun otomatis (Gelombang 1)
 
-### Keadaan sekarang
+### 2.1 Keadaan sekarang
 
 - `routes/web.php`: `checkout.show`, `checkout.bundle`, `checkout.success`, dan `promo.validate` ada di grup `middleware('auth')`.
 - `resources/views/courses/show.blade.php`: tamu yang klik **Beli Sekarang** (baris ±76) **dan** **Gunakan Promo Ini** di kartu promo (baris ±220) dibuka modal `auth-modal`. Keduanya harus diganti.
 - Alur "buat akun + kirim tautan atur kata sandi" **sudah ada dan teruji** di `app/Http/Controllers/Api/EnrollmentApiController.php` (pembuatan user dengan kata sandi acak, penanganan `UniqueConstraintViolationException` dengan `sharedLock`, role `student`, `QueuedResetPassword` dengan subjek "Atur Kata Sandi Akun Baru"). **Pindahkan logika itu ke satu service bersama** (mis. `App\Services\GuestAccountService`) dan pakai dari API maupun checkout tamu. Jangan menyalin-tempel.
 
-### Perilaku yang diminta
+### 2.2 Perilaku yang diminta
 
 1. **Tombol beli untuk tamu** mengarah ke `GET /checkout/{course:slug}` (rute yang sama dengan pengguna login). Parameter `?promo=` dan UTM ikut di URL.
 2. **`GET /checkout/{course}` boleh diakses tamu.** Tamu melihat form 3 isian, sedangkan pengguna login langsung masuk alur yang sekarang (tanpa perubahan).
@@ -137,7 +141,7 @@ URL `/courses/professional-trainer-tot-level-4` (dipakai di laporan dan mungkin 
    - Ukuran huruf isian minimal 16 px (iOS tidak memperbesar layar). Ringkasan pesanan (judul, harga, promo bila ada) terlihat di layar yang sama.
 3. **`POST /checkout/{course}/tamu`** (nama rute bebas):
    - **Email belum terdaftar:** buat user lewat service bersama, isi `users.phone`, login-kan, lalu lanjutkan ke `CheckoutService::findOrCreateCourseTransaction()` seperti pengguna login. Email atur kata sandi dikirim **setelah** transaksi DB commit.
-   - **Email sudah terdaftar:** **jangan** membuat akun dan **jangan** me-login-kan. Tampilkan "Email ini sudah punya akun. Masuk untuk melanjutkan pembayaran." dengan tombol **Masuk**. Tombol itu membuka halaman login dengan email terisi dan `intended` = URL checkout ini (termasuk promo/UTM), sehingga setelah login pembeli kembali ke checkout. Sertakan tautan "Lupa kata sandi?".
+   - **Email sudah terdaftar:** **jangan** membuat akun dan **jangan** me-login-kan. Tampilkan layar 2 (bagian 2.3): pilihan **magic link** (bagian 2.4) atau **masuk dengan kata sandi** (halaman login dengan email terisi dan `intended` = URL checkout ini, termasuk promo/UTM), sehingga setelah masuk pembeli kembali ke checkout. Sertakan tautan "Lupa kata sandi?".
    - Pesan untuk email terdaftar harus sama untuk akun aktif maupun akun tanpa kata sandi. Jangan membocorkan detail akun lain selain "sudah punya akun".
 4. **Kursus gratis** (harga 0) memakai alur tamu yang sama, lalu `handleFreeEnrollment`.
 5. **Promo untuk tamu:** isian promo di halaman checkout tetap bekerja setelah akun dibuat. `POST /promo/validate` tetap di grup `auth` (pada titik itu pembeli sudah login).
@@ -156,9 +160,53 @@ URL `/courses/professional-trainer-tot-level-4` (dipakai di laporan dan mungkin 
 - **Pembeli tetap bisa belajar tanpa menunggu email:** ia sudah login di sesi pembelian, jadi setelah lunas tombol "Mulai Belajar" langsung membuka kelas. Email atur kata sandi hanya untuk login berikutnya.
 - **Midtrans D11:** checkout tamu melewati `MidtransConfigCheck` yang sama. Tidak boleh ada jalur yang melewatinya.
 
+### 2.3 Tampilan dan layar checkout Desain D
+
+Acuan visual: artboard "Desain D — checkout tamu desktop (lengkap)" dan "… mobile (lengkap)" di [kanvas desain](https://claude.ai/artifact/UzR218BEYQeqPMZnuQMZcv) serta lampiran laporan v3 halaman 25–28. Alur dan isi mengikuti bagian ini; tampilan mengikuti Desain D.
+
+**Kerangka semua layar:** logo, langkah "1 Data diri — 2 Pembayaran — 3 Mulai belajar", label "Checkout aman". Desktop dua kolom: isian di kiri, **ringkasan pesanan** di kanan (tetap terlihat saat digulir). Ponsel: ringkasan di atas, tombol utama menempel di bawah layar. Isi ringkasan (judul, label "E-Learning Mandiri", 3 poin manfaat, total, catatan "Kelas e-learning tanpa sesi live. Program Pelatihan & Sertifikasi BNSP dijual terpisah di web utama.") diambil dari sumber yang sama dengan kartu beli halaman program (E6), termasuk aturan klaim bersyarat.
+
+**Layar 1 — Data peserta:** isian dan centang persetujuan seperti 2.2 butir 2. Bagian lipat "Dibayar oleh perusahaan / butuh invoice resmi?" **disembunyikan di Gelombang 1** dan baru muncul bersama E7 (Gelombang 2). Tombol "Lanjut ke Pembayaran".
+
+**Layar 2 — Email sudah terdaftar:** kotak kuning di bawah isian email: "Email ini sudah punya akun. Masuk dulu supaya kelas tercatat di akun yang sama. Isian Anda tetap tersimpan." Dua tombol: **"Kirim link masuk ke email"** (magic link, 2.4) dan **"Masuk dengan kata sandi"** (halaman login dengan email terisi dan `intended` = checkout ini). Tautan "Bukan email Anda? Ganti email" mengosongkan isian email. Isian nama dan WA disimpan di session agar tidak perlu diketik ulang.
+
+**Layar 3 — Pembayaran:** ringkasan peserta (nama, email, WA) dengan tautan "Ubah", pilihan metode **QRIS**, **Virtual Account**, **Kartu kredit/debit** (opsi "Invoice perusahaan" **disembunyikan** sampai E15), isian kode promo di ringkasan, dan tombol **"Bayar Rp…"**. Klik Bayar membuka Snap.
+
+- **Metode yang dipilih dibawa ke Snap** lewat parameter `enabled_payments`, supaya pembeli tidak memilih dua kali. Pemetaan metode → kode kanal Midtrans disimpan di config (mis. QRIS → `other_qris`/`gopay`/`shopeepay`, VA → `bca_va`, `bni_va`, `bri_va`, `permata_va`, `echannel`, kartu → `credit_card`) dan dicocokkan dengan kanal yang aktif di akun Midtrans.
+- **Spike wajib (±0,5 hari, di sandbox Midtrans) sebelum membangun layar 3.** Saat ini token Snap dibuat saat transaksi dibuat (`findOrCreateCourseTransaction` → `generateSnapToken`). Tentukan cara membawa metode pilihan tanpa mengubah logika uang D3, salah satu dari:
+  1. token dibuat (atau dibuat ulang) saat tombol Bayar diklik dengan `enabled_payments` sesuai pilihan, **memakai jalur pembuatan ulang token yang sudah ada dan teruji D3** (sama seperti pasang/lepas promo: kode baru tercatat di `transaction_codes`, order lama dibatalkan bila masih pending);
+  2. bila Midtrans mengizinkan token baru untuk order yang belum dibayar tanpa mengganti kode, pakai itu.
+  
+  Tulis hasil spike dan pilihan di PR. **Bila keduanya tidak bersih**, layar 3 tetap ditampilkan tetapi Snap menampilkan semua metode (pembeli memilih lagi di Snap). Itu lebih baik daripada menyentuh `applyGatewayStatus`.
+- Event `AddPaymentInfo` (E2) dipicu saat Snap dibuka, dengan metode yang dipilih.
+
+**Layar 4 — Menunggu bayar (VA):** di Gelombang 1, setelah Snap ditutup dalam status pending, tampilkan halaman status yang sudah ada. Layar 4 Desain D lengkap dibangun di **E16 (Gelombang 2)**.
+
+**Layar 5 — Berhasil:**
+- judul "Pembayaran berhasil, {nama depan}!" dan tombol **"Mulai Belajar"**;
+- **Langkah berikutnya:** (1) mulai pelajaran pertama, "Anda sudah masuk otomatis"; (2) "Buat kata sandi lewat email dari kami" dengan tautan "Kirim ulang" (rate limit 3 per jam); (3) "Tuntaskan {jumlah modul} modul" (jumlah dari data). Kalimat "dalam masa akses 12 bulan" mengikuti aturan klaim E6;
+- **Detail transaksi:** nomor transaksi, nominal dan metode, "Akses berlaku s.d." (setelah E17; sebelum itu disembunyikan);
+- **Unduh bukti pembayaran (PDF)** dan kotak "Butuh invoice resmi / faktur pajak?" **disembunyikan sampai E7** (Gelombang 2). LMS belum punya unduhan bukti pembayaran;
+- **Kotak upsell BNSP** "Ingin sertifikat BNSP + gelar CPT?" dengan tautan ke `related_certification_url` (UTM `utm_medium=checkout_success`). Kalimat potongan alumni mengikuti aturan klaim E6.
+
+### 2.4 Magic link ("Kirim link masuk ke email")
+
+Disetujui pemilik 16 Des dengan syarat berikut. Berlaku di layar 2 checkout dan boleh dipasang juga di halaman login.
+
+1. `POST /login/link` dengan email. Respons **selalu sama** ("Bila email terdaftar, tautan masuk sudah dikirim"), di halaman login maupun checkout.
+2. Token acak, simpan **hash**-nya di tabel `login_links` (`user_id`, `token_hash`, `redirect_to`, `expires_at`, `used_at`, `ip`). Berlaku **15 menit**, **sekali pakai**, dan tautan lama milik user yang sama dibatalkan saat tautan baru dibuat.
+3. **Dikirim langsung, tidak lewat antrean** (`Mail::send` sinkron, bukan notifikasi berantrean). Worker produksi hanya 1 job per menit, jadi tautan 15 menit yang lewat antrean bisa kedaluwarsa sebelum terkirim.
+4. Batas: **3 per jam per email** dan 5 per menit per IP.
+5. Klik tautan → login → redirect ke `redirect_to` yang **wajib jalur internal** (diawali `/`, bukan `//` atau URL luar), biasanya checkout dengan promo/UTM utuh. Session di-regenerate saat login.
+6. **Tidak berlaku untuk akun admin dan instruktur.** Mereka tetap login dengan kata sandi, karena tautan masuk di email admin adalah pintu pengambilalihan akun bernilai tinggi.
+7. Setiap pemakaian dicatat (log tanpa token). Email berbahasa Indonesia: "Tautan masuk LMS Trilogika (berlaku 15 menit)".
+
 ### Selesai bila (E1)
 
-- [ ] Dari halaman program (tamu, ponsel) sampai popup Midtrans Snap: **maksimal 2 layar** (halaman program → form tamu → Snap).
+- [ ] Dari halaman program (tamu, ponsel) sampai popup Midtrans Snap tanpa halaman login/register: halaman program → layar 1 → layar 3 → Snap.
+- [ ] Tampilan layar 1, 2, 3, 5 desktop dan ponsel sesuai checkout Desain D; opsi "Invoice perusahaan" dan bagian data perusahaan tidak tampil sebelum E7/E15.
+- [ ] Hasil spike `enabled_payments` tertulis di PR, metode yang dipilih di layar 3 terbawa ke Snap (atau fallback terdokumentasi), dan semua test D3 hijau tanpa diubah.
+- [ ] Magic link: sekali pakai, kedaluwarsa 15 menit, dikirim sinkron, rate limit teruji, redirect hanya ke jalur internal, ditolak untuk akun admin/instruktur, respons sama untuk email terdaftar/tidak.
 - [ ] Email terdaftar: tidak ada akun ganda, tidak ada login otomatis, dan setelah login pembeli kembali ke checkout dengan promo/UTM utuh.
 - [ ] Klik ganda / dua tab dengan email baru yang sama tidak membuat dua akun (test konkuren atau test `UniqueConstraintViolationException`).
 - [ ] Email atur kata sandi diterima dan berfungsi walau antrean sedang menumpuk (test dengan waktu disimulasikan > 60 menit).
@@ -234,7 +282,7 @@ Mengirim email dan nomor telepon (walau di-hash) ke Meta/Google adalah pemrosesa
 - [ ] GA4 DebugView menerima kelima event, dan `purchase` tidak dobel untuk satu `transaction_id`.
 - [ ] `purchase` tercatat sebagai konversi di Google Ads (diverifikasi pemilik di akun Ads).
 
-## 5. E4 — Tombol beli selalu terlihat (Gelombang 1)
+## 5. E4 — Tombol beli selalu terlihat (Gelombang 1, dibangun di dalam E6)
 
 1. **Desktop (≥ 1024 px):** kartu harga di sisi kanan hero menjadi `position: sticky; top: <tinggi navbar + 16px>` sepanjang konten utama.
 2. **Ponsel (< 1024 px):** bar bawah `position: fixed; bottom: 0` berisi harga (setelah promo bila ada) + tombol beli, tinggi minimal 56 px, `padding-bottom: env(safe-area-inset-bottom)`. Bar muncul setelah tombol beli hero keluar layar (IntersectionObserver), dan disembunyikan saat footer terlihat.
@@ -250,7 +298,7 @@ Mengirim email dan nomor telepon (walau di-hash) ke Meta/Google adalah pemrosesa
 
 ## 6. E5 — Konten program di admin (Gelombang 2)
 
-Semua konten ini diisi admin per program, tanpa developer. Bila kosong, bagian di halaman **disembunyikan rapi** (tidak ada judul tanpa isi).
+Memindahkan konten halaman Desain D dari `config/program_pages.php` (Gelombang 1, bagian 7.2) ke database dan admin, dengan config tetap jadi cadangan. Selain field di bawah, tambahkan juga isian untuk subjudul, 3 poin manfaat, kartu "Apa yang akan dipelajari" (judul, teks, gambar), persona, teks "Isi Kelas", judul penutup, dan teks klaim. Semua konten ini diisi admin per program, tanpa developer. Bila kosong, bagian di halaman **disembunyikan rapi** (tidak ada judul tanpa isi).
 
 1. **Kolom aditif di `courses`** (semua nullable):
    - `headline` (string, judul berbasis hasil)
@@ -273,35 +321,88 @@ Semua konten ini diisi admin per program, tanpa developer. Bila kosong, bagian d
 - [ ] Semua field bisa diisi, diubah, dan dikosongkan dari admin, dan halaman tetap rapi saat kosong.
 - [ ] Test: pengguna non-admin tidak bisa mengubah konten (403), dan isi FAQ/testimoni di-escape (tidak ada XSS).
 
-## 7. E6 — Template baru `courses/show` (Gelombang 2)
+## 7. E6 — Halaman program Desain D (Gelombang 1)
 
-1. Ikuti **Opsi C** di kanvas (form di hero) **ditambah blok 3 jalur dari Opsi B** (E-Learning di sini, Sertifikasi BNSP ke web utama, In-House; isi kartu dari E8) dan blok perbandingan E11. Versi desktop dan mobile.
-2. **Form di hero = form tamu E1** (komponen yang sama, bukan salinan). Bagi pengguna login, hero menampilkan tombol beli biasa.
-3. Urutan section:
-   1. hero (headline, 3 poin bukti, harga + `price_note`, form/tombol);
-   2. untuk siapa;
-   3. sebelum vs sesudah (dari `includes`/konten admin);
-   4. tiga jalur (E8, bila ada) dan blok perbandingan E-Learning vs Sertifikasi BNSP (E11);
-   5. yang didapat + video;
-   6. silabus ringkas (3 modul pertama + tombol "Lihat N modul lainnya");
-   7. fasilitator;
-   8. testimoni (kartu geser horizontal di ponsel);
-   9. FAQ;
-   10. penutup + tombol beli + tautan teks WhatsApp.
-4. Perbaiki hierarki judul: judul section memakai ukuran yang lebih besar dari teks isi (sekarang "Silabus Materi" `text-base`).
-5. Warna dari `tailwind.config.js` (primary `#8C1C1C`, secondary `#102C46`). **Setelah mengubah view: `composer install`, `php artisan view:clear`, `npm ci`, `npm run build`, lalu commit `public/build`** (lihat `docs/INSTRUKSI-DEV-PERBAIKAN-CSS-RILIS-PAKET-D.md`).
-6. **Kecepatan:**
-   - gambar di bawah layar pertama `loading="lazy"`, format WebP bila memungkinkan;
-   - video YouTube dimuat sebagai thumbnail yang baru memuat iframe saat diklik (pola `resources/js/lesson-video.js`);
-   - jangan memuat skrip Snap di halaman program, hanya di checkout.
-7. **Semua halaman program lain** tetap tampil benar dengan template baru (uji minimal 3 program dengan isi berbeda, termasuk yang field barunya kosong).
-8. **WhatsApp:** halaman program live tidak memakai tombol mengambang (dicek 15 Des; hanya tautan di footer `components/frontend/footer.blade.php`, nomor `6285701246319`). Tambahkan tautan teks "Masih ragu? Tanya admin" di bawah FAQ, dengan nomor dari config (`.env` `ADMIN_WHATSAPP`, bukan ditulis di view). Ganti juga placeholder `6281234567890` di `components/footer.blade.php` dan `components/floating-whatsapp.blade.php` dengan nilai config yang sama.
+Acuan visual final: artboard **"Desain D gabungan — desktop"** dan **"— mobile"** di [kanvas desain](https://claude.ai/artifact/UzR218BEYQeqPMZnuQMZcv) (lampiran laporan v3 halaman 21–24). Opsi A–C hanya referensi. Template ini menggantikan `resources/views/courses/show.blade.php` untuk **semua** halaman program, dibangun **mobile-first**.
+
+### 7.1 Urutan section
+
+1. **Navbar:** logo, Katalog Kelas, Bantuan (`help-center.index`), Masuk.
+2. **Hero marun:** label "E-Learning Mandiri", judul, subjudul, baris "Jejaring 1.000+ alumni" (aturan klaim 7.3). **Kartu beli** yang melintasi batas hero–silabus (di ponsel: di bawah hero), berisi:
+   - video pratinjau (7.4), harga, 3 poin manfaat, dan tombol **"Beli Kelas Sekarang"**;
+   - catatan kecil: "Tanpa perlu daftar akun dulu · QRIS, VA, e-wallet, kartu. Kelas e-learning mandiri. Sertifikasi BNSP adalah program terpisah";
+   - baris "Untuk tim perusahaan? **Minta penawaran in-house**". Di Gelombang 1 tautan ini membuka WhatsApp admin (`ADMIN_WHATSAPP`) dengan pesan terisi "Saya ingin penawaran in-house untuk {judul}" dan memicu event `Contact`. Form diganti di E8 (Gelombang 3).
+3. **Silabus Kelas:** "{N} Modul • {M} Pelajaran" dari data, 3 modul pertama, tombol "Lihat semua {N} modul".
+4. **Apa yang Akan Anda Pelajari?** 3 kartu dengan tangkapan layar LMS asli (video, PDF, kuis).
+5. **Untuk Siapa Kelas Ini?** Persona, tanpa daftar syarat, plus foto dokumentasi berizin.
+6. **E-Learning atau Sertifikasi BNSP?** Komponen E11, dengan syarat program BNSP dan baris kode alumni (aturan klaim 7.3).
+7. **Lihat Isi Kelas:** video & PDF per modul, kuis di setiap modul, bonus template (aturan klaim 7.3), plus tangkapan layar halaman kelas.
+8. **Testimoni:** hanya bila ada testimoni terverifikasi (E5). Di Gelombang 1 bagian ini tidak tampil.
+9. **Pertanyaan Umum + "Masih ada pertanyaan? Hubungi Admin"** (tautan teks ke `ADMIN_WHATSAPP`, memicu `Contact`).
+10. **Penutup** "Siap Memimpin Pelatihan?" + harga + tombol beli. Judul penutup diambil dari konten per program, bukan teks tetap.
+11. **Footer.** Di ponsel ada **bar beli** yang menempel di bawah layar (E4).
+
+Kartu beli desktop dan bar beli ponsel mengikuti **E4** (bagian 5). Satu komponen tombol beli dipakai di semua posisi.
+
+### 7.2 Sumber konten di Gelombang 1
+
+Field admin baru datang di E5 (Gelombang 2). Supaya halaman final bisa live di Gelombang 1 tanpa menunggu E5:
+
+- **Dari data yang sudah ada:** judul, harga, promo aktif, modul, pelajaran, jumlah modul yang punya video, pelajaran pratinjau, dan instruktur.
+- **Dari `config/program_pages.php`**, dikunci per slug kursus dengan nilai `default`: subjudul, 3 poin manfaat, kartu "Apa yang akan dipelajari" (judul, teks, gambar), persona, teks "Isi Kelas", FAQ, judul penutup, dan teks klaim. Gambar disimpan di `public/images/program/{slug}/` (WebP).
+- Bagian yang kontennya kosong **disembunyikan** (tidak ada judul tanpa isi, tidak ada kotak abu-abu placeholder di produksi).
+- E5 memindahkan isi config ini ke database/admin, dengan config tetap jadi cadangan.
+
+FAQ awal (default, isi akhir dari pemilik):
+- "Apakah saya langsung mendapat sertifikat BNSP?" → "Tidak. Kelas ini memberi sertifikat penyelesaian e-learning. Sertifikat Kompetensi BNSP diperoleh lewat program Pelatihan & Sertifikasi di web utama, termasuk uji kompetensi."
+- "Apakah ada sesi live dengan trainer?"
+- "Berapa lama masa akses kelas?"
+- "Bisa dibayar oleh kantor dengan invoice?" (sebelum E7: jawaban mengarahkan ke admin).
+
+JSON-LD `Course` (+ `Offer` IDR) dan `FAQPage` dibuat dari sumber yang sama.
+
+### 7.3 Aturan klaim bersyarat (wajib, diuji)
+
+Setiap klaim hanya tampil bila benar saat itu. Logikanya ada di satu tempat (mis. `App\Support\ProgramClaims`) dan dipakai halaman program, ringkasan checkout, dan layar berhasil.
+
+| Klaim | Tampil bila | Bila tidak |
+|---|---|---|
+| "Sertifikat penyelesaian ber-QR (2 halaman)" | "2 halaman" hanya setelah E12 live | "Sertifikat penyelesaian ber-QR" |
+| "Akses materi 12 bulan" | Sebelum E17: teks dari config (benar, karena akses saat ini tanpa batas ≥ 12 bulan). Setelah E17: dari `access_duration_days` kursus | Kalau kursus tanpa batas: "Akses tanpa batas waktu" |
+| "Bonus paket template dokumen" | Ada pelajaran bonus yang **sudah terbit** di kursus itu (kolom aditif `lessons.is_bonus`) | Disembunyikan |
+| "Lulus e-learning? Dapatkan kode potongan {x}% — jadi sekitar Rp…" | `alumni_discount_percent` terisi **dan** config `program_pages.alumni_codes_redeemable = true` (dinyalakan setelah E13 dan validasi di web utama siap) | Disembunyikan |
+| "Jejaring 1.000+ alumni" + avatar | Teks dari config (pemilik bertanggung jawab atas kebenarannya). Avatar hanya bila foto berizin ada di config | Teks saja, tanpa avatar |
+| "Video & materi PDF per modul" | Selalu benar sebagai format. Jangan menulis "video di setiap modul" (saat ini baru 4 dari 12 modul ToT yang punya video) | — |
+| Angka modul/pelajaran | Selalu dari data terbit, bukan teks tetap | — |
+
+### 7.4 Pratinjau gratis
+
+1. Admin menandai satu pelajaran video modul 1 sebagai `is_preview` (fitur sudah ada).
+2. Kartu beli menampilkan poster video (dari config, atau thumbnail YouTube) dengan tombol "Pratinjau Kelas". Klik memutar video pratinjau di modal, memakai pola pemuatan YouTube yang ada (`resources/js/lesson-video.js`: iframe baru dimuat saat diklik).
+3. Bila tidak ada pelajaran pratinjau, kartu beli tampil tanpa area video.
+4. Pratinjau tidak boleh membuka pelajaran lain atau PDF yang bukan pratinjau (pakai penjaga akses yang sudah ada).
+
+### 7.5 Teknis
+
+1. Hierarki judul: judul section lebih besar dari teks isi.
+2. Warna dari `tailwind.config.js` (primary `#8C1C1C`, secondary `#102C46`). **Setelah mengubah view: `composer install`, `php artisan view:clear`, `npm ci`, `npm run build`, lalu commit `public/build`** (lihat `docs/INSTRUKSI-DEV-PERBAIKAN-CSS-RILIS-PAKET-D.md`).
+3. **Kecepatan:**
+   - tidak ada gambar besar di atas judul;
+   - gambar di bawah layar pertama `loading="lazy"` WebP;
+   - YouTube baru dimuat saat diklik;
+   - skrip Snap hanya di checkout.
+4. **WhatsApp:** nomor dari config (`.env` `ADMIN_WHATSAPP`). Ganti juga placeholder `6281234567890` di `components/footer.blade.php` dan `components/floating-whatsapp.blade.php`. Tidak ada tombol WhatsApp mengambang di halaman program dan checkout.
+5. **Semua halaman program lain** tetap tampil benar (uji minimal 3 program, termasuk yang konten config-nya kosong dan yang tanpa `related_certification_url`).
+6. Event E2/E3: `ViewContent`/`view_item` saat halaman dibuka, `InitiateCheckout`/`begin_checkout` saat tombol beli diklik.
 
 ### Selesai bila (E6)
 
-- [ ] Lighthouse mobile halaman ToT: Performance ≥ 80, LCP < 2,5 detik, CLS < 0,1.
-- [ ] Layar pertama 390×844 memuat judul, harga, dan form/tombol beli.
+- [ ] Tampilan desktop 1440 px dan ponsel 390 px sesuai Desain D (dibandingkan berdampingan dengan artboard; perbedaan disebut di PR).
+- [ ] Lighthouse mobile halaman `professional-trainer`: Performance ≥ 80, LCP < 2,5 detik, CLS < 0,1.
+- [ ] Layar pertama 390×844 memuat label E-Learning Mandiri, judul, harga, dan tombol beli.
 - [ ] Target sentuh ≥ 44×44 px.
+- [ ] Test aturan klaim 7.3: setiap klaim tampil/tersembunyi sesuai kondisinya.
+- [ ] Bagian tanpa konten tersembunyi rapi; tidak ada placeholder abu-abu di produksi.
 
 ## 8. Item lainnya
 
@@ -313,15 +414,13 @@ Semua konten ini diisi admin per program, tanpa developer. Bila kosong, bagian d
 4. Layar sukses menampilkan "Invoice resmi dikirim tim finance maks. 1×24 jam kerja" hanya bila `invoice_requested`.
 5. Ekspor CSV di admin Pembayaran: kode, tanggal, nama, email, perusahaan, NPWP, nominal, promo, metode, status, status finance (setelah E14), dan UTM. Filter rentang tanggal. Hanya admin.
 
-### 8.2 E8 — Kartu 3 jalur (Gelombang 3)
+### 8.2 E8 — Form permintaan In-House (Gelombang 3)
 
-Program Sertifikasi BNSP dijual di **web utama**, jadi LMS tidak perlu banyak harga per kursus.
+Desain D tidak memakai kartu 3 jalur. Program BNSP sudah ditangani blok perbandingan E11, dan In-House muncul sebagai tautan "Minta penawaran in-house" di kartu beli. Di Gelombang 1 tautan itu membuka WhatsApp admin (bagian 7.1). E8 menggantinya dengan form:
 
-1. Tiga kartu di halaman program:
-   - **E-Learning Mandiri** (beli di sini): harga kursus, tombol beli LMS.
-   - **Pelatihan & Sertifikasi BNSP**: harga dari field admin (`certification_price_label`, teks bebas, mis. "Mulai Rp …"), tombol ke `related_certification_url` (E11) dengan UTM `utm_source=lms&utm_medium=program_page&utm_campaign=<slug>`.
-   - **In-House**: membuka form permintaan (nama, instansi, jumlah peserta, WhatsApp, email). Simpan di tabel `inhouse_requests` dan kirim ke `.env` `SALES_EMAIL`. Picu event `Lead` (tanpa `Purchase`). Rate limit + honeypot seperti E1.
-2. Kartu BNSP dan In-House disembunyikan bila field-nya kosong.
+1. Form (modal atau halaman): nama, instansi, jumlah peserta, WhatsApp, email, catatan. Simpan di tabel `inhouse_requests` dan kirim ke `.env` `SALES_EMAIL` lewat antrean.
+2. Picu event `Lead` (tanpa `Purchase`). Rate limit + honeypot seperti E1.
+3. Admin bisa melihat daftar permintaan dan mengekspor CSV.
 
 ### 8.3 E9 — Urgensi nyata (Gelombang 3)
 
@@ -336,9 +435,10 @@ Hitung mundur (batch atau periode promo) dan sisa kursi hanya tampil bila diisi 
 
 1. **Field admin per kursus** (kolom aditif di `courses`):
    - `related_certification_url` (URL program di web utama, divalidasi `https://` dan domain `trilogikaedutama.id`);
-   - `certification_price_label` (dipakai E8);
-   - `alumni_discount_percent` (0–50, dipakai E13).
-2. **Blok perbandingan** "E-Learning atau Program Sertifikasi BNSP?" di setiap halaman program yang `related_certification_url`-nya terisi, desktop dan mobile. Isi tabel (format, jadwal, hasil, harga, tempat beli) mengikuti tabel item K laporan; teks statis dari view, harga dari field kursus. Tombol ke web utama memakai UTM seperti E8.
+   - `certification_price_label` (teks bebas, mis. "mulai Rp2.025.000"; dipakai blok perbandingan);
+   - `certification_requirements` (teks singkat syarat program BNSP, mis. "WNI min. 21 th · min. D3 atau SMA + 3 th kerja · mengajar min. 2 th");
+   - `alumni_discount_percent` (0–50, dipakai E13 dan aturan klaim 7.3).
+2. **Blok perbandingan** "E-Learning atau Sertifikasi BNSP?" (dua kartu: "E-Learning Mandiri — Halaman ini" dengan tombol beli, dan "Pelatihan & Sertifikasi BNSP — Program terpisah · web utama" dengan tombol "Lihat di Web Utama") sebagai komponen Blade yang dipakai E6. Tampil di setiap halaman program yang `related_certification_url`-nya terisi. Tombol ke web utama memakai UTM `utm_source=lms&utm_medium=program_page&utm_campaign=<slug>`. Baris "Lulus e-learning? Dapatkan kode potongan…" mengikuti aturan klaim 7.3.
 3. **Email dan layar sukses** pembelian e-learning menyebut "E-Learning Mandiri" pada nama produk.
 4. Tidak ada teks di LMS (view, email, sertifikat) yang menjanjikan Sertifikat Kompetensi BNSP, gelar CPT, atau sesi live untuk produk e-learning. Tambah test yang memindai view/email untuk frasa itu (daftar frasa di config), kecuali di blok perbandingan.
 
@@ -449,8 +549,64 @@ Sistem finance menyediakan API, tetapi dokumentasi dan sandbox **belum diterima*
 4. Webhook finance `invoice.paid` → lunasi lewat **jalur pelunasan yang sama dengan Midtrans** (bukan menulis `status=paid` langsung). Satu titik masuk di `CheckoutService` yang mengunci baris transaksi, mencocokkan nominal, mencatat promo sekali, membuka akses sekali, mengirim email sekali, dan memicu CAPI/GA4 `Purchase` sekali. Nominal tidak cocok → `needs_review_at` seperti D3.
 5. Hanya tersedia bila `FINANCE_DRIVER` aktif dan pembeli mengisi data perusahaan (E7). Tampil sebagai pilihan di checkout desktop dan mobile.
 
-### 8.10 QA tambahan untuk Gelombang 2 dan 3
+### 8.11 E16 — Layar 4 checkout: menunggu bayar Virtual Account (Gelombang 2)
 
+Acuan: layar 4 Desain D (lampiran laporan v3 halaman 27). Tanpa Core API: data diambil dari API status Midtrans yang sudah dipakai sistem.
+
+1. Setelah Snap ditutup dengan hasil pending untuk metode bank transfer, arahkan ke `/checkout/menunggu/{transaction:code}`. Hanya pemilik transaksi (atau admin) yang boleh membuka.
+2. Server memanggil `CheckoutService::fetchMidtransStatus()` (di-cache ±60 detik per transaksi), lalu menampilkan:
+   - bank;
+   - nomor VA (`va_numbers`, `permata_va_number`, atau `bill_key` + `biller_code` untuk Mandiri);
+   - jumlah tepat, dengan tombol **Salin** untuk nomor VA dan jumlah;
+   - batas waktu (`expiry_time`) dengan hitung mundur;
+   - instruksi per bank (teks statis dari config).
+3. Tombol **"Saya Sudah Bayar — Cek Status"** memakai jalur pengecekan yang sudah ada (`handlePaymentSuccess`). Halaman juga memeriksa status otomatis tiap ±20 detik (memakai cache yang sama, supaya tidak membanjiri API Midtrans). Begitu lunas, arahkan ke layar 5.
+4. Bila status sudah kedaluwarsa atau dibatalkan, tampilkan pesan dan tombol kembali ke halaman program. **Tidak ada tombol "Ganti metode".**
+5. Kalimat bawah: "Instruksi ini juga dikirim ke email Anda" (email pengingat lewat E10). Jangan menyebut WhatsApp.
+6. QRIS dan kartu tidak memakai layar ini (Snap menanganinya).
+
+### 8.12 E17 — Masa akses 12 bulan (Gelombang 2)
+
+**Keadaan sekarang:** enrollment tidak punya masa berlaku. Pengecekan akses hampir seluruhnya lewat `Enrollment::scopeGrantsAccess()`, sedangkan pemberian akses lewat `Enrollment::grant()`.
+
+**Keputusan pemilik (16 Des 2026):** pembelian ulang memperpanjang 12 bulan; peserta yang didaftarkan dari web utama dikecualikan; sertifikat tetap bisa diunduh dan divalidasi setelah akses habis.
+
+1. **Data:**
+   - kolom aditif `enrollments.expires_at` (nullable; `null` = tanpa batas);
+   - kolom aditif `courses.access_duration_days` (nullable; `null` = tanpa batas). Admin mengisi `365` untuk kursus e-learning.
+2. **Pemberian akses:**
+   - **Pembelian lewat checkout LMS (kursus, bundle, gratis):** `expires_at = max(now, expires_at sekarang bila masih aktif) + access_duration_days`. Akses yang masih aktif diperpanjang dari tanggal habisnya, dan yang sudah habis dihitung dari tanggal beli ulang. **Tidak pernah memperpendek** akses yang sudah ada.
+   - **Pendaftaran dari web utama** (`EnrollmentApiController`) dan **pendaftaran manual admin:** `expires_at = null` (tanpa batas), kecuali admin memilih tanggal.
+   - **Enrollment yang sudah ada sebelum rilis:** tetap `null`. Tidak ada migrasi data yang mengisi tanggal.
+3. **Pengecekan akses:** `scopeGrantsAccess()` menambah syarat `expires_at IS NULL OR expires_at > now()`. Developer **wajib mengaudit semua titik akses** dan mencantumkan daftarnya di PR:
+   - `Classroom\Show`, `QuizPlayer`, `PostTestPlayer`, `PreTestPlayer`, `SubmissionForm`;
+   - `LessonDocumentController`, `LessonTaskDownloadController`;
+   - halaman program, `CheckoutController`, dashboard;
+   - API.
+   Titik yang tidak lewat scope harus diubah memakai scope.
+4. **Setelah habis:**
+   - materi, kuis, dan tugas terkunci, dengan pesan "Masa akses kelas berakhir pada {tanggal}" dan tombol "Perpanjang akses" ke checkout kursus yang sama;
+   - **sertifikat yang sudah terbit tetap bisa diunduh dan divalidasi**;
+   - nilai dan progres tidak dihapus, dan kembali terlihat setelah diperpanjang;
+   - pembelian ulang tidak boleh ditolak dengan alasan "sudah terdaftar". Pastikan pengecekan "sudah punya akses" di checkout memakai scope yang sama.
+5. **Tampilan:**
+   - dasbor siswa dan halaman kelas menampilkan "Akses berlaku s.d. {tanggal}" bila `expires_at` terisi;
+   - layar 5 checkout menampilkan tanggalnya;
+   - admin bisa melihat dan mengubah `expires_at` di pendaftaran manual / detail peserta.
+6. **Pengingat 30 hari sebelum habis:** perintah `enrollments:remind-expiring --dry-run`, pola D1 (batas per eksekusi, jeda antar email, idempoten per enrollment per tahap). `schedule:run` LMS **belum dipasang** di produksi, jadi perintah ini dijalankan manual sampai pemilik memasang scheduler. Jangan menjadwalkan di PR.
+7. **Test wajib:**
+   - akses habis → semua titik akses menolak, sertifikat tetap bisa diunduh;
+   - beli ulang sebelum habis → diperpanjang dari tanggal habis;
+   - beli ulang setelah habis → 12 bulan dari tanggal beli;
+   - pendaftaran dari API web utama → `null`;
+   - enrollment lama → tetap bisa diakses;
+   - grant bersamaan tidak membuat dua enrollment (test D yang ada tetap hijau).
+
+### 8.13 QA tambahan untuk Gelombang 2 dan 3
+
+- [ ] E5: semua konten halaman Desain D bisa diisi dari admin; tanpa isi admin, konten config tetap tampil.
+- [ ] E16: nomor VA, jumlah, dan hitung mundur sesuai data Midtrans untuk BCA/BNI/BRI/Permata/Mandiri; cek status otomatis tidak melebihi 1 panggilan Midtrans per ±60 detik per transaksi.
+- [ ] E17: semua test wajib 8.12 hijau; enrollment lama dan peserta dari web utama tetap tanpa batas.
 - [ ] E12: kursus e-learning mandiri mengizinkan post-test berulang tanpa batas, kursus lain tetap maks sesuai pengaturan; sertifikat baru 2 halaman dengan predikat baru; sertifikat lama berpredikat "Kompeten" tidak berubah dan halaman validasinya menampilkan catatan e-learning; edit kurikulum tidak mengubah sertifikat yang sudah terbit.
 - [ ] E13: kode alumni dibuat sekali per pengguna per kursus; `redeem` idempoten; kode kedaluwarsa/terpakai ditolak; API tanpa kunci ditolak.
 - [ ] E14: di sandbox finance, transaksi lunas tercatat **sekali** walau job diulang; webhook bertanda tangan salah ditolak; sinkronisasi gagal tampil di admin dan bisa dikirim ulang; email transaksi tidak tertahan oleh job finance.
@@ -460,13 +616,16 @@ Sistem finance menyediakan API, tetapi dokumentasi dan sandbox **belum diterima*
 
 Diuji di **Android dan iPhone nyata**, bukan hanya emulator.
 
-- [ ] Halaman program tidak lagi menjanjikan BNSP/CPT/sesi live untuk e-learning (E0), dan blok perbandingan tampil (E11).
+- [ ] Halaman `professional-trainer` tampil sebagai Desain D di ponsel dan desktop, tidak menjanjikan BNSP/CPT/sesi live/JPL untuk e-learning, dan blok perbandingan mengarah ke satu halaman ToT Level 4 di web utama.
+- [ ] Setiap klaim di kartu beli, ringkasan checkout, dan layar berhasil benar saat itu (aturan 7.3): bonus hanya bila pelajaran bonus terbit, baris kode alumni tidak tampil, "2 halaman" tidak tampil sebelum E12.
+- [ ] Pratinjau kelas memutar video modul 1 dan tidak membuka materi lain.
 - [ ] URL lama `/courses/professional-trainer-tot-level-4?utm_source=…` 301 ke slug baru dengan UTM utuh.
-- [ ] Klik URL dengan UTM → form tamu → Snap: tanpa halaman login/register, maksimal 2 layar.
-- [ ] Bayar sungguhan nominal kecil (promo khusus uji) di produksi: akses kelas terbuka, email bukti pembayaran dan email atur kata sandi diterima, `Purchase` muncul di Meta Test Events dan GA4 dengan nilai yang benar.
-- [ ] Email terdaftar: tidak ada akun ganda, dan setelah login kembali ke checkout.
+- [ ] Klik URL dengan UTM → layar 1 → layar 3 → Snap tanpa halaman login/register; metode yang dipilih terbawa ke Snap (atau fallback sesuai hasil spike).
+- [ ] Email terdaftar: layar 2 tampil; magic link tiba dalam ±1 menit, masuk sekali pakai, dan kembali ke checkout dengan promo/UTM utuh.
+- [ ] Bayar sungguhan nominal kecil (promo khusus uji) di produksi: akses kelas terbuka, layar 5 tampil, email bukti pembayaran dan email atur kata sandi diterima, `Purchase` muncul di Meta Test Events dan GA4 dengan nilai yang benar.
 - [ ] Tanpa persetujuan cookie: tidak ada request ke Meta/Google.
-- [ ] Bar beli bawah muncul dan tidak bertumpuk dengan banner atau tautan WhatsApp.
+- [ ] Bar beli bawah muncul dan tidak bertumpuk dengan banner persetujuan.
+- [ ] Tautan "Minta penawaran in-house" dan "Hubungi Admin" membuka WhatsApp ke nomor yang benar.
 - [ ] `php artisan midtrans:check` valid. `queue:summary` tidak macet setelah uji.
 - [ ] Halaman program lain tetap normal.
 
@@ -476,13 +635,14 @@ Menghalangi item tertentu saja; Gelombang 1 dan 2 bisa dikerjakan tanpa menunggu
 
 | # | Pertanyaan | Menghalangi |
 |---|---|---|
-| 1 | ~~Batas percobaan post-test e-learning~~ **Sudah diputuskan 16 Des: tanpa batas (opsi b, 8.6)** | — |
+| 1 | **Sudah diputuskan 16 Des:** post-test e-learning tanpa batas (8.6); Desain D masuk Gelombang 1; magic link disetujui (2.4); masa akses: beli ulang memperpanjang 12 bulan, peserta web utama dikecualikan (8.12) | — |
 | 2 | Dokumentasi API, kredensial sandbox, event webhook, cara verifikasi tanda tangan, kode produk per program, format nomor invoice dan jatuh tempo B2B, kontak teknis (laporan J6) | E14, E15 |
 | 3 | Jadwal kerja tim web utama untuk memvalidasi kode alumni lewat API LMS | E13 butir 3 (sisi web utama) |
 | 4 | Teks kebijakan privasi dan persetujuan cookie (disarankan dicek legal) | E2, E3 |
 | 5 | Alamat `FINANCE_EMAIL`, `SALES_EMAIL`, nomor `ADMIN_WHATSAPP`, masa berlaku kode alumni | E7, E8, E13 |
 | 6 | ID Meta Pixel, token CAPI, ID GA4, API secret GA4, ID konversi Google Ads. **Diserahkan langsung ke orang yang mengubah `.env` produksi**, bukan lewat chat, PR, atau dokumen | Aktivasi E2, E3 |
-| 7 | Konten: isi baru "Apa yang Anda dapatkan" (E0), URL dan harga program BNSP di web utama, `material_basis` dan judul modul EN per kursus, testimoni asli, profil fasilitator, FAQ, video. Klaim seperti "1.000+ alumni" harus bisa dibuktikan | E0, E5, E11, E12 |
+| 7 | Konten: isi baru "Apa yang Anda dapatkan" (E0); isi `config/program_pages.php` untuk `professional-trainer` (subjudul, 3 manfaat, persona, kartu materi, FAQ); pelajaran bonus template; pelajaran pratinjau modul 1 dan posternya; tangkapan layar LMS; foto berizin; URL satu halaman ToT Level 4 di web utama dan harga "mulai Rp2.025.000"; syarat program BNSP; `material_basis` dan judul modul EN; testimoni asli. Klaim "1.000+ alumni" harus bisa dibuktikan | E0, E6, E11, E12, E5 |
+| 8 | Daftar kanal Midtrans yang aktif di akun produksi (QRIS, e-wallet, VA per bank, kartu), untuk pemetaan layar 3 | E1 layar 3 |
 
 ## 11. Rilis
 
@@ -491,4 +651,6 @@ Satu rilis per gelombang. Ikuti `docs/SOP-RILIS-CPANEL.md`, dan auditor membuat 
 - Semua migrasi aditif. Bila ada migrasi yang dibutuhkan kode checkout baru (mis. `transactions.attribution`), jalankan **migrasi lebih dulu** seperti D3, jangan sesudah situs naik.
 - Variabel `.env` baru dibiarkan kosong saat deploy pertama. Pixel/GA aktif hanya setelah ID diisi dan QA bagian 9 lolos.
 - Bangun ulang `public/build` di setiap PR yang mengubah view atau JS.
+- Gelombang 1: tabel `login_links` dan `course_slug_redirects` serta kolom `lessons.is_bonus` dan kolom transaksi E1 (aditif) dijalankan **sebelum** kode, seperti D3. Gambar `public/images/program/` ikut paket `3-public-aset.zip`.
+- Gelombang 2 (E17): kolom `enrollments.expires_at` dan `courses.access_duration_days` aditif dan nullable. Isi `access_duration_days = 365` lewat admin **setelah** deploy dan QA, bukan lewat migrasi.
 - E14/E15: variabel `FINANCE_*` kosong saat deploy (integrasi mati). Diaktifkan setelah uji end-to-end di sandbox finance lolos. Perubahan crontab antrean `finance` dilakukan pemilik.
