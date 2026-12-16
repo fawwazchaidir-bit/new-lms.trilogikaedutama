@@ -33,7 +33,7 @@ Aturan yang berlaku untuk semua PR di paket ini (sama dengan Paket D):
 | **E5** | Field konten program di admin: fasilitator, testimoni, FAQ, catatan harga | P1 | 2–3 hari | — |
 | **E6** | Template baru `courses/show` (Opsi C + blok 3 jalur) | P1 | 3–5 hari | E1, E4, E5, E11 |
 | **E7** | "Invoice" → "Bukti Pembayaran", isian perusahaan + NPWP, ekspor CSV | P1 | 1–2 hari | E1 |
-| **E12** | Revisi sertifikat e-learning: predikat baru, halaman 2 "Course Content", halaman validasi | P1 | 2–3 hari | — (satu keputusan pemilik, bagian 8.6) |
+| **E12** | Revisi sertifikat e-learning: predikat baru, halaman 2 "Course Content", halaman validasi, post-test e-learning tanpa batas | P1 | 3–4 hari | — |
 | **E13** | Halaman jembatan setelah selesai + kode alumni + "Kabari saya" | P1 | 2–3 hari LMS (+ kerja di repo web utama) | E11 |
 | **E14** | Integrasi API sistem finance (alur 1: transaksi Midtrans lunas) | P1 | 5–7 hari **setelah** dokumentasi + sandbox vendor diterima | E7 |
 | **E8** | Kartu 3 jalur (E-Learning di sini, Sertifikasi BNSP ke web utama, In-House form) | P2 | 1 hari | E6, E11 |
@@ -311,7 +311,7 @@ Hitung mundur (batch atau periode promo) dan sisa kursi hanya tampil bila diisi 
    - jangan menulis ulang `certificates.grade` lama;
    - **matikan atau beri peringatan** pada tombol hitung ulang nilai massal (`GradingService::recalculateCourseGrades`) agar tidak mengubah predikat `course_grades` yang dipakai sertifikat lama tanpa sengaja;
    - halaman validasi sertifikat lama berpredikat "Kompeten" menampilkan catatan "Sertifikat e-learning mandiri (bukan sertifikat kompetensi BNSP)".
-3. **Nilai < 60:** sertifikat tidak dibuat (sudah begitu bila `passing_grade` = 60). Halaman selesai (`/courses/{slug}/completed`, `App\Livewire\Course\Completion`) menampilkan nilai, modul/kuis yang perlu diulang, dan tombol "Ulangi pembelajaran". Lihat **keputusan pemilik** di bawah soal batas percobaan.
+3. **Nilai < 60:** sertifikat tidak dibuat (sudah begitu bila `passing_grade` = 60). Halaman selesai (`/courses/{slug}/completed`, `App\Livewire\Course\Completion`) menampilkan nilai, modul/kuis yang perlu diulang, dan tombol "Ulangi pembelajaran". Post-test e-learning tanpa batas percobaan (keputusan pemilik di bawah).
 4. **Halaman 1:** kalimat di bawah nama menjadi "For successfully completing the self-paced e-learning course titled", lalu judul kursus. Rentang predikat ditulis "85–100" (Html2Pdf tidak bisa mencetak "≥" dengan font bawaan).
 5. **Halaman 2 "Course Content"** di PDF yang sama:
    - logo, kode sertifikat, nama peserta;
@@ -322,9 +322,20 @@ Hitung mundur (batch atau periode promo) dan sisa kursi hanya tampil bila diisi 
 7. **Halaman validasi** `/certificate/validate/{uuid}` menampilkan daftar modul dari snapshot dan format yang sama. Untuk sertifikat lama tanpa snapshot: tampilkan format saja.
 8. **Cache PDF D2:** templat baru hanya untuk sertifikat baru. Sediakan perintah `certificates:reissue {code} --dry-run` yang membangun ulang PDF dengan templat baru **tanpa** mengubah kode sertifikat, UUID, tanggal terbit, dan predikat. Hanya dijalankan atas permintaan pemilik.
 
-**Keputusan pemilik yang dibutuhkan sebelum E12 dikerjakan:** laporan meminta "kuis/post-test bisa diulang sampai nilai akhir ≥ 60". Ini bertentangan dengan kebijakan **Post-Test maksimal 2 percobaan** (mengikuti standar asesmen BNSP) yang sudah diterapkan di kode (`PostTest::DEFAULT_MAX_ATTEMPTS`, admin bisa mengatur 1–5 per post-test). Pilihan:
-- **(a, disarankan)** Pertahankan batas per post-test. Untuk kursus e-learning, admin menaikkan `max_attempts` (mis. 3–5) lewat pengaturan yang sudah ada. Tidak ada perubahan kode. Peserta yang habis percobaan menghubungi admin.
-- **(b)** E-learning tanpa batas percobaan post-test. Butuh perubahan kode di `PostTestPlayer`/`ProtectsTestAttempt`, dan aturan BNSP tetap berlaku untuk program lain. Sebutkan cara membedakan kursus e-learning (mis. field `courses.is_self_paced`).
+**Keputusan pemilik (16 Des 2026): opsi (b), post-test e-learning tanpa batas percobaan.** Kebijakan Post-Test maksimal 2 percobaan (standar asesmen BNSP) **tetap berlaku** untuk kursus yang bukan e-learning mandiri. Implementasi (bagian dari PR E12, atau PR tersendiri sebelum E12):
+
+1. **Penanda kursus:** kolom aditif `courses.is_self_paced` (boolean, default `false`) dengan isian admin "E-learning mandiri (post-test tanpa batas percobaan)". Default `false` supaya tidak ada kursus yang berubah perilaku tanpa disengaja. Admin menyalakannya per kursus (mulai dari `professional-trainer`).
+2. **`PostTest::maxAttempts()`:** untuk Post-Test dengan `allow_retry` pada kursus `is_self_paced`, kembalikan "tanpa batas" (mis. `null`, dan `canAttempt` hanya mengecek tidak ada attempt aktif). `remainingAttempts()` mengembalikan `null` = tanpa batas. **Pre-Test tetap 1 kali.** Post-Test dengan `allow_retry` mati tetap 1 kali.
+3. **Semua titik yang memakai batas ikut disesuaikan:** `ProtectsTestAttempt` (penjaga attempt di server), `PostTestPlayer`, view yang menampilkan "percobaan x dari y" (ganti "percobaan ke-x"), dan `PostTestManager` (isian `max_attempts` dinonaktifkan dengan keterangan bila kursus `is_self_paced`). Penjaga di server tetap jadi sumber kebenaran, tidak hanya UI.
+4. **Nilai dan sertifikat:** nilai post-test memakai skor **terbaik** (`getUserBestScore`, sudah begitu), jadi peserta yang mengulang sampai nilai akhir ≥ 60 (atau ≥ `passing_grade`) otomatis mendapat sertifikat. Predikat dihitung dari nilai akhir saat sertifikat terbit. Sesudah terbit, mengulang post-test tidak mengubah sertifikat (sudah begitu, `generateCertificate` mengembalikan sertifikat yang ada).
+5. **Kuis per materi** sudah mendukung "tanpa batas" lewat pengaturan kurikulum (`quiz_retry_policy = unlimited`). Tidak perlu perubahan kode; admin mengatur per kuis.
+6. **Bank soal:** dengan percobaan tanpa batas, pengundian soal tetap memakai `drawPreferringUnseen` (soal yang belum pernah dilihat didahulukan, lalu diulang bila bank habis). Tidak perlu perubahan. Catatan untuk tim konten: makin besar bank soal per UK, makin kecil peluang peserta lulus hanya karena hafal soal.
+7. **Halaman selesai** (`Completion`) untuk nilai < batas: tampilkan nilai terbaik, unit/kuis yang skornya rendah, dan tombol "Ulangi post-test" (bukan "hubungi admin").
+8. **Test wajib:**
+   - kursus `is_self_paced`: percobaan ke-3, ke-10 tetap diizinkan, dan sertifikat terbit setelah skor terbaik melewati batas;
+   - kursus biasa: tetap ditolak pada percobaan ke-3 (test D/C yang ada tetap hijau tanpa diubah);
+   - Pre-Test tetap 1 kali di kedua jenis kursus;
+   - tidak bisa memulai attempt kedua selagi satu attempt masih aktif.
 
 ### 8.7 E13 — Halaman jembatan, kode alumni, "Kabari saya" (P1)
 
@@ -395,7 +406,7 @@ Sistem finance menyediakan API, tetapi dokumentasi dan sandbox **belum diterima*
 
 ### 8.10 QA tambahan untuk item P1/P2
 
-- [ ] E12: sertifikat baru 2 halaman dengan predikat baru; sertifikat lama berpredikat "Kompeten" tidak berubah dan halaman validasinya menampilkan catatan e-learning; edit kurikulum tidak mengubah sertifikat yang sudah terbit.
+- [ ] E12: kursus e-learning mandiri mengizinkan post-test berulang tanpa batas, kursus lain tetap maks sesuai pengaturan; sertifikat baru 2 halaman dengan predikat baru; sertifikat lama berpredikat "Kompeten" tidak berubah dan halaman validasinya menampilkan catatan e-learning; edit kurikulum tidak mengubah sertifikat yang sudah terbit.
 - [ ] E13: kode alumni dibuat sekali per pengguna per kursus; `redeem` idempoten; kode kedaluwarsa/terpakai ditolak; API tanpa kunci ditolak.
 - [ ] E14: di sandbox finance, transaksi lunas tercatat **sekali** walau job diulang; webhook bertanda tangan salah ditolak; sinkronisasi gagal tampil di admin dan bisa dikirim ulang; email transaksi tidak tertahan oleh job finance.
 - [ ] E15: akses baru terbuka setelah `invoice.paid`, `Purchase` terkirim saat itu (sekali); transaksi invoice perusahaan tidak kedaluwarsa otomatis.
@@ -420,7 +431,7 @@ Menghalangi item tertentu saja; E0–E4 dan E11 bisa jalan tanpa menunggu.
 
 | # | Pertanyaan | Menghalangi |
 |---|---|---|
-| 1 | **Batas percobaan post-test e-learning:** opsi (a) atau (b) di 8.6 | E12 |
+| 1 | ~~Batas percobaan post-test e-learning~~ **Sudah diputuskan 16 Des: tanpa batas (opsi b, 8.6)** | — |
 | 2 | Dokumentasi API, kredensial sandbox, event webhook, cara verifikasi tanda tangan, kode produk per program, format nomor invoice dan jatuh tempo B2B, kontak teknis (laporan J6) | E14, E15 |
 | 3 | Jadwal kerja tim web utama untuk memvalidasi kode alumni lewat API LMS | E13 butir 3 (sisi web utama) |
 | 4 | Teks kebijakan privasi dan persetujuan cookie (disarankan dicek legal) | E2, E3 |
