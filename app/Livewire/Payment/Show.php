@@ -124,6 +124,11 @@ class Show extends Component
             return true; // tidak ada yang bisa diubah; penjaga status di jalur pembayaran yang memutuskan
         }
 
+        // Tanpa FINANCE_EMAIL bagian ini disembunyikan; panggilan dari halaman lama tidak mengubah apa pun (audit E7-1).
+        if (! CompanyBilling::available()) {
+            return true;
+        }
+
         // Tanpa centang tidak ada aturan (Livewire menolak validate() dengan aturan kosong): isian cukup dikosongkan.
         if ($this->invoice_requested) {
             $this->validate(CompanyBilling::rules(true), CompanyBilling::messages());

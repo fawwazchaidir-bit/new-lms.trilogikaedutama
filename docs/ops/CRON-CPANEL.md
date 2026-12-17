@@ -199,7 +199,27 @@ Tanpa akses root, pakai cron akun. Pangkas ke 1.000 baris terakhir setiap Minggu
 Cara manual (mengosongkan): `: > ~/queue-cron.log`. Jangan merotasi dengan `mv`: worker yang sedang berjalan akan terus menulis ke berkas lama yang sudah dilepas. Bila hosting menyediakan `logrotate` pengguna, pakai `copytruncate`.
 `laravel.log` dirotasi oleh Laravel hanya bila `LOG_STACK=daily`; nilai di `.env.example` saat ini `single` (tidak dirotasi), dan pemilik yang mengubah `.env` produksi.
 
-## 10. Ringkasan larangan
+## 10. Email permintaan invoice ke tim finance (`finance:send-pending`)
+
+Pembeli yang mencentang "Dibayar oleh perusahaan" (E7) membuat LMS mengirim **satu** email permintaan invoice ke alamat `FINANCE_EMAIL` setelah transaksinya lunas.
+Email itu lewat antrean yang sama (bagian 1-3), tanpa cron tambahan. LMS tidak menerbitkan invoice; tim finance yang menerbitkan.
+
+Email terkirim otomatis pada tiga saat: transaksi lunas, admin menekan **Tandai selesai ditinjau** pada transaksi bertanda tinjauan, dan `finance:send-pending`.
+Yang **tidak** terkirim otomatis dan perlu `finance:send-pending` (jalankan manual; tidak dijadwalkan):
+
+- `FINANCE_EMAIL` baru diisi sesudah transaksinya lunas (sebelum itu transaksi tidak ditandai, jadi masih layak kirim);
+- job email gagal permanen (percobaan `--tries` habis): penandanya dilepas otomatis, jadi transaksinya muncul lagi di sini.
+
+```
+/usr/local/bin/ea-php82 <APP>/artisan finance:send-pending --dry-run   # hanya daftar kode transaksi, tidak mengirim
+/usr/local/bin/ea-php82 <APP>/artisan finance:send-pending             # kirim (maks. 50 per eksekusi; --limit=N)
+```
+
+Hanya transaksi yang layak yang diproses: invoice diminta, lunas, nominal di atas Rp 0, tidak bertanda tinjauan, belum pernah terkirim. Aman dijalankan berulang (penanda atomik, satu email per transaksi).
+Tanpa `FINANCE_EMAIL` yang sah perintah ini berhenti dengan galat, dan bagian "Dibayar oleh perusahaan" tidak ditampilkan di checkout.
+Status "Email invoice terkirim ke finance" di ekspor CSV berarti email sudah diantrekan dan belum gagal; kegagalan permanen mengembalikannya ke "Diminta, email belum terkirim".
+
+## 11. Ringkasan larangan
 
 - Jangan menambah `queue:work` ke scheduler atau memasang worker kedua.
 - Jangan memasang `schedule:run` LMS sebelum `--dry-run` dibaca dan keputusan pemilik di bagian 7 (peserta baru, kursus draft, kursus tanpa lesson) diambil.

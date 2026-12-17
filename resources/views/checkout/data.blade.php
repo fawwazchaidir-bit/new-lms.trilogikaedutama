@@ -89,7 +89,7 @@
                             <a href="{{ route('checkout.show', array_filter(['course' => $course->slug, 'ganti_email' => 1, 'promo' => $promo])) }}" class="text-primary font-bold underline inline-flex items-center min-h-[44px]">Ganti email</a>
                         </p>
                     @else
-                        @if ($paid)
+                        @if ($paid && \App\Support\CompanyBilling::available())
                             @include('checkout.partials.company', ['inputClass' => $inputClass])
                         @endif
                         @include('checkout.partials.ack', ['ackText' => $ackText, 'paid' => $paid])

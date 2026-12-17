@@ -15,7 +15,8 @@
         'Email pembeli' => $transaction->user->email,
         'Metode pembayaran' => $paymentLabel,
     ];
-    $hasPromo = $transaction->promoCode && (float) $transaction->discount_amount > 0;
+    // Potongan tampil selama nominalnya ada, juga bila kode promonya sudah dihapus dari sistem (harga - potongan harus sama dengan total).
+    $hasPromo = (float) $transaction->discount_amount > 0;
 @endphp
 <page backtop="14mm" backbottom="14mm" backleft="16mm" backright="16mm">
     <h1 style="font-size: 22px; margin: 0 0 4px 0;">Bukti Pembayaran</h1>
@@ -34,7 +35,7 @@
         </tr>
         @if ($hasPromo)
             <tr>
-                <td style="color: #555555; border-bottom: 1px solid #dddddd;">Potongan promo {{ $transaction->promoCode->code }}</td>
+                <td style="color: #555555; border-bottom: 1px solid #dddddd;">Potongan promo{{ $transaction->promoCode ? ' '.$transaction->promoCode->code : '' }}</td>
                 <td style="border-bottom: 1px solid #dddddd;">- {{ $rupiah($transaction->discount_amount) }}</td>
             </tr>
         @endif

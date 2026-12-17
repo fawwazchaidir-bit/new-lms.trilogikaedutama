@@ -85,7 +85,8 @@
                 <a href="{{ route('checkout.receipt', $transaction->code) }}" data-receipt-download
                     class="mt-4 inline-flex items-center justify-center min-h-[48px] px-5 rounded-xl border-2 border-primary text-primary font-bold text-[15px] hover:bg-primary-tint">Unduh Bukti Pembayaran (PDF)</a>
             @endif
-            @if ($transaction->invoice_requested)
+            {{-- Hanya bila email ke finance memang akan terkirim: bukan Rp 0, tidak bertanda tinjauan, dan FINANCE_EMAIL terisi (audit E7-1). --}}
+            @if (app(\App\Services\FinanceInvoiceMailer::class)->expectsInvoice($transaction))
                 <p class="mt-3 text-[14px] text-body bg-soft-rose-2 rounded-xl px-3.5 py-2.5" data-invoice-note>
                     Invoice resmi dikirim tim finance maks. 1×24 jam kerja ke <strong class="break-all">{{ \App\Support\CompanyBilling::billingEmail($transaction) }}</strong>.
                 </p>

@@ -167,6 +167,35 @@ class Transaction extends Model
         return TransactionCode::where('code', $value)->first()?->transaction;
     }
 
+    /** Zona waktu laporan/admin: batas "hari" pada filter tanggal (tampilan admin dan ekspor CSV memakai WIB). */
+    public const REPORT_TIMEZONE = 'Asia/Jakarta';
+
+    /**
+     * Filter tanggal dibuat menurut hari WIB (awal hari sampai akhir hari), dikonversi ke zona waktu penyimpanan
+     * (config app.timezone), bukan ke UTC tetap. Satu-satunya pintu untuk tabel admin dan ekspor CSV, supaya jumlah barisnya
+     * sama (audit E7). Tanggal yang bukan Y-m-d diabaikan.
+     */
+    public function scopeCreatedBetweenDays($query, ?string $from, ?string $to)
+    {
+        $storage = (string) config('app.timezone');
+        $day = function (?string $value) {
+            try {
+                return filled($value) ? \Illuminate\Support\Carbon::createFromFormat('!Y-m-d', (string) $value, self::REPORT_TIMEZONE) : null;
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+
+        if ($start = $day($from)) {
+            $query->where('created_at', '>=', $start->startOfDay()->timezone($storage));
+        }
+        if ($end = $day($to)) {
+            $query->where('created_at', '<=', $end->endOfDay()->timezone($storage));
+        }
+
+        return $query;
+    }
+
     /** Transaksi bertanda "perlu tinjauan": uang masuk tetapi pemilik harus memutuskan (lihat docs/paket-d/D3-NEEDS-REVIEW.md). */
     public function scopeNeedsReview($query)
     {

@@ -108,6 +108,7 @@
         @else
             {{-- Paket E (E7): "Dibayar oleh perusahaan / butuh invoice resmi?" Disimpan di transaksi saat Bayar diklik. --}}
             @php($inputC = 'w-full min-h-[48px] px-3.5 rounded-xl border border-line bg-white text-[16px] text-ink focus:border-primary focus:ring-4 focus:ring-primary/15 outline-none')
+            @if (\App\Support\CompanyBilling::available())
             <details class="mb-5 rounded-xl border border-line bg-soft-gray/40" data-company-fold @if ($invoice_requested || $errors->hasAny(['company_name', 'company_npwp', 'company_address', 'billing_email'])) open @endif>
                 <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-2 font-bold text-ink text-[15px]">
                     Dibayar oleh perusahaan / butuh invoice resmi?
@@ -141,6 +142,7 @@
                     </div>
                 </div>
             </details>
+            @endif
 
             @if ($carry && $methods !== [])
                 {{-- Metode dibawa ke Snap (config checkout.carry_method_to_snap): pembeli tidak memilih dua kali. --}}
@@ -251,7 +253,13 @@
                 // bagian lipat dibuka menampilkan galatnya dan pembayaran tidak dilanjutkan.
                 const companyFold = document.querySelector('[data-company-fold]');
                 if (companyFold) {
-                    const saved = await @this.saveCompany();
+                    // Jaringan putus saat menyimpan: tombol dikembalikan (bukan berputar selamanya) dan pembayaran tidak dilanjutkan.
+                    let saved = false;
+                    try { saved = await @this.saveCompany(); } catch (error) {
+                        alert('Data perusahaan belum tersimpan. Periksa koneksi internet Anda, lalu coba lagi.');
+                        resetButton();
+                        return;
+                    }
                     if (!saved) { companyFold.open = true; companyFold.scrollIntoView({ behavior: 'smooth', block: 'center' }); resetButton(); return; }
                 }
 

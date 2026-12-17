@@ -94,7 +94,7 @@ class GuestCheckoutController extends Controller
         $paid = (float) $course->price > 0;
 
         // Paket E (E7): permintaan invoice resmi hanya untuk kursus berbayar; isian perusahaan divalidasi hanya bila dicentang.
-        $invoiceRequested = $paid && $request->boolean('invoice_requested');
+        $invoiceRequested = $paid && CompanyBilling::available() && $request->boolean('invoice_requested');
 
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:100'],

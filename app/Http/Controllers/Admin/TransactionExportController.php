@@ -7,7 +7,6 @@ use App\Models\Transaction;
 use App\Notifications\PaymentInvoiceNotification;
 use App\Support\CompanyBilling;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -17,7 +16,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class TransactionExportController extends Controller
 {
-    private const TIMEZONE = 'Asia/Jakarta';
+    private const TIMEZONE = Transaction::REPORT_TIMEZONE;
 
     private const HEADER = [
         'Kode transaksi', 'Tanggal dibuat (WIB)', 'Nama', 'Email', 'Perusahaan', 'NPWP', 'Nominal (Rp)', 'Promo', 'Metode', 'Status',
@@ -36,12 +35,8 @@ class TransactionExportController extends Controller
 
         $query = Transaction::query()->with(['user:id,name,email', 'promoCode:id,code']);
 
-        if (! empty($data['from'])) {
-            $query->where('created_at', '>=', Carbon::parse($data['from'], self::TIMEZONE)->startOfDay()->utc());
-        }
-        if (! empty($data['to'])) {
-            $query->where('created_at', '<=', Carbon::parse($data['to'], self::TIMEZONE)->endOfDay()->utc());
-        }
+        // Sama dengan tabel admin (Transaction::scopeCreatedBetweenDays): hari WIB, dikonversi ke zona waktu penyimpanan.
+        $query->createdBetweenDays($data['from'] ?? null, $data['to'] ?? null);
         if (($data['status'] ?? '') === 'needs_review') {
             $query->needsReview();
         } elseif (! empty($data['status'])) {

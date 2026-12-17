@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Transaction;
 use App\Notifications\Concerns\LogsTransactionDeliveryFailure;
+use App\Services\FinanceInvoiceMailer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -17,9 +18,22 @@ use Illuminate\Notifications\Notification;
 class FinanceInvoiceRequestNotification extends Notification implements ShouldQueue
 {
     use Queueable;
-    use LogsTransactionDeliveryFailure;
+    use LogsTransactionDeliveryFailure {
+        failed as protected logDeliveryFailure;
+    }
 
     public function __construct(protected Transaction $transaction) {}
+
+    /**
+     * Job antrean gagal PERMANEN (percobaan habis): lepas penanda finance_emailed_at supaya `finance:send-pending` mengirim
+     * ulang dan CSV tidak menulis "terkirim" untuk email yang tidak pernah sampai (audit E7-3). Hasil pembayaran tidak disentuh.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $this->logDeliveryFailure($exception);
+
+        FinanceInvoiceMailer::release($this->transaction->getKey());
+    }
 
     public function via(object $notifiable): array
     {

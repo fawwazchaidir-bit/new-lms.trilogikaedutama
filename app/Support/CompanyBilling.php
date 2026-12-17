@@ -16,6 +16,16 @@ final class CompanyBilling
     public const FIELDS = ['company_name', 'company_npwp', 'company_address', 'billing_email'];
 
     /**
+     * Permintaan invoice hanya ditawarkan bila ada alamat tim finance yang sah (FINANCE_EMAIL): tanpa itu email tidak
+     * pernah terkirim, jadi bagian "Dibayar oleh perusahaan" disembunyikan (audit E7-1) dan isian yang tetap terkirim
+     * (mis. dari halaman lama yang masih terbuka) tidak disimpan sebagai permintaan invoice.
+     */
+    public static function available(): bool
+    {
+        return app(\App\Services\FinanceInvoiceMailer::class)->recipient() !== null;
+    }
+
+    /**
      * Aturan validasi. Bila $requested = true: nama, NPWP, dan alamat wajib; email penagihan opsional (bawaan: email pembeli).
      * Bila false, isian perusahaan diabaikan sama sekali.
      *
