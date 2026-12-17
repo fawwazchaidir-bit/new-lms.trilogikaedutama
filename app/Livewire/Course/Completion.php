@@ -35,19 +35,29 @@ class Completion extends Component
             return redirect()->route('courses.show', $this->course->slug);
         }
 
-        $isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
+        // E17: terdaftar (walau masa aksesnya habis) boleh melihat SERTIFIKAT yang sudah terbit; penerbitan baru hanya saat akses berlaku.
+        $enrollment = \App\Models\Enrollment::where('user_id', $userId)
             ->where('course_id', $this->course->id)
-            ->grantsAccess()
-            ->exists();
+            ->enrolled()
+            ->first();
 
-        if (!$isEnrolled) {
+        if (!$enrollment) {
             session()->flash('error', 'Anda harus bergabung ke kursus ini terlebih dahulu.');
             return redirect()->route('courses.show', $this->course->slug);
         }
 
-
         $certService = app(CertificateService::class);
-        $this->certificate = $certService->issueCertificateIfCompleted($userId, $this->course->id);
+
+        if ($enrollment->hasAccess()) {
+            $this->certificate = $certService->issueCertificateIfCompleted($userId, $this->course->id);
+        } else {
+            $this->certificate = Certificate::where('user_id', $userId)->where('course_id', $this->course->id)->first();
+
+            if (!$this->certificate) {
+                session()->flash('error', 'Masa akses kelas berakhir pada '.$enrollment->expires_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d F Y').'. Perpanjang akses untuk melanjutkan belajar.');
+                return redirect()->route('courses.show', $this->course->slug);
+            }
+        }
 
         if (!$this->certificate) {
             // Get detailed completion status

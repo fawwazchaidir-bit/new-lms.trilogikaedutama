@@ -315,7 +315,9 @@ class SendReminderNotifications extends Command
 
         // Ambil semua enrollment aktif + eager load relasi. Hanya `user` dan `course`: view email tidak memakai
         // `course.lessons`, dan relasi yang termuat ikut diserialisasi ke job (worker memuat ulang seluruh isi lesson).
+        // E17: peserta yang masa aksesnya sudah habis tidak diingatkan belajar (materi sudah terkunci).
         $enrollments = Enrollment::where('status', 'active')
+            ->grantsAccess()
             ->with(['user', 'course'])
             ->orderBy('id')
             ->get();
@@ -439,6 +441,7 @@ class SendReminderNotifications extends Command
         // Ambil semua enrollment aktif di kursus-kursus ini sekaligus
         $enrollments = Enrollment::whereIn('course_id', $courseIds)
             ->where('status', 'active')
+            ->grantsAccess() // E17: akses habis = tugas tidak bisa dikumpulkan lagi, jadi tidak diingatkan
             ->with('user')
             ->orderBy('id')
             ->get();

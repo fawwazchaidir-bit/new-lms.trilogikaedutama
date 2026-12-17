@@ -25,6 +25,12 @@ class ManualEnrollment extends Component
     public $selectedCourseId = null;
     public $selectedCourseName = '';
     public $reason = '';
+    /** Paket E (E17): batas akses (Y-m-d, akhir hari WIB). Kosong = tanpa batas. */
+    public $expiresOn = '';
+
+    // Edit batas akses di tabel (E17)
+    public $editingExpiryId = null;
+    public $editingExpiryDate = '';
 
     // Table filters
     public $search = '';
@@ -154,7 +160,10 @@ class ManualEnrollment extends Component
             'selectedUserId' => 'required|exists:users,id',
             'selectedCourseId' => 'required|exists:courses,id',
             'reason' => 'required|string|min:5|max:500',
+            'expiresOn' => 'nullable|date_format:Y-m-d|after_or_equal:today',
         ], [
+            'expiresOn.date_format' => 'Tanggal batas akses tidak valid.',
+            'expiresOn.after_or_equal' => 'Batas akses tidak boleh sebelum hari ini.',
             'selectedUserId.required' => 'Pilih user terlebih dahulu.',
             'selectedCourseId.required' => 'Pilih kursus terlebih dahulu.',
             'reason.required' => 'Alasan enrollment wajib diisi.',
@@ -176,12 +185,17 @@ class ManualEnrollment extends Component
 
         // Yang sudah punya akses (active/completed) ditolak; yang 'cancelled' diaktifkan kembali.
         if ($existing && $existing->status !== 'cancelled') {
-            session()->flash('error', "User {$user->name} sudah terdaftar di kursus {$course->title}.");
+            session()->flash('error', "User {$user->name} sudah terdaftar di kursus {$course->title}."
+                .($existing->isExpired() ? ' Masa aksesnya sudah habis: ubah batas aksesnya lewat kolom "Akses s.d." di tabel.' : ''));
             return;
         }
 
         $reactivated = $existing !== null;
         $enrollment = Enrollment::grant($user->id, $course->id);
+
+        // E17: pendaftaran manual = tanpa batas, kecuali admin memilih tanggal. Berlaku juga untuk yang diaktifkan kembali
+        // (batas lama dari pendaftaran sebelumnya tidak dibawa).
+        $enrollment->setExpiry(self::endOfDay((string) $this->expiresOn));
 
         // Send notification
         try {
@@ -202,6 +216,60 @@ class ManualEnrollment extends Component
         // Reset form
         $this->clearUser();
         $this->reason = '';
+        $this->expiresOn = '';
+    }
+
+    /** Akhir hari (WIB) dari tanggal Y-m-d, atau null bila kosong/tidak sah. */
+    private static function endOfDay(string $date): ?\Illuminate\Support\Carbon
+    {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return null;
+        }
+
+        try {
+            return \Illuminate\Support\Carbon::createFromFormat('!Y-m-d', $date, Enrollment::REPORT_TIMEZONE)->endOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public function startEditExpiry($enrollmentId)
+    {
+        $enrollment = Enrollment::find($enrollmentId);
+
+        if ($enrollment) {
+            $this->editingExpiryId = $enrollment->id;
+            $this->editingExpiryDate = $enrollment->expires_at?->copy()->timezone(Enrollment::REPORT_TIMEZONE)->format('Y-m-d') ?? '';
+        }
+    }
+
+    public function cancelEditExpiry()
+    {
+        $this->editingExpiryId = null;
+        $this->editingExpiryDate = '';
+    }
+
+    /** Admin mengubah batas akses; tanggal kosong = tanpa batas. Tanggal lampau = akses langsung berakhir. */
+    public function saveExpiry()
+    {
+        $this->validate(['editingExpiryDate' => 'nullable|date_format:Y-m-d'], ['editingExpiryDate.date_format' => 'Tanggal batas akses tidak valid.']);
+
+        $enrollment = Enrollment::with(['user', 'course'])->find($this->editingExpiryId);
+
+        if (! $enrollment) {
+            session()->flash('error', 'Enrollment tidak ditemukan.');
+            return;
+        }
+
+        $expiresAt = self::endOfDay((string) $this->editingExpiryDate);
+        $enrollment->setExpiry($expiresAt);
+
+        $admin = auth()->user();
+        Log::info("Enrollment expiry changed: Admin #{$admin->id} set enrollment #{$enrollment->id} (user #{$enrollment->user_id}, course #{$enrollment->course_id}) to ".($expiresAt ? $expiresAt->toDateString() : 'unlimited'));
+
+        session()->flash('success', 'Batas akses '.($enrollment->user->name ?? '-').' di kursus '.($enrollment->course->title ?? '-').' '.($expiresAt ? 'diubah menjadi '.$expiresAt->translatedFormat('d F Y').'.' : 'dihapus (tanpa batas).'));
+
+        $this->cancelEditExpiry();
     }
 
     /**

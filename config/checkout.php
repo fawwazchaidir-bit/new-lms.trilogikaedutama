@@ -28,6 +28,13 @@ return [
     */
     'finance_email' => env('FINANCE_EMAIL'),
 
+    /*
+    | Paket E (E17): jendela perpanjangan masa akses, dalam hari. Peserta yang aksesnya tinggal <= jumlah ini (atau sudah habis) boleh
+    | membeli lagi: perpanjangan dihitung dari tanggal habis, jadi tidak ada hari yang hilang. Sama dengan jendela email pengingat
+    | `enrollments:remind-expiring`. Akses tanpa batas tidak pernah bisa diperpanjang.
+    */
+    'renewal_window_days' => (int) env('RENEWAL_WINDOW_DAYS', 30),
+
     'carry_method_to_snap' => (bool) env('MIDTRANS_CARRY_METHOD', false),
 
     'methods' => [

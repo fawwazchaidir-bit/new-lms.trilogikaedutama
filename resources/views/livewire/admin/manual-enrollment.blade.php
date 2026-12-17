@@ -188,6 +188,15 @@
                     placeholder="Contoh: Pembayaran berhasil di main site tapi enrollment gagal tersinkron..."></textarea>
                 @error('reason') <span class="text-xs text-red-500 mt-1 block">{{ $message }}</span> @enderror
             </div>
+
+            {{-- Paket E (E17): batas akses --}}
+            <div class="md:col-span-2" data-expires-on>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Akses berlaku sampai (opsional)</label>
+                <input type="date" wire:model="expiresOn"
+                    class="px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition-all">
+                <p class="text-xs text-gray-500 mt-1">Kosongkan untuk akses tanpa batas waktu (bawaan pendaftaran manual).</p>
+                @error('expiresOn') <span class="text-xs text-red-500 mt-1 block">{{ $message }}</span> @enderror
+            </div>
         </div>
 
         {{-- Preview & Submit --}}
@@ -310,6 +319,7 @@
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Kursus</th>
                         <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                         <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tanggal Enroll</th>
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Akses s.d.</th>
                         <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Aksi</th>
                     </tr>
                 </thead>
@@ -355,6 +365,31 @@
                                 <p class="text-[10px] text-gray-400">{{ $enrollment->enrolled_at?->timezone('Asia/Jakarta')->format('H:i') ?? '' }}</p>
                             </td>
 
+                            {{-- Paket E (E17): batas akses, bisa diubah admin --}}
+                            <td class="px-4 py-3 text-center" data-enrollment-expiry>
+                                @if($editingExpiryId === $enrollment->id)
+                                    <div class="flex flex-col items-center gap-1.5">
+                                        <input type="date" wire:model="editingExpiryDate"
+                                            class="px-2 py-1 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 outline-none">
+                                        @error('editingExpiryDate') <span class="text-xs text-red-500">{{ $message }}</span> @enderror
+                                        <p class="text-[10px] text-gray-400">Kosong = tanpa batas. Tanggal lampau = langsung berakhir.</p>
+                                        <div class="flex gap-2">
+                                            <button wire:click="saveExpiry" class="px-2.5 py-1 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Simpan</button>
+                                            <button wire:click="cancelEditExpiry" class="px-2.5 py-1 text-xs font-semibold text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Batal</button>
+                                        </div>
+                                    </div>
+                                @else
+                                    @if($enrollment->expires_at)
+                                        <p class="text-xs {{ $enrollment->isExpired() ? 'text-red-600 font-semibold' : 'text-gray-500' }}">
+                                            {{ $enrollment->expires_at->timezone('Asia/Jakarta')->format('d M Y') }}{{ $enrollment->isExpired() ? ' (habis)' : '' }}
+                                        </p>
+                                    @else
+                                        <p class="text-xs text-gray-400">Tanpa batas</p>
+                                    @endif
+                                    <button wire:click="startEditExpiry({{ $enrollment->id }})" class="mt-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">Ubah</button>
+                                @endif
+                            </td>
+
                             {{-- Actions --}}
                             <td class="px-4 py-3 text-center">
                                 <button wire:click="removeEnrollment({{ $enrollment->id }})"
@@ -369,7 +404,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-12 text-center">
+                            <td colspan="6" class="px-4 py-12 text-center">
                                 <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
                                 </svg>

@@ -75,6 +75,7 @@ class Course extends Model
         'next_batch_at',
         'seats_left',
         'page_content',
+        'access_duration_days',
     ];
 
     protected $casts = [
@@ -91,6 +92,7 @@ class Course extends Model
         'next_batch_at' => 'datetime',
         'seats_left' => 'integer',
         'page_content' => 'array',
+        'access_duration_days' => 'integer',
     ];
 
     public function category()

@@ -53,7 +53,7 @@
                         <li>{{ \App\Support\ProgramClaims::certificateBenefit() }}</li>
                     </ul>
 
-                    <x-program.buy-button :course="$course" :enrolled="$enrolled" source="compare" :promo="$page->promo['code'] ?? null"
+                    <x-program.buy-button :course="$course" :enrolled="$enrolled" source="compare" :renewal="(bool) $page->accessExpiredAt" :renewable="(bool) $page->accessExpiresAt" :promo="$page->promo['code'] ?? null"
                         class="mt-1.5 min-h-[52px] text-[18px]" />
                 </div>
 

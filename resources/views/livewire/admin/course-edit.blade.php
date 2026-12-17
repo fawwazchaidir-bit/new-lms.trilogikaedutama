@@ -181,6 +181,20 @@
             </div>
 
             @if(auth()->user()->hasRole('admin'))
+                <!-- Paket E (E17): masa akses sekali beli -->
+                <div class="border-t border-gray-200 pt-6 mt-6" id="masa-akses">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">Masa Akses</h3>
+                    <p class="text-xs text-gray-500 mb-4">Berlaku untuk pembelian berikutnya (kursus, bundle, dan gratis). Pembelian ulang memperpanjang dari tanggal habisnya; peserta yang sudah terdaftar dan peserta dari web utama tidak berubah.</p>
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <label for="access_duration_days" class="block text-sm font-semibold text-gray-700 mb-2">Lama akses (hari)</label>
+                        <input type="number" wire:model="access_duration_days" id="access_duration_days" min="1" max="3650"
+                            class="w-full max-w-xs px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                            placeholder="365">
+                        @error('access_duration_days') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                        <p class="text-xs text-gray-500 mt-1">Isi 365 untuk kelas e-learning 12 bulan. Kosong = akses tanpa batas waktu. Halaman program menyebut masa akses dari isian ini.</p>
+                    </div>
+                </div>
+
                 <!-- Paket E (E12): e-learning mandiri dan dasar materi sertifikat -->
                 <div class="border-t border-gray-200 pt-6 mt-6" id="sertifikat-elearning">
                     <h3 class="text-lg font-bold text-gray-900 mb-1">E-Learning Mandiri dan Sertifikat</h3>
