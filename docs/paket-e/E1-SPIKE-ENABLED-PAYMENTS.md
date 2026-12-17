@@ -34,7 +34,7 @@ membuat token baru lewat `regenerateSnap`), Snap menampilkan **semua metode**; m
 | Metode di layar 3 | `enabled_payments` |
 |---|---|
 | QRIS | `other_qris`, `gopay`, `shopeepay` |
-| Virtual Account | `bca_va`, `bni_va`, `bri_va`, `permata_va`, `echannel` |
+| Virtual Account | `bca_va`, `bni_va`, `bri_va`, `permata_va`, `echannel`, `cimb_va`, `bsi_va`, `other_va` (tiga terakhir ditambahkan 17 Des 2026 setelah uji sandbox) |
 | Kartu kredit/debit | `credit_card` |
 
 Pemetaan ini harus dicocokkan dengan **kanal yang aktif di akun Midtrans produksi** (pertanyaan pemilik #8). Kanal yang tidak
