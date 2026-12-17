@@ -161,7 +161,7 @@ class Show extends Component
         ];
 
         // Paket E (E1): kanal pilihan pembeli (null bila fitur mati atau metode tidak dikenal).
-        if ($enabled = app(\App\Services\CheckoutService::class)->enabledPaymentsFor($method)) {
+        if ($enabled = app(\App\Services\CheckoutService::class)->enabledPaymentsFor($method, (int) $this->transaction->amount)) {
             $params['enabled_payments'] = $enabled;
         }
 
