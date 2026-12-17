@@ -180,6 +180,51 @@
                 @error('key_takeaways') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>
 
+            @if(auth()->user()->hasRole('admin'))
+                <!-- Paket E (E11): program Sertifikasi BNSP terkait (blok perbandingan di halaman program) -->
+                <div class="border-t border-gray-200 pt-6 mt-6" id="program-bnsp-terkait">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">Program Sertifikasi BNSP Terkait</h3>
+                    <p class="text-xs text-gray-500 mb-4">Tampil sebagai blok "E-Learning atau Sertifikasi BNSP?" di halaman program. Blok hanya muncul bila tautan di bawah diisi. LMS menjual e-learning mandiri; program BNSP dijual di web utama.</p>
+
+                    <div class="bg-gray-50 rounded-xl p-4 space-y-4">
+                        <div>
+                            <label for="related_certification_url" class="block text-sm font-semibold text-gray-700 mb-2">Tautan program BNSP di web utama</label>
+                            <input type="url" wire:model="related_certification_url" id="related_certification_url"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="https://trilogikaedutama.id/...">
+                            @error('related_certification_url') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1">Wajib https:// dan berada di domain web utama. Parameter UTM ditambahkan otomatis.</p>
+                        </div>
+
+                        <div>
+                            <label for="certification_price_label" class="block text-sm font-semibold text-gray-700 mb-2">Harga program BNSP (teks)</label>
+                            <input type="text" wire:model="certification_price_label" id="certification_price_label" maxlength="120"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="mulai Rp2.025.000">
+                            @error('certification_price_label') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1">Teks bebas. Angka rupiah pertama dipakai untuk menghitung harga setelah potongan alumni.</p>
+                        </div>
+
+                        <div>
+                            <label for="certification_requirements" class="block text-sm font-semibold text-gray-700 mb-2">Syarat program BNSP (singkat)</label>
+                            <input type="text" wire:model="certification_requirements" id="certification_requirements" maxlength="500"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="WNI min. 21 th · min. D3 atau SMA + 3 th kerja · mengajar min. 2 th">
+                            @error('certification_requirements') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label for="alumni_discount_percent" class="block text-sm font-semibold text-gray-700 mb-2">Potongan untuk alumni e-learning (%)</label>
+                            <input type="number" wire:model="alumni_discount_percent" id="alumni_discount_percent" min="0" max="50"
+                                class="w-full max-w-xs px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="10">
+                            @error('alumni_discount_percent') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1">0-50. Kalimat potongan alumni baru tampil di halaman program setelah kode alumni bisa ditukar (pengaturan PROGRAM_ALUMNI_CODES_REDEEMABLE).</p>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <!-- Final Assignment Settings -->
             <div class="border-t border-gray-200 pt-6 mt-6">
                 <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">

@@ -170,6 +170,9 @@
     </section>
     @endif
 
+    {{-- Paket E (E11): blok perbandingan; tampil hanya bila kursus punya tautan program BNSP. E6 menempatkannya di urutan Desain D. --}}
+    <x-program.compare :course="$course" :enrolled="$isEnrolled" />
+
     <!-- Promos Section -->
     {{--
         @if($course->promos && $course->promos->where('is_active', true)->isNotEmpty())
