@@ -77,6 +77,12 @@ class EnrollmentApiController extends Controller
             $enrollment = Enrollment::grant($user->id, $course->id);
             $accessChanged = $enrollment->wasRecentlyCreated || $enrollment->wasChanged('status');
 
+            // E17: peserta dari web utama dikecualikan dari masa akses: tanpa batas waktu (juga bila sebelumnya terbatas atau
+            // diaktifkan kembali dari enrollment lama yang sudah habis). Idempoten: panggilan ulang tidak mengubah apa pun.
+            if ($enrollment->expires_at !== null) {
+                $enrollment->setExpiry(null);
+            }
+
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();

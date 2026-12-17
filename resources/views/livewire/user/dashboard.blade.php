@@ -145,6 +145,13 @@
                                             </span>
                                         </div>
 
+                                        @if($enrollment->expires_at)
+                                            <p class="mt-2 text-xs font-medium {{ $enrollment->isExpired() ? 'text-red-700' : 'text-slate-blue' }}" data-access-until>
+                                                {{ $enrollment->isExpired() ? 'Masa akses berakhir pada' : 'Akses berlaku s.d.' }}
+                                                {{ $enrollment->expires_at->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}
+                                            </p>
+                                        @endif
+
                                         <p class="mt-3 text-sm text-slate-blue">
                                             {{ $completedLessons }}/{{ $totalLessons }} materi selesai.
                                             {{ $remainingLessons > 0 ? $remainingLessons . ' materi lagi untuk selesai.' : 'Semua materi sudah selesai.' }}
@@ -178,10 +185,23 @@
                                                 {{ $progress >= 100 ? 'Kelas sudah tuntas, cek bagian sertifikat di bawah.' : 'Lanjutkan materi terakhir untuk menambah progres.' }}
                                             </p>
 
+                                            @if($enrollment->isExpired())
+                                            <a href="{{ route('checkout.show', $enrollment->course->slug) }}" data-renew-access
+                                                class="inline-flex items-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px">
+                                                Perpanjang akses
+                                            </a>
+                                            @else
                                             <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
                                                 class="inline-flex items-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                                                 Lanjutkan belajar
                                             </a>
+                                            @if($enrollment->inRenewalWindow())
+                                            <a href="{{ route('checkout.show', $enrollment->course->slug) }}" data-renew-access
+                                                class="ml-2 inline-flex items-center whitespace-nowrap rounded-lg border border-primary px-4 py-2 text-sm font-medium text-primary transition duration-200 hover:bg-maroon-50 active:translate-y-px">
+                                                Perpanjang akses
+                                            </a>
+                                            @endif
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -320,6 +340,12 @@
                                     {{ $enrollment->course->title }}
                                 </h3>
                                 <p class="mt-2 text-sm text-slate-blue">Program sudah kamu selesaikan. Cek sertifikat untuk bukti kelulusan.</p>
+                                @if($enrollment->expires_at)
+                                    <p class="mt-1 text-xs text-slate-blue" data-access-until>
+                                        {{ $enrollment->isExpired() ? 'Masa akses materi berakhir pada' : 'Akses materi berlaku s.d.' }}
+                                        {{ $enrollment->expires_at->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}. Sertifikat tetap bisa dibuka.
+                                    </p>
+                                @endif
 
                                 <div class="mt-auto pt-4">
                                     @if($certificate)

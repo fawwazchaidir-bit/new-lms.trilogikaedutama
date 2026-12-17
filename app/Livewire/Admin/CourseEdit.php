@@ -42,6 +42,9 @@ class CourseEdit extends Component
     public $certification_requirements = '';
     public $alumni_discount_percent = '';
 
+    // Paket E (E17): lama akses sekali beli, dalam hari. Kosong = tanpa batas waktu. Hanya admin.
+    public $access_duration_days = '';
+
     protected $rules = [
         'title' => 'required|min:3|max:255',
         'category_id' => 'required|exists:categories,id',
@@ -60,6 +63,7 @@ class CourseEdit extends Component
         'certification_price_label' => 'nullable|string|max:120',
         'certification_requirements' => 'nullable|string|max:500',
         'alumni_discount_percent' => 'nullable|integer|min:0|max:50',
+        'access_duration_days' => 'nullable|integer|min:1|max:3650',
     ];
 
     public function mount(Course $course)
@@ -86,6 +90,7 @@ class CourseEdit extends Component
         $this->certification_price_label = $course->certification_price_label ?? '';
         $this->certification_requirements = $course->certification_requirements ?? '';
         $this->alumni_discount_percent = $course->alumni_discount_percent ?? '';
+        $this->access_duration_days = $course->access_duration_days ?? '';
     }
 
     public function update()
@@ -102,7 +107,7 @@ class CourseEdit extends Component
 
         // Isian ini hanya milik admin: instruktur tidak melihatnya, jadi nilainya tidak ikut divalidasi.
         if (!auth()->user()->hasRole('admin')) {
-            unset($rules['related_certification_url'], $rules['certification_price_label'], $rules['certification_requirements'], $rules['alumni_discount_percent']);
+            unset($rules['related_certification_url'], $rules['certification_price_label'], $rules['certification_requirements'], $rules['alumni_discount_percent'], $rules['access_duration_days']);
         }
 
         $this->validate($rules);
@@ -141,6 +146,11 @@ class CourseEdit extends Component
             $data['alumni_discount_percent'] = $this->alumni_discount_percent === '' || $this->alumni_discount_percent === null
                 ? null
                 : (int) $this->alumni_discount_percent;
+
+            // E17: berlaku untuk pembelian berikutnya; enrollment yang sudah ada tidak berubah.
+            $data['access_duration_days'] = $this->access_duration_days === '' || $this->access_duration_days === null
+                ? null
+                : (int) $this->access_duration_days;
         }
 
         if ($this->thumbnail) {

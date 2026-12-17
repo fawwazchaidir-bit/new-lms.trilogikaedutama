@@ -1,6 +1,6 @@
 {{--
     Paket E (E1): layar 5 Desain D "Berhasil". Bagian yang belum dibangun disembunyikan (bukan placeholder):
-    "Akses berlaku s.d." menunggu E17. E7: unduh Bukti Pembayaran (PDF), catatan invoice resmi bila diminta, dan kotak
+    "Akses berlaku s.d." (E17) tampil bila enrollment punya batas akses. E7: unduh Bukti Pembayaran (PDF), catatan invoice resmi bila diminta, dan kotak
     "Butuh invoice resmi?" (tautan WhatsApp admin; disembunyikan bila ADMIN_WHATSAPP kosong). LMS tidak menerbitkan invoice.
 --}}
 @php
@@ -15,6 +15,8 @@
     $method = $transaction->payment_type ? \App\Notifications\PaymentInvoiceNotification::labelFor($transaction->payment_type) : null;
     $alumni = $course ? \App\Support\ProgramClaims::alumniDiscount($course) : null;
     $certUrl = $course ? \App\Support\ProgramClaims::certificationUrl($course, 'checkout_success') : null;
+    // E17: batas akses kursus yang baru dibeli (bundle: tidak ditampilkan, tiap kursusnya bisa berbeda).
+    $accessUntil = $course ? \App\Models\Enrollment::where('user_id', $transaction->user_id)->where('course_id', $course->id)->first()?->expires_at : null;
     $hasReceipt = $transaction->isPaid() && $amount > 0 && $transaction->needs_review_at === null;
     $invoiceHelpUrl = (! $transaction->invoice_requested && $hasReceipt)
         ? \App\Support\ProgramContent::whatsappUrl('Halo Admin, saya butuh invoice resmi / faktur pajak untuk transaksi '.$transaction->code)
@@ -79,6 +81,9 @@
             <dl class="text-[15px] space-y-2">
                 <div class="flex justify-between gap-4"><dt class="text-muted">Produk</dt><dd class="font-bold text-ink text-right" data-product-label>{{ $transaction->bundle_id ? 'Bundle E-Learning Mandiri' : 'E-Learning Mandiri' }}@if ($item) · {{ $item->title }}@endif</dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-muted">No. transaksi</dt><dd class="font-mono font-bold text-ink" data-trx-code>{{ $transaction->code }}</dd></div>
+                @if ($accessUntil)
+                    <div class="flex justify-between gap-4"><dt class="text-muted">Akses berlaku s.d.</dt><dd class="font-bold text-ink" data-access-until>{{ $accessUntil->copy()->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}</dd></div>
+                @endif
                 <div class="flex justify-between gap-4"><dt class="text-muted">Dibayar</dt><dd class="font-bold text-ink" data-trx-paid>{{ $amount > 0 ? \App\Support\ProgramClaims::rupiah($amount) : 'Gratis' }}@if ($method && $amount > 0) · {{ $method }}@endif</dd></div>
             </dl>
             @if ($hasReceipt)

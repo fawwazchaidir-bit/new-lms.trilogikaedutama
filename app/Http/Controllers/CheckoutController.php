@@ -42,12 +42,15 @@ class CheckoutController extends Controller
             return app(GuestCheckoutController::class)->form($request, $course);
         }
 
-        $enrolled = Enrollment::where('user_id', $user->id)
+        // E17 (keputusan pemilik 17 Des): peserta yang aksesnya tinggal <= jendela perpanjangan (bawaan 30 hari) TIDAK lagi diarahkan
+        // ke kelas: pembelian diproses seperti biasa dan dihitung dari tanggal habis. Yang aksesnya lebih panjang, atau tanpa batas,
+        // tetap diarahkan ke kelas. Kursus yang tidak terbit tidak bisa dibeli, jadi pemiliknya tetap diarahkan ke kelas.
+        $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $course->id)
             ->grantsAccess()
-            ->exists();
+            ->first();
 
-        if ($enrolled) {
+        if ($enrollment && ! ($enrollment->inRenewalWindow() && $course->status === 'published')) {
             return redirect()->route('classroom.show', $course->slug);
         }
 
@@ -174,9 +177,10 @@ class CheckoutController extends Controller
         }
 
         $bundleCourseIds = $bundle->courses->pluck('id')->toArray();
+        // E17: kursus yang aksesnya tinggal <= jendela perpanjangan tidak dihitung "sudah terdaftar" (bundle boleh dibeli untuk memperpanjang).
         $enrolledCount = Enrollment::where('user_id', $user->id)
             ->whereIn('course_id', $bundleCourseIds)
-            ->grantsAccess()
+            ->notRenewable()
             ->count();
 
         if ($enrolledCount === count($bundleCourseIds)) {

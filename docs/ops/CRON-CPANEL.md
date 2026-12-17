@@ -219,7 +219,23 @@ Hanya transaksi yang layak yang diproses: invoice diminta, lunas, nominal di ata
 Tanpa `FINANCE_EMAIL` yang sah perintah ini berhenti dengan galat, dan bagian "Dibayar oleh perusahaan" tidak ditampilkan di checkout.
 Status "Email invoice terkirim ke finance" di ekspor CSV berarti email sudah diantrekan dan belum gagal; kegagalan permanen mengembalikannya ke "Diminta, email belum terkirim".
 
-## 11. Ringkasan larangan
+## 11. Pengingat masa akses 30 hari (`enrollments:remind-expiring`)
+
+Kursus yang `courses.access_duration_days`-nya terisi (365 = 12 bulan) memberi peserta `enrollments.expires_at`. Perintah ini mengantrekan satu email + satu notifikasi
+"Masa akses kelas Anda segera berakhir" untuk peserta yang aksesnya berakhir dalam 30 hari ke depan. **Belum dijadwalkan di kode**: `schedule:run` LMS belum dipasang di produksi,
+jadi jalankan manual (bagian 7 menjelaskan syarat memasang scheduler). Pola sama dengan `notifications:send-reminders`.
+
+```
+/usr/local/bin/ea-php82 <APP>/artisan enrollments:remind-expiring --dry-run   # hanya hitung; tidak mengirim, tidak menulis apa pun
+/usr/local/bin/ea-php82 <APP>/artisan enrollments:remind-expiring              # kirim (batas REMINDER_MAX_PER_RUN, jeda REMINDER_SPACING_SECONDS)
+```
+
+- Idempoten per enrollment per masa akses (`enrollments.expiry_reminded_for`): perintah boleh dijalankan berulang; perpanjangan mengubah `expires_at`, jadi masa akses berikutnya diingatkan lagi.
+- Yang tidak diingatkan: akses tanpa batas (`expires_at` kosong, termasuk semua enrollment lama dan peserta dari web utama), yang sudah habis, dan yang dibatalkan.
+- Bila masih ada job pengingat akses di antrean, eksekusi nyata dilewati (antrean tidak menumpuk). Opsi: `--limit=N`, `--days=N` (bawaan = `RENEWAL_WINDOW_DAYS`, 30).
+- Hari pertama setelah `access_duration_days` diisi, hanya pembeli BARU yang punya `expires_at`; pengingat pertama baru ada 11 bulan kemudian. Tidak ada lonjakan email saat deploy.
+
+## 12. Ringkasan larangan
 
 - Jangan menambah `queue:work` ke scheduler atau memasang worker kedua.
 - Jangan memasang `schedule:run` LMS sebelum `--dry-run` dibaca dan keputusan pemilik di bagian 7 (peserta baru, kursus draft, kursus tanpa lesson) diambil.
