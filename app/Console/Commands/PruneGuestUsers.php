@@ -19,59 +19,91 @@ use Illuminate\Support\Facades\Schema;
  *    tidak pernah disunting). LMS tidak menyimpan waktu login terakhir, jadi ini perkiraan yang sengaja konservatif:
  *    ragu = tidak dihapus.
  *
- * TIDAK dijadwalkan otomatis; pemilik yang memutuskan. Selalu jalankan --dry-run lebih dulu.
+ * Audit E1-2: menghapus pengguna ikut menghapus transaksinya beserta buku kode D3 (cascade). Karena itu akun yang punya
+ * transaksi APA PUN selain yang jelas tidak bernilai (pending, expired, cancelled, failed tanpa tinjauan dan tanpa metode
+ * pembayaran) TIDAK dihapus: transaksi bertanda `needs_review_at` atau yang `payment_type`-nya terisi adalah bukti uang
+ * yang belum diputuskan.
+ *
+ * AMAN SECARA BAWAAN: tanpa --force perintah ini hanya melaporkan (dry-run). Penghapusan butuh --force DAN konfirmasi
+ * interaktif (bawaan "tidak"; tanpa terminal interaktif tidak ada yang dihapus).
+ *
+ * TIDAK dijadwalkan otomatis; pemilik yang memutuskan.
  */
 class PruneGuestUsers extends Command
 {
-    protected $signature = 'users:prune-guest {--dry-run : Hanya laporkan, jangan menghapus} {--days=30 : Umur minimal akun (hari)}';
+    protected $signature = 'users:prune-guest {--force : Benar-benar menghapus (tanpa ini hanya melaporkan)} {--dry-run : Hanya laporkan (sudah bawaan)} {--days=30 : Umur minimal akun (hari)}';
 
     protected $description = 'Hapus akun hasil checkout tamu yang berumur > 30 hari dan tidak pernah dipakai (tanpa pembayaran, tanpa enrollment)';
 
     public function handle(): int
     {
         $days = max(1, (int) $this->option('days'));
-        $dry = (bool) $this->option('dry-run');
+        // Bawaan: hanya melaporkan. --dry-run menang bila diberikan bersama --force.
+        $dry = ! $this->option('force') || (bool) $this->option('dry-run');
         $hasSessions = Schema::hasTable('sessions');
 
         $candidates = 0;
         $deleted = 0;
         $skipped = 0;
+        $ids = [];
 
-        User::query()
+        $query = User::query()
             ->where('created_via', 'guest_checkout')
             ->where('created_at', '<', now()->subDays($days))
             ->whereColumn('updated_at', 'created_at')
             ->whereDoesntHave('enrollments')
-            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('transactions')->whereColumn('transactions.user_id', 'users.id')->where('transactions.status', 'paid'))
+            // Transaksi yang bernilai sebagai bukti uang tidak ikut terhapus (cascade): paid, atau status lain yang bukan
+            // pending/expired/cancelled/failed, atau bertanda tinjauan, atau sudah punya metode pembayaran.
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('transactions')->whereColumn('transactions.user_id', 'users.id')->where(function ($w) {
+                $w->whereNotIn('transactions.status', ['pending', 'expired', 'cancelled', 'failed'])
+                    ->orWhereNotNull('transactions.needs_review_at')
+                    ->orWhereNotNull('transactions.payment_type');
+            }))
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('login_links')->whereColumn('login_links.user_id', 'users.id')->whereNotNull('login_links.used_at'))
             ->when($hasSessions, fn ($q) => $q->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('sessions')->whereColumn('sessions.user_id', 'users.id')))
-            ->orderBy('id')
-            ->chunkById(200, function ($users) use ($dry, &$candidates, &$deleted, &$skipped) {
-                foreach ($users as $user) {
-                    $candidates++;
+            ->orderBy('id');
 
-                    if ($dry) {
-                        $this->line("[dry-run] hapus akun #{$user->id} (dibuat {$user->created_at->toDateString()})");
+        $query->get(['id', 'created_at'])->each(function (User $user) use (&$candidates, &$ids, $dry) {
+            $candidates++;
+            $ids[] = $user->id;
+            $this->line(($dry ? '[dry-run] ' : '')."hapus akun #{$user->id} (dibuat {$user->created_at->toDateString()})");
+        });
 
-                        continue;
-                    }
+        if ($dry) {
+            $this->info("Dry-run: {$candidates} akun akan dihapus. Tambahkan --force untuk menghapus (dengan konfirmasi).");
 
-                    try {
-                        DB::transaction(function () use ($user) {
-                            // Transaksi belum dibayar (pending/kedaluwarsa/dibatalkan) ikut terhapus lewat FK cascade.
-                            $user->delete();
-                        });
-                        $deleted++;
-                    } catch (\Throwable $e) {
-                        $skipped++;
-                        $this->warn("Dilewati akun #{$user->id}: ".$e::class);
-                    }
+            return self::SUCCESS;
+        }
+
+        if ($candidates === 0) {
+            $this->info('Tidak ada akun yang memenuhi syarat.');
+
+            return self::SUCCESS;
+        }
+
+        // Konfirmasi interaktif, bawaan "tidak": tanpa terminal interaktif (cron, --no-interaction) tidak ada yang dihapus.
+        if (! $this->confirm("Hapus {$candidates} akun di atas secara permanen?", false)) {
+            $this->warn('Dibatalkan. Tidak ada akun yang dihapus.');
+
+            return self::SUCCESS;
+        }
+
+        foreach (array_chunk($ids, 200) as $chunk) {
+            User::whereIn('id', $chunk)->get()->each(function (User $user) use (&$deleted, &$skipped) {
+                try {
+                    DB::transaction(function () use ($user) {
+                        // Transaksi belum dibayar (pending/kedaluwarsa/dibatalkan) ikut terhapus lewat FK cascade.
+                        $user->delete();
+                    });
+                    $deleted++;
+                } catch (\Throwable $e) {
+                    $skipped++;
+                    $this->warn("Dilewati akun #{$user->id}: ".$e::class);
                 }
             });
+        }
 
-        $this->info($dry
-            ? "Dry-run: {$candidates} akun akan dihapus."
-            : "Selesai: {$deleted} akun dihapus, {$skipped} dilewati.");
+        $this->info("Selesai: {$deleted} akun dihapus, {$skipped} dilewati.");
 
         return self::SUCCESS;
     }

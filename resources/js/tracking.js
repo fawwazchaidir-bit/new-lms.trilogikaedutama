@@ -4,6 +4,44 @@
 const raw = document.getElementById('tracking-config');
 const cfg = raw ? JSON.parse(raw.textContent || 'null') : null;
 
+// Audit E2-1: tombol bertanda [data-track] memancarkan 'program:track'. Dulu pengubah klik ini ada di program-page.js yang hanya
+// dimuat di halaman program, jadi tombol di layar data/pembayaran tidak pernah menghasilkan event. Sekarang di sini (dimuat di
+// semua halaman yang memuat banner persetujuan), satu-satunya tempat, supaya tidak ada event ganda.
+document.addEventListener('click', (event) => {
+    const el = event.target.closest?.('[data-track]');
+    if (!el) return;
+
+    window.dispatchEvent(new CustomEvent('program:track', {
+        detail: { event: el.getAttribute('data-track'), source: el.getAttribute('data-track-source') || null },
+    }));
+});
+
+// Audit E2-2: banner persetujuan duduk DI ATAS bar tombol utama yang menempel di bawah layar (bar beli program, tombol
+// "Lanjut ke Pembayaran", tombol "Bayar"). Tinggi bar diukur dari elemen [data-sticky-cta] di SEMUA halaman, bukan hanya
+// halaman program, dan disalurkan ke CSS lewat --buy-bar-offset (lihat .consent-banner di app.css).
+const syncStickyOffset = () => {
+    let offset = 0;
+    document.querySelectorAll('[data-sticky-cta]').forEach((el) => {
+        if (el.getAttribute('data-visible') === 'false') return;
+        const style = getComputedStyle(el);
+        if (style.position !== 'fixed' || style.display === 'none' || style.visibility === 'hidden') return;
+        offset = Math.max(offset, el.offsetHeight + (parseFloat(style.bottom) || 0));
+    });
+    document.documentElement.style.setProperty('--buy-bar-offset', offset > 0 ? `${Math.round(offset)}px` : '0px');
+};
+syncStickyOffset();
+window.addEventListener('resize', syncStickyOffset);
+window.addEventListener('orientationchange', syncStickyOffset);
+window.addEventListener('load', syncStickyOffset);
+if ('MutationObserver' in window) {
+    const observer = new MutationObserver(syncStickyOffset);
+    document.querySelectorAll('[data-sticky-cta]').forEach((el) => observer.observe(el, { attributes: true, attributeFilter: ['data-visible', 'class', 'style', 'hidden'] }));
+}
+if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(syncStickyOffset);
+    document.querySelectorAll('[data-sticky-cta]').forEach((el) => ro.observe(el));
+}
+
 if (cfg && cfg.meta && cfg.meta.pixelId) {
     const COOKIE = cfg.consent.cookie;
     const readConsent = () => (document.cookie.split('; ').find((c) => c.startsWith(COOKIE + '=')) || '').split('=')[1] || null;

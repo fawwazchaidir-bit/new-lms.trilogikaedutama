@@ -49,6 +49,26 @@ class MagicLinkService
     }
 
     /**
+     * Audit E1-5: lihat tautan TANPA menandainya dipakai. Dipakai halaman konfirmasi (GET) supaya pemindai tautan email
+     * (Outlook Safelinks, antivirus, pratinjau pesan) yang membuka URL tidak menghanguskan tautan sebelum pembeli
+     * mengkliknya. Hanya POST yang mengonsumsi.
+     */
+    public function peek(string $token): ?LoginLink
+    {
+        if (strlen($token) !== 64) {
+            return null;
+        }
+
+        $link = LoginLink::where('token_hash', self::hash($token))->first();
+
+        if (! $link || $link->used_at !== null || $link->expires_at->isPast()) {
+            return null;
+        }
+
+        return $link->load('user');
+    }
+
+    /**
      * Tukar token menjadi pengguna: sekali pakai dan belum kedaluwarsa. Mengembalikan tautan (dengan pengguna) atau null.
      * Penandaan "dipakai" lewat UPDATE bersyarat: hanya satu dari beberapa klik serentak yang mendapat baris terubah.
      */

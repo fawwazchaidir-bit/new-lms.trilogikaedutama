@@ -9,7 +9,7 @@
     <script type="application/json" id="tracking-config">{!! json_encode($tracking->toArray(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 
     {{-- Lembar bawah persetujuan. Disembunyikan sampai JS memastikan belum ada pilihan; berada di atas bar beli ponsel
-         (offset --buy-bar-offset diatur program-page.js; `bottom` sengaja TIDAK memakai kelas bottom-0 supaya offset itu berlaku)
+         (offset --buy-bar-offset diukur tracking.js dari [data-sticky-cta]; `bottom` sengaja TIDAK memakai kelas bottom-0 supaya offset itu berlaku)
          sehingga tidak menutupinya. --}}
     <div id="consent-banner" role="dialog" aria-live="polite" aria-label="Persetujuan cookie" hidden
         class="consent-banner fixed inset-x-0 z-40 bg-white border-t border-line shadow-[0_-6px_24px_rgba(7,13,27,0.14)] px-4 py-3 lg:px-6">

@@ -41,7 +41,7 @@ class MetaCapi
 
         return [
             'event_name' => 'Purchase',
-            'event_time' => ($transaction->updated_at ?? now())->getTimestamp(),
+            'event_time' => $transaction->paidMoment()->getTimestamp(), // waktu LUNAS, bukan updated_at (audit E2)
             'event_id' => 'purchase-'.$transaction->code,
             'action_source' => 'website',
             'event_source_url' => $url,
@@ -95,11 +95,18 @@ class MetaCapi
         $name = trim((string) preg_replace('/\s+/u', ' ', (string) $user->name));
         $parts = explode(' ', mb_strtolower($name), 2);
 
+        // Audit E2: nilai kosong TIDAK di-hash (hash string kosong adalah nilai tetap yang sama untuk semua orang dan
+        // merusak pencocokan); field-nya dilewati.
+        $email = mb_strtolower(trim((string) $user->email));
+        $phone = $user->phone ? (string) PhoneNumber::normalize($user->phone) : '';
+        $first = str_replace(' ', '', $parts[0] ?? '');
+        $last = str_replace(' ', '', $parts[1] ?? '');
+
         $data = [
-            'em' => [self::hash(mb_strtolower(trim((string) $user->email)))],
-            'ph' => $user->phone ? [self::hash((string) PhoneNumber::normalize($user->phone))] : null,
-            'fn' => [self::hash(str_replace(' ', '', $parts[0] ?? ''))],
-            'ln' => isset($parts[1]) && $parts[1] !== '' ? [self::hash(str_replace(' ', '', $parts[1]))] : null,
+            'em' => $email !== '' ? [self::hash($email)] : null,
+            'ph' => $phone !== '' ? [self::hash($phone)] : null,
+            'fn' => $first !== '' ? [self::hash($first)] : null,
+            'ln' => $last !== '' ? [self::hash($last)] : null,
             'fbp' => $meta['fbp'] ?? null,
             'fbc' => $meta['fbc'] ?? null,
             'client_ip_address' => $meta['ip'] ?? null,
@@ -155,6 +162,11 @@ class MetaCapi
     /** Kirim Purchase dan catat penandanya di transaksi (terkirim atau gagal). */
     public function sendPurchase(Transaction $transaction): bool
     {
+        // Audit E2: Purchase yang sudah terkirim tidak dikirim lagi (mis. admin menggeser status lunas -> pending -> lunas).
+        if ($transaction->capi_purchase_sent_at) {
+            return true;
+        }
+
         $event = $this->purchaseEvent($transaction);
 
         if ($event === null) {

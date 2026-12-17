@@ -28,9 +28,11 @@ class Transaction extends Model
         'needs_review_at',
         'needs_review_note',
         'elearning_ack_at',
+        'elearning_ack_required',
         'attribution',
         'selected_method',
         'marketing_consent',
+        'paid_at',
         'capi_purchase_sent_at',
         'capi_purchase_failed_at',
     ];
@@ -42,8 +44,10 @@ class Transaction extends Model
         'raw_response' => 'json',
         'needs_review_at' => 'datetime',
         'elearning_ack_at' => 'datetime',
+        'elearning_ack_required' => 'boolean',
         'attribution' => 'array',
         'marketing_consent' => 'boolean',
+        'paid_at' => 'datetime',
         'capi_purchase_sent_at' => 'datetime',
         'capi_purchase_failed_at' => 'datetime',
     ];
@@ -68,6 +72,29 @@ class Transaction extends Model
                 $transaction->rememberCode();
             }
         });
+    }
+
+    /**
+     * Saat transaksi menjadi lunas: paid_at bila tercatat, lalu settlement_time dari gateway (Midtrans memakai WIB), lalu
+     * updated_at. Dipakai sebagai event_time Purchase (audit E2).
+     */
+    public function paidMoment(): \Illuminate\Support\Carbon
+    {
+        if ($this->paid_at) {
+            return $this->paid_at;
+        }
+
+        $settled = is_array($this->raw_response) ? ($this->raw_response['settlement_time'] ?? null) : null;
+
+        if (is_string($settled) && $settled !== '') {
+            try {
+                return \Illuminate\Support\Carbon::parse($settled, 'Asia/Jakarta')->utc();
+            } catch (\Throwable) {
+                // format tak dikenal: pakai cadangan berikutnya
+            }
+        }
+
+        return $this->updated_at ?? now();
     }
 
     /** Catat kode aktif beserta nominal/potongan/promonya sekarang (tidak menimpa baris yang sudah ada). */

@@ -46,6 +46,48 @@ final class Consent
         ], fn ($v) => is_string($v) && $v !== '');
     }
 
+    /**
+     * Audit E2: selaraskan transaksi PENDING yang dipakai ulang dengan persetujuan cookie SAAT INI. Pembeli yang menarik
+     * persetujuan (atau membuka tautan bayar di peramban lain tanpa persetujuan) tidak boleh terus membawa data pencocokan
+     * yang disimpan sewaktu transaksi dibuat: marketing_consent jadi false dan atribusi bagian pelacakan (meta, google)
+     * dibuang. Sebaliknya pembeli yang kini menyetujui mendapat data pencocokan dari permintaan ini. UTM tetap
+     * (bukan data pribadi). Tidak menyentuh kolom uang; penulisan senyap.
+     */
+    public static function sync(\App\Models\Transaction $transaction, ?Request $request = null): void
+    {
+        if ($transaction->status !== 'pending') {
+            return;
+        }
+
+        $request ??= request();
+        $attribution = (array) ($transaction->attribution ?? []);
+
+        if (self::granted($request)) {
+            if ($transaction->marketing_consent === true && ! empty($attribution['meta'])) {
+                return;
+            }
+
+            $meta = self::matchingData($request, $attribution);
+            if ($meta !== []) {
+                $attribution['meta'] = $meta;
+            }
+
+            $transaction->forceFill(['marketing_consent' => true, 'attribution' => $attribution !== [] ? $attribution : null])->saveQuietly();
+
+            return;
+        }
+
+        if ($transaction->marketing_consent === false && ! array_intersect_key($attribution, array_flip(self::CONSENT_GATED))) {
+            return;
+        }
+
+        $attribution = array_diff_key($attribution, array_flip(self::CONSENT_GATED));
+        $transaction->forceFill(['marketing_consent' => false, 'attribution' => $attribution !== [] ? $attribution : null])->saveQuietly();
+    }
+
+    /** Bagian atribusi yang hanya boleh disimpan bila pembeli menyetujui cookie. */
+    private const CONSENT_GATED = ['meta', 'google'];
+
     private static function clean(mixed $value): ?string
     {
         return is_string($value) && preg_match('/^[A-Za-z0-9._\-]{1,255}$/', $value) === 1 ? $value : null;

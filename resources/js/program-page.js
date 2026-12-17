@@ -1,8 +1,8 @@
 // Halaman program (Paket E, E4 + E6): tanpa Livewire/Alpine supaya halaman iklan tetap ringan.
 //  1. Bar beli ponsel: muncul setelah tombol beli hero keluar layar, disembunyikan saat footer terlihat.
 //  2. Modal pratinjau: iframe YouTube baru dibuat saat tombol diklik (tidak ada permintaan ke YouTube sebelumnya).
-//  3. Pelacakan: tombol bertanda [data-track] memicu window.dispatchEvent(CustomEvent 'program:track'); E2/E3 yang
-//     mendengarkan (Pixel/GA4). Tanpa pendengar, tidak ada yang terjadi.
+//  3. Pelacakan: pengubah klik [data-track] -> CustomEvent 'program:track' dan offset banner persetujuan kini ada di
+//     resources/js/tracking.js (audit E2-1/E2-2), supaya berlaku di semua halaman, bukan hanya halaman program.
 
 function initBuyBar() {
     const bar = document.querySelector('[data-buy-bar]');
@@ -14,9 +14,8 @@ function initBuyBar() {
     let footerIn = false;
     const render = () => {
         const visible = heroOut && !footerIn;
+        // tracking.js memantau atribut ini dan menaikkan banner persetujuan di atas bar saat terlihat.
         bar.setAttribute('data-visible', visible ? 'true' : 'false');
-        // Banner persetujuan (E2) berada di atas bar, bukan di atasnya secara bertumpuk.
-        document.documentElement.style.setProperty('--buy-bar-offset', visible ? `${bar.offsetHeight}px` : '0px');
     };
 
     new IntersectionObserver(([entry]) => {
@@ -65,17 +64,26 @@ function initPreview() {
     dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
 }
 
-function initTracking() {
-    document.addEventListener('click', (event) => {
-        const el = event.target.closest?.('[data-track]');
-        if (!el) return;
+function initCopy() {
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest?.('[data-copy]');
+        if (!button) return;
 
-        window.dispatchEvent(new CustomEvent('program:track', {
-            detail: { event: el.getAttribute('data-track'), source: el.getAttribute('data-track-source') || null },
-        }));
+        const code = button.getAttribute('data-copy');
+        const original = button.textContent;
+        try {
+            await navigator.clipboard.writeText(code);
+            button.textContent = 'Tersalin';
+        } catch (e) {
+            // Peramban tanpa izin papan klip: pilih teks kode agar bisa disalin manual.
+            const target = button.parentElement?.querySelector('[data-promo-code]');
+            if (target) { const range = document.createRange(); range.selectNodeContents(target); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); }
+            button.textContent = 'Pilih & salin';
+        }
+        setTimeout(() => { button.textContent = original; }, 1800);
     });
 }
 
 initBuyBar();
 initPreview();
-initTracking();
+initCopy();

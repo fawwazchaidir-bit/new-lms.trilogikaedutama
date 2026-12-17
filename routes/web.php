@@ -148,10 +148,13 @@ Route::get('/checkout/{course:slug}', [App\Http\Controllers\CheckoutController::
 Route::post('/checkout/{course:slug}/tamu', [App\Http\Controllers\GuestCheckoutController::class, 'store'])
     ->middleware('throttle:checkout-guest')->name('checkout.guest');
 
-// Paket E (E1, 2.4): tautan masuk lewat email (magic link). Pembatas: 3/jam per email dan 5/menit per IP.
+// Paket E (E1, 2.4): tautan masuk lewat email (magic link). Pembatas: 5/menit per IP (middleware) dan 3/jam per email (controller).
+// Audit E1-5: GET hanya menampilkan halaman konfirmasi; POST yang mengonsumsi tautan dan memasukkan pengguna.
 Route::post('/login/link', [App\Http\Controllers\MagicLinkController::class, 'send'])
     ->middleware('throttle:login-link')->name('login.link');
-Route::get('/login/link/{token}', [App\Http\Controllers\MagicLinkController::class, 'consume'])->name('login.link.consume');
+Route::get('/login/link/{token}', [App\Http\Controllers\MagicLinkController::class, 'show'])->name('login.link.consume');
+Route::post('/login/link/{token}', [App\Http\Controllers\MagicLinkController::class, 'consume'])
+    ->middleware('throttle:20,1')->name('login.link.confirm');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

@@ -24,6 +24,30 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureCertificateRateLimiters();
         $this->configureCheckoutRateLimiters();
+        $this->forceCanonicalUrl();
+    }
+
+    /**
+     * Audit E1-1: URL absolut yang dibangun aplikasi (tautan masuk, email atur kata sandi, tautan di notifikasi) memakai
+     * APP_URL, BUKAN Host header permintaan. Tanpa ini penyerang bisa meminta tautan masuk/reset untuk email korban dengan
+     * `Host: domain-penyerang`, dan token terkirim lewat email asli yang tautannya menuju domain penyerang.
+     *
+     * Dilewati bila APP_URL masih bawaan (http://localhost): mesin pengembangan/tes tanpa APP_URL sungguhan, supaya tidak
+     * memaksa host yang salah. Di produksi APP_URL wajib https://<domain-lms> (MidtransConfigCheck juga memeriksanya).
+     */
+    public function forceCanonicalUrl(): void
+    {
+        $root = rtrim((string) config('app.url'), '/');
+
+        if ($root === '' || $root === 'http://localhost') {
+            return;
+        }
+
+        \Illuminate\Support\Facades\URL::forceRootUrl($root);
+
+        if (str_starts_with($root, 'https://')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
     }
 
     /**
@@ -34,17 +58,10 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureCheckoutRateLimiters(): void
     {
+        // Audit E1-4: middleware hanya membatasi per IP (5/menit). Batas 3/jam per email dihitung di controller SETELAH
+        // validasi lolos (App\Support\EmailThrottle), dan galat batasnya ditampilkan sebagai pesan ramah (bootstrap/app.php).
         foreach (['checkout-guest' => 'cg', 'login-link' => 'll'] as $name => $prefix) {
-            RateLimiter::for($name, function (Request $request) use ($prefix) {
-                $limits = [Limit::perMinute(5)->by($prefix.'-ip:'.$request->ip())];
-                $email = $request->input('email');
-
-                if (is_string($email) && trim($email) !== '') {
-                    $limits[] = Limit::perHour(3)->by($prefix.'-em:'.sha1(mb_strtolower(trim($email))));
-                }
-
-                return $limits;
-            });
+            RateLimiter::for($name, fn (Request $request) => Limit::perMinute(5)->by($prefix.'-ip:'.$request->ip()));
         }
     }
 

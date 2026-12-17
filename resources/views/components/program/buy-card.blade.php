@@ -47,11 +47,42 @@
         data-buy-hero class="min-h-[56px] lg:min-h-[58px] text-[20px] lg:text-[21px]" />
 
     @unless ($page->enrolled)
-        <p class="text-[12px] lg:text-[12.5px] text-muted leading-normal text-center">
-            Tanpa perlu daftar akun dulu · QRIS, VA, e-wallet, kartu<br>
+        <p class="text-[12px] lg:text-[12.5px] text-muted leading-normal text-center" data-buy-note>
+            @if ($page->isFree)
+                Tanpa perlu daftar akun dulu<br>
+            @else
+                Tanpa perlu daftar akun dulu · QRIS, VA, e-wallet, kartu<br>
+            @endif
             Kelas e-learning mandiri.
-            <a href="#beda" class="inline-flex items-center min-h-[44px] text-primary underline">Sertifikasi BNSP adalah program terpisah</a>
+            @if (filled($course->related_certification_url))
+                <a href="#beda" class="inline-flex items-center min-h-[44px] text-primary underline">Sertifikasi BNSP adalah program terpisah</a>
+            @else
+                Sertifikasi BNSP adalah program terpisah.
+            @endif
         </p>
+    @endunless
+
+    {{-- Promo aktif kursus ini (audit E6-2): kode, tombol salin, dan "Gunakan Promo Ini" lewat komponen tombol beli yang
+         sama. Tersembunyi bagi peserta yang sudah punya akses dan bila tidak ada promo yang bisa dipakai. --}}
+    @unless ($page->enrolled)
+        @foreach ($page->promos() as $promo)
+            <div class="rounded-xl border border-dashed border-primary/50 bg-soft-rose-2 p-3" data-promo-card>
+                <div class="flex items-center justify-between gap-2">
+                    @php($discountText = $promo->is_percentage ? rtrim(rtrim(number_format((float) $promo->value, 2, ',', ''), '0'), ',').'%' : \App\Support\ProgramClaims::rupiah($promo->value))
+                    <span class="text-[12px] font-extrabold tracking-wide text-primary">PROMO • {{ $discountText }}</span>
+                    @if ($promo->end_date)
+                        <span class="text-[11px] text-muted">s.d. {{ $promo->end_date->translatedFormat('d M Y') }}</span>
+                    @endif
+                </div>
+                <div class="font-bold text-ink text-[14px] mt-0.5">{{ $promo->name }}</div>
+                <div class="mt-2 flex items-center gap-2">
+                    <code class="flex-1 min-w-0 truncate bg-white border border-line rounded-lg px-3 py-2 font-mono font-bold text-ink text-[14px]" data-promo-code>{{ $promo->code }}</code>
+                    <button type="button" data-copy="{{ $promo->code }}" class="min-h-[44px] px-3 rounded-lg border border-primary text-primary font-bold text-[13px] hover:bg-primary-tint">Salin</button>
+                </div>
+                <x-program.buy-button :course="$course" :enrolled="false" source="promo" :promo="$promo->code" label="Gunakan Promo Ini"
+                    class="mt-2 min-h-[48px] text-[15px] !bg-primary hover:!bg-primary-dark" />
+            </div>
+        @endforeach
     @endunless
 
     @if ($inhouse = $page->whatsappInhouseUrl())
