@@ -346,8 +346,9 @@ class EnrollmentRenewalWindowTest extends TestCase
         $lesson->update(['is_preview' => true]);
         $enrollment = $this->enrolled($user, $course, -3);
 
-        // Penerbitan dicegat dengan mock supaya tes ini tidak bergantung pada tampilan modal sertifikat.
-        $service = \Mockery::mock(\App\Services\CertificateService::class);
+        // Penerbitan dicegat dengan mock supaya tes ini tidak bergantung pada tampilan modal sertifikat. shouldIgnoreMissing: method lain
+        // layanan ini (mis. penyegaran nilai di PR lain) boleh dipanggil tanpa memutus tes.
+        $service = \Mockery::mock(\App\Services\CertificateService::class)->shouldIgnoreMissing();
         $service->shouldReceive('hasCompletedCourse')->andReturn(true);
         $service->shouldReceive('issueCertificateIfCompleted')->once()->andReturn(null);   // hanya untuk panggilan kedua (akses berlaku)
         $this->app->instance(\App\Services\CertificateService::class, $service);
