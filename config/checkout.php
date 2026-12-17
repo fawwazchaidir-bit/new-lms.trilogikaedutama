@@ -73,4 +73,61 @@ return [
         ],
     ],
 
+    /*
+    | Paket E (E16): layar 4 "Menunggu pembayaran" untuk Virtual Account. Instruksi per bank adalah TEKS STATIS (bukan dari
+    | Midtrans): menu aplikasi bank bisa berubah, jadi pemilik/CS perlu menyegarkannya berkala. Kunci = kode bank Midtrans
+    | (`va_numbers[].bank`, atau `permata`, atau `mandiri` untuk echannel); `default` untuk bank yang belum terdaftar.
+    | Placeholder: {va} nomor VA, {amount} jumlah, {biller} kode perusahaan, {key} kode pembayaran (Mandiri).
+    */
+    'va_banks' => [
+        'bca' => ['label' => 'BCA', 'steps' => [
+            'ATM BCA: Transaksi Lainnya > Transfer > ke Rekening BCA Virtual Account, masukkan nomor {va}.',
+            'm-BCA: m-Transfer > BCA Virtual Account, masukkan nomor {va}.',
+            'Pastikan jumlah yang tampil sama dengan {amount}, lalu konfirmasi.',
+        ]],
+        'bni' => ['label' => 'BNI', 'steps' => [
+            'ATM BNI: Menu Lain > Transfer > Rekening Tabungan > Virtual Account Billing, masukkan nomor {va}.',
+            'BNI Mobile Banking: Transfer > Virtual Account Billing, masukkan nomor {va}.',
+            'Pastikan jumlah yang tampil sama dengan {amount}, lalu konfirmasi.',
+        ]],
+        'bri' => ['label' => 'BRI', 'steps' => [
+            'ATM BRI: Transaksi Lain > Pembayaran > Lainnya > BRIVA, masukkan nomor {va}.',
+            'BRImo: Pembayaran > BRIVA, masukkan nomor {va}.',
+            'Pastikan jumlah yang tampil sama dengan {amount}, lalu konfirmasi.',
+        ]],
+        'permata' => ['label' => 'Permata', 'steps' => [
+            'ATM Permata: Transaksi Lainnya > Pembayaran > Pembayaran Lainnya > Virtual Account, masukkan nomor {va}.',
+            'PermataMobile X: Bayar > Virtual Account, masukkan nomor {va}.',
+            'Pastikan jumlah yang tampil sama dengan {amount}, lalu konfirmasi.',
+        ]],
+        'cimb' => ['label' => 'CIMB Niaga', 'steps' => [
+            'ATM CIMB Niaga: Transfer > Rekening CIMB Niaga Lain, atau menu Virtual Account, masukkan nomor {va}.',
+            'OCTO Mobile: Transfer > Virtual Account, masukkan nomor {va}.',
+            'Pastikan jumlah yang tampil sama dengan {amount}, lalu konfirmasi.',
+        ]],
+        'bsi' => ['label' => 'BSI', 'steps' => [
+            'ATM BSI: Pembayaran/Pembelian > Virtual Account, masukkan nomor {va}.',
+            'BSI Mobile: Pembayaran > Virtual Account, masukkan nomor {va}.',
+            'Pastikan jumlah yang tampil sama dengan {amount}, lalu konfirmasi.',
+        ]],
+        'mandiri' => ['label' => 'Mandiri', 'steps' => [
+            'ATM Mandiri: Bayar/Beli > Multipayment, masukkan kode perusahaan {biller}, lalu kode pembayaran {key}.',
+            'Livin\' by Mandiri: Bayar > cari penyedia jasa dengan kode {biller}, lalu masukkan kode pembayaran {key}.',
+            'Pastikan jumlah yang tampil sama dengan {amount}, lalu konfirmasi.',
+        ]],
+        'default' => ['label' => 'Virtual Account', 'steps' => [
+            'Buka ATM atau aplikasi mobile banking bank yang Anda pilih, lalu pilih menu pembayaran Virtual Account.',
+            'Masukkan nomor Virtual Account {va}.',
+            'Pastikan jumlah yang tampil sama dengan {amount}, lalu konfirmasi.',
+        ]],
+    ],
+
+    /*
+    | Paket E (E16): kalimat "Instruksi ini juga dikirim ke email Anda" di layar 4. BAWAAN MATI karena email instruksi baru
+    | ada di E10 (Gelombang 3); menyalakannya sebelum email itu ada membuat klaim yang tidak benar. Nyalakan bersamaan dengan rilis E10:
+    | .env CHECKOUT_VA_EMAIL_INSTRUCTION=true.
+    */
+    'va_email_instruction' => (bool) env('CHECKOUT_VA_EMAIL_INSTRUCTION', false),
+
 ];
+
