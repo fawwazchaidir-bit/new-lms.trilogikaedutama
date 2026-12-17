@@ -27,6 +27,9 @@ class Transaction extends Model
         'raw_response',
         'needs_review_at',
         'needs_review_note',
+        'elearning_ack_at',
+        'attribution',
+        'selected_method',
     ];
 
     protected $casts = [
@@ -35,6 +38,8 @@ class Transaction extends Model
         'discount_amount' => 'decimal:2',
         'raw_response' => 'json',
         'needs_review_at' => 'datetime',
+        'elearning_ack_at' => 'datetime',
+        'attribution' => 'array',
     ];
 
     /**

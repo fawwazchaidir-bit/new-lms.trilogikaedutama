@@ -39,7 +39,7 @@
 
                     <!-- Email -->
                     <div>
-                        <input id="email" type="email" name="email" placeholder="Email" value="{{ old('email') }}"
+                        <input id="email" type="email" name="email" placeholder="Email" value="{{ old('email', request('email')) }}"
                             required autofocus autocomplete="username"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('email') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror

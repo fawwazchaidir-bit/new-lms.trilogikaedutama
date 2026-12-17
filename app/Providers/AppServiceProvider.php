@@ -23,6 +23,29 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureCertificateRateLimiters();
+        $this->configureCheckoutRateLimiters();
+    }
+
+    /**
+     * Paket E (E1): pembatas checkout tamu dan tautan masuk. Dua batas sekaligus per permintaan:
+     *  - 5 per menit per ALAMAT IP (REMOTE_ADDR; trustProxies tidak diatur, jadi X-Forwarded-For tidak bisa dipalsukan);
+     *  - 3 per jam per EMAIL (huruf kecil, di-hash supaya email tidak tersimpan di kunci cache).
+     * Tanpa isian email, hanya batas IP yang berlaku.
+     */
+    private function configureCheckoutRateLimiters(): void
+    {
+        foreach (['checkout-guest' => 'cg', 'login-link' => 'll'] as $name => $prefix) {
+            RateLimiter::for($name, function (Request $request) use ($prefix) {
+                $limits = [Limit::perMinute(5)->by($prefix.'-ip:'.$request->ip())];
+                $email = $request->input('email');
+
+                if (is_string($email) && trim($email) !== '') {
+                    $limits[] = Limit::perHour(3)->by($prefix.'-em:'.sha1(mb_strtolower(trim($email))));
+                }
+
+                return $limits;
+            });
+        }
     }
 
     /**

@@ -91,7 +91,14 @@ class UserManager extends Component
 
         if ($this->userId) {
             $user = User::find($this->userId);
+            $oldEmail = $user->email;
             $user->update($data);
+
+            // Paket E (E1 butir 9): admin boleh membetulkan email yang salah ketik (checkout tamu); perubahannya
+            // tercatat (siapa mengubah akun mana). Alamatnya sendiri tidak ditulis ke log.
+            if ($oldEmail !== $user->email) {
+                \Illuminate\Support\Facades\Log::info('admin.user_email_changed', ['admin_id' => auth()->id(), 'user_id' => $user->id]);
+            }
             $user->syncRoles([$this->role]);
             session()->flash('success', 'User updated successfully.');
         } else {

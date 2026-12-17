@@ -1,0 +1,44 @@
+<?php
+
+/**
+ * Paket E (E1): pengaturan checkout tamu Desain D.
+ */
+return [
+
+    /*
+    | Teks kotak centang wajib (item K3 laporan). Berlaku untuk tamu, pengguna login, dan bundle; waktu dicentang
+    | disimpan di transactions.elearning_ack_at sebagai bukti bila ada sengketa. Ada di config supaya bisa diubah
+    | tanpa menyentuh view.
+    */
+    'elearning_ack_text' => 'Saya paham ini e-learning mandiri tanpa sesi live, terpisah dari program Sertifikasi BNSP.',
+
+    /*
+    | Metode pembayaran di layar 3 dan kode kanal Midtrans-nya (parameter `enabled_payments` Snap).
+    |
+    | MIDTRANS_CARRY_METHOD (bawaan: MATI). Bila menyala, metode yang dipilih di layar 3 dibawa ke Snap lewat
+    | `enabled_payments`, sehingga pembeli tidak memilih dua kali. Bila mati, layar 3 tidak menampilkan pilihan dan
+    | Snap menampilkan semua metode yang aktif di akun (fallback yang diizinkan instruksi). JANGAN dinyalakan sebelum
+    | (1) hasil spike di sandbox Midtrans dicocokkan (docs/paket-e/E1-SPIKE-ENABLED-PAYMENTS.md) dan (2) daftar kanal
+    | yang AKTIF di akun produksi dicocokkan dengan `channels` di bawah (pertanyaan pemilik #8).
+    */
+    'carry_method_to_snap' => (bool) env('MIDTRANS_CARRY_METHOD', false),
+
+    'methods' => [
+        'qris' => [
+            'label' => 'QRIS',
+            'hint' => 'GoPay, OVO, DANA, ShopeePay, m-banking. Kelas aktif dalam hitungan detik.',
+            'channels' => ['other_qris', 'gopay', 'shopeepay'],
+        ],
+        'va' => [
+            'label' => 'Virtual Account',
+            'hint' => 'BCA, BNI, BRI, Mandiri, Permata',
+            'channels' => ['bca_va', 'bni_va', 'bri_va', 'permata_va', 'echannel'],
+        ],
+        'card' => [
+            'label' => 'Kartu kredit / debit',
+            'hint' => 'Visa, Mastercard, JCB',
+            'channels' => ['credit_card'],
+        ],
+    ],
+
+];

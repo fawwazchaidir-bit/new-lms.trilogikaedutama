@@ -50,6 +50,19 @@ class ProgramPage
     /** @var list<array{q: string, a: string}> */
     public array $faq = [];
 
+    /**
+     * Untuk halaman selain halaman program (ringkasan checkout, layar berhasil): memuat modul + pelajaran HANYA kolom ringan
+     * bila belum dimuat, supaya klaim (aturan 7.3) dihitung dari sumber yang sama dengan halaman program.
+     */
+    public static function forCourse(Course $course, bool $enrolled = false, ?string $promoCode = null): self
+    {
+        $course->loadMissing(['modules.lessons' => fn ($lessons) => $lessons->select(
+            'id', 'module_id', 'title', 'slug', 'type', 'duration', 'order', 'is_preview', 'is_bonus'
+        )]);
+
+        return new self($course, $enrolled, $promoCode);
+    }
+
     public function __construct(public readonly Course $course, public readonly bool $enrolled = false, ?string $promoCode = null)
     {
         $this->modules = $course->modules;
