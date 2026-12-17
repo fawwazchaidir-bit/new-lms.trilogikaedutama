@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\CheckoutService;
 use App\Services\GuestAccountService;
 use App\Support\Attribution;
+use App\Support\CompanyBilling;
 use App\Support\EmailThrottle;
 use App\Support\PhoneNumber;
 use App\Support\ProgramPage;
@@ -92,12 +93,15 @@ class GuestCheckoutController extends Controller
 
         $paid = (float) $course->price > 0;
 
+        // Paket E (E7): permintaan invoice resmi hanya untuk kursus berbayar; isian perusahaan divalidasi hanya bila dicentang.
+        $invoiceRequested = $paid && $request->boolean('invoice_requested');
+
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:100'],
             'email' => ['required', 'string', 'email:rfc', 'max:255'],
             'phone' => ['required', 'string', 'max:30'],
             'elearning_ack' => [$paid ? 'accepted' : 'nullable'],
-        ], [
+        ] + CompanyBilling::rules($invoiceRequested), CompanyBilling::messages() + [
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.min' => 'Nama lengkap minimal 3 karakter.',
             'name.max' => 'Nama lengkap maksimal 100 karakter.',
@@ -165,7 +169,10 @@ class GuestCheckoutController extends Controller
         /** @var CheckoutController $checkout */
         $checkout = app(CheckoutController::class);
 
-        return $checkout->startPayment($request, $user, $course, $checkout->checkoutMeta($request));
+        return $checkout->startPayment($request, $user, $course, $checkout->checkoutMeta($request) + [
+            // Paket E (E7): data perusahaan ikut ke transaksi (kunci ini memicu penulisan, juga untuk transaksi pending yang dipakai ulang).
+            'company_billing' => CompanyBilling::attributes($invoiceRequested, $data),
+        ]);
     }
 
     /** Kirim ulang tautan atur kata sandi (layar 5), 3 per jam per pengguna. Hanya untuk akun hasil checkout tamu. */

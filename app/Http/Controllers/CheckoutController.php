@@ -78,6 +78,12 @@ class CheckoutController extends Controller
             $transaction = $result['transaction'];
             $transactionCode = $transaction->code;
 
+            // Paket E (E7): data perusahaan dari layar 1. Isian terakhir menang selama transaksi masih pending; tidak ada
+            // kunci ini (pengguna login, bundle) = tidak disentuh.
+            if (isset($extra['company_billing']) && $transaction->status === 'pending') {
+                $transaction->update($extra['company_billing']);
+            }
+
             // Auto-apply promo if provided
             $promo = $request->input('promo', $request->query('promo'));
             if (is_string($promo) && $promo !== '') {

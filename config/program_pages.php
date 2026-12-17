@@ -104,7 +104,7 @@ return [
                 ],
                 [
                     'q' => 'Bisa dibayar oleh kantor dengan invoice?',
-                    'a' => 'Untuk pembelian oleh perusahaan atau permintaan invoice, hubungi admin kami. Tim akan membantu prosesnya.',
+                    'a' => 'Bisa. Saat checkout, buka bagian "Dibayar oleh perusahaan / butuh invoice resmi?" lalu isi nama perusahaan, NPWP, dan alamat. Setelah pembayaran lunas, tim finance mengirim invoice resmi maksimal 1×24 jam kerja. Butuh bantuan? Hubungi admin kami.',
                 ],
             ],
             'closing_title' => 'Siap Mulai Belajar?',

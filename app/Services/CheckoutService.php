@@ -811,6 +811,8 @@ class CheckoutService
             $transaction->refresh();
             $this->sendPaymentNotifications($transaction);
             $this->notifyEnrollment($transaction, $newEnrollments ?? []);
+            // Paket E (E7): permintaan invoice resmi ke tim finance (antrean, sekali per transaksi; galat tidak memengaruhi apa pun).
+            app(FinanceInvoiceMailer::class)->send($transaction);
         }
 
         return $outcome;

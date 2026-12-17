@@ -125,7 +125,7 @@ class QueueDeliveryIntegrationTest extends TestCase
 
         $invoice = collect($this->sentEmails())->first(fn ($m) => str_contains((string) $m->getSubject(), $trx->code));
         $this->assertNotNull($invoice, 'Email invoice untuk transaksi lunas harus terkirim oleh worker.');
-        $this->assertStringContainsString('Invoice Pembayaran', $invoice->getSubject());
+        $this->assertStringContainsString('Bukti Pembayaran', $invoice->getSubject()); // E7: istilah "Invoice" diganti "Bukti Pembayaran"
         $this->assertSame($buyer->email, $invoice->getTo()[0]->getAddress());
         $this->assertDatabaseHas('notifications', ['notifiable_id' => $buyer->id, 'type' => PaymentInvoiceNotification::class]);
         $this->assertTrue(Enrollment::where('user_id', $buyer->id)->exists(), 'Akses kursus diberikan.');

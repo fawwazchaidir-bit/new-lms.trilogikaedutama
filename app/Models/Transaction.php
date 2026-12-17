@@ -31,6 +31,12 @@ class Transaction extends Model
         'elearning_ack_required',
         'attribution',
         'selected_method',
+        'invoice_requested',
+        'company_name',
+        'company_npwp',
+        'company_address',
+        'billing_email',
+        'finance_emailed_at',
     ];
 
     protected $casts = [
@@ -42,6 +48,8 @@ class Transaction extends Model
         'elearning_ack_at' => 'datetime',
         'elearning_ack_required' => 'boolean',
         'attribution' => 'array',
+        'invoice_requested' => 'boolean',
+        'finance_emailed_at' => 'datetime',
     ];
 
     /**

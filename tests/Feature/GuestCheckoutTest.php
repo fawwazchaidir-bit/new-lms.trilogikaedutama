@@ -115,7 +115,7 @@ class GuestCheckoutTest extends TestCase
 
     // ------------------------------------------------------------ Layar 1 dan pembuatan akun
 
-    public function test_tamu_melihat_layar_1_dengan_ringkasan_dan_tanpa_bagian_invoice(): void
+    public function test_tamu_melihat_layar_1_dengan_ringkasan_dan_bagian_lipat_perusahaan_tanpa_invoice_perusahaan(): void
     {
         $course = $this->course();
 
@@ -130,9 +130,9 @@ class GuestCheckoutTest extends TestCase
         $this->assertStringContainsString('RINGKASAN PESANAN', $html);
         $this->assertStringContainsString('Rp299.000', $html);
         $this->assertStringContainsString('Kelas e-learning tanpa sesi live. Program Pelatihan &amp; Sertifikasi BNSP dijual terpisah di web utama.', $html);
-        // Tidak tampil sebelum E7/E15.
-        $this->assertStringNotContainsString('Dibayar oleh perusahaan', $html);
-        $this->assertStringNotContainsString('NPWP', $html);
+        // E7: bagian lipat "Dibayar oleh perusahaan" tampil (data perusahaan untuk invoice resmi); metode "Invoice perusahaan" menunggu E15.
+        $this->assertStringContainsString('Dibayar oleh perusahaan', $html);
+        $this->assertStringContainsString('NPWP', $html);
         $this->assertStringNotContainsString('Invoice perusahaan', $html);
         // Ukuran huruf isian >= 16 px (iOS tidak memperbesar layar).
         $this->assertStringContainsString('text-[16px]', $html);

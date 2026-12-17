@@ -21,6 +21,13 @@ return [
     | (1) hasil spike di sandbox Midtrans dicocokkan (docs/paket-e/E1-SPIKE-ENABLED-PAYMENTS.md) dan (2) daftar kanal
     | yang AKTIF di akun produksi dicocokkan dengan `channels` di bawah (pertanyaan pemilik #8).
     */
+    /*
+    | Paket E (E7): alamat email tim finance yang menerima permintaan invoice resmi (pembeli yang mencentang "Dibayar oleh
+    | perusahaan"). Diisi di .env (FINANCE_EMAIL); kosong = tidak ada email dikirim (permintaan tetap tersimpan di transaksi
+    | dan ada di ekspor CSV admin). LMS tidak menerbitkan invoice: sistem finance satu-satunya penerbit invoice resmi.
+    */
+    'finance_email' => env('FINANCE_EMAIL'),
+
     'carry_method_to_snap' => (bool) env('MIDTRANS_CARRY_METHOD', false),
 
     'methods' => [
