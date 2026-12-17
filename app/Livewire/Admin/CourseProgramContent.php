@@ -1,0 +1,423 @@
+<?php
+
+namespace App\Livewire\Admin;
+
+use App\Livewire\Admin\Concerns\RequiresAdmin;
+use App\Models\Course;
+use App\Rules\NoForbiddenClaims;
+use App\Rules\YoutubeUrl;
+use App\Support\ProgramContent;
+use App\Support\ProgramUploads;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+
+/**
+ * Paket E (E5): isi halaman program Desain D yang diisi admin. Hanya admin (RequiresAdmin berjalan di SETIAP request
+ * Livewire, bukan hanya saat halaman dimuat). Instruktur tidak melihat dan tidak bisa mengubahnya: ini klaim penjualan.
+ *
+ * Aturan simpan: formulir diisi dengan nilai yang SEKARANG tampil (admin, bila ada; kalau tidak, config). Saat disimpan,
+ * sebuah isian hanya ditulis ke database bila (a) sudah pernah tersimpan, atau (b) berbeda dari nilai config. Isian yang
+ * dikosongkan padahal config punya isi disimpan sebagai KOSONG yang disengaja: config tidak dipakai lagi dan bagiannya
+ * disembunyikan. Isian yang tidak diubah tetap mengikuti config.
+ */
+class CourseProgramContent extends Component
+{
+    use RequiresAdmin;
+    use WithFileUploads;
+
+    public const MAX_CARDS = 6;
+
+    #[Locked]
+    public int $courseId;
+
+    // Teks halaman
+    public string $headline = '';
+    public string $subtitle = '';
+    public string $learn_intro = '';
+    public string $persona_intro = '';
+    public string $class_bonus_text = '';
+    public string $closing_title = '';
+    public string $persona_photo_alt = '';
+    public string $class_screenshot_alt = '';
+
+    // Daftar
+    /** @var list<string> */
+    public array $target_audience = [];
+    /** @var list<string> */
+    public array $requirements = [];
+    /** @var list<string> */
+    public array $includes = [];
+    /** @var list<string> */
+    public array $certification_lines = [];
+    /** @var list<array{title: string, text: string, image: string, image_alt: string}> */
+    public array $learn_cards = [];
+
+    // Gambar (jalur tersimpan; unggahan baru ada di $uploads)
+    public string $persona_photo = '';
+    public string $class_screenshot = '';
+    public string $preview_poster = '';
+    public array $uploads = [];
+
+    // Harga dan jadwal
+    public $price_compare = '';
+    public string $price_note = '';
+    public string $intro_video_url = '';
+    public $next_batch_at = '';
+    public $seats_left = '';
+
+    public function mount(Course $course): void
+    {
+        $this->courseId = $course->id;
+        $this->fill($this->currentValues($course));
+    }
+
+    private function course(): Course
+    {
+        return Course::findOrFail($this->courseId);
+    }
+
+    /** Nilai yang sekarang tampil, dipakai sebagai isi awal formulir. */
+    private function currentValues(Course $course): array
+    {
+        $text = fn (string $key) => (string) ProgramContent::get($course, $key, '');
+        $list = fn (string $key) => array_values(array_map('strval', (array) ProgramContent::get($course, $key, [])));
+
+        $cards = [];
+        foreach ((array) ProgramContent::get($course, 'learn_cards', []) as $card) {
+            $cards[] = [
+                'title' => (string) ($card['title'] ?? ''),
+                'text' => (string) ($card['text'] ?? ''),
+                'image' => (string) ($card['image'] ?? ''),
+                'image_alt' => (string) ($card['image_alt'] ?? ''),
+            ];
+        }
+
+        return [
+            'headline' => $text('headline'),
+            'subtitle' => $text('subtitle'),
+            'learn_intro' => $text('learn_intro'),
+            'persona_intro' => $text('persona_intro'),
+            'class_bonus_text' => $text('class_bonus_text'),
+            'closing_title' => $text('closing_title'),
+            'persona_photo_alt' => $text('persona_photo_alt'),
+            'class_screenshot_alt' => $text('class_screenshot_alt'),
+            'target_audience' => $list('persona'),
+            'requirements' => array_values(array_map('strval', (array) $course->requirements)),
+            'includes' => array_values(array_map('strval', (array) $course->includes)),
+            'certification_lines' => $list('certification_lines'),
+            'learn_cards' => $cards,
+            'persona_photo' => $text('persona_photo'),
+            'class_screenshot' => $text('class_screenshot'),
+            'preview_poster' => $text('preview_poster'),
+            'price_compare' => $course->price_compare !== null ? (string) (int) round((float) $course->price_compare) : '',
+            'price_note' => (string) $course->price_note,
+            'intro_video_url' => (string) $course->intro_video_url,
+            'next_batch_at' => $course->next_batch_at ? $course->next_batch_at->format('Y-m-d\TH:i') : '',
+            'seats_left' => $course->seats_left !== null ? (string) $course->seats_left : '',
+        ];
+    }
+
+    protected function rules(): array
+    {
+        $claims = [new NoForbiddenClaims($this->courseId)];
+        // Teks alt gambar tidak memuat frasa BNSP, tetapi tetap tidak boleh menjanjikan hal yang belum ada (klaim bersyarat).
+        $altClaims = [new NoForbiddenClaims($this->courseId, conditionalOnly: true)];
+
+        return [
+            'headline' => ['nullable', 'string', 'max:160', ...$claims],
+            'subtitle' => ['nullable', 'string', 'max:300', ...$claims],
+            'learn_intro' => ['nullable', 'string', 'max:200', ...$claims],
+            'persona_intro' => ['nullable', 'string', 'max:300', ...$claims],
+            // Teks rincian bonus ini hanya tampil bila kursus punya pelajaran bonus (ProgramPage::classLines), jadi syarat "bonus" sudah dijaga di tampilan.
+            'class_bonus_text' => ['nullable', 'string', 'max:200', new NoForbiddenClaims($this->courseId, except: ['bonus'])],
+            'closing_title' => ['nullable', 'string', 'max:120', ...$claims],
+            'persona_photo_alt' => ['nullable', 'string', 'max:160', ...$altClaims],
+            'class_screenshot_alt' => ['nullable', 'string', 'max:160', ...$altClaims],
+            'target_audience' => ['array', 'max:12'],
+            'target_audience.*' => ['nullable', 'string', 'max:80', ...$claims],
+            'requirements' => ['array', 'max:10'],
+            'requirements.*' => ['nullable', 'string', 'max:160', ...$claims],
+            'includes' => ['array', 'max:12'],
+            'includes.*' => ['nullable', 'string', 'max:160', ...$claims],
+            // Baris klaim blok perbandingan BNSP: memang membicarakan program BNSP (sesi live, sertifikat kompetensi), jadi
+            // tidak dipindai frasa terlarang; admin bertanggung jawab atas kebenarannya.
+            'certification_lines' => ['array', 'max:4'],
+            'certification_lines.*' => ['nullable', 'string', 'max:140'],
+            'learn_cards' => ['array', 'max:'.self::MAX_CARDS],
+            'learn_cards.*.title' => ['nullable', 'string', 'max:80', ...$claims],
+            'learn_cards.*.text' => ['nullable', 'string', 'max:220', ...$claims],
+            'learn_cards.*.image_alt' => ['nullable', 'string', 'max:160', ...$altClaims],
+            'uploads.*' => ProgramUploads::IMAGE_RULES,
+            'price_compare' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'price_note' => ['nullable', 'string', 'max:160', ...$claims],
+            'intro_video_url' => ['nullable', 'string', 'max:255', new YoutubeUrl],
+            'next_batch_at' => ['nullable', 'date'],
+            'seats_left' => ['nullable', 'integer', 'min:0', 'max:100000'],
+        ];
+    }
+
+    // ------------------------------------------------------------------ daftar dinamis
+
+    public function addItem(string $list): void
+    {
+        if (in_array($list, ['target_audience', 'requirements', 'includes', 'certification_lines'], true)) {
+            $this->{$list}[] = '';
+        }
+    }
+
+    public function removeItem(string $list, int $index): void
+    {
+        if (in_array($list, ['target_audience', 'requirements', 'includes', 'certification_lines'], true) && isset($this->{$list}[$index])) {
+            unset($this->{$list}[$index]);
+            $this->{$list} = array_values($this->{$list});
+        }
+    }
+
+    public function addCard(): void
+    {
+        if (count($this->learn_cards) < self::MAX_CARDS) {
+            $this->learn_cards[] = ['title' => '', 'text' => '', 'image' => '', 'image_alt' => ''];
+        }
+    }
+
+    public function removeCard(int $index): void
+    {
+        if (isset($this->learn_cards[$index])) {
+            // Berkas gambarnya baru dihapus saat Simpan (purgeUnreferenced): bila admin batal, gambar tetap utuh.
+            unset($this->learn_cards[$index], $this->uploads['card_'.$index]);
+            $this->learn_cards = array_values($this->learn_cards);
+            $this->uploads = [];
+        }
+    }
+
+    /** Kosongkan satu gambar (disimpan sebagai kosong yang disengaja saat Simpan). */
+    public function removeImage(string $slot): void
+    {
+        if (in_array($slot, ['persona_photo', 'class_screenshot', 'preview_poster'], true)) {
+            $this->{$slot} = '';
+            unset($this->uploads[$slot]);
+        } elseif (preg_match('/^card_(\d+)$/', $slot, $m) === 1 && isset($this->learn_cards[(int) $m[1]])) {
+            $this->learn_cards[(int) $m[1]]['image'] = '';
+            unset($this->uploads[$slot]);
+        }
+    }
+
+    /** Hapus semua isian admin: halaman kembali memakai config (cadangan) sepenuhnya. */
+    public function resetToDefaults(): void
+    {
+        $course = $this->course();
+        $this->deleteStoredUploads($course);
+
+        $course->forceFill([
+            'headline' => null, 'target_audience' => null, 'requirements' => null, 'includes' => null,
+            'price_compare' => null, 'price_note' => null, 'intro_video_url' => null, 'next_batch_at' => null,
+            'seats_left' => null, 'page_content' => null,
+        ])->save();
+
+        $this->uploads = [];
+        $this->fill($this->currentValues($course->fresh()));
+        session()->flash('program_content_status', 'Isian admin dihapus. Halaman memakai isi bawaan.');
+    }
+
+    // ------------------------------------------------------------------ simpan
+
+    public function save(): void
+    {
+        $this->validate();
+
+        $course = $this->course();
+        $prefix = ProgramUploads::prefix($course->id);
+
+        // Jalur gambar dari formulir tidak dipercaya: hanya yang sama dengan gambar yang SEKARANG tampil (admin atau config)
+        // atau unggahan kursus ini yang boleh bertahan; selain itu dianggap kosong.
+        $this->sanitizeImagePaths($course);
+
+        // Unggahan baru: simpan, ganti jalur, hapus berkas unggahan lama (aset config tidak pernah dihapus).
+        foreach (['persona_photo', 'class_screenshot', 'preview_poster'] as $slot) {
+            if (isset($this->uploads[$slot])) {
+                ProgramUploads::delete($this->{$slot}, $prefix);
+                $this->{$slot} = ProgramUploads::store($this->uploads[$slot], ProgramUploads::directory($course->id));
+            }
+        }
+        foreach ($this->learn_cards as $i => $card) {
+            if (isset($this->uploads['card_'.$i])) {
+                ProgramUploads::delete($card['image'] ?? null, $prefix);
+                $this->learn_cards[$i]['image'] = ProgramUploads::store($this->uploads['card_'.$i], ProgramUploads::directory($course->id));
+            }
+        }
+        $this->uploads = [];
+
+        // Berkas unggahan yang tidak lagi dirujuk (gambar dikosongkan/diganti) dibersihkan dari disk.
+        $this->purgeUnreferenced($course);
+
+        $content = is_array($course->page_content) ? $course->page_content : [];
+        $columns = [];
+
+        $values = [
+            'headline' => trim($this->headline),
+            'subtitle' => trim($this->subtitle),
+            'learn_intro' => trim($this->learn_intro),
+            'persona_intro' => trim($this->persona_intro),
+            'class_bonus_text' => trim($this->class_bonus_text),
+            'closing_title' => trim($this->closing_title),
+            'persona_photo_alt' => trim($this->persona_photo_alt),
+            'class_screenshot_alt' => trim($this->class_screenshot_alt),
+            'persona' => $this->cleanList($this->target_audience),
+            'certification_lines' => $this->cleanList($this->certification_lines),
+            'learn_cards' => $this->cleanCards(),
+            'persona_photo' => trim($this->persona_photo),
+            'class_screenshot' => trim($this->class_screenshot),
+            'preview_poster' => trim($this->preview_poster),
+        ];
+
+        foreach ($values as $key => $value) {
+            if (! $this->shouldStore($course, $key, $value)) {
+                // Tidak berbeda dari config dan belum pernah disimpan: tetap mengikuti config.
+                continue;
+            }
+
+            if (isset(ProgramContent::COLUMN_KEYS[$key])) {
+                $columns[ProgramContent::COLUMN_KEYS[$key]] = $value === '' ? '' : $value;
+            } else {
+                $content[$key] = $value;
+            }
+        }
+
+        // Daftar yang hanya ada di admin (tanpa padanan config): NULL bila tidak pernah diisi, daftar kosong bila dikosongkan.
+        foreach (['requirements' => $this->requirements, 'includes' => $this->includes] as $column => $list) {
+            $clean = $this->cleanList($list);
+            $columns[$column] = $clean === [] && $course->getAttribute($column) === null ? null : $clean;
+        }
+
+        $columns['page_content'] = $content === [] ? null : $content;
+        $columns['price_compare'] = $this->price_compare === '' || $this->price_compare === null ? null : round((float) $this->price_compare, 2);
+        $columns['price_note'] = trim($this->price_note) !== '' ? trim($this->price_note) : null;
+        $columns['intro_video_url'] = trim($this->intro_video_url) !== '' ? trim($this->intro_video_url) : null;
+        $columns['next_batch_at'] = $this->next_batch_at ? $this->next_batch_at : null;
+        $columns['seats_left'] = $this->seats_left === '' || $this->seats_left === null ? null : (int) $this->seats_left;
+
+        $course->forceFill($columns)->save();
+
+        $this->fill($this->currentValues($course->fresh()));
+        session()->flash('program_content_status', 'Isi halaman program disimpan.');
+    }
+
+    private function sanitizeImagePaths(Course $course): void
+    {
+        $prefix = ProgramUploads::prefix($course->id);
+        $current = array_filter(array_map('strval', [
+            ProgramContent::get($course, 'persona_photo'), ProgramContent::get($course, 'class_screenshot'), ProgramContent::get($course, 'preview_poster'),
+            ...array_map(fn ($card) => $card['image'] ?? '', (array) ProgramContent::get($course, 'learn_cards', [])),
+        ]));
+        $allowed = fn (string $path) => $path === '' || in_array($path, $current, true) || str_starts_with($path, $prefix) && ! str_contains($path, '..');
+
+        foreach (['persona_photo', 'class_screenshot', 'preview_poster'] as $slot) {
+            $this->{$slot} = $allowed(trim($this->{$slot})) ? trim($this->{$slot}) : '';
+        }
+        foreach ($this->learn_cards as $i => $card) {
+            $path = trim((string) ($card['image'] ?? ''));
+            $this->learn_cards[$i]['image'] = $allowed($path) ? $path : '';
+        }
+    }
+
+    /** Tulis ke database hanya bila sudah pernah tersimpan atau berbeda dari config. */
+    private function shouldStore(Course $course, string $key, mixed $value): bool
+    {
+        if (ProgramContent::stored($course, $key)[0]) {
+            return true;
+        }
+
+        return $this->normalize($value) !== $this->normalize(ProgramContent::configValue($course, $key));
+    }
+
+    private function normalize(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            // Daftar dibandingkan menurut urutan; peta (mis. kartu materi) menurut kunci, tidak peduli urutan kuncinya.
+            if (! array_is_list($value)) {
+                ksort($value);
+
+                return array_map(fn ($item) => $this->normalize($item), $value);
+            }
+
+            return array_map(fn ($item) => $this->normalize($item), $value);
+        }
+
+        return trim((string) $value);
+    }
+
+    /** @return list<string> */
+    private function cleanList(array $items): array
+    {
+        return array_values(array_filter(array_map(fn ($item) => trim((string) $item), $items), fn (string $item) => $item !== ''));
+    }
+
+    /** @return list<array{title: string, text: string, image: string, image_alt: string}> kartu yang punya judul dan teks */
+    private function cleanCards(): array
+    {
+        $cards = [];
+
+        foreach ($this->learn_cards as $card) {
+            $title = trim((string) ($card['title'] ?? ''));
+            $text = trim((string) ($card['text'] ?? ''));
+
+            if ($title === '' && $text === '') {
+                continue;
+            }
+
+            $cards[] = [
+                'title' => $title,
+                'text' => $text,
+                'image' => trim((string) ($card['image'] ?? '')),
+                'image_alt' => trim((string) ($card['image_alt'] ?? '')) ?: $title,
+            ];
+        }
+
+        return $cards;
+    }
+
+    /** Hapus unggahan lama di disk yang tidak lagi dirujuk formulir (diganti atau dikosongkan). */
+    private function purgeUnreferenced(Course $course): void
+    {
+        $prefix = ProgramUploads::prefix($course->id);
+        $content = is_array($course->page_content) ? $course->page_content : [];
+        $old = array_filter([
+            $content['persona_photo'] ?? null, $content['class_screenshot'] ?? null, $content['preview_poster'] ?? null,
+            ...array_map(fn ($card) => $card['image'] ?? null, (array) ($content['learn_cards'] ?? [])),
+        ]);
+        $now = array_filter([$this->persona_photo, $this->class_screenshot, $this->preview_poster, ...array_column($this->learn_cards, 'image')]);
+
+        foreach (array_diff($old, $now) as $path) {
+            ProgramUploads::delete($path, $prefix);
+        }
+    }
+
+    private function deleteStoredUploads(Course $course): void
+    {
+        $prefix = ProgramUploads::prefix($course->id);
+        $content = is_array($course->page_content) ? $course->page_content : [];
+
+        foreach (['persona_photo', 'class_screenshot', 'preview_poster'] as $slot) {
+            ProgramUploads::delete($content[$slot] ?? null, $prefix);
+        }
+        foreach ((array) ($content['learn_cards'] ?? []) as $card) {
+            ProgramUploads::delete($card['image'] ?? null, $prefix);
+        }
+    }
+
+    public function render()
+    {
+        $course = $this->course();
+
+        return view('livewire.admin.course-program-content', [
+            'imageUrls' => [
+                'persona_photo' => ProgramContent::image($this->persona_photo),
+                'class_screenshot' => ProgramContent::image($this->class_screenshot),
+                'preview_poster' => ProgramContent::image($this->preview_poster),
+            ],
+            'cardUrls' => array_map(fn ($card) => ProgramContent::image($card['image'] ?? null), $this->learn_cards),
+            'slug' => $course->slug,
+        ]);
+    }
+}

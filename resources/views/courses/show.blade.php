@@ -1,7 +1,7 @@
 {{--
     Paket E (E6): halaman program Desain D, untuk SEMUA kursus. Mobile-first (390 px lebih dulu).
     Data dari App\Support\ProgramPage; klaim bersyarat dari App\Support\ProgramClaims (aturan 7.3); isi per program
-    dari config/program_pages.php (E5 memindahkannya ke admin). Bagian tanpa isi DISEMBUNYIKAN (tanpa judul kosong,
+    dari admin (E5: kolom courses, FAQ, testimoni) dengan config/program_pages.php sebagai cadangan. Bagian tanpa isi DISEMBUNYIKAN (tanpa judul kosong,
     tanpa kotak abu-abu placeholder).
 --}}
 @php
@@ -22,6 +22,10 @@
     $learnItems = $page->learnItems();   // key_takeaways dari admin, bila tidak ada kartu materi di config (E6-1)
     $about = $page->aboutText();           // long_description, hanya untuk kursus tanpa config sendiri (E6-1)
     $persona = $page->persona();
+    $requirements = $page->requirements();   // "Yang perlu disiapkan" dari admin (E5), bukan syarat membeli
+    $includes = $page->includes();            // "Yang Anda dapatkan" dari admin (E5)
+    $facilitator = $page->facilitator();      // profil fasilitator, hanya bila diisi admin (E5)
+    $testimonials = $page->testimonials();    // hanya testimoni aktif (E5)
     $personaPhoto = \App\Support\ProgramContent::image(\App\Support\ProgramContent::get($course, 'persona_photo'));
     $classLines = $page->classLines();
     $classShot = \App\Support\ProgramContent::image(\App\Support\ProgramContent::get($course, 'class_screenshot'));
@@ -195,6 +199,16 @@
                             </li>
                         @endforeach
                     </ul>
+                    @if ($requirements !== [])
+                        <div class="mt-4 lg:mt-5" data-requirements>
+                            <h3 class="text-[15px] lg:text-[17px] font-extrabold text-ink mb-1.5">Yang perlu disiapkan</h3>
+                            <ul class="list-disc pl-5 text-[14px] lg:text-[16px] text-body space-y-1">
+                                @foreach ($requirements as $item)
+                                    <li>{{ $item }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
                 </div>
                 @if ($personaPhoto)
                     <img src="{{ $personaPhoto }}" alt="{{ \App\Support\ProgramContent::get($course, 'persona_photo_alt', 'Dokumentasi kelas') }}" width="1100" height="700" loading="lazy" decoding="async"
@@ -237,6 +251,76 @@
         </section>
     @endif
 
+    {{-- ============================ Yang Anda dapatkan (E5, admin) ============================ --}}
+    @if ($includes !== [])
+        <section class="bg-white p-0" data-section="includes">
+            <div class="max-w-[1200px] mx-auto px-4 lg:px-6 py-8 lg:py-14">
+                <h2 class="text-[26px] lg:text-[40px] leading-[1.15] font-extrabold text-ink mb-4 lg:mb-6">Yang Anda Dapatkan</h2>
+                <ul class="grid gap-3 lg:grid-cols-2 lg:gap-x-8 text-[15px] lg:text-[17px] text-ink font-semibold">
+                    @foreach ($includes as $item)
+                        <li class="flex gap-3 items-start">
+                            <span class="mt-0.5 w-[22px] h-[22px] rounded-full bg-primary flex items-center justify-center shrink-0">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>{{ $item }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
+
+    {{-- ============================ Fasilitator (E5, admin) ============================ --}}
+    @if ($facilitator)
+        <section class="bg-soft-gray p-0" data-section="facilitator">
+            <div class="max-w-[1000px] mx-auto px-4 lg:px-6 py-8 lg:py-14">
+                <h2 class="text-[26px] lg:text-[40px] leading-[1.15] font-extrabold text-ink mb-4 lg:mb-6">Fasilitator</h2>
+                <div class="flex gap-4 lg:gap-6 items-start">
+                    @if ($facilitator['photo'])
+                        <img src="{{ $facilitator['photo'] }}" alt="Foto {{ $facilitator['name'] }}" width="160" height="160" loading="lazy" decoding="async"
+                            class="w-20 h-20 lg:w-32 lg:h-32 rounded-full object-cover shrink-0 bg-[#DDE3EA]">
+                    @endif
+                    <div class="min-w-0">
+                        <div class="text-[18px] lg:text-[24px] font-extrabold text-ink">{{ $facilitator['name'] }}</div>
+                        @if ($facilitator['title'])
+                            <div class="text-[14px] lg:text-[16px] font-bold text-primary mb-1.5">{{ $facilitator['title'] }}</div>
+                        @endif
+                        @if ($facilitator['bio'])
+                            <p class="text-[14px] lg:text-[16px] leading-[1.6] text-body">{!! nl2br(e($facilitator['bio'])) !!}</p>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- ============================ 8. Testimoni (E5): hanya bila ada testimoni aktif ============================ --}}
+    @if ($testimonials !== [])
+        <section class="bg-soft-rose p-0" data-section="testimonials">
+            <div class="max-w-[1200px] mx-auto px-4 lg:px-6 py-8 lg:py-14">
+                <h2 class="text-[26px] lg:text-[44px] leading-[1.1] font-extrabold text-ink lg:text-center mb-4 lg:mb-8">Kata Peserta</h2>
+                <div class="grid gap-3.5 lg:grid-cols-3 lg:gap-6">
+                    @foreach ($testimonials as $item)
+                        <figure class="bg-white rounded-2xl p-4 lg:p-6 shadow-[0_4px_12px_rgba(7,13,27,0.08)] flex flex-col gap-3" data-testimonial>
+                            <blockquote class="text-[15px] lg:text-[16px] leading-[1.6] text-body">“{{ $item['quote'] }}”</blockquote>
+                            <figcaption class="flex items-center gap-3 mt-auto">
+                                @if ($item['photo'])
+                                    <img src="{{ $item['photo'] }}" alt="" width="96" height="96" loading="lazy" decoding="async" class="w-12 h-12 rounded-full object-cover bg-[#E9D3D3]">
+                                @endif
+                                <span>
+                                    <span class="block font-extrabold text-ink text-[14px] lg:text-[15px]">{{ $item['name'] }}</span>
+                                    @if ($item['role_org'])
+                                        <span class="block text-[13px] text-muted">{{ $item['role_org'] }}</span>
+                                    @endif
+                                </span>
+                            </figcaption>
+                        </figure>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     {{-- ============================ 9. Pertanyaan umum ============================ --}}
     @if ($page->faq !== [])
         <section id="faq" class="bg-white p-0 scroll-mt-4" data-section="faq">
@@ -250,7 +334,7 @@
                                 <span aria-hidden="true" class="group-open:hidden">+</span>
                                 <span aria-hidden="true" class="hidden group-open:inline">−</span>
                             </summary>
-                            <p class="px-3.5 lg:px-5 pb-3.5 lg:pb-4 text-[14px] lg:text-[16px] leading-[1.55] lg:leading-relaxed">{{ $item['a'] }}</p>
+                            <p class="px-3.5 lg:px-5 pb-3.5 lg:pb-4 text-[14px] lg:text-[16px] leading-[1.55] lg:leading-relaxed">{!! nl2br(e($item['a'])) !!}</p>
                         </details>
                     @endforeach
                 </div>

@@ -20,8 +20,14 @@
         @else
             @if ($page->promo)
                 <div class="text-[15px] text-muted line-through" data-price-original>{{ \App\Support\ProgramClaims::rupiah($page->listPrice) }}</div>
+            @elseif ($compare = $page->priceCompare())
+                {{-- Harga coret dari admin (E5): hanya bila lebih besar dari harga kelas; tidak ditampilkan bersama promo. --}}
+                <div class="text-[15px] text-muted line-through" data-price-compare>{{ \App\Support\ProgramClaims::rupiah($compare) }}</div>
             @endif
             <div class="text-[36px] lg:text-[46px] leading-[1.1] font-extrabold text-ink" data-price>{{ \App\Support\ProgramClaims::rupiah($page->finalPrice) }}</div>
+            @if ($priceNote = $page->priceNote())
+                <div class="text-[12px] lg:text-[13px] text-muted mt-0.5" data-price-note>{{ $priceNote }}</div>
+            @endif
             @if ($page->promo)
                 <div class="mt-1 inline-block bg-primary-tint text-primary text-[13px] font-bold px-2.5 py-1 rounded-full" data-promo-note>
                     Kode {{ $page->promo['code'] }} diterapkan: hemat {{ \App\Support\ProgramClaims::rupiah($page->promo['discount']) }}

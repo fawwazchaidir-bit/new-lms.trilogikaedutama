@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\ProgramClaims;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -211,6 +212,80 @@ class ElearningClaimsScanTest extends TestCase
             'program_pages.courses.uji.subtitle' => true,
             'program_pages.courses.uji.faq.0.a' => false,
             'program_pages.courses.uji.faq.2.a' => true,
+        ], $flagged);
+    }
+
+    /**
+     * Keputusan pemilik 17 Des 2026 (audit #31, bagian 3.1): klaim bersyarat ("sertifikat 2 halaman", "bonus", "kode
+     * potongan/diskon/alumni") juga dipindai pada isi config/program_pages.php dengan kondisi bawaan (semua fitur belum
+     * aktif, kursus tanpa pelajaran bonus). Satu-satunya pengecualian: `class_bonus_text`, yang hanya tampil bila kursus punya
+     * pelajaran bonus (ProgramPage::classLines), jadi kata "bonus" di sana benar saat tampil.
+     *
+     * @return array<string, string> jalur => teks
+     */
+    private function conditionalConfigTexts(): array
+    {
+        $texts = array_filter($this->configTexts(), fn (string $path) => ! str_ends_with($path, '.class_bonus_text'), ARRAY_FILTER_USE_KEY);
+
+        // Pengaturan di luar `courses` (mis. teks jejaring alumni, teks masa akses) ikut dipindai.
+        $walk = function ($node, string $path) use (&$walk, &$texts) {
+            if (is_array($node)) {
+                foreach ($node as $key => $value) {
+                    if ($path === 'program_pages' && in_array($key, ['courses', 'forbidden_phrases'], true)) {
+                        continue;
+                    }
+
+                    $walk($value, $path.'.'.$key);
+                }
+            } elseif (is_string($node)) {
+                $texts[$path] = $node;
+            }
+        };
+        $walk(config('program_pages'), 'program_pages');
+
+        return $texts;
+    }
+
+    public function test_isi_config_tidak_memuat_klaim_bersyarat_saat_fitur_belum_aktif(): void
+    {
+        config(['program_pages.certificate_two_pages' => false, 'program_pages.alumni_codes_redeemable' => false]);
+        $claims = ProgramClaims::blockedClaims(null);
+        $this->assertSame(['two_pages', 'bonus', 'alumni_code'], array_keys($claims));
+
+        $violations = [];
+        foreach ($this->conditionalConfigTexts() as $path => $text) {
+            foreach ($claims as $name => $claim) {
+                if (preg_match('~'.str_replace('~', '\~', $claim['pattern']).'~iu', $text) === 1) {
+                    $violations[] = "{$path} [{$name}] {$text}";
+                }
+            }
+        }
+
+        $this->assertSame([], $violations, "Isi config yang menjanjikan fitur yang belum aktif:\n".implode("\n", $violations));
+    }
+
+    public function test_pemindai_klaim_bersyarat_menangkap_pelanggaran_dan_menghormati_pengecualian(): void
+    {
+        config(['program_pages.certificate_two_pages' => false, 'program_pages.alumni_codes_redeemable' => false, 'program_pages.courses.uji' => [
+            'subtitle' => 'Dapatkan sertifikat 2 halaman',                                         // dilarang
+            'persona_intro' => 'Ada bonus template',                                              // dilarang
+            'closing_title' => 'Pakai kode alumni',                                               // dilarang
+            'class_bonus_text' => 'Bonus template: program pelatihan',                            // pengecualian: tampil hanya dengan pelajaran bonus
+            'certification_lines' => ['Sertifikat 2 halaman + bonus'],                            // pengecualian lama
+            'faq' => [['q' => 'Ada bonus?', 'a' => 'Tidak ada bonus.']],                          // pertanyaan dikecualikan, penyangkalan lolos
+        ]]);
+
+        $flagged = [];
+        foreach (array_filter($this->conditionalConfigTexts(), fn ($path) => str_starts_with($path, 'program_pages.courses.uji'), ARRAY_FILTER_USE_KEY) as $path => $text) {
+            foreach (ProgramClaims::blockedClaims(null) as $claim) {
+                if (preg_match('~'.str_replace('~', '\~', $claim['pattern']).'~iu', $text) === 1) {
+                    $flagged[] = $path;
+                }
+            }
+        }
+
+        $this->assertEqualsCanonicalizing([
+            'program_pages.courses.uji.subtitle', 'program_pages.courses.uji.persona_intro', 'program_pages.courses.uji.closing_title',
         ], $flagged);
     }
 

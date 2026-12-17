@@ -63,6 +63,16 @@ class Course extends Model
         'post_test_weight',
         'passing_grade',
         'key_takeaways',
+        'headline',
+        'target_audience',
+        'requirements',
+        'includes',
+        'price_compare',
+        'price_note',
+        'intro_video_url',
+        'next_batch_at',
+        'seats_left',
+        'page_content',
     ];
 
     protected $casts = [
@@ -71,6 +81,13 @@ class Course extends Model
         'submission_validity_days' => 'integer',
         'alumni_discount_percent' => 'integer',
         'key_takeaways' => 'array',
+        'target_audience' => 'array',
+        'requirements' => 'array',
+        'includes' => 'array',
+        'price_compare' => 'decimal:2',
+        'next_batch_at' => 'datetime',
+        'seats_left' => 'integer',
+        'page_content' => 'array',
     ];
 
     public function category()
@@ -91,6 +108,18 @@ class Course extends Model
     public function enrollments()
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    /** Paket E (E5): FAQ halaman program, berurutan. */
+    public function faqs()
+    {
+        return $this->hasMany(CourseFaq::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** Paket E (E5): testimoni halaman program, berurutan. */
+    public function testimonials()
+    {
+        return $this->hasMany(CourseTestimonial::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function promos()
