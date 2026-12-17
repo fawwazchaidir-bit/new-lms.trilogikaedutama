@@ -40,11 +40,22 @@ class CourseInstructorProfile extends Component
 
     protected function rules(): array
     {
+        // Profil fasilitator tampil di SEMUA kursus instruktur itu, jadi syarat "bonus" harus terpenuhi di semuanya.
+        $claims = new NoForbiddenClaims($this->instructorCourseIds());
+
         return [
-            'title' => ['nullable', 'string', 'max:160', new NoForbiddenClaims],
-            'bio' => ['nullable', 'string', 'max:1000', new NoForbiddenClaims],
+            'title' => ['nullable', 'string', 'max:160', $claims],
+            'bio' => ['nullable', 'string', 'max:1000', $claims],
             'photo' => ProgramUploads::IMAGE_RULES,
         ];
+    }
+
+    /** @return list<int> kursus yang menampilkan profil ini (semua kursus instruktur dari kursus yang sedang dibuka) */
+    private function instructorCourseIds(): array
+    {
+        $instructorId = Course::whereKey($this->courseId)->value('instructor_id');
+
+        return $instructorId ? Course::where('instructor_id', $instructorId)->pluck('id')->map(fn ($id) => (int) $id)->all() : [$this->courseId];
     }
 
     public function removePhoto(): void
@@ -96,6 +107,7 @@ class CourseInstructorProfile extends Component
 
         return view('livewire.admin.course-instructor-profile', [
             'instructorName' => $course->instructor?->name,
+            'instructorCourseCount' => $course->instructor_id ? Course::where('instructor_id', $course->instructor_id)->count() : 0,
             'photoUrl' => ProgramContent::image($this->photo_path),
         ]);
     }

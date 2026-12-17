@@ -56,9 +56,13 @@ class ProgramPage
      */
     public static function forCourse(Course $course, bool $enrolled = false, ?string $promoCode = null): self
     {
-        $course->loadMissing(['modules.lessons' => fn ($lessons) => $lessons->select(
-            'id', 'module_id', 'title', 'slug', 'type', 'duration', 'order', 'is_preview', 'is_bonus'
-        )]);
+        // Semua relasi yang dibaca halaman dimuat di sini sekaligus (bukan satu per satu saat dipanggil di dalam view).
+        $course->loadMissing([
+            'modules.lessons' => fn ($lessons) => $lessons->select(
+                'id', 'module_id', 'title', 'slug', 'type', 'duration', 'order', 'is_preview', 'is_bonus'
+            ),
+            'faqs', 'testimonials', 'instructor.instructorProfile',
+        ]);
 
         return new self($course, $enrolled, $promoCode);
     }
@@ -355,6 +359,11 @@ class ProgramPage
 
         if ($rows->isNotEmpty()) {
             foreach ($rows->where('is_active', true) as $row) {
+                // Baris yang menjelaskan program BNSP terpisah hanya tampil di kursus yang punya program itu (sama dengan FAQ bawaan).
+                if ($row->only_with_certification && ! $hasCertification) {
+                    continue;
+                }
+
                 $question = trim((string) $row->question);
                 $answer = trim((string) $row->answer);
 

@@ -6,7 +6,8 @@
     <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-slate-50 to-gray-50">
         <h3 class="text-lg font-bold text-gray-900">Pertanyaan umum (FAQ)</h3>
         <p class="text-sm text-gray-600 mt-1">Tanpa baris di sini, halaman memakai FAQ bawaan. Ada baris = hanya daftar ini yang tampil. Nonaktifkan semua baris untuk tidak menampilkan FAQ.
-            Jawaban berupa teks biasa; <code>{akses}</code> diganti kalimat masa akses kelas.</p>
+            Jawaban berupa teks biasa; <code>{akses}</code> diganti kalimat masa akses kelas.
+            Klaim "sertifikat 2 halaman", "bonus", dan "kode potongan/alumni" otomatis ditolak selama fiturnya belum aktif di kursus ini.</p>
     </div>
 
     @if (session()->has('faq_status'))
@@ -22,6 +23,9 @@
                 @error('rows.'.$i.'.answer') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
                 <div class="flex flex-wrap items-center gap-2">
                     <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" wire:model="rows.{{ $i }}.is_active" class="rounded"> Tampilkan</label>
+                    @if (! empty($row['only_with_certification']))
+                        <span class="text-xs text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-full px-2.5 py-1" data-faq-certification-only>Hanya tampil bila kursus punya tautan program BNSP</span>
+                    @endif
                     <span class="ml-auto flex gap-2">
                         <button type="button" wire:click="moveUp({{ $i }})" class="{{ $btnSm }}" @disabled($i === 0) aria-label="Naikkan">↑</button>
                         <button type="button" wire:click="moveDown({{ $i }})" class="{{ $btnSm }}" @disabled($i === count($rows) - 1) aria-label="Turunkan">↓</button>

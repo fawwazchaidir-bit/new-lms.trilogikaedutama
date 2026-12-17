@@ -6,6 +6,7 @@ use App\Livewire\Admin\Concerns\RequiresAdmin;
 use App\Models\Course;
 use App\Models\CourseFaq;
 use App\Rules\NoForbiddenClaims;
+use App\Support\ProgramContent;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -14,6 +15,11 @@ use Livewire\Component;
  * Paket E (E5): FAQ halaman program, hanya admin. Bila kursus punya baris di sini, daftar inilah yang tampil (hanya yang
  * aktif); tanpa baris sama sekali, halaman memakai FAQ bawaan (config). "Muat FAQ bawaan" menyalinnya ke sini supaya bisa diubah.
  * Jawaban teks biasa (di-escape saat tampil), bukan HTML.
+ *
+ * FAQ bawaan yang menjelaskan program BNSP terpisah (`only_with_certification`) membawa penandanya ke baris admin
+ * (kolom course_faqs.only_with_certification): baris itu hanya tampil di kursus yang punya tautan program BNSP dan
+ * dikecualikan dari aturan frasa terlarang, karena memang membicarakan program BNSP. Penanda TIDAK dipercaya dari
+ * formulir: dibaca dari baris tersimpan, atau, untuk baris baru, dari kecocokan pertanyaan dengan FAQ bawaan bertanda itu.
  */
 class CourseFaqManager extends Component
 {
@@ -24,8 +30,14 @@ class CourseFaqManager extends Component
     #[Locked]
     public int $courseId;
 
-    /** @var list<array{id: ?int, question: string, answer: string, is_active: bool}> */
+    /** @var list<array{id: ?int, question: string, answer: string, is_active: bool, only_with_certification?: bool}> */
     public array $rows = [];
+
+    /** @var list<int>|null id baris tersimpan yang bertanda only_with_certification (dibaca sekali per permintaan) */
+    private ?array $storedCertificationIds = null;
+
+    /** @var list<string>|null pertanyaan FAQ bawaan bertanda only_with_certification, dinormalkan */
+    private ?array $defaultCertificationQuestions = null;
 
     public function mount(Course $course): void
     {
@@ -36,18 +48,51 @@ class CourseFaqManager extends Component
     private function load(): void
     {
         $this->rows = CourseFaq::where('course_id', $this->courseId)->orderBy('sort_order')->orderBy('id')->get()
-            ->map(fn (CourseFaq $faq) => ['id' => $faq->id, 'question' => $faq->question, 'answer' => $faq->answer, 'is_active' => $faq->is_active])
+            ->map(fn (CourseFaq $faq) => [
+                'id' => $faq->id, 'question' => $faq->question, 'answer' => $faq->answer, 'is_active' => $faq->is_active,
+                'only_with_certification' => $faq->only_with_certification,
+            ])
             ->all();
+        $this->storedCertificationIds = null;
     }
 
+    /**
+     * Aturan per baris (bukan wildcard) karena baris program BNSP dikecualikan dari frasa terlarang. Pertanyaan boleh
+     * menanyakan hal yang dijawab "tidak" (mis. "Apakah ada sesi live?"), jadi hanya klaim bersyarat yang diperiksa.
+     */
     protected function rules(): array
     {
-        return [
-            'rows' => ['array', 'max:'.self::MAX_ROWS],
-            'rows.*.question' => ['required', 'string', 'max:255'],
-            'rows.*.answer' => ['required', 'string', 'max:2000', new NoForbiddenClaims],
-            'rows.*.is_active' => ['boolean'],
-        ];
+        $rules = ['rows' => ['array', 'max:'.self::MAX_ROWS]];
+
+        foreach (array_keys($this->rows) as $i) {
+            $rules["rows.$i.question"] = ['required', 'string', 'max:255', new NoForbiddenClaims($this->courseId, conditionalOnly: true)];
+            $rules["rows.$i.answer"] = ['required', 'string', 'max:2000', ...($this->isCertificationRow($this->rows[$i]) ? [] : [new NoForbiddenClaims($this->courseId)])];
+            $rules["rows.$i.is_active"] = ['boolean'];
+        }
+
+        return $rules;
+    }
+
+    /** Baris program BNSP yang sah: tersimpan dengan penanda, atau baris baru dari FAQ bawaan bertanda. Penanda dari formulir diabaikan. */
+    private function isCertificationRow(array $row): bool
+    {
+        if (! empty($row['id'])) {
+            $this->storedCertificationIds ??= CourseFaq::where('course_id', $this->courseId)->where('only_with_certification', true)->pluck('id')->all();
+
+            return in_array((int) $row['id'], $this->storedCertificationIds, true);
+        }
+
+        $this->defaultCertificationQuestions ??= collect((array) ProgramContent::get(Course::findOrFail($this->courseId), 'faq', []))
+            ->filter(fn ($item) => ! empty($item['only_with_certification']))
+            ->map(fn ($item) => $this->normalize((string) ($item['q'] ?? '')))
+            ->all();
+
+        return in_array($this->normalize((string) ($row['question'] ?? '')), $this->defaultCertificationQuestions, true);
+    }
+
+    private function normalize(string $text): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $text) ?? ''));
     }
 
     protected function messages(): array
@@ -58,7 +103,7 @@ class CourseFaqManager extends Component
     public function addRow(): void
     {
         if (count($this->rows) < self::MAX_ROWS) {
-            $this->rows[] = ['id' => null, 'question' => '', 'answer' => '', 'is_active' => true];
+            $this->rows[] = ['id' => null, 'question' => '', 'answer' => '', 'is_active' => true, 'only_with_certification' => false];
         }
     }
 
@@ -97,12 +142,15 @@ class CourseFaqManager extends Component
         $course = Course::findOrFail($this->courseId);
         $hasCertification = filled($course->related_certification_url);
 
-        foreach ((array) \App\Support\ProgramContent::get($course, 'faq', []) as $item) {
+        foreach ((array) ProgramContent::get($course, 'faq', []) as $item) {
             if (! empty($item['only_with_certification']) && ! $hasCertification) {
                 continue;
             }
 
-            $this->rows[] = ['id' => null, 'question' => (string) ($item['q'] ?? ''), 'answer' => (string) ($item['a'] ?? ''), 'is_active' => true];
+            $this->rows[] = [
+                'id' => null, 'question' => (string) ($item['q'] ?? ''), 'answer' => (string) ($item['a'] ?? ''), 'is_active' => true,
+                'only_with_certification' => ! empty($item['only_with_certification']),
+            ];
         }
     }
 
@@ -118,6 +166,7 @@ class CourseFaqManager extends Component
                     'question' => trim($row['question']),
                     'answer' => trim($row['answer']),
                     'is_active' => (bool) ($row['is_active'] ?? true),
+                    'only_with_certification' => $this->isCertificationRow($row),
                     'sort_order' => $position,
                 ];
 

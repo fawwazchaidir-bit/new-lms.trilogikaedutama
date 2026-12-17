@@ -8,6 +8,7 @@
         <p class="text-sm text-gray-600 mt-1">
             @if ($instructorName)
                 Profil publik untuk <strong>{{ $instructorName }}</strong> (instruktur kursus ini). Bagian "Fasilitator" tampil bila salah satu isian di bawah terisi; foto dan bio akun pribadi tidak dipakai.
+                <strong data-instructor-scope>Profil ini milik instruktur, bukan per kursus: perubahan tampil di {{ $instructorCourseCount > 1 ? 'semua '.$instructorCourseCount.' kursus yang diajar '.$instructorName : 'halaman kursus ini (satu-satunya kursus '.$instructorName.')' }}.</strong>
             @else
                 Kursus ini belum punya instruktur. Pilih instruktur dulu agar profilnya bisa diisi.
             @endif

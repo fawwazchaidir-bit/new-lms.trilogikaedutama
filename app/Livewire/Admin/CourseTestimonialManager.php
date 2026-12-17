@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Livewire\Admin\Concerns\RequiresAdmin;
 use App\Models\Course;
 use App\Models\CourseTestimonial;
+use App\Rules\NoForbiddenClaims;
 use App\Support\ProgramContent;
 use App\Support\ProgramUploads;
 use Illuminate\Support\Facades\DB;
@@ -50,11 +51,14 @@ class CourseTestimonialManager extends Component
 
     protected function rules(): array
     {
+        $claims = new NoForbiddenClaims($this->courseId, conditionalOnly: true);
+
         return [
             'rows' => ['array', 'max:'.self::MAX_ROWS],
-            'rows.*.name' => ['required', 'string', 'max:120'],
-            'rows.*.role_org' => ['nullable', 'string', 'max:160'],
-            'rows.*.quote' => ['required', 'string', 'max:600'],
+            // Testimoni asli boleh menyebut apa pun yang dialami peserta; yang dijaga hanya klaim bersyarat (bonus, sertifikat 2 halaman, kode alumni).
+            'rows.*.name' => ['required', 'string', 'max:120', $claims],
+            'rows.*.role_org' => ['nullable', 'string', 'max:160', $claims],
+            'rows.*.quote' => ['required', 'string', 'max:600', $claims],
             'rows.*.is_active' => ['boolean'],
             'photos.*' => \App\Support\ProgramUploads::IMAGE_RULES,
         ];
@@ -75,7 +79,7 @@ class CourseTestimonialManager extends Component
     public function removeRow(int $index): void
     {
         if (isset($this->rows[$index])) {
-            ProgramUploads::delete($this->rows[$index]['photo_path'] ?? null, ProgramUploads::prefix($this->courseId, 'testimonials'));
+            // Foto baris yang dihapus baru dibuang dari disk saat Simpan: bila admin batal, fotonya tetap utuh.
             unset($this->rows[$index]);
             $this->rows = array_values($this->rows);
             $this->photos = [];

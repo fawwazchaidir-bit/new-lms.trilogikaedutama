@@ -120,17 +120,20 @@ class CourseProgramContent extends Component
 
     protected function rules(): array
     {
-        $claims = [new NoForbiddenClaims];
+        $claims = [new NoForbiddenClaims($this->courseId)];
+        // Teks alt gambar tidak memuat frasa BNSP, tetapi tetap tidak boleh menjanjikan hal yang belum ada (klaim bersyarat).
+        $altClaims = [new NoForbiddenClaims($this->courseId, conditionalOnly: true)];
 
         return [
             'headline' => ['nullable', 'string', 'max:160', ...$claims],
             'subtitle' => ['nullable', 'string', 'max:300', ...$claims],
             'learn_intro' => ['nullable', 'string', 'max:200', ...$claims],
             'persona_intro' => ['nullable', 'string', 'max:300', ...$claims],
-            'class_bonus_text' => ['nullable', 'string', 'max:200', ...$claims],
+            // Teks rincian bonus ini hanya tampil bila kursus punya pelajaran bonus (ProgramPage::classLines), jadi syarat "bonus" sudah dijaga di tampilan.
+            'class_bonus_text' => ['nullable', 'string', 'max:200', new NoForbiddenClaims($this->courseId, except: ['bonus'])],
             'closing_title' => ['nullable', 'string', 'max:120', ...$claims],
-            'persona_photo_alt' => ['nullable', 'string', 'max:160'],
-            'class_screenshot_alt' => ['nullable', 'string', 'max:160'],
+            'persona_photo_alt' => ['nullable', 'string', 'max:160', ...$altClaims],
+            'class_screenshot_alt' => ['nullable', 'string', 'max:160', ...$altClaims],
             'target_audience' => ['array', 'max:12'],
             'target_audience.*' => ['nullable', 'string', 'max:80', ...$claims],
             'requirements' => ['array', 'max:10'],
@@ -144,7 +147,7 @@ class CourseProgramContent extends Component
             'learn_cards' => ['array', 'max:'.self::MAX_CARDS],
             'learn_cards.*.title' => ['nullable', 'string', 'max:80', ...$claims],
             'learn_cards.*.text' => ['nullable', 'string', 'max:220', ...$claims],
-            'learn_cards.*.image_alt' => ['nullable', 'string', 'max:160'],
+            'learn_cards.*.image_alt' => ['nullable', 'string', 'max:160', ...$altClaims],
             'uploads.*' => ProgramUploads::IMAGE_RULES,
             'price_compare' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'price_note' => ['nullable', 'string', 'max:160', ...$claims],
@@ -181,7 +184,7 @@ class CourseProgramContent extends Component
     public function removeCard(int $index): void
     {
         if (isset($this->learn_cards[$index])) {
-            ProgramUploads::delete($this->learn_cards[$index]['image'] ?? null, ProgramUploads::prefix($this->courseId));
+            // Berkas gambarnya baru dihapus saat Simpan (purgeUnreferenced): bila admin batal, gambar tetap utuh.
             unset($this->learn_cards[$index], $this->uploads['card_'.$index]);
             $this->learn_cards = array_values($this->learn_cards);
             $this->uploads = [];
