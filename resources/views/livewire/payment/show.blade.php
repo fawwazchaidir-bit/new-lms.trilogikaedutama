@@ -9,6 +9,8 @@
     $page = $transaction->course ? \App\Support\ProgramPage::forCourse($transaction->course) : null;
     $user = $transaction->user;
     $carry = (bool) config('checkout.carry_method_to_snap');
+    // Metode yang bisa dipakai untuk nominal ini (gerai/paylater punya batas nominal); kosong = pilihan disembunyikan.
+    $methods = $carry ? app(\App\Services\CheckoutService::class)->availableMethods((int) round($transaction->amount)) : [];
     $amount = (int) round($transaction->amount);
     $snapJsUrl = config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
 @endphp
@@ -98,12 +100,12 @@
                 <span>Selesaikan Transaksi</span>
             </button>
         @else
-            @if ($carry)
+            @if ($carry && $methods !== [])
                 {{-- Metode dibawa ke Snap (config checkout.carry_method_to_snap): pembeli tidak memilih dua kali. --}}
                 <fieldset class="mb-5" data-method-picker>
                     <legend class="text-[16px] font-extrabold text-ink mb-3">Pilih metode pembayaran</legend>
                     <div class="space-y-2.5">
-                        @foreach (config('checkout.methods') as $key => $method)
+                        @foreach ($methods as $key => $method)
                             <label class="flex gap-3 items-start p-3.5 rounded-xl border-2 border-line has-[:checked]:border-primary has-[:checked]:bg-soft-rose-2 cursor-pointer min-h-[56px]">
                                 <input type="radio" name="payment_method" value="{{ $key }}" class="mt-1 w-5 h-5 text-primary focus:ring-primary/30" @checked($transaction->selected_method === $key || (! $transaction->selected_method && $loop->first))>
                                 <span>

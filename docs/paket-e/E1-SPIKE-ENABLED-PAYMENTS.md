@@ -36,6 +36,12 @@ membuat token baru lewat `regenerateSnap`), Snap menampilkan **semua metode**; m
 | QRIS | `other_qris`, `gopay`, `shopeepay` |
 | Virtual Account | `bca_va`, `bni_va`, `bri_va`, `permata_va`, `echannel`, `cimb_va`, `bsi_va`, `other_va` (tiga terakhir ditambahkan 17 Des 2026 setelah uji sandbox) |
 | Kartu kredit/debit | `credit_card` |
+| DANA | `dana` |
+| Bayar di gerai (batas Rp10.000–Rp5.000.000) | `alfamart`, `indomaret` |
+| Bayar nanti / paylater (min. Rp5.000) | `akulaku`, `kredivo` |
+
+Tiga baris terakhir ditambahkan 17 Des 2026 (keputusan pemilik). Batas nominal dari sandbox; pilihan di luar batas disembunyikan
+dan token dibuat tanpa pembatasan kanal. **Cek ulang batas di akun produksi.**
 
 Pemetaan ini harus dicocokkan dengan **kanal yang aktif di akun Midtrans produksi** (pertanyaan pemilik #8). Kanal yang tidak
 aktif di akun bisa diabaikan Midtrans atau membuat permintaan ditolak bila tidak ada kanal yang tersisa.
