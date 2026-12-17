@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Course;
+use App\Models\Lesson;
 
 /**
  * Paket E, aturan klaim bersyarat (bagian 7.3 instruksi): setiap klaim hanya tampil bila benar saat itu. Logikanya
@@ -39,6 +40,75 @@ class ProgramClaims
             'percent' => $percent,
             'discounted_price' => $base === null ? null : (int) round($base * (100 - $percent) / 100),
         ];
+    }
+
+    /**
+     * Klaim bersyarat (aturan 7.3) yang sedang TIDAK BOLEH ditulis di teks bebas admin (keputusan pemilik 17 Des 2026:
+     * diblokir otomatis, bukan diserahkan ke tanggung jawab konten). Kondisinya dibaca dari sumber yang sama dengan
+     * klaim di atas, jadi aturannya tetap satu tempat:
+     *  - "sertifikat 2 halaman" / "sertifikat dua halaman": diblokir selama sertifikat 2 halaman (E12) belum aktif
+     *    (config program_pages.certificate_two_pages);
+     *  - "bonus": diblokir bila kursus belum punya pelajaran bonus (lessons.is_bonus) yang terbit;
+     *  - "kode potongan/diskon/alumni", "potongan/diskon alumni": diblokir selama kode alumni belum bisa ditukar
+     *    (config program_pages.alumni_codes_redeemable).
+     * Bentuk penyangkalan ("tanpa bonus", "tidak ada bonus") lolos, sama dengan frasa terlarang lain.
+     *
+     * @param  int|list<int>|null  $courseIds  kursus tempat teks tampil; bonus dianggap ada bila SETIAP kursus itu punya
+     *                                         pelajaran bonus (profil fasilitator tampil di semua kursus instrukturnya).
+     *                                         Null/kosong: tidak ada kursus, jadi bonus dianggap belum ada.
+     * @return array<string, array{pattern: string, reason: string}> pola PCRE (tanpa pembatas) beserta alasan galatnya,
+     *                                                                dikunci nama klaim: two_pages, bonus, alumni_code
+     */
+    public static function blockedClaims(int|array|null $courseIds = null): array
+    {
+        $blocked = [];
+
+        if (! config('program_pages.certificate_two_pages')) {
+            $blocked['two_pages'] = [
+                'pattern' => '(?:sertifikat\b[^.!?\n]{0,60}\b(?:2|dua) halaman|\b(?:2|dua) halaman[^.!?\n]{0,60}\bsertifikat)',
+                'reason' => "Klaim 'sertifikat 2 halaman' baru boleh ditulis setelah sertifikat e-learning 2 halaman (E12) aktif.",
+            ];
+        }
+
+        if (! self::everyCourseHasBonus($courseIds)) {
+            $blocked['bonus'] = [
+                'pattern' => '(?<!tanpa )(?<!tidak ada )(?<!bukan )\bbonus',
+                'reason' => "Klaim 'bonus' baru boleh ditulis setelah pelajaran bonus terbit di kursus ini.",
+            ];
+        }
+
+        if (! config('program_pages.alumni_codes_redeemable')) {
+            $blocked['alumni_code'] = [
+                'pattern' => '(?<!tanpa )(?<!tidak ada )(?<!bukan )\b(?:kode (?:potongan|diskon|alumni)|(?:potongan|diskon) alumni)',
+                'reason' => "Klaim 'kode potongan/diskon alumni' baru boleh ditulis setelah kode alumni bisa ditukar di checkout (E13).",
+            ];
+        }
+
+        return $blocked;
+    }
+
+    /**
+     * Kursus punya pelajaran bonus yang terbit. Pelajaran tidak punya status terbit sendiri: yang tampil di halaman
+     * program (ProgramPage::scanLessons) adalah pelajaran yang ada di modul kursus, jadi itu pula ukurannya di sini.
+     *
+     * @param  int|list<int>|null  $courseIds
+     */
+    public static function everyCourseHasBonus(int|array|null $courseIds): bool
+    {
+        $ids = array_values(array_unique(array_filter((array) $courseIds)));
+
+        if ($ids === []) {
+            return false;
+        }
+
+        $withBonus = Lesson::query()
+            ->join('course_modules', 'course_modules.id', '=', 'lessons.module_id')
+            ->where('lessons.is_bonus', true)
+            ->whereIn('course_modules.course_id', $ids)
+            ->distinct()
+            ->count('course_modules.course_id');
+
+        return $withBonus === count($ids);
     }
 
     /** Poin manfaat sertifikat. "(2 halaman)" hanya setelah E12 live (config program_pages.certificate_two_pages). */

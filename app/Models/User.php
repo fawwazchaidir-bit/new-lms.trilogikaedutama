@@ -107,4 +107,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(LessonTaskSubmission::class);
     }
+
+    /** Paket E (E5): profil fasilitator yang tampil publik di halaman program (terpisah dari bio/avatar akun). */
+    public function instructorProfile()
+    {
+        return $this->hasOne(InstructorProfile::class);
+    }
 }

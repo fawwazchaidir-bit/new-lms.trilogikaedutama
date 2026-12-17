@@ -103,6 +103,19 @@
                     placeholder="Dari tanggal">
             </div>
         </div>
+
+        {{-- Paket E (E7): ekspor CSV untuk finance. Mengikuti filter status dan rentang tanggal di atas (tanggal menurut WIB). --}}
+        <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+            <label class="flex items-center gap-2 text-gray-600">Sampai tanggal
+                <input wire:model.live="dateTo" type="date" data-date-to class="px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
+            </label>
+            <a href="{{ route('admin.transactions.export', array_filter(['from' => $dateFrom, 'to' => $dateTo, 'status' => $statusFilter])) }}" data-export-csv
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 font-semibold hover:bg-gray-50">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                Ekspor CSV
+            </a>
+            <span class="text-xs text-gray-500">Mengikuti filter status dan tanggal (tanggal menurut WIB). Berisi data pribadi dan NPWP: simpan dan bagikan dengan hati-hati.</span>
+        </div>
     </div>
 
     {{-- Transaction Table --}}

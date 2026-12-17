@@ -37,6 +37,8 @@
         <env name="API_AUTH_ALLOW_GET" value="true" force="true"/>
         <env name="APP_KEY" value="base64:WDS4AEK7UACIK+QNXlC2Rbtxn8dVMcPn3aLPePO7qh4="/>
         <env name="MAIL_MAILER" value="array"/>
+        <!-- Paket E (E7): bagian "Dibayar oleh perusahaan" hanya tampil bila ada alamat finance; tes yang menguji keadaan kosong mengaturnya sendiri. -->
+        <env name="FINANCE_EMAIL" value="finance@example.test"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

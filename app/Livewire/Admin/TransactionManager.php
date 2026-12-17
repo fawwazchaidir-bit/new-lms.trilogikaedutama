@@ -338,6 +338,10 @@ class TransactionManager extends Component
         ])->save();
 
         Log::info("Transaction {$transaction->code} ditandai selesai ditinjau oleh admin #{$admin->id}");
+
+        // Permintaan invoice yang tertahan selama tinjauan diteruskan ke finance sekarang (audit E7-2). Mailer idempoten
+        // (penanda atomik, hanya yang lunas, Rp > 0, FINANCE_EMAIL terisi) dan tidak pernah melempar galat.
+        app(\App\Services\FinanceInvoiceMailer::class)->send($transaction);
         session()->flash('success', "Transaksi {$transaction->code} ditandai selesai ditinjau.");
     }
 
@@ -412,12 +416,8 @@ class TransactionManager extends Component
         }
 
         // Date filters
-        if ($this->dateFrom) {
-            $query->whereDate('created_at', '>=', $this->dateFrom);
-        }
-        if ($this->dateTo) {
-            $query->whereDate('created_at', '<=', $this->dateTo);
-        }
+        // Hari WIB (sama dengan jam yang tampil di tabel dan dengan ekspor CSV).
+        $query->createdBetweenDays($this->dateFrom ?: null, $this->dateTo ?: null);
 
         $transactions = $query->latest()->paginate(15);
 

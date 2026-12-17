@@ -80,6 +80,12 @@ class CheckoutController extends Controller
             $transaction = $result['transaction'];
             $transactionCode = $transaction->code;
 
+            // Paket E (E7): data perusahaan dari layar 1. Isian terakhir menang selama transaksi masih pending; tidak ada
+            // kunci ini (pengguna login, bundle) = tidak disentuh.
+            if (isset($extra['company_billing']) && $transaction->status === 'pending') {
+                $transaction->update($extra['company_billing']);
+            }
+
             // Audit E2: transaksi pending yang dipakai ulang mengikuti persetujuan cookie SAAT INI (tidak ada data pencocokan
             // tersisa bila persetujuan ditarik).
             Consent::sync($transaction, $request);

@@ -135,6 +135,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Transaction / Payment Management (Admin only)
         Route::get('transactions', \App\Livewire\Admin\TransactionManager::class)->name('transactions.index');
+        // Paket E (E7): ekspor CSV transaksi (filter tanggal WIB + status). Hanya admin.
+        Route::get('transactions/export', [\App\Http\Controllers\Admin\TransactionExportController::class, 'export'])->name('transactions.export');
 
         Route::get('users/create', function () {
             return redirect()->route('admin.users.index');
@@ -177,6 +179,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkout/menunggu/{transaction:code}', [App\Http\Controllers\WaitingPaymentController::class, 'show'])->name('checkout.waiting');
     Route::get('/checkout/menunggu/{transaction:code}/status', [App\Http\Controllers\WaitingPaymentController::class, 'status'])
         ->middleware('throttle:60,1,waiting-status')->name('checkout.waiting.status');
+    // Paket E (E7): unduh Bukti Pembayaran (PDF); bukan invoice. Dibatasi 20/menit.
+    Route::get('/checkout/bukti/{transaction:code}', [App\Http\Controllers\PaymentReceiptController::class, 'download'])
+        ->middleware('throttle:20,1')->name('checkout.receipt');
     Route::get('/checkout/success/{transaction:code}', [App\Http\Controllers\CheckoutController::class, 'success'])->name('checkout.success');
     Route::post('/checkout/kirim-ulang/{transaction:code}', [App\Http\Controllers\GuestCheckoutController::class, 'resendSetPassword'])->name('checkout.resend-password');
 

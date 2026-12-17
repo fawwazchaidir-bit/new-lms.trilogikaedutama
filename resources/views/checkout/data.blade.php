@@ -3,6 +3,7 @@
     Pengguna login memakai alur yang sudah ada (CheckoutController::show) dan mencentang persetujuan di layar 3.
 
     Variabel: course, page (ProgramPage), prefill, registered, promo, startedAt, ackText.
+    E7: kursus berbayar menampilkan bagian lipat "Dibayar oleh perusahaan / butuh invoice resmi?" (partials/company).
 --}}
 @php
     $paid = $page->listPrice > 0;
@@ -88,6 +89,9 @@
                             <a href="{{ route('checkout.show', array_filter(['course' => $course->slug, 'ganti_email' => 1, 'promo' => $promo])) }}" class="text-primary font-bold underline inline-flex items-center min-h-[44px]">Ganti email</a>
                         </p>
                     @else
+                        @if ($paid && \App\Support\CompanyBilling::available())
+                            @include('checkout.partials.company', ['inputClass' => $inputClass])
+                        @endif
                         @include('checkout.partials.ack', ['ackText' => $ackText, 'paid' => $paid])
                         @include('checkout.partials.submit', ['label' => $paid ? 'Lanjut ke Pembayaran' : 'Gabung Sekarang', 'back' => $backUrl])
                     @endif
