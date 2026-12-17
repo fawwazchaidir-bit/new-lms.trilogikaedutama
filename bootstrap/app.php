@@ -36,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Paket E (E2): cookie yang dipasang JavaScript/Pixel (persetujuan, fbp/fbc, _ga) bukan cookie terenkripsi Laravel;
         // tanpa pengecualian ini EncryptCookies membuangnya dan server tidak bisa membaca persetujuan pembeli.
         $middleware->encryptCookies(except: ['te_consent', '_fbp', '_fbc', '_ga']);
+        // Audit E3-1: `_ga_<ID-STREAM>` (session GA4) juga tidak terenkripsi; wildcard ditangani middleware turunan.
+        $middleware->replaceInGroup('web', \Illuminate\Cookie\Middleware\EncryptCookies::class, \App\Http\Middleware\EncryptCookies::class);
 
         $middleware->validateCsrfTokens(except: [
             'api/*',

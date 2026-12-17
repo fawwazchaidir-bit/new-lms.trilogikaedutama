@@ -14,13 +14,14 @@ use App\Models\Transaction;
  */
 class ConversionTracker
 {
-    public function __construct(private MetaCapi $meta) {}
+    public function __construct(private MetaCapi $meta, private Ga4MeasurementProtocol $ga4) {}
 
     public function purchase(Transaction $transaction): void
     {
         $id = $transaction->getKey();
 
         $this->stampPaidAt($transaction);
+        $this->purchaseGa4($transaction);
 
         if ($this->meta->enabled()) {
             defer(function () use ($id) {
@@ -36,6 +37,32 @@ class ConversionTracker
                 }
             }, always: true);
         }
+    }
+
+    /**
+     * GA4 `purchase` (Measurement Protocol): tempat dan aturan yang sama dengan Meta. Dikirim terpisah dari Meta supaya
+     * kegagalan satu tidak menahan yang lain.
+     */
+    public function purchaseGa4(Transaction $transaction): void
+    {
+        if (! $this->ga4->enabled()) {
+            return;
+        }
+
+        $id = $transaction->getKey();
+
+        defer(function () use ($id, $transaction) {
+            try {
+                $fresh = Transaction::find($id);
+
+                // Sudah terkirim (ga4_purchase_sent_at): jangan kirim lagi. sendPurchase() menjaga hal yang sama.
+                if ($fresh && ! $fresh->ga4_purchase_sent_at) {
+                    $this->ga4->sendPurchase($fresh);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('ga4.mp_failed', ['code' => $transaction->code, 'exception' => $e::class]);
+            }
+        }, always: true);
     }
 
     /**

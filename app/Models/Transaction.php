@@ -35,6 +35,8 @@ class Transaction extends Model
         'paid_at',
         'capi_purchase_sent_at',
         'capi_purchase_failed_at',
+        'ga4_purchase_sent_at',
+        'ga4_purchase_failed_at',
     ];
 
     protected $casts = [
@@ -50,6 +52,8 @@ class Transaction extends Model
         'paid_at' => 'datetime',
         'capi_purchase_sent_at' => 'datetime',
         'capi_purchase_failed_at' => 'datetime',
+        'ga4_purchase_sent_at' => 'datetime',
+        'ga4_purchase_failed_at' => 'datetime',
     ];
 
     /**

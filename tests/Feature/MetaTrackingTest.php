@@ -176,7 +176,8 @@ class MetaTrackingTest extends TestCase
         $this->assertStringNotContainsString("'Purchase'", $js);
         $this->assertStringNotContainsString('"Purchase"', $js);
         // Pixel hanya dimuat setelah persetujuan.
-        $this->assertStringContainsString("if (current === 'granted') loadPixel();", $js);
+        $this->assertStringContainsString("if (current === 'granted') loadAll();", $js);
+        $this->assertStringContainsString('const loadAll = () => { loadMeta(); loadGoogle(); };', $js);
         $this->assertMatchesRegularExpression("/else if \(current !== 'denied'\) showBanner\(\)/", $js);
         // Event Lead memakai event_id yang sama dengan CAPI.
         $this->assertStringContainsString('cfg.lead.event_id', $js);

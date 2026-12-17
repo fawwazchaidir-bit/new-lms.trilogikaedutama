@@ -1,9 +1,9 @@
 # E1 — Spike `enabled_payments` (metode pilihan layar 3 dibawa ke Snap)
 
-**Status: BELUM TERVERIFIKASI di sandbox Midtrans.** Sesi pengembangan tidak bisa menjangkau `api.sandbox.midtrans.com`
-(diblokir proxy jaringan: `connect_rejected, HTTP 403`). Yang tertulis di bawah adalah hasil membaca kode dan SDK. Fitur dikirim
-**mati** (`MIDTRANS_CARRY_METHOD=false`); layar 3 lalu tidak menampilkan pilihan dan Snap menampilkan semua metode
-(fallback yang diizinkan instruksi E1). Nyalakan hanya setelah langkah verifikasi di bagian 4 lolos.
+**Status: TERVERIFIKASI di sandbox Midtrans (17 Des 2026), dengan catatan di bagian 5.** Fitur tetap dikirim **mati**
+(`MIDTRANS_CARRY_METHOD=false`; layar 3 lalu tidak menampilkan pilihan dan Snap menampilkan semua metode). Yang menahan
+penyalaannya bukan lagi kode, melainkan dua keputusan pemilik di bagian 5 (kanal aktif di akun produksi dan kanal yang belum
+terpetakan).
 
 ## 1. Yang diperiksa di kode
 
@@ -64,3 +64,48 @@ dipakai nanti); (e) kanal yang tidak aktif di akun: catat apakah diabaikan atau 
 
 Bila (a)–(c) lolos dan kanal produksi cocok: set `MIDTRANS_CARRY_METHOD=true` di `.env` produksi, lalu `php artisan config:clear`.
 Bila ada yang gagal: biarkan `false` dan catat hasilnya di PR berikutnya; tidak ada perubahan kode yang diperlukan.
+
+## 5. Hasil uji sandbox (17 Des 2026)
+
+Dijalankan dengan server key **sandbox** dari lingkungan pengembangan (kunci disuntikkan proxy; tidak pernah ditampilkan atau
+disimpan di repo). Daftar kanal diambil dari endpoint detail token Snap (`GET /snap/v1/transactions/{token}`), data yang sama
+yang dipakai tampilan Snap. Tampilan Snap sendiri **tidak dirender** di sesi ini, dan **tidak ada pembayaran yang dijalankan**.
+Selain lewat `curl`, jalur kode aplikasi diuji juga: `CheckoutService::enabledPaymentsFor()` + SDK `\Midtrans\Snap` lewat
+`requestSnapToken()`, persis yang dipakai `Payment\Show::regenerateToken`.
+
+| # | Uji | Hasil |
+|---|---|---|
+| a | `enabled_payments` = QRIS (`other_qris`, `gopay`, `shopeepay`) | HTTP 201, `token` + `redirect_url`. Snap hanya menawarkan `gopay`, `qris` (acquirer gopay dan shopeepay), `shopeepay`, `other_qris` |
+| b | tampilan hanya kanal terpilih | terbukti lewat daftar kanal token (lihat atas), bukan render visual |
+| c | VA (`bca_va`, `bni_va`, `bri_va`, `permata_va`, `echannel`) dan `credit_card` | 201; Snap hanya menawarkan kanal itu (kartu: hanya `credit_card`) |
+| c2 | tanpa `enabled_payments` | 201; Snap menawarkan 19 kanal: `gopay`, `qris`, `bca_va`, `echannel`, `bni_va`, `bri_va`, `permata_va`, `cimb_va`, `bsi_va`, `other_va`, `credit_card`, `shopeepay`, `dana`, `other_qris`, `alfamart`, `indomaret`, `akulaku`, `kredivo` |
+| d | `order_id` **sama** dibuat berulang sebelum dibayar | tiap permintaan dijawab **201 dengan token baru** (tidak ada galat), tetapi **token sebelumnya langsung tidak berlaku** (`GET` token lama: 404 `token not found`); hanya token TERAKHIR yang hidup |
+| e1 | satu kanal sah + satu kanal tidak dikenal | 201; kanal tidak dikenal **diabaikan diam-diam**, kanal sah tetap |
+| e2 | hanya kanal tidak dikenal | 201 tetapi token punya **0 kanal** (pembeli tidak punya cara membayar) |
+| e3 | `enabled_payments: []` | 201 dan **0 kanal** (bukan "semua kanal") |
+| app | `enabledPaymentsFor('qris'/'va'/'card'/null')` → SDK → Snap | sama dengan hasil `curl`: kanal sesuai pemetaan; `null` = semua kanal |
+
+### Yang disimpulkan
+
+1. **Mekanismenya bekerja.** Token pertama untuk sebuah `order_id` yang langsung membawa `enabled_payments` membatasi Snap ke
+   kanal itu. Desain E1 (token transaksi baru ditunda sampai tombol Bayar) valid.
+2. **Opsi 2 (token baru untuk kode yang sama) secara teknis bisa**, tetapi **mematikan token lama**: pembeli yang jendela
+   Snap-nya masih terbuka di tab lain akan gagal membayar. Karena itu E1 tidak membuat token baru bila token sudah ada
+   (`Payment\Show::regenerateToken` memakai ulang `snap_token`; audit E1-3). Pertahankan.
+3. **Jangan pernah mengirim daftar kosong** dan pastikan pemetaan memuat setidaknya satu kanal yang aktif di akun produksi
+   (hasil e2/e3). `enabledPaymentsFor()` sudah mengembalikan `null` bila pemetaan kosong, sehingga Snap menampilkan semua kanal.
+4. **Kanal yang tidak aktif di akun tidak membuat permintaan gagal** selama masih ada satu kanal sah (hasil e1).
+
+### Keputusan pemilik sebelum `MIDTRANS_CARRY_METHOD=true`
+
+- **Kanal aktif di akun produksi** (pertanyaan #8): cocokkan pemetaan bagian 3 dengan dasbor produksi.
+- **Kanal yang belum terpetakan ke tiga pilihan layar 3** akan **tidak terjangkau** bila fitur menyala, karena Snap hanya
+  menampilkan kanal terpilih. Sudah dibereskan 17 Des 2026 (keputusan pemilik): `cimb_va`, `bsi_va`, `other_va` ditambahkan ke
+  pilihan Virtual Account (diverifikasi di sandbox: Snap menawarkan persis kedelapan kanal VA). `dana`, gerai (`alfamart`,
+  `indomaret`), dan paylater (`akulaku`, `kredivo`) juga sudah diberi pilihan sendiri di layar 3 (keputusan pemilik, 17 Des
+  2026), dengan batas nominal (gerai Rp10.000–Rp5.000.000, paylater min Rp5.000; pilihan di luar batas disembunyikan dan token
+  dibuat tanpa pembatasan kanal). Diverifikasi di sandbox: tiap pilihan menawarkan persis kanalnya, dan nominal di luar batas
+  jatuh ke semua kanal. **Yang masih terbuka sebelum menyalakan fitur:** cocokkan kanal dan batas nominal dengan akun
+  **produksi**. Bila SEMUA kanal sebuah pilihan tidak aktif di produksi (mis. `dana` dan pilihan DANA), pilihan itu tetap tampil
+  tetapi token-nya punya 0 kanal (hasil e2): hapus pilihan yang tidak aktif dari `config/checkout.php`. Selama belum selesai
+  dicocokkan, biarkan fitur mati: Snap menampilkan semua kanal (perilaku sekarang).
