@@ -77,7 +77,7 @@ php artisan users:prune-guest              # E1: laporan akun tamu tak terpakai 
   Konsekuensi yang perlu dipahami: pembelian tanpa persetujuan hanya masuk hitungan agregat, tidak diatribusikan ke iklan.
 - **`enabled_payments`**: terverifikasi di sandbox (lihat `E1-SPIKE-ENABLED-PAYMENTS.md` bagian 5). Fitur tetap mati
   (`MIDTRANS_CARRY_METHOD=false`) sampai pemilik memutuskan kanal aktif di akun produksi dan nasib kanal yang belum terpetakan
-  (DANA, gerai, paylater; kanal VA lain sudah ditambahkan ke pilihan Virtual Account). Temuan penting: membuat token baru untuk `order_id` yang sama mematikan token lama.
+  (kanal VA lain, DANA, gerai, dan paylater sudah diberi pilihan sendiri di layar 3; tinggal mencocokkan kanal dan batas nominal dengan akun produksi). Temuan penting: membuat token baru untuk `order_id` yang sama mematikan token lama.
 - **Uji produksi saat rilis:** waktu jawab webhook Midtrans saat Meta/Google lambat (bergantung `fastcgi_finish_request` /
   `litespeed_finish_request` di server); `purchase` pertama lewat Events Manager (Test Events) dan GA4 DebugView.
 

@@ -101,7 +101,11 @@ Selain lewat `curl`, jalur kode aplikasi diuji juga: `CheckoutService::enabledPa
 - **Kanal aktif di akun produksi** (pertanyaan #8): cocokkan pemetaan bagian 3 dengan dasbor produksi.
 - **Kanal yang belum terpetakan ke tiga pilihan layar 3** akan **tidak terjangkau** bila fitur menyala, karena Snap hanya
   menampilkan kanal terpilih. Sudah dibereskan 17 Des 2026 (keputusan pemilik): `cimb_va`, `bsi_va`, `other_va` ditambahkan ke
-  pilihan Virtual Account (diverifikasi di sandbox: Snap menawarkan persis kedelapan kanal VA). **Masih terbuka:** `dana`
-  (e-wallet), `alfamart`/`indomaret` (gerai), `akulaku`/`kredivo` (paylater) belum punya pilihan sendiri di layar 3, jadi akan
-  hilang dari Snap selama fitur menyala. Putuskan apakah perlu pilihan tambahan atau dibiarkan hilang. Selama belum
-  diputuskan, biarkan fitur mati: Snap menampilkan semua kanal (perilaku sekarang).
+  pilihan Virtual Account (diverifikasi di sandbox: Snap menawarkan persis kedelapan kanal VA). `dana`, gerai (`alfamart`,
+  `indomaret`), dan paylater (`akulaku`, `kredivo`) juga sudah diberi pilihan sendiri di layar 3 (keputusan pemilik, 17 Des
+  2026), dengan batas nominal (gerai Rp10.000–Rp5.000.000, paylater min Rp5.000; pilihan di luar batas disembunyikan dan token
+  dibuat tanpa pembatasan kanal). Diverifikasi di sandbox: tiap pilihan menawarkan persis kanalnya, dan nominal di luar batas
+  jatuh ke semua kanal. **Yang masih terbuka sebelum menyalakan fitur:** cocokkan kanal dan batas nominal dengan akun
+  **produksi**. Bila SEMUA kanal sebuah pilihan tidak aktif di produksi (mis. `dana` dan pilihan DANA), pilihan itu tetap tampil
+  tetapi token-nya punya 0 kanal (hasil e2): hapus pilihan yang tidak aktif dari `config/checkout.php`. Selama belum selesai
+  dicocokkan, biarkan fitur mati: Snap menampilkan semua kanal (perilaku sekarang).
