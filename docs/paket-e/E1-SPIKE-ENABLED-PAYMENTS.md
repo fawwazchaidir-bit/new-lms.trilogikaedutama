@@ -94,7 +94,8 @@ Selain lewat `curl`, jalur kode aplikasi diuji juga: `CheckoutService::enabledPa
 
 - **Kanal aktif di akun produksi** (pertanyaan #8): cocokkan pemetaan bagian 3 dengan dasbor produksi.
 - **Kanal yang belum terpetakan ke tiga pilihan layar 3** akan **tidak terjangkau** bila fitur menyala, karena Snap hanya
-  menampilkan kanal terpilih: `cimb_va`, `bsi_va`, `other_va` (Virtual Account lain), `dana` (e-wallet), `alfamart`/`indomaret`
-  (gerai), `akulaku`/`kredivo` (paylater). Usul teknis: tambahkan `cimb_va`, `bsi_va`, `other_va` ke pilihan Virtual Account
-  (aman: kanal yang tidak aktif diabaikan, hasil e1) dan putuskan apakah DANA, gerai, dan paylater perlu pilihan sendiri atau
-  dibiarkan hilang. Selama belum diputuskan, biarkan fitur mati: Snap menampilkan semua kanal (perilaku sekarang).
+  menampilkan kanal terpilih. Sudah dibereskan 17 Des 2026 (keputusan pemilik): `cimb_va`, `bsi_va`, `other_va` ditambahkan ke
+  pilihan Virtual Account (diverifikasi di sandbox: Snap menawarkan persis kedelapan kanal VA). **Masih terbuka:** `dana`
+  (e-wallet), `alfamart`/`indomaret` (gerai), `akulaku`/`kredivo` (paylater) belum punya pilihan sendiri di layar 3, jadi akan
+  hilang dari Snap selama fitur menyala. Putuskan apakah perlu pilihan tambahan atau dibiarkan hilang. Selama belum
+  diputuskan, biarkan fitur mati: Snap menampilkan semua kanal (perilaku sekarang).
