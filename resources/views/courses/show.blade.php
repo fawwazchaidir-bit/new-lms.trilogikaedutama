@@ -19,6 +19,8 @@
     $h1Size = mb_strlen($h1) > 30 ? 'text-[32px] lg:text-[48px]' : 'text-[38px] lg:text-[64px]';
     $alumni = \App\Support\ProgramClaims::alumniNetwork();
     $learnCards = $page->learnCards();
+    $learnItems = $page->learnItems();   // key_takeaways dari admin, bila tidak ada kartu materi di config (E6-1)
+    $about = $page->aboutText();           // long_description, hanya untuk kursus tanpa config sendiri (E6-1)
     $persona = $page->persona();
     $personaPhoto = \App\Support\ProgramContent::image(\App\Support\ProgramContent::get($course, 'persona_photo'));
     $classLines = $page->classLines();
@@ -88,15 +90,13 @@
                        lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:sticky lg:top-6" />
 
             {{-- Silabus: "{N} Modul • {M} Pelajaran" dari data terbit, 3 modul pertama + "Lihat semua". --}}
+            @if ($page->moduleCount > 0)
             <div class="px-4 pt-8 pb-2 lg:px-0 lg:pt-11 lg:pb-4 lg:col-start-1 lg:row-start-2" id="silabus">
                 <div class="flex justify-between items-baseline gap-4 flex-wrap mb-3 lg:mb-[18px]">
                     <h2 class="text-[26px] lg:text-[36px] font-extrabold text-ink">Silabus Kelas</h2>
-                    @if ($page->moduleCount > 0)
-                        <span class="text-[13px] lg:text-[16px] text-muted font-semibold" data-syllabus-count>{{ $page->moduleCount }} Modul • {{ $page->lessonCount }} Pelajaran</span>
-                    @endif
+                    <span class="text-[13px] lg:text-[16px] text-muted font-semibold" data-syllabus-count>{{ $page->moduleCount }} Modul • {{ $page->lessonCount }} Pelajaran</span>
                 </div>
 
-                @if ($page->moduleCount > 0)
                     <div class="border-t border-line">
                         @foreach ($page->modules->take(3) as $module)
                             @include('courses.partials.module-row', ['module' => $module, 'number' => $loop->iteration])
@@ -116,10 +116,8 @@
                             </details>
                         @endif
                     </div>
-                @else
-                    <p class="text-muted text-[15px]">Silabus kelas ini belum tersedia.</p>
-                @endif
             </div>
+            @endif
         </div>
     </section>
 
@@ -144,6 +142,35 @@
                         </div>
                     @endforeach
                 </div>
+            </div>
+        </section>
+    @endif
+
+    @if ($learnCards === [] && $learnItems !== [])
+        {{-- Kursus tanpa kartu materi di config: manfaat yang diisi admin (key_takeaways), teks biasa di-escape. --}}
+        <section class="bg-soft-gray p-0 mt-4 lg:mt-10" data-section="learn-list">
+            <div class="max-w-[1200px] mx-auto px-4 lg:px-6 py-8 lg:py-14">
+                <h2 class="text-[26px] lg:text-[44px] leading-[1.15] font-extrabold text-ink mb-4 lg:mb-6">Apa yang Akan Anda Pelajari?</h2>
+                <ul class="grid gap-3 lg:grid-cols-2 lg:gap-x-8 text-[15px] lg:text-[17px] text-ink font-semibold">
+                    @foreach ($learnItems as $item)
+                        <li class="flex gap-3 items-start bg-white rounded-xl px-4 py-3 shadow-[0_2px_8px_rgba(7,13,27,0.06)]">
+                            <span class="mt-0.5 w-[22px] h-[22px] rounded-full bg-primary flex items-center justify-center shrink-0">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>{{ $item }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
+
+    @if ($about)
+        {{-- "Tentang kelas": long_description dari admin (teks biasa, di-escape), hanya untuk kursus tanpa config sendiri. --}}
+        <section id="tentang" class="bg-white p-0" data-section="about">
+            <div class="max-w-[860px] mx-auto px-4 lg:px-6 py-8 lg:py-12">
+                <h2 class="text-[26px] lg:text-[40px] leading-[1.15] font-extrabold text-ink mb-3 lg:mb-4">Tentang Kelas Ini</h2>
+                <div class="text-[16px] lg:text-[18px] leading-[1.7] text-body">{!! nl2br(e($about)) !!}</div>
             </div>
         </section>
     @endif
@@ -178,7 +205,7 @@
     @endif
 
     {{-- ============================ 6. E-Learning atau Sertifikasi BNSP (E11) ============================ --}}
-    <x-program.compare :course="$course" :enrolled="$page->enrolled" />
+    <x-program.compare :course="$course" :enrolled="$page->enrolled" :page="$page" />
 
     {{-- ============================ 7. Lihat isi kelas ============================ --}}
     @if ($classLines !== [] || $classShot)

@@ -33,6 +33,9 @@
             @if (session('error'))
                 <div class="mb-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[14px] p-3.5" role="alert">{{ session('error') }}</div>
             @endif
+            @error('throttle')
+                <div class="mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[14px] p-3.5" role="alert" data-throttle-message>{{ $message }}</div>
+            @enderror
 
                 <form method="POST" action="{{ route('checkout.guest', $course->slug) }}" class="space-y-5" data-checkout-form="guest" novalidate>
                     @csrf
@@ -100,4 +103,24 @@
                 @endif
         </div>
     </div>
+@push('scripts')
+    <script>
+        // Audit E1: klik ganda pada "Lanjut ke Pembayaran" / "Kirim link masuk" tidak mengirim dua kali. Tombol dikunci saat
+        // formulir dikirim dan dibuka lagi bila halaman dipulihkan dari cache tombol Kembali (pageshow).
+        (function () {
+            const forms = document.querySelectorAll('[data-checkout-form="guest"], #login-link-form');
+            const buttons = () => document.querySelectorAll('form[data-checkout-form] button[type="submit"], button[form="login-link-form"]');
+            forms.forEach((form) => form.addEventListener('submit', (event) => {
+                if (form.dataset.submitting === '1') { event.preventDefault(); return; }
+                form.dataset.submitting = '1';
+                buttons().forEach((b) => { b.setAttribute('aria-busy', 'true'); b.classList.add('opacity-60', 'pointer-events-none'); });
+            }));
+            window.addEventListener('pageshow', (event) => {
+                if (!event.persisted) return;
+                forms.forEach((form) => { delete form.dataset.submitting; });
+                buttons().forEach((b) => { b.removeAttribute('aria-busy'); b.classList.remove('opacity-60', 'pointer-events-none'); });
+            });
+        })();
+    </script>
+@endpush
 </x-program-layout>

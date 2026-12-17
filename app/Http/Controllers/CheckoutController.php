@@ -80,6 +80,10 @@ class CheckoutController extends Controller
             $transaction = $result['transaction'];
             $transactionCode = $transaction->code;
 
+            // Audit E2: transaksi pending yang dipakai ulang mengikuti persetujuan cookie SAAT INI (tidak ada data pencocokan
+            // tersisa bila persetujuan ditarik).
+            Consent::sync($transaction, $request);
+
             // Paket E (E2): Lead untuk transaksi BARU (bukan kunjungan ulang). event_id sama untuk Pixel (browser, dibaca layar
             // pembayaran dari flash) dan CAPI (server, setelah respons) supaya Meta mendeduplikasinya.
             if (! $result['is_existing']) {
@@ -125,12 +129,14 @@ class CheckoutController extends Controller
     {
         $utm = Attribution::current($request);
         $meta = Consent::matchingData($request, $utm);
-        $clientId = Consent::googleClientId($request);
-        $attribution = array_merge($utm ?? [], $meta !== [] ? ['meta' => $meta] : [], $clientId ? ['google' => ['client_id' => $clientId]] : []);
+        $google = Consent::googleIds($request); // client_id + session_id GA4, hanya dengan persetujuan
+        $attribution = array_merge($utm ?? [], $meta !== [] ? ['meta' => $meta] : [], $google !== [] ? ['google' => $google] : []);
 
         return [
             'attribution' => $attribution !== [] ? $attribution : null,
             'marketing_consent' => Consent::granted($request),
+            // Audit E1-3: transaksi baru dari alur aplikasi wajib punya persetujuan e-learning sebelum bisa dibayar/dilunasi.
+            'elearning_ack_required' => true,
         ];
     }
 
@@ -262,6 +268,14 @@ class CheckoutController extends Controller
 
         if ($transaction->isPaid()) {
             return view('checkout.success', compact('transaction'));
+        }
+
+        // Audit E1-3: transaksi Rp 0 baru (promo 100%) tidak dilunasi lewat URL ini sebelum persetujuan e-learning dicentang
+        // di layar pembayaran. Baris lama/fixture D3 (tanpa penanda) tidak terpengaruh.
+        if ($transaction->status === 'pending' && (float) $transaction->amount <= 0
+            && $transaction->elearning_ack_required && ! $transaction->elearning_ack_at) {
+            return redirect()->route('payment.show', $transaction->code)
+                ->with('error', 'Centang pernyataan e-learning mandiri untuk menyelesaikan transaksi.');
         }
 
         // Tab pembayaran lama (kode sudah diganti promo) mengalihkan ke /checkout/success/{kode lama}: yang ditanyakan

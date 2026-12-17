@@ -580,7 +580,8 @@ class ProgramPageDesignDTest extends TestCase
         }
 
         $this->assertStringContainsString('E-Learning atau Sertifikasi BNSP?', $this->html($full));
-        $this->assertStringContainsString('Silabus kelas ini belum tersedia.', $this->html($noModules));
+        // Audit E6 (MINOR): silabus kosong menyembunyikan seluruh bagian, bukan judul + pesan "belum tersedia".
+        $this->assertStringNotContainsString('Silabus Kelas', $this->html($noModules));
     }
 
     // ------------------------------------------------------------ Admin: penanda bonus

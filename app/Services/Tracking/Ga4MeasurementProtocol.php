@@ -38,28 +38,50 @@ class Ga4MeasurementProtocol
         $item = $transaction->bundle_id ? $transaction->bundle : $transaction->course;
         $value = (int) round((float) $transaction->amount);
 
-        return [
-            'client_id' => $clientId,
-            'events' => [[
-                'name' => 'purchase',
-                'params' => [
-                    'transaction_id' => $transaction->code,   // GA4 mendeduplikasi purchase per transaction_id
-                    'value' => $value,                        // nominal dibayar, setelah promo
-                    'currency' => 'IDR',
-                    'items' => [[
-                        'item_id' => (string) ($transaction->bundle_id ?: $transaction->course_id),
-                        'item_name' => (string) ($item?->title ?? 'E-Learning Mandiri'),
-                        'price' => $value,
-                        'quantity' => 1,
-                    ]],
-                ],
+        $params = [
+            'transaction_id' => $transaction->code,   // GA4 mendeduplikasi purchase per transaction_id
+            'value' => $value,                        // nominal dibayar, setelah promo
+            'currency' => 'IDR',
+            // Audit E3-1: engagement_time_msec agar event dihitung sebagai aktivitas sesi; session_id mengaitkan pembelian
+            // ke sesi iklan pembeli (tanpa itu cenderung tercatat "direct/unassigned").
+            'engagement_time_msec' => 100,
+            'items' => [[
+                'item_id' => (string) ($transaction->bundle_id ?: $transaction->course_id),
+                'item_name' => (string) ($item?->title ?? 'E-Learning Mandiri'),
+                'price' => $value,
+                'quantity' => 1,
             ]],
         ];
+
+        $sessionId = $transaction->attribution['google']['session_id'] ?? null;
+        if (is_string($sessionId) && preg_match('/^\d{9,12}$/', $sessionId) === 1) {
+            $params['session_id'] = $sessionId;
+        }
+
+        $payload = [
+            'client_id' => $clientId,
+            'events' => [['name' => 'purchase', 'params' => $params]],
+        ];
+
+        // timestamp_micros = waktu LUNAS (bukan saat dikirim). GA4 mengabaikan stempel yang lebih tua dari 72 jam atau di
+        // masa depan: dalam kasus itu dilewati (event dicatat pada waktu terima).
+        $paidAt = $transaction->paidMoment();
+        $ageSeconds = now()->getTimestamp() - $paidAt->getTimestamp();
+        if ($ageSeconds >= 0 && $ageSeconds < 71 * 3600) {
+            $payload['timestamp_micros'] = $paidAt->getTimestamp() * 1_000_000;
+        }
+
+        return $payload;
     }
 
     /** Kirim `purchase`. Tidak melempar galat; gagal = satu baris log `ga4.mp_failed` (kode + kelas galat, tanpa data pribadi). */
     public function sendPurchase(Transaction $transaction): bool
     {
+        // Audit E3: purchase yang sudah terkirim tidak dikirim lagi (admin menggeser status lunas -> pending -> lunas).
+        if ($transaction->ga4_purchase_sent_at) {
+            return true;
+        }
+
         $payload = $this->enabled() ? $this->purchasePayload($transaction) : null;
 
         if ($payload === null) {
@@ -74,6 +96,8 @@ class Ga4MeasurementProtocol
 
             // Measurement Protocol menjawab 2xx walau payload salah; validasi lewat /debug/mp/collect saat uji (lihat PR).
             if ($response->successful()) {
+                $transaction->forceFill(['ga4_purchase_sent_at' => now(), 'ga4_purchase_failed_at' => null])->saveQuietly();
+
                 return true;
             }
 
@@ -81,6 +105,9 @@ class Ga4MeasurementProtocol
         } catch (\Throwable $e) {
             Log::warning('ga4.mp_failed', ['code' => $transaction->code, 'exception' => $e::class]);
         }
+
+        // Penanda untuk `ga4:purchase-resend`.
+        $transaction->forceFill(['ga4_purchase_failed_at' => now()])->saveQuietly();
 
         return false;
     }

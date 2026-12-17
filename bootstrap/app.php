@@ -36,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Paket E (E2): cookie yang dipasang JavaScript/Pixel (persetujuan, fbp/fbc, _ga) bukan cookie terenkripsi Laravel;
         // tanpa pengecualian ini EncryptCookies membuangnya dan server tidak bisa membaca persetujuan pembeli.
         $middleware->encryptCookies(except: ['te_consent', '_fbp', '_fbc', '_ga']);
+        // Audit E3-1: `_ga_<ID-STREAM>` (session GA4) juga tidak terenkripsi; wildcard ditangani middleware turunan.
+        $middleware->replaceInGroup('web', \Illuminate\Cookie\Middleware\EncryptCookies::class, \App\Http\Middleware\EncryptCookies::class);
 
         $middleware->validateCsrfTokens(except: [
             'api/*',
@@ -43,5 +45,25 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Paket E (E1, audit E1-4): batas percobaan checkout tamu dan tautan masuk tampil sebagai pesan ramah di halaman
+        // (isian tetap terisi), bukan halaman 429 polos yang membuat pembeli kehilangan arah.
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, \Illuminate\Http\Request $request) {
+            $route = $request->route();
+
+            if ($request->expectsJson() || ! $route || ! in_array($route->getName(), ['checkout.guest', 'login.link'], true)) {
+                return null;
+            }
+
+            $wait = \App\Support\EmailThrottle::waitText((int) ($e->getHeaders()['Retry-After'] ?? 60));
+            $message = 'Terlalu banyak percobaan. Coba lagi dalam '.$wait.'.';
+
+            if ($route->getName() === 'checkout.guest') {
+                $course = $route->parameter('course');
+                $slug = $course instanceof \App\Models\Course ? $course->slug : (string) $course;
+
+                return redirect()->route('checkout.show', $slug)->withInput($request->except(['_token', 'website']))->withErrors(['throttle' => $message]);
+            }
+
+            return back()->withInput($request->except(['_token']))->withErrors(['throttle' => $message]);
+        });
     })->create();

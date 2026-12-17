@@ -163,7 +163,9 @@ class MetaTrackingTest extends TestCase
         $js = file_get_contents(base_path('resources/js/tracking.js'));
         $program = file_get_contents(base_path('resources/js/program-page.js'));
 
-        $this->assertStringContainsString('--buy-bar-offset', $program);
+        // Audit E2-2: offset diukur tracking.js dari [data-sticky-cta] di semua halaman (dulu program-page.js, hanya halaman program).
+        $this->assertStringContainsString('--buy-bar-offset', $js);
+        $this->assertStringNotContainsString('--buy-bar-offset', $program);
         $this->assertStringContainsString('bottom: var(--buy-bar-offset', file_get_contents(base_path('resources/css/app.css')));
         // Kelas bottom-0 milik Tailwind mengalahkan offset: banner tidak boleh memakainya (ketahuan di peramban nyata).
         $course = $this->course();

@@ -308,21 +308,31 @@ class GuestCheckoutTest extends TestCase
             $this->app['auth']->forgetGuards();
         }
 
-        $this->postGuest($course, ['email' => 'u6@example.test'])->assertStatus(429);
+        // Audit E1-4: bukan lagi 429 polos, melainkan kembali ke formulir dengan pesan ramah dan isian utuh.
+        $this->postGuest($course, ['email' => 'u6@example.test'])->assertRedirect(route('checkout.show', $course->slug))->assertSessionHasErrors('throttle');
         $this->assertSame(0, User::where('email', 'u6@example.test')->count());
     }
 
     public function test_batas_3_per_jam_per_email(): void
     {
         $course = $this->course();
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class); // yang diuji: batas per email di controller
 
+        // Audit E1-4: isian yang GAGAL validasi tidak menghabiskan jatah email.
         for ($i = 1; $i <= 3; $i++) {
-            $this->postGuest($course, ['name' => ''])->assertSessionHasErrors('name'); // percobaan tetap dihitung
+            $this->postGuest($course, ['name' => ''])->assertSessionHasErrors('name');
         }
 
-        $this->postGuest($course)->assertStatus(429);
+        // Tiga isian yang lolos validasi dihitung; yang keempat ditolak dengan pesan ramah.
+        for ($i = 1; $i <= 3; $i++) {
+            $this->postGuest($course)->assertSessionHasNoErrors();
+            $this->flushSession();
+            $this->app['auth']->forgetGuards();
+        }
+
+        $this->postGuest($course)->assertRedirect(route('checkout.show', $course->slug))->assertSessionHasErrors('throttle');
         // Email lain tidak ikut terhambat.
-        $this->postGuest($course, ['email' => 'lain@example.test'])->assertStatus(302);
+        $this->postGuest($course, ['email' => 'lain@example.test'])->assertSessionHasNoErrors()->assertStatus(302);
     }
 
     // ------------------------------------------------------------ Layar 2: email terdaftar
@@ -476,13 +486,13 @@ class GuestCheckoutTest extends TestCase
         $user = User::factory()->create(['email' => 'rina@example.test']);
         $token = $this->issueLink($user, '/checkout/'.$course->slug.'?promo=HEMAT10&utm_source=meta');
 
-        $this->get('/login/link/'.$token)->assertRedirect('/checkout/'.$course->slug.'?promo=HEMAT10&utm_source=meta');
+        $this->post('/login/link/'.$token)->assertRedirect('/checkout/'.$course->slug.'?promo=HEMAT10&utm_source=meta');
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull(LoginLink::first()->used_at);
 
         // Klik kedua: ditolak.
         $this->post('/logout');
-        $this->get('/login/link/'.$token)->assertRedirect(route('login'));
+        $this->post('/login/link/'.$token)->assertRedirect(route('login'));
         $this->assertGuest();
     }
 
@@ -493,11 +503,11 @@ class GuestCheckoutTest extends TestCase
         $new = $this->issueLink($user);
 
         $this->assertSame(1, LoginLink::count()); // yang lama dihapus
-        $this->get('/login/link/'.$old)->assertRedirect(route('login'));
+        $this->post('/login/link/'.$old)->assertRedirect(route('login'));
         $this->assertGuest();
 
         $this->travel(16)->minutes();
-        $this->get('/login/link/'.$new)->assertRedirect(route('login'));
+        $this->post('/login/link/'.$new)->assertRedirect(route('login'));
         $this->assertGuest();
     }
 
@@ -507,7 +517,7 @@ class GuestCheckoutTest extends TestCase
         $token = $this->issueLink($user);
 
         $this->travel(14)->minutes();
-        $this->get('/login/link/'.$token)->assertRedirect('/dashboard');
+        $this->post('/login/link/'.$token)->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
     }
 
@@ -517,7 +527,7 @@ class GuestCheckoutTest extends TestCase
         $user = User::factory()->create();
         $token = $this->issueLink($user, $redirect);
 
-        $this->get('/login/link/'.$token)->assertRedirect(route('dashboard'));
+        $this->post('/login/link/'.$token)->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($user);
     }
 
@@ -545,7 +555,7 @@ class GuestCheckoutTest extends TestCase
 
         // Walau tautan dibuat paksa untuk admin, klik ditolak.
         $forced = $this->issueLink($admin);
-        $this->get('/login/link/'.$forced)->assertRedirect(route('login'));
+        $this->post('/login/link/'.$forced)->assertRedirect(route('login'));
         $this->assertGuest();
     }
 
@@ -556,15 +566,16 @@ class GuestCheckoutTest extends TestCase
         for ($i = 1; $i <= 3; $i++) {
             $this->post('/login/link', ['email' => 'rina@example.test'])->assertStatus(302);
         }
-        $this->post('/login/link', ['email' => 'rina@example.test'])->assertStatus(429);
-        $this->post('/login/link', ['email' => 'lain@example.test'])->assertStatus(302);
+        $this->post('/login/link', ['email' => 'rina@example.test'])->assertSessionHasErrors('throttle'); // pesan ramah, bukan 429
+        Mail::assertSent(LoginLinkMail::class, 3);
+        $this->post('/login/link', ['email' => 'lain@example.test'])->assertSessionHasNoErrors()->assertStatus(302);
 
         RateLimiter::clear('ll-em:'.sha1('rina@example.test'));
         for ($i = 0; $i < 3; $i++) {
             $this->post('/login/link', ['email' => "ip{$i}@example.test"]);
         }
         // total permintaan dari satu IP: 4 + 1 + 3 = 8 > 5 per menit
-        $this->post('/login/link', ['email' => 'zzz@example.test'])->assertStatus(429);
+        $this->post('/login/link', ['email' => 'zzz@example.test'])->assertSessionHasErrors('throttle');
     }
 
     public function test_pemakaian_tautan_dicatat_di_log_tanpa_token(): void
@@ -573,7 +584,7 @@ class GuestCheckoutTest extends TestCase
         $user = User::factory()->create();
         $token = $this->issueLink($user);
 
-        $this->get('/login/link/'.$token);
+        $this->post('/login/link/'.$token);
 
         Log::shouldHaveReceived('info')->with('login_link.used', ['user_id' => $user->id])->once();
         Log::shouldNotHaveReceived('info', fn ($message, $context = []) => str_contains(json_encode($context), $token));
@@ -586,7 +597,7 @@ class GuestCheckoutTest extends TestCase
         $before = session()->getId();
         $token = $this->issueLink($user);
 
-        $this->get('/login/link/'.$token);
+        $this->post('/login/link/'.$token);
 
         $this->assertNotSame($before, session()->getId());
     }
@@ -900,7 +911,13 @@ class GuestCheckoutTest extends TestCase
             ->expectsOutputToContain('Dry-run: 2 akun akan dihapus.')->assertSuccessful();
         $this->assertSame(8, User::whereIn('id', [$eligible->id, $young->id, $notGuest->id, $paid->id, $enrolled->id, $touched->id, $usedLink->id, $pending->id])->count());
 
-        $this->artisan('users:prune-guest')->expectsOutputToContain('2 akun dihapus')->assertSuccessful();
+        // Audit E1-2: tanpa --force hanya melapor; penghapusan butuh --force dan konfirmasi.
+        $this->artisan('users:prune-guest')->expectsOutputToContain('Dry-run: 2 akun')->assertSuccessful();
+        $this->assertSame(8, User::whereIn('id', [$eligible->id, $young->id, $notGuest->id, $paid->id, $enrolled->id, $touched->id, $usedLink->id, $pending->id])->count());
+
+        $this->artisan('users:prune-guest', ['--force' => true])
+            ->expectsConfirmation('Hapus 2 akun di atas secara permanen?', 'yes')
+            ->expectsOutputToContain('2 akun dihapus')->assertSuccessful();
 
         $this->assertNull(User::find($eligible->id));
         $this->assertNull(User::find($pending->id)); // transaksi belum dibayar ikut terhapus
@@ -920,7 +937,7 @@ class GuestCheckoutTest extends TestCase
         $withSession = $this->guestUser('sesi@example.test');
         DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $withSession->id, 'payload' => '', 'last_activity' => now()->timestamp]);
 
-        $this->artisan('users:prune-guest')->assertSuccessful();
+        $this->artisan('users:prune-guest', ['--force' => true])->assertSuccessful();
 
         $this->assertNotNull(User::find($withSession->id));
     }

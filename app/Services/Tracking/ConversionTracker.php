@@ -20,6 +20,7 @@ class ConversionTracker
     {
         $id = $transaction->getKey();
 
+        $this->stampPaidAt($transaction);
         $this->purchaseGa4($transaction);
 
         if ($this->meta->enabled()) {
@@ -27,7 +28,8 @@ class ConversionTracker
                 try {
                     $fresh = Transaction::find($id);
 
-                    if ($fresh) {
+                    // Sudah terkirim (capi_purchase_sent_at): jangan kirim lagi. sendPurchase() menjaga hal yang sama.
+                    if ($fresh && ! $fresh->capi_purchase_sent_at) {
                         $this->meta->sendPurchase($fresh);
                     }
                 } catch (\Throwable $e) {
@@ -53,13 +55,34 @@ class ConversionTracker
             try {
                 $fresh = Transaction::find($id);
 
-                if ($fresh) {
+                // Sudah terkirim (ga4_purchase_sent_at): jangan kirim lagi. sendPurchase() menjaga hal yang sama.
+                if ($fresh && ! $fresh->ga4_purchase_sent_at) {
                     $this->ga4->sendPurchase($fresh);
                 }
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('ga4.mp_failed', ['code' => $transaction->code, 'exception' => $e::class]);
             }
         }, always: true);
+    }
+
+    /**
+     * Catat waktu lunas SEKALI (audit E2). Penulisan mentah (tanpa event model) supaya tidak menyentuh updated_at maupun
+     * buku kode D3, dan tidak menimpa waktu yang sudah ada.
+     */
+    private function stampPaidAt(Transaction $transaction): void
+    {
+        try {
+            if ($transaction->paid_at) {
+                return;
+            }
+
+            $moment = $transaction->paidMoment();
+            Transaction::whereKey($transaction->getKey())->whereNull('paid_at')->toBase()->update(['paid_at' => $moment]);
+            $transaction->setAttribute('paid_at', $moment);
+            $transaction->syncOriginalAttribute('paid_at');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('tracking.paid_at_failed', ['code' => $transaction->code, 'exception' => $e::class]);
+        }
     }
 
     /** Lead sisi server (E2 butir 6): event_id sama dengan event Pixel di browser supaya terdeduplikasi. */
