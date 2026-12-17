@@ -634,6 +634,42 @@ class Show extends Component
     }
 
     /**
+     * Rekomendasi kursus di modal kelulusan: sekategori yang belum diikuti, dilengkapi kursus terpopuler
+     * sampai 3. Logika sama dengan Course\Completion::loadRecommendedCourses(), tetapi mengembalikan model
+     * Eloquent (bukan array) karena view memakai $recCourse->slug / ->category. Hanya dipanggil dari render()
+     * saat modal tampil, jadi tidak menambah query pada render biasa.
+     */
+    #[Computed]
+    public function recommendedCourses()
+    {
+        $excludeIds = \App\Models\Enrollment::where('user_id', auth()->id())
+            ->pluck('course_id')
+            ->push($this->course->id)
+            ->all();
+
+        $recommended = Course::with('category')
+            ->where('category_id', $this->course->category_id)
+            ->whereNotIn('id', $excludeIds)
+            ->where('status', 'published')
+            ->take(3)
+            ->get();
+
+        if ($recommended->count() < 3) {
+            $popular = Course::with('category')
+                ->whereNotIn('id', array_merge($excludeIds, $recommended->pluck('id')->all()))
+                ->where('status', 'published')
+                ->withCount('enrollments')
+                ->orderBy('enrollments_count', 'desc')
+                ->take(3 - $recommended->count())
+                ->get();
+
+            $recommended = $recommended->concat($popular);
+        }
+
+        return $recommended;
+    }
+
+    /**
      * Check if a lesson is accessible (sequential learning)
      */
     public function isLessonAccessible($lesson, $allLessons, $progress)
@@ -678,6 +714,7 @@ class Show extends Component
             'previousLesson' => $this->previousLesson,
             'nextLesson' => $this->nextLesson,
             'allLessons' => $allLessons,
+            'recommendedCourses' => $this->showCompletionModal ? $this->recommendedCourses : collect(),
         ]);
     }
 }
