@@ -28,6 +28,17 @@ class AssignmentReminderNotification extends Notification implements ShouldQueue
      */
     public static function urlFor($course): string
     {
+        // Rute kelas yang sebenarnya (classroom.show = /courses/{slug}/learn), jalur relatif seperti yang disimpan di `data`.
+        return route('classroom.show', $course->slug, false);
+    }
+
+    /**
+     * Tautan lama `/classroom/{slug}` (rute itu tidak pernah ada; kini hanya dialihkan). Baris notifications yang dibuat
+     * sebelum perbaikan masih memuatnya, jadi `notifications:send-reminders` harus mengenali keduanya agar pengingat yang
+     * sudah terkirim tidak terkirim ulang tepat setelah rilis.
+     */
+    public static function legacyUrlFor($course): string
+    {
         return '/classroom/' . $course->slug;
     }
 
