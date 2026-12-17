@@ -79,8 +79,30 @@
 | 2 | **Semua sertifikat baru bertuliskan "self-paced e-learning (no live sessions)"**, termasuk kursus yang tetap memakai batas 2 percobaan BNSP | **Terima.** Sesuai posisi produk (LMS hanya menjual E-Learning Mandiri; program BNSP di web utama). Penanda "e-learning mandiri" hanya mengatur batas percobaan post-test |
 | 3 | `PROGRAM_CERTIFICATE_TWO_PAGES` (klaim "2 halaman" di halaman program dan blokir klaim E5) | Nyalakan **setelah** E12 terpasang dan satu sertifikat baru dicek (PDF 2 halaman benar) |
 
+
+### 4.1 Keputusan pemilik (17 Des 2026)
+
+1. **Perpanjangan sebelum habis: DIIZINKAN** dalam 30 hari terakhir masa akses. Wajib di #34:
+   - **Tombol "Perpanjang Akses"** tampil di halaman program (kartu beli, bar ponsel, penutup), halaman kelas, dan dasbor bila `expires_at` terisi dan sisa akses ≤ 30 hari. Juga tetap tampil setelah habis.
+   - **Checkout tidak lagi mengarahkan ke kelas** pada kondisi itu. Pembelian diproses seperti biasa (kursus dan bundle).
+   - **Perpanjangan dihitung dari tanggal habis** bila masih berlaku, atau dari tanggal beli bila sudah habis. Ini memakai aturan 8.12 yang sudah ada dan tidak pernah memperpendek.
+   - **Batas 30 hari dari config** (mis. `checkout.renewal_window_days`, bawaan 30), sama dengan jendela email pengingat.
+   - **Akses tanpa batas (`expires_at` NULL)** tidak pernah menampilkan tombol perpanjangan.
+   - **Email pengingat** mengarah ke checkout perpanjangan (bukan hanya ke halaman program), dan teksnya tetap "tidak ada hari yang hilang".
+   - **Test:**
+     - beli di hari ke-20 sebelum habis → akses = tanggal habis + 365;
+     - sisa 31 hari → tombol tidak tampil dan checkout tetap mengarahkan ke kelas;
+     - akses NULL → tidak bisa membeli ulang.
+2. **Teks format sertifikat: cukup "Self-paced e-learning"**, tanpa "(no live sessions)". Wajib di #35:
+   - ubah `CertificateSnapshot::FORMAT`;
+   - teks yang sama di PDF halaman 1–2 dan halaman validasi;
+   - test disesuaikan (test baru milik PR ini, bukan test lama).
+
+   Berlaku untuk semua sertifikat baru, termasuk kursus yang tetap memakai batas 2 percobaan. Sesuai posisi produk, LMS hanya menjual e-learning mandiri.
+3. **Klaim "Sertifikat penyelesaian ber-QR (2 halaman)": lanjut.** Langkah rilis, bukan kode: setelah E12 terpasang di produksi dan satu sertifikat baru dicek (PDF 2 halaman benar, halaman validasi menampilkan modul), set `PROGRAM_CERTIFICATE_TWO_PAGES=true` di `.env` produksi. Dengan itu, klaim "2 halaman" tampil dan blokir klaim "2 halaman" di teks admin (E5) ikut terbuka.
+
 ## 5. Urutan merge yang disarankan
 
-1. Developer memperbaiki E12-1 (+ MINOR) di #35, dan E17-1, E17-3, keputusan 4.1 (+ MINOR) di #34. Semuanya dengan test, dan test E17-1 harus lulus saat dijalankan sendirian.
+1. Developer memperbaiki E12-1 + keputusan 4.1 butir 2 (+ MINOR) di #35, dan E17-1, E17-3, keputusan 4.1 butir 1 (+ MINOR) di #34. Semuanya dengan test, dan test E17-1 harus lulus saat dijalankan sendirian.
 2. Merge PR yang selesai lebih dulu. PR kedua menggabungkan `main` (pertahankan kedua isian admin) + build ulang.
 3. Auditor menjalankan CI lokal untuk setiap PR sebelum merge.

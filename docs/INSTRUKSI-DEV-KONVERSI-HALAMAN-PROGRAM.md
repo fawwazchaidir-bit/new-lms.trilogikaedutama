@@ -463,7 +463,7 @@ Hitung mundur (batch atau periode promo) dan sisa kursi hanya tampil bila diisi 
    - logo, kode sertifikat, nama peserta;
    - "Dasar Materi (Based on): …" dari field baru `courses.material_basis` (baris disembunyikan bila kosong);
    - tabel modul: nomor, judul modul (`course_modules.title`) dan judul bahasa Inggris (kolom aditif `course_modules.title_en`, isian "Judul modul (English)" di admin kurikulum; baris kedua disembunyikan bila kosong), status Completed;
-   - nilai akhir, predikat, format "Self-paced e-learning (no live sessions)", dan QR validasi.
+   - nilai akhir, predikat, format "Self-paced e-learning" (keputusan pemilik 17 Des: tanpa tambahan "(no live sessions)"), dan QR validasi.
 6. **Daftar modul dibekukan saat terbit:** simpan snapshot modul (judul, judul EN) di kolom JSON aditif `certificates.content_snapshot`, supaya PDF dan halaman validasi tidak berubah bila kurikulum diedit kemudian (pola sama dengan snapshot UK/poin di bank soal).
 7. **Halaman validasi** `/certificate/validate/{uuid}` menampilkan daftar modul dari snapshot dan format yang sama. Untuk sertifikat lama tanpa snapshot: tampilkan format saja.
 8. **Cache PDF D2:** templat baru hanya untuk sertifikat baru. Sediakan perintah `certificates:reissue {code} --dry-run` yang membangun ulang PDF dengan templat baru **tanpa** mengubah kode sertifikat, UUID, tanggal terbit, dan predikat. Hanya dijalankan atas permintaan pemilik.
