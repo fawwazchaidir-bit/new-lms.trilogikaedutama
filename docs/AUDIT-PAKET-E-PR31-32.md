@@ -82,12 +82,39 @@
 
 | # | Pertanyaan | Rekomendasi auditor |
 |---|---|---|
-| 1 | Klaim bersyarat ("2 halaman", bonus, kode alumni, masa akses) di teks yang diketik admin: diblokir otomatis, atau tanggung jawab tim konten? | **Diblokir otomatis untuk 3 pola** ("2 halaman", "bonus", "kode potongan/alumni") selama fiturnya belum aktif. Murah, dan mencegah klaim palsu di iklan |
+| 1 | Klaim bersyarat di teks admin | **Diputuskan 17 Des: diblokir otomatis** (bagian 3.1) |
 | 2 | `FINANCE_EMAIL` produksi diisi alamat siapa? | Wajib diisi sebelum rilis. Tanpa itu, bagian data perusahaan sebaiknya disembunyikan |
+
+### 3.1 Keputusan pemilik (17 Des 2026): klaim bersyarat di teks admin **diblokir otomatis**
+
+Bagian dari PR #31 (E5), wajib sebelum merge:
+
+1. **Perluas aturan `NoForbiddenClaims`** dengan pola bersyarat. Kondisinya dibaca dari sumber yang sama dengan `ProgramClaims`, sehingga aturannya tetap satu tempat:
+
+   | Pola (tidak peka huruf besar/kecil) | Diblokir bila |
+   |---|---|
+   | `2 halaman`, `dua halaman` (terkait sertifikat) | Sertifikat 2 halaman (E12) belum aktif |
+   | `bonus` | Kursus itu belum punya pelajaran `is_bonus` yang **terbit** |
+   | `kode (potongan\|diskon\|alumni)`, `potongan alumni` | `program_pages.alumni_codes_redeemable` masih `false` |
+
+2. **Berlaku untuk semua teks bebas yang diisi admin di E5:**
+   - judul/headline, subjudul;
+   - "Yang Anda Dapatkan", kartu materi (judul dan teks);
+   - persona, teks "Isi Kelas", judul penutup, catatan harga;
+   - FAQ (pertanyaan dan jawaban);
+   - testimoni (nama, jabatan, kutipan);
+   - profil fasilitator (gelar dan ringkasan).
+3. **Pesan galat menyebut alasannya**, mis. "Klaim 'bonus' baru boleh ditulis setelah pelajaran bonus terbit di kursus ini."
+4. **Pengecualian yang sudah ada tetap berlaku:** baris `certification_lines` dan jawaban FAQ `only_with_certification` (E5-1).
+5. **Pemindai config** (`ElearningClaimsScanTest::configTexts`) ikut memeriksa pola bersyarat ini pada isi `config/program_pages.php`, dengan kondisi bawaan (semua fitur belum aktif).
+6. **Test wajib:**
+   - tiap pola ditolak saat syaratnya belum terpenuhi, dan diterima saat terpenuhi;
+   - berlaku untuk FAQ dan testimoni;
+   - pengecualian FAQ BNSP tetap bisa disimpan.
 
 ## 4. Urutan merge yang disarankan
 
-1. Developer memperbaiki E5-1 (#31) dan E7-1 s.d. E7-3 (#32), dengan test untuk tiap perbaikan.
+1. Developer memperbaiki E5-1 dan menerapkan keputusan 3.1 di #31, serta E7-1 s.d. E7-3 di #32, dengan test untuk tiap perbaikan.
 2. Merge #31.
 3. #32 menggabungkan `main` + build ulang `public/build`, lalu auditor menjalankan CI lokal dan merge.
 4. Rilis Gelombang 1 tidak perlu menunggu kedua PR ini. Keduanya bagian Gelombang 2.
