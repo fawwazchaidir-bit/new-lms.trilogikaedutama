@@ -68,10 +68,17 @@
                 </div>
 
                 {{-- Batas waktu + hitung mundur --}}
-                <div class="mb-5 rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-[14px] text-amber-900" data-expiry data-expires="{{ $expiresAt->toIso8601String() }}">
-                    Bayar sebelum <strong>{{ $expiresAt->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB</strong>.
-                    Sisa waktu <strong class="font-mono" data-countdown>…</strong>
-                </div>
+                @if ($va['expires_at'] ?? null)
+                    <div class="mb-5 rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-[14px] text-amber-900" data-expiry data-expires="{{ $expiresAt->toIso8601String() }}">
+                        Bayar sebelum <strong>{{ $expiresAt->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB</strong>.
+                        Sisa waktu <strong class="font-mono" data-countdown>…</strong>
+                    </div>
+                @else
+                    {{-- Midtrans tidak mengirim batas waktu: tidak menampilkan tanggal atau hitung mundur yang bisa keliru. --}}
+                    <div class="mb-5 rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-[14px] text-amber-900" data-expiry data-estimate data-expires="{{ $expiresAt->toIso8601String() }}">
+                        Tagihan Virtual Account umumnya berlaku 24 jam sejak dibuat. Cek batas waktu pastinya di aplikasi bank Anda.
+                    </div>
+                @endif
 
                 {{-- Instruksi per bank (teks statis dari config) --}}
                 <section class="mb-5 p-0" aria-labelledby="va-steps">

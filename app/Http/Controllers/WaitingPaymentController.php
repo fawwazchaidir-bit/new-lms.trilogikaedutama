@@ -29,12 +29,18 @@ class WaitingPaymentController extends Controller
 
     public function __construct(private CheckoutService $checkout) {}
 
-    public function show(Transaction $transaction)
+    public function show(Request $request, Transaction $transaction)
     {
         Gate::authorize('view', $transaction);
 
         if ($transaction->isPaid()) {
             return redirect()->route('checkout.success', $transaction->code);
+        }
+
+        // Audit E16-1: transaksi Rp 0 (promo 100%) tidak punya Virtual Account dan TIDAK boleh dilunasi dari layar ini
+        // (persetujuan e-learning dicatat di layar pembayaran, lewat completeFree). Tidak ada panggilan ke Midtrans.
+        if ($this->isUnpaidFree($transaction)) {
+            return redirect()->route('payment.show', $transaction->code);
         }
 
         // Uang mungkin sudah masuk tetapi admin yang memutuskan: layar pembayaran menampilkan pemberitahuan tinjauan.
@@ -44,6 +50,11 @@ class WaitingPaymentController extends Controller
 
         if (in_array($transaction->status, ['expired', 'cancelled', 'failed'], true)) {
             return $this->ended($transaction);
+        }
+
+        // Tautan dengan kode LAMA (promo diganti setelah tab ini dibuka): VA kode lama bukan tagihan yang berlaku sekarang.
+        if ($this->usesReplacedCode($request, $transaction)) {
+            return redirect()->route('payment.show', $transaction->code)->with('error', self::REPLACED_MESSAGE);
         }
 
         $gateway = $this->checkout->fetchMidtransStatusCached($transaction->code);
@@ -84,17 +95,34 @@ class WaitingPaymentController extends Controller
 
         $state = 'waiting';
         $message = null;
+        $gatewayEnded = false;
 
         if (! $transaction->isPaid() && ! $transaction->needs_review_at) {
+            // Audit E16-1: Rp 0 tidak pernah diperiksa atau dilunasi dari sini (handlePaymentSuccess melunasi Rp 0 tanpa bertanya ke Midtrans).
+            if ($this->isUnpaidFree($transaction)) {
+                return $this->json(['state' => 'payment', 'redirect' => route('payment.show', $transaction->code)]);
+            }
+
+            // Tab lama (kode sudah diganti): tidak memeriksa kode lama, arahkan ke halaman pembayaran.
+            if ($this->usesReplacedCode($request, $transaction) && $transaction->status === 'pending') {
+                session()->flash('error', self::REPLACED_MESSAGE); // tampil di halaman pembayaran tujuan redirect
+                return $this->json(['state' => 'replaced', 'redirect' => route('payment.show', $transaction->code), 'message' => self::REPLACED_MESSAGE]);
+            }
+
             if ($request->boolean('check')) {
                 if (Cache::add('waiting-check:'.$transaction->code, 1, self::CHECK_WINDOW)) {
                     $this->checkout->handlePaymentSuccess($transaction->fresh() ?? $transaction);
                 } else {
                     $message = 'Baru saja dicek. Coba lagi beberapa detik lagi.';
                 }
-            } elseif (($gateway = $this->checkout->fetchMidtransStatusCached($transaction->code)) !== null
-                && VirtualAccountInfo::gatewayState($gateway) === 'paid') {
-                $this->applyOnce($transaction);
+            } elseif (($gateway = $this->checkout->fetchMidtransStatusCached($transaction->code)) !== null) {
+                $gatewayState = VirtualAccountInfo::gatewayState($gateway);
+
+                if ($gatewayState === 'paid') {
+                    $this->applyOnce($transaction);
+                } elseif ($gatewayState === 'ended') {
+                    $gatewayEnded = true; // Midtrans sudah menyatakan berakhir walau webhook kedaluwarsa belum/tidak datang
+                }
             }
         }
 
@@ -104,15 +132,32 @@ class WaitingPaymentController extends Controller
             $state = 'paid';
         } elseif ($fresh->needs_review_at) {
             $state = 'review';
-        } elseif (in_array($fresh->status, ['expired', 'cancelled', 'failed'], true)) {
+        } elseif (in_array($fresh->status, ['expired', 'cancelled', 'failed'], true) || $gatewayEnded) {
             $state = 'ended';
         }
 
-        return response()->json(
-            array_filter(['state' => $state, 'message' => $message, 'redirect' => $state === 'paid' ? route('checkout.success', $transaction->code) : ($state === 'review' ? route('payment.show', $transaction->code) : null)]),
-            200,
-            ['Cache-Control' => 'private, no-store']
-        );
+        return $this->json(['state' => $state, 'message' => $message, 'redirect' => $state === 'paid' ? route('checkout.success', $transaction->code) : ($state === 'review' ? route('payment.show', $transaction->code) : null)]);
+    }
+
+    private const REPLACED_MESSAGE = 'Tautan pembayaran ini sudah diganti (mis. kode promo diubah). Lanjutkan dari halaman pembayaran yang terbaru.';
+
+    private function json(array $payload): JsonResponse
+    {
+        return response()->json(array_filter($payload), 200, ['Cache-Control' => 'private, no-store']);
+    }
+
+    /** Transaksi belum lunas dengan nominal 0 (promo 100%): jalurnya completeFree di layar pembayaran, bukan layar menunggu bayar. */
+    private function isUnpaidFree(Transaction $transaction): bool
+    {
+        return $transaction->status === 'pending' && (float) $transaction->amount <= 0;
+    }
+
+    /** URL memuat kode lama yang sudah diganti (resolveRouteBinding mengembalikan transaksi induknya). */
+    private function usesReplacedCode(Request $request, Transaction $transaction): bool
+    {
+        $requested = (string) $request->route()?->originalParameter('transaction');
+
+        return $requested !== '' && $requested !== $transaction->code;
     }
 
     /** Terapkan pelunasan lewat jalur yang ada, paling sering sekali per APPLY_WINDOW detik per transaksi. */
@@ -137,6 +182,7 @@ class WaitingPaymentController extends Controller
     private function render(Transaction $transaction, string $state, ?array $va = null)
     {
         $course = $transaction->course;
+        // Tanpa expiry_time dari Midtrans, batas hanya perkiraan (dibuat + 24 jam): tampil sebagai catatan tanpa hitung mundur.
         $expires = $va['expires_at'] ?? $transaction->created_at->copy()->addHours(24);
 
         return view('checkout.waiting', [

@@ -697,13 +697,18 @@ class CheckoutService
         return $http->get($apiUrl);
     }
 
+    /** Batas waktu (detik) panggilan status Midtrans untuk layar menunggu bayar. Hanya pembungkus bertembolok ini; jalur pelunasan D3 tetap memakai bawaan. */
+    public const WAITING_STATUS_TIMEOUT = 8;
+
     /**
      * Paket E (E16): status Midtrans dengan cache pendek per order_id, untuk layar menunggu bayar yang diperiksa berkala oleh
-     * banyak pembeli: hanya jawaban SUKSES yang disimpan ($ttl detik); jawaban gagal/404 (mis. belum ada tagihan) disimpan
-     * singkat (15 detik) supaya halaman yang menunggu tidak membanjiri API Midtrans. Jalur pelunasan tetap
-     * handlePaymentSuccess() yang bertanya langsung (tanpa cache).
+     * banyak pembeli. Hanya jawaban SUKSES yang memuat `transaction_status` yang disimpan ($ttl detik). Jawaban tanpa status
+     * (404, atau HTTP 200 berisi status_code 404) disimpan singkat sebagai "belum ada" (15 detik); gangguan (galat koneksi,
+     * timeout, 5xx, 429) disimpan 30 detik sebagai "gagal" supaya banyak tab tidak menumpuk panggilan yang menahan worker PHP.
+     * Timeout pendek (WAITING_STATUS_TIMEOUT) dan penangkapan galat hanya di sini: handlePaymentSuccess() tetap bertanya langsung
+     * lewat fetchMidtransStatus() dengan perilaku lama, dan galatnya tetap ditangani pemanggilnya.
      *
-     * @return array|null
+     * @return array|null null bila belum ada tagihan atau Midtrans tidak menjawab (tampilan ramah, bukan error 500)
      */
     public function fetchMidtransStatusCached(string $orderId, int $ttl = 60): ?array
     {
@@ -714,19 +719,36 @@ class CheckoutService
             return $hit;
         }
 
-        if (Cache::has($key.':miss')) {
+        if (Cache::has($key.':miss') || Cache::has($key.':down')) {
             return null;
         }
 
-        $fresh = $this->fetchMidtransStatus($orderId);
+        try {
+            $response = $this->requestMidtransStatus($orderId, self::WAITING_STATUS_TIMEOUT);
+        } catch (\Throwable $e) {
+            // Hanya kelas galat yang dicatat: pesan koneksi bisa memuat alamat/URL.
+            Log::warning('midtrans.status_unreachable', ['order_id' => $orderId, 'exception' => $e::class]);
+            Cache::put($key.':down', 1, 30);
 
-        if ($fresh !== null) {
-            Cache::put($key, $fresh, $ttl);
+            return null;
+        }
+
+        $data = $response->successful() ? $response->json() : null;
+
+        if (is_array($data) && is_string($data['transaction_status'] ?? null) && $data['transaction_status'] !== '') {
+            Cache::put($key, $data, $ttl);
+
+            return $data;
+        }
+
+        if ($response->serverError() || $response->status() === 429) {
+            Log::warning('midtrans.status_unavailable', ['order_id' => $orderId, 'http_status' => $response->status()]);
+            Cache::put($key.':down', 1, 30);
         } else {
             Cache::put($key.':miss', 1, 15);
         }
 
-        return $fresh;
+        return null;
     }
 
     /**
