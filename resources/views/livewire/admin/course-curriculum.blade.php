@@ -364,6 +364,15 @@
                                 class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                 placeholder="e.g. Getting Started">
                             @error('moduleTitle') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+
+                            <label class="block text-sm font-semibold text-gray-700 mb-2 mt-4">
+                                Judul modul (English)
+                            </label>
+                            <input type="text" wire:model="moduleTitleEn" maxlength="255" data-module-title-en
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="e.g. Getting Started">
+                            @error('moduleTitleEn') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1.5">Opsional. Dicetak di halaman 2 sertifikat di bawah judul modul; kosong = tidak dicetak.</p>
                         </div>
                         <div
                             class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">

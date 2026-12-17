@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Certificate;
+use App\Models\CourseGrade;
+use App\Support\CertificateSnapshot;
 use App\Models\User;
 use App\Models\Course;
 use App\Models\LessonProgress;
@@ -55,6 +57,11 @@ class CertificateService
             return false;
         }
 
+        // E12: di bawah batas terendah tidak ada predikat kelulusan, jadi tidak ada sertifikat walau passing_grade kursus diatur lebih rendah.
+        if ((float) $grade->final_score < CourseGrade::MIN_CERTIFICATE_SCORE) {
+            return false;
+        }
+
         return true;
     }
 
@@ -100,7 +107,7 @@ class CertificateService
 
         // Check grade
         $grade = $course->getGradeForUser($userId);
-        $gradePassed = $grade && $grade->passed;
+        $gradePassed = $grade && $grade->passed && (float) $grade->final_score >= CourseGrade::MIN_CERTIFICATE_SCORE;
         $finalScore = $grade ? $grade->final_score : 0;
 
         // Determine what's missing
@@ -117,7 +124,7 @@ class CertificateService
             }
         }
         if (!$gradePassed) {
-            $passingGrade = $course->passing_grade ?? 60;
+            $passingGrade = max((int) ($course->passing_grade ?? 60), CourseGrade::MIN_CERTIFICATE_SCORE);
             $missingRequirements[] = "Capai nilai akhir minimum (nilai Anda: {$finalScore}%, minimum: {$passingGrade}%)";
         }
 
@@ -177,7 +184,7 @@ class CertificateService
             $gradeData = $gradingService->updateCourseGrade($userId, $courseId);
 
             $finalScore = $gradeData['final_score'] ?? 0;
-            $grade = $gradeData['grade'] ?? 'Tidak Kompeten';
+            $grade = $gradeData['grade'] ?? CourseGrade::GRADE_NOT_MET;
 
             $certificate = Certificate::create([
                 'user_id' => $userId,
@@ -188,6 +195,8 @@ class CertificateService
                 'issued_at' => Carbon::now(),
                 'final_score' => $finalScore,
                 'grade' => $grade,
+                // E12: daftar modul dibekukan saat terbit (halaman 2 "Course Content" dan halaman validasi).
+                'content_snapshot' => CertificateSnapshot::forCourse($course),
             ]);
 
             Log::info('Certificate generated', [

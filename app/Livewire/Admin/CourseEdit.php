@@ -42,6 +42,10 @@ class CourseEdit extends Component
     public $certification_requirements = '';
     public $alumni_discount_percent = '';
 
+    // Paket E (E12): hanya admin
+    public $is_self_paced = false;
+    public $material_basis = '';
+
     protected $rules = [
         'title' => 'required|min:3|max:255',
         'category_id' => 'required|exists:categories,id',
@@ -60,6 +64,8 @@ class CourseEdit extends Component
         'certification_price_label' => 'nullable|string|max:120',
         'certification_requirements' => 'nullable|string|max:500',
         'alumni_discount_percent' => 'nullable|integer|min:0|max:50',
+        'is_self_paced' => 'boolean',
+        'material_basis' => 'nullable|string|max:1000',
     ];
 
     public function mount(Course $course)
@@ -86,6 +92,8 @@ class CourseEdit extends Component
         $this->certification_price_label = $course->certification_price_label ?? '';
         $this->certification_requirements = $course->certification_requirements ?? '';
         $this->alumni_discount_percent = $course->alumni_discount_percent ?? '';
+        $this->is_self_paced = (bool) $course->is_self_paced;
+        $this->material_basis = (string) $course->material_basis;
     }
 
     public function update()
@@ -102,7 +110,7 @@ class CourseEdit extends Component
 
         // Isian ini hanya milik admin: instruktur tidak melihatnya, jadi nilainya tidak ikut divalidasi.
         if (!auth()->user()->hasRole('admin')) {
-            unset($rules['related_certification_url'], $rules['certification_price_label'], $rules['certification_requirements'], $rules['alumni_discount_percent']);
+            unset($rules['related_certification_url'], $rules['certification_price_label'], $rules['certification_requirements'], $rules['alumni_discount_percent'], $rules['is_self_paced'], $rules['material_basis']);
         }
 
         $this->validate($rules);
@@ -141,6 +149,11 @@ class CourseEdit extends Component
             $data['alumni_discount_percent'] = $this->alumni_discount_percent === '' || $this->alumni_discount_percent === null
                 ? null
                 : (int) $this->alumni_discount_percent;
+
+            // E12: penanda e-learning mandiri (Post-Test tanpa batas percobaan) dan "Dasar Materi" untuk halaman 2 sertifikat.
+            // Berlaku untuk sertifikat BARU; sertifikat yang sudah terbit tidak berubah.
+            $data['is_self_paced'] = (bool) $this->is_self_paced;
+            $data['material_basis'] = trim((string) $this->material_basis) ?: null;
         }
 
         if ($this->thumbnail) {

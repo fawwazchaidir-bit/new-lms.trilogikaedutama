@@ -56,7 +56,11 @@
                 @if($allow_retry)
                     <div class="ml-7">
                         <label class="block text-xs font-medium text-gray-600 mb-1">Maksimal percobaan (termasuk percobaan pertama)</label>
-                        @if($canEditMaxAttempts)
+                        @if($course->is_self_paced)
+                            {{-- Paket E (E12): kursus e-learning mandiri, Post-Test tanpa batas percobaan. --}}
+                            <span class="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-100 text-sm font-semibold text-gray-700" data-unlimited-attempts>Tanpa batas</span>
+                            <p class="text-xs text-gray-500 mt-1">Kursus ini ditandai e-learning mandiri: Post-Test boleh diulang tanpa batas percobaan dan nilai terbaik yang dipakai. Batas percobaan (kebijakan BNSP) hanya berlaku untuk kursus yang bukan e-learning mandiri.</p>
+                        @elseif($canEditMaxAttempts)
                             <input type="number" wire:model="max_attempts" min="1" max="5"
                                 class="w-24 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                             @error('max_attempts') <span class="text-red-500 text-xs block">{{ $message }}</span> @enderror

@@ -56,12 +56,11 @@
                                 </div>
                                 <div class="text-center">
                                     <p class="text-xs text-gray-500 uppercase tracking-wide">Predikat</p>
-                                    <p class="text-base md:text-xs font-bold 
-                                                        @if($certificate->grade === 'Sangat Kompeten') text-emerald-600
-                                                        @elseif($certificate->grade === 'Kompeten') text-green-600
-                                                        @elseif($certificate->grade === 'Cukup Kompeten') text-amber-600
-                                                        @else text-red-600
-                                                        @endif">
+                                    @php
+                                        // Predikat lama tetap berwarna sesuai (model CourseGrade yang memetakannya); predikat baru Very Good/Good/Sufficient.
+                                        $gradeText = ['green' => 'text-green-600', 'blue' => 'text-emerald-600', 'cyan' => 'text-green-600', 'yellow' => 'text-amber-600', 'red' => 'text-red-600'][(new \App\Models\CourseGrade(['grade' => $certificate->grade]))->badgeTone()];
+                                    @endphp
+                                    <p class="text-base md:text-xs font-bold {{ $gradeText }}">
                                         {{ $certificate->grade ?? 'N/A' }}
                                     </p>
                                 </div>

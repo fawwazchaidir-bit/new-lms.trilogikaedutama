@@ -157,23 +157,41 @@ class GradingService
     }
 
     /**
-     * Recalculate grades for all users in a course
+     * Recalculate grades for all users in a course.
+     *
+     * Paket E (E12): peserta yang SUDAH punya sertifikat untuk kursus ini dilewati. Predikat di baris nilai mereka (mis. predikat
+     * lama sebelum E12) dipakai sertifikat yang sudah terbit, dan hitung ulang massal menulis ulang predikat dengan skala baru
+     * tanpa sengaja. Yang dikembalikan hanya jumlah yang benar-benar dihitung ulang; lihat recalculateCourseGradesReport().
      */
     public function recalculateCourseGrades($courseId): int
     {
+        return $this->recalculateCourseGradesReport($courseId)['updated'];
+    }
+
+    /** @return array{updated: int, skipped: int} skipped = peserta bersertifikat yang sengaja tidak disentuh */
+    public function recalculateCourseGradesReport($courseId): array
+    {
         $course = Course::with('enrollments')->find($courseId);
-        
+
         if (!$course) {
-            return 0;
+            return ['updated' => 0, 'skipped' => 0];
         }
 
-        $count = 0;
+        $certified = \App\Models\Certificate::where('course_id', $courseId)->pluck('user_id')->flip();
+
+        $updated = 0;
+        $skipped = 0;
         foreach ($course->enrollments as $enrollment) {
+            if ($certified->has($enrollment->user_id)) {
+                $skipped++;
+                continue;
+            }
+
             $this->updateCourseGrade($enrollment->user_id, $courseId);
-            $count++;
+            $updated++;
         }
 
-        return $count;
+        return ['updated' => $updated, 'skipped' => $skipped];
     }
     
     /**
