@@ -18,6 +18,26 @@ class Course extends Model
     {
         static::saved(fn() => Cache::forget('featured_courses'));
         static::deleted(fn() => Cache::forget('featured_courses'));
+
+        // Paket E (E0): riwayat slug. Ganti slug tanpa jejak memutus tautan iklan, QR, dan postingan lama.
+        // Slug yang kini dipakai sebuah kursus tidak boleh lagi dialihkan ke tempat lain: kursus itu yang melayani URL-nya.
+        static::created(fn (Course $course) => CourseSlugRedirect::where('old_slug', $course->slug)->delete());
+
+        static::updated(function (Course $course) {
+            if (! $course->wasChanged('slug')) {
+                return;
+            }
+
+            // Saat `updated`, getOriginal() masih berisi slug sebelum diganti.
+            $oldSlug = (string) $course->getOriginal('slug');
+
+            // Ganti A -> B -> A: A kembali jadi slug asli, jangan tersisa pengalihan A -> A.
+            CourseSlugRedirect::where('old_slug', $course->slug)->delete();
+
+            if ($oldSlug !== '' && $oldSlug !== $course->slug) {
+                CourseSlugRedirect::updateOrCreate(['old_slug' => $oldSlug], ['course_id' => $course->id]);
+            }
+        });
     }
 
     protected $fillable = [
