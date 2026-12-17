@@ -35,6 +35,10 @@ class Course extends Model
         'submission_validity_days',
         'submission_instructions',
         'bnsp_certification_link',
+        'related_certification_url',
+        'certification_price_label',
+        'certification_requirements',
+        'alumni_discount_percent',
         'quiz_weight',
         'post_test_weight',
         'passing_grade',
@@ -45,6 +49,7 @@ class Course extends Model
         'submission_enabled' => 'boolean',
         'submission_deadline' => 'datetime',
         'submission_validity_days' => 'integer',
+        'alumni_discount_percent' => 'integer',
         'key_takeaways' => 'array',
     ];
 

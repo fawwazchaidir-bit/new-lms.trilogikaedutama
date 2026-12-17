@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Category;
 use App\Models\Course;
+use App\Rules\MainSiteUrl;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Cache;
@@ -35,6 +36,12 @@ class CourseEdit extends Component
     public $submission_validity_days;
     public $bnsp_certification_link;
 
+    // Paket E (E11): program BNSP terkait untuk blok perbandingan di halaman program (hanya admin)
+    public $related_certification_url = '';
+    public $certification_price_label = '';
+    public $certification_requirements = '';
+    public $alumni_discount_percent = '';
+
     protected $rules = [
         'title' => 'required|min:3|max:255',
         'category_id' => 'required|exists:categories,id',
@@ -50,6 +57,9 @@ class CourseEdit extends Component
         'submission_instructions' => 'nullable|string|max:5000',
         'submission_validity_days' => 'nullable|integer|min:1',
         'bnsp_certification_link' => 'nullable|url|max:500',
+        'certification_price_label' => 'nullable|string|max:120',
+        'certification_requirements' => 'nullable|string|max:500',
+        'alumni_discount_percent' => 'nullable|integer|min:0|max:50',
     ];
 
     public function mount(Course $course)
@@ -70,6 +80,12 @@ class CourseEdit extends Component
         $this->submission_instructions = $course->submission_instructions ?? '';
         $this->submission_validity_days = $course->submission_validity_days ?? 30;
         $this->bnsp_certification_link = $course->bnsp_certification_link ?? '';
+
+        // Paket E (E11)
+        $this->related_certification_url = $course->related_certification_url ?? '';
+        $this->certification_price_label = $course->certification_price_label ?? '';
+        $this->certification_requirements = $course->certification_requirements ?? '';
+        $this->alumni_discount_percent = $course->alumni_discount_percent ?? '';
     }
 
     public function update()
@@ -77,7 +93,18 @@ class CourseEdit extends Component
         // Unique title validation rule (ignoring current course)
         $rules = $this->rules;
         $rules['title'] = 'required|min:3|max:255|unique:courses,title,' . $this->course->id;
-        
+
+        // Paket E (E11): tautan hasil tempel sering membawa spasi di ujung; buang dulu supaya tidak ditolak percuma.
+        $this->related_certification_url = trim((string) $this->related_certification_url);
+
+        // Tautan program BNSP wajib https dan di domain web utama.
+        $rules['related_certification_url'] = ['nullable', 'string', 'max:500', new MainSiteUrl];
+
+        // Isian ini hanya milik admin: instruktur tidak melihatnya, jadi nilainya tidak ikut divalidasi.
+        if (!auth()->user()->hasRole('admin')) {
+            unset($rules['related_certification_url'], $rules['certification_price_label'], $rules['certification_requirements'], $rules['alumni_discount_percent']);
+        }
+
         $this->validate($rules);
 
         $data = [
@@ -103,6 +130,17 @@ class CourseEdit extends Component
             if ($this->course->status === 'published') {
                 $data['price'] = $this->course->price;
             }
+        }
+
+        // Paket E (E11): isi blok perbandingan program BNSP hanya diubah admin (instruktur tidak melihat isiannya dan
+        // permintaan yang dipalsukan diabaikan): ini klaim penjualan dan harga, bukan materi kelas.
+        if (auth()->user()->hasRole('admin')) {
+            $data['related_certification_url'] = trim((string) $this->related_certification_url) ?: null;
+            $data['certification_price_label'] = trim((string) $this->certification_price_label) ?: null;
+            $data['certification_requirements'] = trim((string) $this->certification_requirements) ?: null;
+            $data['alumni_discount_percent'] = $this->alumni_discount_percent === '' || $this->alumni_discount_percent === null
+                ? null
+                : (int) $this->alumni_discount_percent;
         }
 
         if ($this->thumbnail) {
