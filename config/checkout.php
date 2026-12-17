@@ -42,6 +42,28 @@ return [
             'hint' => 'Visa, Mastercard, JCB',
             'channels' => ['credit_card'],
         ],
+        // Pilihan tambahan (keputusan pemilik 17 Des 2026): kanal yang tadinya hanya muncul bila Snap menampilkan semua metode.
+        // min_amount/max_amount (Rupiah) = batas kanal di sandbox Midtrans; di luar batas pilihan disembunyikan dan token
+        // dibuat tanpa pembatasan kanal (semua metode), supaya tidak pernah ada token yang tidak bisa dibayar. CEK ULANG batas
+        // ini di akun produksi sebelum MIDTRANS_CARRY_METHOD dinyalakan.
+        'dana' => [
+            'label' => 'DANA',
+            'hint' => 'Bayar dari saldo DANA.',
+            'channels' => ['dana'],
+        ],
+        'store' => [
+            'label' => 'Bayar di gerai',
+            'hint' => 'Alfamart atau Indomaret: dapat kode bayar, lalu bayar di kasir. Kelas aktif setelah pembayaran terkonfirmasi.',
+            'channels' => ['alfamart', 'indomaret'],
+            'min_amount' => 10000,
+            'max_amount' => 5000000,
+        ],
+        'paylater' => [
+            'label' => 'Bayar nanti (paylater)',
+            'hint' => 'Akulaku atau Kredivo.',
+            'channels' => ['akulaku', 'kredivo'],
+            'min_amount' => 5000,
+        ],
     ],
 
 ];

@@ -309,15 +309,43 @@ class CheckoutService
      *
      * @return list<string>|null
      */
-    public function enabledPaymentsFor(?string $method): ?array
+    public function enabledPaymentsFor(?string $method, ?int $amount = null): ?array
     {
         if (! config('checkout.carry_method_to_snap') || $method === null) {
+            return null;
+        }
+
+        // Di luar batas nominal kanal: jangan membatasi (Snap menampilkan semua metode), bukan token yang tidak bisa dibayar.
+        if ($amount !== null && ! $this->methodAvailableFor($method, $amount)) {
             return null;
         }
 
         $channels = config("checkout.methods.{$method}.channels");
 
         return is_array($channels) && $channels !== [] ? array_values($channels) : null;
+    }
+
+    /** Apakah nominal ini berada dalam batas (min_amount/max_amount, bila ada) metode di layar 3. */
+    public function methodAvailableFor(string $method, int $amount): bool
+    {
+        $config = config("checkout.methods.{$method}");
+
+        if (! is_array($config)) {
+            return false;
+        }
+
+        return $amount >= (int) ($config['min_amount'] ?? 0)
+            && (! isset($config['max_amount']) || $amount <= (int) $config['max_amount']);
+    }
+
+    /**
+     * Metode layar 3 yang bisa dipakai untuk nominal ini (urutan sesuai config).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function availableMethods(int $amount): array
+    {
+        return array_filter((array) config('checkout.methods'), fn ($config, $key) => $this->methodAvailableFor((string) $key, $amount), ARRAY_FILTER_USE_BOTH);
     }
 
     /**
