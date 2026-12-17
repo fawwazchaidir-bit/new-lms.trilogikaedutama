@@ -37,6 +37,12 @@ class Transaction extends Model
         'company_address',
         'billing_email',
         'finance_emailed_at',
+        'marketing_consent',
+        'paid_at',
+        'capi_purchase_sent_at',
+        'capi_purchase_failed_at',
+        'ga4_purchase_sent_at',
+        'ga4_purchase_failed_at',
     ];
 
     protected $casts = [
@@ -50,6 +56,12 @@ class Transaction extends Model
         'attribution' => 'array',
         'invoice_requested' => 'boolean',
         'finance_emailed_at' => 'datetime',
+        'marketing_consent' => 'boolean',
+        'paid_at' => 'datetime',
+        'capi_purchase_sent_at' => 'datetime',
+        'capi_purchase_failed_at' => 'datetime',
+        'ga4_purchase_sent_at' => 'datetime',
+        'ga4_purchase_failed_at' => 'datetime',
     ];
 
     /**
@@ -72,6 +84,29 @@ class Transaction extends Model
                 $transaction->rememberCode();
             }
         });
+    }
+
+    /**
+     * Saat transaksi menjadi lunas: paid_at bila tercatat, lalu settlement_time dari gateway (Midtrans memakai WIB), lalu
+     * updated_at. Dipakai sebagai event_time Purchase (audit E2).
+     */
+    public function paidMoment(): \Illuminate\Support\Carbon
+    {
+        if ($this->paid_at) {
+            return $this->paid_at;
+        }
+
+        $settled = is_array($this->raw_response) ? ($this->raw_response['settlement_time'] ?? null) : null;
+
+        if (is_string($settled) && $settled !== '') {
+            try {
+                return \Illuminate\Support\Carbon::parse($settled, 'Asia/Jakarta')->utc();
+            } catch (\Throwable) {
+                // format tak dikenal: pakai cadangan berikutnya
+            }
+        }
+
+        return $this->updated_at ?? now();
     }
 
     /** Catat kode aktif beserta nominal/potongan/promonya sekarang (tidak menimpa baris yang sudah ada). */

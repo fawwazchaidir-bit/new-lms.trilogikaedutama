@@ -12,6 +12,12 @@
     // Metode yang bisa dipakai untuk nominal ini (gerai/paylater punya batas nominal); kosong = pilihan disembunyikan.
     $methods = $carry ? app(\App\Services\CheckoutService::class)->availableMethods((int) round($transaction->amount)) : [];
     $amount = (int) round($transaction->amount);
+    // Paket E (E2/E3): AddPaymentInfo memakai nilai setelah promo; Lead (flash dari checkout) dipicu sekali di halaman ini.
+    $tracking = \App\Support\TrackingContext::current();
+    $tracking->product($transaction->bundle_id ?: $transaction->course_id, (string) ($item?->title ?? 'Pembelian'), $amount);
+    if ($flashLead = session('track.lead')) {
+        $tracking->lead((string) $flashLead['event_id'], (int) $flashLead['value']);
+    }
     $snapJsUrl = config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
 @endphp
 
@@ -167,8 +173,8 @@
                 </div>
             @endunless
 
-            <div class="fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line p-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0">
-                <button id="pay-button" type="button" data-track="add_payment_info"
+            <div data-sticky-cta class="fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line p-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0">
+                <button id="pay-button" type="button"
                     class="w-full lg:w-auto min-h-[56px] lg:px-10 rounded-[14px] bg-cta hover:bg-cta-dark text-white font-extrabold text-[18px] lg:text-[19px] flex items-center justify-center gap-2.5 disabled:opacity-60">
                     <span id="pay-button-text">Bayar {{ \App\Support\ProgramClaims::rupiah($amount) }} <span aria-hidden="true">→</span></span>
                     <svg id="pay-loader" class="animate-spin h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -280,10 +286,20 @@
             @this.on('token-regeneration-failed', (event) => { alert('Gagal memuat pembayaran: ' + event.message); resetButton(); });
         });
 
+        // Audit E2-1: AddPaymentInfo dipicu saat jendela Snap benar-benar dibuka (bukan saat tombol diklik tetapi ditolak
+        // karena belum dicentang atau token gagal), sekali per halaman.
+        let addPaymentInfoSent = false;
+        const trackAddPaymentInfo = () => {
+            if (addPaymentInfoSent) return;
+            addPaymentInfoSent = true;
+            window.dispatchEvent(new CustomEvent('program:track', { detail: { event: 'add_payment_info', source: 'payment' } }));
+        };
+
         function startSnap(token) {
             resetButton();
             currentToken = token;
             if (typeof snap === 'undefined') { alert('Sistem pembayaran belum siap. Silakan refresh halaman.'); return; }
+            trackAddPaymentInfo();
             snap.pay(token, {
                 onSuccess: function () { window.location.href = "{{ route('checkout.success', $transaction->code) }}"; },
                 onPending: function () { alert('Pembayaran dalam proses. Silakan selesaikan pembayaran sesuai instruksi yang diberikan.'); window.location.reload(); },

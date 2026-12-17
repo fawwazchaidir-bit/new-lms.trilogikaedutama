@@ -1,7 +1,7 @@
 {{-- Paket E (E7): permintaan invoice resmi untuk tim finance. Semua nilai di-escape; teks Indonesia. --}}
 @php
     $rupiah = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
-    $paidAt = $transaction->updated_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB';
+    $paidAt = $transaction->paidMoment()->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB';
     $rows = [
         'Kode transaksi' => $transaction->code,
         'Tanggal pembayaran' => $paidAt,

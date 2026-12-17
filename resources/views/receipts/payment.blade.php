@@ -5,7 +5,7 @@
 --}}
 @php
     $rupiah = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
-    $paidAt = $transaction->updated_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB';
+    $paidAt = $transaction->paidMoment()->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB';
     $rows = [
         'No. transaksi' => $transaction->code,
         'Tanggal pembayaran' => $paidAt,

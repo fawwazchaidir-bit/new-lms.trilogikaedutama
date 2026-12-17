@@ -7,6 +7,13 @@
 @php
     /** @var \App\Support\ProgramPage $page */
     $course = $page->course;
+
+    // Paket E (E2/E3): konteks pelacakan. ViewContent saat halaman dibuka; product dipakai InitiateCheckout/Lead/AddPaymentInfo.
+    \App\Support\TrackingContext::current()->product($course->id, $course->title, $page->finalPrice);
+    \App\Support\TrackingContext::current()->event('ViewContent', [
+        'content_ids' => [(string) $course->id], 'content_name' => $course->title, 'content_type' => 'product',
+        'value' => $page->finalPrice, 'currency' => 'IDR',
+    ]);
     $headline = $page->headline();
     $h1 = $headline ?? $course->title;
     $h1Size = mb_strlen($h1) > 30 ? 'text-[32px] lg:text-[48px]' : 'text-[38px] lg:text-[64px]';

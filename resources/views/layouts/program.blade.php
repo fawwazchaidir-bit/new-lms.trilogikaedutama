@@ -105,11 +105,14 @@
                     <a href="{{ route('courses.index') }}" class="text-body font-semibold hover:text-primary min-h-[44px] inline-flex items-center">Katalog Kelas</a>
                     <a href="{{ route('help-center.index') }}" class="text-body font-semibold hover:text-primary min-h-[44px] inline-flex items-center">Bantuan</a>
                 </span>
-                <span class="text-muted">© {{ date('Y') }} Trilogika Edutama</span>
+                <span class="text-muted">© {{ date('Y') }} Trilogika Edutama ·
+                    <a href="{{ route('privacy') }}" class="underline hover:text-primary">Kebijakan privasi</a> ·
+                    <button type="button" data-consent-open class="underline hover:text-primary min-h-[44px]">Cookie</button></span>
             </div>
         </footer>
     @endif
 
     @stack('scripts')
+    <x-tracking.scripts />
 </body>
 </html>

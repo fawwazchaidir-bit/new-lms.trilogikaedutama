@@ -339,3 +339,12 @@ section {
         }
     }
 }
+
+/* Paket E (E2): banner persetujuan duduk DI ATAS bar tombol utama yang menempel di bawah layar (bar beli program, Lanjut,
+   Bayar): tracking.js mengukur elemen [data-sticky-cta] di semua halaman dan mengisi --buy-bar-offset dengan tingginya
+   (0 bila tidak ada/tersembunyi), jadi keduanya tidak bertumpuk. */
+@layer components {
+    .consent-banner {
+        bottom: var(--buy-bar-offset, 0px);
+    }
+}

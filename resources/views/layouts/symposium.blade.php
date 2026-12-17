@@ -29,6 +29,7 @@
     <x-frontend.footer />
     
     @stack('scripts')
+    <x-tracking.scripts />
     @livewireScripts
 </body>
 </html>

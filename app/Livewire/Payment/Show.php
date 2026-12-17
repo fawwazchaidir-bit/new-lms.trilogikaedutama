@@ -32,6 +32,9 @@ class Show extends Component
     {
         Gate::authorize('view', $transaction);
 
+        // Audit E2: persetujuan cookie yang ditarik dihormati pada transaksi pending yang dibuka lagi.
+        \App\Support\Consent::sync($transaction);
+
         $this->transaction = $transaction;
         $this->invoice_requested = (bool) $transaction->invoice_requested;
         $this->company_name = (string) $transaction->company_name;

@@ -8,7 +8,9 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Transaction;
 use App\Services\CheckoutService;
+use App\Services\Tracking\ConversionTracker;
 use App\Support\Attribution;
+use App\Support\Consent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -60,7 +62,7 @@ class CheckoutController extends Controller
             return redirect()->route('classroom.show', $course->slug);
         }
 
-        return $this->startPayment($request, $user, $course, ['attribution' => Attribution::current($request), 'elearning_ack_required' => true]);
+        return $this->startPayment($request, $user, $course, $this->baseMeta($request));
     }
 
     /**
@@ -82,6 +84,23 @@ class CheckoutController extends Controller
             // kunci ini (pengguna login, bundle) = tidak disentuh.
             if (isset($extra['company_billing']) && $transaction->status === 'pending') {
                 $transaction->update($extra['company_billing']);
+            }
+
+            // Audit E2: transaksi pending yang dipakai ulang mengikuti persetujuan cookie SAAT INI (tidak ada data pencocokan
+            // tersisa bila persetujuan ditarik).
+            Consent::sync($transaction, $request);
+
+            // Paket E (E2): Lead untuk transaksi BARU (bukan kunjungan ulang). event_id sama untuk Pixel (browser, dibaca layar
+            // pembayaran dari flash) dan CAPI (server, setelah respons) supaya Meta mendeduplikasinya.
+            if (! $result['is_existing']) {
+                $leadId = 'lead-'.$transaction->code;
+                session()->flash('track.lead', ['event_id' => $leadId, 'value' => (int) round((float) $transaction->original_amount)]);
+
+                try {
+                    app(ConversionTracker::class)->lead($transaction, $leadId, route('courses.show', $course->slug));
+                } catch (\Throwable $e) {
+                    report($e);
+                }
             }
 
             // Auto-apply promo if provided
@@ -108,14 +127,29 @@ class CheckoutController extends Controller
         }
     }
 
-    /** @return array<string, mixed> kolom tambahan transaksi tamu: persetujuan e-learning (layar 1) dan atribusi iklan */
+    /**
+     * @return array<string, mixed> kolom tambahan transaksi baru yang berlaku untuk SEMUA pembeli: atribusi iklan
+     * (UTM, fbclid, gclid) dan persetujuan cookie. Data pencocokan Meta (fbp/fbc/IP/UA) ikut HANYA bila ada persetujuan.
+     */
+    public function baseMeta(Request $request): array
+    {
+        $utm = Attribution::current($request);
+        $meta = Consent::matchingData($request, $utm);
+        $google = Consent::googleIds($request); // client_id + session_id GA4, hanya dengan persetujuan
+        $attribution = array_merge($utm ?? [], $meta !== [] ? ['meta' => $meta] : [], $google !== [] ? ['google' => $google] : []);
+
+        return [
+            'attribution' => $attribution !== [] ? $attribution : null,
+            'marketing_consent' => Consent::granted($request),
+            // Audit E1-3: transaksi baru dari alur aplikasi wajib punya persetujuan e-learning sebelum bisa dibayar/dilunasi.
+            'elearning_ack_required' => true,
+        ];
+    }
+
+    /** @return array<string, mixed> kolom tambahan transaksi tamu: persetujuan e-learning (layar 1) + baseMeta */
     public function checkoutMeta(Request $request): array
     {
-        return [
-            'elearning_ack_at' => now(),
-            'elearning_ack_required' => true,
-            'attribution' => Attribution::current($request),
-        ];
+        return ['elearning_ack_at' => now()] + $this->baseMeta($request);
     }
 
     /**
@@ -152,7 +186,7 @@ class CheckoutController extends Controller
 
         try {
             // Paket E (E1): atribusi iklan ikut disimpan; persetujuan e-learning dikumpulkan di layar pembayaran.
-            $result = $this->checkoutService->findOrCreateBundleTransaction($user, $bundle, ['attribution' => Attribution::current(), 'elearning_ack_required' => true]);
+            $result = $this->checkoutService->findOrCreateBundleTransaction($user, $bundle, $this->baseMeta(request()));
             return redirect()->route('payment.show', $result['transaction']->code);
         } catch (CheckoutException $e) {
             if ($e->getMessage() === 'REDIRECT_RECREATE') {
