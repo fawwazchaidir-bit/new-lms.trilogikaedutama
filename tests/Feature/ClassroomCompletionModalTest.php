@@ -6,11 +6,12 @@ use App\Livewire\Classroom\Show;
 use App\Models\Category;
 use App\Models\Certificate;
 use App\Models\Course;
-use App\Models\CourseGrade;
 use App\Models\CourseModule;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
+use App\Models\PostTestAttempt;
 use App\Models\User;
+use App\Services\GradingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Livewire\Features\SupportTesting\Testable;
@@ -29,7 +30,7 @@ class ClassroomCompletionModalTest extends TestCase
     use RefreshDatabase;
     use BuildsLmsFixtures;
 
-    /** @return array{0: Course, 1: User, 2: string} kursus (2 lesson, semuanya selesai, nilai lulus), peserta terdaftar, slug lesson. */
+    /** @return array{0: Course, 1: User, 2: string} kursus (2 lesson, semuanya selesai, Post-Test lulus 90), peserta terdaftar, slug lesson. */
     private function completedCourse(): array
     {
         $course = $this->makeCourse(null, ['title' => 'Kursus Selesai Uji']);
@@ -46,14 +47,11 @@ class ClassroomCompletionModalTest extends TestCase
             LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'is_completed' => true, 'completed_at' => now()]);
         }
 
-        CourseGrade::create([
-            'user_id' => $student->id,
-            'course_id' => $course->id,
-            'final_score' => 90,
-            'grade' => 'Kompeten',
-            'passed' => true,
-            'calculated_at' => now(),
-        ]);
+        // E12-1: nilai akhir dihitung ulang dari data penilaian sebelum sertifikat terbit, jadi CourseGrade lulus harus datang dari
+        // Post-Test yang benar-benar lulus (tanpa kuis, nilai akhir = skor Post-Test), bukan baris yang disisipkan manual.
+        $postTest = $this->makeTest($course, 'post_test', 2, ['passing_score' => 60]);
+        PostTestAttempt::create(['user_id' => $student->id, 'post_test_id' => $postTest->id, 'score' => 90, 'passed' => true, 'started_at' => now(), 'completed_at' => now()]);
+        app(GradingService::class)->updateCourseGrade($student->id, $course->id);
 
         return [$course, $student, 'lesson-b'];
     }
@@ -164,5 +162,28 @@ class ClassroomCompletionModalTest extends TestCase
             ->assertDontSee('Selamat!');
 
         $this->assertSame(0, Certificate::where('user_id', $student->id)->count());
+    }
+
+    /**
+     * Bug yang dikunci: komponen mengisi $certificateData dengan key code/uuid/issued_at/download_url, tetapi view membaca
+     * certificate_code/validation_url, sehingga modal menampilkan nomor "N/A" dan tombol "Lihat Sertifikat" tidak pernah muncul.
+     */
+    public function test_modal_shows_the_issued_certificate_code_and_a_link_to_the_certificate(): void
+    {
+        [$course, $student, $slug] = $this->completedCourse();
+
+        $component = $this->openClassroom($course, $student, $slug)
+            ->call('checkCourseCompletion')
+            ->assertHasNoErrors()
+            ->assertSet('showCompletionModal', true);
+
+        $certificate = Certificate::where('user_id', $student->id)->where('course_id', $course->id)->firstOrFail();
+        $this->assertNotEmpty($certificate->certificate_code);
+
+        $component
+            ->assertSee($certificate->certificate_code)
+            ->assertDontSee('N/A')
+            ->assertSee('Lihat Sertifikat')
+            ->assertSee('href="' . route('certificate.show', $certificate->uuid) . '"', false);
     }
 }
