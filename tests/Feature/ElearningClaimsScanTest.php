@@ -134,6 +134,86 @@ class ElearningClaimsScanTest extends TestCase
         $this->assertSame([], $violations, "Teks yang menjanjikan program BNSP untuk produk e-learning:\n".implode("\n", $violations));
     }
 
+    /**
+     * Audit E6 (MINOR): isi per kursus di config/program_pages.php ikut dipindai. Pengecualian yang disengaja dan terbatas:
+     * deskripsi program BNSP terpisah (`certification_lines`, `upsell_title`, `upsell_text`), pertanyaan FAQ (menanyakan
+     * hal yang dijawab "tidak"), dan jawaban FAQ yang hanya tampil bila kursus punya program BNSP (`only_with_certification`).
+     *
+     * @return array<string, string> jalur => teks
+     */
+    private function configTexts(): array
+    {
+        $allowedKeys = ['certification_lines', 'upsell_title', 'upsell_text'];
+        $texts = [];
+
+        $walk = function ($node, string $path, bool $exempt) use (&$walk, &$texts, $allowedKeys) {
+            if (is_array($node) && isset($node['a'], $node['q'])) {          // butir FAQ
+                $exempt = $exempt || ! empty($node['only_with_certification']);
+                $node = ['a' => $node['a']];                                  // pertanyaan dikecualikan
+            }
+
+            if (is_array($node)) {
+                foreach ($node as $key => $value) {
+                    $walk($value, $path.'.'.$key, $exempt || in_array($key, $allowedKeys, true));
+                }
+
+                return;
+            }
+
+            if (is_string($node) && ! $exempt) {
+                $texts[$path] = $node;
+            }
+        };
+
+        $walk(config('program_pages.courses'), 'program_pages.courses', false);
+        $walk(['ack' => config('checkout.elearning_ack_text')], 'checkout', false);
+
+        return $texts;
+    }
+
+    public function test_isi_per_kursus_di_config_tidak_menjanjikan_program_bnsp(): void
+    {
+        $texts = $this->configTexts();
+        $this->assertNotEmpty($texts);
+
+        $violations = [];
+        foreach ($texts as $path => $text) {
+            foreach ($this->patterns() as $pattern) {
+                if ($this->patternMatches($pattern, $text)) {
+                    $violations[] = "{$path} [{$pattern}] {$text}";
+                }
+            }
+        }
+
+        $this->assertSame([], $violations, "Isi config yang menjanjikan program BNSP untuk produk e-learning:\n".implode("\n", $violations));
+    }
+
+    public function test_pemindai_config_menangkap_pelanggaran_dan_menghormati_pengecualian(): void
+    {
+        config(['program_pages.courses.uji' => [
+            'subtitle' => 'Dapatkan Sertifikat Kompetensi BNSP setelah lulus',                     // dilarang
+            'certification_lines' => ['Sertifikat Kompetensi BNSP bila kompeten'],                 // pengecualian
+            'upsell_title' => 'Ingin gelar CPT?',                                                   // pengecualian
+            'faq' => [
+                ['q' => 'Apakah ada sesi live?', 'a' => 'Tidak ada sesi live.'],                   // pertanyaan dikecualikan, jawaban penyangkalan
+                ['q' => 'BNSP?', 'a' => 'Sertifikat Kompetensi BNSP diperoleh di web utama.', 'only_with_certification' => true],
+                ['q' => 'Apa yang didapat?', 'a' => 'Anda mendapat gelar CPT.'],                   // dilarang
+            ],
+        ]]);
+
+        $texts = array_filter($this->configTexts(), fn ($path) => str_starts_with($path, 'program_pages.courses.uji'), ARRAY_FILTER_USE_KEY);
+        $flagged = [];
+        foreach ($texts as $path => $text) {
+            $flagged[$path] = $this->anyMatch($text);
+        }
+
+        $this->assertSame([
+            'program_pages.courses.uji.subtitle' => true,
+            'program_pages.courses.uji.faq.0.a' => false,
+            'program_pages.courses.uji.faq.2.a' => true,
+        ], $flagged);
+    }
+
     public function test_pengecualian_hanya_blok_perbandingan_dan_berkasnya_ada(): void
     {
         foreach (self::EXCEPTIONS as $relative) {
