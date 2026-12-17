@@ -58,3 +58,29 @@ Penggabungan ini sudah dicoba auditor: tidak ada bentrok makna dengan E7, dan pe
 
 - **`CHECKOUT_VA_EMAIL_INSTRUCTION=false` (bawaan)** sudah benar. Nyalakan hanya setelah E10 benar-benar mengirim instruksi VA lewat email.
 - **E16 tidak butuh migrasi.**
+
+---
+
+## 6. Audit ulang setelah perbaikan (17 Des 2026)
+
+**Head:** `84d6b41` (perbaikan `e3376f6`, lalu `main` `83380d0` digabung dan `public/build` dibangun ulang). **CI lokal: 1.919 lulus, 0 gagal.**
+
+| Temuan | Status |
+|---|---|
+| E16-1 Rp 0 tanpa centang | **Diperbaiki.** Transaksi Rp 0 yang belum lunas diarahkan ke halaman pembayaran sebelum ada panggilan ke Midtrans atau `handlePaymentSuccess`. Ada test |
+| E16-2 Midtrans lambat/putus | **Diperbaiki.** Timeout 8 detik dan penanganan galat hanya di pembungkus. Gangguan di-cache 30 detik, "tidak ditemukan" 15 detik. Jalur D3 identik dengan `main`. Ada test |
+| Tautan kode lama | **Diperbaiki.** Diarahkan ke halaman pembayaran dengan penjelasan |
+| Polling "berakhir" | **Diperbaiki.** VA yang kedaluwarsa menurut Midtrans dilaporkan berakhir walau database masih pending |
+| Batas laju bersama | **Diperbaiki.** Prefix `waiting-status` tersendiri |
+| `expiry_time` kosong | **Diperbaiki.** Catatan umum, tanpa hitung mundur palsu |
+| Cache hanya respons valid | **Diperbaiki** |
+| Status tak dikenal (mis. refund) masih menampilkan VA | Belum, NIT. Kecil kemungkinannya untuk VA |
+
+Penggabungan `main` benar:
+- `FINANCE_EMAIL` dan `CHECKOUT_VA_EMAIL_INSTRUCTION` keduanya ada;
+- rute `checkout.receipt` dan `checkout.waiting(.status)` ada di grup `auth`;
+- tidak ada isi E5/E7 yang hilang.
+
+Test lama tidak diubah (hanya 2 berkas test baru).
+
+**Putusan: siap merge.**
