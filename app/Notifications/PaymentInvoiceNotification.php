@@ -67,10 +67,10 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
         if ($transaction->bundle_id && $transaction->bundle) {
             $itemName = $transaction->bundle->title;
             $firstCourse = $transaction->bundle->courses->first();
-            $ctaUrl = $firstCourse ? url('/classroom/' . $firstCourse->slug) : url('/courses');
+            $ctaUrl = $firstCourse ? route('classroom.show', $firstCourse->slug) : url('/courses');
         } else {
             $itemName = $transaction->course->title ?? 'Kursus';
-            $ctaUrl = $transaction->course ? url('/classroom/' . $transaction->course->slug) : url('/courses');
+            $ctaUrl = $transaction->course ? route('classroom.show', $transaction->course->slug) : url('/courses');
         }
 
         $paymentType = $transaction->payment_type;
@@ -95,10 +95,10 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
         // Build the notification URL
         if ($transaction->bundle_id && $transaction->bundle) {
             $firstCourse = $transaction->bundle->courses->first();
-            $url = $firstCourse ? '/classroom/' . $firstCourse->slug : '/courses';
+            $url = $firstCourse ? route('classroom.show', $firstCourse->slug, false) : '/courses';
             $itemLabel = $transaction->bundle->title;
         } else {
-            $url = $transaction->course ? '/classroom/' . $transaction->course->slug : '/courses';
+            $url = $transaction->course ? route('classroom.show', $transaction->course->slug, false) : '/courses';
             $itemLabel = $transaction->course->title ?? 'Kursus';
         }
 

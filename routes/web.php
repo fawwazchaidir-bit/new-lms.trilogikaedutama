@@ -30,6 +30,16 @@ Route::get('/courses', [App\Http\Controllers\CourseController::class, 'index'])-
 Route::get('/courses/{slug}', [App\Http\Controllers\CourseController::class, 'show'])->name('courses.show');
 Route::get('/promos/{slug}', [PromoController::class, 'show'])->name('promos.show');
 
+// Tautan lama /classroom/{slug} (dipakai email pembayaran dan pengingat tugas sebelum diperbaiki; rute itu tidak pernah ada
+// sehingga 404). Email yang sudah terkirim ke pembeli tetap berisi tautan ini, jadi dialihkan ke rute kelas yang benar.
+// Belum login: rute kelas meminta masuk dulu dan kembali ke sini.
+Route::get('/classroom/{slug}', function (\Illuminate\Http\Request $request, string $slug) {
+    $target = route('classroom.show', ['course' => $slug]);
+    $query = $request->server->get('QUERY_STRING');
+
+    return redirect($query ? $target.'?'.$query : $target);
+})->name('classroom.legacy');
+
 Route::get('/dashboard', function () {
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
