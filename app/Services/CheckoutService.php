@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Models\TransactionCode;
 use App\Models\User;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -694,6 +695,60 @@ class CheckoutService
         }
 
         return $http->get($apiUrl);
+    }
+
+    /** Batas waktu (detik) panggilan status Midtrans untuk layar menunggu bayar. Hanya pembungkus bertembolok ini; jalur pelunasan D3 tetap memakai bawaan. */
+    public const WAITING_STATUS_TIMEOUT = 8;
+
+    /**
+     * Paket E (E16): status Midtrans dengan cache pendek per order_id, untuk layar menunggu bayar yang diperiksa berkala oleh
+     * banyak pembeli. Hanya jawaban SUKSES yang memuat `transaction_status` yang disimpan ($ttl detik). Jawaban tanpa status
+     * (404, atau HTTP 200 berisi status_code 404) disimpan singkat sebagai "belum ada" (15 detik); gangguan (galat koneksi,
+     * timeout, 5xx, 429) disimpan 30 detik sebagai "gagal" supaya banyak tab tidak menumpuk panggilan yang menahan worker PHP.
+     * Timeout pendek (WAITING_STATUS_TIMEOUT) dan penangkapan galat hanya di sini: handlePaymentSuccess() tetap bertanya langsung
+     * lewat fetchMidtransStatus() dengan perilaku lama, dan galatnya tetap ditangani pemanggilnya.
+     *
+     * @return array|null null bila belum ada tagihan atau Midtrans tidak menjawab (tampilan ramah, bukan error 500)
+     */
+    public function fetchMidtransStatusCached(string $orderId, int $ttl = 60): ?array
+    {
+        $key = 'midtrans-status:'.$orderId;
+        $hit = Cache::get($key);
+
+        if (is_array($hit)) {
+            return $hit;
+        }
+
+        if (Cache::has($key.':miss') || Cache::has($key.':down')) {
+            return null;
+        }
+
+        try {
+            $response = $this->requestMidtransStatus($orderId, self::WAITING_STATUS_TIMEOUT);
+        } catch (\Throwable $e) {
+            // Hanya kelas galat yang dicatat: pesan koneksi bisa memuat alamat/URL.
+            Log::warning('midtrans.status_unreachable', ['order_id' => $orderId, 'exception' => $e::class]);
+            Cache::put($key.':down', 1, 30);
+
+            return null;
+        }
+
+        $data = $response->successful() ? $response->json() : null;
+
+        if (is_array($data) && is_string($data['transaction_status'] ?? null) && $data['transaction_status'] !== '') {
+            Cache::put($key, $data, $ttl);
+
+            return $data;
+        }
+
+        if ($response->serverError() || $response->status() === 429) {
+            Log::warning('midtrans.status_unavailable', ['order_id' => $orderId, 'http_status' => $response->status()]);
+            Cache::put($key.':down', 1, 30);
+        } else {
+            Cache::put($key.':miss', 1, 15);
+        }
+
+        return null;
     }
 
     /**
