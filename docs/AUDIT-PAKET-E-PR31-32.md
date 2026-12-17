@@ -83,7 +83,7 @@
 | # | Pertanyaan | Rekomendasi auditor |
 |---|---|---|
 | 1 | Klaim bersyarat di teks admin | **Diputuskan 17 Des: diblokir otomatis** (bagian 3.1) |
-| 2 | `FINANCE_EMAIL` produksi diisi alamat siapa? | Wajib diisi sebelum rilis. Tanpa itu, bagian data perusahaan sebaiknya disembunyikan |
+| 2 | `FINANCE_EMAIL` produksi | **Diputuskan 17 Des: `FINANCE_EMAIL=finance@trilogikaedutama.id`.** Diisi di `.env` produksi saat rilis E7 (lewat `.env.baru` + `validasi-env.php`). Sebelum rilis, kirim satu email uji dan pastikan kotak masuk finance menerimanya (bukan spam) |
 
 ### 3.1 Keputusan pemilik (17 Des 2026): klaim bersyarat di teks admin **diblokir otomatis**
 
