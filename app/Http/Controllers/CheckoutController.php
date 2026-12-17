@@ -8,7 +8,9 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Transaction;
 use App\Services\CheckoutService;
+use App\Services\Tracking\ConversionTracker;
 use App\Support\Attribution;
+use App\Support\Consent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -60,7 +62,7 @@ class CheckoutController extends Controller
             return redirect()->route('classroom.show', $course->slug);
         }
 
-        return $this->startPayment($request, $user, $course, ['attribution' => Attribution::current($request)]);
+        return $this->startPayment($request, $user, $course, $this->baseMeta($request));
     }
 
     /**
@@ -77,6 +79,19 @@ class CheckoutController extends Controller
             $result = $this->checkoutService->findOrCreateCourseTransaction($user, $course, $extra, (bool) config('checkout.carry_method_to_snap'));
             $transaction = $result['transaction'];
             $transactionCode = $transaction->code;
+
+            // Paket E (E2): Lead untuk transaksi BARU (bukan kunjungan ulang). event_id sama untuk Pixel (browser, dibaca layar
+            // pembayaran dari flash) dan CAPI (server, setelah respons) supaya Meta mendeduplikasinya.
+            if (! $result['is_existing']) {
+                $leadId = 'lead-'.$transaction->code;
+                session()->flash('track.lead', ['event_id' => $leadId, 'value' => (int) round((float) $transaction->original_amount)]);
+
+                try {
+                    app(ConversionTracker::class)->lead($transaction, $leadId, route('courses.show', $course->slug));
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
 
             // Auto-apply promo if provided
             $promo = $request->input('promo', $request->query('promo'));
@@ -102,13 +117,26 @@ class CheckoutController extends Controller
         }
     }
 
-    /** @return array<string, mixed> kolom tambahan transaksi tamu: persetujuan e-learning (layar 1) dan atribusi iklan */
+    /**
+     * @return array<string, mixed> kolom tambahan transaksi baru yang berlaku untuk SEMUA pembeli: atribusi iklan
+     * (UTM, fbclid, gclid) dan persetujuan cookie. Data pencocokan Meta (fbp/fbc/IP/UA) ikut HANYA bila ada persetujuan.
+     */
+    public function baseMeta(Request $request): array
+    {
+        $utm = Attribution::current($request);
+        $meta = Consent::matchingData($request, $utm);
+        $attribution = array_merge($utm ?? [], $meta !== [] ? ['meta' => $meta] : []);
+
+        return [
+            'attribution' => $attribution !== [] ? $attribution : null,
+            'marketing_consent' => Consent::granted($request),
+        ];
+    }
+
+    /** @return array<string, mixed> kolom tambahan transaksi tamu: persetujuan e-learning (layar 1) + baseMeta */
     public function checkoutMeta(Request $request): array
     {
-        return [
-            'elearning_ack_at' => now(),
-            'attribution' => Attribution::current($request),
-        ];
+        return ['elearning_ack_at' => now()] + $this->baseMeta($request);
     }
 
     /**
@@ -145,7 +173,7 @@ class CheckoutController extends Controller
 
         try {
             // Paket E (E1): atribusi iklan ikut disimpan; persetujuan e-learning dikumpulkan di layar pembayaran.
-            $result = $this->checkoutService->findOrCreateBundleTransaction($user, $bundle, ['attribution' => Attribution::current()]);
+            $result = $this->checkoutService->findOrCreateBundleTransaction($user, $bundle, $this->baseMeta(request()));
             return redirect()->route('payment.show', $result['transaction']->code);
         } catch (CheckoutException $e) {
             if ($e->getMessage() === 'REDIRECT_RECREATE') {

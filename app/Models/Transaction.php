@@ -30,6 +30,9 @@ class Transaction extends Model
         'elearning_ack_at',
         'attribution',
         'selected_method',
+        'marketing_consent',
+        'capi_purchase_sent_at',
+        'capi_purchase_failed_at',
     ];
 
     protected $casts = [
@@ -40,6 +43,9 @@ class Transaction extends Model
         'needs_review_at' => 'datetime',
         'elearning_ack_at' => 'datetime',
         'attribution' => 'array',
+        'marketing_consent' => 'boolean',
+        'capi_purchase_sent_at' => 'datetime',
+        'capi_purchase_failed_at' => 'datetime',
     ];
 
     /**

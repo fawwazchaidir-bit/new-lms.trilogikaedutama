@@ -12,7 +12,12 @@ function initBuyBar() {
 
     let heroOut = false;
     let footerIn = false;
-    const render = () => bar.setAttribute('data-visible', heroOut && !footerIn ? 'true' : 'false');
+    const render = () => {
+        const visible = heroOut && !footerIn;
+        bar.setAttribute('data-visible', visible ? 'true' : 'false');
+        // Banner persetujuan (E2) berada di atas bar, bukan di atasnya secara bertumpuk.
+        document.documentElement.style.setProperty('--buy-bar-offset', visible ? `${bar.offsetHeight}px` : '0px');
+    };
 
     new IntersectionObserver(([entry]) => {
         // "Keluar layar" = sudah digulir lewat (bukan masih di bawah layar saat halaman baru dibuka).

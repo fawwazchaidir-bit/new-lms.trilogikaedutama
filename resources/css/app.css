@@ -339,3 +339,11 @@ section {
         }
     }
 }
+
+/* Paket E (E2): banner persetujuan duduk DI ATAS bar beli ponsel: program-page.js mengisi --buy-bar-offset dengan tinggi
+   bar saat bar terlihat (0 bila tidak), jadi keduanya tidak bertumpuk. */
+@layer components {
+    .consent-banner {
+        bottom: var(--buy-bar-offset, 0px);
+    }
+}

@@ -15,6 +15,9 @@ Route::get('/', function () {
     return view('welcome', compact('featuredCourses'));
 });
 
+// Paket E (E2): kebijakan privasi (teks dari pemilik; banner persetujuan menautkannya).
+Route::view('/kebijakan-privasi', 'legal.privacy')->name('privacy');
+
 Route::get('/about', function () {
     return view('about');
 })->name('about');

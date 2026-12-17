@@ -10,6 +10,12 @@
     $user = $transaction->user;
     $carry = (bool) config('checkout.carry_method_to_snap');
     $amount = (int) round($transaction->amount);
+    // Paket E (E2/E3): AddPaymentInfo memakai nilai setelah promo; Lead (flash dari checkout) dipicu sekali di halaman ini.
+    $tracking = \App\Support\TrackingContext::current();
+    $tracking->product($transaction->bundle_id ?: $transaction->course_id, (string) ($item?->title ?? 'Pembelian'), $amount);
+    if ($flashLead = session('track.lead')) {
+        $tracking->lead((string) $flashLead['event_id'], (int) $flashLead['value']);
+    }
     $snapJsUrl = config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
 @endphp
 

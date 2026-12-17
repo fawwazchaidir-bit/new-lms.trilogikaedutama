@@ -33,6 +33,10 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: \App\Http\Middleware\DeprecatedApiAuthGet::class,
         );
 
+        // Paket E (E2): cookie yang dipasang JavaScript/Pixel (persetujuan, fbp/fbc, _ga) bukan cookie terenkripsi Laravel;
+        // tanpa pengecualian ini EncryptCookies membuangnya dan server tidak bisa membaca persetujuan pembeli.
+        $middleware->encryptCookies(except: ['te_consent', '_fbp', '_fbc', '_ga']);
+
         $middleware->validateCsrfTokens(except: [
             'api/*',
             'api/midtrans/callback',
