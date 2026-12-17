@@ -24,6 +24,9 @@ class Show extends Component
     {
         Gate::authorize('view', $transaction);
 
+        // Audit E2: persetujuan cookie yang ditarik dihormati pada transaksi pending yang dibuka lagi.
+        \App\Support\Consent::sync($transaction);
+
         $this->transaction = $transaction;
         // Set expiry time to 24 hours after transaction creation
         $this->expiryTime = $transaction->created_at->addHours(24);

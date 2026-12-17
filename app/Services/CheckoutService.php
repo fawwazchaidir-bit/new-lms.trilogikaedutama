@@ -285,7 +285,7 @@ class CheckoutService
      */
     private function checkoutMeta(array $extra): array
     {
-        return array_intersect_key($extra, array_flip(['elearning_ack_at', 'elearning_ack_required', 'attribution']));
+        return array_intersect_key($extra, array_flip(['elearning_ack_at', 'elearning_ack_required', 'attribution', 'marketing_consent']));
     }
 
     /** Isi kolom tambahan yang masih kosong pada transaksi pending yang sudah ada (tidak pernah menimpa yang terisi). */
@@ -811,6 +811,7 @@ class CheckoutService
             $transaction->refresh();
             $this->sendPaymentNotifications($transaction);
             $this->notifyEnrollment($transaction, $newEnrollments ?? []);
+            $this->trackPurchase($transaction);
         }
 
         return $outcome;
@@ -1099,6 +1100,19 @@ class CheckoutService
             } catch (\Exception $e) {
                 Log::error('Failed to send instructor enrollment notification', ['transaction_code' => $transaction->code, 'exception' => get_class($e)]);
             }
+        }
+    }
+
+    /**
+     * Paket E (E2/E3): kabar konversi ke Meta/Google. Setelah commit, di luar transaksi DB, tepat sekali per transaksi
+     * (hanya dari blok outcome === 'paid'). Galat apa pun tidak boleh mengubah hasil pembayaran.
+     */
+    private function trackPurchase(Transaction $transaction): void
+    {
+        try {
+            app(\App\Services\Tracking\ConversionTracker::class)->purchase($transaction);
+        } catch (\Throwable $e) {
+            Log::warning('tracking.purchase_failed', ['transaction_code' => $transaction->code, 'exception' => get_class($e)]);
         }
     }
 
