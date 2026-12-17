@@ -49,7 +49,7 @@
         </ul>
     @endif
 
-    <x-program.buy-button :course="$course" :enrolled="$page->enrolled" source="card" :promo="$page->promo['code'] ?? null"
+    <x-program.buy-button :course="$course" :enrolled="$page->enrolled" source="card" :renewal="(bool) $page->accessExpiredAt" :promo="$page->promo['code'] ?? null"
         data-buy-hero class="min-h-[56px] lg:min-h-[58px] text-[20px] lg:text-[21px]" />
 
     @unless ($page->enrolled)

@@ -8,12 +8,14 @@
       source   : hero | card | bar | closing | compare (dicatat di event)
       promo    : kode promo dari URL halaman program, diteruskan ke checkout
       label    : teks tombol beli (bawaan: "Beli Kelas Sekarang")
+      renewal  : bool, masa akses peserta sudah habis (E17): tombol beli menjadi "Perpanjang Akses"
 --}}
-@props(['course', 'enrolled' => false, 'source' => 'card', 'promo' => null, 'label' => null])
+@props(['course', 'enrolled' => false, 'source' => 'card', 'promo' => null, 'label' => null, 'renewal' => false])
 
 @php
     $free = (float) $course->price <= 0;
-    $text = $label ?? ($free ? 'Bergabung Gratis' : 'Beli Kelas Sekarang');
+    // E17: peserta yang masa aksesnya habis ($renewal) melihat "Perpanjang Akses", bukan "Beli".
+    $text = $label ?? ($renewal ? 'Perpanjang Akses' : ($free ? 'Bergabung Gratis' : 'Beli Kelas Sekarang'));
     $query = array_filter(['promo' => $promo]);
 @endphp
 

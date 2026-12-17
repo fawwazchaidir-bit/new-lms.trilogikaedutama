@@ -68,8 +68,14 @@ class CourseController extends Controller
             ->grantsAccess()
             ->exists();
 
+        // Paket E (E17): enrollment yang masa aksesnya habis tampil sebagai pembeli yang boleh memperpanjang ("Perpanjang Akses"),
+        // dengan tanggal habisnya; nilai, progres, dan sertifikat tetap ada.
         $promo = $request->query('promo');
         $page = new ProgramPage($course, $enrolled, is_string($promo) ? $promo : null);
+
+        if (auth()->check() && ! $enrolled) {
+            $page->accessExpiredAt = Enrollment::where('user_id', auth()->id())->where('course_id', $course->id)->expired()->first()?->expires_at;
+        }
 
         return view('courses.show', compact('course', 'page'));
     }

@@ -1,0 +1,54 @@
+# E17 — Masa akses 12 bulan (Paket E, Gelombang 2)
+
+Spesifikasi: `docs/INSTRUKSI-DEV-KONVERSI-HALAMAN-PROGRAM.md` bagian 8.12. Dokumen ini mencatat apa yang berubah, daftar titik akses yang diaudit, dan langkah rilis.
+
+## Data (semua aditif, nullable, tanpa isi data lewat migrasi)
+
+| Kolom | Arti |
+|---|---|
+| `enrollments.expires_at` | Batas akses. `NULL` = tanpa batas (semua enrollment lama dan peserta dari web utama). |
+| `enrollments.expiry_reminded_for` | Nilai `expires_at` yang sudah dikirimi pengingat 30 hari (idempotensi per masa akses). |
+| `courses.access_duration_days` | Lama akses sekali beli. `NULL` = tanpa batas. Admin mengisi `365` (Admin → Edit kursus → Masa Akses) **setelah** deploy dan QA. |
+
+## Aturan
+
+- **Satu syarat akses**: `Enrollment::scopeGrantsAccess()` = status `active`/`completed` DAN (`expires_at` NULL atau di masa depan). `scopeEnrolled()` = status saja (daftar "kelas saya", sertifikat). `scopeExpired()` = terdaftar tetapi habis.
+- **Pembelian lewat checkout LMS** (kursus, bundle, gratis): `Enrollment::grantByPurchase()`. Baru atau diaktifkan lagi dari `cancelled`: sekarang + durasi. Masih aktif: tanggal habis + durasi. Sudah habis: sekarang + durasi. Akses tanpa batas (`NULL`) tetap tanpa batas, jadi pembelian **tidak pernah memperpendek** akses. Kursus tanpa durasi: tanpa batas. Dipanggil hanya saat transaksi berpindah ke lunas (di bawah kunci baris transaksi), jadi webhook ulang tidak memperpanjang dua kali.
+- **Web utama (`POST /api/v1/enroll`)**: `expires_at = NULL`, juga bila sebelumnya terbatas atau sudah habis.
+- **Pendaftaran manual admin**: tanpa batas kecuali admin memilih tanggal (akhir hari WIB). Admin bisa mengubah atau menghapus batas dari tabel (kolom "Akses s.d.").
+- **Setelah habis**: materi, kuis, pre/post-test, tugas, dan unduhan terkunci dengan pesan "Masa akses kelas berakhir pada {tanggal}"; halaman program menampilkan tombol "Perpanjang Akses" ke checkout kursus yang sama. Nilai, progres, dan sertifikat tidak dihapus. Sertifikat yang sudah terbit tetap bisa diunduh dan divalidasi (tidak bergantung enrollment); halaman "selesai" menampilkan sertifikat yang sudah ada tetapi tidak menerbitkan yang baru. Pelajaran pratinjau tetap terbuka, seperti untuk pengunjung biasa.
+
+## Daftar titik akses yang diaudit
+
+| Titik akses | Berkas | Cara menjaga |
+|---|---|---|
+| Halaman kelas (pelajaran, pre-test, post-test, tugas akhir) | `Livewire/Classroom/Show.php` (`mount`) | `Enrollment::...->grantsAccess()`; yang habis diarahkan ke halaman program dengan pesan tanggal |
+| Aksi di tab kelas yang masih terbuka (selesai, kirim tugas, progres) | `Show::hydrate()` | akses dibaca ulang tiap permintaan Livewire; hilang = 403 |
+| Pencatatan progres | `Show::toggleComplete` | `grantsAccess()` (sudah ada) |
+| Kuis pelajaran | `Livewire/Classroom/QuizPlayer.php` | hook `Livewire/Hooks/EnforceCourseAccess` (tiap permintaan) |
+| Pre-test | `Livewire/Classroom/PreTestPlayer.php` | hook yang sama |
+| Post-test | `Livewire/Classroom/PostTestPlayer.php` | hook yang sama |
+| Tugas akhir | `Livewire/Classroom/SubmissionForm.php` (`submit`) | sebelumnya `whereIn('status', ['active','completed'])`, kini `grantsAccess()` |
+| Dokumen PDF pelajaran | `Http/Controllers/LessonDocumentController.php` | `grantsAccess()` (sudah ada, kini ikut masa akses) |
+| Unduhan berkas tugas pelajaran | `Http/Controllers/LessonTaskDownloadController.php` | `grantsAccess()` (sama) |
+| Halaman program (tombol Lanjutkan/Beli/Perpanjang) | `Http/Controllers/CourseController.php` | `grantsAccess()`; yang habis melihat "Perpanjang Akses" |
+| Checkout kursus dan bundle ("sudah terdaftar") | `Http/Controllers/CheckoutController.php` (2 tempat) | `grantsAccess()`: yang habis tidak ditolak, bisa beli ulang |
+| Halaman selesai / sertifikat | `Livewire/Course/Completion.php` | `enrolled()` untuk melihat sertifikat yang ada; `hasAccess()` untuk menerbitkan |
+| Dasbor siswa | `Livewire/User/Dashboard.php` | `enrolled()`: kelas habis tetap tampil dengan "Perpanjang akses" |
+| Admin: pendaftaran manual | `Livewire/Admin/ManualEnrollment.php` | tanggal opsional, ubah batas, kolom "Akses s.d." |
+| API web utama | `Http/Controllers/Api/EnrollmentApiController.php` | `expires_at = NULL` |
+| Pengingat belajar dan tugas akhir (D1) | `Console/Commands/SendReminderNotifications.php` | `grantsAccess()`: peserta yang habis tidak diingatkan |
+| Sertifikat (PDF, validasi) | `CertificatePdfController`, `Livewire/Certificate/Validate` | tidak bergantung enrollment (tidak diubah) |
+| Unduh tugas akhir milik sendiri | `SubmissionDownloadController` | tidak bergantung masa akses (berkas milik peserta; tidak diubah) |
+
+Tes `tidak_ada_pemeriksaan_akses_mentah_di_luar_model_enrollment` memindai `app/` agar pola lama `whereIn('status', ['active','completed'])` tidak muncul lagi di luar model.
+
+## Pengingat 30 hari
+
+`php artisan enrollments:remind-expiring [--dry-run] [--limit=N] [--days=30]`. Pola D1: batas per eksekusi, jeda antar email, dilewati bila job pengingat sebelumnya belum habis, idempoten per enrollment per masa akses. **Tidak dijadwalkan di kode**; dijalankan manual sampai pemilik memasang `schedule:run` (`docs/ops/CRON-CPANEL.md` bagian 11).
+
+## Langkah rilis
+
+1. Migrasi lebih dulu (aditif; tidak mengubah perilaku apa pun selama `access_duration_days` kosong).
+2. **Segera setelah deploy**, isi `access_duration_days = 365` untuk kursus e-learning (Admin → Edit kursus). Selama kolom ini kosong, halaman program dan ringkasan checkout menyebut "Akses tanpa batas waktu" (benar untuk keadaan itu), bukan "12 bulan". Hanya pembelian SETELAH diisi yang mendapat batas; enrollment yang sudah ada tetap tanpa batas.
+3. QA: beli satu kursus di sandbox, cek `Akses berlaku s.d.` di layar sukses dan dasbor; ubah `expires_at` ke kemarin lewat admin dan pastikan kelas terkunci, sertifikat tetap bisa dibuka, dan "Perpanjang Akses" membuka checkout.

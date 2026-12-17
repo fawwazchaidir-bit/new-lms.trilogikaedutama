@@ -25,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configureCertificateRateLimiters();
         $this->configureCheckoutRateLimiters();
         $this->forceCanonicalUrl();
+
+        // Paket E (E17): kuis dan pre/post-test memeriksa ulang masa akses di setiap permintaan Livewire.
+        \Livewire\Livewire::componentHook(\App\Livewire\Hooks\EnforceCourseAccess::class);
     }
 
     /**

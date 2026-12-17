@@ -40,6 +40,34 @@ class Show extends Component
     #[Locked] public ?LessonTaskSubmission $studentSubmission = null;
     public string $successMessage = '';
 
+    /** Paket E (E17): tanggal habisnya masa akses peserta ini (Y-m-d H:i:s UTC) bila enrollment-nya sudah kedaluwarsa. */
+    #[Locked] public ?string $accessExpiredAt = null;
+
+    /**
+     * Setiap permintaan Livewire berikutnya (klik "selesai", kirim tugas, dst.) memeriksa ulang akses dari database: tab yang
+     * masih terbuka setelah masa akses habis (atau enrollment dibatalkan) tidak boleh terus menyimpan progres atau tugas.
+     */
+    public function hydrate(): void
+    {
+        if ($this->isEnrolled && ! $this->isPreviewMode) {
+            abort_unless(
+                \App\Models\Enrollment::userHasAccess(auth()->id(), $this->course->id),
+                403,
+                'Masa akses kelas ini sudah berakhir. Muat ulang halaman untuk memperpanjang akses.'
+            );
+        }
+    }
+
+    /** Tolak akses ke bagian kelas: pesan khusus bila masa akses habis, selain itu pesan umum. Arahkan ke halaman program (tombol beli/perpanjang). */
+    private function denyAccess(string $generic)
+    {
+        session()->flash('error', $this->accessExpiredAt
+            ? 'Masa akses kelas berakhir pada '.\Illuminate\Support\Carbon::parse($this->accessExpiredAt, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y').'. Perpanjang akses untuk melanjutkan belajar.'
+            : $generic);
+
+        return redirect()->route('courses.show', $this->course->slug);
+    }
+
     public function mount(Course $course, $lesson = null)
     {
         $this->course = $course;
@@ -56,6 +84,14 @@ class Show extends Component
                 ->where('course_id', $this->course->id)
                 ->grantsAccess()
                 ->exists();
+
+            // E17: terdaftar tetapi masa aksesnya habis -> materi terkunci (pratinjau tetap), pesan memuat tanggal habisnya.
+            if (! $this->isEnrolled && $userId) {
+                $this->accessExpiredAt = \App\Models\Enrollment::where('user_id', $userId)
+                    ->where('course_id', $this->course->id)
+                    ->expired()
+                    ->value('expires_at')?->copy()->timezone('UTC')->format('Y-m-d H:i:s');
+            }
         }
 
         // Check pre-test completion status early (needed for lesson accessibility)
@@ -73,8 +109,7 @@ class Show extends Component
         // Check if viewing final assignment page
         if ($lesson === 'final-assignment') {
             if (!$this->isEnrolled) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses tugas akhir.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses tugas akhir.');
             }
 
             if (!$this->course->submission_enabled) {
@@ -98,8 +133,7 @@ class Show extends Component
         // Check if viewing Post-Test page
         if ($lesson === 'post-test') {
             if (!$this->isEnrolled) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses Post-Test.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses Post-Test.');
             }
 
             $this->postTest = $this->course->postTest;
@@ -139,8 +173,7 @@ class Show extends Component
         // Check if viewing Pre-Test page
         if ($lesson === 'pre-test') {
             if (!$this->isEnrolled) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses Pre-Test.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses Pre-Test.');
             }
 
             $this->preTest = $this->course->preTest;
@@ -233,8 +266,7 @@ class Show extends Component
         if (!$this->isEnrolled) {
             // If strictly not enrolled, check if active lesson allows preview
             if ($this->activeLesson && !$this->activeLesson->is_preview) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses materi ini.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses materi ini.');
             }
             // If it is a preview, allow access but maybe show a banner?
         }

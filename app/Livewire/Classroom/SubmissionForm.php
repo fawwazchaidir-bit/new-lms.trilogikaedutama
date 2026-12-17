@@ -65,10 +65,11 @@ class SubmissionForm extends Component
         abort_unless($this->course->submission_enabled, 403);
 
         // Hanya siswa yang terdaftar (aktif/selesai) yang boleh mengumpulkan tugas
+        // (E17: lewat scope yang sama dengan titik akses lain, jadi masa akses yang habis ikut menolak.)
         abort_unless(
             Enrollment::where('user_id', $userId)
                 ->where('course_id', $this->course->id)
-                ->whereIn('status', ['active', 'completed'])
+                ->grantsAccess()
                 ->exists(),
             403
         );

@@ -34,9 +34,11 @@ class Dashboard extends Component
         ];
 
         // Get enrolled courses with progress calculation and eager load relationships
+        // Paket E (E17): enrolled() (bukan grantsAccess()): kelas yang masa aksesnya habis TETAP tampil, dengan keterangan dan tombol
+        // "Perpanjang akses"; nilai, progres, dan sertifikat tidak hilang. Materinya sendiri terkunci di halaman kelas.
         $enrolledCourses = Enrollment::with($with)
             ->where('user_id', $user->id)
-            ->grantsAccess()
+            ->enrolled()
             ->whereDoesntHave('course.certificates', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
@@ -46,7 +48,7 @@ class Dashboard extends Component
         // Get completed courses (with certificates)
         $completedCourses = Enrollment::with($with)
             ->where('user_id', $user->id)
-            ->grantsAccess()
+            ->enrolled()
             ->whereHas('course.certificates', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })

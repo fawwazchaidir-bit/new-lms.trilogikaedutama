@@ -53,6 +53,16 @@
         </div>
     @endif
 
+    {{-- Paket E (E17): masa akses peserta ini sudah habis. Nilai, progres, dan sertifikat tetap ada; kembali setelah diperpanjang. --}}
+    @if ($page->accessExpiredAt)
+        <div class="max-w-[1200px] mx-auto px-4 lg:px-6 mt-3">
+            <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-4 text-[15px]" role="status" data-access-expired>
+                Masa akses kelas Anda berakhir pada <strong>{{ $page->accessExpiredAt->copy()->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}</strong>.
+                Nilai, progres, dan sertifikat Anda tetap tersimpan dan kembali bisa dibuka setelah akses diperpanjang.
+            </div>
+        </div>
+    @endif
+
     {{-- ============================ 1-3. Hero + kartu beli + silabus ============================ --}}
     <section class="relative p-0">
         <div class="max-w-[1200px] mx-auto lg:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:gap-x-12">
@@ -357,7 +367,7 @@
             </div>
             <div class="lg:flex lg:items-center lg:gap-6">
                 <div class="text-[34px] lg:text-[44px] font-extrabold mb-3 lg:mb-0" data-closing-price>{{ $page->isFree ? 'Gratis' : \App\Support\ProgramClaims::rupiah($page->finalPrice) }}</div>
-                <x-program.buy-button :course="$course" :enrolled="$page->enrolled" source="closing" :promo="$promoCode"
+                <x-program.buy-button :course="$course" :enrolled="$page->enrolled" source="closing" :renewal="(bool) $page->accessExpiredAt" :promo="$promoCode"
                     class="min-h-[56px] lg:min-h-[58px] lg:px-7 text-[20px] lg:text-[21px]" />
             </div>
         </div>
