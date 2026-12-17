@@ -227,12 +227,72 @@ class ProgramPage
         return array_values(array_filter(array_map('trim', array_map('strval', (array) ProgramContent::get($this->course, 'persona', [])))));
     }
 
-    /** Subjudul hero (config per slug). Kosong = tidak ada subjudul (tidak diisi teks tetap). */
+    /**
+     * Subjudul hero: config per slug; bila kosong, deskripsi singkat kursus dari admin (teks biasa, dipotong). Dengan begitu
+     * kursus tanpa isi config tidak kehilangan deskripsinya (audit E6-1).
+     */
     public function subtitle(): ?string
     {
         $subtitle = trim((string) ProgramContent::get($this->course, 'subtitle', ''));
 
+        if ($subtitle === '') {
+            $plain = trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $this->course->description)));
+            $subtitle = \Illuminate\Support\Str::limit($plain, 297);
+        }
+
         return $subtitle !== '' ? $subtitle : null;
+    }
+
+    /**
+     * Daftar manfaat dari admin (`courses.key_takeaways`) untuk kursus TANPA kartu materi di config: dipakai sebagai daftar
+     * "Apa yang Akan Anda Pelajari?". Teks biasa; view meng-escape-nya.
+     *
+     * @return list<string>
+     */
+    public function learnItems(): array
+    {
+        if ($this->learnCards() !== []) {
+            return [];
+        }
+
+        return array_slice(array_values(array_filter(array_map(
+            fn ($item) => trim((string) $item),
+            is_array($this->course->key_takeaways) ? $this->course->key_takeaways : []
+        ))), 0, 12);
+    }
+
+    /**
+     * Bagian "Tentang kelas" dari `long_description` (teks biasa, di-escape view), HANYA untuk kursus tanpa config sendiri.
+     * Untuk kursus ber-config (professional-trainer) tidak ditampilkan: isinya masih memuat klaim BNSP (pekerjaan konten E0).
+     */
+    public function aboutText(): ?string
+    {
+        if (ProgramContent::hasCourseConfig($this->course)) {
+            return null;
+        }
+
+        $text = trim((string) $this->course->long_description);
+
+        return $text !== '' ? $text : null;
+    }
+
+    /**
+     * Promo aktif yang terhubung ke kursus ini (pivot course_promo_code), maksimal 2, yang masih bisa dipakai untuk harga
+     * sekarang. Promo yang sedang diterapkan lewat ?promo= tidak diulang. Sama dengan aturan CheckoutService.
+     *
+     * @return list<PromoCode>
+     */
+    public function promos(): array
+    {
+        if ($this->isFree) {
+            return [];
+        }
+
+        $applied = $this->promo['code'] ?? null;
+
+        return $this->course->promos()->where('is_active', true)->orderBy('id')->get()
+            ->filter(fn (PromoCode $promo) => $promo->code !== $applied && $promo->isValid($this->listPrice))
+            ->take(2)->values()->all();
     }
 
     /** Judul hasil (H1). Bila tidak ada, H1 = judul kursus dan tidak ada baris kicker. */

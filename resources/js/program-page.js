@@ -71,6 +71,27 @@ function initTracking() {
     });
 }
 
+function initCopy() {
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest?.('[data-copy]');
+        if (!button) return;
+
+        const code = button.getAttribute('data-copy');
+        const original = button.textContent;
+        try {
+            await navigator.clipboard.writeText(code);
+            button.textContent = 'Tersalin';
+        } catch (e) {
+            // Peramban tanpa izin papan klip: pilih teks kode agar bisa disalin manual.
+            const target = button.parentElement?.querySelector('[data-promo-code]');
+            if (target) { const range = document.createRange(); range.selectNodeContents(target); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); }
+            button.textContent = 'Pilih & salin';
+        }
+        setTimeout(() => { button.textContent = original; }, 1800);
+    });
+}
+
 initBuyBar();
 initPreview();
 initTracking();
+initCopy();

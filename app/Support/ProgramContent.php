@@ -31,6 +31,18 @@ class ProgramContent
     }
 
     /**
+     * Apakah kursus ini punya entri config sendiri (bukan hanya `default`)? Kursus yang punya (mis. professional-trainer)
+     * isinya ditulis dan disetujui pemilik; kursus yang tidak punya memakai isi yang diisi admin di kursusnya sendiri.
+     */
+    public static function hasCourseConfig(Course $course): bool
+    {
+        $slug = (string) $course->slug;
+        $courses = (array) config('program_pages.courses', []);
+
+        return $slug !== '' && $slug !== 'default' && isset($courses[$slug]);
+    }
+
+    /**
      * Berkas gambar program (jalur relatif terhadap public/) hanya bila benar-benar ada. Bagian yang asetnya belum
      * ada disembunyikan oleh view, tidak diisi placeholder.
      */
