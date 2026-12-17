@@ -24,6 +24,8 @@
                             @endif
                         </div>
                         <div>
+                            {{-- Paket E (E11): nama produk yang dibeli --}}
+                            <p data-product-label class="text-xs font-bold uppercase tracking-wide text-primary mb-1">{{ $transaction->bundle_id ? 'Bundle E-Learning Mandiri' : 'E-Learning Mandiri' }}</p>
                             <h3 class="font-bold text-midnight-navy dark:text-white line-clamp-2">
                                 {{ $item?->title ?? 'Pembelian bundle' }}</h3>
                             <p class="text-sm text-slate-blue dark:text-white/60 mt-1">{{ $transaction->code }}</p>

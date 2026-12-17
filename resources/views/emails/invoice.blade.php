@@ -66,10 +66,11 @@
                                 <tr>
                                     <td style="padding: 16px 20px 8px;">
                                         <p style="color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 0; font-weight: 600;">
+                                            {{-- Paket E (E11): nama produk yang dijual LMS --}}
                                             @if($transaction->bundle_id)
-                                                📦 Bundle
+                                                📦 Bundle E-Learning Mandiri
                                             @else
-                                                📚 Kursus
+                                                📚 E-Learning Mandiri
                                             @endif
                                         </p>
                                     </td>
