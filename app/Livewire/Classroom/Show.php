@@ -43,6 +43,10 @@ class Show extends Component
     /** Paket E (E17): tanggal habisnya masa akses peserta ini (Y-m-d H:i:s UTC) bila enrollment-nya sudah kedaluwarsa. */
     #[Locked] public ?string $accessExpiredAt = null;
 
+    /** E17: batas akses peserta ini (Y-m-d H:i:s UTC) bila berbatas; dan apakah sudah di dalam jendela perpanjangan. */
+    #[Locked] public ?string $accessUntil = null;
+    #[Locked] public bool $canRenew = false;
+
     /**
      * Setiap permintaan Livewire berikutnya (klik "selesai", kirim tugas, dst.) memeriksa ulang akses dari database: tab yang
      * masih terbuka setelah masa akses habis (atau enrollment dibatalkan) tidak boleh terus menyimpan progres atau tugas.
@@ -80,10 +84,17 @@ class Show extends Component
             $this->isEnrolled = true; // Treat as enrolled for UI purposes
         } else {
             // Check if already enrolled
-            $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
+            $enrollment = \App\Models\Enrollment::where('user_id', $userId)
                 ->where('course_id', $this->course->id)
                 ->grantsAccess()
-                ->exists();
+                ->first();
+            $this->isEnrolled = $enrollment !== null;
+
+            // E17: "Akses berlaku s.d. {tanggal}" di halaman kelas, dan tombol Perpanjang Akses bila tinggal <= jendela perpanjangan.
+            if ($enrollment?->expires_at) {
+                $this->accessUntil = $enrollment->expires_at->copy()->timezone('UTC')->format('Y-m-d H:i:s');
+                $this->canRenew = $enrollment->inRenewalWindow();
+            }
 
             // E17: terdaftar tetapi masa aksesnya habis -> materi terkunci (pratinjau tetap), pesan memuat tanggal habisnya.
             if (! $this->isEnrolled && $userId) {
@@ -519,6 +530,12 @@ class Show extends Component
 
     public function checkCourseCompletion()
     {
+        // E17: hanya peserta yang aksesnya berlaku (atau admin/instruktur di mode pratinjau, yang tidak punya sertifikat sendiri) yang
+        // boleh memicu penerbitan. Peserta yang aksesnya habis dan membuka pelajaran pratinjau tidak boleh menerbitkan sertifikat baru.
+        if (! $this->isEnrolled || $this->isPreviewMode) {
+            return;
+        }
+
         $certService = app(\App\Services\CertificateService::class);
         $userId = auth()->id();
 

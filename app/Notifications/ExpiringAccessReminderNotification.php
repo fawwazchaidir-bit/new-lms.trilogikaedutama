@@ -42,8 +42,10 @@ class ExpiringAccessReminderNotification extends Notification implements ShouldQ
                 'student' => $notifiable,
                 'course' => $course,
                 'expiresAt' => $this->enrollment->expires_at->copy()->timezone('Asia/Jakarta'),
-                'daysLeft' => max(0, (int) now()->startOfDay()->diffInDays($this->enrollment->expires_at->copy()->startOfDay(), false)),
-                'renewUrl' => route('courses.show', $course->slug),
+                // Hari tersisa menurut kalender WIB (pembaca di Indonesia), bukan UTC: akses yang habis 5 Jan WIB tidak boleh terhitung 4 hari.
+                'daysLeft' => max(0, (int) now('Asia/Jakarta')->startOfDay()->diffInDays($this->enrollment->expires_at->copy()->timezone('Asia/Jakarta')->startOfDay(), false)),
+                // E17 (keputusan pemilik 17 Des): perpanjangan sebelum habis diizinkan, jadi tautannya langsung ke checkout.
+                'renewUrl' => route('checkout.show', $course->slug),
                 'continueUrl' => route('classroom.show', $course->slug),
             ]);
     }

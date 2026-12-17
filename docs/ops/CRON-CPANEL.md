@@ -232,7 +232,7 @@ jadi jalankan manual (bagian 7 menjelaskan syarat memasang scheduler). Pola sama
 
 - Idempoten per enrollment per masa akses (`enrollments.expiry_reminded_for`): perintah boleh dijalankan berulang; perpanjangan mengubah `expires_at`, jadi masa akses berikutnya diingatkan lagi.
 - Yang tidak diingatkan: akses tanpa batas (`expires_at` kosong, termasuk semua enrollment lama dan peserta dari web utama), yang sudah habis, dan yang dibatalkan.
-- Bila masih ada job pengingat akses di antrean, eksekusi nyata dilewati (antrean tidak menumpuk). Opsi: `--limit=N`, `--days=N` (bawaan 30).
+- Bila masih ada job pengingat akses di antrean, eksekusi nyata dilewati (antrean tidak menumpuk). Opsi: `--limit=N`, `--days=N` (bawaan = `RENEWAL_WINDOW_DAYS`, 30).
 - Hari pertama setelah `access_duration_days` diisi, hanya pembeli BARU yang punya `expires_at`; pengingat pertama baru ada 11 bulan kemudian. Tidak ada lonjakan email saat deploy.
 
 ## 12. Ringkasan larangan

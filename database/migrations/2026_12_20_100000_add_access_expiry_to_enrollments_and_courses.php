@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Paket E (E17): masa akses kursus. ADITIF dan nullable; tidak ada data yang diisi di sini.
  *
- *  - enrollments.expires_at: batas akses peserta; NULL = tanpa batas (semua enrollment yang sudah ada tetap NULL);
+ *  - enrollments.expires_at: batas akses peserta; NULL = tanpa batas (semua enrollment yang sudah ada tetap NULL). Bertipe DATETIME,
+ *    bukan TIMESTAMP (maksimal 2038: tanggal di atasnya membuat galat SQL, termasuk di dalam transaksi webhook pembayaran);
  *  - enrollments.expiry_reminded_for: nilai expires_at yang SUDAH dikirimi pengingat 30 hari (idempoten per enrollment per
  *    masa akses; perpanjangan mengubah expires_at sehingga pengingat berikutnya boleh terkirim lagi);
  *  - courses.access_duration_days: lama akses sekali beli; NULL = tanpa batas. Admin mengisi 365 untuk kursus e-learning
@@ -20,12 +21,12 @@ return new class extends Migration
         if (Schema::hasTable('enrollments')) {
             Schema::table('enrollments', function (Blueprint $table) {
                 if (! Schema::hasColumn('enrollments', 'expires_at')) {
-                    $table->timestamp('expires_at')->nullable()->after('status');
+                    $table->dateTime('expires_at')->nullable()->after('status');
                     $table->index('expires_at');
                 }
 
                 if (! Schema::hasColumn('enrollments', 'expiry_reminded_for')) {
-                    $table->timestamp('expiry_reminded_for')->nullable()->after('expires_at');
+                    $table->dateTime('expiry_reminded_for')->nullable()->after('expires_at');
                 }
             });
         }

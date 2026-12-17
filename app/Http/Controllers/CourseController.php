@@ -73,8 +73,16 @@ class CourseController extends Controller
         $promo = $request->query('promo');
         $page = new ProgramPage($course, $enrolled, is_string($promo) ? $promo : null);
 
-        if (auth()->check() && ! $enrolled) {
-            $page->accessExpiredAt = Enrollment::where('user_id', auth()->id())->where('course_id', $course->id)->expired()->first()?->expires_at;
+        if (auth()->check()) {
+            // E17: akses habis -> "Perpanjang Akses"; akses masih berlaku tetapi tinggal <= jendela perpanjangan -> tombol Perpanjang
+            // Akses di samping Lanjutkan Belajar. Tanpa batas: tidak ada tombol perpanjangan.
+            $enrollment = Enrollment::where('user_id', auth()->id())->where('course_id', $course->id)->enrolled()->first();
+
+            if ($enrollment?->isExpired()) {
+                $page->accessExpiredAt = $enrollment->expires_at;
+            } elseif ($enrollment?->inRenewalWindow()) {
+                $page->accessExpiresAt = $enrollment->expires_at;
+            }
         }
 
         return view('courses.show', compact('course', 'page'));

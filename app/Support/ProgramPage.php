@@ -70,6 +70,9 @@ class ProgramPage
     /** Paket E (E17): kapan masa akses peserta ini habis (null bila tidak habis/bukan peserta); diisi CourseController. */
     public ?\Illuminate\Support\Carbon $accessExpiredAt = null;
 
+    /** Paket E (E17): kapan akses peserta ini habis bila tinggal <= jendela perpanjangan (masih berlaku); null selain itu. Diisi CourseController. */
+    public ?\Illuminate\Support\Carbon $accessExpiresAt = null;
+
     public function __construct(public readonly Course $course, public readonly bool $enrolled = false, ?string $promoCode = null)
     {
         $this->modules = $course->modules;

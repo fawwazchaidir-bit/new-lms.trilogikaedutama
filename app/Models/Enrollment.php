@@ -65,6 +65,43 @@ class Enrollment extends Model
         return $query->enrolled()->whereNotNull($query->qualifyColumn('expires_at'))->where($query->qualifyColumn('expires_at'), '<=', now());
     }
 
+    /** Jendela perpanjangan (hari sebelum akses habis) dari config; sama dengan jendela email pengingat. */
+    public static function renewalWindowDays(): int
+    {
+        return max(1, (int) config('checkout.renewal_window_days', 30));
+    }
+
+    /**
+     * Akses masih berlaku tetapi tinggal <= jendela perpanjangan (bawaan 30 hari): pembelian ulang boleh dan dihitung dari tanggal
+     * habis. Akses tanpa batas (expires_at NULL) TIDAK PERNAH masuk jendela ini.
+     */
+    public function inRenewalWindow(): bool
+    {
+        return in_array($this->status, self::ACCESS_STATUSES, true)
+            && $this->expires_at !== null
+            && $this->expires_at->gt(now())
+            && $this->expires_at->lte(now()->addDays(self::renewalWindowDays()));
+    }
+
+    /** Boleh diperpanjang sekarang: di dalam jendela perpanjangan, atau sudah habis. Tanpa batas: tidak pernah. */
+    public function canRenew(): bool
+    {
+        return $this->inRenewalWindow() || ($this->isExpired() && in_array($this->status, self::ACCESS_STATUSES, true));
+    }
+
+    /**
+     * Akses berlaku DAN masih di luar jendela perpanjangan (atau tanpa batas): tidak perlu dan tidak boleh membeli lagi.
+     * Dipakai checkout untuk memutuskan "sudah punya akses, arahkan ke kelas".
+     */
+    public function scopeNotRenewable(Builder $query): Builder
+    {
+        return $query->grantsAccess()->where(function (Builder $window) use ($query) {
+            $column = $query->qualifyColumn('expires_at');
+
+            $window->whereNull($column)->orWhere($column, '>', now()->addDays(self::renewalWindowDays()));
+        });
+    }
+
     public function isExpired(): bool
     {
         return $this->expires_at !== null && $this->expires_at->lte(now());
@@ -135,7 +172,12 @@ class Enrollment extends Model
      *  - kursus tanpa durasi (NULL/0): akses tanpa batas.
      *
      * Aman dipanggil di dalam transaksi DB (dipakai CheckoutService saat transaksi menjadi lunas, tepat sekali per transaksi)
-     * dan berulang/bersamaan: pembuatan membawa expires_at-nya sendiri, perpanjangan membaca baris dengan kunci.
+     * dan berulang/bersamaan: pembuatan membawa expires_at-nya sendiri.
+     *
+     * Perpanjangan HANYA untuk baris yang sudah ada SEBELUM pemanggilan ini (audit E17). Baris yang baru dibuat oleh pemanggilan ini,
+     * atau oleh permintaan lain sepersekian detik sebelumnya (klik ganda pada kursus gratis), sudah membawa masa aksesnya sendiri dan
+     * tidak diperpanjang lagi (sebelumnya bisa menjadi 2 tahun). Kunci baris langsung eksklusif (lockForUpdate), tidak pernah naik dari
+     * kunci bersama: dua transaksi yang saling menunggu peningkatan kunci akan buntu (deadlock).
      * Mengembalikan objek yang sama seperti grant(), jadi `wasRecentlyCreated`/`wasChanged('status')` tetap berlaku untuk notifikasi.
      */
     public static function grantByPurchase(int $userId, int $courseId): self
@@ -144,9 +186,10 @@ class Enrollment extends Model
         $now = now();
 
         return DB::transaction(function () use ($userId, $courseId, $days, $now) {
+            $existedBefore = static::where('user_id', $userId)->where('course_id', $courseId)->exists();
             $enrollment = static::grant($userId, $courseId, $days > 0 ? $now->copy()->addDays($days) : null);
 
-            if ($enrollment->wasRecentlyCreated) {
+            if ($enrollment->wasRecentlyCreated || ! $existedBefore) {
                 return $enrollment;
             }
 

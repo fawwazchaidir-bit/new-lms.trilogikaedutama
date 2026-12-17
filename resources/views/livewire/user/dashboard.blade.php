@@ -195,6 +195,12 @@
                                                 class="inline-flex items-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                                                 Lanjutkan belajar
                                             </a>
+                                            @if($enrollment->inRenewalWindow())
+                                            <a href="{{ route('checkout.show', $enrollment->course->slug) }}" data-renew-access
+                                                class="ml-2 inline-flex items-center whitespace-nowrap rounded-lg border border-primary px-4 py-2 text-sm font-medium text-primary transition duration-200 hover:bg-maroon-50 active:translate-y-px">
+                                                Perpanjang akses
+                                            </a>
+                                            @endif
                                             @endif
                                         </div>
                                     </div>

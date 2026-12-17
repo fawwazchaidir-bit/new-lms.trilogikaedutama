@@ -32,7 +32,7 @@ class RemindExpiringEnrollments extends Command
     protected $signature = 'enrollments:remind-expiring
         {--dry-run : Hanya hitung penerima: tidak mengirim dan tidak mengubah data}
         {--limit= : Batas pengingat per eksekusi. Bawaan: REMINDER_MAX_PER_RUN}
-        {--days=30 : Berapa hari sebelum akses habis pengingat dikirim}';
+        {--days= : Berapa hari sebelum akses habis pengingat dikirim. Bawaan: checkout.renewal_window_days (RENEWAL_WINDOW_DAYS, 30), sama dengan jendela perpanjangan}';
 
     protected $description = 'Kirim pengingat 30 hari sebelum masa akses kelas habis (idempoten per enrollment per masa akses)';
 
@@ -45,7 +45,7 @@ class RemindExpiringEnrollments extends Command
         $dryRun = (bool) $this->option('dry-run');
 
         $limit = $this->positiveInt($this->option('limit') !== null && $this->option('limit') !== '' ? $this->option('limit') : config('queue.reminder_max_per_run'));
-        $days = $this->positiveInt($this->option('days'));
+        $days = $this->positiveInt($this->option('days') !== null && $this->option('days') !== '' ? $this->option('days') : \App\Models\Enrollment::renewalWindowDays());
 
         if ($limit === null || $days === null) {
             $this->error('--limit dan --days harus bilangan bulat >= 1. Tidak ada yang dikirim.');

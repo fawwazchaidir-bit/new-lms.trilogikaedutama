@@ -129,16 +129,20 @@ class Dashboard extends Component
         // Calculate real stats
         $hoursLearned = round($totalMinutesLearned / 60);
 
-        $overallProgress = $enrolledCourses->isNotEmpty()
-            ? round($enrolledCourses->avg('progress'))
+        // E17: kelas yang masa aksesnya habis tetap TAMPIL di daftar (dengan tombol perpanjang), tetapi tidak dihitung "aktif" dan tidak
+        // menjadi "kelas prioritas" (materinya terkunci).
+        $activeEnrollments = $enrolledCourses->reject(fn ($enrollment) => $enrollment->isExpired());
+
+        $overallProgress = $activeEnrollments->isNotEmpty()
+            ? round($activeEnrollments->avg('progress'))
             : ($completedCourses->isNotEmpty() ? 100 : 0);
 
-        $nextCourse = $enrolledCourses
+        $nextCourse = $activeEnrollments
             ->sortByDesc('progress')
             ->first();
 
         $stats = [
-            'active_courses' => $enrolledCourses->count(),
+            'active_courses' => $activeEnrollments->count(),
             'completed_courses' => $completedCourses->count(),
             'hours' => $hoursLearned,
             'certificates' => $certificatesByCourse->count(),

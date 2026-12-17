@@ -9,8 +9,9 @@
       promo    : kode promo dari URL halaman program, diteruskan ke checkout
       label    : teks tombol beli (bawaan: "Beli Kelas Sekarang")
       renewal  : bool, masa akses peserta sudah habis (E17): tombol beli menjadi "Perpanjang Akses"
+      renewable: bool, peserta masih punya akses tetapi tinggal <= jendela perpanjangan (E17): "Perpanjang Akses" tampil di samping "Lanjutkan Belajar"
 --}}
-@props(['course', 'enrolled' => false, 'source' => 'card', 'promo' => null, 'label' => null, 'renewal' => false])
+@props(['course', 'enrolled' => false, 'source' => 'card', 'promo' => null, 'label' => null, 'renewal' => false, 'renewable' => false])
 
 @php
     $free = (float) $course->price <= 0;
@@ -24,6 +25,11 @@
         {{ $attributes->merge(['class' => 'flex items-center justify-center gap-2.5 rounded-[14px] bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold transition']) }}>
         Lanjutkan Belajar <span aria-hidden="true">→</span>
     </a>
+    @if ($renewable)
+        <a href="{{ route('checkout.show', ['course' => $course->slug] + $query) }}" data-renew-access
+            data-track="initiate_checkout" data-track-source="{{ $source }}"
+            class="flex items-center justify-center rounded-xl border-2 border-primary text-primary font-bold min-h-[44px] px-4 text-[14px] hover:bg-primary-tint shrink-0">Perpanjang Akses</a>
+    @endif
 @else
     <a href="{{ route('checkout.show', ['course' => $course->slug] + $query) }}" data-buy-button
         data-track="initiate_checkout" data-track-source="{{ $source }}"
