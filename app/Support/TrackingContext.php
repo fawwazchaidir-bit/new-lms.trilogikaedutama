@@ -36,9 +36,10 @@ class TrackingContext
     /** @var array{event_id: string, value: int}|null */
     public ?array $lead = null;
 
+    /** Ada pelacak yang dikonfigurasi (Meta Pixel, GA4, atau Google Ads)? Bila tidak: tanpa skrip dan tanpa banner. */
     public function enabled(): bool
     {
-        return filled(config('tracking.meta.pixel_id'));
+        return filled(config('tracking.meta.pixel_id')) || filled(config('tracking.google.ga4_measurement_id')) || filled(config('tracking.google.ads_id'));
     }
 
     /** Event yang dipicu sekali saat halaman dibuka (mis. ViewContent). */
@@ -62,6 +63,7 @@ class TrackingContext
     {
         return [
             'meta' => ['pixelId' => (string) config('tracking.meta.pixel_id')],
+            'google' => ['ga4Id' => (string) config('tracking.google.ga4_measurement_id'), 'adsId' => (string) config('tracking.google.ads_id')],
             'consent' => ['cookie' => (string) config('tracking.consent.cookie'), 'days' => (int) config('tracking.consent.days')],
             'product' => $this->product,
             'events' => $this->events,

@@ -50,4 +50,22 @@ final class Consent
     {
         return is_string($value) && preg_match('/^[A-Za-z0-9._\-]{1,255}$/', $value) === 1 ? $value : null;
     }
+
+    /**
+     * client_id GA4 dari cookie `_ga` ("GA1.1.123456789.1700000000" -> "123456789.1700000000"), HANYA bila ada persetujuan.
+     * Disimpan di transactions.attribution.google.client_id supaya `purchase` sisi server (Measurement Protocol) bisa
+     * dikaitkan ke sesi iklan pembeli walau ia tidak kembali ke halaman sukses.
+     */
+    public static function googleClientId(?Request $request = null): ?string
+    {
+        $request ??= request();
+
+        if (! self::granted($request)) {
+            return null;
+        }
+
+        $ga = $request->cookie('_ga');
+
+        return is_string($ga) && preg_match('/^GA\d\.\d+\.(\d{1,12}\.\d{1,12})$/', $ga, $m) === 1 ? $m[1] : null;
+    }
 }

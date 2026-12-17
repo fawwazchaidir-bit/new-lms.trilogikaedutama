@@ -125,7 +125,8 @@ class CheckoutController extends Controller
     {
         $utm = Attribution::current($request);
         $meta = Consent::matchingData($request, $utm);
-        $attribution = array_merge($utm ?? [], $meta !== [] ? ['meta' => $meta] : []);
+        $clientId = Consent::googleClientId($request);
+        $attribution = array_merge($utm ?? [], $meta !== [] ? ['meta' => $meta] : [], $clientId ? ['google' => ['client_id' => $clientId]] : []);
 
         return [
             'attribution' => $attribution !== [] ? $attribution : null,

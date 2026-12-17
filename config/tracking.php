@@ -17,6 +17,19 @@ return [
         'timeout' => 5,
     ],
 
+    'google' => [
+        // GA4 (gtag.js). Event browser: view_item, begin_checkout, generate_lead, add_payment_info. `purchase` HANYA dari server.
+        'ga4_measurement_id' => env('GA4_MEASUREMENT_ID'),
+        // Secret Measurement Protocol (server). Jangan pernah dikirim ke browser.
+        'ga4_api_secret' => env('GA4_API_SECRET'),
+        // Google Ads: tag `config` untuk penautan GA4/remarketing. Konversi pembelian DIIMPOR dari GA4 (`purchase` ditandai
+        // sebagai key event), bukan dikirim dari sini, supaya tidak ada dua sumber. Label disimpan bila pemilik kelak
+        // memutuskan memakai label konversi langsung.
+        'ads_id' => env('GOOGLE_ADS_ID'),
+        'ads_purchase_label' => env('GOOGLE_ADS_PURCHASE_LABEL'),
+        'timeout' => 5,
+    ],
+
     // Teks kebijakan privasi (disediakan pemilik, disarankan dicek legal). Kosong = halaman menampilkan pesan "sedang disiapkan".
     'privacy_policy' => env('PRIVACY_POLICY_TEXT'),
 
