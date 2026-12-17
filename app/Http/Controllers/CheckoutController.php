@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Transaction;
 use App\Services\CheckoutService;
+use App\Support\Attribution;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -21,11 +22,23 @@ class CheckoutController extends Controller
     ) {}
 
     /**
-     * Show checkout page for a single course
+     * Halaman checkout satu kursus (Paket E / E1: boleh diakses TAMU).
+     *
+     *  - Tamu: layar 1 (data diri) atau layar 2 (email sudah terdaftar), lihat GuestCheckoutController.
+     *  - Pengguna login: alur yang sudah ada TIDAK berubah (transaksi dibuat dan pembeli diarahkan ke layar pembayaran;
+     *    test D11 menjaganya). Persetujuan e-learning mereka dikumpulkan di layar 3 sebelum token Snap diberikan.
      */
     public function show(Request $request, Course $course)
     {
+        Attribution::capture($request);
+
         $user = auth()->user();
+
+        if (! $user) {
+            abort_unless($course->status === 'published', 404);
+
+            return app(GuestCheckoutController::class)->form($request, $course);
+        }
 
         $enrolled = Enrollment::where('user_id', $user->id)
             ->where('course_id', $course->id)
@@ -47,16 +60,29 @@ class CheckoutController extends Controller
             return redirect()->route('classroom.show', $course->slug);
         }
 
+        return $this->startPayment($request, $user, $course, ['attribution' => Attribution::current($request), 'elearning_ack_required' => true]);
+    }
+
+    /**
+     * Buat (atau ambil) transaksi kursus, terapkan ?promo= bila ada, lalu ke layar pembayaran. Dipakai pengguna login dan
+     * pembeli tamu yang baru dibuatkan akun.
+     *
+     * @param  array<string, mixed>  $extra  elearning_ack_at / attribution untuk transaksi baru
+     */
+    public function startPayment(Request $request, \App\Models\User $user, Course $course, array $extra)
+    {
         // Paid course — find or create transaction
         try {
-            $result = $this->checkoutService->findOrCreateCourseTransaction($user, $course);
+            // Token Snap ditunda sampai tombol Bayar bila metode pilihan dibawa ke Snap (config checkout.carry_method_to_snap).
+            $result = $this->checkoutService->findOrCreateCourseTransaction($user, $course, $extra, (bool) config('checkout.carry_method_to_snap'));
             $transaction = $result['transaction'];
             $transactionCode = $transaction->code;
 
             // Auto-apply promo if provided
-            if ($request->has('promo')) {
+            $promo = $request->input('promo', $request->query('promo'));
+            if (is_string($promo) && $promo !== '') {
                 try {
-                    $promoResult = $this->checkoutService->applyPromoCode($transaction, $request->promo);
+                    $promoResult = $this->checkoutService->applyPromoCode($transaction, $promo);
                     $transactionCode = $promoResult['new_transaction_code'];
                     session()->flash('success', 'Promo berhasil diterapkan!');
                 } catch (CheckoutException $e) {
@@ -74,6 +100,16 @@ class CheckoutController extends Controller
             report($e);
             return $this->backToCourse($course, self::GENERIC_ERROR);
         }
+    }
+
+    /** @return array<string, mixed> kolom tambahan transaksi tamu: persetujuan e-learning (layar 1) dan atribusi iklan */
+    public function checkoutMeta(Request $request): array
+    {
+        return [
+            'elearning_ack_at' => now(),
+            'elearning_ack_required' => true,
+            'attribution' => Attribution::current($request),
+        ];
     }
 
     /**
@@ -109,7 +145,8 @@ class CheckoutController extends Controller
         }
 
         try {
-            $result = $this->checkoutService->findOrCreateBundleTransaction($user, $bundle);
+            // Paket E (E1): atribusi iklan ikut disimpan; persetujuan e-learning dikumpulkan di layar pembayaran.
+            $result = $this->checkoutService->findOrCreateBundleTransaction($user, $bundle, ['attribution' => Attribution::current(), 'elearning_ack_required' => true]);
             return redirect()->route('payment.show', $result['transaction']->code);
         } catch (CheckoutException $e) {
             if ($e->getMessage() === 'REDIRECT_RECREATE') {
@@ -197,6 +234,14 @@ class CheckoutController extends Controller
 
         if ($transaction->isPaid()) {
             return view('checkout.success', compact('transaction'));
+        }
+
+        // Audit E1-3: transaksi Rp 0 baru (promo 100%) tidak dilunasi lewat URL ini sebelum persetujuan e-learning dicentang
+        // di layar pembayaran. Baris lama/fixture D3 (tanpa penanda) tidak terpengaruh.
+        if ($transaction->status === 'pending' && (float) $transaction->amount <= 0
+            && $transaction->elearning_ack_required && ! $transaction->elearning_ack_at) {
+            return redirect()->route('payment.show', $transaction->code)
+                ->with('error', 'Centang pernyataan e-learning mandiri untuk menyelesaikan transaksi.');
         }
 
         // Tab pembayaran lama (kode sudah diganti promo) mengalihkan ke /checkout/success/{kode lama}: yang ditanyakan

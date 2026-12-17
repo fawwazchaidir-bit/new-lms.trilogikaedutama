@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Course;
 use App\Models\CourseSlugRedirect;
 use App\Models\Enrollment;
+use App\Support\Attribution;
 use App\Support\ProgramPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,9 @@ class CourseController extends Controller
             ->where('slug', $slug)
             ->where('status', 'published')
             ->first();
+
+        // Paket E (E1 butir 6): UTM, fbclid, gclid dari tautan iklan disimpan ke session; ikut ke transaksi saat dibuat.
+        Attribution::capture($request);
 
         if (! $course) {
             // Paket E (E0): slug lama (kursus pernah diganti slug-nya) dialihkan permanen ke slug sekarang.

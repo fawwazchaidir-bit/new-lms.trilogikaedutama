@@ -85,6 +85,9 @@ return [
                 'Sesi live bersama trainer + uji kompetensi',
                 'Sertifikat Kompetensi BNSP bila dinyatakan kompeten',
             ],
+            // Kotak upsell di layar berhasil (E1), hanya tampil bila kursus punya tautan program BNSP.
+            'upsell_title' => 'Ingin lanjut ke sertifikasi BNSP?',
+            'upsell_text' => 'Program Pelatihan & Sertifikasi BNSP dijual di web utama.',
             'faq' => [
                 [
                     'q' => 'Apakah saya langsung mendapat sertifikat BNSP?',
@@ -114,6 +117,7 @@ return [
         | berkasnya belum ada, bagiannya tampil tanpa gambar atau disembunyikan, bukan diisi placeholder.
         */
         'professional-trainer' => [
+            'upsell_title' => 'Ingin sertifikat BNSP + gelar CPT?',
             'headline' => 'Jadi Instruktur Profesional',
             'subtitle' => 'Kuasai cara menyusun program, memandu kelas, dan mengevaluasi pelatihan sesuai SKKNI — belajar mandiri, tanpa jadwal live.',
             'certification_lines' => [

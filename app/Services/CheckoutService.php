@@ -85,10 +85,14 @@ class CheckoutService
     /**
      * Find existing pending transaction or create a new one for a course.
      *
+     * Paket E (E1): $extra = kolom tambahan transaksi baru (elearning_ack_at, attribution) dan $deferToken = jangan minta
+     * token Snap sekarang (layar 3 memintanya saat tombol Bayar, dengan `enabled_payments` sesuai metode pilihan).
+     * Pemanggil lama (2 argumen) tidak berubah perilakunya.
+     *
      * @return array{transaction: Transaction, is_existing: bool}
      * @throws CheckoutException
      */
-    public function findOrCreateCourseTransaction(User $user, Course $course): array
+    public function findOrCreateCourseTransaction(User $user, Course $course, array $extra = [], bool $deferToken = false): array
     {
         $existing = $this->discardIfStale(
             Transaction::where('user_id', $user->id)
@@ -100,8 +104,16 @@ class CheckoutService
         );
 
         if ($existing) {
+            // Paket E (E1): pembeli baru saja mencentang persetujuan e-learning: catat pada transaksi lama yang belum punya.
+            $this->fillMissingCheckoutMeta($existing, $extra);
+
             // Sedang ditinjau admin: tampilkan apa adanya (jangan minta token baru, jangan hapus).
             if ($existing->needs_review_at) {
+                return ['transaction' => $existing, 'is_existing' => true];
+            }
+
+            // Token ditunda (E1): transaksi tanpa token milik alur layar 3 dibiarkan; token diminta saat tombol Bayar.
+            if ($deferToken && empty($existing->snap_token) && (int) $existing->amount > 0) {
                 return ['transaction' => $existing, 'is_existing' => true];
             }
 
@@ -142,7 +154,11 @@ class CheckoutService
             'amount' => $course->price,
             'discount_amount' => 0,
             'status' => 'pending',
-        ]));
+        ] + $this->checkoutMeta($extra)));
+
+        if ($deferToken) {
+            return ['transaction' => $transaction, 'is_existing' => false];
+        }
 
         $itemDetails = [
             ['id' => $course->id, 'price' => (int) $course->price, 'quantity' => 1, 'name' => $this->itemName($course->title, 'Course')]
@@ -166,7 +182,7 @@ class CheckoutService
      * @return array{transaction: Transaction, is_existing: bool}
      * @throws CheckoutException
      */
-    public function findOrCreateBundleTransaction(User $user, Bundle $bundle): array
+    public function findOrCreateBundleTransaction(User $user, Bundle $bundle, array $extra = []): array
     {
         if ($bundle->courses->isEmpty()) {
             throw new CheckoutException('Bundle ini belum memiliki kursus.');
@@ -181,6 +197,9 @@ class CheckoutService
         );
 
         if ($existing) {
+            // Paket E (E1): persetujuan e-learning yang baru dicentang dicatat pada transaksi lama yang belum punya.
+            $this->fillMissingCheckoutMeta($existing, $extra);
+
             // Sedang ditinjau admin: tampilkan apa adanya (jangan hapus/buat ulang).
             if ($existing->needs_review_at) {
                 return ['transaction' => $existing, 'is_existing' => true];
@@ -211,7 +230,7 @@ class CheckoutService
             'amount' => $bundle->price,
             'discount_amount' => 0,
             'status' => 'pending',
-        ]));
+        ] + $this->checkoutMeta($extra)));
 
         $itemDetails = [];
         foreach ($bundle->courses as $course) {
@@ -260,9 +279,81 @@ class CheckoutService
     }
 
     /**
-     * Generate Midtrans Snap Token for a transaction.
+     * Paket E (E1): hanya kolom tambahan yang diizinkan untuk transaksi baru (persetujuan e-learning dan atribusi iklan).
+     *
+     * @return array<string, mixed>
      */
-    public function generateSnapToken(Transaction $transaction, array $itemDetails): string
+    private function checkoutMeta(array $extra): array
+    {
+        return array_intersect_key($extra, array_flip(['elearning_ack_at', 'elearning_ack_required', 'attribution']));
+    }
+
+    /** Isi kolom tambahan yang masih kosong pada transaksi pending yang sudah ada (tidak pernah menimpa yang terisi). */
+    private function fillMissingCheckoutMeta(Transaction $transaction, array $extra): void
+    {
+        $fill = [];
+        foreach ($this->checkoutMeta($extra) as $column => $value) {
+            if ($value !== null && $transaction->{$column} === null) {
+                $fill[$column] = $value;
+            }
+        }
+
+        if ($fill !== []) {
+            $transaction->update($fill);
+        }
+    }
+
+    /**
+     * Paket E (E1): kode kanal Midtrans (`enabled_payments`) untuk metode pilihan layar 3, atau null bila fitur mati
+     * (config checkout.carry_method_to_snap) atau metodenya tidak dikenal: Snap lalu menampilkan semua metode.
+     *
+     * @return list<string>|null
+     */
+    public function enabledPaymentsFor(?string $method, ?int $amount = null): ?array
+    {
+        if (! config('checkout.carry_method_to_snap') || $method === null) {
+            return null;
+        }
+
+        // Di luar batas nominal kanal: jangan membatasi (Snap menampilkan semua metode), bukan token yang tidak bisa dibayar.
+        if ($amount !== null && ! $this->methodAvailableFor($method, $amount)) {
+            return null;
+        }
+
+        $channels = config("checkout.methods.{$method}.channels");
+
+        return is_array($channels) && $channels !== [] ? array_values($channels) : null;
+    }
+
+    /** Apakah nominal ini berada dalam batas (min_amount/max_amount, bila ada) metode di layar 3. */
+    public function methodAvailableFor(string $method, int $amount): bool
+    {
+        $config = config("checkout.methods.{$method}");
+
+        if (! is_array($config)) {
+            return false;
+        }
+
+        return $amount >= (int) ($config['min_amount'] ?? 0)
+            && (! isset($config['max_amount']) || $amount <= (int) $config['max_amount']);
+    }
+
+    /**
+     * Metode layar 3 yang bisa dipakai untuk nominal ini (urutan sesuai config).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function availableMethods(int $amount): array
+    {
+        return array_filter((array) config('checkout.methods'), fn ($config, $key) => $this->methodAvailableFor((string) $key, $amount), ARRAY_FILTER_USE_BOTH);
+    }
+
+    /**
+     * Generate Midtrans Snap Token for a transaction.
+     *
+     * $enabledPayments (E1): batasi Snap ke kanal ini. Null = semua metode (perilaku lama).
+     */
+    public function generateSnapToken(Transaction $transaction, array $itemDetails, ?array $enabledPayments = null): string
     {
         $user = $transaction->user ?? auth()->user();
 
@@ -277,6 +368,10 @@ class CheckoutService
             ],
             'item_details' => $itemDetails,
         ];
+
+        if ($enabledPayments !== null) {
+            $params['enabled_payments'] = $enabledPayments;
+        }
 
         return $this->requestSnapToken($params);
     }

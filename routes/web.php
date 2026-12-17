@@ -149,15 +149,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 });
 
+// Paket E (E1): checkout tamu Desain D. GET boleh diakses tamu (tombol beli dari iklan -> layar 1); POST tamu dibatasi
+// 5/menit per IP dan 3/jam per email (pembatas 'checkout-guest' di AppServiceProvider).
+Route::get('/checkout/{course:slug}', [App\Http\Controllers\CheckoutController::class, 'show'])->name('checkout.show');
+Route::post('/checkout/{course:slug}/tamu', [App\Http\Controllers\GuestCheckoutController::class, 'store'])
+    ->middleware('throttle:checkout-guest')->name('checkout.guest');
+
+// Paket E (E1, 2.4): tautan masuk lewat email (magic link). Pembatas: 5/menit per IP (middleware) dan 3/jam per email (controller).
+// Audit E1-5: GET hanya menampilkan halaman konfirmasi; POST yang mengonsumsi tautan dan memasukkan pengguna.
+Route::post('/login/link', [App\Http\Controllers\MagicLinkController::class, 'send'])
+    ->middleware('throttle:login-link')->name('login.link');
+Route::get('/login/link/{token}', [App\Http\Controllers\MagicLinkController::class, 'show'])->name('login.link.consume');
+Route::post('/login/link/{token}', [App\Http\Controllers\MagicLinkController::class, 'consume'])
+    ->middleware('throttle:20,1')->name('login.link.confirm');
+
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // Checkout Routes
-    Route::get('/checkout/{course:slug}', [App\Http\Controllers\CheckoutController::class, 'show'])->name('checkout.show');
+    // Checkout Routes (GET /checkout/{slug} dan POST tamu ada di luar grup ini: Paket E / E1, checkout tamu)
     Route::get('/checkout/bundle/{bundle:slug}', [App\Http\Controllers\CheckoutController::class, 'showBundle'])->name('checkout.bundle');
     Route::get('/checkout/success/{transaction:code}', [App\Http\Controllers\CheckoutController::class, 'success'])->name('checkout.success');
+    Route::post('/checkout/kirim-ulang/{transaction:code}', [App\Http\Controllers\GuestCheckoutController::class, 'resendSetPassword'])->name('checkout.resend-password');
 
     // Promo Code AJAX
     Route::post('/promo/validate', [App\Http\Controllers\CheckoutController::class, 'validatePromo'])->name('promo.validate');
