@@ -61,7 +61,7 @@ class CertificatePdfCache
     {
         $certificate->loadMissing(['user:id,name', 'course:id,title']);
 
-        return hash('sha256', json_encode([
+        $isi = [
             'versi' => static::TEMPLATE_VERSION,
             'templat' => $this->assetHashes(),
             'locale' => app()->getLocale(),
@@ -72,7 +72,19 @@ class CertificatePdfCache
             'nama' => $certificate->user?->name,
             'judul' => $certificate->course?->title,
             'url' => CertificatePdfGenerator::validationUrl($certificate),
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        ];
+
+        // Paket E (E12): sertifikat berisi snapshot memakai templat 2 halaman. Kunci tambahan HANYA ditambahkan untuk mereka, jadi sidik
+        // jari (dan PDF tersimpan) sertifikat lama tidak berubah sedikit pun.
+        if ($certificate->hasContentSnapshot()) {
+            $isi['elearning'] = [
+                'templat' => is_file($berkas = resource_path('views/livewire/certificate/show-elearning.blade.php')) ? (string) md5_file($berkas) : 'hilang',
+                'isi' => hash('sha256', json_encode($certificate->content_snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+                'skor' => $certificate->final_score,
+            ];
+        }
+
+        return hash('sha256', json_encode($isi, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     /** ETag lemah: isi yang sama secara semantik (byte PDF bisa berbeda karena tanggal pembuatan di metadata). */

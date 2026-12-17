@@ -125,21 +125,41 @@ class PostTest extends Model
             return false;
         }
 
-        // Batas percobaan (kebijakan BNSP): hanya attempt yang sudah selesai dihitung
-        return $this->completedAttemptsCount($userId) < $this->maxAttempts();
+        // Batas percobaan (kebijakan BNSP): hanya attempt yang sudah selesai dihitung. null = tanpa batas (e-learning mandiri).
+        $max = $this->maxAttempts();
+
+        return $max === null || $this->completedAttemptsCount($userId) < $max;
     }
 
     /**
-     * Total percobaan yang diizinkan untuk satu peserta.
-     * Pre-Test & Post-Test tanpa opsi ulang = 1; selain itu = max_attempts (default 2).
+     * Total percobaan yang diizinkan untuk satu peserta; null = TANPA BATAS.
+     *
+     * Pre-Test & Post-Test tanpa opsi ulang = 1 (di semua kursus). Post-Test yang boleh diulang: kursus e-learning mandiri
+     * (courses.is_self_paced, Paket E / E12) = tanpa batas; selain itu = max_attempts (default 2, standar asesmen BNSP).
+     * Penjaga di server (ProtectsTestAttempt) memakai nilai ini juga, bukan hanya tampilan.
      */
-    public function maxAttempts(): int
+    public function maxAttempts(): ?int
     {
         if ($this->isPreTest() || !$this->allow_retry) {
             return 1;
         }
 
+        if ($this->isSelfPaced()) {
+            return null;
+        }
+
         return max(1, (int) ($this->max_attempts ?: self::DEFAULT_MAX_ATTEMPTS));
+    }
+
+    public function hasUnlimitedAttempts(): bool
+    {
+        return $this->maxAttempts() === null;
+    }
+
+    /** Kursus pemilik Post-Test ini ditandai e-learning mandiri. */
+    public function isSelfPaced(): bool
+    {
+        return (bool) $this->course?->is_self_paced;
     }
 
     public function completedAttemptsCount($userId): int
@@ -150,15 +170,20 @@ class PostTest extends Model
             ->count();
     }
 
-    public function remainingAttempts($userId): int
+    /** Sisa percobaan; null = tanpa batas. */
+    public function remainingAttempts($userId): ?int
     {
-        return max(0, $this->maxAttempts() - $this->completedAttemptsCount($userId));
+        $max = $this->maxAttempts();
+
+        return $max === null ? null : max(0, $max - $this->completedAttemptsCount($userId));
     }
 
     /** Bank Soal otomatis hanya bermakna bila peserta memang punya lebih dari satu percobaan. */
     protected function retryDrawsDiffer(): bool
     {
-        return !$this->isPreTest() && (bool) $this->allow_retry && $this->maxAttempts() > 1;
+        $max = $this->maxAttempts();
+
+        return !$this->isPreTest() && (bool) $this->allow_retry && ($max === null || $max > 1);
     }
 
     /**

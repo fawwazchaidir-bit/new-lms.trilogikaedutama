@@ -47,11 +47,15 @@ class CertificatePdfGenerator
     {
         $certificate->loadMissing(['user:id,name', 'course:id,title']);
 
-        $html = view('livewire.certificate.show', [
+        // E12: sertifikat dengan snapshot isi memakai templat 2 halaman; sertifikat lama tetap templat 1 halaman yang tidak diubah.
+        $content = \App\Support\CertificateSnapshot::forCertificate($certificate);
+
+        $html = view($content !== null ? 'livewire.certificate.show-elearning' : 'livewire.certificate.show', [
             'certificate' => $certificate,
             'isValid' => true,
             'isPdf' => true,
             'validationUrl' => self::validationUrl($certificate),
+            'content' => $content,
         ])->render();
 
         $html2pdf = new Html2Pdf('L', 'A4', 'en');
