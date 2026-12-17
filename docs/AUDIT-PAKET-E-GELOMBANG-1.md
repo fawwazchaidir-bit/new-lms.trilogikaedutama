@@ -155,3 +155,67 @@ Catatan E2/E3 lainnya (MINOR, sebaiknya di PR yang sama):
 | 3 | Pemilihan metode bayar di layar 3: aktif di Gelombang 1? | **Belum.** Biarkan Snap menampilkan semua metode sampai spike lolos di sandbox |
 | 4 | Google Fonts dimuat sebelum persetujuan cookie (sudah ada sejak dulu) | Terima untuk Gelombang 1 (font bukan pelacakan iklan). Pertimbangkan font lokal nanti |
 | 5 | Pembayaran kode lama yang melebihi kuota promo (ditandai tinjauan) tidak mengirim `Purchase` | Terima. Konsisten dengan aturan transaksi tinjauan |
+
+---
+
+## 6. Audit ulang setelah perbaikan (17 Des 2026)
+
+Head yang diaudit (masing-masing digabung lokal dengan `main` `40f96df`, yang sudah berisi #24, #25, #30):
+
+| PR | Head | CI lokal (+ main) | Putusan |
+|---|---|---|---|
+| #26 E6 | `37c7d45` | 1.558 lulus | **Siap merge** (wajib rilis bersama E1) |
+| #27 E1 | `18a9b9f` | 1.672 lulus | **Siap merge** |
+| #28 E2 | `dbbed79` | 1.717 lulus | **Siap merge** |
+| #29 E3 | `9fa84d0` | **1.742 lulus, 0 gagal** (seluruh Gelombang 1) | **Siap merge** |
+
+**Status temuan:**
+
+| Temuan | Status | Bukti |
+|---|---|---|
+| E6-1 isi kursus dari admin | Diperbaiki | Uji browser: deskripsi kursus lain tampil. `long_description` hanya untuk kursus tanpa config, di-escape |
+| E6-2 kartu promo | Diperbaiki | Uji browser: kartu promo aktif tampil (maks. 2), dan tombolnya membawa promo |
+| E6-3 blok perbandingan | Diperbaiki | Harga setelah promo dan klaim lewat `ProgramClaims` |
+| E1-1 Host header magic link | Diperbaiki | Uji lokal: POST dengan `Host` palsu → tautan di email tetap memakai `APP_URL`. Syarat: `APP_URL` produksi `https://lms.trilogikaedutama.id` |
+| E1-2 prune akun tamu | Diperbaiki | Transaksi tinjauan/berinteraksi dengan gateway dilindungi. Bawaan hanya laporan; hapus butuh `--force` + konfirmasi |
+| E1-3 centang e-learning | Diperbaiki | `regenerateToken`, jalur Rp 0, pengguna login, dan bundle. Test baru; test D11 tidak berubah |
+| E1-4 cek waktu minimal | Diperbaiki | Waktu mulai dipertahankan; batas email hanya menghitung yang lolos validasi; pesan 429 ramah |
+| E1-5 magic link vs pemindai | Diperbaiki | Uji lokal: GET dua kali → 200, hanya halaman konfirmasi. Token dipakai lewat POST |
+| E2-1 `AddPaymentInfo` | Diperbaiki | Dikirim saat Snap terbuka, lewat `tracking.js` di semua halaman |
+| E2-2 banner menutupi tombol | Diperbaiki | Uji browser 390 px: banner di atas tombol "Lanjut ke Pembayaran", tombol tetap bisa diklik |
+| E2-3 CAPI tanpa persetujuan | Diterapkan sesuai "keputusan pemilik" (lihat 6.2) | Tanpa persetujuan hanya `external_id` (hash kode transaksi) + nilai, tanpa email/telepon/IP/UA/cookie. Kirim ulang dibatasi 7 hari |
+| E3-1 `session_id` GA4 | Diperbaiki | `session_id`, `engagement_time_msec`, `timestamp_micros` dari waktu lunas (kolom baru `paid_at`) |
+| MINOR E2/E3 | Sebagian besar diperbaiki | Penanda dan kirim ulang GA4, cek "sudah terkirim", penarikan persetujuan dihormati, hash kosong tidak dikirim |
+
+Tidak ada test D3/D11 yang diubah. Dua test E11 (`ProgramCompareBlockTest`) disesuaikan secara mekanis karena tombol memakai komponen bersama, tanpa melemahkan pemeriksaan. Logika uang D3 tidak berubah.
+
+### 6.1 Wajib dicek saat rilis (bukan penghalang merge)
+
+1. **Database:** migrasi aditif Gelombang 1 dijalankan **sebelum** kode, seperti D3. Tanpa migrasi `lessons.is_bonus`, semua halaman program error 500.
+2. **`.env` produksi:**
+   - `APP_URL=https://lms.trilogikaedutama.id` (syarat perbaikan E1-1);
+   - `ADMIN_WHATSAPP` diisi;
+   - `MIDTRANS_CARRY_METHOD=false`;
+   - ID Meta/Google dikosongkan dulu sampai QA bagian 9 lolos.
+3. **Uji Snap di sandbox:** checkout tamu sampai bayar (QRIS dan VA), plus satu transaksi uji nominal kecil di produksi.
+4. **Meta Test Events:** kirim satu `Purchase` **tanpa persetujuan** dan pastikan diterima Meta. Bila ditolak, set `META_CAPI_WITHOUT_CONSENT=false`.
+5. **GA4 DebugView / Google Ads:** `purchase` dari server tercatat dan dikreditkan ke sesi iklan.
+6. **Waktu jawab webhook** saat Meta/Google lambat (bergantung `fastcgi_finish_request`/`litespeed_finish_request` di server).
+7. **Konten (N3):** kursus tanpa config sekarang menampilkan `description`, `key_takeaways`, dan `long_description` dari admin. Periksa semua kursus terbit agar tidak ada klaim BNSP/CPT/sesi live di field itu.
+
+### 6.2 Perlu konfirmasi pemilik
+
+1. **CAPI untuk pengunjung yang menolak cookie dikirim tanpa data pribadi**, saklar `META_CAPI_WITHOUT_CONSENT` dengan bawaan `true`. Ini berbeda dari rekomendasi audit (tidak dikirim).
+   - Bila disetujui, tambahkan di kebijakan privasi bahwa konversi pembelian dilaporkan secara agregat dari server.
+   - Nilai tambahnya untuk optimasi iklan kecil, karena event tanpa data pencocokan hampir tidak bisa dicocokkan Meta.
+2. **Kanal pembayaran tambahan di layar 3** (VA CIMB/BSI/lainnya, DANA, Alfamart/Indomaret, Akulaku/Kredivo). Saat ini tidak aktif karena `MIDTRANS_CARRY_METHOD=false`.
+
+### 6.3 Sebelum `MIDTRANS_CARRY_METHOD=true` (pekerjaan susulan)
+
+- **N1:** setelah token dibuat untuk satu metode, pembeli terkunci di metode itu. Contoh: paylater ditolak, atau berubah pikiran dari gerai. Perbaiki dengan membuat ulang token saat metode berubah, atau menyediakan "Ganti metode" lewat jalur regenerasi D3.
+- **Cocokkan kanal dan batas nominal** dengan akun Midtrans produksi.
+- **E16 (layar menunggu bayar)** harus menangani `cstore` (`payment_code`) dan alur redirect paylater, bukan hanya nomor VA.
+
+### 6.4 Urutan merge
+
+PR ini bertumpuk. Arahkan ulang base tiap PR ke `main` lalu merge berurutan: #26 → #27 → #28 → #29. Hasil akhir `main` harus identik dengan pohon yang diaudit (head #29 + `main` `40f96df`). Deploy hanya setelah keempatnya masuk.
