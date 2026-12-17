@@ -28,6 +28,7 @@ class Transaction extends Model
         'needs_review_at',
         'needs_review_note',
         'elearning_ack_at',
+        'elearning_ack_required',
         'attribution',
         'selected_method',
     ];
@@ -39,6 +40,7 @@ class Transaction extends Model
         'raw_response' => 'json',
         'needs_review_at' => 'datetime',
         'elearning_ack_at' => 'datetime',
+        'elearning_ack_required' => 'boolean',
         'attribution' => 'array',
     ];
 

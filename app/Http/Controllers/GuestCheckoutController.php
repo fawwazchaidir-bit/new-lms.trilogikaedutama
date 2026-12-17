@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\CheckoutService;
 use App\Services\GuestAccountService;
 use App\Support\Attribution;
+use App\Support\EmailThrottle;
 use App\Support\PhoneNumber;
 use App\Support\ProgramPage;
 use Illuminate\Http\Request;
@@ -46,11 +47,15 @@ class GuestCheckoutController extends Controller
             $request->session()->put($this->sessionKey($course), $saved);
         }
 
-        $page = ProgramPage::forCourse($course, false, $request->query('promo'));
+        // ?promo[]=x (bukan string) tidak boleh sampai ke ProgramPage: abaikan, jangan 500.
+        $promoParam = is_string($request->query('promo')) ? $request->query('promo') : null;
+        $page = ProgramPage::forCourse($course, false, $promoParam);
 
-        // Layar 2, "Masuk dengan kata sandi": setelah masuk, pembeli kembali ke checkout INI dengan promo dan UTM utuh.
-        if (! empty($saved['registered'])) {
-            $request->session()->put('url.intended', route('checkout.show', ['course' => $course->slug] + array_filter(['promo' => $request->query('promo')] + (Attribution::current($request) ?? []))));
+        // "Sudah punya akun? Masuk" (layar 1) dan "Masuk dengan kata sandi" (layar 2): setelah masuk, pembeli kembali ke
+        // checkout INI dengan promo dan UTM utuh. Dicatat di kedua layar (audit E1: sebelumnya hanya layar 2).
+        if (! auth()->check()) {
+            $promo = $request->query('promo');
+            $request->session()->put('url.intended', route('checkout.show', ['course' => $course->slug] + array_filter(['promo' => is_string($promo) ? $promo : null] + (Attribution::current($request) ?? []))));
         }
 
         return view('checkout.data', [
@@ -62,8 +67,8 @@ class GuestCheckoutController extends Controller
                 'phone' => old('phone', $saved['phone_input'] ?? ''),
             ],
             'registered' => (bool) ($saved['registered'] ?? false),
-            'promo' => is_string($request->query('promo')) ? $request->query('promo') : null,
-            'startedAt' => Crypt::encryptString((string) now()->timestamp),
+            'promo' => $promoParam,
+            'startedAt' => $this->startedMark($request),
             'ackText' => (string) config('checkout.elearning_ack_text'),
         ]);
     }
@@ -82,7 +87,7 @@ class GuestCheckoutController extends Controller
         if (filled($request->input('website')) || $this->filledTooFast($request)) {
             Log::info('checkout.guest.bot_rejected', ['course_id' => $course->id]);
 
-            return redirect()->route('checkout.show', $course->slug);
+            return redirect()->route('checkout.show', array_filter(['course' => $course->slug, 'promo' => $this->promoInput($request)]));
         }
 
         $paid = (float) $course->price > 0;
@@ -109,6 +114,13 @@ class GuestCheckoutController extends Controller
 
         $name = trim((string) preg_replace('/\s+/u', ' ', $data['name']));
         $email = mb_strtolower(trim($data['email']));
+
+        // Audit E1-4: batas 3/jam per email dihitung hanya untuk isian yang lolos validasi, dengan pesan ramah dan isian utuh.
+        if (($wait = EmailThrottle::hit('cg', $email)) !== null) {
+            return redirect()->route('checkout.show', array_filter(['course' => $course->slug, 'promo' => $this->promoInput($request)]))
+                ->withInput($request->except(['_token', 'website']))
+                ->withErrors(['throttle' => 'Terlalu banyak percobaan dengan email ini. Coba lagi dalam '.EmailThrottle::waitText($wait).'.']);
+        }
 
         $remember = [
             'name' => $name,
@@ -138,7 +150,7 @@ class GuestCheckoutController extends Controller
         // Email atur kata sandi: setelah respons, TANPA antrean (lihat GuestAccountService::deliver untuk alasannya).
         // Bagi pembeli kursus gratis email ini sama berguna: itulah cara ia masuk lagi.
         try {
-            $this->accounts->sendSetPasswordLink($user->email, newAccount: true);
+            $this->accounts->sendSetPasswordLink($user->email, newAccount: true, forceDirect: true);
         } catch (\Throwable $e) {
             Log::error('Gagal kirim tautan atur-password (checkout tamu)', ['user_id' => $user->id, 'exception' => $e::class, 'error' => GuestAccountService::loggable($e)]);
         }
@@ -173,7 +185,7 @@ class GuestCheckoutController extends Controller
         }
 
         try {
-            $status = $this->accounts->sendSetPasswordLink($user->email, newAccount: true);
+            $status = $this->accounts->sendSetPasswordLink($user->email, newAccount: true, forceDirect: true);
         } catch (\Throwable $e) {
             Log::error('Gagal kirim ulang tautan atur-password', ['user_id' => $user->id, 'exception' => $e::class, 'error' => GuestAccountService::loggable($e)]);
 
@@ -194,7 +206,38 @@ class GuestCheckoutController extends Controller
     {
         $request->session()->put($this->sessionKey($course), $remember + ['registered' => true]);
 
-        return redirect()->route('checkout.show', array_filter(['course' => $course->slug, 'promo' => $request->input('promo')]));
+        return redirect()->route('checkout.show', array_filter(['course' => $course->slug, 'promo' => $this->promoInput($request)]));
+    }
+
+    /** ?promo hanya string; bentuk lain (promo[]=x) diabaikan. */
+    private function promoInput(Request $request): ?string
+    {
+        $promo = $request->input('promo');
+
+        return is_string($promo) && $promo !== '' ? $promo : null;
+    }
+
+    /**
+     * Penanda waktu mulai isi. Setelah galat validasi formulir dimuat ulang: pertahankan penanda PERTAMA (bila sah),
+     * jangan mulai hitungan dua detik dari awal, supaya pembeli yang langsung memperbaiki isian tidak ditolak diam-diam.
+     */
+    private function startedMark(Request $request): string
+    {
+        $old = $request->old('_started');
+
+        if (is_string($old) && $old !== '') {
+            try {
+                $at = (int) Crypt::decryptString($old);
+
+                if ($at > 0 && $at <= now()->timestamp) {
+                    return $old;
+                }
+            } catch (\Throwable) {
+                // penanda rusak: terbitkan yang baru
+            }
+        }
+
+        return Crypt::encryptString((string) now()->timestamp);
     }
 
     private function filledTooFast(Request $request): bool

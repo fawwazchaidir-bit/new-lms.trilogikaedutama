@@ -17,6 +17,9 @@ class Show extends Component
     public Transaction $transaction;
     public $expiryTime;
 
+    /** Audit E1-3: kotak centang persetujuan e-learning di jalur transaksi Rp 0. */
+    public bool $ack = false;
+
     public function mount(Transaction $transaction)
     {
         Gate::authorize('view', $transaction);
@@ -54,8 +57,8 @@ class Show extends Component
      * (pengguna login dan bundle; tamu sudah mencentang di layar 1). Dicatat SEKALI di transactions.elearning_ack_at,
      * lalu token diberikan: token yang sudah ada TIDAK ikut tertanam di halaman sebelum persetujuan (lihat view).
      *
-     * Ini catatan persetujuan (bukti bila ada sengketa), bukan batas keamanan: regenerateToken() tetap bisa dipanggil
-     * langsung dan test D11 memanggilnya tanpa persetujuan.
+     * Audit E1-3: persetujuan juga ditegakkan di server oleh regenerateToken() (lihat di sana), jadi memanggil
+     * regenerateToken() langsung tidak lagi menghindarinya.
      */
     public function acknowledgeAndPay(?string $method = null, bool $ack = false)
     {
@@ -90,6 +93,33 @@ class Show extends Component
         }
 
         $this->regenerateToken($method);
+    }
+
+    /**
+     * Audit E1-3: menyelesaikan transaksi Rp 0 (promo 100%) memerlukan persetujuan e-learning juga. Dicatat sekali, lalu
+     * pembeli diarahkan ke halaman sukses yang melunasi transaksi.
+     */
+    public function completeFree()
+    {
+        $transaction = $this->transaction->fresh();
+
+        if (! $transaction || $transaction->status !== 'pending' || (float) $transaction->amount > 0 || $transaction->needs_review_at) {
+            session()->flash('error', 'Transaksi ini tidak bisa diselesaikan dari halaman ini.');
+
+            return;
+        }
+
+        if (! $transaction->elearning_ack_at) {
+            if (! $this->ack) {
+                $this->addError('ack', 'Centang pernyataan di atas untuk melanjutkan.');
+
+                return;
+            }
+
+            $transaction->update(['elearning_ack_at' => now()]);
+        }
+
+        return redirect()->route('checkout.success', $transaction->code);
     }
 
     /**
@@ -140,6 +170,23 @@ class Show extends Component
         } catch (CheckoutException $e) {
             $this->dispatch('token-regeneration-failed', message: $e->getMessage());
             session()->flash('error', $e->getMessage());
+
+            return;
+        }
+
+        // Audit E1-3: persetujuan e-learning wajib sebelum token bayar diberikan. Diperiksa TEPAT sebelum memanggil Midtrans,
+        // setelah semua penjaga yang sudah ada (status, tinjauan, konfigurasi) supaya urutan dan pesan lama tidak berubah.
+        // Bagi transaksi yang sudah punya token (mis. dibuat sebelum persetujuan dikumpulkan) token itu dipakai ulang, bukan
+        // meminta token baru ke Midtrans untuk order yang sama.
+        $fresh = $this->transaction->fresh();
+        if (! $fresh?->elearning_ack_at) {
+            $this->dispatch('token-regeneration-failed', message: 'Centang pernyataan e-learning mandiri untuk melanjutkan.');
+
+            return;
+        }
+
+        if ($existing = $fresh->snap_token) {
+            $this->dispatch('token-regenerated', token: $existing);
 
             return;
         }

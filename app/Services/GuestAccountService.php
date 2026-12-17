@@ -66,10 +66,10 @@ class GuestAccountService
      * Buat token reset dan kirim email tautan atur kata sandi. Pembatasan 60 detik per pengguna dan token diurus
      * PasswordBroker. $newAccount: teks "akun Anda sudah dibuat", bukan teks permintaan atur ulang.
      */
-    public function sendSetPasswordLink(string $email, bool $newAccount = false): string
+    public function sendSetPasswordLink(string $email, bool $newAccount = false, bool $forceDirect = false): string
     {
-        return Password::sendResetLink(['email' => $email], function ($user, $token) use ($newAccount) {
-            $this->deliver($user, new QueuedResetPassword($token, $newAccount), 'tautan atur password');
+        return Password::sendResetLink(['email' => $email], function ($user, $token) use ($newAccount, $forceDirect) {
+            $this->deliver($user, new QueuedResetPassword($token, $newAccount), 'tautan atur password', $forceDirect);
 
             return Password::RESET_LINK_SENT;
         });
@@ -84,9 +84,11 @@ class GuestAccountService
      *  - queue: diantrekan (tabel jobs). Hanya aman bila `queue:work` berjalan.
      * Kegagalan kirim dicatat di log tanpa isi email/token dan tidak menggagalkan pemanggil.
      */
-    public function deliver(User $user, Notification $notification, string $label): void
+    public function deliver(User $user, Notification $notification, string $label, bool $forceDirect = false): void
     {
-        if (config('services.api_reset_mail.mode') === 'queue') {
+        // $forceDirect (audit E1, checkout tamu): token reset kedaluwarsa 60 menit dan worker produksi hanya 1 job per
+        // menit, jadi email atur kata sandi pembeli tamu SELALU lewat jalur setelah-respons, walau mode global "queue".
+        if (! $forceDirect && config('services.api_reset_mail.mode') === 'queue') {
             try {
                 $user->notify($notification);
             } catch (\Throwable $e) {

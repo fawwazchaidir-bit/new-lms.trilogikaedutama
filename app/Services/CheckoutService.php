@@ -285,7 +285,7 @@ class CheckoutService
      */
     private function checkoutMeta(array $extra): array
     {
-        return array_intersect_key($extra, array_flip(['elearning_ack_at', 'attribution']));
+        return array_intersect_key($extra, array_flip(['elearning_ack_at', 'elearning_ack_required', 'attribution']));
     }
 
     /** Isi kolom tambahan yang masih kosong pada transaksi pending yang sudah ada (tidak pernah menimpa yang terisi). */

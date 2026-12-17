@@ -60,7 +60,7 @@ class CheckoutController extends Controller
             return redirect()->route('classroom.show', $course->slug);
         }
 
-        return $this->startPayment($request, $user, $course, ['attribution' => Attribution::current($request)]);
+        return $this->startPayment($request, $user, $course, ['attribution' => Attribution::current($request), 'elearning_ack_required' => true]);
     }
 
     /**
@@ -107,6 +107,7 @@ class CheckoutController extends Controller
     {
         return [
             'elearning_ack_at' => now(),
+            'elearning_ack_required' => true,
             'attribution' => Attribution::current($request),
         ];
     }
@@ -145,7 +146,7 @@ class CheckoutController extends Controller
 
         try {
             // Paket E (E1): atribusi iklan ikut disimpan; persetujuan e-learning dikumpulkan di layar pembayaran.
-            $result = $this->checkoutService->findOrCreateBundleTransaction($user, $bundle, ['attribution' => Attribution::current()]);
+            $result = $this->checkoutService->findOrCreateBundleTransaction($user, $bundle, ['attribution' => Attribution::current(), 'elearning_ack_required' => true]);
             return redirect()->route('payment.show', $result['transaction']->code);
         } catch (CheckoutException $e) {
             if ($e->getMessage() === 'REDIRECT_RECREATE') {
@@ -233,6 +234,14 @@ class CheckoutController extends Controller
 
         if ($transaction->isPaid()) {
             return view('checkout.success', compact('transaction'));
+        }
+
+        // Audit E1-3: transaksi Rp 0 baru (promo 100%) tidak dilunasi lewat URL ini sebelum persetujuan e-learning dicentang
+        // di layar pembayaran. Baris lama/fixture D3 (tanpa penanda) tidak terpengaruh.
+        if ($transaction->status === 'pending' && (float) $transaction->amount <= 0
+            && $transaction->elearning_ack_required && ! $transaction->elearning_ack_at) {
+            return redirect()->route('payment.show', $transaction->code)
+                ->with('error', 'Centang pernyataan e-learning mandiri untuk menyelesaikan transaksi.');
         }
 
         // Tab pembayaran lama (kode sudah diganti promo) mengalihkan ke /checkout/success/{kode lama}: yang ditanyakan

@@ -84,11 +84,19 @@
             </div>
         @elseif ($transaction->amount <= 0)
             <p class="text-[14px] text-muted mb-4">Transaksi ini gratis. Klik tombol di bawah untuk menyelesaikan proses.</p>
-            <form action="{{ route('checkout.success', $transaction->code) }}" method="GET">
-                <button type="submit" class="w-full lg:w-auto min-h-[56px] lg:px-8 rounded-[14px] bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[18px] flex items-center justify-center gap-2">
-                    <span>Selesaikan Transaksi</span>
-                </button>
-            </form>
+            @unless ($transaction->elearning_ack_at)
+                <div class="mb-4" data-ack-block>
+                    <label class="flex gap-3 items-start cursor-pointer min-h-[44px]">
+                        <input type="checkbox" wire:model="ack" class="mt-0.5 w-6 h-6 shrink-0 rounded border-line text-primary focus:ring-primary/30" data-elearning-ack>
+                        <span class="text-[14px] lg:text-[15px] text-body leading-snug">{{ config('checkout.elearning_ack_text') }}</span>
+                    </label>
+                    @error('ack') <p class="text-red-600 text-[13px] mt-1" role="alert">{{ $message }}</p> @enderror
+                </div>
+            @endunless
+            <button type="button" wire:click="completeFree" data-complete-free
+                class="w-full lg:w-auto min-h-[56px] lg:px-8 rounded-[14px] bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[18px] flex items-center justify-center gap-2">
+                <span>Selesaikan Transaksi</span>
+            </button>
         @else
             @if ($carry)
                 {{-- Metode dibawa ke Snap (config checkout.carry_method_to_snap): pembeli tidak memilih dua kali. --}}
@@ -183,6 +191,7 @@
         const payButtonText = document.getElementById('pay-button-text');
         const payLoader = document.getElementById('pay-loader');
         const needsAck = {{ $transaction->elearning_ack_at ? 'false' : 'true' }};
+        let currentToken = null; // token yang sudah dibuka di Snap: klik Bayar berikutnya memakai ulang, tanpa meminta token baru
         const chosenMethod = () => document.querySelector('input[name="payment_method"]:checked')?.value ?? null;
         const resetButton = () => { if (!payButton) return; payButton.disabled = false; payButtonText.classList.remove('hidden'); payLoader.classList.add('hidden'); };
 
@@ -193,6 +202,8 @@
                 payLoader.classList.remove('hidden');
 
                 const method = chosenMethod();
+
+                if (currentToken) { startSnap(currentToken); return; }
 
                 // Belum ada persetujuan e-learning: tokennya TIDAK tertanam di halaman; server memberikannya setelah dicatat.
                 if (needsAck) {
@@ -225,6 +236,7 @@
 
         function startSnap(token) {
             resetButton();
+            currentToken = token;
             if (typeof snap === 'undefined') { alert('Sistem pembayaran belum siap. Silakan refresh halaman.'); return; }
             snap.pay(token, {
                 onSuccess: function () { window.location.href = "{{ route('checkout.success', $transaction->code) }}"; },
