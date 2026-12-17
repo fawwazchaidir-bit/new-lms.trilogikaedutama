@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Certificate;
 use App\Models\Course;
+use App\Models\CourseGrade;
 
 /**
  * Paket E (E12): isi halaman 2 "Course Content" sertifikat e-learning, DIBEKUKAN saat sertifikat terbit (certificates.content_snapshot).
@@ -17,7 +18,7 @@ final class CertificateSnapshot
     public const VERSION = 2;
 
     /** Format pembelajaran yang tercetak dan tampil di halaman validasi. */
-    public const FORMAT = 'Self-paced e-learning (no live sessions)';
+    public const FORMAT = 'Self-paced e-learning';
 
     /** Catatan di halaman validasi sertifikat lama (predikat sebelum E12). */
     public const LEGACY_NOTE = 'Sertifikat e-learning mandiri (bukan sertifikat kompetensi BNSP)';
@@ -59,12 +60,13 @@ final class CertificateSnapshot
     }
 
     /**
-     * Catatan untuk sertifikat LAMA (tanpa snapshot) yang berpredikat "Kompeten": kata itu bisa disangka sertifikat kompetensi BNSP.
-     * Predikat di sertifikat tidak diubah; halaman validasi yang menjelaskan.
+     * Catatan untuk sertifikat berpredikat LAMA "Kompeten": kata itu bisa disangka sertifikat kompetensi BNSP. Predikat di sertifikat
+     * tidak diubah; halaman validasi yang menjelaskan. Catatan mengikuti PREDIKAT, bukan ada/tidaknya snapshot, jadi tetap ada setelah
+     * sertifikat lama dibangun ulang (`certificates:reissue`) dengan templat dua halaman.
      */
     public static function legacyNote(Certificate $certificate): ?string
     {
-        return ! $certificate->hasContentSnapshot() && $certificate->grade === 'Kompeten' ? self::LEGACY_NOTE : null;
+        return CourseGrade::isLegacyCompetent((string) $certificate->grade) ? self::LEGACY_NOTE : null;
     }
 
     private static function clean(mixed $value): ?string

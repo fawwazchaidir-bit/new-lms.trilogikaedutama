@@ -11,14 +11,14 @@ use Throwable;
 
 /**
  * Paket E (E12): bangun ulang PDF sebuah sertifikat LAMA dengan templat 2 halaman "Course Content", TANPA mengubah kode sertifikat,
- * UUID, tanggal terbit, nilai akhir, dan predikat. Hanya dijalankan atas permintaan pemilik; selalu jalankan `--dry-run` lebih dulu.
+ * UUID, tanggal terbit, nilai akhir, dan predikat. Hanya dijalankan atas permintaan pemilik; selalu jalankan `--dry-run` lebih dulu. Tanpa `--force` perintah meminta konfirmasi.
  *
  * Sertifikat lama tidak punya snapshot modul. Yang dibekukan di sini adalah kurikulum kursus SAAT PERINTAH INI DIJALANKAN (bukan saat
  * sertifikat terbit): catat ini bila kurikulum pernah berubah. Sertifikat yang sudah berformat baru tidak disentuh.
  */
 class ReissueCertificate extends Command
 {
-    protected $signature = 'certificates:reissue {code : Nomor sertifikat, mis. LMS-2026-00001} {--dry-run : Hanya tampilkan yang akan terjadi}';
+    protected $signature = 'certificates:reissue {code : Nomor sertifikat, mis. LMS-2026-00001} {--dry-run : Hanya tampilkan yang akan terjadi} {--force : Lewati pertanyaan konfirmasi}';
 
     protected $description = 'Bangun ulang PDF sertifikat lama dengan templat baru (kode, UUID, tanggal terbit, dan predikat tidak berubah)';
 
@@ -47,6 +47,13 @@ class ReissueCertificate extends Command
 
         if ($dryRun) {
             $this->info('Dry-run: tidak ada yang diubah.');
+
+            return self::SUCCESS;
+        }
+
+        // Perintah ini menulis ke sertifikat yang sudah terbit: minta konfirmasi kecuali --force (tanpa terminal interaktif, jawabannya tidak).
+        if (! $this->option('force') && ! $this->confirm('Bangun ulang sertifikat '.$certificate->certificate_code.' dengan templat baru? Isi halaman 2 dibekukan dari kurikulum SAAT INI.', false)) {
+            $this->warn('Dibatalkan. Tidak ada yang diubah (tambahkan --force untuk melewati pertanyaan ini).');
 
             return self::SUCCESS;
         }

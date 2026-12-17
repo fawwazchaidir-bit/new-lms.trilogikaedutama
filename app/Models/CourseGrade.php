@@ -58,6 +58,31 @@ class CourseGrade extends Model
         'Cukup' => 'yellow',
     ];
 
+    /** Predikat lama (sebelum E12), untuk penyaring admin dan pemetaan data lama. */
+    public static function legacyGrades(): array
+    {
+        return array_keys(self::LEGACY_TONES);
+    }
+
+    /** Predikat lama "Kompeten": bisa disangka sertifikat kompetensi BNSP, jadi halaman validasi memberi catatan. */
+    public static function isLegacyCompetent(string $grade): bool
+    {
+        return $grade === 'Kompeten';
+    }
+
+    /**
+     * Nilai untuk ditampilkan/dicetak: sampai 2 desimal, tanpa nol di belakang ("85", "84.99", "69.5"). Pembulatan ke 1 atau 0 desimal
+     * dulu pernah mencetak 84,99 sebagai "85,0" berdampingan dengan predikat "Good" (sama untuk 69,99 dan 59,96).
+     */
+    public static function formatScore(float|int|string|null $score): string
+    {
+        if ($score === null || $score === '') {
+            return '-';
+        }
+
+        return rtrim(rtrim(number_format((float) $score, 2, '.', ''), '0'), '.');
+    }
+
     /** Warna lencana predikat (nama warna Tailwind); predikat tidak dikenal = merah. */
     public function badgeTone(): string
     {

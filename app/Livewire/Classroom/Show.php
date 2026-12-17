@@ -490,6 +490,9 @@ class Show extends Component
         $certService = app(\App\Services\CertificateService::class);
         $userId = auth()->id();
 
+        // E12-1: hitung ulang nilai akhir peserta yang belum bersertifikat sebelum memeriksa kelayakan (kuis yang diperbaiki terhitung).
+        $certService->refreshGradeBeforeIssue($userId, $this->course->id);
+
         if ($certService->hasCompletedCourse($userId, $this->course->id)) {
             // Generate or retrieve certificate
             $certificate = $certService->issueCertificateIfCompleted($userId, $this->course->id);

@@ -51,7 +51,7 @@
                                 <div class="text-center">
                                     <p class="text-xs text-gray-500 uppercase tracking-wide">Nilai Akhir</p>
                                     <p class="text-xl font-bold text-indigo-600">
-                                        {{ number_format($certificate->final_score, 1) }}
+                                        {{ \App\Models\CourseGrade::formatScore($certificate->final_score) }}
                                     </p>
                                 </div>
                                 <div class="text-center">
@@ -108,7 +108,7 @@
                                     <span class="flex items-center gap-2 text-gray-700">
                                         <span class="text-emerald-500">✅</span> Post Test
                                     </span>
-                                    <span class="font-semibold text-gray-900">{{ number_format($courseGrade->post_test_score, 0) }}%</span>
+                                    <span class="font-semibold text-gray-900">{{ \App\Models\CourseGrade::formatScore($courseGrade->post_test_score) }}%</span>
                                 </div>
                             @endif
                             
@@ -116,7 +116,7 @@
                                 <span class="flex items-center gap-2 text-gray-700">
                                     <span class="text-emerald-500">✅</span> Nilai Akhir
                                 </span>
-                                <span class="font-semibold text-emerald-600">{{ number_format($certificate->final_score, 0) }}%</span>
+                                <span class="font-semibold text-emerald-600">{{ \App\Models\CourseGrade::formatScore($certificate->final_score) }}%</span>
                             </div>
                         </div>
                     </div>

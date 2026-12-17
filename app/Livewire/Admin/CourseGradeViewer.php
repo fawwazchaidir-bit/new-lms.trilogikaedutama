@@ -91,6 +91,9 @@ class CourseGradeViewer extends Component
                 $query->where('passed', true);
             } elseif ($this->gradeFilter === 'failed') {
                 $query->where('passed', false);
+            } elseif ($this->gradeFilter === 'legacy') {
+                // Predikat sebelum E12 (nama-namanya hanya ada di model CourseGrade).
+                $query->whereIn('grade', CourseGrade::legacyGrades());
             } else {
                 $query->where('grade', $this->gradeFilter);
             }

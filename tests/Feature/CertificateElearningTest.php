@@ -213,7 +213,7 @@ class CertificateElearningTest extends TestCase
         $this->assertSame(2, substr_count($html, '<page '));
         $this->assertStringContainsString('For successfully completing the self-paced e-learning course titled', $html);
         $this->assertStringNotContainsString('For Successfully Completing a Course with the Title of', $html);
-        foreach (['Course Content', 'Dasar Materi (Based on):', 'SKKNI 88/2022', 'Dasar Pelatihan', 'Training Basics', 'Evaluasi Hasil', 'Completed', 'Self-paced e-learning (no live sessions)', 'Very Good', '85–100', '70–84', '60–69', $certificate->certificate_code, 'SCAN FOR VALIDATION'] as $needle) {
+        foreach (['Course Content', 'Dasar Materi (Based on):', 'SKKNI 88/2022', 'Dasar Pelatihan', 'Training Basics', 'Evaluasi Hasil', 'Completed', 'Self-paced e-learning', 'Very Good', '85–100', '70–84', '60–69', $certificate->certificate_code, 'SCAN FOR VALIDATION'] as $needle) {
             $this->assertStringContainsString($needle, $html, $needle);
         }
         $this->assertStringNotContainsString('≥', $html);
@@ -275,7 +275,7 @@ class CertificateElearningTest extends TestCase
 
         $component = Livewire::test(Validate::class, ['uuid' => $certificate->uuid]);
 
-        $component->assertSee('Self-paced e-learning (no live sessions)')->assertSeeHtml('data-certificate-modules')->assertDontSeeHtml('data-certificate-note');
+        $component->assertSee('Self-paced e-learning')->assertSeeHtml('data-certificate-modules')->assertDontSeeHtml('data-certificate-note');
     }
 
     public function test_validasi_sertifikat_lama_kompeten_menampilkan_catatan_dan_format_saja_tanpa_mengubah_predikat(): void
@@ -284,7 +284,7 @@ class CertificateElearningTest extends TestCase
 
         Livewire::test(Validate::class, ['uuid' => $old->uuid])
             ->assertSee('Sertifikat e-learning mandiri (bukan sertifikat kompetensi BNSP)')
-            ->assertSee('Self-paced e-learning (no live sessions)')
+            ->assertSee('Self-paced e-learning')
             ->assertDontSeeHtml('data-certificate-modules');
 
         $this->assertSame('Kompeten', $old->fresh()->grade);
@@ -325,7 +325,7 @@ class CertificateElearningTest extends TestCase
         $oldPdf = app(CertificatePdfCache::class)->ensure($old->fresh())->bytes ?? file_get_contents(app(CertificatePdfCache::class)->ensure($old->fresh())->path);
         $this->assertSame(1, $this->pages($oldPdf));
 
-        $this->artisan('certificates:reissue', ['code' => $old->certificate_code])->assertSuccessful();
+        $this->artisan('certificates:reissue', ['code' => $old->certificate_code, '--force' => true])->assertSuccessful();
 
         $fresh = $old->fresh();
         $this->assertEquals($before, $fresh->only(['certificate_code', 'uuid', 'issued_at', 'final_score', 'grade']));

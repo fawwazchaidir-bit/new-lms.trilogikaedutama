@@ -143,10 +143,41 @@ class CertificateService
     }
 
     /**
+     * Hitung ulang nilai akhir peserta yang SUDAH menyelesaikan semua materi tetapi BELUM punya sertifikat (audit E12-1).
+     *
+     * Nilai akhir sebelumnya hanya dihitung saat Post-Test dikumpulkan. Peserta yang lulus Post-Test tetapi rata-rata kuisnya rendah lalu
+     * memperbaiki kuis tidak pernah mendapat nilai baru, jadi sertifikat tidak terbit sampai admin menekan "Hitung ulang". Cukup memanggil
+     * ini sebelum memeriksa kelayakan. Pemegang sertifikat dilewati: baris nilai dan predikat sertifikat yang sudah terbit tidak disentuh.
+     * Yang materinya belum selesai juga dilewati (tidak ada yang dihitung; tidak membuat baris nilai kosong).
+     */
+    public function refreshGradeBeforeIssue(int $userId, int $courseId): void
+    {
+        if (Certificate::where('user_id', $userId)->where('course_id', $courseId)->exists()) {
+            return;
+        }
+
+        $lessonIds = Course::findOrFail($courseId)->lessons()->pluck('lessons.id');
+
+        if ($lessonIds->isEmpty()) {
+            return;
+        }
+
+        $completed = LessonProgress::where('user_id', $userId)->whereIn('lesson_id', $lessonIds)->where('is_completed', true)->count();
+        if ($completed < $lessonIds->count()) {
+            return;
+        }
+
+        app(GradingService::class)->updateCourseGrade($userId, $courseId);
+    }
+
+    /**
      * Issue certificate if user has completed the course
      */
     public function issueCertificateIfCompleted(int $userId, int $courseId): ?Certificate
     {
+        // E12-1: nilai akhir peserta yang belum bersertifikat dihitung ulang dulu, supaya kuis yang sudah diperbaiki terhitung.
+        $this->refreshGradeBeforeIssue($userId, $courseId);
+
         if (!$this->hasCompletedCourse($userId, $courseId)) {
             return null;
         }

@@ -195,7 +195,7 @@
 
 @if($isValid && $certificate && !empty($content))
     @php
-        $score = $certificate->final_score !== null ? number_format((float) $certificate->final_score, 1, '.', '') : null;
+        $score = $certificate->final_score !== null ? \App\Models\CourseGrade::formatScore($certificate->final_score) : null;
         $scale = \App\Models\CourseGrade::scale();
         $onScale = in_array($certificate->grade, array_column($scale, 0), true);
     @endphp

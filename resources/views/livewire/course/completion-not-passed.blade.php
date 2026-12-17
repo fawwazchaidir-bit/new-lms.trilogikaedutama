@@ -13,7 +13,7 @@
                 <div class="bg-gray-50 rounded-xl p-6 mb-6 border border-gray-200">
                     <div class="flex items-center justify-between mb-3">
                         <span class="text-gray-700">Nilai akhir Anda</span>
-                        <span class="text-xl font-bold text-amber-600" data-final-score>{{ number_format($summary['final_score'], 1) }}</span>
+                        <span class="text-xl font-bold text-amber-600" data-final-score>{{ \App\Models\CourseGrade::formatScore($summary['final_score']) }}</span>
                     </div>
                     <div class="flex items-center justify-between mb-3">
                         <span class="text-gray-700">Nilai akhir minimum</span>
@@ -22,7 +22,7 @@
                     @if ($summary['post_test_passing'] !== null)
                         <div class="flex items-center justify-between">
                             <span class="text-gray-700">Nilai terbaik Post-Test (lulus {{ $summary['post_test_passing'] }})</span>
-                            <span class="font-semibold text-gray-900" data-post-test-best>{{ $summary['post_test_best'] !== null ? number_format($summary['post_test_best'], 0) : 'belum dikerjakan' }}</span>
+                            <span class="font-semibold text-gray-900" data-post-test-best>{{ $summary['post_test_best'] !== null ? \App\Models\CourseGrade::formatScore($summary['post_test_best']) : 'belum dikerjakan' }}</span>
                         </div>
                     @endif
                 </div>
@@ -33,7 +33,7 @@
                         <p class="text-sm text-gray-500 mb-2">Skor per unit pada percobaan Post-Test terbaik Anda:</p>
                         <ul class="space-y-1.5">
                             @foreach ($summary['units'] as $unit)
-                                <li class="flex items-center justify-between text-sm"><span class="text-gray-700">{{ $unit['title'] }}</span><span class="font-semibold text-red-600">{{ number_format($unit['percent'], 0) }}%</span></li>
+                                <li class="flex items-center justify-between text-sm"><span class="text-gray-700">{{ $unit['title'] }}</span><span class="font-semibold text-red-600">{{ \App\Models\CourseGrade::formatScore($unit['percent']) }}%</span></li>
                             @endforeach
                         </ul>
                     </div>
@@ -44,7 +44,7 @@
                         <h3 class="text-lg font-bold text-gray-900 mb-2">Kuis yang belum lulus</h3>
                         <ul class="space-y-1.5">
                             @foreach ($summary['quizzes'] as $quiz)
-                                <li class="flex items-center justify-between text-sm"><span class="text-gray-700">{{ $quiz['title'] }}</span><span class="font-semibold text-red-600">{{ $quiz['best'] !== null ? number_format($quiz['best'], 0) : '-' }}</span></li>
+                                <li class="flex items-center justify-between text-sm"><span class="text-gray-700">{{ $quiz['title'] }}</span><span class="font-semibold text-red-600">{{ $quiz['best'] !== null ? \App\Models\CourseGrade::formatScore($quiz['best']) : '-' }}</span></li>
                             @endforeach
                         </ul>
                     </div>

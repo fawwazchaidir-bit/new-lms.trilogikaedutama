@@ -73,6 +73,7 @@
                     <option value="Good">Good (70–84)</option>
                     <option value="Sufficient">Sufficient (60–69)</option>
                     <option value="Belum memenuhi">Belum memenuhi (&lt; 60)</option>
+                    <option value="legacy">Predikat lama (sebelum E12)</option>
                 </select>
             </div>
         </div>
