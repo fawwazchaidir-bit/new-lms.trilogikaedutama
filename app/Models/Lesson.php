@@ -18,6 +18,7 @@ class Lesson extends Model
         'duration',
         'order',
         'is_preview',
+        'is_bonus',
         'passing_score',
         'quiz_retry_policy',
         'quiz_max_attempts',
@@ -29,6 +30,7 @@ class Lesson extends Model
 
     protected $casts = [
         'is_preview' => 'boolean',
+        'is_bonus' => 'boolean',
         'quiz_shuffle_questions' => 'boolean',
     ];
 

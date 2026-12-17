@@ -1,0 +1,341 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\PromoCode;
+use Illuminate\Support\Collection;
+
+/**
+ * Paket E (E6): semua data halaman program Desain D, dihitung di satu tempat supaya view tetap tipis dan klaim
+ * (aturan 7.3) tidak tersebar. Angka modul/pelajaran selalu dari data terbit, bukan teks tetap.
+ *
+ * Dibangun dari kursus yang sudah dimuat dengan modul + pelajaran (hanya kolom ringan: isi pelajaran, termasuk
+ * tautan video dan jalur PDF, TIDAK ikut dimuat). Satu-satunya isi pelajaran yang dibaca adalah tautan YouTube
+ * milik pelajaran yang ditandai pratinjau.
+ */
+class ProgramPage
+{
+    public bool $isFree;
+
+    public int $listPrice;
+
+    public int $finalPrice;
+
+    /** @var array{code: string, discount: int}|null promo dari ?promo= yang valid untuk kursus ini */
+    public ?array $promo = null;
+
+    public int $moduleCount;
+
+    public int $lessonCount;
+
+    /** @var Collection<int, \App\Models\CourseModule> */
+    public Collection $modules;
+
+    /** @var array{video_id: string, poster: string, title: string}|null */
+    public ?array $preview = null;
+
+    public bool $hasBonus = false;
+
+    public bool $hasMaterial = false;
+
+    public bool $hasQuiz = false;
+
+    public bool $quizEveryModule = false;
+
+    /** @var list<string> */
+    public array $benefits = [];
+
+    /** @var list<array{q: string, a: string}> */
+    public array $faq = [];
+
+    public function __construct(public readonly Course $course, public readonly bool $enrolled = false, ?string $promoCode = null)
+    {
+        $this->modules = $course->modules;
+        $this->moduleCount = $this->modules->count();
+        $this->lessonCount = (int) $this->modules->sum(fn ($module) => $module->lessons->count());
+
+        $this->listPrice = (int) round((float) $course->price);
+        $this->isFree = $this->listPrice <= 0;
+        $this->finalPrice = $this->listPrice;
+        $this->applyPromo($promoCode);
+
+        $this->scanLessons();
+
+        $this->benefits = ProgramClaims::benefits($course, $this->hasBonus);
+        $this->faq = $this->buildFaq();
+    }
+
+    // ------------------------------------------------------------------ harga
+
+    /** Harga setelah promo hanya untuk tampilan; checkout tetap sumber kebenaran (CheckoutService::applyPromoCode). */
+    private function applyPromo(?string $code): void
+    {
+        $code = strtoupper(trim((string) $code));
+
+        if ($code === '' || strlen($code) > 50 || $this->isFree) {
+            return;
+        }
+
+        $promo = PromoCode::where('code', $code)->first();
+
+        if (! $promo || ! $promo->isValid($this->listPrice)) {
+            return;
+        }
+
+        // Sama dengan CheckoutService::assertPromoAppliesTo: promo yang dibatasi ke kursus tertentu hanya berlaku di sana.
+        if ($promo->courses()->exists() && ! $promo->courses()->whereKey($this->course->id)->exists()) {
+            return;
+        }
+
+        $discount = min($this->listPrice, (int) round($promo->calculateDiscount($this->listPrice)));
+
+        if ($discount > 0) {
+            $this->promo = ['code' => $promo->code, 'discount' => $discount];
+            $this->finalPrice = max(0, $this->listPrice - $discount);
+        }
+    }
+
+    // ------------------------------------------------------------------ data pelajaran
+
+    private function scanLessons(): void
+    {
+        $modulesWithQuiz = 0;
+
+        foreach ($this->modules as $module) {
+            $moduleHasQuiz = false;
+
+            foreach ($module->lessons as $lesson) {
+                $this->hasBonus = $this->hasBonus || (bool) $lesson->is_bonus;
+                $this->hasMaterial = $this->hasMaterial || in_array($lesson->type, ['video', 'document'], true);
+                $moduleHasQuiz = $moduleHasQuiz || $lesson->type === 'quiz';
+            }
+
+            $modulesWithQuiz += $moduleHasQuiz ? 1 : 0;
+        }
+
+        $this->hasQuiz = $modulesWithQuiz > 0;
+        $this->quizEveryModule = $this->moduleCount > 0 && $modulesWithQuiz === $this->moduleCount;
+
+        $this->preview = $this->resolvePreview();
+    }
+
+    /**
+     * Satu pelajaran video bertanda `is_preview` (modul paling awal lebih dulu) dengan tautan YouTube yang sah.
+     * Hanya ID video ini yang pernah sampai ke halaman: tautan video, PDF, dan isi pelajaran lain tidak.
+     */
+    private function resolvePreview(): ?array
+    {
+        foreach ($this->modules as $module) {
+            foreach ($module->lessons as $lesson) {
+                if (! $lesson->is_preview || $lesson->type !== 'video') {
+                    continue;
+                }
+
+                $videoId = YouTube::id((string) Lesson::whereKey($lesson->id)->value('content'));
+
+                if ($videoId === null) {
+                    continue;
+                }
+
+                $poster = ProgramContent::image(ProgramContent::get($this->course, 'preview_poster'))
+                    ?? 'https://i.ytimg.com/vi/'.$videoId.'/hqdefault.jpg';
+
+                return ['video_id' => $videoId, 'poster' => $poster, 'title' => (string) $lesson->title];
+            }
+        }
+
+        return null;
+    }
+
+    // ------------------------------------------------------------------ konten
+
+    /**
+     * Baris di bagian "Lihat Isi Kelas". Format selalu benar ("video & PDF per modul"); kuis hanya disebut sesuai data
+     * ("di setiap modul" hanya bila setiap modul punya kuis); bonus hanya bila pelajaran bonus ada.
+     *
+     * @return list<string>
+     */
+    public function classLines(): array
+    {
+        $lines = [];
+
+        if ($this->hasMaterial) {
+            $lines[] = 'Video pembelajaran & materi PDF per modul';
+        }
+
+        if ($this->quizEveryModule) {
+            $lines[] = 'Kuis di setiap modul untuk mengukur pemahaman';
+        } elseif ($this->hasQuiz) {
+            $lines[] = 'Kuis untuk mengukur pemahaman';
+        }
+
+        if ($this->hasBonus) {
+            $lines[] = (string) ProgramContent::get($this->course, 'class_bonus_text', 'Bonus paket template dokumen');
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Kalimat pengantar "Isi Kelas", dibentuk dari data (aturan 7.3): "kuis di setiap modul" hanya bila setiap modul
+     * punya kuis, dan kalimat bonus hanya bila ada pelajaran bonus. Null bila tidak ada yang bisa dikatakan dengan benar.
+     */
+    public function classIntro(): ?string
+    {
+        if ($this->moduleCount === 0) {
+            return null;
+        }
+
+        $intro = 'Materi disusun per modul'.($this->quizEveryModule ? ', dengan kuis di setiap modul.' : '.');
+
+        if ($this->hasBonus) {
+            $intro .= ' Bonus template siap pakai untuk dokumen pelatihan Anda.';
+        }
+
+        return $intro;
+    }
+
+    /** @return list<array{title: string, text: string, image: ?string, image_alt: string}> kartu "Apa yang akan dipelajari" yang punya isi */
+    public function learnCards(): array
+    {
+        $cards = [];
+
+        foreach ((array) ProgramContent::get($this->course, 'learn_cards', []) as $card) {
+            $title = trim((string) ($card['title'] ?? ''));
+            $text = trim((string) ($card['text'] ?? ''));
+
+            if ($title === '' || $text === '') {
+                continue;
+            }
+
+            $cards[] = [
+                'title' => $title,
+                'text' => $text,
+                'image' => ProgramContent::image($card['image'] ?? null),
+                'image_alt' => (string) ($card['image_alt'] ?? $title),
+            ];
+        }
+
+        return $cards;
+    }
+
+    /** @return list<string> */
+    public function persona(): array
+    {
+        return array_values(array_filter(array_map('trim', array_map('strval', (array) ProgramContent::get($this->course, 'persona', [])))));
+    }
+
+    /** Subjudul hero (config per slug). Kosong = tidak ada subjudul (tidak diisi teks tetap). */
+    public function subtitle(): ?string
+    {
+        $subtitle = trim((string) ProgramContent::get($this->course, 'subtitle', ''));
+
+        return $subtitle !== '' ? $subtitle : null;
+    }
+
+    /** Judul hasil (H1). Bila tidak ada, H1 = judul kursus dan tidak ada baris kicker. */
+    public function headline(): ?string
+    {
+        $headline = trim((string) ProgramContent::get($this->course, 'headline', ''));
+
+        return $headline !== '' ? $headline : null;
+    }
+
+    public function certificationUrl(): ?string
+    {
+        return ProgramClaims::certificationUrl($this->course);
+    }
+
+    public function whatsappInhouseUrl(): ?string
+    {
+        return ProgramContent::whatsappUrl('Saya ingin penawaran in-house untuk '.$this->course->title);
+    }
+
+    public function whatsappAdminUrl(): ?string
+    {
+        return ProgramContent::whatsappUrl('Halo Admin, saya ingin bertanya tentang '.$this->course->title);
+    }
+
+    /** @return list<array{q: string, a: string}> */
+    private function buildFaq(): array
+    {
+        $faq = [];
+        $hasCertification = filled($this->course->related_certification_url);
+
+        foreach ((array) ProgramContent::get($this->course, 'faq', []) as $item) {
+            $question = trim((string) ($item['q'] ?? ''));
+            $answer = trim((string) ($item['a'] ?? ''));
+
+            if ($question === '' || $answer === '') {
+                continue;
+            }
+
+            if (! empty($item['only_with_certification']) && ! $hasCertification) {
+                continue;
+            }
+
+            $faq[] = [
+                'q' => $question,
+                'a' => str_replace('{akses}', $this->accessSentence(), $answer),
+            ];
+        }
+
+        return $faq;
+    }
+
+    private function accessSentence(): string
+    {
+        $duration = ProgramClaims::accessDuration($this->course);
+
+        return $duration === 'tanpa batas waktu'
+            ? 'Akses kelas tanpa batas waktu setelah pembelian: belajar kapan saja dari HP atau komputer.'
+            : "Masa akses kelas {$duration} sejak pembelian: belajar kapan saja dari HP atau komputer.";
+    }
+
+    // ------------------------------------------------------------------ SEO
+
+    /** JSON-LD schema.org `Course` (+ `Offer` IDR) dan `FAQPage` (hanya bila ada FAQ), aman disisipkan di <script>. */
+    public function jsonLd(): string
+    {
+        $url = route('courses.show', $this->course->slug);
+
+        $graph = [[
+            '@context' => 'https://schema.org',
+            '@type' => 'Course',
+            'name' => (string) $this->course->title,
+            'description' => $this->subtitle() ?? (string) $this->course->description,
+            'url' => $url,
+            'inLanguage' => 'id',
+            'provider' => ['@type' => 'Organization', 'name' => 'Trilogika Edutama', 'url' => 'https://trilogikaedutama.id'],
+            'courseMode' => 'online',
+            'offers' => [
+                '@type' => 'Offer',
+                'category' => 'E-Learning Mandiri',
+                'price' => (string) $this->listPrice,
+                'priceCurrency' => 'IDR',
+                'availability' => 'https://schema.org/InStock',
+                'url' => $url,
+            ],
+        ]];
+
+        if ($this->faq !== []) {
+            $graph[] = [
+                '@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => array_map(fn (array $item) => [
+                    '@type' => 'Question',
+                    'name' => $item['q'],
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $item['a']],
+                ], $this->faq),
+            ];
+        }
+
+        // HEX_TAG/AMP: isi apa pun (judul dari admin) tidak bisa menutup <script> atau menyisipkan markup.
+        return (string) json_encode(
+            count($graph) === 1 ? $graph[0] : $graph,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
+    }
+}

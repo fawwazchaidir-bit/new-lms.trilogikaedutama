@@ -4,7 +4,7 @@
     "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BYJXjjHc.css",
+    "file": "assets/app-ePBpG9QZ.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -28,5 +28,11 @@
     "assets": [
       "assets/pdf.worker.min-DRfK9UlP.js"
     ]
+  },
+  "resources/js/program-page.js": {
+    "file": "assets/program-page-WfPtUHtV.js",
+    "name": "program-page",
+    "src": "resources/js/program-page.js",
+    "isEntry": true
   }
 }

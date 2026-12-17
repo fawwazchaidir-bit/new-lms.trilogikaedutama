@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Course;
 use App\Models\CourseSlugRedirect;
+use App\Models\Enrollment;
+use App\Support\ProgramPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -39,7 +41,15 @@ class CourseController extends Controller
      */
     public function show(Request $request, $slug)
     {
-        $course = Course::with(['category', 'modules.lessons'])
+        // Paket E (E6): hanya kolom ringan pelajaran. Isi pelajaran (tautan video, jalur PDF, teks) TIDAK dimuat:
+        // halaman penjualan tidak menampilkannya, dan satu-satunya tautan video yang dibaca adalah milik pelajaran
+        // pratinjau (App\Support\ProgramPage).
+        $course = Course::with([
+            'category',
+            'modules.lessons' => fn ($lessons) => $lessons->select(
+                'id', 'module_id', 'title', 'slug', 'type', 'duration', 'order', 'is_preview', 'is_bonus'
+            ),
+        ])
             ->where('slug', $slug)
             ->where('status', 'published')
             ->first();
@@ -49,7 +59,15 @@ class CourseController extends Controller
             return $this->redirectFromOldSlug($request, (string) $slug) ?? abort(404);
         }
 
-        return view('courses.show', compact('course'));
+        $enrolled = auth()->check() && Enrollment::where('user_id', auth()->id())
+            ->where('course_id', $course->id)
+            ->grantsAccess()
+            ->exists();
+
+        $promo = $request->query('promo');
+        $page = new ProgramPage($course, $enrolled, is_string($promo) ? $promo : null);
+
+        return view('courses.show', compact('course', 'page'));
     }
 
     /**

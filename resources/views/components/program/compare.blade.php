@@ -19,8 +19,8 @@
 @endphp
 
 @if ($certificationUrl)
-    <section id="beda" data-program-compare class="bg-white dark:bg-darkmode scroll-mt-20">
-        <div class="container mx-auto px-5 sm:px-7 max-w-[75rem] py-12 md:py-14">
+    <section id="beda" data-program-compare class="bg-white dark:bg-darkmode p-0 scroll-mt-20">
+        <div class="max-w-[1200px] mx-auto px-4 lg:px-6 py-10 md:py-14">
             <h2 class="text-[28px] md:text-[40px] leading-tight font-extrabold text-midnight-navy dark:text-white mb-2 tracking-normal">
                 E-Learning atau Sertifikasi BNSP?
             </h2>
@@ -42,17 +42,8 @@
                         <li>Sertifikat penyelesaian ber-QR</li>
                     </ul>
 
-                    @if ($enrolled)
-                        <a href="{{ route('classroom.show', $course->slug) }}"
-                            class="mt-1.5 flex items-center justify-center min-h-[52px] rounded-[14px] bg-emerald-700 text-white font-extrabold text-[18px] hover:bg-emerald-800 transition">
-                            Lanjutkan Belajar →
-                        </a>
-                    @else
-                        <a href="{{ route('checkout.show', $course->slug) }}" data-compare-buy
-                            class="mt-1.5 flex items-center justify-center min-h-[52px] rounded-[14px] bg-[#CD4400] text-white font-extrabold text-[18px] hover:bg-[#B33B00] transition">
-                            {{ $isFree ? 'Bergabung Gratis' : 'Beli Kelas Sekarang' }} →
-                        </a>
-                    @endif
+                    <x-program.buy-button :course="$course" :enrolled="$enrolled" source="compare"
+                        class="mt-1.5 min-h-[52px] text-[18px]" />
                 </div>
 
                 {{-- Kartu 2: program BNSP (terpisah, di web utama) --}}

@@ -1,3 +1,8 @@
+{{-- Paket E (E6, 7.5.4): nomor WhatsApp dari config (.env ADMIN_WHATSAPP); tanpa nomor, tautan WhatsApp/telepon disembunyikan. --}}
+@php
+    $waUrl = \App\Support\ProgramContent::whatsappUrl();
+    $waNumber = preg_replace('/\D+/', '', (string) config('program_pages.admin_whatsapp'));
+@endphp
 <footer class="bg-maroon-800 text-cream-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <!-- Footer Content Grid -->
@@ -58,11 +63,12 @@
             <div class="space-y-4">
                 <h4 class="text-2xl font-bold text-white mb-4">Butuh Bantuan?</h4>
                 <div class="bg-white bg-opacity-10 rounded-xl p-6 space-y-4">
+                    @if ($waUrl)
                     <div class="flex items-center gap-3">
                         <svg class="w-8 h-8 text-white flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
                         </svg>
-                        <a href="https://wa.me/6281234567890" class="text-lg font-bold text-white hover:text-orange-50 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-50 rounded px-2 py-1">
+                        <a href="{{ $waUrl }}" class="text-lg font-bold text-white hover:text-orange-50 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-50 rounded px-2 py-1">
                             WhatsApp
                         </a>
                     </div>
@@ -70,10 +76,11 @@
                         <svg class="w-8 h-8 text-white flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
                         </svg>
-                        <a href="tel:+6281234567890" class="text-lg font-bold text-white hover:text-orange-50 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-50 rounded px-2 py-1">
-                            +62 812 345 67890
+                        <a href="tel:+{{ $waNumber }}" class="text-lg font-bold text-white hover:text-orange-50 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-50 rounded px-2 py-1">
+                            +{{ $waNumber }}
                         </a>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -105,11 +112,13 @@
                         <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0z"/>
                     </svg>
                 </a>
-                <a href="https://wa.me/6281234567890" class="w-14 h-14 bg-white bg-opacity-10 rounded-full flex items-center justify-center hover:bg-opacity-20 transition-all focus:outline-none focus:ring-2 focus:ring-orange-50" title="WhatsApp">
+                @if ($waUrl)
+                <a href="{{ $waUrl }}" class="w-14 h-14 bg-white bg-opacity-10 rounded-full flex items-center justify-center hover:bg-opacity-20 transition-all focus:outline-none focus:ring-2 focus:ring-orange-50" title="WhatsApp">
                     <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.67-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.076 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421-7.403h-.004a9.87 9.87 0 00-4.869 1.171l-.546.327-5.57.608 1.19 3.861c.563 1.310.887 2.806.887 4.412 0 4.761 3.888 8.65 8.65 8.65a8.586 8.586 0 004.811-1.427l.46-.294 4.784-.666-1.202-3.78c-.423-1.112-.556-2.08-.556-3.616 0-1.735.181-3.51.887-4.412 0-4.761-3.888-8.65-8.65-8.65z"/>
                     </svg>
                 </a>
+                @endif
             </div>
         </div>
     </div>

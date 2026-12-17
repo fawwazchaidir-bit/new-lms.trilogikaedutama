@@ -33,7 +33,7 @@ class CourseCurriculum extends Component
     #[Locked]
     public $lessonId;
 
-    public $lessonTitle, $lessonType = 'video', $lessonContent, $lessonDuration, $lessonIsPreview = false;
+    public $lessonTitle, $lessonType = 'video', $lessonContent, $lessonDuration, $lessonIsPreview = false, $lessonIsBonus = false;
     // New fields for enhanced content
     public $lessonVideoSource = 'url'; // 'url' or 'upload'
     public $lessonFile; // For PDF or Video upload
@@ -208,6 +208,7 @@ class CourseCurriculum extends Component
             $this->lessonContent = $lesson->content;
             $this->lessonDuration = $lesson->duration;
             $this->lessonIsPreview = $lesson->is_preview;
+            $this->lessonIsBonus = (bool) $lesson->is_bonus;
             
             // Determine video source based on content (simple check if it's a file path or URL)
             // Ideally we'd store 'source_type' in DB, but for now we infer:
@@ -384,6 +385,7 @@ class CourseCurriculum extends Component
         $this->lessonContent = '';
         $this->lessonDuration = null;
         $this->lessonIsPreview = false;
+        $this->lessonIsBonus = false;
         $this->lessonVideoSource = 'url';
         $this->lessonFile = null;
         $this->articleImage = null;
@@ -508,6 +510,8 @@ class CourseCurriculum extends Component
             'content' => $content,
             'duration' => $this->lessonDuration ?? 0,
             'is_preview' => $this->lessonIsPreview,
+            // Paket E (E6): penanda bonus untuk klaim "Bonus paket template dokumen" di halaman program.
+            'is_bonus' => (bool) $this->lessonIsBonus,
         ];
         
         // Add quiz-specific settings

@@ -29,4 +29,32 @@ class ProgramContent
 
         return $fallback;
     }
+
+    /**
+     * Berkas gambar program (jalur relatif terhadap public/) hanya bila benar-benar ada. Bagian yang asetnya belum
+     * ada disembunyikan oleh view, tidak diisi placeholder.
+     */
+    public static function image(mixed $path): ?string
+    {
+        if (! is_string($path) || $path === '' || str_contains($path, '..') || ! is_file(public_path($path))) {
+            return null;
+        }
+
+        return asset($path);
+    }
+
+    /**
+     * Tautan WhatsApp admin dengan pesan terisi, atau null bila ADMIN_WHATSAPP belum diisi (tautan disembunyikan,
+     * tidak diganti nomor tiruan).
+     */
+    public static function whatsappUrl(string $message = ''): ?string
+    {
+        $number = preg_replace('/\D+/', '', (string) config('program_pages.admin_whatsapp'));
+
+        if ($number === '' || $number === null) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$number.($message !== '' ? '?text='.rawurlencode($message) : '');
+    }
 }

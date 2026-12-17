@@ -212,7 +212,7 @@ class ProgramCompareBlockTest extends TestCase
 
         $html = $this->get('/courses/'.$course->slug)->getContent();
 
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(route('checkout.show', $course->slug), '#').'"[^>]*data-compare-buy#', $html);
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(route('checkout.show', $course->slug), '#').'"[^>]*data-buy-button[^>]*data-track-source="compare"#', $html);
     }
 
     public function test_tombol_web_utama_membawa_utm_tetap(): void
@@ -259,7 +259,7 @@ class ProgramCompareBlockTest extends TestCase
         $compare = substr($html, strpos($html, 'data-program-compare'));
         $compare = substr($compare, 0, strpos($compare, '</section>'));
         $this->assertStringContainsString('Lanjutkan Belajar', $compare);
-        $this->assertStringNotContainsString('data-compare-buy', $compare);
+        $this->assertStringNotContainsString('data-track-source="compare"', $compare);
     }
 
     public function test_kursus_gratis_menampilkan_gratis_dan_bergabung(): void
