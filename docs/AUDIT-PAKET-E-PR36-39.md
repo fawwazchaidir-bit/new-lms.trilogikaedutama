@@ -1,0 +1,84 @@
+# Audit PR #36–#39 — Paket E Gelombang 2 (E13, E8) + perbaikan modal kelulusan
+
+**Tanggal:** 17 Des 2026
+**Basis:** `main` @ `e2bf630`. Spesifikasi: `docs/INSTRUKSI-DEV-KONVERSI-HALAMAN-PROGRAM.md` revisi 4, bagian 8.7 (E13) dan 8.2 (E8).
+
+## 1. Ringkasan
+
+| PR | Isi | CI lokal (+ main) | Putusan |
+|---|---|---|---|
+| [#38](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/38) | Perbaikan error `$recommendedCourses` di modal kelulusan kelas | (termasuk di #39) | Ikut #39 |
+| [#39](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/39) | #38 + nomor dan tautan sertifikat di modal kelulusan | 2.047 lulus | **Siap merge sekarang.** Bug ini **ada di produksi** |
+| [#37](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/37) | E8 form permintaan In-House (bawaan mati) | 2.088 lulus | **Boleh merge** setelah gabung `main` + build ulang. 1 MAJOR wajib diperbaiki **sebelum form dinyalakan** |
+| [#36](https://github.com/fawwazchaidir-bit/new-lms.trilogikaedutama/pull/36) | E13 halaman jembatan, kode alumni, "Kabari saya", API web utama | 2.066 lulus | **Merge setelah perbaikan** (1 keputusan pemilik + 1 bug admin) |
+| Gabungan #36 + #37 + #39 + main (build ulang) | — | **2.119 lulus, 0 gagal** | — |
+
+**Yang sudah baik:**
+- Tidak ada test lama yang diubah.
+- Migrasi aditif (tabel baru).
+- Logika uang D3 tidak disentuh.
+- Semua keluaran di-escape.
+- Halaman admin hanya untuk admin.
+- API kode alumni memakai `api.key` (perbandingan aman), batas laju, dan respons tanpa data pribadi. Penukaran kode atomik (satu pemenang) dan idempoten.
+- Kode alumni dibuat dengan pengacak kriptografis.
+
+**Konflik:**
+- #36 dan #37 masing-masing bentrok dengan `main` di `public/build/manifest.json` (build ulang).
+- #36 dan #37 juga bentrok satu sama lain di `config/program_pages.php`. Pertahankan keduanya: `alumni_code_valid_days` (E13) dan `inhouse_form` (E8), dengan satu `sales_email`.
+
+### Bug produksi yang ditutup #38/#39
+
+Di produksi saat ini (`412bcce`), saat peserta menyelesaikan kelas dari halaman kelas:
+- modal "selamat" melempar error karena `$recommendedCourses` tidak tersedia di komponen;
+- nomor sertifikat tampil "N/A", dan tombol "Lihat Sertifikat" tidak pernah muncul.
+
+#39 memperbaiki keduanya dengan test baru. #38 sudah termasuk di #39, sehingga ikut tertutup saat #39 di-merge.
+
+## 2. Temuan #36 (E13)
+
+**E13-1 MAJOR (butuh keputusan pemilik) — Kode alumni tersembunyi, tetapi masa berlakunya sudah berjalan.**
+- Halaman selesai baru menampilkan kode alumni bila `PROGRAM_ALUMNI_CODES_REDEEMABLE=true`. Padahal kode dibuat saat sertifikat terbit dan berlaku 90 hari sejak itu.
+- Selama saklar mati (menunggu web utama siap), alumni tidak pernah melihat kodenya, dan saat saklar dinyalakan kodenya bisa sudah kedaluwarsa.
+- Spesifikasi 8.7 butir 3 justru menyediakan jalur sementara: kode tampil dengan catatan "sebutkan kode ini ke admin saat mendaftar", dan ditukar lewat halaman admin "Cek kode alumni" (sudah dibangun di PR ini).
+- **Rekomendasi:** lihat bagian 4.
+
+**E13-2 MINOR (wajib, murah) — Tombol "Tandai dipakai" di admin bisa menukar kode yang berbeda dari yang ditampilkan.**
+- Penukaran memakai isian yang masih bisa diedit, bukan kode hasil pemeriksaan.
+- **Perbaikan:** tukar `result['code']` yang terkunci, dan hanya bila statusnya `valid`.
+
+**E13 disarankan (sebaiknya di PR yang sama):**
+- **Pembuatan kode alumni berjalan di dalam transaksi DB sertifikat.** Pindahkan ke `DB::afterCommit(...)`, supaya kegagalan langka (deadlock) tidak mengganggu penerbitan sertifikat.
+- **Jejak audit penukaran:** catat id kode dan referensi pesanan di log, dan tambah kolom aditif `redeemed_by` (admin/API).
+- **Batas API 60/menit** dipakai bersama `validate` dan `redeem` dari satu IP server web utama. Konfirmasi volume dengan tim web utama, atau naikkan.
+- **Dua blok ajakan BNSP bisa tampil bersamaan** (blok lama `bnsp_certification_link` dan blok baru). Sembunyikan yang lama bila `related_certification_url` terisi.
+
+## 3. Temuan #37 (E8)
+
+**E8-1 MAJOR (wajib sebelum `PROGRAM_INHOUSE_FORM=true`) — Spam form bisa menunda email transaksi pembeli.**
+- Setiap permintaan mengantrekan satu email ke sales di antrean `default`. Antrean itu sama dengan invoice, pendaftaran, sertifikat, dan atur kata sandi, dan worker produksi hanya memproses 1 job per menit.
+- Batas sekarang 5/menit per IP. Skrip yang mengganti email/instansi tiap kali bisa memasukkan sekitar 300 email per jam per IP.
+- Token waktu minimal (`_started`) bisa dipakai ulang tanpa batas umur.
+- **Perbaikan:**
+  - kirim di antrean sendiri `->onQueue('sales')`, dan pemilik mengubah crontab menjadi `--queue=default,sales` (sama dengan rencana antrean `finance`);
+  - atau beri batas global email sales per jam (sisanya tersimpan dan bisa dikirim ulang dari admin);
+  - tambah batas per IP per jam;
+  - beri umur maksimal token `_started` (mis. 2 jam). Ini juga berlaku untuk form tamu E1.
+
+**E8 MINOR:**
+- Lead dari server (CAPI) belum dikirim. Developer menundanya sampai E13 masuk.
+- Ekspor CSV gagal bila pencarian lebih dari 100 karakter.
+- Kolom telepon di CSV tampil dengan apostrof (`'+62…`).
+
+## 4. Keputusan pemilik
+
+| # | Pertanyaan | Rekomendasi auditor |
+|---|---|---|
+| 1 | **Kode alumni selama web utama belum siap** (E13-1) | **Tampilkan kode di halaman selesai sejak sekarang**, dengan catatan "sebutkan kode ini ke admin saat mendaftar program BNSP". Admin web utama mengecek dan menandai pemakaiannya lewat halaman admin LMS "Cek kode alumni". Saklar `PROGRAM_ALUMNI_CODES_REDEEMABLE` tetap hanya mengatur **janji** di halaman program ("Lulus e-learning? Dapatkan potongan…"), dan dinyalakan setelah tim admin/web utama siap melayani. Kode tidak hangus sebelum dilihat, dan iklan tidak berjanji sebelum prosesnya siap |
+| 2 | **Siapa yang menangani kode alumni di web utama** sebelum integrasi API? | Tunjuk satu admin. Ia butuh akun admin LMS untuk membuka "Cek kode alumni" |
+| 3 | **`SALES_EMAIL`** (penerima "Kabari saya" dan permintaan In-House) | Isi alamat tim sales sebelum E13 dirilis, mis. `sales@trilogikaedutama.id` |
+
+## 5. Urutan merge yang disarankan
+
+1. **#39 sekarang.** Perbaikan bug produksi, sudah sejalan dengan `main`, dan bersih.
+2. **#37:** developer menggabungkan `main` + build ulang, lalu merge. Form tetap mati sampai E8-1 diperbaiki.
+3. **#36:** developer menerapkan keputusan 4.1, memperbaiki E13-2 (+ saran), menggabungkan `main` (pertahankan kedua blok `config/program_pages.php` bila #37 sudah masuk), dan build ulang. Auditor menjalankan CI lalu merge.
