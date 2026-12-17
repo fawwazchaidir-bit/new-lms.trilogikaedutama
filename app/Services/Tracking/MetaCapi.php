@@ -20,10 +20,26 @@ class MetaCapi
         return filled(config('tracking.meta.pixel_id')) && filled(config('tracking.meta.capi_token'));
     }
 
+    /** Batas Meta: event yang lebih tua dari 7 hari ditolak. */
+    public const MAX_EVENT_AGE_DAYS = 7;
+
+    /** Pembeli menyetujui cookie saat transaksi dibuat (marketing_consent = true). */
+    public static function consented(Transaction $transaction): bool
+    {
+        return $transaction->marketing_consent === true;
+    }
+
+    /** Keputusan pemilik E2-3: tanpa persetujuan tetap dikirim, tanpa data pribadi. Saklar: META_CAPI_WITHOUT_CONSENT. */
+    public function sendsWithoutConsent(): bool
+    {
+        return (bool) config('tracking.meta.send_without_consent', true);
+    }
+
     /**
      * Purchase untuk transaksi lunas, atau null bila tidak boleh dikirim:
      *  - transaksi Rp 0 (promo 100% / kursus gratis);
-     *  - transaksi bertanda perlu tinjauan (needs_review_at): uangnya belum tentu sah.
+     *  - transaksi bertanda perlu tinjauan (needs_review_at): uangnya belum tentu sah;
+     *  - tanpa persetujuan cookie bila saklar META_CAPI_WITHOUT_CONSENT mati.
      * Bundle dan kursus sama-sama boleh; content_ids berisi ID bundle untuk bundle.
      *
      * @return array<string, mixed>|null
@@ -31,6 +47,10 @@ class MetaCapi
     public function purchaseEvent(Transaction $transaction): ?array
     {
         if (! $transaction->isPaid() || (int) round((float) $transaction->amount) <= 0 || $transaction->needs_review_at) {
+            return null;
+        }
+
+        if (! self::consented($transaction) && ! $this->sendsWithoutConsent()) {
             return null;
         }
 
@@ -43,8 +63,7 @@ class MetaCapi
             'event_name' => 'Purchase',
             'event_time' => $transaction->paidMoment()->getTimestamp(), // waktu LUNAS, bukan updated_at (audit E2)
             'event_id' => 'purchase-'.$transaction->code,
-            'action_source' => 'website',
-            'event_source_url' => $url,
+        ] + $this->sourceFields($transaction, $url) + [
             'user_data' => $this->userData($transaction),
             'custom_data' => [
                 'value' => (int) round((float) $transaction->amount), // nominal yang benar-benar dibayar, setelah promo
@@ -59,14 +78,17 @@ class MetaCapi
     /** Lead (form tamu berhasil atau pembeli login memulai checkout): event_id sama dengan event browser. */
     public function leadEvent(Transaction $transaction, string $eventId, string $url): ?array
     {
+        if (! self::consented($transaction) && ! $this->sendsWithoutConsent()) {
+            return null;
+        }
+
         $transaction->loadMissing('user');
 
         return [
             'event_name' => 'Lead',
             'event_time' => time(),
             'event_id' => $eventId,
-            'action_source' => 'website',
-            'event_source_url' => $url,
+        ] + $this->sourceFields($transaction, $url) + [
             'user_data' => $this->userData($transaction),
             'custom_data' => [
                 'value' => (int) round((float) $transaction->original_amount),
@@ -78,15 +100,30 @@ class MetaCapi
     }
 
     /**
-     * Data pencocokan HANYA bila pembeli menyetujui cookie saat transaksi dibuat (marketing_consent = true). Tanpa
-     * persetujuan: tidak ada email, telepon, nama, fbp/fbc, IP, atau user agent yang dikirim (objek kosong).
+     * Sumber event. Dengan persetujuan: `website` (Meta mewajibkan client_user_agent untuk `website`, yang dikirim hanya dengan
+     * persetujuan). Tanpa persetujuan tidak ada browser/UA yang boleh dikirim, jadi sumbernya `other` supaya event tidak
+     * ditolak karena UA hilang. URL halaman produk (publik, bukan data pribadi) ikut di keduanya.
      *
-     * @return array<string, mixed>|object
+     * @return array<string, string>
+     */
+    private function sourceFields(Transaction $transaction, string $url): array
+    {
+        return ['action_source' => self::consented($transaction) ? 'website' : 'other', 'event_source_url' => $url];
+    }
+
+    /**
+     * Data pencocokan HANYA bila pembeli menyetujui cookie saat transaksi dibuat (marketing_consent = true). Tanpa
+     * persetujuan (keputusan pemilik E2-3): TIDAK ada email, telepon, nama, fbp/fbc, IP, atau user agent. Meta menolak event
+     * tanpa satu pun parameter pelanggan, jadi yang dikirim hanya `external_id` = SHA-256 dari kode transaksi (pengenal
+     * buram milik kita sendiri; tidak memuat atau mengarah ke data diri). Tidak mencocokkan orang, tetapi pembelian tetap
+     * terhitung di laporan agregat.
+     *
+     * @return array<string, mixed>
      */
     public function userData(Transaction $transaction): array|object
     {
-        if ($transaction->marketing_consent !== true || ! $transaction->user) {
-            return (object) [];
+        if (! self::consented($transaction) || ! $transaction->user) {
+            return ['external_id' => [self::hash((string) $transaction->code)]];
         }
 
         $user = $transaction->user;
@@ -170,6 +207,13 @@ class MetaCapi
         $event = $this->purchaseEvent($transaction);
 
         if ($event === null) {
+            return false;
+        }
+
+        // Meta menolak event lebih tua dari 7 hari: jangan menembak (dan jangan menandai gagal, kirim ulang tidak akan pernah berhasil).
+        if ($event['event_time'] < now()->subDays(self::MAX_EVENT_AGE_DAYS)->getTimestamp()) {
+            Log::info('meta.capi_skipped_too_old', ['code' => $transaction->code]);
+
             return false;
         }
 

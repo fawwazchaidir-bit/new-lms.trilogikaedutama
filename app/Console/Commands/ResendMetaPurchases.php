@@ -36,6 +36,12 @@ class ResendMetaPurchases extends Command
             ->whereNull('capi_purchase_sent_at')
             ->whereNull('needs_review_at')
             ->where('amount', '>', 0)
+            // Meta menolak event > 7 hari: yang lebih tua tidak pernah bisa berhasil, jadi tidak ikut (dan tidak menyumbat daftar).
+            ->where(fn ($q) => $q->where('paid_at', '>=', now()->subDays(MetaCapi::MAX_EVENT_AGE_DAYS))
+                ->orWhere(fn ($q2) => $q2->whereNull('paid_at')->where('updated_at', '>=', now()->subDays(MetaCapi::MAX_EVENT_AGE_DAYS))))
+            // Yang paling lama tidak dicoba lebih dulu; sendPurchase() memperbarui capi_purchase_failed_at saat gagal lagi, sehingga
+            // baris yang terus gagal bergeser ke belakang dan tidak menahan yang lain.
+            ->orderBy('capi_purchase_failed_at')
             ->orderBy('id')
             ->limit(max(1, (int) $this->option('limit')))
             ->get()

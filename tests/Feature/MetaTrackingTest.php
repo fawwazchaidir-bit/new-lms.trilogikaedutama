@@ -304,7 +304,7 @@ class MetaTrackingTest extends TestCase
         });
     }
 
-    public function test_tanpa_persetujuan_user_data_kosong_tanpa_data_pribadi(): void
+    public function test_tanpa_persetujuan_hanya_pengenal_anonim_tanpa_data_pribadi(): void
     {
         $held = $this->holdDeferred();
         $buyer = User::factory()->create(['email' => 'rahasia@example.test', 'name' => 'Nama Rahasia', 'phone' => '6281234567890']);
@@ -316,7 +316,8 @@ class MetaTrackingTest extends TestCase
         Http::assertSent(function (HttpRequest $request) {
             $body = json_encode($request->data());
 
-            return json_encode($request['data'][0]['user_data']) === '{}'   // objek JSON kosong
+            // Keputusan pemilik E2-3: hanya external_id = sha256(kode transaksi); tidak ada data pribadi apa pun.
+            return $request['data'][0]['user_data'] === ['external_id' => [hash('sha256', $request['data'][0]['custom_data']['order_id'])]]
                 && ! str_contains($body, hash('sha256', 'rahasia@example.test'))
                 && ! str_contains($body, 'rahasia@example.test')
                 && ! str_contains($body, '203.0.113.9')
@@ -332,7 +333,8 @@ class MetaTrackingTest extends TestCase
         $trx->forceFill(['status' => 'paid'])->save();
         $event = app(MetaCapi::class)->purchaseEvent($trx->fresh());
 
-        $this->assertEquals((object) [], $event['user_data']);
+        $this->assertSame(['external_id' => [hash('sha256', $trx->code)]], $event['user_data']); // E2-3: pengenal anonim saja
+        $this->assertSame('other', $event['action_source']);
     }
 
     public function test_purchase_tidak_dikirim_untuk_rp0_dan_perlu_tinjauan(): void
@@ -513,7 +515,9 @@ class MetaTrackingTest extends TestCase
         ]);
         $this->runDeferred($held);
 
-        Http::assertSent(fn (HttpRequest $request) => ($request['data'][0]['event_name'] ?? null) === 'Lead' && json_encode($request['data'][0]['user_data']) === '{}');
+        Http::assertSent(fn (HttpRequest $request) => ($request['data'][0]['event_name'] ?? null) === 'Lead'
+            && array_keys($request['data'][0]['user_data']) === ['external_id'] // E2-3: tanpa data pribadi, hanya pengenal anonim
+            && ! str_contains(json_encode($request->data()), 'rina@example.test'));
     }
 
     // ------------------------------------------------------------ Privasi
