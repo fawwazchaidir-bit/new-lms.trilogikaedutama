@@ -327,4 +327,14 @@
             </button>
         </div>
     </form>
+
+    {{-- Paket E (E5): konten halaman program. Hanya admin (instruktur tidak melihatnya; komponen juga menolak 403 sendiri). --}}
+    @role('admin')
+        <div class="px-6 pb-6">
+            @livewire('admin.course-program-content', ['course' => $course], key('program-content-'.$course->id))
+            @livewire('admin.course-faq-manager', ['course' => $course], key('program-faq-'.$course->id))
+            @livewire('admin.course-testimonial-manager', ['course' => $course], key('program-testimonials-'.$course->id))
+            @livewire('admin.course-instructor-profile', ['course' => $course], key('program-instructor-'.$course->id))
+        </div>
+    @endrole
 </div>

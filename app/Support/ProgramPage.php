@@ -56,9 +56,13 @@ class ProgramPage
      */
     public static function forCourse(Course $course, bool $enrolled = false, ?string $promoCode = null): self
     {
-        $course->loadMissing(['modules.lessons' => fn ($lessons) => $lessons->select(
-            'id', 'module_id', 'title', 'slug', 'type', 'duration', 'order', 'is_preview', 'is_bonus'
-        )]);
+        // Semua relasi yang dibaca halaman dimuat di sini sekaligus (bukan satu per satu saat dipanggil di dalam view).
+        $course->loadMissing([
+            'modules.lessons' => fn ($lessons) => $lessons->select(
+                'id', 'module_id', 'title', 'slug', 'type', 'duration', 'order', 'is_preview', 'is_bonus'
+            ),
+            'faqs', 'testimonials', 'instructor.instructorProfile',
+        ]);
 
         return new self($course, $enrolled, $promoCode);
     }
@@ -140,6 +144,18 @@ class ProgramPage
      */
     private function resolvePreview(): ?array
     {
+        // Video perkenalan dari admin (E5, courses.intro_video_url) lebih dulu bila diisi dan sah. Hanya ID video yang sampai
+        // ke halaman; ini video pemasaran, bukan pelajaran, jadi tidak membuka isi kelas apa pun.
+        $intro = YouTube::id(is_string($this->course->intro_video_url) ? $this->course->intro_video_url : null);
+
+        if ($intro !== null) {
+            return [
+                'video_id' => $intro,
+                'poster' => ProgramContent::image(ProgramContent::get($this->course, 'preview_poster')) ?? 'https://i.ytimg.com/vi/'.$intro.'/hqdefault.jpg',
+                'title' => 'Video perkenalan',
+            ];
+        }
+
         foreach ($this->modules as $module) {
             foreach ($module->lessons as $lesson) {
                 if (! $lesson->is_preview || $lesson->type !== 'video') {
@@ -276,11 +292,11 @@ class ProgramPage
 
     /**
      * Bagian "Tentang kelas" dari `long_description` (teks biasa, di-escape view), HANYA untuk kursus tanpa config sendiri.
-     * Untuk kursus ber-config (professional-trainer) tidak ditampilkan: isinya masih memuat klaim BNSP (pekerjaan konten E0).
+     * Untuk kursus yang sudah punya isi sendiri (config per slug atau isian admin E5) tidak ditampilkan: isinya masih bisa memuat klaim BNSP (pekerjaan konten E0).
      */
     public function aboutText(): ?string
     {
-        if (ProgramContent::hasCourseConfig($this->course)) {
+        if (ProgramContent::hasOwnContent($this->course)) {
             return null;
         }
 
@@ -337,6 +353,28 @@ class ProgramPage
         $faq = [];
         $hasCertification = filled($this->course->related_certification_url);
 
+        // FAQ dari admin (E5): bila kursus punya baris sama sekali, daftar itulah yang dipakai (hanya yang aktif; semuanya
+        // nonaktif = tidak ada FAQ). Tanpa baris: FAQ dari config.
+        $rows = $this->course->faqs;
+
+        if ($rows->isNotEmpty()) {
+            foreach ($rows->where('is_active', true) as $row) {
+                // Baris yang menjelaskan program BNSP terpisah hanya tampil di kursus yang punya program itu (sama dengan FAQ bawaan).
+                if ($row->only_with_certification && ! $hasCertification) {
+                    continue;
+                }
+
+                $question = trim((string) $row->question);
+                $answer = trim((string) $row->answer);
+
+                if ($question !== '' && $answer !== '') {
+                    $faq[] = ['q' => $question, 'a' => str_replace('{akses}', $this->accessSentence(), $answer)];
+                }
+            }
+
+            return $faq;
+        }
+
         foreach ((array) ProgramContent::get($this->course, 'faq', []) as $item) {
             $question = trim((string) ($item['q'] ?? ''));
             $answer = trim((string) ($item['a'] ?? ''));
@@ -365,6 +403,73 @@ class ProgramPage
         return $duration === 'tanpa batas waktu'
             ? 'Akses kelas tanpa batas waktu setelah pembelian: belajar kapan saja dari HP atau komputer.'
             : "Masa akses kelas {$duration} sejak pembelian: belajar kapan saja dari HP atau komputer.";
+    }
+
+    // ------------------------------------------------------------------ konten admin (E5)
+
+    /** @return list<array{name: string, role_org: ?string, quote: string, photo: ?string}> testimoni aktif, berurutan */
+    public function testimonials(): array
+    {
+        return $this->course->testimonials->where('is_active', true)->map(fn ($row) => [
+            'name' => trim((string) $row->name),
+            'role_org' => filled($row->role_org) ? trim((string) $row->role_org) : null,
+            'quote' => trim((string) $row->quote),
+            'photo' => $row->photoUrl(),
+        ])->filter(fn (array $item) => $item['name'] !== '' && $item['quote'] !== '')->values()->all();
+    }
+
+    /** @return array{name: string, title: ?string, bio: ?string, photo: ?string}|null fasilitator, hanya bila profilnya punya isi */
+    public function facilitator(): ?array
+    {
+        $instructor = $this->course->instructor;
+        $profile = $instructor?->instructorProfile;
+
+        if (! $instructor || ! $profile || ! $profile->hasContent()) {
+            return null;
+        }
+
+        return [
+            'name' => (string) $instructor->name,
+            'title' => filled($profile->title) ? trim((string) $profile->title) : null,
+            'bio' => filled($profile->bio) ? trim((string) $profile->bio) : null,
+            'photo' => $profile->photoUrl(),
+        ];
+    }
+
+    /** @return list<string> daftar "Yang Anda dapatkan" dari admin */
+    public function includes(): array
+    {
+        return $this->cleanList($this->course->includes);
+    }
+
+    /** @return list<string> daftar "Yang perlu disiapkan" dari admin */
+    public function requirements(): array
+    {
+        return $this->cleanList($this->course->requirements);
+    }
+
+    /** Harga coret dari admin: hanya bila lebih besar dari harga kelas (bukan klaim diskon palsu) dan kelas berbayar. */
+    public function priceCompare(): ?int
+    {
+        $compare = (int) round((float) $this->course->price_compare);
+
+        return ! $this->isFree && $compare > $this->listPrice ? $compare : null;
+    }
+
+    public function priceNote(): ?string
+    {
+        $note = trim((string) $this->course->price_note);
+
+        return $note !== '' ? $note : null;
+    }
+
+    /** @return list<string> */
+    private function cleanList(mixed $items): array
+    {
+        return array_slice(array_values(array_filter(array_map(
+            fn ($item) => trim((string) (is_scalar($item) ? $item : '')),
+            is_array($items) ? $items : []
+        ), fn (string $item) => $item !== '')), 0, 20);
     }
 
     // ------------------------------------------------------------------ SEO
