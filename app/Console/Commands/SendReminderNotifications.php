@@ -492,6 +492,11 @@ class SendReminderNotifications extends Command
 
             $reminderKey = $user->id.':'.AssignmentReminderNotification::urlFor($course);
             $last = $lastReminded[$reminderKey] ?? null;
+            // Baris lama (sebelum tautan diperbaiki) tersimpan dengan /classroom/{slug}: tetap dihitung.
+            $legacy = $lastReminded[$user->id.':'.AssignmentReminderNotification::legacyUrlFor($course)] ?? null;
+            if ($legacy !== null) {
+                $last = max($last ?? 0, $legacy);
+            }
             if ($last !== null && $last >= $cutoff) {
                 continue;
             }
