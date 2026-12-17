@@ -15,6 +15,10 @@ return [
         'test_event_code' => env('META_TEST_EVENT_CODE'),
         'graph_version' => env('META_GRAPH_VERSION', 'v19.0'),
         'timeout' => 5,
+        // Keputusan pemilik (E2-3, 17 Des 2026): pengunjung yang TIDAK menyetujui cookie tetap dihitung di Meta, tetapi tanpa
+        // data pribadi apa pun (tanpa email, telepon, nama, fbp/fbc, IP, user agent): hanya kode transaksi yang di-hash
+        // sebagai `external_id`. `false` = tanpa persetujuan tidak dikirim sama sekali (saklar bila Meta menolak bentuk ini).
+        'send_without_consent' => (bool) env('META_CAPI_WITHOUT_CONSENT', true),
     ],
 
     // Teks kebijakan privasi (disediakan pemilik, disarankan dicek legal). Kosong = halaman menampilkan pesan "sedang disiapkan".
