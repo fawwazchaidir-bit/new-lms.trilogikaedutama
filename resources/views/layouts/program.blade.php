@@ -31,6 +31,32 @@
 </head>
 <body class="font-jakarta antialiased bg-white text-body">
 
+    @if ($step)
+        {{-- Header checkout (Desain D): logo, langkah, "Checkout aman". Tanpa menu supaya pembeli tidak tersesat. --}}
+        <header class="bg-white border-b border-line">
+            <div class="max-w-[1200px] mx-auto px-4 lg:px-6 py-2.5 lg:py-3 flex items-center justify-between gap-3">
+                <a href="{{ $backUrl ?? route('courses.index') }}" class="flex items-center gap-2.5 font-extrabold text-ink text-[16px] lg:text-[18px] min-h-[44px]">
+                    <img src="{{ asset('img/TE.png') }}" alt="" width="36" height="36" class="w-8 h-8 lg:w-9 lg:h-9 rounded-[9px]">
+                    <span>LMS Trilogika</span>
+                </a>
+                <ol class="hidden sm:flex items-center gap-2 lg:gap-4 text-[13px] lg:text-[14px] font-semibold text-muted" aria-label="Langkah pembelian">
+                    @foreach ([1 => 'Data diri', 2 => 'Pembayaran', 3 => 'Mulai belajar'] as $n => $label)
+                        <li class="flex items-center gap-1.5 {{ $n === $step ? 'text-ink' : '' }}" @if ($n === $step) aria-current="step" @endif>
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-extrabold {{ $n < $step ? 'bg-primary text-white' : ($n === $step ? 'bg-primary text-white' : 'bg-line text-muted') }}">{{ $n < $step ? '✓' : $n }}</span>
+                            {{ $label }}
+                        </li>
+                        @if ($n < 3)<li aria-hidden="true" class="w-6 lg:w-10 h-px bg-line"></li>@endif
+                    @endforeach
+                </ol>
+                <span class="flex items-center gap-1.5 text-[12px] lg:text-[13px] font-semibold text-muted">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+                    Checkout aman
+                </span>
+            </div>
+            <p class="sm:hidden text-center text-[12px] font-semibold text-muted pb-2">Langkah {{ $step }} dari 3 ·
+                {{ [1 => 'Data diri', 2 => 'Pembayaran', 3 => 'Mulai belajar'][$step] }}</p>
+        </header>
+    @else
     {{-- Navbar ringkas (Desain D): logo, Katalog Kelas, Bantuan, Masuk. Tanpa JS: menu ponsel memakai <details>. --}}
     <header class="bg-white">
         <div class="max-w-[1200px] mx-auto px-4 lg:px-6 py-2 lg:py-3 flex items-center justify-between gap-3">
@@ -64,6 +90,8 @@
         </div>
     </header>
 
+    @endif
+
     <main>
         {{ $slot }}
     </main>
@@ -77,11 +105,14 @@
                     <a href="{{ route('courses.index') }}" class="text-body font-semibold hover:text-primary min-h-[44px] inline-flex items-center">Katalog Kelas</a>
                     <a href="{{ route('help-center.index') }}" class="text-body font-semibold hover:text-primary min-h-[44px] inline-flex items-center">Bantuan</a>
                 </span>
-                <span class="text-muted">© {{ date('Y') }} Trilogika Edutama</span>
+                <span class="text-muted">© {{ date('Y') }} Trilogika Edutama ·
+                    <a href="{{ route('privacy') }}" class="underline hover:text-primary">Kebijakan privasi</a> ·
+                    <button type="button" data-consent-open class="underline hover:text-primary min-h-[44px]">Cookie</button></span>
             </div>
         </footer>
     @endif
 
     @stack('scripts')
+    <x-tracking.scripts />
 </body>
 </html>

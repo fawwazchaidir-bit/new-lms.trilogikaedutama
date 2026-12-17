@@ -7,7 +7,7 @@
 --}}
 @props(['page'])
 
-<div data-buy-bar data-visible="false"
+<div data-buy-bar data-visible="false" data-sticky-cta
     class="buy-bar lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line shadow-[0_-6px_20px_rgba(7,13,27,0.10)] px-3 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] flex items-center gap-3">
     <div class="flex-1 min-w-0">
         <div class="font-extrabold text-ink text-[18px] leading-tight">{{ $page->isFree ? 'Gratis' : \App\Support\ProgramClaims::rupiah($page->finalPrice) }}</div>

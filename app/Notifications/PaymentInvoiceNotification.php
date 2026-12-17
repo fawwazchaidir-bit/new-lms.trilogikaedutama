@@ -41,6 +41,12 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
 
     private const FALLBACK_LABEL = 'Pembayaran Online';
 
+    /** Label metode pembayaran (dipakai email dan layar sukses checkout). */
+    public static function labelFor(?string $paymentType): string
+    {
+        return $paymentType ? (self::PAYMENT_LABELS[$paymentType] ?? self::FALLBACK_LABEL) : '-';
+    }
+
     protected $transaction;
 
     public function __construct(Transaction $transaction)

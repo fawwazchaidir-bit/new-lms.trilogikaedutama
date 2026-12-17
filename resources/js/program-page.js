@@ -1,8 +1,8 @@
 // Halaman program (Paket E, E4 + E6): tanpa Livewire/Alpine supaya halaman iklan tetap ringan.
 //  1. Bar beli ponsel: muncul setelah tombol beli hero keluar layar, disembunyikan saat footer terlihat.
 //  2. Modal pratinjau: iframe YouTube baru dibuat saat tombol diklik (tidak ada permintaan ke YouTube sebelumnya).
-//  3. Pelacakan: tombol bertanda [data-track] memicu window.dispatchEvent(CustomEvent 'program:track'); E2/E3 yang
-//     mendengarkan (Pixel/GA4). Tanpa pendengar, tidak ada yang terjadi.
+//  3. Pelacakan: pengubah klik [data-track] -> CustomEvent 'program:track' dan offset banner persetujuan kini ada di
+//     resources/js/tracking.js (audit E2-1/E2-2), supaya berlaku di semua halaman, bukan hanya halaman program.
 
 function initBuyBar() {
     const bar = document.querySelector('[data-buy-bar]');
@@ -12,7 +12,11 @@ function initBuyBar() {
 
     let heroOut = false;
     let footerIn = false;
-    const render = () => bar.setAttribute('data-visible', heroOut && !footerIn ? 'true' : 'false');
+    const render = () => {
+        const visible = heroOut && !footerIn;
+        // tracking.js memantau atribut ini dan menaikkan banner persetujuan di atas bar saat terlihat.
+        bar.setAttribute('data-visible', visible ? 'true' : 'false');
+    };
 
     new IntersectionObserver(([entry]) => {
         // "Keluar layar" = sudah digulir lewat (bukan masih di bawah layar saat halaman baru dibuka).
@@ -60,17 +64,6 @@ function initPreview() {
     dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
 }
 
-function initTracking() {
-    document.addEventListener('click', (event) => {
-        const el = event.target.closest?.('[data-track]');
-        if (!el) return;
-
-        window.dispatchEvent(new CustomEvent('program:track', {
-            detail: { event: el.getAttribute('data-track'), source: el.getAttribute('data-track-source') || null },
-        }));
-    });
-}
-
 function initCopy() {
     document.addEventListener('click', async (event) => {
         const button = event.target.closest?.('[data-copy]');
@@ -93,5 +86,4 @@ function initCopy() {
 
 initBuyBar();
 initPreview();
-initTracking();
 initCopy();

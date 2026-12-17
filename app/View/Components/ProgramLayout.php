@@ -18,6 +18,9 @@ class ProgramLayout extends Component
         public ?string $canonical = null,
         public bool $noindex = false,
         public bool $withFooter = true,
+        // Checkout Desain D: angka 1-3 mengganti navbar dengan header langkah ("Data diri - Pembayaran - Mulai belajar").
+        public ?int $step = null,
+        public ?string $backUrl = null,
     ) {}
 
     public function render(): View|Closure|string

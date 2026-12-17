@@ -1,272 +1,158 @@
-<div class="bg-gradient-to-br from-white to-blue-50 mx-auto pt-32 pb-12"
-    x-data="paymentTimer('{{ $expiryTime->toIso8601String() }}')">
-    <!-- Header -->
-    <div class="container mx-auto px-7 max-w-[75rem]">
-        <div class="mb-8">
-            <a href="{{ url('/courses') }}" class="inline-flex items-center text-primary mb-4 hover:underline">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-                </svg>
-                Kembali ke Courses
-            </a><br>
-            <h1 class="text-2xl pb-4 font-bold text-midnight-navy dark:text-white">Detail Pembayaran</h1>
-            <p class="text-slate-blue dark:text-white/60">Selesaikan pembayaran Anda sebelum waktu habis</p>
-        </div>
+{{--
+    Paket E (E1): layar 3 Desain D "Pembayaran". Tetap memakai Midtrans Snap sebagai satu-satunya jalur bayar.
+    Dipertahankan dari tampilan lama (dijaga tes): #pay-button hanya bila bisa dibayar, blok "sedang ditinjau" untuk
+    transaksi bertanda perlu tinjauan, dan tombol "Selesaikan Transaksi" untuk transaksi Rp 0 (promo 100%).
+--}}
+@php
+    $item = $transaction->bundle_id ? $transaction->bundle : $transaction->course;
+    $payable = ! $transaction->needs_review_at && $transaction->amount > 0;
+    $page = $transaction->course ? \App\Support\ProgramPage::forCourse($transaction->course) : null;
+    $user = $transaction->user;
+    $carry = (bool) config('checkout.carry_method_to_snap');
+    // Metode yang bisa dipakai untuk nominal ini (gerai/paylater punya batas nominal); kosong = pilihan disembunyikan.
+    $methods = $carry ? app(\App\Services\CheckoutService::class)->availableMethods((int) round($transaction->amount)) : [];
+    $amount = (int) round($transaction->amount);
+    // Paket E (E2/E3): AddPaymentInfo memakai nilai setelah promo; Lead (flash dari checkout) dipicu sekali di halaman ini.
+    $tracking = \App\Support\TrackingContext::current();
+    $tracking->product($transaction->bundle_id ?: $transaction->course_id, (string) ($item?->title ?? 'Pembelian'), $amount);
+    if ($flashLead = session('track.lead')) {
+        $tracking->lead((string) $flashLead['event_id'], (int) $flashLead['value']);
+    }
+    $snapJsUrl = config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
+@endphp
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Left Column: Payment Details -->
-            <div class="lg:col-span-2 space-y-6">
-                <!-- Item Info: Course or Bundle -->
-                <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
-                    @if($transaction->bundle_id && $transaction->bundle)
-                        {{-- Bundle Display --}}
-                        <div class="flex gap-4">
-                            <div class="w-24 h-24 rounded-lg overflow-hidden flex-shrink-0 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-                                @if($transaction->bundle->thumbnail)
-                                    <img src="{{ str_starts_with($transaction->bundle->thumbnail, 'http') ? $transaction->bundle->thumbnail : Storage::url($transaction->bundle->thumbnail) }}"
-                                        alt="{{ $transaction->bundle->title }}" class="w-full h-full object-cover">
-                                @else
-                                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
-                                    </svg>
-                                @endif
-                            </div>
-                            <div>
-                                <span class="inline-block px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded mb-2 font-bold">
-                                    📦 Bundle
-                                </span>
-                                <h3 class="font-bold text-lg text-midnight-navy dark:text-white mb-1">
-                                    {{ $transaction->bundle->title }}
-                                </h3>
-                                <p class="text-sm text-slate-blue dark:text-white/60">
-                                    {{ $transaction->bundle->courses->count() }} kursus termasuk
-                                </p>
-                            </div>
-                        </div>
-                        {{-- List courses in bundle --}}
-                        <div class="mt-4 border-t border-gray-100 pt-4">
-                            <p class="text-xs font-bold text-gray-500 uppercase mb-2">Kursus yang termasuk:</p>
-                            <div class="space-y-2">
-                                @foreach($transaction->bundle->courses as $course)
-                                    <div class="flex items-center gap-2 text-sm text-gray-700">
-                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                        </svg>
-                                        {{ $course->title }}
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    @else
-                        {{-- Single Course Display --}}
-                        <div class="flex gap-4">
-                            <div class="w-24 h-24 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 dark:bg-gray-700">
-                                @if($transaction->course->thumbnail)
-                                    <img src="{{ str_starts_with($transaction->course->thumbnail, 'http') ? $transaction->course->thumbnail : Storage::url($transaction->course->thumbnail) }}"
-                                        alt="{{ $transaction->course->title }}" class="w-full h-full object-cover">
-                                @endif
-                            </div>
-                            <div>
-                                <span class="inline-block px-2 py-1 bg-primary/10 text-primary text-xs rounded mb-2">
-                                    {{ $transaction->course->category->name ?? 'Course' }}
-                                </span>
-                                <h3 class="font-bold text-lg text-midnight-navy dark:text-white mb-1">
-                                    {{ $transaction->course->title }}
-                                </h3>
-                                <p class="text-sm text-slate-blue dark:text-white/60">Oleh
-                                    {{ $transaction->course->instructor->name ?? 'Instructor' }}
-                                </p>
-                            </div>
-                        </div>
-                    @endif
-                </div>
+<div class="max-w-[1100px] mx-auto px-4 lg:px-6 pt-5 pb-28 lg:py-10 flex flex-col lg:flex-row lg:items-start gap-5 lg:gap-10" data-payment-page>
 
-                <!-- Promo Code Section -->
-                <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-gray-100 dark:border-gray-700"
-                    x-data="promoCode()">
-                    <h3 class="font-bold text-midnight-navy dark:text-white mb-4 flex items-center gap-2">
-                        <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"></path>
-                        </svg>
-                        Kode Promo
-                    </h3>
-
-                    @if($transaction->promo_code_id)
-                        {{-- Applied promo --}}
-                        <div class="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-                            <div class="flex items-center gap-3">
-                                <span class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600">✓</span>
-                                <div>
-                                    <p class="font-bold text-emerald-700 text-sm">{{ $transaction->promoCode->code }}</p>
-                                    <p class="text-xs text-emerald-600">Diskon {{ $transaction->promoCode->discount_label }}</p>
-                                </div>
+    {{-- Ringkasan pesanan (kanan pada desktop): kode promo di dalamnya. --}}
+    <div class="lg:order-2 lg:w-[380px] lg:shrink-0 lg:sticky lg:top-6">
+        @if ($page)
+            <x-checkout.summary :page="$page" :total="$amount">
+                @if (! $transaction->needs_review_at && ! $transaction->bundle_id)
+                    <div class="mt-4 pt-3 border-t border-line" id="promo-box">
+                        @if ($transaction->promo_code_id)
+                            <div class="flex items-center justify-between gap-2 text-[14px]">
+                                <span class="font-bold text-emerald-700">Kode {{ $transaction->promoCode->code }} (diskon {{ $transaction->promoCode->discount_label }})</span>
+                                <button type="button" id="promo-remove" class="min-h-[44px] px-2 text-[13px] text-red-600 underline">Hapus</button>
                             </div>
-                            <button @click="removePromo()" :disabled="loading"
-                                class="text-xs text-red-500 hover:text-red-700 font-medium transition-colors">
-                                <span x-show="!loading">Hapus</span>
-                                <span x-show="loading">...</span>
-                            </button>
-                        </div>
-                    @else
-                        {{-- Promo input --}}
-                        <div class="flex gap-2">
-                            <input type="text" x-model="code"
-                                class="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none font-mono uppercase"
-                                placeholder="Masukkan kode promo" @keydown.enter="applyPromo()">
-                            <button @click="applyPromo()" :disabled="loading || !code"
-                                class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold rounded-xl text-sm transition-all">
-                                <span x-show="!loading">Terapkan</span>
-                                <span x-show="loading" class="flex items-center gap-1">
-                                    <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                                    </svg>
-                                </span>
-                            </button>
-                        </div>
-                    @endif
-
-                    {{-- Messages --}}
-                    <template x-if="message">
-                        <div class="mt-3 p-3 rounded-lg text-sm"
-                            :class="success ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'">
-                            <span x-text="message"></span>
-                        </div>
-                    </template>
-                </div>
-
-                <!-- Payment Status -->
-                <div
-                    class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
-                    <h3 class="font-bold text-midnight-navy dark:text-white mb-4">Status Pembayaran</h3>
-
-                    <div
-                        class="flex items-center justify-between p-4 bg-orange-50 dark:bg-orange-900/10 border border-orange-100 dark:border-orange-900/30 rounded-lg mb-4">
-                        <div class="flex items-center gap-3">
-                            <div
-                                class="w-10 h-10 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center text-orange-600">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                            </div>
-                            <div>
-                                <p class="font-bold text-orange-700 dark:text-orange-400">Menunggu Pembayaran</p>
-                                <p class="text-xs text-orange-600/80 dark:text-orange-400/80">Mohon selesaikan
-                                    pembayaran
-                                    sebelum batas waktu</p>
-                            </div>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-xs text-slate-blue dark:text-white/60 mb-1">Batas Waktu</p>
-                            <p class="font-mono font-bold text-lg text-orange-600 dark:text-orange-400"
-                                x-text="timeLeft">
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Payment Details -->
-                    <div class="space-y-3">
-                        <div class="flex justify-between text-sm">
-                            <span class="text-slate-blue dark:text-white/60">No. Transaksi</span>
-                            <span
-                                class="font-mono font-medium text-midnight-navy dark:text-white">{{ $transaction->code }}</span>
-                        </div>
-                        <div class="flex justify-between text-sm">
-                            <span class="text-slate-blue dark:text-white/60">Tanggal Pemesanan</span>
-                            <span
-                                class="font-medium text-midnight-navy dark:text-white">{{ $transaction->created_at->format('d M Y, H:i') }}</span>
-                        </div>
-
-                        @if($transaction->discount_amount > 0)
-                            <div class="border-t border-gray-100 dark:border-gray-700 my-3"></div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-slate-blue dark:text-white/60">Harga Asli</span>
-                                <span class="font-medium text-gray-500 line-through">Rp {{ number_format($transaction->original_amount, 0, ',', '.') }}</span>
-                            </div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-emerald-600 dark:text-emerald-400 font-medium">Diskon Promo</span>
-                                <span class="font-medium text-emerald-600 dark:text-emerald-400">- Rp {{ number_format($transaction->discount_amount, 0, ',', '.') }}</span>
+                        @else
+                            <label for="promo-input" class="block text-[13px] font-bold text-ink mb-1.5">Kode promo</label>
+                            <div class="flex gap-2">
+                                <input id="promo-input" type="text" placeholder="Kode promo" autocomplete="off"
+                                    class="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-line text-[15px] uppercase focus:border-primary focus:ring-4 focus:ring-primary/15 outline-none">
+                                <button type="button" id="promo-apply" class="min-h-[44px] px-4 rounded-xl border-2 border-primary text-primary font-bold text-[14px] hover:bg-primary-tint">Pakai</button>
                             </div>
                         @endif
-
-                        <div class="border-t border-gray-100 dark:border-gray-700 my-3"></div>
-                        <div class="flex justify-between items-center">
-                            <span class="font-bold text-midnight-navy dark:text-white">Total Pembayaran</span>
-                            <span class="text-2xl font-bold text-primary">Rp
-                                {{ number_format($transaction->amount, 0, ',', '.') }}</span>
-                        </div>
+                        <p id="promo-message" class="text-[13px] mt-1.5 hidden" role="status"></p>
                     </div>
+                @endif
+            </x-checkout.summary>
+        @else
+            {{-- Transaksi bundle --}}
+            <aside class="bg-white rounded-2xl border border-line p-4 lg:p-5" aria-label="Ringkasan pesanan">
+                <div class="text-[12px] font-extrabold tracking-[0.14em] text-muted mb-3">RINGKASAN PESANAN</div>
+                <div class="font-extrabold text-ink">{{ $item?->title ?? 'Pembelian bundle' }}</div>
+                <span class="inline-block mt-1 text-[12px] font-bold bg-primary-tint text-primary px-2 py-0.5 rounded-full">Bundle E-Learning Mandiri</span>
+                <div class="mt-4 pt-3 border-t border-line flex items-baseline justify-between">
+                    <span class="text-[14px] text-muted font-semibold">Total</span>
+                    <span class="text-[24px] font-extrabold text-ink" data-summary-total>{{ \App\Support\ProgramClaims::rupiah($amount) }}</span>
                 </div>
+            </aside>
+        @endif
+    </div>
+
+    <div class="flex-1 min-w-0 lg:order-1" x-data="paymentTimer('{{ $expiryTime->toIso8601String() }}')">
+        <h1 class="text-[26px] lg:text-[32px] leading-tight font-extrabold text-ink mb-4">Pembayaran</h1>
+
+        @if (session('success'))
+            <div class="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[14px] p-3.5" role="status">{{ session('success') }}</div>
+        @endif
+        @if (session('error'))
+            <div class="mb-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[14px] p-3.5" role="alert">{{ session('error') }}</div>
+        @endif
+
+        {{-- Peserta --}}
+        <div class="rounded-2xl border border-line p-4 mb-5 flex items-start justify-between gap-3" data-participant>
+            <div class="min-w-0 text-[14px]">
+                <div class="text-[12px] font-extrabold tracking-[0.14em] text-muted mb-1">PESERTA</div>
+                <div class="font-extrabold text-ink text-[16px]">{{ $user->name }}</div>
+                <div class="text-muted break-all">{{ $user->email }}@if ($user->phone) · {{ \App\Support\PhoneNumber::display($user->phone) }}@endif</div>
             </div>
-
-            <!-- Right Column: Action -->
-            <div class="space-y-6">
-                <div
-                    class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 sticky top-24">
-                    <h3 class="font-bold text-midnight-navy dark:text-white mb-4">Lakukan Pembayaran</h3>
-
-                    @if($transaction->needs_review_at)
-                        <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
-                            <p class="font-bold mb-1">Pembayaran Anda sedang ditinjau</p>
-                            <p>Kami menerima pembayaran untuk transaksi ini dan tim kami sedang memeriksanya. Mohon <strong>jangan membayar ulang</strong>. Bila ada pertanyaan, hubungi admin dengan menyebut nomor transaksi di atas.</p>
-                        </div>
-                    @elseif($transaction->amount <= 0)
-                        <p class="text-sm text-slate-blue dark:text-white/60 mb-6">
-                            Transaksi ini gratis. Klik tombol di bawah untuk menyelesaikan proses.
-                        </p>
-                        <form action="{{ route('checkout.success', $transaction->code) }}" method="GET">
-                            <button type="submit"
-                                class="w-full px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold rounded-lg shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all flex items-center justify-center gap-2">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                </svg>
-                                <span>Selesaikan Transaksi</span>
-                            </button>
-                        </form>
-                    @else
-                        <p class="text-sm text-slate-blue dark:text-white/60 mb-6">
-                            Klik tombol di bawah ini untuk memilih metode pembayaran melalui Midtrans (Transfer Bank,
-                            E-Wallet,
-                            QRIS, dll).
-                        </p>
-
-                        <button id="pay-button"
-                            class="w-full px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z">
-                                </path>
-                            </svg>
-                            <span id="pay-button-text">Bayar Sekarang</span>
-                            <svg id="pay-loader" class="animate-spin h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                            </svg>
-                        </button>
-
-                        <div class="mt-4 flex items-center justify-center gap-2 opacity-50">
-                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/2560px-Visa_Inc._logo.svg.png"
-                                class="h-4" alt="Visa">
-                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/1280px-Mastercard-logo.svg.png"
-                                class="h-4" alt="Mastercard">
-                            <span class="text-xs text-gray-500">Secured by Midtrans</span>
-                        </div>
-                    @endif
-                </div>
-            </div>
+            @if ($transaction->course)
+                <a href="{{ route('checkout.show', $transaction->course->slug) }}" class="min-h-[44px] inline-flex items-center text-primary font-bold text-[14px] underline shrink-0">Ubah</a>
+            @endif
         </div>
+
+        <div class="text-[13px] text-muted mb-4">No. transaksi <span class="font-mono font-bold text-ink">{{ $transaction->code }}</span> ·
+            Sisa waktu <span class="font-bold text-ink" x-text="timeLeft">…</span></div>
+
+        @if ($transaction->needs_review_at)
+            <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-[14px] text-amber-800">
+                <p class="font-bold mb-1">Pembayaran Anda sedang ditinjau</p>
+                <p>Kami menerima pembayaran untuk transaksi ini dan tim kami sedang memeriksanya. Mohon <strong>jangan membayar ulang</strong>. Bila ada pertanyaan, hubungi admin dengan menyebut nomor transaksi di atas.</p>
+            </div>
+        @elseif ($transaction->amount <= 0)
+            <p class="text-[14px] text-muted mb-4">Transaksi ini gratis. Klik tombol di bawah untuk menyelesaikan proses.</p>
+            @unless ($transaction->elearning_ack_at)
+                <div class="mb-4" data-ack-block>
+                    <label class="flex gap-3 items-start cursor-pointer min-h-[44px]">
+                        <input type="checkbox" wire:model="ack" class="mt-0.5 w-6 h-6 shrink-0 rounded border-line text-primary focus:ring-primary/30" data-elearning-ack>
+                        <span class="text-[14px] lg:text-[15px] text-body leading-snug">{{ config('checkout.elearning_ack_text') }}</span>
+                    </label>
+                    @error('ack') <p class="text-red-600 text-[13px] mt-1" role="alert">{{ $message }}</p> @enderror
+                </div>
+            @endunless
+            <button type="button" wire:click="completeFree" data-complete-free
+                class="w-full lg:w-auto min-h-[56px] lg:px-8 rounded-[14px] bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[18px] flex items-center justify-center gap-2">
+                <span>Selesaikan Transaksi</span>
+            </button>
+        @else
+            @if ($carry && $methods !== [])
+                {{-- Metode dibawa ke Snap (config checkout.carry_method_to_snap): pembeli tidak memilih dua kali. --}}
+                <fieldset class="mb-5" data-method-picker>
+                    <legend class="text-[16px] font-extrabold text-ink mb-3">Pilih metode pembayaran</legend>
+                    <div class="space-y-2.5">
+                        @foreach ($methods as $key => $method)
+                            <label class="flex gap-3 items-start p-3.5 rounded-xl border-2 border-line has-[:checked]:border-primary has-[:checked]:bg-soft-rose-2 cursor-pointer min-h-[56px]">
+                                <input type="radio" name="payment_method" value="{{ $key }}" class="mt-1 w-5 h-5 text-primary focus:ring-primary/30" @checked($transaction->selected_method === $key || (! $transaction->selected_method && $loop->first))>
+                                <span>
+                                    <span class="block font-extrabold text-ink text-[16px]">{{ $method['label'] }}</span>
+                                    <span class="block text-[13px] text-muted">{{ $method['hint'] }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            @else
+                <p class="text-[14px] text-muted mb-4">Klik <strong>Bayar</strong> lalu pilih metode pembayaran (QRIS, Virtual Account, e-wallet, atau kartu) di jendela Midtrans.</p>
+            @endif
+
+            @unless ($transaction->elearning_ack_at)
+                {{-- Persetujuan e-learning (item K3): pengguna login dan bundle mencentang di sini, sekali per transaksi. --}}
+                <div class="mb-5" data-ack-block>
+                    <label class="flex gap-3 items-start cursor-pointer min-h-[44px]">
+                        <input type="checkbox" id="ack-checkbox" class="mt-0.5 w-6 h-6 shrink-0 rounded border-line text-primary focus:ring-primary/30" data-elearning-ack>
+                        <span class="text-[14px] lg:text-[15px] text-body leading-snug">{{ config('checkout.elearning_ack_text') }}</span>
+                    </label>
+                    <p id="ack-error" class="hidden text-red-600 text-[13px] mt-1" role="alert">Centang pernyataan di atas untuk melanjutkan.</p>
+                </div>
+            @endunless
+
+            <div data-sticky-cta class="fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line p-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0">
+                <button id="pay-button" type="button"
+                    class="w-full lg:w-auto min-h-[56px] lg:px-10 rounded-[14px] bg-cta hover:bg-cta-dark text-white font-extrabold text-[18px] lg:text-[19px] flex items-center justify-center gap-2.5 disabled:opacity-60">
+                    <span id="pay-button-text">Bayar {{ \App\Support\ProgramClaims::rupiah($amount) }} <span aria-hidden="true">→</span></span>
+                    <svg id="pay-loader" class="animate-spin h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                </button>
+            </div>
+            <p class="mt-3 text-[12px] text-muted lg:max-w-[480px]">Pembayaran diproses aman oleh Midtrans. Data kartu tidak disimpan di LMS.</p>
+        @endif
     </div>
 </div>
 
 @push('scripts')
-    @php
-        $snapJsUrl = config('services.midtrans.is_production')
-            ? 'https://app.midtrans.com/snap/snap.js'
-            : 'https://app.sandbox.midtrans.com/snap/snap.js';
-    @endphp
     <script src="{{ $snapJsUrl }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
     <script>
         document.addEventListener('alpine:init', () => {
@@ -274,182 +160,107 @@
                 expiryDate: new Date(expiryTime).getTime(),
                 timeLeft: '',
                 timer: null,
-
-                init() {
-                    this.updateTimer();
-                    this.timer = setInterval(() => {
-                        this.updateTimer();
-                    }, 1000);
-                },
-
+                init() { this.updateTimer(); this.timer = setInterval(() => this.updateTimer(), 1000); },
                 updateTimer() {
-                    const now = new Date().getTime();
-                    const distance = this.expiryDate - now;
-
-                    if (distance < 0) {
-                        clearInterval(this.timer);
-                        this.timeLeft = 'EXPIRED';
-                        return;
-                    }
-
-                    const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                    const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-                    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-
-                    this.timeLeft = `${hours}h ${minutes}m ${seconds}s`;
-                }
-            }));
-
-            Alpine.data('promoCode', () => ({
-                code: '',
-                loading: false,
-                message: '',
-                success: false,
-
-                async applyPromo() {
-                    if (!this.code.trim()) return;
-                    this.loading = true;
-                    this.message = '';
-
-                    try {
-                        const response = await fetch('{{ route("promo.validate") }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                'Accept': 'application/json',
-                            },
-                            body: JSON.stringify({
-                                code: this.code,
-                                transaction_code: '{{ $transaction->code }}',
-                            })
-                        });
-
-                        const data = await response.json();
-                        this.success = data.success;
-                        this.message = data.message;
-
-                        if (data.success) {
-                            if (data.new_transaction_code) {
-                                window.location.href = '{{ url("/payment") }}/' + data.new_transaction_code;
-                            } else {
-                                setTimeout(() => window.location.reload(), 1000);
-                            }
-                        }
-                    } catch (e) {
-                        this.success = false;
-                        this.message = 'Terjadi kesalahan. Silakan coba lagi.';
-                    }
-
-                    this.loading = false;
+                    const distance = this.expiryDate - Date.now();
+                    if (distance < 0) { clearInterval(this.timer); this.timeLeft = 'kedaluwarsa'; return; }
+                    const h = Math.floor(distance / 3600000), m = Math.floor((distance % 3600000) / 60000), s = Math.floor((distance % 60000) / 1000);
+                    this.timeLeft = `${h}j ${m}m ${s}d`;
                 },
-
-                async removePromo() {
-                    this.loading = true;
-                    this.message = '';
-
-                    try {
-                        const response = await fetch('{{ route("promo.remove") }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                'Accept': 'application/json',
-                            },
-                            body: JSON.stringify({
-                                transaction_code: '{{ $transaction->code }}',
-                            })
-                        });
-
-                        const data = await response.json();
-                        if (data.success) {
-                            if (data.new_transaction_code) {
-                                window.location.href = '{{ url("/payment") }}/' + data.new_transaction_code;
-                            } else {
-                                window.location.reload();
-                            }
-                        } else {
-                            this.message = data.message;
-                            this.success = false;
-                        }
-                    } catch (e) {
-                        this.message = 'Terjadi kesalahan. Silakan coba lagi.';
-                        this.success = false;
-                    }
-
-                    this.loading = false;
-                }
             }));
         });
 
-        // Midtrans Snap Action
+        // ---- Kode promo (endpoint lama: promo.validate / promo.remove) ----
+        (function () {
+            const csrf = '{{ csrf_token() }}';
+            const code = '{{ $transaction->code }}';
+            const msg = document.getElementById('promo-message');
+            const show = (text, ok) => { if (!msg) return; msg.textContent = text; msg.className = 'text-[13px] mt-1.5 ' + (ok ? 'text-emerald-700' : 'text-red-600'); };
+            const call = async (url, body) => {
+                const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, body: JSON.stringify(body) });
+                return r.json();
+            };
+            const go = (data) => { window.location.href = data.new_transaction_code ? '{{ url('/payment') }}/' + data.new_transaction_code : window.location.href; };
+
+            document.getElementById('promo-apply')?.addEventListener('click', async () => {
+                const value = document.getElementById('promo-input').value.trim();
+                if (!value) return;
+                try { const d = await call('{{ route('promo.validate') }}', { code: value, transaction_code: code }); show(d.message, d.success); if (d.success) go(d); }
+                catch (e) { show('Terjadi kesalahan. Silakan coba lagi.', false); }
+            });
+            document.getElementById('promo-remove')?.addEventListener('click', async () => {
+                try { const d = await call('{{ route('promo.remove') }}', { transaction_code: code }); if (d.success) go(d); else show(d.message, false); }
+                catch (e) { show('Terjadi kesalahan. Silakan coba lagi.', false); }
+            });
+        })();
+
+        // ---- Midtrans Snap ----
         const payButton = document.getElementById('pay-button');
         const payButtonText = document.getElementById('pay-button-text');
         const payLoader = document.getElementById('pay-loader');
+        const needsAck = {{ $transaction->elearning_ack_at ? 'false' : 'true' }};
+        let currentToken = null; // token yang sudah dibuka di Snap: klik Bayar berikutnya memakai ulang, tanpa meminta token baru
+        const chosenMethod = () => document.querySelector('input[name="payment_method"]:checked')?.value ?? null;
+        const resetButton = () => { if (!payButton) return; payButton.disabled = false; payButtonText.classList.remove('hidden'); payLoader.classList.add('hidden'); };
 
         if (payButton) {
             payButton.addEventListener('click', function () {
-                // Disable button and show loader
                 payButton.disabled = true;
                 payButtonText.classList.add('hidden');
                 payLoader.classList.remove('hidden');
 
-                let snapToken = '{{ $transaction->snap_token }}';
+                const method = chosenMethod();
 
-                if (!snapToken) {
-                    console.log('Token missing, regenerating...');
-                    @this.regenerateToken();
+                if (currentToken) { startSnap(currentToken); return; }
+
+                // Belum ada persetujuan e-learning: tokennya TIDAK tertanam di halaman; server memberikannya setelah dicatat.
+                if (needsAck) {
+                    const box = document.getElementById('ack-checkbox');
+                    if (!box.checked) {
+                        document.getElementById('ack-error').classList.remove('hidden');
+                        resetButton();
+                        return;
+                    }
+                    document.getElementById('ack-error').classList.add('hidden');
+                    @this.acknowledgeAndPay(method, true);
                     return;
                 }
 
+                // Token hanya tertanam setelah persetujuan e-learning tercatat (sebelumnya server yang memberikannya).
+                const snapToken = '{{ $transaction->elearning_ack_at ? $transaction->snap_token : '' }}';
+
+                if (!snapToken) { @this.regenerateToken(method); return; }
+
+                // Token sudah ada (mis. promo dipasang): Snap menampilkan semua metode; metode pilihan tetap dicatat.
+                if (method) { @this.rememberMethod(method); }
                 startSnap(snapToken);
             });
         }
 
-        // Listen for regenerated token
         document.addEventListener('livewire:initialized', () => {
-            @this.on('token-regenerated', (event) => {
-                console.log('Token regenerated:', event.token);
-                startSnap(event.token);
-            });
-
-            @this.on('token-regeneration-failed', (event) => {
-                console.error('Token regeneration failed:', event.message);
-                alert('Gagal memuat pembayaran: ' + event.message);
-                // Reset button state
-                payButton.disabled = false;
-                payButtonText.classList.remove('hidden');
-                payLoader.classList.add('hidden');
-            });
+            @this.on('token-regenerated', (event) => startSnap(event.token));
+            @this.on('token-regeneration-failed', (event) => { alert('Gagal memuat pembayaran: ' + event.message); resetButton(); });
         });
 
+        // Audit E2-1: AddPaymentInfo dipicu saat jendela Snap benar-benar dibuka (bukan saat tombol diklik tetapi ditolak
+        // karena belum dicentang atau token gagal), sekali per halaman.
+        let addPaymentInfoSent = false;
+        const trackAddPaymentInfo = () => {
+            if (addPaymentInfoSent) return;
+            addPaymentInfoSent = true;
+            window.dispatchEvent(new CustomEvent('program:track', { detail: { event: 'add_payment_info', source: 'payment' } }));
+        };
+
         function startSnap(token) {
-            // Re-enable button
-            payButton.disabled = false;
-            payButtonText.classList.remove('hidden');
-            payLoader.classList.add('hidden');
-
-            if (typeof snap === 'undefined') {
-                alert('Sistem pembayaran belum siap. Silakan refresh halaman.');
-                return;
-            }
-
-            console.log('Starting Snap with token:', token);
+            resetButton();
+            currentToken = token;
+            if (typeof snap === 'undefined') { alert('Sistem pembayaran belum siap. Silakan refresh halaman.'); return; }
+            trackAddPaymentInfo();
             snap.pay(token, {
-                onSuccess: function (result) {
-                    window.location.href = "{{ route('checkout.success', $transaction->code) }}";
-                },
-                onPending: function (result) {
-                    alert('Pembayaran dalam proses. Silakan selesaikan pembayaran sesuai instruksi yang diberikan.');
-                    window.location.reload();
-                },
-                onError: function (result) {
-                    console.error('Payment error:', result);
-                    alert('Pembayaran gagal. Silakan coba lagi.');
-                },
-                onClose: function () {
-                    console.log('Popup ditutup tanpa pembayaran.');
-                }
+                onSuccess: function () { window.location.href = "{{ route('checkout.success', $transaction->code) }}"; },
+                onPending: function () { alert('Pembayaran dalam proses. Silakan selesaikan pembayaran sesuai instruksi yang diberikan.'); window.location.reload(); },
+                onError: function () { alert('Pembayaran gagal. Silakan coba lagi.'); },
+                onClose: function () { /* ditutup tanpa pembayaran */ },
             });
         }
     </script>
