@@ -41,6 +41,90 @@ class ProgramClaims
         ];
     }
 
+    /** Poin manfaat sertifikat. "(2 halaman)" hanya setelah E12 live (config program_pages.certificate_two_pages). */
+    public static function certificateBenefit(): string
+    {
+        return 'Sertifikat penyelesaian ber-QR'.(config('program_pages.certificate_two_pages') ? ' (2 halaman)' : '');
+    }
+
+    /**
+     * Masa akses sebagai kalimat pendek: "12 bulan", "tanpa batas waktu", atau "{n} hari".
+     *
+     * Sebelum E17 kolom `access_duration_days` belum ada: dipakai teks config (benar, karena akses saat ini tanpa
+     * batas dan karenanya >= 12 bulan). Setelah E17, nilai dari kursus: null = tanpa batas, 365 = 12 bulan.
+     * Kehadiran kolom dibaca dari atribut model yang sudah dimuat, tanpa kueri tambahan.
+     */
+    public static function accessDuration(Course $course): string
+    {
+        if (! array_key_exists('access_duration_days', $course->getAttributes())) {
+            return (string) config('program_pages.access_text_default', '12 bulan');
+        }
+
+        $days = $course->getAttribute('access_duration_days');
+
+        if ($days === null || (int) $days <= 0) {
+            return 'tanpa batas waktu';
+        }
+
+        $days = (int) $days;
+
+        return match (true) {
+            $days === 365 => '12 bulan',
+            $days % 30 === 0 => ($days / 30).' bulan',
+            default => $days.' hari',
+        };
+    }
+
+    /** Poin manfaat akses: "Akses materi 12 bulan — kapan saja, dari HP" atau "Akses tanpa batas waktu — ...". */
+    public static function accessBenefit(Course $course): string
+    {
+        $duration = self::accessDuration($course);
+
+        return ($duration === 'tanpa batas waktu' ? 'Akses tanpa batas waktu' : 'Akses materi '.$duration).' — kapan saja, dari HP';
+    }
+
+    /**
+     * Tiga poin manfaat di kartu beli, ringkasan checkout, dan layar berhasil, dengan aturan 7.3:
+     * sertifikat (tanpa "2 halaman" sebelum E12), akses (dari data kursus), dan bonus (HANYA bila kursus punya
+     * pelajaran bonus yang terbit).
+     *
+     * @return list<string>
+     */
+    public static function benefits(Course $course, bool $hasBonus): array
+    {
+        $benefits = [self::certificateBenefit(), self::accessBenefit($course)];
+
+        if ($hasBonus) {
+            $benefits[] = 'Bonus paket template dokumen';
+        }
+
+        return $benefits;
+    }
+
+    /**
+     * Jejaring alumni: teks dari config (pemilik bertanggung jawab atas kebenarannya) dan avatar HANYA dari foto
+     * berizin yang berkasnya benar-benar ada di public/. Tanpa foto: teks saja.
+     *
+     * @return array{text: string, avatars: list<string>}|null
+     */
+    public static function alumniNetwork(): ?array
+    {
+        $text = trim((string) config('program_pages.alumni_network_text'));
+
+        if ($text === '') {
+            return null;
+        }
+
+        $avatars = [];
+        foreach (array_slice((array) config('program_pages.alumni_avatars', []), 0, 4) as $path) {
+            if (is_string($path) && $path !== '' && is_file(public_path($path))) {
+                $avatars[] = asset($path);
+            }
+        }
+
+        return ['text' => $text, 'avatars' => $avatars];
+    }
+
     /**
      * Angka rupiah pertama pada teks harga bebas, mis. "mulai Rp2.025.000" -> 2025000. Null bila tidak ada angka
      * berawalan "Rp" yang bisa dibaca (mis. "Hubungi kami").

@@ -22,6 +22,32 @@ return [
     'alumni_codes_redeemable' => (bool) env('PROGRAM_ALUMNI_CODES_REDEEMABLE', false),
 
     /*
+    | Nomor WhatsApp admin (format 62..., tanpa + dan spasi), dari .env ADMIN_WHATSAPP. Dipakai tautan "Minta
+    | penawaran in-house" dan "Hubungi Admin". Kosong = tautan WhatsApp disembunyikan (tidak ada nomor tiruan).
+    */
+    'admin_whatsapp' => env('ADMIN_WHATSAPP', ''),
+
+    /*
+    | Aturan klaim 7.3: "(2 halaman)" pada sertifikat penyelesaian hanya benar setelah E12 live. Nyalakan di .env
+    | (PROGRAM_CERTIFICATE_TWO_PAGES=true) bersamaan dengan rilis E12.
+    */
+    'certificate_two_pages' => (bool) env('PROGRAM_CERTIFICATE_TWO_PAGES', false),
+
+    /*
+    | Aturan klaim 7.3: teks masa akses SEBELUM E17 (benar karena akses saat ini tanpa batas, jadi >= 12 bulan).
+    | Setelah E17 live, dan kolom courses.access_duration_days ada, nilai dari kursus itu yang dipakai.
+    */
+    'access_text_default' => '12 bulan',
+
+    /*
+    | Aturan klaim 7.3: kalimat jejaring alumni. Pemilik bertanggung jawab atas kebenarannya (harus bisa dibuktikan).
+    | Avatar hanya tampil bila foto berizin ada: daftar jalur relatif terhadap public/ (WebP), maksimal 4.
+    | Kosong = hanya teks.
+    */
+    'alumni_network_text' => 'Jejaring 1.000+ alumni Trilogika Edutama',
+    'alumni_avatars' => [],
+
+    /*
     | Frasa yang tidak boleh muncul di view/email/notifikasi LMS: LMS menjual E-Learning Mandiri, bukan sertifikasi
     | BNSP (item K laporan, E11 butir 4). Dipindai oleh tests/Feature/ElearningClaimsScanTest. Tiap isi adalah pola
     | PCRE tanpa pembatas, tidak peduli huruf besar/kecil. Bentuk penyangkalan ("tanpa sesi live") sengaja lolos.
@@ -48,18 +74,69 @@ return [
     */
     'courses' => [
 
+        /*
+        | default: berlaku untuk kursus yang slug-nya tidak punya nilai sendiri. Hanya isi yang benar untuk SEMUA
+        | kursus LMS (produk = E-Learning Mandiri). Bagian yang tidak punya isi disembunyikan di halaman.
+        | Isi akhir FAQ dari pemilik (instruksi 7.2); `only_with_certification` = tampil hanya bila kursus punya
+        | tautan program BNSP (courses.related_certification_url).
+        */
         'default' => [
             'certification_lines' => [
                 'Sesi live bersama trainer + uji kompetensi',
                 'Sertifikat Kompetensi BNSP bila dinyatakan kompeten',
             ],
+            'faq' => [
+                [
+                    'q' => 'Apakah saya langsung mendapat sertifikat BNSP?',
+                    'a' => 'Tidak. Kelas ini memberi sertifikat penyelesaian e-learning. Sertifikat Kompetensi BNSP diperoleh lewat program Pelatihan & Sertifikasi di web utama, termasuk uji kompetensi.',
+                    'only_with_certification' => true,
+                ],
+                [
+                    'q' => 'Apakah ada sesi live dengan trainer?',
+                    'a' => 'Tidak. Ini kelas e-learning mandiri: Anda belajar lewat video, materi PDF, dan kuis kapan saja, tanpa jadwal live.',
+                ],
+                [
+                    'q' => 'Berapa lama masa akses kelas?',
+                    'a' => '{akses}',
+                ],
+                [
+                    'q' => 'Bisa dibayar oleh kantor dengan invoice?',
+                    'a' => 'Untuk pembelian oleh perusahaan atau permintaan invoice, hubungi admin kami. Tim akan membantu prosesnya.',
+                ],
+            ],
+            'closing_title' => 'Siap Mulai Belajar?',
         ],
 
+        /*
+        | professional-trainer: isi awal DIAMBIL DARI KANVAS DESAIN D (artboard "Desain D gabungan"). Pemilik
+        | mengonfirmasi/merevisi sebelum iklan (instruksi bagian 10 butir 7). Gambar (poster, kartu materi, foto
+        | kelas, tangkapan layar) diletakkan di public/images/program/professional-trainer/ dalam WebP; selama
+        | berkasnya belum ada, bagiannya tampil tanpa gambar atau disembunyikan, bukan diisi placeholder.
+        */
         'professional-trainer' => [
+            'headline' => 'Jadi Instruktur Profesional',
+            'subtitle' => 'Kuasai cara menyusun program, memandu kelas, dan mengevaluasi pelatihan sesuai SKKNI — belajar mandiri, tanpa jadwal live.',
             'certification_lines' => [
                 'Sesi live bersama Master Trainer + uji kompetensi',
                 'Sertifikat Kompetensi BNSP + gelar CPT bila kompeten',
             ],
+            'learn_intro' => 'Ikuti proses pelatihan sejak menyusun program hingga menilai hasil belajar.',
+            'learn_cards' => [
+                ['title' => 'Menyusun Program Pelatihan', 'text' => 'Mulai dari kebutuhan peserta, lalu susun tujuan dan urutan sesi.', 'image' => 'images/program/professional-trainer/video.webp', 'image_alt' => 'Tangkapan layar video pembelajaran di LMS'],
+                ['title' => 'Menyajikan Materi', 'text' => 'Cara membuka kelas, menjelaskan materi, dan mengajak peserta berlatih.', 'image' => 'images/program/professional-trainer/pdf.webp', 'image_alt' => 'Tangkapan layar materi PDF di LMS'],
+                ['title' => 'Mengevaluasi Hasil Belajar', 'text' => 'Gunakan lembar penilaian untuk umpan balik yang spesifik.', 'image' => 'images/program/professional-trainer/kuis.webp', 'image_alt' => 'Tangkapan layar kuis modul di LMS'],
+            ],
+            'persona_intro' => 'Untuk siapa pun yang ingin mengajar lebih terstruktur. Tidak ada syarat khusus untuk membeli kelas ini.',
+            'persona' => ['Guru & dosen', 'Trainer & coach', 'HR / L&D internal', 'Praktisi & mentor'],
+            'persona_photo' => 'images/program/professional-trainer/kelas.webp',
+            'persona_photo_alt' => 'Dokumentasi kelas Trilogika Edutama',
+            // Kalimat pengantar "Isi Kelas" dibentuk dari data (ProgramPage::classIntro): klaim kuis/bonus hanya bila benar.
+            // Rincian isi paket bonus di bawah ini dari desain; pemilik memastikan sesuai isi pelajaran bonus yang diterbitkan.
+            'class_bonus_text' => 'Bonus template: program pelatihan, rencana penyajian, lembar evaluasi',
+            'class_screenshot' => 'images/program/professional-trainer/halaman-kelas.webp',
+            'class_screenshot_alt' => 'Tangkapan layar halaman kelas di LMS',
+            'preview_poster' => 'images/program/professional-trainer/poster.webp',
+            'closing_title' => 'Siap Memimpin Pelatihan?',
         ],
 
     ],

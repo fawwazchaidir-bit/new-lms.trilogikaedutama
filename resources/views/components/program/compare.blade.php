@@ -8,19 +8,27 @@
     Props:
       course   : App\Models\Course
       enrolled : bool, peserta yang sudah punya akses melihat "Lanjutkan Belajar", bukan tombol beli.
+      page     : App\Support\ProgramPage (opsional). Harga, promo, dan klaim memakai sumber yang SAMA dengan kartu beli
+                 (audit E6-3); tanpa ini dibuat dari kursus.
 --}}
-@props(['course', 'enrolled' => false])
+@props(['course', 'enrolled' => false, 'page' => null])
 
 @php
     $certificationUrl = \App\Support\ProgramClaims::certificationUrl($course);
     $alumni = \App\Support\ProgramClaims::alumniDiscount($course);
     $lines = (array) \App\Support\ProgramContent::get($course, 'certification_lines', []);
-    $isFree = (float) $course->price <= 0;
+    $page ??= \App\Support\ProgramPage::forCourse($course, $enrolled);
+    $isFree = $page->isFree;
+    // Klaim kartu e-learning dari ProgramClaims/data, bukan teks tetap: "kuis" hanya bila kursus punya kuis, tanpa "2 halaman"
+    // sebelum E12 (aturan 7.3).
+    $materialLine = $page->hasMaterial
+        ? 'Video & materi PDF per modul'.($page->hasQuiz ? ', plus kuis' : '').' — tanpa sesi live'
+        : 'Kelas e-learning mandiri — tanpa sesi live';
 @endphp
 
 @if ($certificationUrl)
-    <section id="beda" data-program-compare class="bg-white dark:bg-darkmode scroll-mt-20">
-        <div class="container mx-auto px-5 sm:px-7 max-w-[75rem] py-12 md:py-14">
+    <section id="beda" data-program-compare class="bg-white dark:bg-darkmode p-0 scroll-mt-20">
+        <div class="max-w-[1200px] mx-auto px-4 lg:px-6 py-10 md:py-14">
             <h2 class="text-[28px] md:text-[40px] leading-tight font-extrabold text-midnight-navy dark:text-white mb-2 tracking-normal">
                 E-Learning atau Sertifikasi BNSP?
             </h2>
@@ -34,25 +42,19 @@
                     <span class="self-start bg-primary text-white text-[12px] font-bold px-2.5 py-1 rounded-full leading-none">Halaman ini</span>
                     <h3 class="text-[22px] md:text-[24px] font-extrabold text-midnight-navy dark:text-white leading-snug">E-Learning Mandiri</h3>
                     <div class="text-[28px] md:text-[30px] font-extrabold text-midnight-navy dark:text-white leading-tight">
-                        {{ $isFree ? 'Gratis' : \App\Support\ProgramClaims::rupiah($course->price) }}
+                        {{ $isFree ? 'Gratis' : \App\Support\ProgramClaims::rupiah($page->finalPrice) }}
                     </div>
+                    @if ($page->promo)
+                        <div class="text-[13px] font-bold text-primary" data-compare-promo>Kode {{ $page->promo['code'] }} diterapkan (harga daftar {{ \App\Support\ProgramClaims::rupiah($page->listPrice) }})</div>
+                    @endif
                     <ul class="text-[16px] leading-[1.8] text-gray-700 dark:text-white/80 space-y-0.5">
-                        <li>Video &amp; materi PDF per modul, plus kuis — tanpa sesi live</li>
+                        <li>{{ $materialLine }}</li>
                         <li>Belajar kapan saja, tanpa syarat khusus</li>
-                        <li>Sertifikat penyelesaian ber-QR</li>
+                        <li>{{ \App\Support\ProgramClaims::certificateBenefit() }}</li>
                     </ul>
 
-                    @if ($enrolled)
-                        <a href="{{ route('classroom.show', $course->slug) }}"
-                            class="mt-1.5 flex items-center justify-center min-h-[52px] rounded-[14px] bg-emerald-700 text-white font-extrabold text-[18px] hover:bg-emerald-800 transition">
-                            Lanjutkan Belajar →
-                        </a>
-                    @else
-                        <a href="{{ route('checkout.show', $course->slug) }}" data-compare-buy
-                            class="mt-1.5 flex items-center justify-center min-h-[52px] rounded-[14px] bg-[#CD4400] text-white font-extrabold text-[18px] hover:bg-[#B33B00] transition">
-                            {{ $isFree ? 'Bergabung Gratis' : 'Beli Kelas Sekarang' }} →
-                        </a>
-                    @endif
+                    <x-program.buy-button :course="$course" :enrolled="$enrolled" source="compare" :promo="$page->promo['code'] ?? null"
+                        class="mt-1.5 min-h-[52px] text-[18px]" />
                 </div>
 
                 {{-- Kartu 2: program BNSP (terpisah, di web utama) --}}
