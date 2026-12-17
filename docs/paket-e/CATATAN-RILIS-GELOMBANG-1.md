@@ -40,6 +40,7 @@ Nilai di bawah **diserahkan langsung kepada orang yang mengubah `.env` produksi*
 | `MIDTRANS_CARRY_METHOD` | Biarkan `false` sampai spike `enabled_payments` lolos (lihat `E1-SPIKE-ENABLED-PAYMENTS.md`). |
 | `API_RESET_MAIL_MODE` | Tidak berpengaruh pada checkout tamu: email atur kata sandi tamu selalu jalur langsung (token berlaku 60 menit). |
 | `META_PIXEL_ID`, `META_CAPI_TOKEN` | Kosong = tanpa banner, tanpa skrip, tanpa CAPI. |
+| `META_CAPI_WITHOUT_CONSENT` | Bawaan `true` (keputusan pemilik E2-3). `false` = tanpa persetujuan tidak dikirim sama sekali. |
 | `GA4_MEASUREMENT_ID`, `GA4_API_SECRET`, `GOOGLE_ADS_ID` | Kosong = tanpa Google Tag dan tanpa `purchase` server. |
 | `PRIVACY_POLICY_TEXT` | Teks kebijakan privasi dari pemilik (disarankan dicek legal). |
 
@@ -66,9 +67,14 @@ php artisan users:prune-guest              # E1: laporan akun tamu tak terpakai 
 
 ## 6. Belum diputuskan / belum diverifikasi
 
-- **E2-3 (CAPI untuk pengunjung tanpa persetujuan): menunggu keputusan pemilik.** Perilaku sekarang: Purchase tetap dikirim
-  dengan `user_data` kosong. Rekomendasi auditor: tidak dikirim sama sekali (ditandai "dilewati"), kirim ulang hanya yang
-  menyetujui dan berumur ≤ 7 hari.
+- **E2-3 (CAPI untuk pengunjung tanpa persetujuan): diputuskan pemilik 17 Des 2026: dikirim tanpa data pribadi.** Tanpa persetujuan
+  cookie, Purchase dan Lead tetap dikirim ke Meta dengan `user_data` hanya `external_id` (SHA-256 kode transaksi; tanpa email,
+  telepon, nama, fbp/fbc, IP, user agent) dan `action_source` `other`. Dengan persetujuan perilakunya tidak berubah.
+  **Belum diverifikasi di Meta** (host Meta tidak terjangkau dari sesi pengembangan): bentuk ini mengikuti dokumentasi Meta
+  (event web wajib `client_user_agent`, yang tidak boleh dikirim tanpa persetujuan, sehingga sumbernya `other`). Saat rilis,
+  uji dulu di Events Manager > Test Events (isi `META_TEST_EVENT_CODE` sementara). Bila Meta menolak, set
+  `META_CAPI_WITHOUT_CONSENT=false`: tanpa persetujuan lalu tidak dikirim sama sekali dan ditandai dilewati, bukan gagal.
+  Konsekuensi yang perlu dipahami: pembelian tanpa persetujuan hanya masuk hitungan agregat, tidak diatribusikan ke iklan.
 - **`enabled_payments`**: terverifikasi di sandbox (lihat `E1-SPIKE-ENABLED-PAYMENTS.md` bagian 5). Fitur tetap mati
   (`MIDTRANS_CARRY_METHOD=false`) sampai pemilik memutuskan kanal aktif di akun produksi dan nasib kanal yang belum terpetakan
   (DANA, gerai, paylater, VA lain). Temuan penting: membuat token baru untuk `order_id` yang sama mematikan token lama.
@@ -80,5 +86,6 @@ php artisan users:prune-guest              # E1: laporan akun tamu tak terpakai 
 Tes D3/D11 tidak diubah. Tes milik Gelombang 1 sendiri yang perilakunya sengaja berubah karena temuan audit:
 
 - `GuestCheckoutTest`: prune (dry-run bawaan + konfirmasi), batas percobaan (pesan ramah, bukan 429), tautan masuk GET→POST.
-- `MetaTrackingTest`: letak offset banner (kini `tracking.js`).
+- `MetaTrackingTest`: letak offset banner (kini `tracking.js`); tiga tes yang mengunci `user_data` kosong tanpa persetujuan (keputusan
+  pemilik E2-3: kini hanya `external_id` anonim).
 - `ProgramPageAuditFixesTest`/`ElearningClaimsScanTest`: E6, satu asersi silabus kosong.
