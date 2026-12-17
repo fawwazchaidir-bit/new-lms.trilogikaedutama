@@ -8,6 +8,7 @@ use Livewire\Attributes\Locked;
 use App\Exceptions\CheckoutException;
 use App\Models\Transaction;
 use App\Services\MidtransConfigCheck;
+use App\Support\CompanyBilling;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
@@ -20,6 +21,13 @@ class Show extends Component
     /** Audit E1-3: kotak centang persetujuan e-learning di jalur transaksi Rp 0. */
     public bool $ack = false;
 
+    // Paket E (E7): data perusahaan untuk invoice resmi (disimpan di transaksi). Diisi dari transaksi saat dimuat.
+    public bool $invoice_requested = false;
+    public string $company_name = '';
+    public string $company_npwp = '';
+    public string $company_address = '';
+    public string $billing_email = '';
+
     public function mount(Transaction $transaction)
     {
         Gate::authorize('view', $transaction);
@@ -28,6 +36,11 @@ class Show extends Component
         \App\Support\Consent::sync($transaction);
 
         $this->transaction = $transaction;
+        $this->invoice_requested = (bool) $transaction->invoice_requested;
+        $this->company_name = (string) $transaction->company_name;
+        $this->company_npwp = $transaction->company_npwp ? CompanyBilling::formatNpwp($transaction->company_npwp) : '';
+        $this->company_address = (string) $transaction->company_address;
+        $this->billing_email = (string) $transaction->billing_email;
         // Set expiry time to 24 hours after transaction creation
         $this->expiryTime = $transaction->created_at->addHours(24);
     }
@@ -96,6 +109,41 @@ class Show extends Component
         }
 
         $this->regenerateToken($method);
+    }
+
+    /**
+     * Paket E (E7): simpan data perusahaan (atau hapus bila centang dilepas). Dipanggil tombol Bayar SEBELUM Snap dibuka, supaya
+     * data yang diisi tidak hilang bila pembeli langsung membayar. true = aman melanjutkan; validasi gagal = galat tampil di
+     * bagian lipat dan pembayaran tidak dilanjutkan. Hanya untuk transaksi pending yang tidak sedang ditinjau.
+     */
+    public function saveCompany(): bool
+    {
+        $transaction = $this->transaction->fresh();
+
+        if (! $transaction || $transaction->status !== 'pending' || $transaction->needs_review_at) {
+            return true; // tidak ada yang bisa diubah; penjaga status di jalur pembayaran yang memutuskan
+        }
+
+        // Tanpa FINANCE_EMAIL bagian ini disembunyikan; panggilan dari halaman lama tidak mengubah apa pun (audit E7-1).
+        if (! CompanyBilling::available()) {
+            return true;
+        }
+
+        // Tanpa centang tidak ada aturan (Livewire menolak validate() dengan aturan kosong): isian cukup dikosongkan.
+        if ($this->invoice_requested) {
+            $this->validate(CompanyBilling::rules(true), CompanyBilling::messages());
+        } else {
+            $this->resetErrorBag();
+        }
+
+        $transaction->update(CompanyBilling::attributes($this->invoice_requested, [
+            'company_name' => $this->company_name, 'company_npwp' => $this->company_npwp,
+            'company_address' => $this->company_address, 'billing_email' => $this->billing_email,
+        ]));
+
+        $this->transaction = $transaction->fresh();
+
+        return true;
     }
 
     /**

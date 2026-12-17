@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice {{ $transaction->code }}</title>
+    <title>Bukti Pembayaran {{ $transaction->code }}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f0f4f8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f0f4f8; padding: 40px 0;">
@@ -24,7 +24,7 @@
                                     </td>
                                     <td align="right" style="vertical-align: top;">
                                         <div style="background: rgba(255,255,255,0.2); border-radius: 12px; padding: 10px 18px; display: inline-block;">
-                                            <p style="color: #ffffff; font-size: 11px; margin: 0 0 2px; text-transform: uppercase; letter-spacing: 1px;">Invoice</p>
+                                            <p style="color: #ffffff; font-size: 11px; margin: 0 0 2px; text-transform: uppercase; letter-spacing: 1px;">Bukti Pembayaran</p>
                                             <p style="color: #ffffff; font-size: 14px; font-weight: 700; margin: 0;">{{ $transaction->code }}</p>
                                         </div>
                                     </td>
@@ -53,7 +53,7 @@
                         <td style="background-color: #ffffff; padding: 24px 40px 6px;">
                             <p style="color: #1e293b; font-size: 16px; margin: 0;">Halo, <strong>{{ $transaction->user->name }}</strong>!</p>
                             <p style="color: #64748b; font-size: 14px; margin: 8px 0 0; line-height: 1.6;">
-                                Terima kasih atas pembayaran Anda. Berikut adalah detail invoice transaksi Anda.
+                                Terima kasih atas pembayaran Anda. Berikut adalah bukti pembayaran transaksi Anda.
                             </p>
                         </td>
                     </tr>
@@ -219,7 +219,7 @@
                     <tr>
                         <td style="background-color: #ffffff; border-radius: 0 0 16px 16px; padding: 24px 40px 32px;">
                             <p style="color: #94a3b8; font-size: 12px; margin: 0; line-height: 1.8; text-align: center;">
-                                Invoice ini dibuat secara otomatis oleh sistem.<br>
+                                Bukti pembayaran ini dibuat secara otomatis oleh sistem. Invoice atau faktur pajak resmi (bila diminta) diterbitkan oleh tim finance, bukan oleh LMS.<br>
                                 Simpan email ini sebagai bukti pembayaran Anda.<br>
                                 Jika ada pertanyaan, hubungi kami di <a href="mailto:support@trilogikaedutama.id" style="color: #4f46e5; text-decoration: none;">support@trilogikaedutama.id</a>
                             </p>

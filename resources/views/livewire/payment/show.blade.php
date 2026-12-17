@@ -106,6 +106,44 @@
                 <span>Selesaikan Transaksi</span>
             </button>
         @else
+            {{-- Paket E (E7): "Dibayar oleh perusahaan / butuh invoice resmi?" Disimpan di transaksi saat Bayar diklik. --}}
+            @php($inputC = 'w-full min-h-[48px] px-3.5 rounded-xl border border-line bg-white text-[16px] text-ink focus:border-primary focus:ring-4 focus:ring-primary/15 outline-none')
+            @if (\App\Support\CompanyBilling::available())
+            <details class="mb-5 rounded-xl border border-line bg-soft-gray/40" data-company-fold @if ($invoice_requested || $errors->hasAny(['company_name', 'company_npwp', 'company_address', 'billing_email'])) open @endif>
+                <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-2 font-bold text-ink text-[15px]">
+                    Dibayar oleh perusahaan / butuh invoice resmi?
+                    <span aria-hidden="true" class="text-primary text-[13px] font-extrabold">Isi data</span>
+                </summary>
+                <div class="px-4 pb-4 pt-1 space-y-4 border-t border-line">
+                    <label class="flex gap-3 items-start cursor-pointer min-h-[44px] pt-3">
+                        <input type="checkbox" wire:model="invoice_requested" class="mt-0.5 w-6 h-6 shrink-0 rounded border-line text-primary focus:ring-primary/30" data-invoice-toggle>
+                        <span class="text-[14px] lg:text-[15px] text-body leading-snug">Ya, saya butuh invoice resmi atas nama perusahaan. Invoice dikirim tim finance maks. 1×24 jam kerja setelah pembayaran.</span>
+                    </label>
+                    <div>
+                        <label for="company_name" class="block text-[14px] font-bold text-ink mb-1.5">Nama perusahaan</label>
+                        <input id="company_name" type="text" wire:model="company_name" maxlength="160" autocomplete="organization" class="{{ $inputC }}">
+                        @error('company_name') <p class="text-red-600 text-[13px] mt-1" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="company_npwp" class="block text-[14px] font-bold text-ink mb-1.5">NPWP</label>
+                        <input id="company_npwp" type="text" inputmode="numeric" wire:model="company_npwp" maxlength="40" placeholder="15 atau 16 digit" class="{{ $inputC }}">
+                        <p class="text-[12px] text-muted mt-1">Boleh memakai titik dan strip.</p>
+                        @error('company_npwp') <p class="text-red-600 text-[13px] mt-1" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="company_address" class="block text-[14px] font-bold text-ink mb-1.5">Alamat perusahaan</label>
+                        <textarea id="company_address" rows="3" wire:model="company_address" maxlength="500" class="{{ $inputC }} py-2.5"></textarea>
+                        @error('company_address') <p class="text-red-600 text-[13px] mt-1" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="billing_email" class="block text-[14px] font-bold text-ink mb-1.5">Email penagihan (opsional)</label>
+                        <input id="billing_email" type="email" wire:model="billing_email" maxlength="255" autocomplete="off" placeholder="Kosong = email akun Anda" class="{{ $inputC }}">
+                        @error('billing_email') <p class="text-red-600 text-[13px] mt-1" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+            </details>
+            @endif
+
             @if ($carry && $methods !== [])
                 {{-- Metode dibawa ke Snap (config checkout.carry_method_to_snap): pembeli tidak memilih dua kali. --}}
                 <fieldset class="mb-5" data-method-picker>
@@ -204,12 +242,26 @@
         const resetButton = () => { if (!payButton) return; payButton.disabled = false; payButtonText.classList.remove('hidden'); payLoader.classList.add('hidden'); };
 
         if (payButton) {
-            payButton.addEventListener('click', function () {
+            payButton.addEventListener('click', async function () {
                 payButton.disabled = true;
                 payButtonText.classList.add('hidden');
                 payLoader.classList.remove('hidden');
 
                 const method = chosenMethod();
+
+                // Paket E (E7): simpan data perusahaan (atau hapus bila centang dilepas) SEBELUM Snap dibuka. Gagal validasi =
+                // bagian lipat dibuka menampilkan galatnya dan pembayaran tidak dilanjutkan.
+                const companyFold = document.querySelector('[data-company-fold]');
+                if (companyFold) {
+                    // Jaringan putus saat menyimpan: tombol dikembalikan (bukan berputar selamanya) dan pembayaran tidak dilanjutkan.
+                    let saved = false;
+                    try { saved = await @this.saveCompany(); } catch (error) {
+                        alert('Data perusahaan belum tersimpan. Periksa koneksi internet Anda, lalu coba lagi.');
+                        resetButton();
+                        return;
+                    }
+                    if (!saved) { companyFold.open = true; companyFold.scrollIntoView({ behavior: 'smooth', block: 'center' }); resetButton(); return; }
+                }
 
                 if (currentToken) { startSnap(currentToken); return; }
 

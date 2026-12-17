@@ -10,7 +10,7 @@
     <div role="alert" class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
         <p class="font-semibold">Antrean email macet</p>
         <p class="mt-1">
-            Email invoice, pendaftaran, dan sertifikat mungkin tidak terkirim.
+            Email bukti pembayaran, pendaftaran, dan sertifikat mungkin tidak terkirim.
             @foreach ($queueHealth['reasons'] as $reason)
                 {{ $reason }}{{ $loop->last ? '.' : ';' }}
             @endforeach

@@ -9,6 +9,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
+/**
+ * Email dan notifikasi "Bukti Pembayaran" (Paket E / E7). Nama kelas dan tipe notifikasi `payment_invoice` sengaja tidak diganti
+ * (tes, data lama, dan ikon notifikasi merujuknya); yang berubah hanya istilah yang tampil: LMS tidak menerbitkan invoice.
+ */
 class PaymentInvoiceNotification extends Notification implements ShouldQueue
 {
     use Queueable;
@@ -79,7 +83,7 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
             : '-';
 
         return (new MailMessage)
-            ->subject('✅ Invoice Pembayaran - ' . $transaction->code)
+            ->subject('✅ Bukti Pembayaran - ' . $transaction->code)
             ->view('emails.invoice', [
                 'transaction' => $transaction,
                 'itemName' => $itemName,
@@ -102,7 +106,7 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
             $itemLabel = $transaction->course->title ?? 'Kursus';
         }
 
-        $message = 'Invoice ' . $transaction->code . ' — ' . $itemLabel . ' — Rp ' . number_format($transaction->amount, 0, ',', '.');
+        $message = 'Bukti pembayaran ' . $transaction->code . ' — ' . $itemLabel . ' — Rp ' . number_format($transaction->amount, 0, ',', '.');
 
         if ($transaction->discount_amount > 0 && $transaction->promoCode) {
             $message .= ' (Diskon ' . $transaction->promoCode->discount_label . ')';

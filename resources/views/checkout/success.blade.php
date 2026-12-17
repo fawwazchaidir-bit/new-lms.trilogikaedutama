@@ -1,6 +1,7 @@
 {{--
     Paket E (E1): layar 5 Desain D "Berhasil". Bagian yang belum dibangun disembunyikan (bukan placeholder):
-    "Akses berlaku s.d." menunggu E17; unduh bukti pembayaran dan "Butuh invoice resmi?" menunggu E7.
+    "Akses berlaku s.d." menunggu E17. E7: unduh Bukti Pembayaran (PDF), catatan invoice resmi bila diminta, dan kotak
+    "Butuh invoice resmi?" (tautan WhatsApp admin; disembunyikan bila ADMIN_WHATSAPP kosong). LMS tidak menerbitkan invoice.
 --}}
 @php
     $user = $transaction->user;
@@ -14,6 +15,10 @@
     $method = $transaction->payment_type ? \App\Notifications\PaymentInvoiceNotification::labelFor($transaction->payment_type) : null;
     $alumni = $course ? \App\Support\ProgramClaims::alumniDiscount($course) : null;
     $certUrl = $course ? \App\Support\ProgramClaims::certificationUrl($course, 'checkout_success') : null;
+    $hasReceipt = $transaction->isPaid() && $amount > 0 && $transaction->needs_review_at === null;
+    $invoiceHelpUrl = (! $transaction->invoice_requested && $hasReceipt)
+        ? \App\Support\ProgramContent::whatsappUrl('Halo Admin, saya butuh invoice resmi / faktur pajak untuk transaksi '.$transaction->code)
+        : null;
 @endphp
 
 <x-program-layout :title="'Pembayaran berhasil — '.config('app.name', 'LMS Trilogika')" :noindex="true" :with-footer="false" :step="3" :back-url="route('dashboard')">
@@ -76,7 +81,25 @@
                 <div class="flex justify-between gap-4"><dt class="text-muted">No. transaksi</dt><dd class="font-mono font-bold text-ink" data-trx-code>{{ $transaction->code }}</dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-muted">Dibayar</dt><dd class="font-bold text-ink" data-trx-paid>{{ $amount > 0 ? \App\Support\ProgramClaims::rupiah($amount) : 'Gratis' }}@if ($method && $amount > 0) · {{ $method }}@endif</dd></div>
             </dl>
+            @if ($hasReceipt)
+                <a href="{{ route('checkout.receipt', $transaction->code) }}" data-receipt-download
+                    class="mt-4 inline-flex items-center justify-center min-h-[48px] px-5 rounded-xl border-2 border-primary text-primary font-bold text-[15px] hover:bg-primary-tint">Unduh Bukti Pembayaran (PDF)</a>
+            @endif
+            {{-- Hanya bila email ke finance memang akan terkirim: bukan Rp 0, tidak bertanda tinjauan, dan FINANCE_EMAIL terisi (audit E7-1). --}}
+            @if (app(\App\Services\FinanceInvoiceMailer::class)->expectsInvoice($transaction))
+                <p class="mt-3 text-[14px] text-body bg-soft-rose-2 rounded-xl px-3.5 py-2.5" data-invoice-note>
+                    Invoice resmi dikirim tim finance maks. 1×24 jam kerja ke <strong class="break-all">{{ \App\Support\CompanyBilling::billingEmail($transaction) }}</strong>.
+                </p>
+            @endif
         </section>
+
+        @if ($invoiceHelpUrl)
+            <section class="p-0 rounded-2xl border border-line p-4 lg:p-5 mb-5" data-invoice-help>
+                <h2 class="text-[16px] font-extrabold text-ink">Butuh invoice resmi / faktur pajak?</h2>
+                <p class="text-[14px] text-muted mt-1">Hubungi admin dengan menyebut nomor transaksi <span class="font-mono font-bold text-ink">{{ $transaction->code }}</span>.</p>
+                <a href="{{ $invoiceHelpUrl }}" target="_blank" rel="noopener" class="mt-2 inline-flex items-center min-h-[44px] text-primary font-bold underline">Hubungi admin ↗</a>
+            </section>
+        @endif
 
         {{-- Upsell program BNSP (hanya bila kursus punya tautan; teks per program dari config) --}}
         @if ($certUrl)
