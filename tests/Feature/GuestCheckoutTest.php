@@ -737,7 +737,7 @@ class GuestCheckoutTest extends TestCase
             ->assertDispatched('token-regenerated');
 
         $this->assertCount(1, $this->snapCalls);
-        $this->assertSame(['bca_va', 'bni_va', 'bri_va', 'permata_va', 'echannel'], $this->snapCalls[0]['enabled_payments']);
+        $this->assertSame(['bca_va', 'bni_va', 'bri_va', 'permata_va', 'echannel', 'cimb_va', 'bsi_va', 'other_va'], $this->snapCalls[0]['enabled_payments']);
         $this->assertSame($transaction->code, $this->snapCalls[0]['transaction_details']['order_id']);
         $this->assertSame(299000, $this->snapCalls[0]['transaction_details']['gross_amount']);
         $this->assertSame('va', $transaction->fresh()->selected_method);

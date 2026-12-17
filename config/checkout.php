@@ -31,8 +31,11 @@ return [
         ],
         'va' => [
             'label' => 'Virtual Account',
-            'hint' => 'BCA, BNI, BRI, Mandiri, Permata',
-            'channels' => ['bca_va', 'bni_va', 'bri_va', 'permata_va', 'echannel'],
+            'hint' => 'BCA, BNI, BRI, Mandiri, Permata, CIMB, BSI, dan bank lain',
+            // cimb_va, bsi_va, other_va ditambahkan setelah uji sandbox (docs/paket-e/E1-SPIKE-ENABLED-PAYMENTS.md bagian 5): tanpanya
+            // kanal itu tidak terjangkau saat MIDTRANS_CARRY_METHOD menyala. Kanal yang tidak aktif di akun diabaikan Midtrans
+            // selama masih ada satu kanal sah, jadi menambah kanal aman.
+            'channels' => ['bca_va', 'bni_va', 'bri_va', 'permata_va', 'echannel', 'cimb_va', 'bsi_va', 'other_va'],
         ],
         'card' => [
             'label' => 'Kartu kredit / debit',
