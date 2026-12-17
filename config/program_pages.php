@@ -22,6 +22,19 @@ return [
     'alumni_codes_redeemable' => (bool) env('PROGRAM_ALUMNI_CODES_REDEEMABLE', false),
 
     /*
+    | Paket E (E8): form "Minta penawaran in-house" menggantikan tautan WhatsApp Gelombang 1 di kartu beli. BAWAAN MATI: sebelum
+    | dinyalakan, tautan WhatsApp tetap dipakai dan rute form 404. Nyalakan di akhir bersama keputusan rilis lain.
+    | .env: PROGRAM_INHOUSE_FORM=true
+    */
+    'inhouse_form' => (bool) env('PROGRAM_INHOUSE_FORM', false),
+
+    /*
+    | Paket E (E8/E13): email tim sales penerima permintaan penawaran in-house (dan "Kabari saya" E13). Kosong = permintaan tetap
+    | tersimpan dan terlihat di admin tetapi tidak ada email yang dikirim (dicatat di log); dikirim lewat antrean.
+    */
+    'sales_email' => env('SALES_EMAIL'),
+
+    /*
     | Nomor WhatsApp admin (format 62..., tanpa + dan spasi), dari .env ADMIN_WHATSAPP. Dipakai tautan "Minta
     | penawaran in-house" dan "Hubungi Admin". Kosong = tautan WhatsApp disembunyikan (tidak ada nomor tiruan).
     */

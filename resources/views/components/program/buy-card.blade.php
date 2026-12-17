@@ -91,11 +91,17 @@
         @endforeach
     @endunless
 
-    @if ($inhouse = $page->whatsappInhouseUrl())
+    @if ($inhouse = $page->inhouseUrl())
         <div class="bg-soft-rose-2 rounded-xl px-3.5 py-1 text-[13px] lg:text-[14px] text-body flex flex-wrap items-center gap-x-1.5">
             Untuk tim perusahaan?
-            <a href="{{ $inhouse }}" target="_blank" rel="noopener" data-track="contact" data-track-source="inhouse"
-                class="inline-flex items-center min-h-[44px] font-bold text-primary underline">Minta penawaran in-house</a>
+            @if ($page->inhouseIsForm())
+                {{-- E8: form permintaan penawaran (event Lead dipicu saat form terkirim, bukan saat klik). --}}
+                <a href="{{ $inhouse }}" data-inhouse-link
+                    class="inline-flex items-center min-h-[44px] font-bold text-primary underline">Minta penawaran in-house</a>
+            @else
+                <a href="{{ $inhouse }}" target="_blank" rel="noopener" data-track="contact" data-track-source="inhouse"
+                    class="inline-flex items-center min-h-[44px] font-bold text-primary underline">Minta penawaran in-house</a>
+            @endif
         </div>
     @endif
 </aside>

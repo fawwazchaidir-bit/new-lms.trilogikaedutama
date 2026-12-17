@@ -64,7 +64,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Audit E1-4: middleware hanya membatasi per IP (5/menit). Batas 3/jam per email dihitung di controller SETELAH
         // validasi lolos (App\Support\EmailThrottle), dan galat batasnya ditampilkan sebagai pesan ramah (bootstrap/app.php).
-        foreach (['checkout-guest' => 'cg', 'login-link' => 'll'] as $name => $prefix) {
+        foreach (['checkout-guest' => 'cg', 'login-link' => 'll', 'inhouse-request' => 'ih'] as $name => $prefix) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute(5)->by($prefix.'-ip:'.$request->ip()));
         }
     }

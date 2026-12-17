@@ -348,6 +348,18 @@ class ProgramPage
         return ProgramContent::whatsappUrl('Saya ingin penawaran in-house untuk '.$this->course->title);
     }
 
+    /** Paket E (E8): form permintaan penawaran In-House menggantikan tautan WhatsApp (PROGRAM_INHOUSE_FORM=true). */
+    public function inhouseIsForm(): bool
+    {
+        return (bool) config('program_pages.inhouse_form');
+    }
+
+    /** Tujuan "Minta penawaran in-house": form E8 bila dinyalakan, selain itu tautan WhatsApp Gelombang 1 (null bila nomor kosong). */
+    public function inhouseUrl(): ?string
+    {
+        return $this->inhouseIsForm() ? route('inhouse.create', $this->course->slug) : $this->whatsappInhouseUrl();
+    }
+
     public function whatsappAdminUrl(): ?string
     {
         return ProgramContent::whatsappUrl('Halo Admin, saya ingin bertanya tentang '.$this->course->title);
