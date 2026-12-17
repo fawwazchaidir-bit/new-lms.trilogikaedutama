@@ -22,6 +22,18 @@ return [
     'alumni_codes_redeemable' => (bool) env('PROGRAM_ALUMNI_CODES_REDEEMABLE', false),
 
     /*
+    | Paket E (E13): masa berlaku kode alumni (hari) sejak sertifikat terbit. Kode dibuat sekali per pengguna per kursus
+    | SAAT sertifikat terbit (bukan saat halaman dibuka), jadi hitungan masa berlakunya dimulai saat itu.
+    */
+    'alumni_code_valid_days' => (int) env('ALUMNI_CODE_VALID_DAYS', 90),
+
+    /*
+    | Paket E (E13): email tim sales penerima permintaan "Kabari saya" (jadwal batch berikutnya). Kosong = permintaan tetap
+    | tersimpan di lead_requests tetapi tidak ada email yang dikirim (dicatat di log); dikirim lewat antrean.
+    */
+    'sales_email' => env('SALES_EMAIL'),
+
+    /*
     | Nomor WhatsApp admin (format 62..., tanpa + dan spasi), dari .env ADMIN_WHATSAPP. Dipakai tautan "Minta
     | penawaran in-house" dan "Hubungi Admin". Kosong = tautan WhatsApp disembunyikan (tidak ada nomor tiruan).
     */

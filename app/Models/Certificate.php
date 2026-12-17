@@ -27,6 +27,21 @@ class Certificate extends Model
     ];
 
     /**
+     * Paket E (E13): kode alumni dibuat SEKALI saat sertifikat terbit (bukan saat halaman dibuka). Lewat kait model supaya
+     * penerbitan sertifikat (CertificateService) tidak perlu diubah; kegagalan membuat kode tidak boleh menggagalkan sertifikat.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Certificate $certificate) {
+            try {
+                app(\App\Services\AlumniCodeService::class)->issueFor($certificate);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('alumni_code.issue_failed', ['certificate_id' => $certificate->id, 'exception' => $e::class]);
+            }
+        });
+    }
+
+    /**
      * Get the validation URL for this certificate.
      */
     public function getValidationUrlAttribute(): string

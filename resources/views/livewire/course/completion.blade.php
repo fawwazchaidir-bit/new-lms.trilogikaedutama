@@ -133,6 +133,11 @@
                             Lihat Sertifikat
                         </a>
 
+                        <a href="{{ route('certificate.pdf', $certificate->uuid) }}" download data-download-certificate
+                            class="inline-flex items-center justify-center gap-2 px-6 py-3 border-2 border-indigo-600 text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition">
+                            Unduh Sertifikat (PDF)
+                        </a>
+
                         <a href="{{ route('dashboard') }}"
                             class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -142,6 +147,42 @@
                             Ke Dashboard
                         </a>
                     </div>
+
+                    {{-- Paket E (E13): jembatan ke program BNSP di web utama. Kode potongan hanya tampil bila sudah bisa ditukar. --}}
+                    @if($certificationUrl)
+                        <div class="mt-8 text-left rounded-2xl border border-indigo-100 bg-indigo-50/50 p-6" data-bridge>
+                            <h3 class="text-lg font-bold text-gray-900 mb-1">Langkah berikutnya: program sertifikasi BNSP</h3>
+                            <p class="text-sm text-gray-600 mb-4">Kelas ini memberi sertifikat penyelesaian e-learning. Program sertifikasi BNSP dijual terpisah di web utama, lengkap dengan uji kompetensinya.</p>
+
+                            @if($alumniCode)
+                                <div class="mb-4 rounded-xl bg-white p-4 border border-indigo-100" data-alumni-code data-alumni-status="{{ $alumniCode['status'] }}">
+                                    @if($alumniCode['status'] === 'valid')
+                                        <p class="text-sm text-gray-700">Kode potongan alumni <strong>{{ $alumniCode['percent'] }}%</strong> untuk program BNSP:</p>
+                                        <p class="my-2 font-mono text-2xl font-extrabold tracking-wider text-indigo-700" data-alumni-code-value>{{ $alumniCode['code'] }}</p>
+                                        <p class="text-xs text-gray-500">Berlaku sampai {{ $alumniCode['valid_until'] }}. Sebutkan kode ini ke admin saat mendaftar.</p>
+                                    @elseif($alumniCode['status'] === 'redeemed')
+                                        <p class="text-sm text-gray-700">Kode potongan alumni Anda sudah dipakai.</p>
+                                    @else
+                                        <p class="text-sm text-gray-700">Kode potongan alumni Anda sudah kedaluwarsa pada {{ $alumniCode['valid_until'] }}.</p>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if($certificationUrl)   {{-- selalu benar di dalam blok ini; dipertahankan untuk keterbacaan --}}
+                                <div class="flex flex-col sm:flex-row gap-3">
+                                    <a href="{{ $certificationUrl }}" target="_blank" rel="noopener" data-bnsp-link
+                                        class="inline-flex items-center justify-center px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition">Lihat Program Sertifikasi BNSP</a>
+
+                                    @if($notified)
+                                        <p class="inline-flex items-center text-sm font-semibold text-emerald-700" data-notified role="status">Terima kasih, kami akan mengabari Anda tentang jadwal batch berikutnya.</p>
+                                    @else
+                                        <button type="button" wire:click="notifyMe" wire:loading.attr="disabled" data-notify-me
+                                            class="inline-flex items-center justify-center px-6 py-3 border-2 border-indigo-600 text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition disabled:opacity-60">Kabari saya jadwal batch berikutnya</button>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 @endif
             </div>
         </div>

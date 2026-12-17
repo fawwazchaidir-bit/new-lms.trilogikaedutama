@@ -85,6 +85,32 @@ class ConversionTracker
         }
     }
 
+    /**
+     * Lead dari "Kabari saya" (E13), sisi server saja: halaman selesai memakai layout pengguna yang tidak memuat Pixel, jadi
+     * tidak ada event browser untuk didedup. Persetujuan dibaca dari cookie permintaan ini. Kegagalan tidak sampai ke pemanggil.
+     */
+    public function leadRequest(\App\Models\LeadRequest $lead, bool $consented, string $url, ?string $ip, ?string $userAgent): void
+    {
+        if (! $this->meta->enabled()) {
+            return;
+        }
+
+        $id = $lead->getKey();
+
+        defer(function () use ($id, $consented, $url, $ip, $userAgent) {
+            try {
+                $fresh = \App\Models\LeadRequest::find($id);
+                $event = $fresh ? $this->meta->leadRequestEvent($fresh, $consented, $url, $ip, $userAgent) : null;
+
+                if ($event) {
+                    $this->meta->send([$event], 'lead-request-'.$id);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('meta.capi_failed', ['code' => 'lead-request', 'exception' => $e::class]);
+            }
+        }, always: true);
+    }
+
     /** Lead sisi server (E2 butir 6): event_id sama dengan event Pixel di browser supaya terdeduplikasi. */
     public function lead(Transaction $transaction, string $eventId, string $url): void
     {
