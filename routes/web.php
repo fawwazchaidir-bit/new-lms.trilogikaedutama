@@ -173,6 +173,10 @@ Route::middleware('auth')->group(function () {
 
     // Checkout Routes (GET /checkout/{slug} dan POST tamu ada di luar grup ini: Paket E / E1, checkout tamu)
     Route::get('/checkout/bundle/{bundle:slug}', [App\Http\Controllers\CheckoutController::class, 'showBundle'])->name('checkout.bundle');
+    // Paket E (E16): layar 4 menunggu bayar Virtual Account + status ringan untuk polling (hanya pemilik/admin lewat kebijakan view).
+    Route::get('/checkout/menunggu/{transaction:code}', [App\Http\Controllers\WaitingPaymentController::class, 'show'])->name('checkout.waiting');
+    Route::get('/checkout/menunggu/{transaction:code}/status', [App\Http\Controllers\WaitingPaymentController::class, 'status'])
+        ->middleware('throttle:60,1')->name('checkout.waiting.status');
     Route::get('/checkout/success/{transaction:code}', [App\Http\Controllers\CheckoutController::class, 'success'])->name('checkout.success');
     Route::post('/checkout/kirim-ulang/{transaction:code}', [App\Http\Controllers\GuestCheckoutController::class, 'resendSetPassword'])->name('checkout.resend-password');
 

@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Models\TransactionCode;
 use App\Models\User;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -694,6 +695,38 @@ class CheckoutService
         }
 
         return $http->get($apiUrl);
+    }
+
+    /**
+     * Paket E (E16): status Midtrans dengan cache pendek per order_id, untuk layar menunggu bayar yang diperiksa berkala oleh
+     * banyak pembeli: hanya jawaban SUKSES yang disimpan ($ttl detik); jawaban gagal/404 (mis. belum ada tagihan) disimpan
+     * singkat (15 detik) supaya halaman yang menunggu tidak membanjiri API Midtrans. Jalur pelunasan tetap
+     * handlePaymentSuccess() yang bertanya langsung (tanpa cache).
+     *
+     * @return array|null
+     */
+    public function fetchMidtransStatusCached(string $orderId, int $ttl = 60): ?array
+    {
+        $key = 'midtrans-status:'.$orderId;
+        $hit = Cache::get($key);
+
+        if (is_array($hit)) {
+            return $hit;
+        }
+
+        if (Cache::has($key.':miss')) {
+            return null;
+        }
+
+        $fresh = $this->fetchMidtransStatus($orderId);
+
+        if ($fresh !== null) {
+            Cache::put($key, $fresh, $ttl);
+        } else {
+            Cache::put($key.':miss', 1, 15);
+        }
+
+        return $fresh;
     }
 
     /**

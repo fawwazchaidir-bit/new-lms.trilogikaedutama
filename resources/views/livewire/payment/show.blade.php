@@ -258,7 +258,13 @@
             trackAddPaymentInfo();
             snap.pay(token, {
                 onSuccess: function () { window.location.href = "{{ route('checkout.success', $transaction->code) }}"; },
-                onPending: function () { alert('Pembayaran dalam proses. Silakan selesaikan pembayaran sesuai instruksi yang diberikan.'); window.location.reload(); },
+                // Paket E (E16): bank transfer (VA) dan Mandiri Bill -> layar 4 "Menunggu pembayaran" (nomor VA, jumlah, batas waktu,
+                // instruksi). Metode lain yang pending (gerai, dsb.) tetap memakai perilaku lama.
+                onPending: function (result) {
+                    const type = result && result.payment_type;
+                    if (type === 'bank_transfer' || type === 'echannel') { window.location.href = "{{ route('checkout.waiting', $transaction->code) }}"; return; }
+                    alert('Pembayaran dalam proses. Silakan selesaikan pembayaran sesuai instruksi yang diberikan.'); window.location.reload();
+                },
                 onError: function () { alert('Pembayaran gagal. Silakan coba lagi.'); },
                 onClose: function () { /* ditutup tanpa pembayaran */ },
             });
