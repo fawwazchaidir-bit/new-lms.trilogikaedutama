@@ -69,8 +69,9 @@ php artisan users:prune-guest              # E1: laporan akun tamu tak terpakai 
 - **E2-3 (CAPI untuk pengunjung tanpa persetujuan): menunggu keputusan pemilik.** Perilaku sekarang: Purchase tetap dikirim
   dengan `user_data` kosong. Rekomendasi auditor: tidak dikirim sama sekali (ditandai "dilewati"), kirim ulang hanya yang
   menyetujui dan berumur ≤ 7 hari.
-- **`enabled_payments`**: uji sandbox **belum selesai**: Midtrans menjawab 401 untuk kunci sandbox yang tersimpan (lihat
-  `E1-SPIKE-ENABLED-PAYMENTS.md`). Fitur tetap mati (`MIDTRANS_CARRY_METHOD=false`).
+- **`enabled_payments`**: terverifikasi di sandbox (lihat `E1-SPIKE-ENABLED-PAYMENTS.md` bagian 5). Fitur tetap mati
+  (`MIDTRANS_CARRY_METHOD=false`) sampai pemilik memutuskan kanal aktif di akun produksi dan nasib kanal yang belum terpetakan
+  (DANA, gerai, paylater, VA lain). Temuan penting: membuat token baru untuk `order_id` yang sama mematikan token lama.
 - **Uji produksi saat rilis:** waktu jawab webhook Midtrans saat Meta/Google lambat (bergantung `fastcgi_finish_request` /
   `litespeed_finish_request` di server); `purchase` pertama lewat Events Manager (Test Events) dan GA4 DebugView.
 
