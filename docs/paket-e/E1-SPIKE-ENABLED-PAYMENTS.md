@@ -1,9 +1,16 @@
 # E1 — Spike `enabled_payments` (metode pilihan layar 3 dibawa ke Snap)
 
-**Status: BELUM TERVERIFIKASI di sandbox Midtrans.** Sesi pengembangan tidak bisa menjangkau `api.sandbox.midtrans.com`
-(diblokir proxy jaringan: `connect_rejected, HTTP 403`). Yang tertulis di bawah adalah hasil membaca kode dan SDK. Fitur dikirim
-**mati** (`MIDTRANS_CARRY_METHOD=false`); layar 3 lalu tidak menampilkan pilihan dan Snap menampilkan semua metode
-(fallback yang diizinkan instruksi E1). Nyalakan hanya setelah langkah verifikasi di bagian 4 lolos.
+**Status: BELUM TERVERIFIKASI di sandbox Midtrans.** Fitur dikirim **mati** (`MIDTRANS_CARRY_METHOD=false`); layar 3 lalu tidak
+menampilkan pilihan dan Snap menampilkan semua metode (fallback yang diizinkan instruksi E1). Nyalakan hanya setelah langkah
+verifikasi di bagian 4 lolos.
+
+**Percobaan 17 Des 2026 (sesi perbaikan audit):** host `app.sandbox.midtrans.com` dan `api.sandbox.midtrans.com` sudah dibuka di
+jaringan sesi dan server key sandbox disimpan sebagai kredensial lingkungan (proxy menyuntikkannya; nilainya tidak pernah terlihat
+oleh sesi). Permintaan `POST /snap/v1/transactions` sampai ke Midtrans tetapi dijawab **HTTP 401 `Unauthorized`**
+(`X-Proxy-Error: upstream auth failed`): Midtrans menolak kunci yang tersimpan. Penyebab yang paling mungkin: kunci yang
+dimasukkan bukan server key **sandbox** (`SB-Mid-server-…`), atau salah ketik/spasi, atau tertukar dengan client key, atau
+dimasukkan di kolom kata sandi (Midtrans memakai Basic auth: server key sebagai **username**, kata sandi **kosong**). Matriks (a)–(e)
+di bawah **belum dijalankan**; tidak ada hasil yang diklaim.
 
 ## 1. Yang diperiksa di kode
 
