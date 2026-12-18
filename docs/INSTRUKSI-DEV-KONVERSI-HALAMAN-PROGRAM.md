@@ -509,6 +509,8 @@ Hitung mundur (batch atau periode promo) dan sisa kursi hanya tampil bila diisi 
 
 ### 8.8 E14 — Integrasi API sistem finance, alur 1 (Gelombang 3, mulai setelah dokumentasi vendor diterima)
 
+> **18 Des 2026: bagian 8.8 dan 8.9 DIGANTIKAN oleh `docs/KONTRAK-INTEGRASI-LMS-FMS.md`.** Sistem finance ternyata aplikasi internal Trilogika (FMS, repo `triogikaedutama-inv`), bukan vendor luar. Integrasi memakai API mesin FMS yang sudah ada (HMAC), tanpa webhook (LMS polling), dan menghormati alur persetujuan invoice FMS. Teks di bawah dipertahankan sebagai riwayat.
+
 Sistem finance menyediakan API, tetapi dokumentasi dan sandbox **belum diterima** (laporan J6). Jangan membangun adapter dengan menebak format vendor.
 
 **Yang boleh dikerjakan sebelum dokumentasi tiba (±1 hari):**
