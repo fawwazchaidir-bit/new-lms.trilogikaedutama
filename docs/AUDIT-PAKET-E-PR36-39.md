@@ -77,6 +77,29 @@ Di produksi saat ini (`412bcce`), saat peserta menyelesaikan kelas dari halaman 
 | 2 | **Siapa yang menangani kode alumni di web utama** sebelum integrasi API? | Tunjuk satu admin. Ia butuh akun admin LMS untuk membuka "Cek kode alumni" |
 | 3 | **`SALES_EMAIL`** (penerima "Kabari saya" dan permintaan In-House) | Isi alamat tim sales sebelum E13 dirilis, mis. `sales@trilogikaedutama.id` |
 
+
+### 4.1 Keputusan pemilik (18 Des 2026)
+
+- **E13-2: ikut saran auditor.** Penukaran di admin memakai kode hasil pemeriksaan yang terkunci, hanya untuk status `valid`, dengan test.
+- **E8-1: ikut saran auditor.** Wajib di #37 sebelum `PROGRAM_INHOUSE_FORM=true`:
+  - email sales lewat antrean sendiri `->onQueue('sales')`, dan pemilik mengubah crontab menjadi `--queue=default,sales` saat rilis;
+  - tambahan batas per IP per jam (mis. 10/jam);
+  - umur maksimal token `_started` 2 jam (juga untuk form tamu E1);
+  - test untuk ketiganya.
+- **E13-1:** usulan auditor di bagian 4.2, menunggu konfirmasi pemilik.
+
+### 4.2 Usulan auditor untuk E13-1
+
+1. **Kode tampil di halaman selesai sejak sertifikat terbit**, tidak bergantung saklar. Teksnya: "Kode potongan alumni {x}% untuk program Pelatihan & Sertifikasi BNSP. Berlaku s.d. {tanggal}. Sebutkan kode ini ke admin saat mendaftar." Tombolnya ke halaman program BNSP di web utama (UTM sudah ada).
+2. **Kode ikut dikirim di email "Kursus selesai"** (`CourseCompletedNotification`, sudah terkirim saat sertifikat terbit), lengkap dengan masa berlaku dan tombol ke program BNSP. Ini pengungkit terbesarnya: alumni jarang membuka lagi halaman selesai, tetapi email sertifikat pasti dibuka. Bila kursus tidak punya potongan alumni, bagian ini tidak tampil.
+3. **Penukaran manual oleh admin web utama** lewat halaman admin LMS "Cek kode alumni" (sudah ada di #36), sampai integrasi API di checkout web utama siap.
+4. **Saklar `PROGRAM_ALUMNI_CODES_REDEEMABLE` tetap hanya mengatur janji di halaman program** ("Lulus e-learning? Dapatkan potongan…"). Nyalakan setelah admin penanganan kode ditunjuk dan dilatih. Kata "dapat potongan" di iklan baru boleh dipakai sesudah itu.
+5. **Masa berlaku tetap 90 hari sejak sertifikat terbit** (config `ALUMNI_CODE_VALID_DAYS`). Tidak perlu menunda hitungan, karena kode langsung terlihat di halaman dan di email.
+6. **Test:**
+   - kode tampil di halaman selesai dan di email saat saklar mati;
+   - halaman program tidak menampilkan janji saat saklar mati;
+   - kursus tanpa potongan tidak menampilkan apa pun.
+
 ## 5. Urutan merge yang disarankan
 
 1. **#39 sekarang.** Perbaikan bug produksi, sudah sejalan dengan `main`, dan bersih.
