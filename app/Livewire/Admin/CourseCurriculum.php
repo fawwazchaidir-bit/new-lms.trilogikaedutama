@@ -23,6 +23,8 @@ class CourseCurriculum extends Component
     
     // Module form state
     public $moduleTitle;
+    /** Paket E (E12): judul modul bahasa Inggris untuk halaman 2 sertifikat; kosong = baris keduanya tidak dicetak. */
+    public $moduleTitleEn = '';
 
     // ID dipilih server (openModuleModal/openLessonModal); tidak boleh diubah dari browser.
     #[Locked]
@@ -84,6 +86,7 @@ class CourseCurriculum extends Component
             $module = $this->course->modules()->findOrFail($id);
             $this->moduleId = $module->id;
             $this->moduleTitle = $module->title;
+            $this->moduleTitleEn = (string) $module->title_en;
         }
         $this->isModuleModalOpen = true;
     }
@@ -97,18 +100,22 @@ class CourseCurriculum extends Component
     {
         $this->moduleId = null;
         $this->moduleTitle = '';
+        $this->moduleTitleEn = '';
     }
 
     public function saveModule()
     {
-        $this->validate(['moduleTitle' => 'required|min:3|max:255']);
+        $this->validate(['moduleTitle' => 'required|min:3|max:255', 'moduleTitleEn' => 'nullable|string|max:255']);
+
+        $titleEn = trim((string) $this->moduleTitleEn) ?: null;
 
         if ($this->moduleId) {
-            $this->course->modules()->whereKey($this->moduleId)->firstOrFail()->update(['title' => $this->moduleTitle]);
+            $this->course->modules()->whereKey($this->moduleId)->firstOrFail()->update(['title' => $this->moduleTitle, 'title_en' => $titleEn]);
         } else {
             $maxOrder = $this->course->modules()->max('order') ?? 0;
             $this->course->modules()->create([
                 'title' => $this->moduleTitle,
+                'title_en' => $titleEn,
                 'order' => $maxOrder + 1
             ]);
         }

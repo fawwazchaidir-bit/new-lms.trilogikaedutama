@@ -50,8 +50,9 @@ class CourseGradeViewer extends Component
     
     public function recalculateAll()
     {
-        $count = $this->gradingService->recalculateCourseGrades($this->course->id);
-        session()->flash('success', "Nilai berhasil dihitung ulang untuk {$count} peserta.");
+        $report = $this->gradingService->recalculateCourseGradesReport($this->course->id);
+        session()->flash('success', "Nilai berhasil dihitung ulang untuk {$report['updated']} peserta."
+            .($report['skipped'] > 0 ? " {$report['skipped']} peserta yang sudah punya sertifikat dilewati: predikat mereka tidak diubah." : ''));
     }
     
     public function recalculateOne($userId)
@@ -59,6 +60,12 @@ class CourseGradeViewer extends Component
         // Hanya peserta yang terdaftar di kursus ini
         if (!$this->course->enrollments()->where('user_id', (int) $userId)->exists()) {
             session()->flash('error', 'Peserta tidak terdaftar di kursus ini.');
+            return;
+        }
+
+        // E12: peserta bersertifikat tidak dihitung ulang (predikat di baris nilainya dipakai sertifikat yang sudah terbit).
+        if (\App\Models\Certificate::where('course_id', $this->course->id)->where('user_id', (int) $userId)->exists()) {
+            session()->flash('error', 'Peserta ini sudah punya sertifikat: nilai dan predikatnya tidak dihitung ulang.');
             return;
         }
 
@@ -84,6 +91,9 @@ class CourseGradeViewer extends Component
                 $query->where('passed', true);
             } elseif ($this->gradeFilter === 'failed') {
                 $query->where('passed', false);
+            } elseif ($this->gradeFilter === 'legacy') {
+                // Predikat sebelum E12 (nama-namanya hanya ada di model CourseGrade).
+                $query->whereIn('grade', CourseGrade::legacyGrades());
             } else {
                 $query->where('grade', $this->gradeFilter);
             }

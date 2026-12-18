@@ -153,8 +153,18 @@ class Validate extends Component
 
         $judul = $sertifikat->course?->title ?? '-';
 
+        // E12: daftar modul DIBEKUKAN saat terbit (snapshot). Sertifikat lama tanpa snapshot hanya menampilkan format (dan catatan
+        // bila predikat lamanya masih berupa predikat lama sebelum E12). Tidak memuat nama, nilai, atau email: itu tetap hanya di PDF.
+        $isi = \App\Support\CertificateSnapshot::forCertificate($sertifikat);
+
         $this->result = $mode === 'uuid'
-            ? ['mode' => 'uuid', 'uuid' => $sertifikat->uuid, 'course_title' => $judul]
+            ? [
+                'mode' => 'uuid', 'uuid' => $sertifikat->uuid, 'course_title' => $judul,
+                'format' => \App\Support\CertificateSnapshot::FORMAT,
+                'modules' => $isi['modules'] ?? [],
+                'material_basis' => $isi['material_basis'] ?? null,
+                'note' => \App\Support\CertificateSnapshot::legacyNote($sertifikat),
+            ]
             : [
                 'mode' => 'code',
                 'holder' => MaskName::make($sertifikat->user?->name),

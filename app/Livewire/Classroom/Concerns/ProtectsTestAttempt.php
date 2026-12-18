@@ -124,7 +124,7 @@ trait ProtectsTestAttempt
 
     /**
      * Sabuk pengaman: attempt hasil race tidak boleh dinilai bila peserta sudah menghabiskan
-     * jatah percobaan (Pre-Test / tanpa retry = 1x, Post-Test boleh ulang = max_attempts, default 2x).
+     * jatah percobaan (Pre-Test / tanpa retry = 1x, Post-Test boleh ulang = max_attempts, default 2x; kursus e-learning mandiri = tanpa batas).
      */
     protected function isDuplicateAttempt(PostTest $test, PostTestAttempt $attempt): bool
     {
@@ -134,7 +134,9 @@ trait ProtectsTestAttempt
             ->where('id', '!=', $attempt->id)
             ->count();
 
-        return $otherCompleted >= $test->maxAttempts();
+        $max = $test->maxAttempts();
+
+        return $max !== null && $otherCompleted >= $max;
     }
 
     /** Model Post/Pre-Test yang dimainkan komponen ini. */

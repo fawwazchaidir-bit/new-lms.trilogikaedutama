@@ -195,6 +195,29 @@
                     </div>
                 </div>
 
+                <!-- Paket E (E12): e-learning mandiri dan dasar materi sertifikat -->
+                <div class="border-t border-gray-200 pt-6 mt-6" id="sertifikat-elearning">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">E-Learning Mandiri dan Sertifikat</h3>
+                    <p class="text-xs text-gray-500 mb-4">Tidak mengubah sertifikat yang sudah terbit.</p>
+                    <div class="bg-gray-50 rounded-xl p-4 space-y-4">
+                        <label class="flex items-start gap-3">
+                            <input type="checkbox" wire:model="is_self_paced" id="is_self_paced" class="mt-1 w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                            <span>
+                                <span class="block text-sm font-semibold text-gray-700">E-learning mandiri (post-test tanpa batas percobaan)</span>
+                                <span class="block text-xs text-gray-500 mt-1">Post-Test yang boleh diulang tidak dibatasi jumlah percobaannya dan nilai terbaik yang dipakai. Pre-Test tetap 1 kali. Kursus yang tidak dicentang tetap memakai batas percobaan di pengaturan Post-Test (standar asesmen BNSP).</span>
+                            </span>
+                        </label>
+                        <div>
+                            <label for="material_basis" class="block text-sm font-semibold text-gray-700 mb-2">Dasar Materi (Based on)</label>
+                            <input type="text" wire:model="material_basis" id="material_basis" maxlength="1000"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="mis. SKKNI No. 88 Tahun 2022 tentang ...">
+                            @error('material_basis') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1">Dicetak di halaman 2 sertifikat. Kosong = barisnya tidak dicetak.</p>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Paket E (E11): program Sertifikasi BNSP terkait (blok perbandingan di halaman program) -->
                 <div class="border-t border-gray-200 pt-6 mt-6" id="program-bnsp-terkait">
                     <h3 class="text-lg font-bold text-gray-900 mb-1">Program Sertifikasi BNSP Terkait</h3>
