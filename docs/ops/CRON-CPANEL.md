@@ -25,6 +25,21 @@ Arti opsi: setiap menit cron menjalankan worker yang mengambil **paling banyak 1
 kosong (`--stop-when-empty`), paling lama 50 detik (`--max-time=50`), dan mencoba ulang job yang gagal sampai 3 kali (`--tries=3`).
 Keluaran ditambahkan ke `~/queue-cron.log`.
 
+### Antrean `sales` (Paket E / E8): ubah crontab saat form In-House dinyalakan
+
+Email permintaan In-House ke tim sales memakai antrean sendiri, `sales`, supaya form publik tidak bisa menunda email transaksi pembeli
+(invoice, pendaftaran, sertifikat, atur kata sandi) di antrean `default` yang hanya diproses 1 job per menit. **Sebelum
+`PROGRAM_INHOUSE_FORM=true`, ganti baris crontab menjadi:**
+
+```cron
+* * * * * /usr/local/bin/ea-php82 <APP>/artisan queue:work --queue=default,sales --stop-when-empty --max-jobs=1 --max-time=50 --tries=3 >> ~/queue-cron.log 2>&1
+```
+
+`--queue=default,sales` memproses `default` lebih dulu dan `sales` hanya bila `default` kosong, jadi banjir permintaan form tidak pernah
+mendahului email pembeli. **Tetap satu baris crontab** (jangan menambah worker kedua). Bila lupa mengubahnya, email sales menumpuk di
+`sales` tanpa terkirim: banner "Antrean email macet" di panel admin (dan `php artisan queue:summary`) menyala setelah 30 menit karena
+kesehatan antrean menghitung semua antrean. Permintaannya sendiri tetap tersimpan di Admin → Permintaan In-House.
+
 **Jangan menambah `queue:work` ke `routes/console.php` atau scheduler.** Worker sudah dijalankan crontab ini; menambah jadwal kedua
 membuat dua worker berebut antrean yang sama. **Jangan** pula memasang entri `queue:work` kedua tanpa mengganti yang ini.
 

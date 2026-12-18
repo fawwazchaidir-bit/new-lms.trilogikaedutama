@@ -55,11 +55,20 @@ class InhouseRequestController extends Controller
 
         Attribution::capture($request);
 
-        // Bot: ditolak diam-diam (kembali ke formulir kosong, tanpa pesan).
-        if (FormGuard::looksLikeBot($request)) {
+        // Bot: ditolak diam-diam (kembali ke formulir kosong, tanpa pesan). Penanda waktu yang lebih tua dari 2 jam (audit E8-1) bukan
+        // bot, melainkan form yang dibiarkan terbuka: kembali ke form dengan isian utuh dan pesan ramah.
+        $guard = FormGuard::check($request);
+
+        if ($guard === FormGuard::BOT) {
             Log::info('inhouse.bot_rejected', ['course_id' => $course->id]);
 
             return redirect()->route('inhouse.create', $course->slug);
+        }
+
+        if ($guard === FormGuard::EXPIRED) {
+            return redirect()->route('inhouse.create', $course->slug)
+                ->withInput($request->except(['_token', 'website']))
+                ->withErrors(['throttle' => FormGuard::EXPIRED_MESSAGE]);
         }
 
         $data = $request->validate([

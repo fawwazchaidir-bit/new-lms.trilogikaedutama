@@ -587,7 +587,7 @@ class InhouseRequestTest extends TestCase
         $this->assertStringStartsWith("\xEF\xBB\xBF", $body);
         $this->assertStringContainsString('text/csv', (string) $response->headers->get('Content-Type'));
         $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
-        foreach (['Tanggal (WIB)', 'Instansi', 'Jumlah peserta', 'WhatsApp', 'PT Alfa', 'CV Beta', '+6281111111111', 'andi@alfa.test', 'meta', 'cpc', 'q1', 'Belum', 'Ya, '] as $needle) {
+        foreach (['Tanggal (WIB)', 'Instansi', 'Jumlah peserta', 'WhatsApp (62...)', 'PT Alfa', 'CV Beta', '62 811 1111 1111', 'andi@alfa.test', 'meta', 'cpc', 'q1', 'Belum', 'Ya, '] as $needle) {
             $this->assertStringContainsString($needle, $body, $needle);
         }
         $this->assertStringContainsString("'=HYPERLINK", $body);                                  // sel berawalan = diberi apostrof

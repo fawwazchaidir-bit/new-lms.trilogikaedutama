@@ -15,8 +15,8 @@ Spesifikasi: `docs/INSTRUKSI-DEV-KONVERSI-HALAMAN-PROGRAM.md` bagian 8.2. Form i
 
 ## Perlindungan
 
-- **Honeypot + penanda waktu** (`App\Support\FormGuard`, pola sama dengan checkout tamu E1): isian `website` terisi, atau penanda waktu hilang/rusak/kurang dari 2 detik, ditolak **diam-diam** (kembali ke form kosong, tanpa pesan).
-- **Batas 5/menit per IP** (pembatas `inhouse-request` di `AppServiceProvider`) dan **3/jam per email** (`EmailThrottle`, dihitung hanya setelah validasi lolos). Keduanya tampil sebagai pesan ramah dengan isian utuh, bukan halaman 429.
+- **Honeypot + penanda waktu** (`App\Support\FormGuard`, kini satu-satunya implementasi dan dipakai juga oleh form tamu E1): isian `website` terisi, atau penanda waktu hilang/rusak/kurang dari 2 detik, ditolak **diam-diam** (kembali ke form kosong, tanpa pesan). Penanda yang **lebih tua dari 2 jam** (audit E8-1: dulu satu penanda bisa dipakai ulang tanpa batas umur) bukan bot melainkan form yang dibiarkan terbuka: kembali ke form dengan isian utuh, pesan ramah, dan penanda baru.
+- **Batas 5/menit dan 10/jam per IP** (pembatas `inhouse-request` di `AppServiceProvider`, dua batas sekaligus) dan **3/jam per email** (`EmailThrottle`, dihitung hanya setelah validasi lolos). Keduanya tampil sebagai pesan ramah dengan isian utuh, bukan halaman 429.
 - **Klik ganda / muat ulang**: email + instansi yang sama dalam 10 menit tidak membuat permintaan baru, email kedua, atau event Lead kedua (konfirmasi tetap tampil). Tombol kirim juga dikunci di browser.
 - Isian dibersihkan: nama dan instansi satu baris (baris baru dan karakter kontrol dibuang, jadi tidak ada penyisipan header email); catatan boleh multibaris tanpa karakter kontrol. Isi email dan sel CSV di-escape (CSV: awalan apostrof untuk sel berawalan `= + - @`).
 
@@ -27,7 +27,7 @@ Tabel baru `inhouse_requests` (aditif; migrasi `2026_12_23_100000`): `course_id`
 ## Email ke tim sales
 
 - Alamat dari `.env` **`SALES_EMAIL`** (`config('program_pages.sales_email')`; kunci yang sama dipakai E13). **Diserahkan langsung ke orang yang mengubah `.env` produksi, bukan lewat chat, PR, atau dokumen.**
-- Dikirim **lewat antrean** (`InhouseRequestNotification` implements `ShouldQueue`); pengunjung tidak menunggunya. Berisi program, nama, instansi, jumlah peserta, WhatsApp (tombol `wa.me`), email, catatan, dan sumber iklan; **reply-to = email pengirim** supaya sales bisa langsung membalas.
+- Dikirim **lewat antrean `sales`** (`InhouseRequestNotification implements ShouldQueue`, `onQueue('sales')`); pengunjung tidak menunggunya. Antrean terpisah supaya banjir permintaan form tidak menunda email transaksi pembeli di antrean `default` (worker produksi hanya memproses 1 job per menit). **Crontab harus diubah menjadi `--queue=default,sales` sebelum form dinyalakan** (`default` didahulukan; lihat `docs/ops/CRON-CPANEL.md`). Berisi program, nama, instansi, jumlah peserta, WhatsApp (tombol `wa.me`), email, catatan, dan sumber iklan; **reply-to = email pengirim** supaya sales bisa langsung membalas.
 - Permintaan **selalu disimpan lebih dulu**; email hanya pemberitahuan. `SALES_EMAIL` kosong atau tidak sah = permintaan tetap tersimpan dan terlihat di admin, tidak ada email (dicatat di log `inhouse.sales_email_not_configured`), dan admin melihat peringatan.
 - `sales_notified_at` dipasang secara atomik sebelum pengiriman (dua proses serentak: satu yang mengantrekan). Pengantrean gagal, atau job antrean gagal permanen (`failed()`), melepas penanda, jadi tombol **Kirim ulang** di admin bisa mengirimnya. Galat tidak pernah sampai ke pengunjung.
 
@@ -42,7 +42,7 @@ Setelah permintaan **baru** terkirim, halaman konfirmasi memicu event **`Lead`**
 - daftar terbaru dulu, 20 per halaman: tanggal (WIB), kontak (email, tautan WhatsApp), instansi, jumlah peserta, program dan catatan, status email sales, status hubungi;
 - filter: pencarian (nama, instansi, email, WhatsApp, program), status (belum/sudah dihubungi), rentang tanggal (menurut WIB);
 - **Tandai sudah dihubungi** / Batalkan; **Kirim ulang** untuk email yang belum terkirim;
-- **Ekspor CSV** (`/admin/inhouse-requests/export`, mengikuti filter): ID, tanggal WIB, program, nama, instansi, jumlah peserta, WhatsApp, email, catatan, status hubungi, status email, UTM. BOM UTF-8 untuk Excel. Berisi data pribadi: simpan dan bagikan dengan hati-hati.
+- **Ekspor CSV** (`/admin/inhouse-requests/export`, mengikuti filter): ID, tanggal WIB, program, nama, instansi, jumlah peserta, WhatsApp (teks "62 812 3456 7890", tanpa awalan "+" dan tanpa apostrof), email, catatan, status hubungi, status email, UTM. BOM UTF-8 untuk Excel. Kata pencarian lebih dari 100 karakter dipotong (kolom cari di admin dibatasi 100), bukan galat. Berisi data pribadi: simpan dan bagikan dengan hati-hati.
 
 ## Yang tidak disentuh
 
@@ -51,6 +51,6 @@ Kode uang D3 (`applyGatewayStatus`, buku kode `transaction_codes`, penguncian ba
 ## Langkah rilis
 
 1. Migrasi lebih dulu (tabel baru; tidak mengubah perilaku apa pun selama bendera mati).
-2. `.env` produksi: isi `SALES_EMAIL` (diserahkan langsung ke orang yang mengubah `.env`). Pastikan antrean berjalan (`queue:work` atau cron pada cPanel), kalau tidak email sales tertahan (permintaan tetap ada di admin).
+2. `.env` produksi: isi `SALES_EMAIL` (diserahkan langsung ke orang yang mengubah `.env`). **Ubah crontab worker menjadi `queue:work --queue=default,sales ...`** (satu baris, jangan menambah worker kedua; `docs/ops/CRON-CPANEL.md`). Tanpa itu email sales menumpuk di antrean `sales` dan banner "Antrean email macet" menyala setelah 30 menit; permintaan tetap ada di admin.
 3. QA di staging dengan `PROGRAM_INHOUSE_FORM=true`: kirim satu permintaan, cek email sales (reply-to), baris di admin, ekspor CSV, dan (dengan Pixel/GA4 dan persetujuan cookie) event `Lead` di Events Manager Test Events / GA4 DebugView.
 4. Nyalakan `PROGRAM_INHOUSE_FORM=true` pada keputusan rilis akhir.

@@ -35,7 +35,7 @@
 
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-6">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <input wire:model.live.debounce.400ms="search" type="text" placeholder="Cari nama, instansi, email, WhatsApp, program"
+            <input wire:model.live.debounce.400ms="search" type="text" maxlength="100" placeholder="Cari nama, instansi, email, WhatsApp, program"
                 class="md:col-span-2 w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
             <select wire:model.live="statusFilter" data-status-filter class="px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
                 <option value="all">Semua status</option>
@@ -51,7 +51,7 @@
             <label class="flex items-center gap-2 text-gray-600">Sampai
                 <input wire:model.live="dateTo" type="date" data-date-to class="px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
             </label>
-            <a href="{{ route('admin.inhouse-requests.export', array_filter(['from' => $dateFrom, 'to' => $dateTo, 'status' => $statusFilter !== 'all' ? $statusFilter : null, 'q' => $search])) }}" data-export-csv
+            <a href="{{ route('admin.inhouse-requests.export', array_filter(['from' => $dateFrom, 'to' => $dateTo, 'status' => $statusFilter !== 'all' ? $statusFilter : null, 'q' => mb_substr(trim($search), 0, \App\Models\InhouseRequest::SEARCH_MAX_LENGTH)])) }}" data-export-csv
                 class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 font-semibold hover:bg-gray-50">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
                 Ekspor CSV

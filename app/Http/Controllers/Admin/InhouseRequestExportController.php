@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\InhouseRequest;
+use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -15,7 +16,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class InhouseRequestExportController extends Controller
 {
     private const HEADER = [
-        'ID', 'Tanggal (WIB)', 'Program', 'Nama', 'Instansi', 'Jumlah peserta', 'WhatsApp', 'Email', 'Catatan',
+        'ID', 'Tanggal (WIB)', 'Program', 'Nama', 'Instansi', 'Jumlah peserta', 'WhatsApp (62...)', 'Email', 'Catatan',
         'Sudah dihubungi', 'Email ke sales', 'UTM source', 'UTM medium', 'UTM campaign', 'UTM content', 'UTM term',
     ];
 
@@ -27,10 +28,12 @@ class InhouseRequestExportController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
             'status' => ['nullable', 'in:all,new,contacted'],
-            'q' => ['nullable', 'string', 'max:100'],
+            // Pencarian terlalu panjang DIPOTONG (bukan galat): kolom cari di admin dulu tidak dibatasi, jadi tautan ekspor dari pencarian
+            // panjang gagal validasi (audit E8 MINOR).
+            'q' => ['nullable', 'string'],
         ]);
 
-        $query = InhouseRequest::query()->search($data['q'] ?? null)->createdBetweenDays($data['from'] ?? null, $data['to'] ?? null);
+        $query = InhouseRequest::query()->search(isset($data['q']) ? mb_substr(trim($data['q']), 0, InhouseRequest::SEARCH_MAX_LENGTH) : null)->createdBetweenDays($data['from'] ?? null, $data['to'] ?? null);
 
         match ($data['status'] ?? 'all') {
             'new' => $query->notContacted(),
@@ -68,7 +71,9 @@ class InhouseRequestExportController extends Controller
             $row->name,
             $row->organization,
             (int) $row->participants,
-            '+'.$row->phone,
+            // "62 812 3456 7890": teks (bukan angka, jadi Excel tidak mengubahnya ke notasi ilmiah) dan tidak diawali "+" (jadi tidak perlu
+            // apostrof pelindung rumus). Nomor sudah dinormalkan menjadi digit saja, jadi aman dari injeksi rumus.
+            ltrim(PhoneNumber::display($row->phone), '+'),
             $row->email,
             $row->notes,
             $row->contacted_at ? 'Ya, '.$row->contacted_at->copy()->timezone($zone)->format('Y-m-d H:i') : 'Belum',

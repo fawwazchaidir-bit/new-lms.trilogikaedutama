@@ -18,7 +18,17 @@ class InhouseRequestNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(protected InhouseRequest $request) {}
+    /**
+     * Antrean sendiri (audit E8-1): form publik tidak boleh bisa menunda email transaksi pembeli (invoice, pendaftaran, sertifikat, atur
+     * kata sandi) yang memakai antrean `default`. Worker produksi memproses 1 job per menit, jadi banjir permintaan di antrean yang sama
+     * akan mengantre di depan email pembeli. Crontab diubah menjadi `--queue=default,sales` (default didahulukan) saat rilis.
+     */
+    public const QUEUE = 'sales';
+
+    public function __construct(protected InhouseRequest $request)
+    {
+        $this->onQueue(self::QUEUE);
+    }
 
     /**
      * Job antrean gagal PERMANEN: lepas penanda supaya admin bisa mengirim ulang. Isi email dan alamat tidak dicatat (pesan galat

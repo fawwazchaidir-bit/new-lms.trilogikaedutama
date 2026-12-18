@@ -15,6 +15,9 @@ class InhouseRequest extends Model
 {
     public const TIMEZONE = 'Asia/Jakarta';
 
+    /** Panjang maksimal kata pencarian di admin dan ekspor CSV (kelebihannya dipotong). */
+    public const SEARCH_MAX_LENGTH = 100;
+
     protected $fillable = [
         'course_id', 'course_title', 'name', 'organization', 'participants', 'phone', 'email', 'notes', 'attribution',
     ];
@@ -70,7 +73,7 @@ class InhouseRequest extends Model
     /** Pencarian bebas: nama, instansi, email, WhatsApp, judul kursus. */
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
-        $term = trim((string) $term);
+        $term = mb_substr(trim((string) $term), 0, self::SEARCH_MAX_LENGTH);
 
         if ($term === '') {
             return $query;
