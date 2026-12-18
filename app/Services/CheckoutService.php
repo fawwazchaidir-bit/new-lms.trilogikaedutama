@@ -36,7 +36,8 @@ class CheckoutService
      */
     public function handleFreeEnrollment(User $user, Course $course): Enrollment
     {
-        $enrollment = Enrollment::grant($user->id, $course->id);
+        // E17: masa akses menurut kursus (sekarang + durasi; pembelian ulang memperpanjang, tidak pernah memperpendek).
+        $enrollment = Enrollment::grantByPurchase($user->id, $course->id);
 
         // Notifikasi hanya bila akses benar-benar baru (dibuat atau diaktifkan kembali).
         if (!$enrollment->wasRecentlyCreated && !$enrollment->wasChanged('status')) {
@@ -1124,7 +1125,8 @@ class CheckoutService
 
         $changed = [];
         foreach ($courseIds as $courseId) {
-            $enrollment = Enrollment::grant($transaction->user_id, $courseId);
+            // E17: tepat sekali per transaksi (hanya dipanggil saat transaksi berpindah ke lunas, di bawah kunci baris transaksi).
+            $enrollment = Enrollment::grantByPurchase($transaction->user_id, $courseId);
             if ($enrollment->wasRecentlyCreated || $enrollment->wasChanged('status')) {
                 $changed[] = $enrollment;
             }

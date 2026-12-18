@@ -41,6 +41,15 @@
                 <div class="p-5 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
                     <h2 class="text-base font-bold text-gray-900 dark:text-white line-clamp-2 pr-6">{{ $course->title }}
                     </h2>
+                    {{-- Paket E (E17): batas akses, dan Perpanjang Akses bila tinggal <= jendela perpanjangan. --}}
+                    @if($accessUntil)
+                        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400" data-access-until>
+                            Akses berlaku s.d. {{ \Illuminate\Support\Carbon::parse($accessUntil, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}
+                            @if($canRenew)
+                                <a href="{{ route('checkout.show', $course->slug) }}" data-renew-access class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Perpanjang Akses</a>
+                            @endif
+                        </p>
+                    @endif
                     <div class="mt-3 w-full bg-gray-200 rounded-full h-1.5 dark:bg-gray-700">
                         @php
                             $totalLessons = $allLessons->count();
@@ -1158,11 +1167,11 @@
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">Sertifikat Anda telah diterbitkan dengan
                         nomor:</p>
                     <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                        {{ $certificateData['certificate_code'] ?? 'N/A' }}
+                        {{ $certificateData['code'] ?? 'N/A' }}
                     </p>
 
-                    @if(isset($certificateData['validation_url']))
-                        <a href="{{ $certificateData['validation_url'] }}" target="_blank"
+                    @if(isset($certificateData['download_url']))
+                        <a href="{{ $certificateData['download_url'] }}" target="_blank"
                             class="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

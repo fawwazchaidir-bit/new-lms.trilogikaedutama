@@ -66,6 +66,31 @@
                         <h2 class="text-xl font-bold text-gray-50">{{ $result['course_title'] }}</h2>
                     </div>
 
+                    {{-- Paket E (E12): format pembelajaran, dasar materi, dan daftar modul yang dibekukan saat sertifikat terbit. --}}
+                    <div class="mb-6 rounded-2xl bg-white/10 p-4 text-sm text-gray-50" data-certificate-content>
+                        <p><span class="font-semibold">Format:</span> {{ $result['format'] }}</p>
+                        @if (!empty($result['note']))
+                            <p class="mt-2 rounded-lg bg-white/15 px-3 py-2" data-certificate-note>{{ $result['note'] }}</p>
+                        @endif
+                        @if (!empty($result['material_basis']))
+                            <p class="mt-2"><span class="font-semibold">Dasar Materi (Based on):</span> {{ $result['material_basis'] }}</p>
+                        @endif
+                        @if (!empty($result['modules']))
+                            <p class="mt-3 font-semibold">Course Content</p>
+                            <ol class="mt-1 list-decimal space-y-1 pl-5" data-certificate-modules>
+                                @foreach ($result['modules'] as $module)
+                                    <li>
+                                        {{ $module['title'] }}
+                                        @if (!empty($module['title_en']))
+                                            <span class="block text-xs italic text-gray-200">{{ $module['title_en'] }}</span>
+                                        @endif
+                                        <span class="text-xs text-emerald-200">— Completed</span>
+                                    </li>
+                                @endforeach
+                            </ol>
+                        @endif
+                    </div>
+
                     {{-- Certificate Preview (PDF.js) --}}
                     <div x-data="{
                                                                         pdfUrl: '{{ route('certificate.pdf', $result['uuid']) }}',

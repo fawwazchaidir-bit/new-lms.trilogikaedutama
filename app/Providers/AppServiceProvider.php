@@ -14,7 +14,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Paket E (E17, audit E17-1): kuis dan pre/post-test memeriksa ulang masa akses di setiap permintaan Livewire. HARUS di
+        // register(), bukan boot(): LivewireServiceProvider::boot() memasang semua hook yang SUDAH terdaftar lewat
+        // ComponentHookRegistry::boot(); hook yang didaftarkan sesudahnya tidak pernah tersambung di permintaan nyata. Memakai
+        // registri statis (bukan app('livewire')) supaya tidak bergantung pada urutan pendaftaran provider.
+        \Livewire\ComponentHookRegistry::register(\App\Livewire\Hooks\EnforceCourseAccess::class);
     }
 
     /**

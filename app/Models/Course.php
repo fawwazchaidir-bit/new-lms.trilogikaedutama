@@ -62,6 +62,8 @@ class Course extends Model
         'quiz_weight',
         'post_test_weight',
         'passing_grade',
+        'is_self_paced',
+        'material_basis',
         'key_takeaways',
         'headline',
         'target_audience',
@@ -73,6 +75,7 @@ class Course extends Model
         'next_batch_at',
         'seats_left',
         'page_content',
+        'access_duration_days',
     ];
 
     protected $casts = [
@@ -80,6 +83,7 @@ class Course extends Model
         'submission_deadline' => 'datetime',
         'submission_validity_days' => 'integer',
         'alumni_discount_percent' => 'integer',
+        'is_self_paced' => 'boolean',
         'key_takeaways' => 'array',
         'target_audience' => 'array',
         'requirements' => 'array',
@@ -88,6 +92,7 @@ class Course extends Model
         'next_batch_at' => 'datetime',
         'seats_left' => 'integer',
         'page_content' => 'array',
+        'access_duration_days' => 'integer',
     ];
 
     public function category()

@@ -76,7 +76,11 @@
                         Coba Lagi
                     </button>
                     <p class="text-sm text-gray-500 mt-3">
-                        Sisa kesempatan: {{ $postTest->remainingAttempts(auth()->id()) }} dari {{ $postTest->maxAttempts() }} percobaan.
+                        @if($postTest->hasUnlimitedAttempts())
+                            Anda boleh mengulang Post-Test sampai lulus (percobaan ke-{{ $postTest->completedAttemptsCount(auth()->id()) + 1 }} berikutnya).
+                        @else
+                            Sisa kesempatan: {{ $postTest->remainingAttempts(auth()->id()) }} dari {{ $postTest->maxAttempts() }} percobaan.
+                        @endif
                         @if($postTest->usesModuleBank() || $postTest->effectiveBankCount())
                             Soal pada percobaan berikutnya diambil ulang dari bank soal.
                         @endif
@@ -322,7 +326,9 @@
                                 d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
                                 clip-rule="evenodd"></path>
                         </svg>
-                        @if($postTest->allow_retry)
+                        @if($postTest->allow_retry && $postTest->hasUnlimitedAttempts())
+                            Percobaan tanpa batas (percobaan ke-{{ $postTest->completedAttemptsCount(auth()->id()) + 1 }}); nilai terbaik yang dipakai, soal diacak dari bank soal pada tiap percobaan
+                        @elseif($postTest->allow_retry)
                             Maksimal {{ $postTest->maxAttempts() }}x percobaan (sisa {{ $postTest->remainingAttempts(auth()->id()) }}x); soal diacak dari bank soal pada tiap percobaan
                         @else
                             Hanya 1x percobaan

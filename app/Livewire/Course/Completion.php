@@ -32,6 +32,14 @@ class Completion extends Component
     public bool $showBnspRecommendation = false;
     public ?string $bnspLink = null;
 
+    /** E12: materi selesai tetapi syarat nilai belum terpenuhi (tampilan "belum lulus", tanpa sertifikat). */
+    #[\Livewire\Attributes\Locked]
+    public bool $notPassed = false;
+
+    /** @var array<string, mixed> ringkasan nilai peserta ini sendiri untuk tampilan "belum lulus" */
+    #[\Livewire\Attributes\Locked]
+    public array $summary = [];
+
     public function mount(Course $course)
     {
         $this->course = $course;
@@ -42,24 +50,43 @@ class Completion extends Component
             return redirect()->route('courses.show', $this->course->slug);
         }
 
-        $isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
+        // E17: terdaftar (walau masa aksesnya habis) boleh melihat SERTIFIKAT yang sudah terbit; penerbitan baru hanya saat akses berlaku.
+        $enrollment = \App\Models\Enrollment::where('user_id', $userId)
             ->where('course_id', $this->course->id)
-            ->grantsAccess()
-            ->exists();
+            ->enrolled()
+            ->first();
 
-        if (!$isEnrolled) {
+        if (!$enrollment) {
             session()->flash('error', 'Anda harus bergabung ke kursus ini terlebih dahulu.');
             return redirect()->route('courses.show', $this->course->slug);
         }
 
-
         $certService = app(CertificateService::class);
-        $this->certificate = $certService->issueCertificateIfCompleted($userId, $this->course->id);
+
+        if ($enrollment->hasAccess()) {
+            $this->certificate = $certService->issueCertificateIfCompleted($userId, $this->course->id);
+        } else {
+            $this->certificate = Certificate::where('user_id', $userId)->where('course_id', $this->course->id)->first();
+
+            if (!$this->certificate) {
+                session()->flash('error', 'Masa akses kelas berakhir pada '.$enrollment->expires_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d F Y').'. Perpanjang akses untuk melanjutkan belajar.');
+                return redirect()->route('courses.show', $this->course->slug);
+            }
+        }
 
         if (!$this->certificate) {
             // Get detailed completion status
             $status = $certService->getCompletionStatus($userId, $this->course->id);
-            
+
+            // E12: semua materi sudah selesai tetapi nilai belum cukup: tampilkan nilai, bagian yang perlu diulang, dan tombol mengulang
+            // (bukan pesan "hubungi admin"). Selama materi belum selesai, tetap diarahkan ke kelas seperti sebelumnya.
+            if (!empty($status['lessons_complete'])) {
+                $this->notPassed = true;
+                $this->summary = $this->buildNotPassedSummary($userId, $status);
+
+                return;
+            }
+
             if (!empty($status['missing_requirements'])) {
                 $errorMessage = 'Anda belum memenuhi syarat kelulusan:<br>' . 
                     implode('<br>', array_map(fn($req) => '• ' . $req, $status['missing_requirements']));
@@ -124,6 +151,59 @@ class Completion extends Component
         $this->notified = true;
     }
 
+    /**
+     * Ringkasan untuk peserta yang materinya selesai tetapi belum lulus: nilai terbaik, bagian yang skornya rendah, dan cara mengulang.
+     * Hanya data peserta ini sendiri; tidak membuka kunci jawaban.
+     *
+     * @return array<string, mixed>
+     */
+    protected function buildNotPassedSummary(int $userId, array $status): array
+    {
+        $course = $this->course->loadMissing('postTest');
+        $postTest = $course->postTest && $course->postTest->is_active ? $course->postTest : null;
+        $grade = $course->getGradeForUser($userId);
+        $minimum = max((int) ($course->passing_grade ?? 60), \App\Models\CourseGrade::MIN_CERTIFICATE_SCORE);
+
+        // Unit (modul) pada percobaan Post-Test terbaik yang skornya di bawah nilai lulus Post-Test.
+        $units = [];
+        $best = $postTest
+            ? \App\Models\PostTestAttempt::where('user_id', $userId)->where('post_test_id', $postTest->id)->whereNotNull('completed_at')->orderByDesc('score')->first()
+            : null;
+        if ($best) {
+            foreach (\App\Models\PostTestAttempt::moduleScoresFor([$best->id])[$best->id] ?? [] as $unit) {
+                if ($unit['module_id'] !== 0 && $unit['percent'] < (int) $postTest->passing_score) {
+                    $units[] = ['title' => $unit['title'], 'percent' => $unit['percent']];
+                }
+            }
+        }
+
+        // Kuis pelajaran yang belum lulus beserta skor terbaiknya.
+        $quizzes = [];
+        foreach ($course->lessons()->where('lessons.type', 'quiz')->get(['lessons.id', 'lessons.title']) as $quiz) {
+            $attempts = \App\Models\QuizAttempt::where('user_id', $userId)->where('lesson_id', $quiz->id)->whereNotNull('completed_at');
+            if (!(clone $attempts)->where('passed', true)->exists()) {
+                $score = (clone $attempts)->max('score');
+                $quizzes[] = ['title' => $quiz->title, 'best' => $score !== null ? (float) $score : null];
+            }
+        }
+
+        $canRetry = $postTest ? $postTest->canUserRetry($userId) : false;
+
+        return [
+            'final_score' => $grade ? (float) $grade->final_score : 0.0,
+            'minimum' => $minimum,
+            'post_test_best' => $best ? (float) $best->score : null,
+            'post_test_passing' => $postTest ? (int) $postTest->passing_score : null,
+            'post_test_passed' => $postTest ? $postTest->hasUserPassed($userId) : true,
+            'units' => $units,
+            'quizzes' => $quizzes,
+            'can_retry' => $canRetry,
+            'unlimited' => $postTest ? $postTest->hasUserPassed($userId) === false && $postTest->hasUnlimitedAttempts() : false,
+            'retry_url' => route('classroom.show', [$course->slug, 'post-test']),
+            'learn_url' => route('classroom.show', $course->slug),
+        ];
+    }
+
     protected function loadRecommendedCourses()
     {
         $userId = auth()->id();
@@ -186,6 +266,6 @@ class Completion extends Component
 
     public function render()
     {
-        return view('livewire.course.completion');
+        return view($this->notPassed ? 'livewire.course.completion-not-passed' : 'livewire.course.completion');
     }
 }

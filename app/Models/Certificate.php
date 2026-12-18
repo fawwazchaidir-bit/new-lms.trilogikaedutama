@@ -19,11 +19,13 @@ class Certificate extends Model
         'final_score',
         'grade',
         'issued_at',
+        'content_snapshot',
     ];
 
     protected $casts = [
         'issued_at' => 'datetime',
         'pdf_generated_at' => 'datetime',
+        'content_snapshot' => 'array',
     ];
 
     /**
@@ -68,5 +70,14 @@ class Certificate extends Model
     public function course()
     {
         return $this->belongsTo(Course::class);
+    }
+
+    /**
+     * Paket E (E12): sertifikat memakai templat 2 halaman "Course Content" hanya bila isinya dibekukan saat terbit
+     * (content_snapshot). NULL = format lama (1 halaman), yang tetap sah dan tidak berubah.
+     */
+    public function hasContentSnapshot(): bool
+    {
+        return is_array($this->content_snapshot);
     }
 }
