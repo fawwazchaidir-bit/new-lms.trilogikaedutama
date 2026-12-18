@@ -46,6 +46,7 @@ class CourseCurriculum extends Component
     public $quizRetryPolicy = 'unlimited';
     public $quizMaxAttempts = 3;
     public $quizTimeLimit = null;
+    public $quizQuestionsPerAttempt = null;
     public $quizCompleteOn = 'pass';
     public $quizShuffleQuestions = true;
     public $quizShowAnswers = 'hide_until_pass';
@@ -232,6 +233,7 @@ class CourseCurriculum extends Component
                 $this->quizRetryPolicy = $lesson->quiz_retry_policy ?? 'unlimited';
                 $this->quizMaxAttempts = $lesson->quiz_max_attempts ?? 3;
                 $this->quizTimeLimit = $lesson->quiz_time_limit;
+                $this->quizQuestionsPerAttempt = $lesson->quiz_questions_per_attempt;
                 $this->quizCompleteOn = $lesson->quiz_complete_on ?? 'pass';
                 $this->quizShuffleQuestions = $lesson->quiz_shuffle_questions ?? true;
                 $this->quizShowAnswers = $lesson->quiz_show_answers ?? 'hide_until_pass';
@@ -402,6 +404,7 @@ class CourseCurriculum extends Component
         $this->quizRetryPolicy = 'unlimited';
         $this->quizMaxAttempts = 3;
         $this->quizTimeLimit = null;
+        $this->quizQuestionsPerAttempt = null;
         $this->quizCompleteOn = 'pass';
         $this->quizShuffleQuestions = true;
         $this->quizShowAnswers = 'hide_until_pass';
@@ -427,6 +430,10 @@ class CourseCurriculum extends Component
             'lessonType' => 'required|in:video,text,quiz,document,task',
         ];
 
+        if ($this->lessonType === 'quiz') {
+            $rules['quizQuestionsPerAttempt'] = 'nullable|integer|min:1|max:4294967295';
+        }
+
         // Lesson tipe berkas menyimpan path di `content`. Path itu tidak boleh berasal dari properti
         // publik (bisa diubah dari browser): tanpa unggahan baru, pakai nilai lama dari database.
         $isFileType = in_array($this->lessonType, ['document', 'task'], true)
@@ -440,7 +447,12 @@ class CourseCurriculum extends Component
             || ($this->lessonType === 'video' && Str::startsWith((string) $oldLesson->content, 'http'));
 
         // Pesan validasi berkas dalam bahasa Indonesia (bawaan Laravel berbahasa Inggris dan memakai KB).
-        $messages = ['lessonFile.required' => 'Pilih berkas yang akan diunggah.'];
+        $messages = [
+            'lessonFile.required' => 'Pilih berkas yang akan diunggah.',
+            'quizQuestionsPerAttempt.integer' => 'Jumlah soal harus berupa bilangan bulat.',
+            'quizQuestionsPerAttempt.min' => 'Jumlah soal minimal 1.',
+            'quizQuestionsPerAttempt.max' => 'Jumlah soal melebihi batas penyimpanan.',
+        ];
 
         // Conditional validation
         if ($this->lessonType === 'video') {
@@ -521,6 +533,10 @@ class CourseCurriculum extends Component
             'is_bonus' => (bool) $this->lessonIsBonus,
         ];
         
+        $data['quiz_questions_per_attempt'] = $this->lessonType === 'quiz' && filled($this->quizQuestionsPerAttempt)
+            ? (int) $this->quizQuestionsPerAttempt
+            : null;
+
         // Add quiz-specific settings
         if ($this->lessonType === 'quiz') {
             $data['passing_score'] = $this->quizPassingScore;
@@ -574,7 +590,12 @@ class CourseCurriculum extends Component
 
     public function render()
     {
-        return view('livewire.admin.course-curriculum')
+        $this->course->load(['modules.lessons' => fn ($lessons) => $lessons->withCount('questions')->orderBy('order')]);
+        $editingLesson = $this->lessonId
+            ? $this->course->modules->flatMap->lessons->firstWhere('id', $this->lessonId)
+            : null;
+
+        return view('livewire.admin.course-curriculum', ['quizBankSize' => $editingLesson?->questions_count ?? 0])
             ->layout('layouts.admin');
     }
 }
