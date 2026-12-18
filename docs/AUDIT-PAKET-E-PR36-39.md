@@ -86,7 +86,7 @@ Di produksi saat ini (`412bcce`), saat peserta menyelesaikan kelas dari halaman 
   - tambahan batas per IP per jam (mis. 10/jam);
   - umur maksimal token `_started` 2 jam (juga untuk form tamu E1);
   - test untuk ketiganya.
-- **E13-1:** usulan auditor di bagian 4.2, menunggu konfirmasi pemilik.
+- **E13-1: DISETUJUI pemilik (18 Des 2026)** sesuai usulan bagian 4.2. Wajib diterapkan di #36 sebelum merge.
 
 ### 4.2 Usulan auditor untuk E13-1
 
