@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class AlumniCode extends Model
 {
-    protected $fillable = ['user_id', 'course_id', 'code', 'percent', 'expires_at', 'redeemed_at', 'redeemed_ref'];
+    protected $fillable = ['user_id', 'course_id', 'code', 'percent', 'expires_at', 'redeemed_at', 'redeemed_ref', 'redeemed_by'];
 
     protected $casts = [
         'percent' => 'integer',

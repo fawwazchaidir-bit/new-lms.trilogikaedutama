@@ -37,7 +37,7 @@
                     <dt class="text-gray-500">Berlaku sampai</dt><dd class="col-span-2">{{ $result['expires_at'] }}</dd>
                     <dt class="text-gray-500">Pemilik</dt><dd class="col-span-2">{{ $result['holder'] }} ({{ $result['holder_email'] }})</dd>
                     @if ($result['status'] === 'redeemed')
-                        <dt class="text-gray-500">Dipakai</dt><dd class="col-span-2">{{ $result['redeemed_at'] }}, referensi {{ $result['redeemed_ref'] }}</dd>
+                        <dt class="text-gray-500">Dipakai</dt><dd class="col-span-2">{{ $result['redeemed_at'] }}, referensi {{ $result['redeemed_ref'] }}@if(! empty($result['redeemed_by'])) <span class="text-gray-400" data-redeemed-by>({{ $result['redeemed_by'] === 'api' ? 'lewat API web utama' : 'oleh '.str_replace('admin:', 'admin #', $result['redeemed_by']) }})</span>@endif</dd>
                     @endif
                 </dl>
 
@@ -47,7 +47,7 @@
                         <div class="flex gap-2">
                             <input id="alumni-ref" type="text" wire:model="reference" maxlength="120" placeholder="mis. nomor pesanan di web utama"
                                 class="flex-1 px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
-                            <button type="submit" wire:confirm="Tandai kode ini dipakai? Kode yang sudah dipakai tidak bisa dipakai pesanan lain."
+                            <button type="submit" wire:confirm="Tandai kode {{ $result['code'] }} dipakai? Kode yang sudah dipakai tidak bisa dipakai pesanan lain."
                                 class="px-5 py-2.5 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700">Tandai dipakai</button>
                         </div>
                         @error('reference') <p class="text-xs text-red-500">{{ $message }}</p> @enderror

@@ -331,16 +331,16 @@ class AlumniBridgeTest extends TestCase
         $this->assertStringContainsString('data-notify-me', $html);
     }
 
-    public function test_kode_alumni_tidak_tampil_selama_belum_bisa_ditukar_tetapi_tombol_lain_tetap(): void
+    public function test_kode_alumni_tampil_walau_saklar_mati_karena_masa_berlakunya_sudah_berjalan(): void
     {
+        // Keputusan pemilik 18 Des 2026 (audit E13-1): saklar hanya mengatur JANJI di halaman program, bukan tampilnya kode milik lulusan.
         config(['program_pages.alumni_codes_redeemable' => false]);
         $certificate = $this->graduate();
 
         $html = $this->actingAs($certificate->user)->get(route('course.completed', $certificate->course->slug))->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('data-alumni-code', $html);
-        $this->assertStringNotContainsString(AlumniCode::firstOrFail()->code, $html);
-        $this->assertStringNotContainsString('kode potongan', strtolower($html));
+        $this->assertStringContainsString('data-alumni-code', $html);
+        $this->assertStringContainsString(AlumniCode::firstOrFail()->code, $html);
         $this->assertStringContainsString('data-bnsp-link', $html);
         $this->assertStringContainsString('data-notify-me', $html);
     }
@@ -371,7 +371,7 @@ class AlumniBridgeTest extends TestCase
         $html = $this->actingAs($mine->user)->get(route('course.completed', $mine->course->slug))->getContent();
         $this->assertStringNotContainsString($theirCode, $html);
 
-        $plain = $this->graduate(null, $this->course(['related_certification_url' => null, 'slug' => 'tanpa-bnsp']), 'LMS-2026-00112');
+        $plain = $this->graduate(null, $this->course(['related_certification_url' => null, 'alumni_discount_percent' => null, 'slug' => 'tanpa-bnsp']), 'LMS-2026-00112');
         $html = $this->actingAs($plain->user)->get(route('course.completed', $plain->course->slug))->assertOk()->getContent();
         $this->assertStringNotContainsString('data-bridge', $html);
         $this->assertStringNotContainsString('data-notify-me', $html);

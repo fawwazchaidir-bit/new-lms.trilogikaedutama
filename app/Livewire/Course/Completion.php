@@ -107,9 +107,12 @@ class Completion extends Component
     /**
      * E13: tombol ke program BNSP (UTM tetap), kode potongan alumni, dan "Kabari saya".
      *
-     * Kode alumni DIBUAT saat sertifikat terbit (Certificate::booted), tidak pernah saat halaman ini dibuka. Aturan klaim 7.3:
-     * kode hanya DITAMPILKAN bila program_pages.alumni_codes_redeemable menyala (kode sudah bisa ditukar), dan hanya kode milik
-     * pengguna ini.
+     * Kode alumni DIBUAT saat sertifikat terbit (Certificate::booted, sesudah commit), tidak pernah saat halaman ini dibuka. Keputusan
+     * pemilik 18 Des 2026 (audit E13-1): kode TAMPIL sejak sertifikat terbit, TIDAK menunggu saklar `alumni_codes_redeemable`. Masa
+     * berlakunya sudah berjalan sejak terbit, jadi menyembunyikannya membuat alumni tidak pernah melihat kodenya sebelum kedaluwarsa.
+     * Sebelum checkout web utama memanggil API, admin menukarnya lewat "Cek kode alumni" (alumni menyebutkan kodenya). Saklar itu kini
+     * hanya mengatur JANJI di halaman program ("Lulus e-learning? Dapatkan potongan ...", ProgramClaims::alumniDiscount). Hanya kode
+     * milik pengguna ini; kursus tanpa potongan alumni tidak punya kode, jadi tidak ada yang tampil.
      */
     protected function loadBridge(int $userId): void
     {
@@ -118,10 +121,6 @@ class Completion extends Component
         $this->notified = $this->canNotify && LeadRequest::where([
             'type' => LeadRequest::TYPE_BATCH_NOTIFY, 'user_id' => $userId, 'course_id' => $this->course->id,
         ])->exists();
-
-        if (! config('program_pages.alumni_codes_redeemable')) {
-            return;
-        }
 
         $code = AlumniCode::where('user_id', $userId)->where('course_id', $this->course->id)->first();
 

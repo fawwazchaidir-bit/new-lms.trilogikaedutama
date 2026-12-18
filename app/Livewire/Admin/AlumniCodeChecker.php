@@ -5,7 +5,6 @@ namespace App\Livewire\Admin;
 use App\Livewire\Admin\Concerns\RequiresAdmin;
 use App\Models\AlumniCode;
 use App\Services\AlumniCodeService;
-use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -43,26 +42,41 @@ class AlumniCodeChecker extends Component
             'holder_email' => $row->user?->email,
             'redeemed_at' => $row->redeemed_at?->copy()->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i').' WIB',
             'redeemed_ref' => $row->redeemed_ref,
+            'redeemed_by' => $row->redeemed_by,
         ] : ['found' => false, 'code' => AlumniCodeService::normalize($this->code)];
     }
 
+    /**
+     * Tandai dipakai. Yang ditukar adalah kode HASIL PEMERIKSAAN yang terkunci (`$result['code']`, diisi server oleh check()), BUKAN isian
+     * `$code` yang masih bisa diedit (audit E13-2: admin yang mengetik kode lain setelah memeriksa bisa menukar kode yang berbeda dari yang
+     * tampil). Hanya bila hasil pemeriksaan berstatus `valid`; status lain (dipakai, kedaluwarsa, tidak ditemukan) tidak pernah menukar.
+     */
     public function redeem(): void
     {
         $this->validate([
-            'code' => ['required', 'string', 'max:40'],
             'reference' => ['required', 'string', 'min:3', 'max:120'],
         ], ['reference.required' => 'Isi referensi pesanan web utama.', 'reference.min' => 'Referensi minimal 3 karakter.']);
 
-        $outcome = app(AlumniCodeService::class)->redeem($this->code, $this->reference);
-        Log::info('Alumni code redeem via admin', ['admin_id' => auth()->id(), 'status' => $outcome['status']]);
+        $checked = $this->result;
+
+        if (! is_array($checked) || ! ($checked['found'] ?? false) || ($checked['status'] ?? null) !== AlumniCode::STATUS_VALID) {
+            session()->flash('error', 'Periksa dulu kode yang masih berlaku sebelum menandainya dipakai.');
+
+            return;
+        }
+
+        $code = (string) $checked['code'];
+        $outcome = app(AlumniCodeService::class)->redeem($code, $this->reference, 'admin:'.auth()->id());
 
         session()->flash($outcome['ok'] ? 'success' : 'error', match ($outcome['status']) {
-            'redeemed' => $outcome['repeated'] ? 'Kode ini sudah ditandai dipakai untuk referensi yang sama.' : 'Kode ditandai dipakai.',
-            'already_redeemed' => 'Kode sudah dipakai untuk pesanan lain.',
-            'expired' => 'Kode sudah kedaluwarsa.',
-            default => 'Kode tidak ditemukan.',
+            'redeemed' => $outcome['repeated'] ? "Kode {$code} sudah ditandai dipakai untuk referensi yang sama." : "Kode ditandai dipakai: {$code}.",
+            'already_redeemed' => "Kode {$code} sudah dipakai untuk pesanan lain.",
+            'expired' => "Kode {$code} sudah kedaluwarsa.",
+            default => "Kode {$code} tidak ditemukan.",
         });
 
+        // Tampilkan keadaan terbaru KODE YANG SAMA (bukan isian yang mungkin sudah diubah).
+        $this->code = $code;
         $this->check();
     }
 

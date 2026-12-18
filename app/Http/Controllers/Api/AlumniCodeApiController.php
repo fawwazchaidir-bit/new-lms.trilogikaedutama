@@ -34,7 +34,7 @@ class AlumniCodeApiController extends Controller
             'reference' => ['required', 'string', 'min:3', 'max:120'],
         ]);
 
-        $result = $this->codes->redeem($data['code'], $data['reference']);
+        $result = $this->codes->redeem($data['code'], $data['reference'], AlumniCodeService::REDEEMED_BY_API);
 
         $http = match ($result['status']) {
             'redeemed' => 200,

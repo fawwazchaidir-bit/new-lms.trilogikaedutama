@@ -30,16 +30,24 @@ class Certificate extends Model
 
     /**
      * Paket E (E13): kode alumni dibuat SEKALI saat sertifikat terbit (bukan saat halaman dibuka). Lewat kait model supaya
-     * penerbitan sertifikat (CertificateService) tidak perlu diubah; kegagalan membuat kode tidak boleh menggagalkan sertifikat.
+     * penerbitan sertifikat (CertificateService) tidak perlu diubah.
+     *
+     * SESUDAH COMMIT (audit E13): penerbitan sertifikat berjalan di dalam transaksi DB. Pembuatan kode di dalam transaksi itu bisa
+     * ikut membatalkan sertifikat: deadlock/duplicate-key pada tabel kode membuat InnoDB membatalkan SELURUH transaksi, dan menangkap
+     * galatnya di PHP tidak menyelamatkan transaksi yang sudah dibatalkan. Dengan DB::afterCommit, sertifikat sudah tersimpan lebih dulu
+     * dan kegagalan membuat kode hanya dicatat di log (kode bisa dibuat ulang: issueFor idempoten). Di luar transaksi callback berjalan
+     * langsung.
      */
     protected static function booted(): void
     {
         static::created(function (Certificate $certificate) {
-            try {
-                app(\App\Services\AlumniCodeService::class)->issueFor($certificate);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('alumni_code.issue_failed', ['certificate_id' => $certificate->id, 'exception' => $e::class]);
-            }
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($certificate) {
+                try {
+                    app(\App\Services\AlumniCodeService::class)->issueFor($certificate);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('alumni_code.issue_failed', ['certificate_id' => $certificate->id, 'exception' => $e::class]);
+                }
+            });
         });
     }
 

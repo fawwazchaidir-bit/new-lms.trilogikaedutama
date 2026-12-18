@@ -22,6 +22,9 @@ class AlumniCodeService
 {
     public const PREFIX = 'ALM-';
 
+    /** Pelaku penukaran lewat API checkout web utama; halaman admin memakai "admin:{id pengguna}". */
+    public const REDEEMED_BY_API = 'api';
+
     /** Tanpa 0/O/1/I/L: kode sering diketik ulang dari layar. 31 karakter ^ 8 = ±8,5 x 10^11 kemungkinan. */
     private const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -102,21 +105,26 @@ class AlumniCodeService
     }
 
     /**
-     * Tandai kode dipakai untuk pesanan web utama $reference.
+     * Tandai kode dipakai untuk pesanan web utama $reference. $by = siapa yang menandai ("api" atau "admin:{id}"), disimpan di
+     * `redeemed_by` dan dicatat di log bersama id kode dan referensi pesanan (jejak audit; tanpa data pribadi dan tanpa kode itu sendiri).
      *
      * @return array{ok: bool, status: string, percent: ?int, expires_at: ?string, program: ?string, repeated: bool}
      *         status: redeemed | already_redeemed | expired | not_found. `repeated` = referensi yang sama sudah memakainya (idempoten).
      */
-    public function redeem(string $code, string $reference): array
+    public function redeem(string $code, string $reference, string $by = self::REDEEMED_BY_API): array
     {
         $reference = trim($reference);
+        $by = mb_substr(trim($by), 0, 60);
+        $codeId = null;
 
-        return DB::transaction(function () use ($code, $reference) {
+        $result = DB::transaction(function () use ($code, $reference, $by, &$codeId) {
             $row = AlumniCode::with('course:id,title')->where('code', self::normalize($code))->lockForUpdate()->first();
 
             if (! $row) {
                 return $this->result(null, false, 'not_found', false);
             }
+
+            $codeId = $row->getKey();
 
             if ($row->redeemed_at !== null) {
                 $same = hash_equals((string) $row->redeemed_ref, $reference);
@@ -128,10 +136,15 @@ class AlumniCodeService
                 return $this->result($row, false, 'expired', false);
             }
 
-            $row->forceFill(['redeemed_at' => now(), 'redeemed_ref' => $reference])->save();
+            $row->forceFill(['redeemed_at' => now(), 'redeemed_ref' => $reference, 'redeemed_by' => $by])->save();
 
             return $this->result($row, true, 'redeemed', false);
         });
+
+        // Jejak audit setiap percobaan penukaran (juga yang ditolak): id kode, referensi pesanan, pelaku, dan hasilnya.
+        Log::info('alumni_code.redeem', ['alumni_code_id' => $codeId, 'reference' => $reference, 'by' => $by, 'status' => $result['status'], 'repeated' => $result['repeated']]);
+
+        return $result;
     }
 
     private function result(?AlumniCode $row, bool $ok, string $status, bool $repeated): array
