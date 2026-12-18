@@ -1167,11 +1167,11 @@
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">Sertifikat Anda telah diterbitkan dengan
                         nomor:</p>
                     <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                        {{ $certificateData['certificate_code'] ?? 'N/A' }}
+                        {{ $certificateData['code'] ?? 'N/A' }}
                     </p>
 
-                    @if(isset($certificateData['validation_url']))
-                        <a href="{{ $certificateData['validation_url'] }}" target="_blank"
+                    @if(isset($certificateData['download_url']))
+                        <a href="{{ $certificateData['download_url'] }}" target="_blank"
                             class="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
