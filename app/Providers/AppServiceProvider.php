@@ -9,6 +9,9 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Paket E (E8): maksimal permintaan In-House per jam per alamat IP. */
+    public const INHOUSE_MAX_PER_HOUR = 10;
+
     /**
      * Register any application services.
      */
@@ -67,6 +70,13 @@ class AppServiceProvider extends ServiceProvider
         foreach (['checkout-guest' => 'cg', 'login-link' => 'll'] as $name => $prefix) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute(5)->by($prefix.'-ip:'.$request->ip()));
         }
+
+        // Paket E (E8, audit E8-1): form In-House juga dibatasi per JAM per IP. Batas 5/menit saja membolehkan ~300 permintaan per jam dari
+        // satu IP (tiap permintaan = satu email ke sales dan satu baris data pribadi). Dua batas sekaligus, tolak bila salah satunya terlampaui.
+        RateLimiter::for('inhouse-request', fn (Request $request) => [
+            Limit::perMinute(5)->by('ih-ip:'.$request->ip()),
+            Limit::perHour(self::INHOUSE_MAX_PER_HOUR)->by('ih-iph:'.$request->ip()),
+        ]);
     }
 
     /**

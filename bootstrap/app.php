@@ -50,7 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, \Illuminate\Http\Request $request) {
             $route = $request->route();
 
-            if ($request->expectsJson() || ! $route || ! in_array($route->getName(), ['checkout.guest', 'login.link'], true)) {
+            if ($request->expectsJson() || ! $route || ! in_array($route->getName(), ['checkout.guest', 'login.link', 'inhouse.store'], true)) {
                 return null;
             }
 
@@ -62,6 +62,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 $slug = $course instanceof \App\Models\Course ? $course->slug : (string) $course;
 
                 return redirect()->route('checkout.show', $slug)->withInput($request->except(['_token', 'website']))->withErrors(['throttle' => $message]);
+            }
+
+            if ($route->getName() === 'inhouse.store') {
+                $course = $route->parameter('course');
+                $slug = $course instanceof \App\Models\Course ? $course->slug : (string) $course;
+
+                return redirect()->route('inhouse.create', $slug)->withInput($request->except(['_token', 'website']))->withErrors(['throttle' => $message]);
             }
 
             return back()->withInput($request->except(['_token']))->withErrors(['throttle' => $message]);
