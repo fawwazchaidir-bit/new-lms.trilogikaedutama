@@ -76,3 +76,24 @@ Setelah perbaikan, jalankan `checkout:remind-abandoned --dry-run` di produksi se
    - migrasi `lessons.quiz_questions_per_attempt` dan `transactions.checkout_reminded_*`;
    - dry-run E10 di produksi;
    - cron `checkout:remind-abandoned` dipasang pemilik setiap 15–30 menit.
+
+## 5. Audit ulang (19 Des 2026)
+
+| PR | Head baru | CI lokal | Putusan |
+|---|---|---|---|
+| #40 E10 | `d6dd3c1` | 2.055 lulus | **Layak merge** |
+| #41 E9 | `458a1d6` | 2.051 lulus | **Layak merge** |
+| #42 E18 | `cb7fd75` (tidak berubah) | 2.055 lulus | **Layak merge** |
+| Gabungan main + ketiganya | — | 2.067 lulus | tanpa konflik |
+
+- **E10-1 SELESAI.** Aturan kelayakan dipindah ke `App\Support\CheckoutReminderEligibility`, satu sumber yang dipakai perintah dan `shouldSend`. Tahap 1 berlaku untuk transaksi berumur 1–24 jam, tahap 2 untuk 24–48 jam. Test reproduksi auditor membuktikan transaksi berumur 72 jam dan 200 hari tidak menerima email.
+- **E10-2 SELESAI.** Pengingat dilewati bila:
+  - pembeli punya enrollment yang masih memberi akses (`grantsAccess`), atau
+  - ada transaksi bundle lunas, atau
+  - ada transaksi lebih baru untuk produk yang sama, berstatus apa pun.
+
+  Hanya transaksi terakhir yang diingatkan. `shouldSend` memeriksa ulang saat job berjalan, sehingga enrollment yang terbentuk setelah job masuk antrean ikut membatalkan pengiriman. Kelima skenario ini dibuktikan dengan test reproduksi auditor (tidak di-commit).
+- **E9-1 SELESAI.** Bila `seats_left = 0`, angka kursi disembunyikan dan tombol beli tetap aktif (ada test).
+- **E9-2 SELESAI.** Test membuktikan promo yang sedang diterapkan hanya punya satu hitung mundur, karena kartu promo dengan kode yang sama tidak tampil.
+
+Catatan rilis: sebelum memasang cron `checkout:remind-abandoned`, jalankan dulu `--dry-run` di produksi. Dengan jendela 1–48 jam, angkanya seharusnya kecil (kira-kira jumlah checkout yang ditinggalkan dalam dua hari terakhir).
