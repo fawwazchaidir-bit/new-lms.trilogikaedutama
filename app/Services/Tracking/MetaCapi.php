@@ -100,6 +100,57 @@ class MetaCapi
     }
 
     /**
+     * Lead dari permintaan "Kabari saya" (E13): tidak ada transaksi, jadi persetujuan dibaca dari cookie saat permintaan dibuat.
+     * Kebijakan sama dengan transaksi (E2-3): DENGAN persetujuan membawa email/telepon/nama yang di-hash (plus IP dan user agent
+     * permintaan); TANPA persetujuan hanya `external_id` buram (hash dari ID permintaan), tanpa data pribadi apa pun.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function leadRequestEvent(\App\Models\LeadRequest $lead, bool $consented, string $url, ?string $ip = null, ?string $userAgent = null): ?array
+    {
+        if (! $consented && ! $this->sendsWithoutConsent()) {
+            return null;
+        }
+
+        $eventId = 'lead-request-'.$lead->getKey();
+
+        if (! $consented) {
+            $userData = ['external_id' => [self::hash($eventId)]];
+        } else {
+            $name = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', (string) $lead->name)));
+            $parts = explode(' ', $name, 2);
+            $phone = $lead->whatsapp ? (string) PhoneNumber::normalize($lead->whatsapp) : '';
+            $email = mb_strtolower(trim((string) $lead->email));
+            $first = str_replace(' ', '', $parts[0] ?? '');
+            $last = str_replace(' ', '', $parts[1] ?? '');
+
+            $userData = array_filter([
+                'em' => $email !== '' ? [self::hash($email)] : null,
+                'ph' => $phone !== '' ? [self::hash($phone)] : null,
+                'fn' => $first !== '' ? [self::hash($first)] : null,
+                'ln' => $last !== '' ? [self::hash($last)] : null,
+                'client_ip_address' => $ip,
+                'client_user_agent' => $userAgent ? mb_substr($userAgent, 0, 400) : null,
+            ], fn ($value) => $value !== null && $value !== [''] && $value !== '');
+        }
+
+        return [
+            'event_name' => 'Lead',
+            'event_time' => time(),
+            'event_id' => $eventId,
+            'action_source' => $consented ? 'website' : 'other',
+            'event_source_url' => $url,
+            'user_data' => $userData,
+            'custom_data' => [
+                'currency' => 'IDR',
+                'content_ids' => [(string) $lead->course_id],
+                'content_type' => 'product',
+                'content_category' => $lead->type,
+            ],
+        ];
+    }
+
+    /**
      * Sumber event. Dengan persetujuan: `website` (Meta mewajibkan client_user_agent untuk `website`, yang dikirim hanya dengan
      * persetujuan). Tanpa persetujuan tidak ada browser/UA yang boleh dikirim, jadi sumbernya `other` supaya event tidak
      * ditolak karena UA hilang. URL halaman produk (publik, bukan data pribadi) ikut di keduanya.

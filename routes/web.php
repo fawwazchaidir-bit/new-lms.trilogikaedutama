@@ -126,6 +126,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Manual Enrollment (Admin only)
         Route::get('enrollments', \App\Livewire\Admin\ManualEnrollment::class)->name('enrollments.index');
 
+        // Paket E (E13): cek kode alumni e-learning untuk program BNSP di web utama (Admin only)
+        Route::get('alumni-codes', \App\Livewire\Admin\AlumniCodeChecker::class)->name('alumni-codes.index');
+
         // Promo Code Management (Admin only)
         Route::get('promo-codes', \App\Livewire\Admin\PromoCodeManager::class)->name('promo-codes.index');
 

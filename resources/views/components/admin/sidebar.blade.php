@@ -132,6 +132,19 @@
             </a>
             @endrole
 
+            <!-- Paket E (E13): Cek kode alumni -->
+            @role('admin')
+            <a href="{{ route('admin.alumni-codes.index') }}"
+                class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.alumni-codes.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100' }}">
+                <svg class="w-5 h-5 {{ request()->routeIs('admin.alumni-codes.*') ? 'text-white' : 'text-gray-500' }}"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                </svg>
+                <span class="mx-8 text-sm">Kode Alumni</span>
+            </a>
+            @endrole
+
             <!-- Users -->
             @role('admin')
             <a href="{{ route('admin.users.index') }}"

@@ -31,6 +31,12 @@ Route::prefix('v1')->group(function () {
         Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
             ->name('api.enroll.store');
     
+        // Paket E (E13): kode alumni untuk checkout web utama (tanpa data pribadi; dibatasi 60/menit per IP, satu penghitung untuk kedua rute).
+        Route::post('alumni-codes/validate', [App\Http\Controllers\Api\AlumniCodeApiController::class, 'validateCode'])
+            ->middleware('throttle:60,1,alumni-codes')->name('api.alumni-codes.validate');
+        Route::post('alumni-codes/redeem', [App\Http\Controllers\Api\AlumniCodeApiController::class, 'redeem'])
+            ->middleware('throttle:60,1,alumni-codes')->name('api.alumni-codes.redeem');
+
         // Reset Password from Main Web
         Route::post('reset-password', [App\Http\Controllers\Api\EnrollmentApiController::class, 'resetPassword'])
             ->name('api.reset-password');

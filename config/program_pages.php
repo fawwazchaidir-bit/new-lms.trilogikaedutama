@@ -22,6 +22,12 @@ return [
     'alumni_codes_redeemable' => (bool) env('PROGRAM_ALUMNI_CODES_REDEEMABLE', false),
 
     /*
+    | Paket E (E13): masa berlaku kode alumni (hari) sejak sertifikat terbit. Kode dibuat sekali per pengguna per kursus
+    | SAAT sertifikat terbit (bukan saat halaman dibuka), jadi hitungan masa berlakunya dimulai saat itu.
+    */
+    'alumni_code_valid_days' => (int) env('ALUMNI_CODE_VALID_DAYS', 90),
+
+    /*
     | Paket E (E8): form "Minta penawaran in-house" menggantikan tautan WhatsApp Gelombang 1 di kartu beli. BAWAAN MATI: sebelum
     | dinyalakan, tautan WhatsApp tetap dipakai dan rute form 404. Nyalakan di akhir bersama keputusan rilis lain.
     | .env: PROGRAM_INHOUSE_FORM=true

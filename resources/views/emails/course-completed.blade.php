@@ -145,6 +145,25 @@
         </td>
     </tr>
 
+    {{-- Paket E (E13): kode potongan alumni untuk program BNSP (hanya bila kursus punya potongan dan kodenya masih berlaku). --}}
+    @if (! empty($alumni))
+        <tr>
+            <td style="background-color: #ffffff; padding: 0 40px 24px;" class="dark-bg-card" data-alumni-email>
+                <div style="background-color: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 18px 20px; text-align: center;" class="dark-bg-highlight dark-border">
+                    <p style="color: #3730a3; font-size: 13px; font-weight: 700; margin: 0 0 6px;">🎓 Kode potongan alumni {{ $alumni['percent'] }}%</p>
+                    <p style="color: #475569; font-size: 13px; margin: 0 0 10px; line-height: 1.6;">untuk program Pelatihan &amp; Sertifikasi BNSP</p>
+                    <p style="color: #4338ca; font-size: 24px; font-weight: 800; font-family: monospace; letter-spacing: 2px; margin: 0 0 10px;">{{ $alumni['code'] }}</p>
+                    <p style="color: #64748b; font-size: 12px; margin: 0; line-height: 1.6;">Berlaku s.d. {{ $alumni['valid_until'] }}. Sebutkan kode ini ke admin saat mendaftar.</p>
+                </div>
+                @if (! empty($alumni['url']))
+                    <div style="padding-top: 14px;">
+                        @include('emails.components.button', ['url' => $alumni['url'], 'text' => 'Lihat Program Sertifikasi BNSP', 'icon' => '🎯'])
+                    </div>
+                @endif
+            </td>
+        </tr>
+    @endif
+
     {{-- Next Steps --}}
     <tr>
         <td style="background-color: #ffffff; padding: 0 40px 30px;" class="dark-bg-card">
