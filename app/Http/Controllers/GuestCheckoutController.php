@@ -10,11 +10,11 @@ use App\Services\GuestAccountService;
 use App\Support\Attribution;
 use App\Support\CompanyBilling;
 use App\Support\EmailThrottle;
+use App\Support\FormGuard;
 use App\Support\PhoneNumber;
 use App\Support\ProgramPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -26,8 +26,6 @@ use Illuminate\Validation\ValidationException;
  */
 class GuestCheckoutController extends Controller
 {
-    private const MIN_FILL_SECONDS = 2;
-
     public function __construct(private CheckoutService $checkoutService, private GuestAccountService $accounts) {}
 
     private function sessionKey(Course $course): string
@@ -69,7 +67,7 @@ class GuestCheckoutController extends Controller
             ],
             'registered' => (bool) ($saved['registered'] ?? false),
             'promo' => $promoParam,
-            'startedAt' => $this->startedMark($request),
+            'startedAt' => FormGuard::mark($request),
             'ackText' => (string) config('checkout.elearning_ack_text'),
         ]);
     }
@@ -84,11 +82,21 @@ class GuestCheckoutController extends Controller
 
         Attribution::capture($request);
 
-        // Honeypot + batas waktu minimal pengisian: ditolak DIAM-DIAM (tanpa pesan) supaya bot tidak belajar apa yang gagal.
-        if (filled($request->input('website')) || $this->filledTooFast($request)) {
+        // Honeypot + batas waktu pengisian (App\Support\FormGuard): bot (honeypot terisi, penanda hilang/rusak/kurang dari 2 detik)
+        // ditolak DIAM-DIAM supaya bot tidak belajar apa yang gagal. Penanda yang lebih tua dari 2 jam (audit E8-1) bukan bot, melainkan
+        // formulir yang dibiarkan terbuka: kembali ke layar 1 dengan isian utuh dan pesan ramah.
+        $guard = FormGuard::check($request);
+
+        if ($guard === FormGuard::BOT) {
             Log::info('checkout.guest.bot_rejected', ['course_id' => $course->id]);
 
             return redirect()->route('checkout.show', array_filter(['course' => $course->slug, 'promo' => $this->promoInput($request)]));
+        }
+
+        if ($guard === FormGuard::EXPIRED) {
+            return redirect()->route('checkout.show', array_filter(['course' => $course->slug, 'promo' => $this->promoInput($request)]))
+                ->withInput($request->except(['_token', 'website']))
+                ->withErrors(['throttle' => FormGuard::EXPIRED_MESSAGE]);
         }
 
         $paid = (float) $course->price > 0;
@@ -222,39 +230,5 @@ class GuestCheckoutController extends Controller
         $promo = $request->input('promo');
 
         return is_string($promo) && $promo !== '' ? $promo : null;
-    }
-
-    /**
-     * Penanda waktu mulai isi. Setelah galat validasi formulir dimuat ulang: pertahankan penanda PERTAMA (bila sah),
-     * jangan mulai hitungan dua detik dari awal, supaya pembeli yang langsung memperbaiki isian tidak ditolak diam-diam.
-     */
-    private function startedMark(Request $request): string
-    {
-        $old = $request->old('_started');
-
-        if (is_string($old) && $old !== '') {
-            try {
-                $at = (int) Crypt::decryptString($old);
-
-                if ($at > 0 && $at <= now()->timestamp) {
-                    return $old;
-                }
-            } catch (\Throwable) {
-                // penanda rusak: terbitkan yang baru
-            }
-        }
-
-        return Crypt::encryptString((string) now()->timestamp);
-    }
-
-    private function filledTooFast(Request $request): bool
-    {
-        try {
-            $started = (int) Crypt::decryptString((string) $request->input('_started'));
-        } catch (\Throwable) {
-            return true; // tanpa penanda waktu yang sah = bukan dari formulir kita
-        }
-
-        return now()->timestamp - $started < self::MIN_FILL_SECONDS;
     }
 }

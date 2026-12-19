@@ -218,6 +218,33 @@ class QuizPlayer extends Component
         }
     }
 
+    /** @return list<int> */
+    protected function drawQuestionOrder(): array
+    {
+        $bank = $this->lesson->questions()->orderBy('id')->pluck('id');
+        $limit = $this->lesson->quizQuestionCount($bank->count());
+        $selected = $bank;
+
+        if ($limit < $bank->count()) {
+            $seen = $this->lesson->quizAttempts()
+                ->where('user_id', Auth::id())
+                ->whereNotNull('question_order')
+                ->get(['question_order'])
+                ->flatMap(fn (QuizAttempt $attempt) => (array) $attempt->question_order)
+                ->map(fn ($id) => (int) $id)
+                ->countBy();
+
+            // Equally familiar questions start in random order; unseen questions sort first.
+            $selected = $bank->shuffle()->sortBy(fn ($id) => $seen[$id] ?? 0)->take($limit);
+
+            if (! $this->lesson->shouldShuffleQuestions()) {
+                return $bank->intersect($selected)->values()->all();
+            }
+        }
+
+        return ($this->lesson->shouldShuffleQuestions() ? $selected->shuffle() : $selected)->values()->all();
+    }
+
     protected function loadSavedAnswers()
     {
         if ($this->currentAttempt) {
@@ -272,14 +299,11 @@ class QuizPlayer extends Component
                 return null;
             }
 
-            // Load and optionally shuffle questions
-            $this->loadQuestions();
-
             return QuizAttempt::create([
                 'user_id' => Auth::id(),
                 'lesson_id' => $this->lesson->id,
                 'started_at' => now(),
-                'question_order' => $this->questions->pluck('id')->toArray(),
+                'question_order' => $this->drawQuestionOrder(),
             ]);
         });
 

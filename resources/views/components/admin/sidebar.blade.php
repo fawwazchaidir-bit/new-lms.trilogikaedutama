@@ -106,6 +106,17 @@
                 </svg>
                 <span class="mx-8 text-sm">Pembayaran</span>
             </a>
+
+            <!-- Paket E (E8): permintaan penawaran In-House -->
+            <a href="{{ route('admin.inhouse-requests.index') }}" data-nav-inhouse
+                class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.inhouse-requests.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                <svg class="w-5 h-5 {{ request()->routeIs('admin.inhouse-requests.*') ? 'text-white' : 'text-gray-500' }}"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                </svg>
+                <span class="mx-8 text-sm">Permintaan In-House</span>
+            </a>
             @endrole
 
             <!-- Enrollment -->

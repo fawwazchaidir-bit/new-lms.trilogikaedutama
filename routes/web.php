@@ -141,6 +141,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Paket E (E7): ekspor CSV transaksi (filter tanggal WIB + status). Hanya admin.
         Route::get('transactions/export', [\App\Http\Controllers\Admin\TransactionExportController::class, 'export'])->name('transactions.export');
 
+        // Paket E (E8): daftar permintaan penawaran In-House + ekspor CSV. Hanya admin (berisi data pribadi).
+        Route::get('inhouse-requests', \App\Livewire\Admin\InhouseRequestManager::class)->name('inhouse-requests.index');
+        Route::get('inhouse-requests/export', [\App\Http\Controllers\Admin\InhouseRequestExportController::class, 'export'])->name('inhouse-requests.export');
+
         Route::get('users/create', function () {
             return redirect()->route('admin.users.index');
         })->name('users.create');
@@ -156,6 +160,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 
 });
+
+// Paket E (E8): form permintaan penawaran In-House (tamu boleh). Mati (404) sampai PROGRAM_INHOUSE_FORM=true. POST dibatasi 5/menit
+// per IP (pembatas 'inhouse-request'); batas 3/jam per email dihitung di controller setelah validasi.
+Route::get('/penawaran-inhouse/{course:slug}', [App\Http\Controllers\InhouseRequestController::class, 'create'])->name('inhouse.create');
+Route::post('/penawaran-inhouse/{course:slug}', [App\Http\Controllers\InhouseRequestController::class, 'store'])
+    ->middleware('throttle:inhouse-request')->name('inhouse.store');
 
 // Paket E (E1): checkout tamu Desain D. GET boleh diakses tamu (tombol beli dari iklan -> layar 1); POST tamu dibatasi
 // 5/menit per IP dan 3/jam per email (pembatas 'checkout-guest' di AppServiceProvider).

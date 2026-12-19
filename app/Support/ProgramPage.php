@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\PromoCode;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -25,6 +26,8 @@ class ProgramPage
 
     /** @var array{code: string, discount: int}|null promo dari ?promo= yang valid untuk kursus ini */
     public ?array $promo = null;
+
+    public ?CarbonInterface $appliedPromoEndsAt = null;
 
     public int $moduleCount;
 
@@ -116,6 +119,7 @@ class ProgramPage
 
         if ($discount > 0) {
             $this->promo = ['code' => $promo->code, 'discount' => $discount];
+            $this->appliedPromoEndsAt = $promo->end_date;
             $this->finalPrice = max(0, $this->listPrice - $discount);
         }
     }
@@ -346,6 +350,18 @@ class ProgramPage
     public function whatsappInhouseUrl(): ?string
     {
         return ProgramContent::whatsappUrl('Saya ingin penawaran in-house untuk '.$this->course->title);
+    }
+
+    /** Paket E (E8): form permintaan penawaran In-House menggantikan tautan WhatsApp (PROGRAM_INHOUSE_FORM=true). */
+    public function inhouseIsForm(): bool
+    {
+        return (bool) config('program_pages.inhouse_form');
+    }
+
+    /** Tujuan "Minta penawaran in-house": form E8 bila dinyalakan, selain itu tautan WhatsApp Gelombang 1 (null bila nomor kosong). */
+    public function inhouseUrl(): ?string
+    {
+        return $this->inhouseIsForm() ? route('inhouse.create', $this->course->slug) : $this->whatsappInhouseUrl();
     }
 
     public function whatsappAdminUrl(): ?string

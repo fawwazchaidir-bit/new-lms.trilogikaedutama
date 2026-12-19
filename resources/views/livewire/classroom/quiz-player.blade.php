@@ -124,7 +124,7 @@
             </svg>
             <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Siap Mengerjakan Quiz?</h3>
             <div class="text-gray-500 mb-6 space-y-1">
-                <p>📋 {{ $lesson->questions()->count() }} pertanyaan</p>
+                <p>📋 {{ $lesson->quizQuestionCount($lesson->questions()->count()) }} pertanyaan</p>
                 @if($lesson->quiz_time_limit)
                     <p>⏱️ Batas waktu: {{ $lesson->quiz_time_limit }} menit</p>
                 @else
