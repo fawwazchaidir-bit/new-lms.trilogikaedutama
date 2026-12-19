@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Bundle;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\AbandonedCheckoutReminderNotification;
@@ -89,6 +90,127 @@ class AbandonedCheckoutReminderTest extends TestCase
         $this->assertFalse($second->shouldSend($transaction->user, 'mail'));
     }
 
+    public function test_second_reminder_ends_at_48_hours_for_the_command_and_worker(): void
+    {
+        $this->freezeTime();
+        Notification::fake();
+        $atDeadline = $this->transaction(48 * 60);
+        $threeDays = $this->transaction(3 * 24 * 60);
+        $oldCheckout = $this->transaction(200 * 24 * 60);
+
+        $this->artisan(self::COMMAND, ['--dry-run' => true])
+            ->expectsOutputToContain('1 transaksi memenuhi syarat')
+            ->assertSuccessful();
+        $this->artisan(self::COMMAND)->assertSuccessful();
+        Notification::assertSentToTimes($atDeadline->user, AbandonedCheckoutReminderNotification::class, 1);
+
+        foreach ([$threeDays, $oldCheckout] as $stale) {
+            Notification::assertNotSentTo($stale->user, AbandonedCheckoutReminderNotification::class);
+            $this->assertNull($stale->fresh()->checkout_reminded_24h_at);
+            $this->assertFalse((new AbandonedCheckoutReminderNotification($stale->id, 24))->shouldSend($stale->user, 'mail'));
+        }
+
+        $reminder = new AbandonedCheckoutReminderNotification($atDeadline->id, 24);
+        $this->assertTrue($reminder->shouldSend($atDeadline->user, 'mail'));
+        $this->travel(1)->seconds();
+        $this->assertFalse($reminder->shouldSend($atDeadline->user, 'mail'));
+    }
+
+    public function test_access_granted_after_queueing_suppresses_reminders_from_the_command_and_worker(): void
+    {
+        $this->freezeTime();
+        Notification::fake();
+        $manual = $this->transaction(90);
+        $viaWebsite = $this->transaction(100);
+        $expired = $this->transaction(110);
+        $manualNotification = new AbandonedCheckoutReminderNotification($manual->id, 1);
+        $externalNotification = new AbandonedCheckoutReminderNotification($viaWebsite->id, 1);
+
+        $this->assertTrue($manualNotification->shouldSend($manual->user, 'mail'));
+        $this->assertTrue($externalNotification->shouldSend($viaWebsite->user, 'mail'));
+
+        $this->enroll($manual->user, $manual->course);
+        $this->enroll($expired->user, $expired->course)->update(['expires_at' => now()->subDay()]);
+        $this->seedRoles();
+        config(['services.lms.api_key' => 'uji-pengingat-akses-course']);
+        $this->postJson('/api/v1/enroll', [
+            'name' => $viaWebsite->user->name,
+            'email' => $viaWebsite->user->email,
+            'course_id' => $viaWebsite->course_id,
+        ], ['X-API-KEY' => 'uji-pengingat-akses-course'])->assertOk();
+
+        $this->assertFalse($manualNotification->shouldSend($manual->user, 'mail'));
+        $this->assertFalse($externalNotification->shouldSend($viaWebsite->user, 'mail'));
+
+        $this->artisan(self::COMMAND, ['--dry-run' => true])
+            ->expectsOutputToContain('1 transaksi memenuhi syarat')
+            ->assertSuccessful();
+        $this->artisan(self::COMMAND)->assertSuccessful();
+        Notification::assertSentToTimes($expired->user, AbandonedCheckoutReminderNotification::class, 1);
+        Notification::assertNotSentTo($manual->user, AbandonedCheckoutReminderNotification::class);
+        Notification::assertNotSentTo($viaWebsite->user, AbandonedCheckoutReminderNotification::class);
+    }
+
+    public function test_only_the_latest_checkout_can_be_reminded_for_the_same_buyer_and_course(): void
+    {
+        $this->freezeTime();
+        Notification::fake();
+        $supersededByPaid = $this->transaction(120);
+        $supersededByCancelled = $this->transaction(120);
+        $sameSecond = $this->transaction(120);
+        $olderNotification = new AbandonedCheckoutReminderNotification($sameSecond->id, 1);
+        $this->assertTrue($olderNotification->shouldSend($sameSecond->user, 'mail'));
+
+        $this->transaction(90, ['user_id' => $supersededByPaid->user_id, 'course_id' => $supersededByPaid->course_id, 'status' => 'paid']);
+        $this->transaction(80, ['user_id' => $supersededByCancelled->user_id, 'course_id' => $supersededByCancelled->course_id, 'status' => 'cancelled']);
+        $latest = $this->transaction(120, ['user_id' => $sameSecond->user_id, 'course_id' => $sameSecond->course_id]);
+        $otherCourse = $this->transaction(90, ['user_id' => $sameSecond->user_id]);
+        $otherBuyer = $this->transaction(90, ['course_id' => $sameSecond->course_id]);
+
+        $this->artisan(self::COMMAND, ['--dry-run' => true])
+            ->expectsOutputToContain('3 transaksi memenuhi syarat')
+            ->assertSuccessful();
+        $this->artisan(self::COMMAND)->assertSuccessful();
+        foreach ([$supersededByPaid, $supersededByCancelled, $sameSecond] as $superseded) {
+            $this->assertNull($superseded->fresh()->checkout_reminded_1h_at);
+            $this->assertFalse((new AbandonedCheckoutReminderNotification($superseded->id, 1))->shouldSend($superseded->user, 'mail'));
+        }
+
+        $this->assertFalse($olderNotification->shouldSend($sameSecond->user, 'mail'));
+        foreach ([$latest, $otherCourse, $otherBuyer] as $eligible) {
+            Notification::assertSentTo($eligible->user, AbandonedCheckoutReminderNotification::class,
+                fn ($notification) => $notification->transactionId === $eligible->id);
+        }
+    }
+
+    public function test_a_paid_bundle_or_newer_bundle_checkout_suppresses_reminders_for_that_bundle(): void
+    {
+        $this->freezeTime();
+        Notification::fake();
+        $bundle = Bundle::create(['title' => 'Paket Uji', 'slug' => 'paket-uji', 'price' => 299000, 'is_active' => true]);
+        $paidBuyer = $this->transaction(150, ['bundle_id' => $bundle->id, 'course_id' => null]);
+        $newerBuyer = $this->transaction(120, ['bundle_id' => $bundle->id, 'course_id' => null]);
+        $notification = new AbandonedCheckoutReminderNotification($paidBuyer->id, 1);
+        $this->assertTrue($notification->shouldSend($paidBuyer->user, 'mail'));
+
+        $this->transaction(180, [
+            'user_id' => $paidBuyer->user_id, 'bundle_id' => $bundle->id, 'course_id' => null, 'status' => 'paid',
+        ]);
+        $latest = $this->transaction(90, ['user_id' => $newerBuyer->user_id, 'bundle_id' => $bundle->id, 'course_id' => null]);
+
+        $this->assertFalse($notification->shouldSend($paidBuyer->user, 'mail'));
+        $this->assertFalse((new AbandonedCheckoutReminderNotification($newerBuyer->id, 1))->shouldSend($newerBuyer->user, 'mail'));
+
+        $this->artisan(self::COMMAND, ['--dry-run' => true])
+            ->expectsOutputToContain('1 transaksi memenuhi syarat')
+            ->assertSuccessful();
+        $this->artisan(self::COMMAND)->assertSuccessful();
+        Notification::assertNotSentTo($paidBuyer->user, AbandonedCheckoutReminderNotification::class);
+        Notification::assertSentTo($latest->user, AbandonedCheckoutReminderNotification::class,
+            fn ($notification) => $notification->transactionId === $latest->id);
+        $this->assertNull($newerBuyer->fresh()->checkout_reminded_1h_at);
+    }
+
     public function test_database_queue_respects_limit_spacing_and_backpressure(): void
     {
         $this->freezeTime();
@@ -111,9 +233,12 @@ class AbandonedCheckoutReminderTest extends TestCase
 
     private function transaction(int $minutesAgo, array $attributes = []): Transaction
     {
+        $attributes['user_id'] ??= User::factory()->create()->id;
+        if (! array_key_exists('course_id', $attributes)) {
+            $attributes['course_id'] = $this->makeCourse(null, ['price' => 299000])->id;
+        }
+
         return Transaction::forceCreate($attributes + [
-            'user_id' => User::factory()->create()->id,
-            'course_id' => $this->makeCourse(null, ['price' => 299000])->id,
             'code' => 'TEST-'.Str::random(12),
             'status' => 'pending',
             'amount' => 299000,

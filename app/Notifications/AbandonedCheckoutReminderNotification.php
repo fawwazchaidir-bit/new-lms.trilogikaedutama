@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Transaction;
+use App\Support\CheckoutReminderEligibility;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,18 +24,14 @@ class AbandonedCheckoutReminderNotification extends Notification implements Shou
 
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        $this->transaction = Transaction::with(['course', 'bundle'])->find($this->transactionId);
-        $transaction = $this->transaction;
+        $query = CheckoutReminderEligibility::transactions()
+            ->with(['course', 'bundle'])
+            ->whereKey($this->transactionId)
+            ->where('transactions.user_id', $notifiable->getKey());
 
-        return $transaction
-            && (int) $transaction->user_id === (int) $notifiable->getKey()
-            && filled($notifiable->email)
-            && $transaction->status === 'pending'
-            && $transaction->paid_at === null
-            && $transaction->needs_review_at === null
-            && ($transaction->getAttributes()['payment_channel'] ?? null) !== 'corporate_invoice'
-            && ($transaction->bundle_id !== null ? $transaction->bundle?->is_active : $transaction->course?->status === 'published')
-            && ($this->afterHours === 24 || $transaction->created_at->greaterThan(now()->subDay()));
+        $this->transaction = CheckoutReminderEligibility::withinWindow($query, $this->afterHours, now())->first();
+
+        return $this->transaction !== null && filled($notifiable->email);
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -43,7 +40,7 @@ class AbandonedCheckoutReminderNotification extends Notification implements Shou
         $title = $transaction->bundle?->title ?? $transaction->course->title;
 
         $checkoutUrl = match (true) {
-            $this->afterHours === 1 => route('payment.show', $transaction->code),
+            $this->afterHours === CheckoutReminderEligibility::FIRST_HOUR => route('payment.show', $transaction->code),
             $transaction->bundle_id !== null => route('checkout.bundle', $transaction->bundle->slug),
             default => route('checkout.show', $transaction->course->slug),
         };

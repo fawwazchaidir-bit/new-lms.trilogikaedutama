@@ -5,12 +5,12 @@ namespace App\Console\Commands;
 use App\Models\Transaction;
 use App\Notifications\AbandonedCheckoutReminderNotification;
 use App\Services\QueueHealth;
+use App\Support\CheckoutReminderEligibility;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 class RemindAbandonedCheckouts extends Command
@@ -41,7 +41,7 @@ class RemindAbandonedCheckouts extends Command
         ]);
         $spacing = $spacing === false ? 150 : $spacing;
         $asOf = now();
-        $dayAgo = $asOf->copy()->subDay();
+        $dayAgo = $asOf->copy()->subHours(CheckoutReminderEligibility::SECOND_HOUR);
         $candidates = $this->candidates($asOf);
 
         if ($this->option('dry-run')) {
@@ -85,7 +85,10 @@ class RemindAbandonedCheckouts extends Command
                     Transaction::whereKey($id)->toBase()->update([$column => $asOf]);
 
                     // Antrean database produksi ditulis dalam transaksi yang sama dengan penanda.
-                    $notification = (new AbandonedCheckoutReminderNotification($transaction->id, $isSecondReminder ? 24 : 1))
+                    $afterHours = $isSecondReminder
+                        ? CheckoutReminderEligibility::SECOND_HOUR
+                        : CheckoutReminderEligibility::FIRST_HOUR;
+                    $notification = (new AbandonedCheckoutReminderNotification($transaction->id, $afterHours))
                         ->beforeCommit()
                         ->delay($asOf->copy()->addSeconds($queued * $spacing));
 
@@ -118,26 +121,11 @@ class RemindAbandonedCheckouts extends Command
 
     private function candidates(CarbonInterface $asOf): Builder
     {
-        $dayAgo = $asOf->copy()->subDay();
-        $query = Transaction::query()
-            ->where('status', 'pending')
-            ->whereNull('paid_at')
-            ->whereNull('needs_review_at')
-            ->where('created_at', '<=', $asOf->copy()->subHour())
+        return CheckoutReminderEligibility::transactions()
             ->where(fn (Builder $stages) => $stages
-                ->where(fn (Builder $first) => $first->where('created_at', '>', $dayAgo)->whereNull(self::ONE_HOUR))
-                ->orWhere(fn (Builder $second) => $second->where('created_at', '<=', $dayAgo)->whereNull(self::ONE_DAY)))
-            ->whereHas('user', fn (Builder $user) => $user->whereNotNull('email')->where('email', '<>', ''))
-            ->where(fn (Builder $products) => $products
-                ->whereHas('course', fn (Builder $course) => $course->where('status', 'published'))
-                ->orWhereHas('bundle', fn (Builder $bundle) => $bundle->where('is_active', true)));
-
-        // E15 menambahkan kolom ini pada migrasinya. Tagihan resmi E7 tetap memakai Midtrans.
-        if (Schema::hasColumn('transactions', 'payment_channel')) {
-            $query->where(fn (Builder $channel) => $channel
-                ->whereNull('payment_channel')->orWhere('payment_channel', '<>', 'corporate_invoice'));
-        }
-
-        return $query;
+                ->where(fn (Builder $first) => CheckoutReminderEligibility::withinWindow($first, CheckoutReminderEligibility::FIRST_HOUR, $asOf)
+                    ->whereNull(self::ONE_HOUR))
+                ->orWhere(fn (Builder $second) => CheckoutReminderEligibility::withinWindow($second, CheckoutReminderEligibility::SECOND_HOUR, $asOf)
+                    ->whereNull(self::ONE_DAY)));
     }
 }
