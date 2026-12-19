@@ -66,6 +66,7 @@ E0 dan E11 bisa paralel dengan awal E6. Yang ditunggu dari pemilik: ID Meta/Goog
 | 5 | **E12** | Sertifikat e-learning: predikat baru, halaman 2 "Course Content", validasi, post-test e-learning tanpa batas | 3–4 hari | — |
 | 6 | **E13** | Halaman jembatan + kode alumni (sisi LMS) + "Kabari saya" | 2–3 hari | E11, E12 |
 | 7 | **E18** | Jumlah soal acak per percobaan untuk kuis modul (bank besar, tampil N soal). Instruksi terpisah: `docs/INSTRUKSI-DEV-E18-JUMLAH-SOAL-KUIS.md` | 1–1,5 hari | — |
+| 8 | **E19** | Satu ajakan BNSP di halaman selesai: kartu lama "Anda memenuhi syarat…" dihapus, tautan lama jadi cadangan di blok jembatan E13. Instruksi terpisah: `docs/INSTRUKSI-DEV-E19-SATU-AJAKAN-BNSP.md` | ½ hari | E13 |
 
 Tidak menunggu pihak luar. Validasi kode alumni di checkout **web utama** (E13 butir 3) dijadwalkan terpisah dengan tim web utama. Sampai siap, admin web utama memvalidasi lewat API/halaman admin LMS.
 
