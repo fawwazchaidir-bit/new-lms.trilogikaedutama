@@ -149,3 +149,12 @@ Auditor sudah menyelesaikannya secara lokal, dan hasilnya adalah baris "Gabungan
 - `SALES_EMAIL` diisi;
 - migrasi `redeemed_by`;
 - `PROGRAM_INHOUSE_FORM` dan `PROGRAM_ALUMNI_CODES_REDEEMABLE` tetap mati sampai pemilik memutuskan.
+
+### 6.1 Merge (19 Des 2026)
+
+- **#37** di-merge (`b2104b9`). Tree sama dengan yang diuji (2.140 lulus).
+- **#36** head `0e000d2`: developer menggabungkan main yang sudah memuat #37 dan membangun ulang `public/build`.
+  - Kodenya identik dengan gabungan auditor.
+  - Bedanya hanya urutan blok config, `.env.example` yang tidak lagi punya dua baris `SALES_EMAIL` (lebih rapi dari versi auditor), dan CSS yang memuat semua class versi auditor plus beberapa class lain.
+  - CI penuh 2.186 lulus. Di-merge (`b108d0d`), dan tree `main` sama dengan head yang diuji.
+- Tidak ada PR terbuka. Sisa Paket E: E14/E15 (menunggu keputusan finance) dan PR kecil blok BNSP lama (saran bagian 6).
