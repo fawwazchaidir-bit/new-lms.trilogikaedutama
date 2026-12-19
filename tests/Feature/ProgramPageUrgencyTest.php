@@ -16,13 +16,13 @@ class ProgramPageUrgencyTest extends TestCase
     {
         $this->freezeTime();
         $deadline = now()->addDay();
-        $course = $this->makeCourse(null, ['next_batch_at' => $deadline, 'seats_left' => 0]);
+        $course = $this->makeCourse(null, ['next_batch_at' => $deadline, 'seats_left' => 7]);
         $url = route('courses.show', $course->slug);
 
         $this->get($url)->assertOk()
             ->assertSee('Batch berikutnya dimulai dalam')
             ->assertSee('data-countdown-until="'.$deadline->getTimestamp() * 1000 .'"', false)
-            ->assertSee('Sisa <strong>0</strong> kursi', false);
+            ->assertSee('Sisa <strong>7</strong> kursi', false);
 
         $this->travelTo($deadline);
         $this->get($url)->assertOk()->assertDontSee('data-countdown-until')->assertDontSee('data-seats-left');
@@ -38,6 +38,26 @@ class ProgramPageUrgencyTest extends TestCase
         $this->get($url)->assertOk()
             ->assertSee('Sisa <strong>12</strong> kursi', false)
             ->assertDontSee('data-countdown-until');
+    }
+
+    public function test_zero_seats_omits_the_seat_count_and_keeps_checkout_available(): void
+    {
+        $deadline = now()->addDay();
+        $course = $this->makeCourse(null, ['price' => 299000, 'next_batch_at' => $deadline, 'seats_left' => 0]);
+        $url = route('courses.show', $course->slug);
+        $checkout = route('checkout.show', $course->slug);
+
+        $this->get($url)->assertOk()
+            ->assertSee('Batch berikutnya dimulai dalam')
+            ->assertDontSee('data-seats-left')
+            ->assertSee('href="'.$checkout.'"', false);
+
+        $course->update(['next_batch_at' => null]);
+
+        $this->get($url)->assertOk()
+            ->assertDontSee('data-seats-left')
+            ->assertDontSee('data-countdown-until')
+            ->assertSee('href="'.$checkout.'"', false);
     }
 
     public function test_only_valid_promos_with_deadlines_show_a_countdown_including_an_applied_promo(): void
@@ -62,7 +82,10 @@ class ProgramPageUrgencyTest extends TestCase
 
         $attribute = 'data-countdown-until="'.($deadline->getTimestamp() * 1000).'"';
         $this->get($url)->assertOk()->assertSee($attribute, false)->assertDontSee('LEWAT');
-        $this->get($url.'?promo=BATAS')->assertOk()->assertSee($attribute, false);
+        $applied = $this->get($url.'?promo=BATAS')->assertOk()
+            ->assertSee('Kode BATAS diterapkan')
+            ->assertDontSee('data-copy="BATAS"', false);
+        $this->assertSame(1, substr_count($applied->getContent(), $attribute));
         $this->travelTo($deadline->copy()->addSecond());
         $this->get($url.'?promo=BATAS')->assertOk()->assertDontSee('data-countdown-until');
     }

@@ -1,6 +1,6 @@
 @props(['deadline' => null, 'label', 'seats' => null])
 
-@if (($deadline && $deadline->isFuture()) || ($deadline === null && $seats !== null))
+@if (($deadline && $deadline->isFuture()) || ($deadline === null && $seats > 0))
     <div {{ $attributes->class(['rounded-lg bg-soft-rose-2 px-3 py-2 text-[13px] text-ink']) }}
         @if ($deadline) data-countdown-until="{{ $deadline->getTimestamp() * 1000 }}" @endif>
         @if ($deadline)
@@ -11,7 +11,7 @@
                 </time>
             </div>
         @endif
-        @if ($seats !== null)
+        @if ($seats > 0)
             <div data-seats-left>Sisa <strong>{{ number_format($seats, 0, ',', '.') }}</strong> kursi</div>
         @endif
     </div>
