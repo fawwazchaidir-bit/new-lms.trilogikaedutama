@@ -145,7 +145,7 @@ Basis: `main` @ `25182fb` (sudah memuat #40–#42).
 Auditor sudah menyelesaikannya secara lokal, dan hasilnya adalah baris "Gabungan" di tabel atas. Urutan merge: **#37 dulu** (langsung bisa). Setelah itu developer menggabungkan `main` ke #36 dengan resolusi yang sama dan build ulang, auditor mengecek tree, lalu merge.
 
 **Wajib di checklist rilis:**
-- crontab worker diubah menjadi `--queue=default,sales`. Tanpa ini, email "Kabari saya"/In-House ke sales tidak pernah terkirim;
+- crontab worker diubah menjadi `--queue=default,sales`. Tanpa ini, email permintaan In-House ke sales tidak pernah terkirim. "Kabari saya" tetap di antrean `default`;
 - `SALES_EMAIL` diisi;
 - migrasi `redeemed_by`;
 - `PROGRAM_INHOUSE_FORM` dan `PROGRAM_ALUMNI_CODES_REDEEMABLE` tetap mati sampai pemilik memutuskan.
