@@ -105,3 +105,47 @@ Di produksi saat ini (`412bcce`), saat peserta menyelesaikan kelas dari halaman 
 1. **#39 sekarang.** Perbaikan bug produksi, sudah sejalan dengan `main`, dan bersih.
 2. **#37:** developer menggabungkan `main` + build ulang, lalu merge. Form tetap mati sampai E8-1 diperbaiki.
 3. **#36:** developer menerapkan keputusan 4.1, memperbaiki E13-2 (+ saran), menggabungkan `main` (pertahankan kedua blok `config/program_pages.php` bila #37 sudah masuk), dan build ulang. Auditor menjalankan CI lalu merge.
+
+## 6. Audit ulang #36 dan #37 (19 Des 2026)
+
+Basis: `main` @ `25182fb` (sudah memuat #40–#42).
+
+| PR | Head | CI lokal (PR + main terbaru) | Putusan |
+|---|---|---|---|
+| #37 E8 | `f16dc40` | 2.140 lulus | **Layak merge**. Gabung otomatis dengan main tanpa konflik |
+| #36 E13 | `27d885f` | 2.113 lulus | **Layak merge**. Konflik dengan #37 (lihat di bawah) |
+| Gabungan main + #37 + #36 (konflik diselesaikan, build ulang) | — | **2.186 lulus, 0 gagal** | — |
+
+**#36 E13: semua yang wajib selesai.**
+- **E13-1 (keputusan pemilik):**
+  - kode tampil di halaman selesai tanpa menunggu saklar, dengan teks sesuai usulan 4.2;
+  - kode ikut di email "Kursus selesai" (kode, persen, berlaku s.d., tombol ke program BNSP);
+  - kursus tanpa potongan tidak menampilkan apa pun;
+  - saklar hanya mengatur janji di halaman program.
+- **E13-2:** "Tandai dipakai" menukar kode hasil pemeriksaan yang terkunci, hanya bila statusnya `valid`. Bila isian diubah setelah pemeriksaan, isian itu diabaikan.
+- **Saran 1 — pembuatan kode:** kode sekarang dibuat lewat `DB::afterCommit`. Email selesai memakai `ShouldQueueAfterCommit`, sehingga kode sudah ada saat email disusun.
+- **Saran 2 — jejak audit:** ada kolom aditif `alumni_codes.redeemed_by` (`api` / `admin:{id}`), plus log `alumni_code.redeem` tanpa kode dan tanpa data pribadi.
+- 21 test baru. Satu test milik PR ini dibalik sesuai keputusan pemilik. Test lama dari main tidak diubah.
+- **Belum dikerjakan (saran, tidak memblokir):**
+  - Blok lama "Tingkatkan Kompetensi Anda! Anda memenuhi syarat untuk mengikuti Sertifikasi Kompetensi BNSP … Diakui Nasional" masih bisa tampil bersama blok jembatan baru bila kursus mengisi `bnsp_certification_link`. Kalimat "memenuhi syarat" juga klaim yang tidak diverifikasi. Saran untuk PR kecil berikutnya: sembunyikan blok lama bila `certificationUrl` ada, atau hapus. Sementara itu, admin cukup mengosongkan `bnsp_certification_link` di kursus e-learning.
+  - Batas API kode alumni tetap 60/menit (bersama untuk `validate` dan `redeem`). Cukup sampai integrasi web utama aktif.
+
+**#37 E8: semua yang wajib selesai.**
+- **E8-1:**
+  - email sales lewat antrean `sales`;
+  - batas 10/jam per IP di samping 5/menit;
+  - umur maksimal penanda `_started` 2 jam. `FormGuard` kini satu implementasi yang juga dipakai checkout tamu E1. Penanda kedaluwarsa mengembalikan pembeli ke form dengan isian utuh dan pesan ramah, sedangkan bot tetap ditolak diam-diam.
+- **MINOR:** ekspor CSV tidak gagal untuk pencarian panjang, dan kolom telepon CSV tanpa apostrof.
+- 26 test baru. `docs/ops/CRON-CPANEL.md` diperbarui.
+
+**Konflik #36 ↔ #37** (masing-masing bersih terhadap `main`):
+- `config/program_pages.php`: pertahankan `inhouse_form` (E8) dan `alumni_code_valid_days` (E13), dengan satu `sales_email` memakai komentar E8/E13.
+- `public/build/manifest.json`: build ulang.
+
+Auditor sudah menyelesaikannya secara lokal, dan hasilnya adalah baris "Gabungan" di tabel atas. Urutan merge: **#37 dulu** (langsung bisa). Setelah itu developer menggabungkan `main` ke #36 dengan resolusi yang sama dan build ulang, auditor mengecek tree, lalu merge.
+
+**Wajib di checklist rilis:**
+- crontab worker diubah menjadi `--queue=default,sales`. Tanpa ini, email "Kabari saya"/In-House ke sales tidak pernah terkirim;
+- `SALES_EMAIL` diisi;
+- migrasi `redeemed_by`;
+- `PROGRAM_INHOUSE_FORM` dan `PROGRAM_ALUMNI_CODES_REDEEMABLE` tetap mati sampai pemilik memutuskan.
