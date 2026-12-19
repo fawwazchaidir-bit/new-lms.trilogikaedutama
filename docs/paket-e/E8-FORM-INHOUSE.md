@@ -33,7 +33,17 @@ Tabel baru `inhouse_requests` (aditif; migrasi `2026_12_23_100000`): `course_id`
 
 ## Pelacakan
 
-Setelah permintaan **baru** terkirim, halaman konfirmasi memicu event **`Lead`** (Meta Pixel, `eventID` `inhouse-{id}`) dan **`generate_lead`** (GA4), nilai 0, lewat mekanisme `TrackingContext::lead` yang sama dengan checkout; tanpa persetujuan cookie tidak ada skrip. **Tidak ada `Purchase`.** Klik tautan tidak lagi memicu `Contact` (event itu kini hanya untuk WhatsApp). Event server-side (Meta CAPI) untuk Lead In-House **tidak dibuat di PR ini**: `MetaCapi`/`ConversionTracker` diubah oleh E13 (#36) dan menambah jalur kedua di sini akan bentrok; bila diinginkan, jadi tambahan kecil setelah E13 masuk.
+Setelah permintaan **baru** terkirim, halaman konfirmasi memicu event **`Lead`** (Meta Pixel, `eventID` `inhouse-{id}`) dan **`generate_lead`** (GA4), nilai 0, lewat mekanisme `TrackingContext::lead` yang sama dengan checkout; tanpa persetujuan cookie tidak ada skrip. **Tidak ada `Purchase`.** Klik tautan tidak lagi memicu `Contact` (event itu kini hanya untuk WhatsApp).
+
+### Lead sisi server (Meta Conversions API)
+
+Permintaan baru juga mengirim `Lead` dari server (`MetaCapi::inhouseLeadEvent`, dipicu `ConversionTracker::inhouseLead` lewat `defer`, yaitu SETELAH respons terkirim, timeout 5 detik, tanpa percobaan ulang yang memblokir). Aktif hanya bila `META_PIXEL_ID` dan `META_CAPI_TOKEN` terisi.
+
+- **Deduplikasi:** `event_id` = `inhouse-{id}`, sama dengan `eventID` Pixel di halaman konfirmasi. Dengan persetujuan cookie keduanya terkirim dan Meta menghitungnya sekali; tanpa persetujuan (atau dengan pemblokir iklan) hanya event server yang ada, jadi Lead tidak hilang.
+- **Kebijakan E2-3** (sama dengan transaksi dan "Kabari saya"): **dengan persetujuan** `em`, `ph`, `fn`, `ln` di-hash (SHA-256, huruf kecil, nomor `62...`; nilai kosong dilewati) plus `fbp`, `fbc` (dirakit dari `fbclid` bila cookie belum ada), IP, dan user agent permintaan; `action_source = website`. **Tanpa persetujuan** hanya `external_id` buram (hash dari `event_id`), tanpa data pribadi apa pun; `action_source = other`. Saklar `META_CAPI_WITHOUT_CONSENT=false` menghentikan pengiriman tanpa persetujuan.
+- **Tidak pernah dikirim ke Meta:** nama instansi, jumlah peserta, catatan, email/nomor mentah, dan token CAPI (hanya di URL permintaan).
+- `custom_data`: `value` 0, `currency` IDR, `content_ids` = id program, `content_type` product, `content_category` `inhouse_request`. `event_source_url` = halaman form.
+- Hanya untuk permintaan **baru**: klik ganda/duplikat, bot, isian tidak sah, dan permintaan yang ditolak batas laju tidak mengirim event. Gagal atau timeout dari Meta tidak pernah sampai ke pengunjung; hanya satu baris log `meta.capi_failed` (kode `inhouse-{id}` + kelas galat, tanpa data pribadi).
 
 ## Admin
 

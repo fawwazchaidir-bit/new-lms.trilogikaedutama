@@ -151,6 +151,66 @@ class MetaCapi
     }
 
     /**
+     * Lead dari form permintaan penawaran In-House (E8): tidak ada transaksi, jadi persetujuan dibaca dari cookie saat permintaan dibuat.
+     * `event_id` = `inhouse-{id}`, SAMA dengan eventID Pixel di halaman konfirmasi, supaya Meta mendeduplikasi event browser dan server
+     * (dengan persetujuan keduanya terkirim; tanpa persetujuan hanya event server ini yang ada).
+     *
+     * Kebijakan E2-3 (sama dengan transaksi dan "Kabari saya"): DENGAN persetujuan membawa email/telepon/nama yang di-hash, plus fbp/fbc,
+     * IP, dan user agent permintaan ($matching, dari Consent::matchingData); TANPA persetujuan hanya `external_id` buram (hash dari
+     * event_id), tanpa data pribadi apa pun. Nama instansi, jumlah peserta, dan catatan TIDAK PERNAH dikirim ke Meta.
+     *
+     * @param  array<string, string>  $matching  fbp, fbc, ip, ua (kosong bila tanpa persetujuan)
+     * @return array<string, mixed>|null
+     */
+    public function inhouseLeadEvent(\App\Models\InhouseRequest $request, bool $consented, string $url, array $matching = []): ?array
+    {
+        if (! $consented && ! $this->sendsWithoutConsent()) {
+            return null;
+        }
+
+        $eventId = 'inhouse-'.$request->getKey();
+
+        if (! $consented) {
+            $userData = ['external_id' => [self::hash($eventId)]];
+        } else {
+            $name = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', (string) $request->name)));
+            $parts = explode(' ', $name, 2);
+            $phone = (string) PhoneNumber::normalize($request->phone);
+            $email = mb_strtolower(trim((string) $request->email));
+            $first = str_replace(' ', '', $parts[0] ?? '');
+            $last = str_replace(' ', '', $parts[1] ?? '');
+
+            // Nilai kosong TIDAK di-hash (hash string kosong sama untuk semua orang dan merusak pencocokan): field dilewati.
+            $userData = array_filter([
+                'em' => $email !== '' ? [self::hash($email)] : null,
+                'ph' => $phone !== '' ? [self::hash($phone)] : null,
+                'fn' => $first !== '' ? [self::hash($first)] : null,
+                'ln' => $last !== '' ? [self::hash($last)] : null,
+                'fbp' => $matching['fbp'] ?? null,
+                'fbc' => $matching['fbc'] ?? null,
+                'client_ip_address' => $matching['ip'] ?? null,
+                'client_user_agent' => $matching['ua'] ?? null,
+            ], fn ($value) => $value !== null && $value !== [''] && $value !== '');
+        }
+
+        return [
+            'event_name' => 'Lead',
+            'event_time' => time(),
+            'event_id' => $eventId,
+            'action_source' => $consented ? 'website' : 'other',
+            'event_source_url' => $url,
+            'user_data' => $userData,
+            'custom_data' => [
+                'value' => 0,
+                'currency' => 'IDR',
+                'content_ids' => [(string) $request->course_id],
+                'content_type' => 'product',
+                'content_category' => 'inhouse_request',
+            ],
+        ];
+    }
+
+    /**
      * Sumber event. Dengan persetujuan: `website` (Meta mewajibkan client_user_agent untuk `website`, yang dikirim hanya dengan
      * persetujuan). Tanpa persetujuan tidak ada browser/UA yang boleh dikirim, jadi sumbernya `other` supaya event tidak
      * ditolak karena UA hilang. URL halaman produk (publik, bukan data pribadi) ikut di keduanya.
