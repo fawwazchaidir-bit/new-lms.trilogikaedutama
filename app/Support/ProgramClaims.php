@@ -224,9 +224,17 @@ class ProgramClaims
     {
         $url = trim((string) $course->related_certification_url);
 
-        if ($url === '') {
-            return null;
-        }
+        return $url === '' ? null : self::withUtm($url, $course, $medium);
+    }
+
+    /**
+     * Tambahkan UTM tetap (utm_source=lms, utm_medium=$medium, utm_campaign=<slug kursus>) ke URL APA PUN. Query dan fragmen yang sudah
+     * ada dipertahankan (UTM kita menimpa UTM sejenis). Satu-satunya pembuat UTM: dipakai tautan web utama (certificationUrl) dan
+     * tautan cadangan `bnsp_certification_link` (E19), yang bisa berupa domain LSP.
+     */
+    public static function withUtm(string $url, Course $course, string $medium): string
+    {
+        $url = trim($url);
 
         $fragment = '';
         if (($pos = strpos($url, '#')) !== false) {

@@ -28,9 +28,10 @@ class Completion extends Component
     public bool $canNotify = false;
     #[\Livewire\Attributes\Locked]
     public bool $notified = false;
+    /** E19: tautan blok jembatan berasal dari kolom lama `bnsp_certification_link` (cadangan), bukan `related_certification_url`. */
+    #[\Livewire\Attributes\Locked]
+    public bool $legacyLink = false;
     public array $recommendedCourses = [];
-    public bool $showBnspRecommendation = false;
-    public ?string $bnspLink = null;
 
     /** E12: materi selesai tetapi syarat nilai belum terpenuhi (tampilan "belum lulus", tanpa sertifikat). */
     #[\Livewire\Attributes\Locked]
@@ -100,7 +101,6 @@ class Completion extends Component
 
         $this->loadRecommendedCourses();
 
-        $this->checkBnspEligibility($userId);
         $this->loadBridge($userId);
     }
 
@@ -116,8 +116,17 @@ class Completion extends Component
      */
     protected function loadBridge(int $userId): void
     {
+        // E19: SATU ajakan BNSP, yaitu blok jembatan ini. Tautan utamanya `related_certification_url` (web utama; "Kabari saya" aktif).
+        // Hanya bila kosong, kolom lama `bnsp_certification_link` dipakai sebagai CADANGAN (syarat kelayakan lama; "Kabari saya" tidak aktif).
         $this->certificationUrl = ProgramClaims::certificationUrl($this->course, 'completion');
-        $this->canNotify = $this->certificationUrl !== null;
+        $this->legacyLink = false;
+
+        if ($this->certificationUrl === null && ($legacy = $this->legacyBnspLink($userId)) !== null) {
+            $this->certificationUrl = ProgramClaims::withUtm($legacy, $this->course, 'completion');
+            $this->legacyLink = true;
+        }
+
+        $this->canNotify = ! $this->legacyLink && $this->certificationUrl !== null;
         $this->notified = $this->canNotify && LeadRequest::where([
             'type' => LeadRequest::TYPE_BATCH_NOTIFY, 'user_id' => $userId, 'course_id' => $this->course->id,
         ])->exists();
@@ -236,31 +245,32 @@ class Completion extends Component
         }
     }
 
-    protected function checkBnspEligibility($userId)
+    /**
+     * Tautan cadangan dari kolom lama `courses.bnsp_certification_link` (E19), atau null bila kosong, bukan http/https, atau peserta belum
+     * memenuhi syarat lama: kursus tanpa tugas akhir langsung layak; kursus dengan tugas akhir hanya bila tugas akhir peserta sudah
+     * DISETUJUI, yaitu berstatus `graded` (sudah dinilai admin; `revision` = diminta memperbaiki, `pending` = belum diperiksa). Kode
+     * lama memeriksa status `approved`, yang TIDAK ADA di kolom `submissions.status` (enum pending/graded/revision), sehingga untuk
+     * kursus bertugas akhir kartu lama tidak pernah tampil. Kini yang dipakai `graded`. Tidak divalidasi sebagai URL web utama (bisa domain LSP); hanya skema http/https yang boleh (pertahanan berlapis di atas
+     * validasi `url` admin).
+     */
+    protected function legacyBnspLink(int $userId): ?string
     {
-        // Check if course has BNSP link
-        if (empty($this->course->bnsp_certification_link)) {
-            return;
+        $link = trim((string) $this->course->bnsp_certification_link);
+
+        if ($link === '' || preg_match('#^https?://#i', $link) !== 1) {
+            return null;
         }
 
-        // Check if submission is enabled for this course
-        if (!$this->course->submission_enabled) {
-            // If no submission required, show BNSP recommendation directly
-            $this->showBnspRecommendation = true;
-            $this->bnspLink = $this->course->bnsp_certification_link;
-            return;
+        if (! $this->course->submission_enabled) {
+            return $link;
         }
 
-        // Check if user has an approved submission
-        $submission = $this->course->submissions()
+        $approved = $this->course->submissions()
             ->where('user_id', $userId)
-            ->where('status', 'approved')
-            ->first();
+            ->where('status', 'graded')
+            ->exists();
 
-        if ($submission) {
-            $this->showBnspRecommendation = true;
-            $this->bnspLink = $this->course->bnsp_certification_link;
-        }
+        return $approved ? $link : null;
     }
 
     public function render()
