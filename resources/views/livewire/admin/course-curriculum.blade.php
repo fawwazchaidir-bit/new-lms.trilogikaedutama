@@ -92,7 +92,7 @@
     </div>
 
     <!-- Modules List -->
-    @forelse($course->modules()->orderBy('order')->get() as $module)
+    @forelse($course->modules as $module)
         <div wire:key="module-{{ $module->id }}"
             class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <!-- Module Header -->
@@ -153,7 +153,7 @@
                                                                                                                 }
                                                                                                             });
                                                                                                          ">
-                @foreach($module->lessons()->orderBy('order')->get() as $lesson)
+                @foreach($module->lessons as $lesson)
                     <div wire:key="lesson-{{ $lesson->id }}" data-lesson-id="{{ $lesson->id }}"
                         class="flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100/80 border border-gray-100 rounded-xl transition-all group">
 
@@ -225,6 +225,11 @@
                                                                                                                                                                                                                         {{ $lesson->type === 'video' ? 'bg-red-100 text-red-700' : ($lesson->type === 'document' ? 'bg-blue-100 text-blue-700' : ($lesson->type === 'task' ? 'bg-violet-100 text-violet-700' : ($lesson->type === 'text' ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-700'))) }}">
                                         {{ $lesson->type === 'task' ? 'Tugas' : ucfirst($lesson->type) }}
                                     </span>
+                                    @if($lesson->type === 'quiz' && $lesson->quiz_questions_per_attempt !== null)
+                                        <span class="text-xs text-gray-500">
+                                            {{ $lesson->quizQuestionCount($lesson->questions_count) }} dari {{ $lesson->questions_count }} soal
+                                        </span>
+                                    @endif
                                     @if($lesson->duration)
                                         <span class="text-xs text-gray-500 flex items-center">
                                             <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -903,6 +908,26 @@
                                                 <input type="number" wire:model="quizPassingScore" min="0" max="100"
                                                     class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                                                     placeholder="70">
+                                            </div>
+
+                                            <div>
+                                                <label for="quiz-questions-per-attempt" class="block text-sm font-medium text-gray-700 mb-1">
+                                                    Jumlah soal yang tampil per percobaan
+                                                </label>
+                                                <input id="quiz-questions-per-attempt" type="number" wire:model.live.debounce.300ms="quizQuestionsPerAttempt"
+                                                    min="1" step="1" aria-describedby="quiz-questions-per-attempt-help"
+                                                    class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                                <p id="quiz-questions-per-attempt-help" class="text-xs text-gray-500 mt-1">
+                                                    Kosongkan untuk menampilkan semua soal. Bank soal saat ini: {{ $quizBankSize }} soal.
+                                                    @if(filter_var($quizQuestionsPerAttempt, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false)
+                                                        @if((int) $quizQuestionsPerAttempt < $quizBankSize)
+                                                            Peserta mengerjakan {{ (int) $quizQuestionsPerAttempt }} soal acak setiap percobaan.
+                                                        @else
+                                                            Semua soal akan tampil.
+                                                        @endif
+                                                    @endif
+                                                </p>
+                                                @error('quizQuestionsPerAttempt') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                                             </div>
 
                                             <!-- Time Limit -->
