@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\PromoCode;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -25,6 +26,8 @@ class ProgramPage
 
     /** @var array{code: string, discount: int}|null promo dari ?promo= yang valid untuk kursus ini */
     public ?array $promo = null;
+
+    public ?CarbonInterface $appliedPromoEndsAt = null;
 
     public int $moduleCount;
 
@@ -116,6 +119,7 @@ class ProgramPage
 
         if ($discount > 0) {
             $this->promo = ['code' => $promo->code, 'discount' => $discount];
+            $this->appliedPromoEndsAt = $promo->end_date;
             $this->finalPrice = max(0, $this->listPrice - $discount);
         }
     }

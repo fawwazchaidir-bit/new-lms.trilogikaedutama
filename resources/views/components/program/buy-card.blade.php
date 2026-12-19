@@ -36,6 +36,11 @@
         @endif
     </div>
 
+    @unless ($page->enrolled)
+        <x-program.deadline :deadline="$course->next_batch_at" :seats="$course->seats_left" label="Batch berikutnya dimulai dalam" />
+        <x-program.deadline :deadline="$page->appliedPromoEndsAt" label="Promo berakhir dalam" />
+    @endunless
+
     @if ($page->benefits !== [])
         <ul class="text-[14px] lg:text-[15px] text-body border-y border-line" data-benefits>
             @foreach ($page->benefits as $benefit)
@@ -81,6 +86,7 @@
                     @endif
                 </div>
                 <div class="font-bold text-ink text-[14px] mt-0.5">{{ $promo->name }}</div>
+                <x-program.deadline :deadline="$promo->end_date" label="Promo berakhir dalam" class="mt-2" />
                 <div class="mt-2 flex items-center gap-2">
                     <code class="flex-1 min-w-0 truncate bg-white border border-line rounded-lg px-3 py-2 font-mono font-bold text-ink text-[14px]" data-promo-code>{{ $promo->code }}</code>
                     <button type="button" data-copy="{{ $promo->code }}" class="min-h-[44px] px-3 rounded-lg border border-primary text-primary font-bold text-[13px] hover:bg-primary-tint">Salin</button>

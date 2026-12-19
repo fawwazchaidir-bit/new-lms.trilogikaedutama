@@ -84,6 +84,40 @@ function initCopy() {
     });
 }
 
+function initDeadlines() {
+    const deadlines = [...document.querySelectorAll('[data-countdown-until]')];
+    if (deadlines.length === 0) return;
+
+    const format = new Intl.NumberFormat('id-ID', { minimumIntegerDigits: 2 });
+    const update = () => {
+        const now = Date.now();
+
+        for (const deadline of deadlines) {
+            const seconds = Math.ceil((Number(deadline.dataset.countdownUntil) - now) / 1000);
+            if (seconds <= 0) {
+                deadline.remove();
+                continue;
+            }
+
+            const days = Math.floor(seconds / 86400);
+            const hours = format.format(Math.floor(seconds / 3600) % 24);
+            const minutes = format.format(Math.floor(seconds / 60) % 60);
+            const time = format.format(seconds % 60);
+            const countdown = deadline.querySelector('[data-countdown-value]');
+            countdown.textContent = `${days ? `${days} hari ` : ''}${hours}:${minutes}:${time}`;
+        }
+
+        return deadlines.some(deadline => deadline.isConnected);
+    };
+
+    if (!update()) return;
+
+    const timer = setInterval(() => {
+        if (!update()) clearInterval(timer);
+    }, 1000);
+}
+
+initDeadlines();
 initBuyBar();
 initPreview();
 initCopy();
