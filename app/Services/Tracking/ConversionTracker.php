@@ -111,6 +111,35 @@ class ConversionTracker
         }, always: true);
     }
 
+    /**
+     * Lead dari form In-House (E8), sisi server. Berjalan SETELAH respons terkirim (defer) dan tidak pernah melempar galat ke pengunjung:
+     * permintaan sudah tersimpan, event hanya pelacakan. event_id `inhouse-{id}` sama dengan eventID Pixel di halaman konfirmasi
+     * (deduplikasi). Persetujuan dan data pencocokan dibaca dari cookie permintaan ini oleh pemanggil.
+     *
+     * @param  array<string, string>  $matching  Consent::matchingData(): fbp, fbc, ip, ua (kosong tanpa persetujuan)
+     */
+    public function inhouseLead(\App\Models\InhouseRequest $request, bool $consented, string $url, array $matching = []): void
+    {
+        if (! $this->meta->enabled()) {
+            return;
+        }
+
+        $id = $request->getKey();
+
+        defer(function () use ($id, $consented, $url, $matching) {
+            try {
+                $fresh = \App\Models\InhouseRequest::find($id);
+                $event = $fresh ? $this->meta->inhouseLeadEvent($fresh, $consented, $url, $matching) : null;
+
+                if ($event) {
+                    $this->meta->send([$event], 'inhouse-'.$id);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('meta.capi_failed', ['code' => 'inhouse-'.$id, 'exception' => $e::class]);
+            }
+        }, always: true);
+    }
+
     /** Lead sisi server (E2 butir 6): event_id sama dengan event Pixel di browser supaya terdeduplikasi. */
     public function lead(Transaction $transaction, string $eventId, string $url): void
     {

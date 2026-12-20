@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\InhouseRequest;
 use App\Services\InhouseRequestService;
+use App\Services\Tracking\ConversionTracker;
 use App\Support\Attribution;
+use App\Support\Consent;
 use App\Support\EmailThrottle;
 use App\Support\FormGuard;
 use App\Support\PhoneNumber;
@@ -127,7 +129,17 @@ class InhouseRequestController extends Controller
                 ->withErrors(['throttle' => 'Terlalu banyak permintaan dengan email ini. Coba lagi dalam '.EmailThrottle::waitText($wait).'.']);
         }
 
-        $inhouse = $this->requests->create($course, $clean, Attribution::current($request));
+        $attribution = Attribution::current($request);
+        $inhouse = $this->requests->create($course, $clean, $attribution);
+
+        // Lead sisi server (Meta CAPI), hanya untuk permintaan BARU: event_id sama dengan Pixel di halaman konfirmasi (deduplikasi).
+        // Dengan persetujuan cookie membawa data ter-hash + fbp/fbc/IP/UA; tanpa persetujuan hanya external_id buram (kebijakan E2-3).
+        // Tidak pernah mengganggu pengunjung: permintaan sudah tersimpan.
+        try {
+            app(ConversionTracker::class)->inhouseLead($inhouse, Consent::granted($request), route('inhouse.create', $course->slug), Consent::matchingData($request, $attribution));
+        } catch (\Throwable $e) {
+            Log::warning('inhouse.tracking_failed', ['inhouse_request_id' => $inhouse->getKey(), 'exception' => $e::class]);
+        }
 
         return $this->sent($course, $clean['email'], $inhouse);
     }
