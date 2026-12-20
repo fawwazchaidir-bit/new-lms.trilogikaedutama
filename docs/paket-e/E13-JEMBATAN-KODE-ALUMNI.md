@@ -46,6 +46,14 @@ Kode dinormalkan (huruf besar, tanpa spasi). `redeem` memakai kunci baris dan id
 
 Tombol **Unduh Sertifikat (PDF)**; blok "Langkah berikutnya" (hanya bila kursus punya program BNSP): tombol ke `related_certification_url` dengan UTM `utm_source=lms&utm_medium=completion&utm_campaign=<slug>`, kode alumni (sesuai aturan di atas), dan **Kabari saya**.
 
+### Satu ajakan BNSP (E19)
+
+Halaman selesai hanya punya **satu** ajakan BNSP: blok jembatan di atas. Kartu kuning lama ("Tingkatkan Kompetensi Anda! Anda memenuhi syarat untuk mengikuti Sertifikasi Kompetensi BNSP", "Diakui Nasional", ...) dihapus: LMS tidak memverifikasi kelayakan sertifikasi (syarat uji kompetensi ditetapkan LSP), dan tautannya tidak ber-UTM.
+
+- Tautan utama `related_certification_url` (web utama), seperti sebelumnya; "Kabari saya" aktif.
+- Bila kosong, kolom lama `bnsp_certification_link` jadi **cadangan** dengan syarat kelayakan lama: kursus tanpa tugas akhir langsung tampil; kursus dengan tugas akhir hanya setelah tugas akhir peserta disetujui (`submissions.status = graded`; kolom itu hanya mengenal `pending`/`graded`/`revision`, jadi nilai `approved` yang dicek kode lama tidak pernah bisa tersimpan). Tautan cadangan hanya http/https, tidak divalidasi sebagai domain web utama (bisa domain LSP), mendapat UTM yang sama lewat `ProgramClaims::withUtm()`, memakai teks tanpa "web utama", dan **tanpa** "Kabari saya".
+- Kode alumni tidak berubah. Setelah rilis, admin mengecek kursus yang mengisi "Link Sertifikasi BNSP": bila tautannya ke program BNSP di web utama, pindahkan ke "Tautan program BNSP di web utama" supaya "Kabari saya" aktif.
+
 ## "Kabari saya"
 
 Satu permintaan per pengguna per kursus (kunci unik di database; klik ganda/serentak tidak menggandakan). Hanya lulusan yang bersertifikat, dan hanya untuk kursus yang punya program BNSP (selain itu 403/404 di server). Permintaan **baru** mengirim email ke `SALES_EMAIL` lewat antrean dan memicu event **Lead** di Meta Conversions API (server): dengan persetujuan cookie membawa email/telepon/nama ter-hash, tanpa persetujuan hanya `external_id` buram (kebijakan E2-3). `SALES_EMAIL` kosong = permintaan tetap tersimpan, tidak ada email (dicatat di log).

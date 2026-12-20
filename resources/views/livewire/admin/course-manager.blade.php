@@ -524,7 +524,7 @@
                                             @error('bnsp_certification_link') <p class="text-red-500 text-xs mt-1.5">
                                                 {{ $message }}
                                             </p> @enderror
-                                            <p class="text-xs text-gray-500 mt-1">Opsional. Link pendaftaran sertifikasi BNSP.
+                                            <p class="text-xs text-gray-500 mt-1">Opsional, cara lama. Dipakai hanya bila kolom "Tautan program BNSP di web utama" kosong. Tombol tampil setelah peserta lulus (dan tugas akhirnya disetujui, bila tugas akhir aktif).
                                             </p>
                                         </div>
 

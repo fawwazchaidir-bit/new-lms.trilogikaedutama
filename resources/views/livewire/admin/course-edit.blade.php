@@ -332,7 +332,7 @@
                                 placeholder="https://lsp.trilogika.id/register/...">
                             @error('bnsp_certification_link') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
                             @enderror
-                            <p class="text-xs text-gray-500 mt-1">Opsional. Link pendaftaran sertifikasi BNSP yang akan ditampilkan setelah siswa menyelesaikan tugas.</p>
+                            <p class="text-xs text-gray-500 mt-1">Opsional, cara lama. Dipakai hanya bila kolom "Tautan program BNSP di web utama" kosong. Tombol tampil setelah peserta lulus (dan tugas akhirnya disetujui, bila tugas akhir aktif).</p>
                         </div>
 
                         <div class="flex items-center gap-2 text-sm text-indigo-700 bg-indigo-100 px-3 py-2 rounded-lg">

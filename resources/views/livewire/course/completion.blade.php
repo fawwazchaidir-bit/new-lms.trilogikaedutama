@@ -152,7 +152,12 @@
                     @if($certificationUrl || $alumniCode)
                         <div class="mt-8 text-left rounded-2xl border border-indigo-100 bg-indigo-50/50 p-6" data-bridge>
                             <h3 class="text-lg font-bold text-gray-900 mb-1">Langkah berikutnya: program sertifikasi BNSP</h3>
-                            <p class="text-sm text-gray-600 mb-4">Kelas ini memberi sertifikat penyelesaian e-learning. Program sertifikasi BNSP dijual terpisah di web utama, lengkap dengan uji kompetensinya.</p>
+                            @if($legacyLink)
+                                {{-- E19: tautan cadangan (kolom lama), bisa domain LSP, jadi tidak menyebut "web utama". --}}
+                                <p class="text-sm text-gray-600 mb-4" data-bridge-legacy>Kelas ini memberi sertifikat penyelesaian e-learning. Program sertifikasi BNSP diselenggarakan terpisah, lengkap dengan uji kompetensinya. Persyaratan dan jadwalnya ada di halaman pendaftaran.</p>
+                            @else
+                                <p class="text-sm text-gray-600 mb-4">Kelas ini memberi sertifikat penyelesaian e-learning. Program sertifikasi BNSP dijual terpisah di web utama, lengkap dengan uji kompetensinya.</p>
+                            @endif
 
                             @if($alumniCode)
                                 <div class="mb-4 rounded-xl bg-white p-4 border border-indigo-100" data-alumni-code data-alumni-status="{{ $alumniCode['status'] }}">
@@ -173,11 +178,14 @@
                                     <a href="{{ $certificationUrl }}" target="_blank" rel="noopener" data-bnsp-link
                                         class="inline-flex items-center justify-center px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition">Lihat Program Sertifikasi BNSP</a>
 
-                                    @if($notified)
-                                        <p class="inline-flex items-center text-sm font-semibold text-emerald-700" data-notified role="status">Terima kasih, kami akan mengabari Anda tentang jadwal batch berikutnya.</p>
-                                    @else
-                                        <button type="button" wire:click="notifyMe" wire:loading.attr="disabled" data-notify-me
-                                            class="inline-flex items-center justify-center px-6 py-3 border-2 border-indigo-600 text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition disabled:opacity-60">Kabari saya jadwal batch berikutnya</button>
+                                    {{-- "Kabari saya" hanya untuk related_certification_url (E13); tautan cadangan hanya tombol di atas. --}}
+                                    @if($canNotify)
+                                        @if($notified)
+                                            <p class="inline-flex items-center text-sm font-semibold text-emerald-700" data-notified role="status">Terima kasih, kami akan mengabari Anda tentang jadwal batch berikutnya.</p>
+                                        @else
+                                            <button type="button" wire:click="notifyMe" wire:loading.attr="disabled" data-notify-me
+                                                class="inline-flex items-center justify-center px-6 py-3 border-2 border-indigo-600 text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition disabled:opacity-60">Kabari saya jadwal batch berikutnya</button>
+                                        @endif
                                     @endif
                                 </div>
                             @endif
@@ -186,67 +194,6 @@
                 @endif
             </div>
         </div>
-
-        {{-- BNSP Certification Recommendation --}}
-        @if($showBnspRecommendation && $bnspLink)
-            <div class="mt-8">
-                <div
-                    class="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-400 rounded-2xl p-6 shadow-xl relative overflow-hidden">
-                    {{-- Decorative elements --}}
-                    <div class="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2">
-                    </div>
-                    <div
-                        class="absolute bottom-0 left-0 w-16 h-16 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2">
-                    </div>
-
-                    <div class="relative z-10 text-center">
-                        <div class="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full mb-4 shadow-lg">
-                            <span class="text-3xl">🎯</span>
-                        </div>
-
-                        <h3 class="text-xl font-bold text-white mb-2">Tingkatkan Kompetensi Anda!</h3>
-                        <p class="text-white/90 mb-4">Anda memenuhi syarat untuk mengikuti Sertifikasi Kompetensi BNSP</p>
-
-                        <div class="flex flex-wrap justify-center gap-3 mb-5 text-sm">
-                            <span class="inline-flex items-center gap-1.5 bg-white/20 text-white px-3 py-1.5 rounded-full">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M5 13l4 4L19 7" />
-                                </svg>
-                                Diakui Nasional
-                            </span>
-                            <span class="inline-flex items-center gap-1.5 bg-white/20 text-white px-3 py-1.5 rounded-full">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M5 13l4 4L19 7" />
-                                </svg>
-                                Meningkatkan Daya Saing
-                            </span>
-                            <span class="inline-flex items-center gap-1.5 bg-white/20 text-white px-3 py-1.5 rounded-full">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M5 13l4 4L19 7" />
-                                </svg>
-                                Berlaku di Seluruh Indonesia
-                            </span>
-                        </div>
-
-                        <a href="{{ $bnspLink }}" target="_blank" rel="noopener noreferrer"
-                            class="inline-flex items-center justify-center gap-2 px-8 py-3 bg-white text-amber-600 rounded-xl font-bold hover:bg-gray-100 transition shadow-lg">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            Daftar Sertifikasi BNSP
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        @endif
 
         {{-- Recommended Courses --}}
         @if(count($recommendedCourses) > 0)
