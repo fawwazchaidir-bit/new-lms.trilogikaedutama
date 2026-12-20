@@ -25,3 +25,23 @@ Pertahanan tambahan yang sudah ada:
 - `legacyLink` dikunci (`#[Locked]`) sehingga tidak bisa diubah dari browser.
 
 Catatan rilis: tidak ada migrasi atau `.env` baru. Admin memindahkan "Link Sertifikasi BNSP" yang mengarah ke web utama ke kolom "Tautan program BNSP di web utama" (instruksi bagian 5).
+
+## Tambahan: PR #43 — E8 Lead sisi server (Meta CAPI) untuk form In-House (20 Des 2026)
+
+Head `a5e172d`, basis `main` @ `b108d0d`. Ini MINOR E8 yang sebelumnya ditunda sampai E13 masuk (`docs/AUDIT-PAKET-E-PR36-39.md` bagian 3).
+
+| Uji | Hasil |
+|---|---|
+| CI lokal #43 + main | 2.198 lulus |
+| CI lokal gabungan main + #43 + #44 | 2.220 lulus, tanpa konflik |
+
+**Putusan: layak merge.** Polanya sama dengan Lead "Kabari saya" E13 yang sudah diaudit (`MetaCapi::leadRequestEvent`):
+- `event_id` `inhouse-{id}` sama dengan Pixel di halaman konfirmasi, sehingga Meta mendeduplikasi event browser dan server.
+- Dengan persetujuan cookie: email/telepon/nama di-hash, ditambah fbp/fbc/IP/UA. Tanpa persetujuan: hanya `external_id` buram, dan bila `META_CAPI_WITHOUT_CONSENT` mati tidak ada event sama sekali.
+- Nama instansi, jumlah peserta, catatan, dan email mentah tidak pernah dikirim ke Meta (ada test).
+- Hanya event `Lead`, tanpa `Purchase`, dan jalur uang D3 tidak disentuh.
+- Pengiriman berjalan setelah respons (`defer`), sehingga Meta yang gagal atau timeout tidak mengganggu pengisi form dan hanya dicatat di log tanpa data pribadi.
+- Klik ganda, bot, isian tidak sah, dan permintaan yang terkena batas tidak menghasilkan event.
+- Satu berkas test baru (12 test). Test lama tidak diubah.
+
+Catatan rilis: aktif hanya bila Pixel + token CAPI terisi dan `PROGRAM_INHOUSE_FORM=true`. Tidak ada migrasi atau `.env` baru.
