@@ -1,5 +1,7 @@
 # Kontrak Integrasi LMS ↔ FMS (Financial Management System)
 
+> **DIGANTIKAN (20 Des 2026)** oleh `docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md` (branch `claude/jolly-brown-k2zgu0`, commit `52b6d9a`) beserta koreksi audit `docs/AUDIT-KONTRAK-LMS-FMS-v1.md`. Endpoint `participant-payments` dan alur invoice bayar belakangan di dokumen ini **tidak dipakai**. Dokumen ini dipertahankan sebagai arsip.
+
 **Status:** RANCANGAN v1, 18 Des 2026. Menunggu keputusan finance/pemilik di bagian 11 sebelum dikerjakan.
 **Pemilik:** CEO Trilogika Edutama
 **Sistem:**
