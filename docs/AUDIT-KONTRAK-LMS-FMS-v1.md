@@ -100,3 +100,20 @@ Tambahkan di §7 Jadwal:
 1. Penyusun kontrak memasukkan A1–A5 (dan C1–C5 bila disetujui) ke `KONTRAK-INTEGRASI-LMS-FMS-v1.md`, lalu status diubah dari DRAFT menjadi DISETUJUI.
 2. Developer LMS mengerjakan L-1 s.d. L-6 dalam satu PR dari `main` setelah rilis 3a. Auditor mengaudit PR itu seperti PR Paket E.
 3. Auditor menyiapkan paket rilis Gelombang 3a + checklist deploy, target live sebelum 31 Des (A5).
+
+## 6. Audit ulang: PR #45, kontrak v1 DISETUJUI (21 Des 2026)
+
+Head `b2e7b8e`, satu berkas `docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md`. Isinya hanya dokumentasi, jadi tidak perlu CI.
+
+**Putusan: layak merge.** A1–A5 dan C1–C5 masuk lengkap, dan tabel perubahannya ada di §10.
+
+Tambahan penyusun yang dicek auditor ke kode di `1f9a233`:
+- Status lunas hanya ditulis di **satu tempat**: `CheckoutService::applyGatewayStatus` (`$tx->update(['status' => 'paid', ...])`), di dalam `DB::transaction`. Pelunasan manual admin (`TransactionManager`) juga lewat fungsi itu dengan `payment_type = manual`. Tidak ditemukan update massal lewat query builder ke status lunas. Jadi observer `updated` + `wasChanged('status')` menangkap semua jalur. **Benar.**
+- `Transaction::paidMoment()` ada. **Benar.**
+- Pada pelunasan manual, `raw_response.gross_amount` = `transactions.amount`, yang bisa berpecahan. Ini aman karena baris manual berstatus `perlu_ditinjau` (`MANUAL_PAYMENT`).
+
+**Catatan A1-b (untuk PR L-1; tidak mengubah API FMS, jadi tidak perlu membuka kunci kontrak):**
+- Pembayaran ganda selalu terjadi **sesudah** transaksi lunas. D3 (`flagDuplicatePayment`) menandai `needs_review_at` pada transaksi yang biasanya sudah punya baris outbox **terkirim**.
+- Aturan L-1 sekarang hanya memindahkan baris yang **belum** terkirim ke `perlu_ditinjau`. Akibatnya uang kedua tidak muncul sama sekali di halaman outbox admin LMS dan baru terlihat lewat selisih harian F-5.
+- **Wajib di PR L-1:** bila `needs_review_at` terisi pada transaksi yang barisnya sudah terkirim, buat entri tinjauan terpisah yang tidak dikirim ke FMS, dengan status `perlu_ditinjau`, alasan `DUPLICATE_PAYMENT`, kode yang dibayar, dan nominalnya. Finance melihatnya di daftar yang sama lalu memproses refund Midtrans.
+- Ditambah test: lunas → terkirim → pembayaran kedua lewat kode lama → muncul satu entri tinjauan, tanpa kwitansi kedua.
