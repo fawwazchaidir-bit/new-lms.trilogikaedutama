@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * L-7: satu baris riwayat tindakan admin pada baris outbox FMS (tabel fms_tindakan_admin). HANYA TAMBAH: tidak ada updated_at dan
+ * tidak ada jalur kode yang mengubah atau menghapus baris riwayat. Tanpa data pembeli (lihat migrasinya).
+ *
+ * Tanpa foreign key (outbox_id, user_id): jejak tetap ada walau baris outbox atau admin kelak dihapus.
+ */
+class FmsTindakanAdmin extends Model
+{
+    public const UPDATED_AT = null;
+
+    public const AKSI_LEPAS = 'lepas';
+
+    public const AKSI_TUTUP = 'tutup';
+
+    public const AKSI_COBA_LAGI = 'coba_lagi';
+
+    public const AKSI_KIRIM_ULANG = 'kirim_ulang';
+
+    public const AKSI = [
+        self::AKSI_LEPAS,
+        self::AKSI_TUTUP,
+        self::AKSI_COBA_LAGI,
+        self::AKSI_KIRIM_ULANG,
+    ];
+
+    /** Nama tindakan untuk pesan dan tampilan (bahasa antarmuka admin). */
+    public const LABEL = [
+        self::AKSI_LEPAS => 'Lepas ke antrean',
+        self::AKSI_TUTUP => 'Tutup tanpa kwitansi',
+        self::AKSI_COBA_LAGI => 'Coba lagi',
+        self::AKSI_KIRIM_ULANG => 'Kirim ulang manual',
+    ];
+
+    protected $table = 'fms_tindakan_admin';
+
+    protected $fillable = [
+        'outbox_id',
+        'transaction_id',
+        'user_id',
+        'aksi',
+        'dari_status',
+        'ke_status',
+        'alasan_sebelum',
+        'catatan',
+        'kunci_idempotensi',
+        'percobaan_manual',
+        'persetujuan_periode',
+        'payload_sha256_sebelum',
+        'payload_sha256_sesudah',
+    ];
+
+    protected $casts = [
+        'outbox_id' => 'integer',
+        'transaction_id' => 'integer',
+        'user_id' => 'integer',
+        'percobaan_manual' => 'integer',
+        'persetujuan_periode' => 'boolean',
+        'created_at' => 'datetime',
+    ];
+
+    public function outbox()
+    {
+        return $this->belongsTo(FmsOutbox::class, 'outbox_id');
+    }
+
+    public function admin()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+}

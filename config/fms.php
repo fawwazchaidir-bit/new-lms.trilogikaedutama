@@ -72,4 +72,18 @@ return [
     */
     'http_timeout' => (int) (env('FMS_HTTP_TIMEOUT') ?: 12),
     'batch_size' => (int) (env('FMS_SEND_BATCH') ?: 25),
+
+    /*
+    | L-7 (K-U2): umur (hari) baris terkirim atau ditutup sebelum nama, email, dan NPWP pembeli di payload_json dikosongkan oleh
+    | fms:outbox-prune. Bawaan 90 hari; nilai kurang dari 1 jatuh ke bawaan.
+    */
+    'retention_days' => (int) (env('FMS_RETENTION_DAYS') ?: 90),
+
+    /*
+    | L-7: alamat penerima email ringkasan "ada baris perlu_ditinjau baru" (perintah fms:notify-review). KOSONG = MATI (tidak ada
+    | email). Sengaja bukan FINANCE_EMAIL (kotak masuk permintaan invoice). Email hanya berisi hitungan, tanpa data pembeli.
+    | Jeda minimal antar email (menit) mencegah banjir.
+    */
+    'review_notify_email' => (string) env('FMS_REVIEW_NOTIFY_EMAIL', ''),
+    'review_notify_interval' => (int) (env('FMS_REVIEW_NOTIFY_INTERVAL') ?: 60),
 ];

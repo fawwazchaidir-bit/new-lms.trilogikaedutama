@@ -67,6 +67,36 @@ final class FmsConfig
         return $size > 0 ? $size : 25;
     }
 
+    /** Bawaan umur retensi payload (K-U2): 90 hari sesudah status akhir. */
+    public const DEFAULT_RETENTION_DAYS = 90;
+
+    /** Bawaan jeda minimal antar email ringkasan (menit). */
+    public const DEFAULT_REVIEW_NOTIFY_INTERVAL = 60;
+
+    /** L-7 (K-U2): umur (hari) sebelum data pribadi pembeli di payload baris terkirim atau ditutup dikosongkan. Nilai kurang dari 1 jatuh ke bawaan. */
+    public static function retentionDays(): int
+    {
+        $days = (int) config('fms.retention_days');
+
+        return $days >= 1 ? $days : self::DEFAULT_RETENTION_DAYS;
+    }
+
+    /** L-7: alamat email ringkasan finance, atau null (kosong atau tidak sah = fitur mati). */
+    public static function reviewNotifyEmail(): ?string
+    {
+        $email = trim((string) config('fms.review_notify_email'));
+
+        return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
+    }
+
+    /** L-7: jeda minimal antar email ringkasan, dalam menit (kurang dari 1 jatuh ke bawaan). */
+    public static function reviewNotifyIntervalMinutes(): int
+    {
+        $minutes = (int) config('fms.review_notify_interval');
+
+        return $minutes >= 1 ? $minutes : self::DEFAULT_REVIEW_NOTIFY_INTERVAL;
+    }
+
     /**
      * Kredensial LENGKAP sebuah target, atau null bila ada yang kosong atau URL-nya bukan http(s). Hasilnya memuat rahasia:
      * JANGAN dicatat ke log, pesan galat, atau tampilan; pemanggil hanya memakainya untuk menandatangani permintaan.
