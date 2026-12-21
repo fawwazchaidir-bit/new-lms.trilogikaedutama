@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Fms\Concerns\SimulatesMidtransPayments;
 use Tests\TestCase;
 
@@ -111,9 +112,7 @@ class FmsObserverDatabaseErrorsTest extends TestCase
 
     // ------------------------------------------------------------------ F1 / KS-1 / F4
 
-    /**
-     * @dataProvider databaseFailures
-     */
+    #[DataProvider('databaseFailures')]
     public function test_galat_database_di_penyusun_payload_naik_dan_membatalkan_seluruh_pelunasan(\Closure $makeError, bool $rollbackVisible): void
     {
         $buyer = $this->makeUser('student');
