@@ -45,6 +45,9 @@ class CourseEdit extends Component
     // Paket E (E17): lama akses sekali beli, dalam hari. Kosong = tanpa batas waktu. Hanya admin.
     public $access_duration_days = '';
 
+    // L-3 (integrasi FMS): kode produk FMS, format EL-[program]-[level]. Kosong = kursus tetap bisa dibeli, transaksinya perlu ditinjau. Hanya admin.
+    public $fms_product_code = '';
+
     // Paket E (E12): hanya admin
     public $is_self_paced = false;
     public $material_basis = '';
@@ -68,6 +71,7 @@ class CourseEdit extends Component
         'certification_requirements' => 'nullable|string|max:500',
         'alumni_discount_percent' => 'nullable|integer|min:0|max:50',
         'access_duration_days' => 'nullable|integer|min:1|max:3650',
+        'fms_product_code' => ['nullable', 'string', 'max:64', 'regex:'.Course::FMS_PRODUCT_CODE_PATTERN],
         'is_self_paced' => 'boolean',
         'material_basis' => 'nullable|string|max:1000',
     ];
@@ -97,6 +101,7 @@ class CourseEdit extends Component
         $this->certification_requirements = $course->certification_requirements ?? '';
         $this->alumni_discount_percent = $course->alumni_discount_percent ?? '';
         $this->access_duration_days = $course->access_duration_days ?? '';
+        $this->fms_product_code = $course->fms_product_code ?? '';
         $this->is_self_paced = (bool) $course->is_self_paced;
         $this->material_basis = (string) $course->material_basis;
     }
@@ -110,12 +115,15 @@ class CourseEdit extends Component
         // Paket E (E11): tautan hasil tempel sering membawa spasi di ujung; buang dulu supaya tidak ditolak percuma.
         $this->related_certification_url = trim((string) $this->related_certification_url);
 
+        // L-3: kode produk diketik admin dengan huruf apa saja dan spasi di ujung; disimpan huruf besar (format EL-...).
+        $this->fms_product_code = strtoupper(trim((string) $this->fms_product_code));
+
         // Tautan program BNSP wajib https dan di domain web utama.
         $rules['related_certification_url'] = ['nullable', 'string', 'max:500', new MainSiteUrl];
 
         // Isian ini hanya milik admin: instruktur tidak melihatnya, jadi nilainya tidak ikut divalidasi.
         if (!auth()->user()->hasRole('admin')) {
-            unset($rules['related_certification_url'], $rules['certification_price_label'], $rules['certification_requirements'], $rules['alumni_discount_percent'], $rules['access_duration_days'], $rules['is_self_paced'], $rules['material_basis']);
+            unset($rules['related_certification_url'], $rules['certification_price_label'], $rules['certification_requirements'], $rules['alumni_discount_percent'], $rules['access_duration_days'], $rules['fms_product_code'], $rules['is_self_paced'], $rules['material_basis']);
         }
 
         $this->validate($rules);
@@ -159,6 +167,12 @@ class CourseEdit extends Component
             $data['access_duration_days'] = $this->access_duration_days === '' || $this->access_duration_days === null
                 ? null
                 : (int) $this->access_duration_days;
+            // L-3: kode produk FMS (kosong = null). Berlaku untuk transaksi yang BARU lunas; yang sudah masuk outbox tidak berubah.
+            // Hanya ditulis bila kolomnya ada (atribut termuat dari database): kode terpasang sebelum migrasi tidak boleh membuat
+            // admin gagal menyimpan kursus apa pun.
+            if (array_key_exists('fms_product_code', $this->course->getAttributes())) {
+                $data['fms_product_code'] = $this->fms_product_code === '' ? null : $this->fms_product_code;
+            }
             // E12: penanda e-learning mandiri (Post-Test tanpa batas percobaan) dan "Dasar Materi" untuk halaman 2 sertifikat.
             // Berlaku untuk sertifikat BARU; sertifikat yang sudah terbit tidak berubah.
             $data['is_self_paced'] = (bool) $this->is_self_paced;

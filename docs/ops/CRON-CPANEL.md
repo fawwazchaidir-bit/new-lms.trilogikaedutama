@@ -258,3 +258,27 @@ jadi jalankan manual (bagian 7 menjelaskan syarat memasang scheduler). Pola sama
 - `optimize:clear` dan `cache:clear` aman bagi pengingat selama pengaman "Tidak menumpuk" aktif (bagian 7), tetapi tetap hindari bila tidak perlu.
 - Jangan `queue:flush` tanpa izin pemilik; ekspor `jobs` sebelum menghapus baris apa pun.
 - Jangan menempelkan `.env`, kunci, isi `failed_jobs.exception`, atau alamat peserta ke chat/tiket/commit.
+- Jangan memasang cron `fms:send-outbox` (bagian 13) sebelum `FMS_SYNC_ENABLED` dan kredensial target diputuskan pemilik; jangan memasukkannya ke `schedule:run` atau `routes/console.php`, dan jangan menempelkan Key ID, rahasia, atau isi payload FMS ke chat/tiket/commit.
+
+## 13. Pengirim outbox FMS (`fms:send-outbox`)
+
+Integrasi penjualan LMS ke FMS (tugas L-1 s.d. L-6; ringkasannya di `docs/paket-fms/L1-L6-OUTBOX-FMS.md`) mencatat penjualan lunas ke tabel `fms_outbox` dan mengirimnya lewat perintah ini. Pengiriman **tidak** lewat antrean email (bagian 1-3) dan **tidak** lewat `schedule:run` (bagian 7): satu entri crontab tersendiri, supaya tidak berebut jatah 1 job per menit milik email dan tidak bergantung pada scheduler yang belum dipasang.
+
+Entri crontab (**tambahkan sebagai baris baru; jangan mengubah baris worker di bagian 2**):
+
+```cron
+* * * * * /usr/local/bin/ea-php82 <APP>/artisan fms:send-outbox --limit=25 >> ~/fms-outbox.log 2>&1
+```
+
+| Hal | Perilaku |
+|---|---|
+| Bawaan aman | `FMS_SYNC_ENABLED=false` (bawaan): outbox terisi, **tidak ada permintaan keluar**; perintah hanya mencetak satu baris "mati" per eksekusi. Pasang cron ini hanya ketika saklar akan dinyalakan. |
+| Syarat kirim | Saklar menyala **dan** target ada di `FMS_SYNC_SEND_TARGETS` (bawaan = `FMS_SYNC_TARGETS`) **dan** URL, Key ID, rahasia target terisi. Target yang kredensialnya belum lengkap dilaporkan di keluaran dan di halaman Outbox FMS, bukan galat. |
+| Tumpang tindih | Aman: tiap baris diklaim dengan kunci baris (`locked_until`), jadi dua eksekusi tidak mengirim baris yang sama. Klaim dari proses yang mati lepas sendiri setelah batas waktu permintaan + 60 detik. |
+| Laju | `--limit=25` baris per eksekusi (bawaan `FMS_SEND_BATCH`). Menguras ribuan baris (backfill Januari) dengan `--limit` lebih besar bila perlu; batas waktu tiap permintaan `FMS_HTTP_TIMEOUT` (bawaan 12 detik). FMS yang mati menghentikan target itu setelah 3 gangguan beruntun, jadi eksekusi tidak menumpuk. |
+| Keluaran | Hanya hitungan dan nama target; **tidak pernah** URL, Key ID, rahasia, isi payload, atau data pembeli. Eksekusi sehat tanpa pekerjaan tidak mencetak apa pun (`-v` untuk melihat ringkasannya). |
+| Memeriksa tanpa mengirim | `/usr/local/bin/ea-php82 <APP>/artisan fms:send-outbox --dry-run` (tidak ada permintaan, tidak ada baris berubah). `--target=staging` membatasi ke satu target. |
+| Pemantauan | Admin → **Outbox FMS**: hitungan per status dan target, "Percobaan kirim terakhir", dan peringatan bila ada baris menunggu yang lewat jadwal lebih dari 15 menit (tanda cron tidak berjalan). `tail -n 50 ~/fms-outbox.log` untuk keluaran cron. |
+| Rotasi log | `~/fms-outbox.log` tumbuh dengan `>>`; pangkas seperti bagian 9: `0 3 * * 0 tail -n 1000 "$HOME/fms-outbox.log" > "$HOME/fms-outbox.log.tmp" && cat "$HOME/fms-outbox.log.tmp" > "$HOME/fms-outbox.log" && rm -f "$HOME/fms-outbox.log.tmp"` |
+| Mematikan cepat | Ubah `FMS_SYNC_ENABLED=false` di `.env` (SOP aman `.env`, bagian 7 langkah 5) lalu `config:clear` bila konfigurasi di-cache; atau hapus entri cron. Pelunasan dan checkout tidak terpengaruh dua-duanya. |
+

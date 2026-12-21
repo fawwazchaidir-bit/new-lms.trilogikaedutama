@@ -49,5 +49,10 @@
         <div class="text-[12px] text-primary font-semibold text-right">Kode {{ $page->promo['code'] }} diterapkan</div>
     @endif
 
+    {{-- L-4: aturan masa akses (hanya bila courses.access_duration_days terisi). --}}
+    @if ($accessRule = \App\Support\ProgramClaims::accessRule($course))
+        <p class="mt-3 text-[12px] leading-relaxed text-muted font-semibold" data-access-rule>{{ $accessRule }}.</p>
+    @endif
+
     <p class="mt-3 text-[12px] leading-relaxed text-muted">Kelas e-learning tanpa sesi live. Program Pelatihan &amp; Sertifikasi BNSP dijual terpisah di web utama.</p>
 </aside>

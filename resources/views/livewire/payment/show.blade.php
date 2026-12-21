@@ -7,6 +7,10 @@
     $item = $transaction->bundle_id ? $transaction->bundle : $transaction->course;
     $payable = ! $transaction->needs_review_at && $transaction->amount > 0;
     $page = $transaction->course ? \App\Support\ProgramPage::forCourse($transaction->course) : null;
+    // L-4: aturan masa akses untuk syarat pembelian dan ringkasan bundle (hanya bila access_duration_days terisi).
+    $accessRule = $transaction->bundle_id
+        ? \App\Support\ProgramClaims::accessRuleForCourses($transaction->bundle?->courses ?? [])
+        : \App\Support\ProgramClaims::accessRule($transaction->course);
     $user = $transaction->user;
     $carry = (bool) config('checkout.carry_method_to_snap');
     // Metode yang bisa dipakai untuk nominal ini (gerai/paylater punya batas nominal); kosong = pilihan disembunyikan.
@@ -56,6 +60,9 @@
                     <span class="text-[14px] text-muted font-semibold">Total</span>
                     <span class="text-[24px] font-extrabold text-ink" data-summary-total>{{ \App\Support\ProgramClaims::rupiah($amount) }}</span>
                 </div>
+                @if ($accessRule)
+                    <p class="mt-3 text-[12px] leading-relaxed text-muted font-semibold" data-access-rule>{{ $accessRule }}.</p>
+                @endif
             </aside>
         @endif
     </div>
@@ -96,7 +103,7 @@
                 <div class="mb-4" data-ack-block>
                     <label class="flex gap-3 items-start cursor-pointer min-h-[44px]">
                         <input type="checkbox" wire:model="ack" class="mt-0.5 w-6 h-6 shrink-0 rounded border-line text-primary focus:ring-primary/30" data-elearning-ack>
-                        <span class="text-[14px] lg:text-[15px] text-body leading-snug">{{ config('checkout.elearning_ack_text') }}</span>
+                        <span class="text-[14px] lg:text-[15px] text-body leading-snug">{{ config('checkout.elearning_ack_text') }}@if ($accessRule)<span class="block mt-1 text-[13px] text-muted" data-access-rule>{{ $accessRule }}.</span>@endif</span>
                     </label>
                     @error('ack') <p class="text-red-600 text-[13px] mt-1" role="alert">{{ $message }}</p> @enderror
                 </div>
@@ -169,7 +176,7 @@
                 <div class="mb-5" data-ack-block>
                     <label class="flex gap-3 items-start cursor-pointer min-h-[44px]">
                         <input type="checkbox" id="ack-checkbox" class="mt-0.5 w-6 h-6 shrink-0 rounded border-line text-primary focus:ring-primary/30" data-elearning-ack>
-                        <span class="text-[14px] lg:text-[15px] text-body leading-snug">{{ config('checkout.elearning_ack_text') }}</span>
+                        <span class="text-[14px] lg:text-[15px] text-body leading-snug">{{ config('checkout.elearning_ack_text') }}@if ($accessRule)<span class="block mt-1 text-[13px] text-muted" data-access-rule>{{ $accessRule }}.</span>@endif</span>
                     </label>
                     <p id="ack-error" class="hidden text-red-600 text-[13px] mt-1" role="alert">Centang pernyataan di atas untuk melanjutkan.</p>
                 </div>

@@ -117,6 +117,17 @@
                 </svg>
                 <span class="mx-8 text-sm">Permintaan In-House</span>
             </a>
+
+            <!-- L-1: outbox penjualan ke FMS -->
+            <a href="{{ route('admin.fms-outbox.index') }}" data-nav-fms-outbox
+                class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.fms-outbox.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                <svg class="w-5 h-5 {{ request()->routeIs('admin.fms-outbox.*') ? 'text-white' : 'text-gray-500' }}"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span class="mx-8 text-sm">Outbox FMS</span>
+            </a>
             @endrole
 
             <!-- Enrollment -->

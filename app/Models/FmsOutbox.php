@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * L-1: baris antrean keluar penjualan LMS ke FMS (tabel fms_outbox). Satu baris per (transaksi, target, dedupe_key).
+ *
+ * Dua jenis (kolom kind):
+ *  - 'sale'   : penjualan yang dikirim ke FMS (payload beku, dikirim fms:send-outbox);
+ *  - 'review' : entri tinjauan INTERNAL yang tidak pernah dikirim (mis. pembayaran ganda yang datang sesudah penjualan
+ *               terkirim), selalu berstatus perlu_ditinjau dan bertarget konstan '*'.
+ *
+ * transaction_id sengaja tanpa foreign key (lihat migrasi): baris tetap ada walau transaksinya dihapus, jadi relasi
+ * transaction() bisa menghasilkan null.
+ */
+class FmsOutbox extends Model
+{
+    protected $table = 'fms_outbox';
+
+    // ------------------------------------------------------------------ jenis
+
+    public const KIND_SALE = 'sale';
+
+    public const KIND_REVIEW = 'review';
+
+    /** Target entri tinjauan: tidak dikirim ke target mana pun. */
+    public const TARGET_REVIEW = '*';
+
+    /** dedupe_key baris penjualan (satu per transaksi dan target). */
+    public const DEDUPE_SALE = 'sale';
+
+    // ------------------------------------------------------------------ status
+
+    public const STATUS_PENDING = 'menunggu';
+
+    public const STATUS_SENT = 'terkirim';
+
+    /** 401/400/403 dari FMS (konfigurasi): berhenti sampai diperbaiki. */
+    public const STATUS_FAILED = 'gagal';
+
+    /** Tidak dikirim otomatis; admin dan finance memutuskan. */
+    public const STATUS_NEEDS_REVIEW = 'perlu_ditinjau';
+
+    public const STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_SENT,
+        self::STATUS_FAILED,
+        self::STATUS_NEEDS_REVIEW,
+    ];
+
+    // ------------------------------------------------------------------ alasan_kode
+
+    /** D3 menandai transaksi (needs_review_at): nominal tidak cocok dan sebagainya. Catatannya disalin tanpa data pribadi. */
+    public const REASON_NEEDS_REVIEW = 'NEEDS_REVIEW';
+
+    /** Pembayaran ganda lewat dua kode (D3). */
+    public const REASON_DUPLICATE_PAYMENT = 'DUPLICATE_PAYMENT';
+
+    /** Pelunasan manual oleh admin (tanpa settlement Midtrans). Bawaan kontrak; menunggu keputusan finance. */
+    public const REASON_MANUAL_PAYMENT = 'MANUAL_PAYMENT';
+
+    /** Nominal pesanan di atas batas Rp 5.000.000 (e-meterai): ditandai, pembeli tidak ditolak. */
+    public const REASON_OVER_LIMIT = 'OVER_LIMIT';
+
+    /** Kursus belum punya kode produk FMS (courses.fms_product_code). */
+    public const REASON_PRODUCT_CODE_MISSING = 'PRODUCT_CODE_MISSING';
+
+    /** Periode akses tidak dapat dihitung: durasi kursus kosong atau enrollment lama tanpa batas. */
+    public const REASON_ACCESS_PERIOD_MISSING = 'ACCESS_PERIOD_MISSING';
+
+    /** Pembagian harga bundle menghasilkan nilai negatif pada satu item. */
+    public const REASON_BUNDLE_SPLIT_INVALID = 'BUNDLE_SPLIT_INVALID';
+
+    /**
+     * Tambahan di luar daftar awal: nominal Midtrans pada raw_response tidak ada atau tidak sama dengan nominal ditagih
+     * transaksi (di luar pembulatan). Tanpa ini nominal yang meragukan akan terkirim sebagai penjualan.
+     */
+    public const REASON_GROSS_AMOUNT_INVALID = 'GROSS_AMOUNT_INVALID';
+
+    /** 422 dari FMS dengan reason yang tidak dikenal LMS. */
+    public const REASON_FMS_REJECTED = 'FMS_REJECTED';
+
+    /**
+     * FMS menjawab 200/201 tetapi nomor kwitansi tidak terbaca di respons (bentuk respons menyimpang dari kontrak). Penjualan
+     * kemungkinan besar sudah tercatat di FMS; tidak ditandai terkirim tanpa kwitansi dan tidak diulang (FMS idempoten: pengulangan
+     * memutar ulang jawaban yang sama), melainkan perlu ditinjau supaya penyimpangannya terlihat.
+     */
+    public const REASON_FMS_NO_RECEIPT = 'FMS_NO_RECEIPT';
+
+    /**
+     * Urutan prioritas bila lebih dari satu alasan berlaku (yang pertama menjadi alasan_kode; semuanya dicatat di
+     * alasan_catatan). Alasan dari FMS (422) tidak ikut: mereka menggantikan, bukan bersaing.
+     */
+    public const REASON_PRIORITY = [
+        self::REASON_DUPLICATE_PAYMENT,
+        self::REASON_NEEDS_REVIEW,
+        self::REASON_MANUAL_PAYMENT,
+        self::REASON_PRODUCT_CODE_MISSING,
+        self::REASON_OVER_LIMIT,
+        self::REASON_ACCESS_PERIOD_MISSING,
+        self::REASON_BUNDLE_SPLIT_INVALID,
+        self::REASON_GROSS_AMOUNT_INVALID,
+    ];
+
+    /** Alasan penolakan 422 yang didefinisikan kontrak bagian 3 (disimpan apa adanya di alasan_kode dan last_reason). */
+    public const FMS_REASONS = [
+        'PERIOD_CLOSED',
+        'PRODUCT_CODE_UNKNOWN',
+        'AMOUNT_MISMATCH',
+        'AMOUNT_OVER_LIMIT',
+        'ACCESS_PERIOD_INVALID',
+        'BEFORE_START_DATE',
+    ];
+
+    protected $fillable = [
+        'transaction_id',
+        'target',
+        'kind',
+        'dedupe_key',
+        'status',
+        'alasan_kode',
+        'alasan_catatan',
+        'order_id',
+        'midtrans_transaction_id',
+        'gross_amount',
+        'payload_json',
+        'payload_sha256',
+        'attempts',
+        'next_attempt_at',
+        'last_attempt_at',
+        'locked_until',
+        'last_http_status',
+        'last_reason',
+        'last_error',
+        'receipt_number',
+        'sent_at',
+    ];
+
+    protected $attributes = [
+        'kind' => self::KIND_SALE,
+        'dedupe_key' => self::DEDUPE_SALE,
+        'status' => self::STATUS_PENDING,
+        'gross_amount' => 0,
+        'attempts' => 0,
+    ];
+
+    protected $casts = [
+        'transaction_id' => 'integer',
+        'gross_amount' => 'integer',
+        'attempts' => 'integer',
+        'last_http_status' => 'integer',
+        'next_attempt_at' => 'datetime',
+        'last_attempt_at' => 'datetime',
+        'locked_until' => 'datetime',
+        'sent_at' => 'datetime',
+    ];
+
+    /** Alasan dengan prioritas tertinggi dari daftar yang berlaku (null bila kosong atau tidak ada yang dikenal). */
+    public static function highestPriorityReason(array $reasons): ?string
+    {
+        foreach (self::REASON_PRIORITY as $reason) {
+            if (in_array($reason, $reasons, true)) {
+                return $reason;
+            }
+        }
+
+        return null;
+    }
+
+    /** Nilai alasan_kode yang dikenal LMS (filter dan tampilan halaman admin): alasan internal, alasan dari FMS (422), FMS_REJECTED, dan FMS_NO_RECEIPT. */
+    public static function knownReasons(): array
+    {
+        return array_values(array_unique(array_merge(self::REASON_PRIORITY, self::FMS_REASONS, [self::REASON_FMS_REJECTED, self::REASON_FMS_NO_RECEIPT])));
+    }
+
+    public function transaction()
+    {
+        return $this->belongsTo(Transaction::class);
+    }
+
+    public function isSale(): bool
+    {
+        return $this->kind === self::KIND_SALE;
+    }
+
+    public function isReview(): bool
+    {
+        return $this->kind === self::KIND_REVIEW;
+    }
+
+    public function scopeSales(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('kind'), self::KIND_SALE);
+    }
+
+    public function scopeReviews(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('kind'), self::KIND_REVIEW);
+    }
+
+    public function scopeWithStatus(Builder $query, string $status): Builder
+    {
+        return $query->where($query->qualifyColumn('status'), $status);
+    }
+}
