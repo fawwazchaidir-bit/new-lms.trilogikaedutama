@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Livewire\Admin\CourseEdit;
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -158,5 +161,62 @@ class CourseFmsProductCodeTest extends TestCase
 
         $this->assertSame('EL-PTOT-L4', $course->fresh()->fms_product_code);
         $this->assertEquals(175000, $course->fresh()->price);
+    }
+
+    public function test_admin_tetap_bisa_menyimpan_kursus_bila_kode_terpasang_sebelum_migrasi_kolom_kode_produk(): void
+    {
+        // Urutan deploy yang salah (kode lebih dulu, migrasi belakangan) tidak boleh menggagalkan admin menyimpan kursus.
+        // DDL meng-commit transaksi tes MySQL, jadi semua baris yang dibuat SESUDAH kolom dibuang (pengguna, peran, kursus)
+        // tidak ikut dibatalkan otomatis: dihapus lagi di finally supaya tes lain tidak melihat sisanya.
+        $productCode = require base_path('database/migrations/2026_12_25_100000_add_fms_product_code_to_courses_table.php');
+        $rolesBefore = DB::table('roles')->pluck('id')->all();
+        $categoriesBefore = DB::table('categories')->pluck('id')->all();
+        $countsBefore = $this->rowCounts();
+        $userIds = [];
+        $courseId = null;
+
+        try {
+            $productCode->down();
+            $this->assertFalse(Schema::hasColumn('courses', 'fms_product_code'));
+
+            $admin = $this->makeUser('admin');
+            $instructor = $this->makeUser('instructor');
+            $userIds = [$admin->id, $instructor->id];
+            $course = $this->makeCourse($instructor, ['slug' => 'sebelum-migrasi', 'title' => 'Sebelum Migrasi']);
+            $courseId = $course->id;
+
+            Livewire::actingAs($admin)->test(CourseEdit::class, ['course' => $course])
+                ->set('price', 250000)
+                ->call('update')
+                ->assertHasNoErrors();
+
+            $this->assertEquals(250000, Course::find($course->id)->price);
+        } finally {
+            $productCode->up();
+
+            if ($courseId !== null) {
+                Course::whereKey($courseId)->delete();
+            }
+            DB::table('model_has_roles')->whereIn('model_id', $userIds)->delete();
+            User::whereIn('id', $userIds)->delete();
+            DB::table('roles')->whereNotIn('id', $rolesBefore)->delete();
+            DB::table('categories')->whereNotIn('id', $categoriesBefore)->delete();
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
+        }
+
+        $this->assertTrue(Schema::hasColumn('courses', 'fms_product_code'));
+        $this->assertSame($countsBefore, $this->rowCounts(), 'tidak ada sisa baris di tabel mana pun');
+    }
+
+    /** @return array<string, int> jumlah baris tiap tabel (untuk memastikan tes DDL tidak meninggalkan sisa). */
+    private function rowCounts(): array
+    {
+        $counts = [];
+        foreach (Schema::getTableListing() as $table) {
+            $counts[$table] = DB::table($table)->count();
+        }
+        ksort($counts);
+
+        return $counts;
     }
 }

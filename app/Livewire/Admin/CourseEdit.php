@@ -168,7 +168,11 @@ class CourseEdit extends Component
                 ? null
                 : (int) $this->access_duration_days;
             // L-3: kode produk FMS (kosong = null). Berlaku untuk transaksi yang BARU lunas; yang sudah masuk outbox tidak berubah.
-            $data['fms_product_code'] = $this->fms_product_code === '' ? null : $this->fms_product_code;
+            // Hanya ditulis bila kolomnya ada (atribut termuat dari database): kode terpasang sebelum migrasi tidak boleh membuat
+            // admin gagal menyimpan kursus apa pun.
+            if (array_key_exists('fms_product_code', $this->course->getAttributes())) {
+                $data['fms_product_code'] = $this->fms_product_code === '' ? null : $this->fms_product_code;
+            }
             // E12: penanda e-learning mandiri (Post-Test tanpa batas percobaan) dan "Dasar Materi" untuk halaman 2 sertifikat.
             // Berlaku untuk sertifikat BARU; sertifikat yang sudah terbit tidak berubah.
             $data['is_self_paced'] = (bool) $this->is_self_paced;

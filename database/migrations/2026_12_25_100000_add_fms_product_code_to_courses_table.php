@@ -13,7 +13,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('courses') && ! Schema::hasColumn('courses', 'fms_product_code')) {
+        if (! Schema::hasColumn('courses', 'fms_product_code')) {
             Schema::table('courses', function (Blueprint $table) {
                 $table->string('fms_product_code', 64)->nullable();
             });
