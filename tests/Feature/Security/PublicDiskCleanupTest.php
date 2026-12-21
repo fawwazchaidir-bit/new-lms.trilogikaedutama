@@ -3,6 +3,7 @@
 namespace Tests\Feature\Security;
 
 use App\Support\PublicDiskCleanup;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -42,6 +43,21 @@ class PublicDiskCleanupTest extends TestCase
             'naik folder di tengah' => ['thumbnails/../../.env'],
             'naik folder yang kembali ke dalam' => ['x/../x/keep.jpg'],
             'karakter NUL' => ["thumbnails/a.jpg\0.png"],
+            // Flysystem melempar CorruptedPathDetected untuk karakter kontrol/Unicode kategori C; galat itu tidak ditelan Laravel.
+            'newline di ujung' => ["thumbnails/a.jpg\n"],
+            'carriage return di ujung' => ["thumbnails/a.jpg\r"],
+            'tab di tengah' => ["thumbnails/a\t.jpg"],
+            'karakter DEL' => ["thumbnails/a\x7F.jpg"],
+            'karakter lebar nol' => ["thumbnails/a\u{200B}.jpg"],
+            'UTF-8 rusak' => ["thumbnails/a\xC3\x28.jpg"],
+            // Skema boleh memuat titik, plus, dan minus (RFC 3986): wrapper seperti compress.zlib:// juga bukan berkas lokal.
+            'skema bertitik' => ['compress.zlib://x/a.jpg'],
+            'skema bertitik dan angka' => ['ssh2.sftp://u@h/a.jpg'],
+            'skema dengan plus' => ['git+ssh://h/a.jpg'],
+            // Keputusan konservatif: nama TELANJANG (tanpa folder) berformat "kata:sisa" tidak bisa dibedakan dari skema, jadi
+            // dibiarkan yatim. Unggahan lewat aplikasi selalu berada di dalam folder dan bernama hash, jadi ini hanya
+            // menyangkut data manual.
+            'nama telanjang berformat skema' => ['jam-10:30.jpg'],
         ];
     }
 
@@ -94,6 +110,32 @@ class PublicDiskCleanupTest extends TestCase
         PublicDiskCleanup::deleteReplaced('', 'thumbnails/baru.jpg');
 
         Storage::disk('public')->assertExists('x/keep.jpg');
+    }
+
+    public function test_delete_replaced_tidak_melempar_bila_penghapusan_gagal(): void
+    {
+        // Pembersihan berjalan SESUDAH baris dikomit: galat di sini tidak boleh membatalkan penyimpanan yang sudah sukses.
+        $disk = \Mockery::mock();
+        $disk->shouldReceive('delete')->once()->with('thumbnails/lama.jpg')->andThrow(new \RuntimeException('disk penuh'));
+        Storage::shouldReceive('disk')->with('public')->andReturn($disk);
+        Log::spy();
+
+        PublicDiskCleanup::deleteReplaced('thumbnails/lama.jpg', 'thumbnails/baru.jpg');
+
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    public function test_discard_unreferenced_tidak_melempar_bila_penghapusan_gagal(): void
+    {
+        // Dipanggil dari blok catch: galat pembersihan tidak boleh menutupi galat asli yang akan dilempar ulang.
+        $disk = \Mockery::mock();
+        $disk->shouldReceive('delete')->once()->with('thumbnails/baru.jpg')->andThrow(new \RuntimeException('disk penuh'));
+        Storage::shouldReceive('disk')->with('public')->andReturn($disk);
+        Log::spy();
+
+        PublicDiskCleanup::discardUnreferenced('thumbnails/baru.jpg', fn () => false);
+
+        Log::shouldHaveReceived('warning')->once();
     }
 
     public function test_discard_unreferenced_membuang_unggahan_yang_tidak_ditunjuk_baris(): void
