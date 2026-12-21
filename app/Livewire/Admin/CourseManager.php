@@ -71,6 +71,16 @@ class CourseManager extends Component
         'bnsp_certification_link' => 'nullable|url|max:500',
     ];
 
+    /**
+     * Middleware role: pada rute hanya berjalan saat halaman dimuat, bukan di /livewire/update, dan snapshot Livewire
+     * tidak kedaluwarsa serta tidak terikat pengguna. Peran dicek ulang di setiap permintaan lanjutan supaya mantan
+     * instruktur atau pengguna lain yang memegang snapshot tidak bisa menyimpan (atau membuat) kursus.
+     */
+    public function hydrate(): void
+    {
+        abort_unless(Auth::user()?->hasAnyRole(['admin', 'instructor']), 403, 'Unauthorized action.');
+    }
+
     public function updatedSearch()
     {
         $this->resetPage();

@@ -111,6 +111,18 @@ class CourseEdit extends Component
         $this->material_basis = (string) $course->material_basis;
     }
 
+    /**
+     * Kepemilikan dicek ulang di setiap permintaan lanjutan (pola yang sama dengan CourseCurriculum): rute hanya dijaga
+     * saat halaman dimuat, dan snapshot Livewire tidak kedaluwarsa serta tidak terikat pengguna. Tanpa ini pemilik lama
+     * (kursus sudah dipindah ke instruktur lain) atau pengguna lain yang memegang snapshot masih bisa menyimpan unggahan
+     * baru dan menghapus thumbnail lama kursus itu. $this->course dimuat ulang dari database di tiap permintaan.
+     */
+    public function hydrate(): void
+    {
+        $user = auth()->user();
+        abort_unless($user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id), 403, 'Unauthorized action.');
+    }
+
     public function update()
     {
         // Unique title validation rule (ignoring current course)
