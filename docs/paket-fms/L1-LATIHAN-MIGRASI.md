@@ -2,7 +2,7 @@
 
 Dilatih di MariaDB 10.11 lokal, database `lms_br_fms`, dengan **data sintetis** (tanpa data nyata; surel fiktif `@example.test`). Belum dilatih di MySQL 8 sungguhan (hosting produksi); sintaks yang dipakai (`CREATE TABLE`, `ALTER TABLE ADD`, indeks) standar untuk keduanya. Keluaran di bawah adalah keluaran nyata (hanya dirapikan: baris kosong dibuang).
 
-Cakupan dokumen ini hanya **skema**. Urutan deploy dan cara kerja integrasi secara keseluruhan ada di `docs/paket-fms/L1-L6-OUTBOX-FMS.md` (ditulis pada langkah berikutnya di PR yang sama).
+Cakupan dokumen ini hanya **skema**. Urutan deploy dan cara kerja integrasi secara keseluruhan ada di `docs/paket-fms/L1-L6-OUTBOX-FMS.md`.
 
 ## Isi migrasi (aditif)
 
