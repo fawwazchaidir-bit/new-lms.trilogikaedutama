@@ -141,6 +141,18 @@ class CourseAdminFlyerCopyHookTest extends TestCase
         $this->assertCount(1, $this->copies($course));
     }
 
+    public function test_kursus_draf_yang_diterbitkan_lewat_edit_kursus_mendapat_salinan(): void
+    {
+        $course = $this->course(['status' => 'draft', 'thumbnail' => 'thumbnails/draf.jpg']);
+        Storage::disk('public')->put('thumbnails/draf.jpg', $this->jpegBytes(1600, 2000, 92, 800));
+
+        $this->edit($course)->set('status', 'published')->call('update')->assertHasNoErrors();
+
+        $this->assertSame('published', $course->fresh()->status);
+        $this->assertCount(1, $this->copies($course));
+        $this->assertTrue($this->flyer($course)['optimized']);
+    }
+
     public function test_menyimpan_tanpa_perubahan_thumbnail_tidak_mengonversi_ulang(): void
     {
         $course = $this->course();
