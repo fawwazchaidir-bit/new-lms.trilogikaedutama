@@ -154,6 +154,51 @@ class ProgramClaims
     }
 
     /**
+     * L-4: aturan masa akses sebagai kalimat untuk calon pembeli: "Akses 12 bulan sejak pembelian". Tampil HANYA bila
+     * courses.access_duration_days terisi (> 0); kursus tanpa batas waktu, atau sebelum kolomnya ada (E17), tidak
+     * menampilkan apa pun (null). Dipakai di kartu beli halaman produk, ringkasan checkout, dan syarat pembelian.
+     */
+    public static function accessRule(?Course $course): ?string
+    {
+        if ($course === null || ! array_key_exists('access_duration_days', $course->getAttributes())) {
+            return null;
+        }
+
+        if ((int) $course->getAttribute('access_duration_days') <= 0) {
+            return null;
+        }
+
+        return 'Akses '.self::accessDuration($course).' sejak pembelian';
+    }
+
+    /**
+     * L-4: aturan masa akses untuk beberapa kursus sekaligus (bundle). Semua kursus beraturan sama: kalimat itu; ada yang
+     * berbeda atau sebagian tanpa batas: kalimat umum (lama tiap kelas tertera di halaman kelasnya); tidak ada yang
+     * berbatas waktu: null.
+     *
+     * @param  iterable<Course>  $courses
+     */
+    public static function accessRuleForCourses(iterable $courses): ?string
+    {
+        $rules = [];
+        foreach ($courses as $course) {
+            $rules[] = self::accessRule($course);
+        }
+
+        $distinct = array_values(array_unique($rules));
+
+        if ($rules === [] || $distinct === [null]) {
+            return null;
+        }
+
+        if (count($distinct) === 1) {
+            return $distinct[0];
+        }
+
+        return 'Masa akses tiap kelas dihitung sejak pembelian (lama akses tertera di halaman masing-masing kelas)';
+    }
+
+    /**
      * Tiga poin manfaat di kartu beli, ringkasan checkout, dan layar berhasil, dengan aturan 7.3:
      * sertifikat (tanpa "2 halaman" sebelum E12), akses (dari data kursus), dan bonus (HANYA bila kursus punya
      * pelajaran bonus yang terbit).

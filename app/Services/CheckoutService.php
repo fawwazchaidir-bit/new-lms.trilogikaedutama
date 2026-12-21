@@ -234,20 +234,17 @@ class CheckoutService
             'status' => 'pending',
         ] + $this->checkoutMeta($extra)));
 
+        // L-6: pembagian harga per kursus lewat fungsi bersama (App\Support\BundleSplitter), yang juga dipakai payload FMS:
+        // rata per kursus, sisa pembulatan ke item pertama, tidak pernah negatif, jumlah item = (int) harga bundle.
+        $itemPrices = \App\Support\BundleSplitter::split($bundle->price, count($bundleCourseIds));
         $itemDetails = [];
-        foreach ($bundle->courses as $course) {
+        foreach ($bundle->courses->values() as $index => $course) {
             $itemDetails[] = [
                 'id' => 'course-' . $course->id,
-                'price' => (int) round($bundle->price / count($bundleCourseIds)),
+                'price' => $itemPrices[$index],
                 'quantity' => 1,
                 'name' => $this->itemName($course->title, 'Course'),
             ];
-        }
-
-        // Fix rounding difference
-        $itemTotal = collect($itemDetails)->sum('price');
-        if ($itemTotal != (int) $bundle->price) {
-            $itemDetails[0]['price'] += ((int) $bundle->price - $itemTotal);
         }
 
         try {

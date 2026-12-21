@@ -40,6 +40,9 @@ class Course extends Model
         });
     }
 
+    /** L-3: format kode produk FMS (EL-[program]-[level]); sama dengan validasi admin dan FMS. */
+    public const FMS_PRODUCT_CODE_PATTERN = '/^EL-[A-Z0-9]+(-[A-Z0-9]+)*$/';
+
     protected $fillable = [
         'category_id',
         'instructor_id',
@@ -76,6 +79,7 @@ class Course extends Model
         'seats_left',
         'page_content',
         'access_duration_days',
+        'fms_product_code',
     ];
 
     protected $casts = [
