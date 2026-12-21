@@ -48,3 +48,7 @@ MINOR #49 (boleh menyusul):
 ## Urutan merge yang disarankan
 
 #47 lalu #49 (atau sebaliknya). Keduanya bersih terhadap `main` dan terhadap satu sama lain. Setelah merge, `main` siap dijadikan paket rilis sebelum 31 Des, berisi #46 + #47 + #48 + #49.
+
+## Merge (21 Des 2026)
+
+#47 (`6e294e0`) dan #49 (`d9f0810`) di-merge. Tree `main` sama dengan gabungan yang diuji (2.990 lulus).
