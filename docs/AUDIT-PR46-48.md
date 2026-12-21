@@ -98,3 +98,9 @@ MINOR #48 (boleh menyusul):
    - admin mengisi kode produk `EL-…` di kursus yang dijual (setelah finance membuat master produk F-4);
    - kursus tanpa kode tetap bisa dibeli, transaksinya masuk `perlu_ditinjau`.
 4. FMS-1 (+ backfill FMS-2b) di PR lanjutan, sebelum mode bayangan (6–20 Jan).
+
+## Merge (21 Des 2026)
+
+- #46 (`45e0a9c`) dan #48 (`b7f65b4`) di-merge. Tree `main` sama dengan gabungan keduanya, dan CI lokal penuh di `main` lulus 2.621 test.
+- #47 menunggu E20-1.
+- FMS-1 dan FMS-2b dikerjakan di PR lanjutan.
