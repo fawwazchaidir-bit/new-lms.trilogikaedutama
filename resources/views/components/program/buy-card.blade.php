@@ -2,16 +2,24 @@
     Paket E (E6 + E4): kartu beli. Desktop: sticky di kanan hero. Ponsel: di bawah hero, menimpa tepi hero.
     Tombol beli di sini adalah yang diamati bar beli ponsel ([data-buy-hero]).
 
+    E20: flyer kursus (ProgramPage::flyer()) = SATU <img> di dalam kartu. Ponsel: sesudah tombol beli dan catatannya (urutan DOM =
+    urutan tampil; bukan di atas harga, supaya layar pertama tetap memuat label, judul, harga, dan tombol beli). Desktop (lg): naik
+    ke paling atas kartu lewat `lg:order-first`. Tombol "Pratinjau Kelas" ada di bawah flyer, bukan menimpanya; tanpa flyer,
+    pratinjau tetap berupa poster + tombol di paling atas seperti E6.
+
     Props: page = App\Support\ProgramPage
 --}}
 @props(['page'])
 
 @php($course = $page->course)
+@php($flyer = $page->flyer())
 
 <aside aria-label="Harga dan pembelian"
     {{ $attributes->merge(['class' => 'relative z-10 bg-white rounded-[22px] lg:rounded-3xl p-3.5 lg:p-5 shadow-[0_14px_32px_rgba(7,13,27,0.16)] flex flex-col gap-3 lg:gap-3.5']) }}>
 
-    <x-program.preview :preview="$page->preview" />
+    @unless ($flyer)
+        <x-program.preview :preview="$page->preview" />
+    @endunless
 
     <div>
         <div class="text-[13px] lg:text-[14px] text-muted font-semibold">Harga kelas e-learning</div>
@@ -72,6 +80,21 @@
             @endif
         </p>
     @endunless
+
+    @if ($flyer)
+        <div class="flex flex-col gap-3 lg:order-first" data-flyer-block>
+            {{-- Satu <img>, tanpa loading="lazy": di desktop flyer ada di layar pertama (kandidat LCP). width/height asli mencegah CLS.
+                 Klik membuka berkas asli di tab baru; yang dirender salinan WebP bila ada (url), tautannya ke berkas asli (full_url).
+                 Desktop: tinggi dibatasi mengikuti tinggi layar (420 px pada layar >= 920 px, 400 px pada 900 px, makin pendek pada
+                 laptop kecil) supaya kartu sticky muat utuh; object-contain menjaga flyer tidak terpotong atau meregang. --}}
+            <a href="{{ $flyer['full_url'] }}" target="_blank" rel="noopener" data-flyer-link
+                class="block rounded-[14px] lg:rounded-2xl overflow-hidden bg-soft-rose-2">
+                <img src="{{ $flyer['url'] }}" alt="{{ $flyer['alt'] }}" width="{{ $flyer['width'] }}" height="{{ $flyer['height'] }}" decoding="async"
+                    class="block h-auto w-full object-contain lg:max-h-[clamp(220px,calc(100vh-500px),420px)]" data-flyer>
+            </a>
+            <x-program.preview :preview="$page->preview" :compact="true" />
+        </div>
+    @endif
 
     {{-- Promo aktif kursus ini (audit E6-2): kode, tombol salin, dan "Gunakan Promo Ini" lewat komponen tombol beli yang
          sama. Tersembunyi bagi peserta yang sudah punya akses dan bila tidak ada promo yang bisa dipakai. --}}
