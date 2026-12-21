@@ -1,10 +1,10 @@
 # Kontrak Integrasi LMS → FMS v1 dan Pembagian Tugas
 
-Disusun 20 Des 2026, dikoreksi 21 Des 2026 berdasarkan `docs/AUDIT-KONTRAK-LMS-FMS-v1.md` (koreksi A1–A5 dan catatan C1–C5) dan tinjauan independen atas hasil koreksi. **Status: FINAL: disetujui pemilik, dikunci** paling lambat 22 Des 2026; kunci berlaku sejak berkas ini identik (hash sama) di `main` LMS dan `docs/` FMS (Paket 0-A, `INSTRUKSI-00-KOORDINASI.md`). Sesudah dikunci, perubahan isi harus disepakati dua sisi (LMS dan FMS) dan dicatat di bagian 10. Diperbarui 21 Des 2026 untuk Paket 0-A: keputusan pemilik K-U1 sampai K-U3 (jalur web utama, retensi data pembeli, tutup buku Januari), koreksi scope F-1 (T-5), dan jadwal yang diselaraskan dengan keputusan FMS #97 (§1 butir 8, §2, §5, §6 F-1, §7, §8, §10).
+Disusun 20 Des 2026, dikoreksi 21 Des 2026 berdasarkan `docs/AUDIT-KONTRAK-LMS-FMS-v1.md` (koreksi A1–A5 dan catatan C1–C5) dan tinjauan independen atas hasil koreksi. **Status: FINAL: disetujui pemilik, dikunci** paling lambat 22 Des 2026; kunci berlaku sejak berkas ini identik (hash sama) di `main` LMS dan `docs/` FMS (Paket 0-A, `INSTRUKSI-00-KOORDINASI.md`). Sesudah dikunci, perubahan isi harus disepakati dua sisi (LMS dan FMS) dan dicatat di bagian 10. Diperbarui 21 Des 2026 untuk Paket 0-A: keputusan pemilik K-U1 sampai K-U3 (jalur web utama, retensi data pembeli, tutup buku Januari), koreksi scope F-1 (T-5), dan jadwal yang diselaraskan dengan keputusan FMS #97 (§1 butir 8, §2, §3, §5, §6 F-1, §7, §8, §10).
 
 **Persetujuan pemilik:** semua butir tambahan penyusun (tadinya diberi penanda usulan: ditambahkan dari pemeriksaan kode `main` @ `1f9a233` dan tinjauan independen supaya kontrak dapat dikerjakan) **disetujui pemilik pada 21 Des 2026** dan berlaku sebagai bagian kontrak. Daftarnya ada di §10 sebagai jejak, dan hal yang masih perlu dikonfirmasi pelaksana (finance, developer FMS) ada di §8.
 
-Dasar: keputusan finance (lembar "Keputusan integrasi LMS–FMS"), `docs/INTEGRATION.md` dan `docs/RENCANA-AKRUAL.md` di repo FMS, serta kode LMS dan web utama (`main` @ `1f9a233`). Nama field dan nama status di bawah adalah nama awal yang disetujui; developer boleh menyesuaikan selama artinya sama dan disepakati dua sisi. Kata "usulan" pada nama field, nama status, dan kode `reason` berarti nama awal yang boleh disesuaikan pelaksana, bukan butir yang belum disetujui. Butir yang masih menunggu konfirmasi pihak tertentu ditandai "BELUM DIKONFIRMASI" dan terdaftar di §8. Catatan lokasi: `docs/AUDIT-KONTRAK-LMS-FMS-v1.md`, `docs/KONTRAK-INTEGRASI-LMS-FMS.md` (kontrak lama), dan `docs/INSTRUKSI-DEV-KONVERSI-HALAMAN-PROGRAM.md` (Paket E bagian 8.8 dan 8.9) berada di branch `claude/brave-fermi-b9gfdv` sampai digabung ke `main`.
+Dasar: keputusan finance (lembar "Keputusan integrasi LMS–FMS"), `docs/INTEGRATION.md` dan `docs/RENCANA-AKRUAL.md` di repo FMS, serta kode LMS dan web utama (`main` @ `1f9a233`). Nama field dan nama status di bawah adalah nama awal yang disetujui; developer boleh menyesuaikan selama artinya sama dan disepakati dua sisi. Kata "usulan" pada nama field, nama status, dan kode `reason` berarti nama awal yang boleh disesuaikan pelaksana, bukan butir yang belum disetujui. Butir yang masih menunggu konfirmasi pihak tertentu ditandai "BELUM DIKONFIRMASI" dan terdaftar di §8. Catatan lokasi: `docs/AUDIT-KONTRAK-LMS-FMS-v1.md`, `docs/KONTRAK-INTEGRASI-LMS-FMS.md` (kontrak lama), dan `docs/INSTRUKSI-DEV-KONVERSI-HALAMAN-PROGRAM.md` (Paket E bagian 8.8 dan 8.9) berada di branch `claude/brave-fermi-b9gfdv` sampai digabung ke `main`. `INSTRUKSI-00-KOORDINASI.md` (sesi audit, 21 Des 2026) belum ada di `docs/` repo ini; rujukan ke bagian 2, 6, 7, dan Lampiran A mengikuti berkas itu.
 
 ---
 
@@ -19,7 +19,7 @@ Dasar: keputusan finance (lembar "Keputusan integrasi LMS–FMS"), `docs/INTEGRA
 | 5 | Jasa pelatihan/e-learning dibebaskan dari PPN (terverifikasi). Tidak ada perhitungan PPN di sistem. Bila omzet melewati Rp 4,8 M, faktur memakai kode 08. Form NIK/NPWP semua pembeli belum dibangun. |
 | 6 | Tanggal pembukuan 1 Jan 2027. Go-live teknis menyusul setelah lolos uji staging. Transaksi yang terlewat di-backfill, bukan diinput manual. |
 | 7 | Satu produk per kelas e-learning yang aktif dijual, kode `EL-[program]-[level]`. |
-| 8 | **Dua jalur ke FMS (K-U1, keputusan pemilik 21 Des 2026).** Kontrak ini mengatur satu jalur: penjualan **checkout LMS** lewat endpoint `lms-sales`. Penjualan **web utama** (program BNSP, DP, dan pelunasan) masuk FMS lewat jalur `participant-payments` yang terpisah (FMS PR #7), **tidak lewat `lms-sales`**. E-learning murni diarahkan ke checkout LMS (satu pintu); program BNSP tetap di web. **Go-live jalur web 1 Feb 2027**; pesanan web Januari 2027 tetap diproses manual seperti sekarang. Cara pengalihan e-learning dari web ke checkout LMS dinilai dan diputuskan di sisi web utama (bukan bagian kontrak ini). Pemicu pengiriman dari LMS tetap transaksi lunas di checkout LMS, **bukan** panggilan `/enroll` dari web utama (§2). |
+| 8 | **Dua jalur ke FMS (K-U1, keputusan pemilik 21 Des 2026).** Kontrak ini mengatur satu jalur: penjualan **checkout LMS** lewat endpoint `lms-sales`. Penjualan **web utama** (program BNSP, DP, dan pelunasan) masuk FMS lewat jalur `participant-payments` yang terpisah (FMS PR #7), **tidak lewat `lms-sales`**. E-learning murni diarahkan ke checkout LMS (satu pintu); program BNSP tetap di web. **Go-live jalur web 1 Feb 2027**; pesanan web Januari 2027 tetap diproses manual seperti sekarang. Cara pengalihan e-learning dari web ke checkout LMS dinilai developer web utama setelah volume penjualan dicek (bukan bagian kontrak ini). Pemicu pengiriman dari LMS tetap transaksi lunas di checkout LMS, **bukan** panggilan `/enroll` dari web utama (§2). |
 
 ## 2. Ruang lingkup v1
 
@@ -137,7 +137,7 @@ Daftar kode galat umum mengikuti `docs/INTEGRATION.md` §3. Kode `reason` 422 di
 
 ## 5. Tugas LMS
 
-Dikerjakan **dalam satu PR dari `main`, sesudah rilis Paket E Gelombang 3a** (§7). PR diaudit seperti PR Paket E. **Konfigurasi:** `FMS_SYNC_ENABLED` = saklar induk, **bawaan mati** (outbox terisi, tidak ada yang dikirim); `FMS_SYNC_TARGETS` = daftar target (mis. `staging`, kelak `staging,produksi`), tiap target punya URL, key id, dan rahasia HMAC sendiri. Baris outbox dibuat untuk **setiap target yang dikonfigurasi**, termasuk yang belum dinyalakan, supaya produksi dapat dikuras sejak 1 Jan.
+Dikerjakan **dalam satu PR dari `main`, sesudah rilis Paket E Gelombang 3a** (§7). Urutan ini tidak terpenuhi untuk L-1 sampai L-6: PR #48 sudah merged pada 21 Des 2026, sedangkan produksi per 20 Des masih `412bcce` (temuan T-3 di `INSTRUKSI-00-KOORDINASI.md`); flag kirim bawaan mati, dan prasyarat 3a dipenuhi lewat paket L-A di §7. PR diaudit seperti PR Paket E. **Konfigurasi:** `FMS_SYNC_ENABLED` = saklar induk, **bawaan mati** (outbox terisi, tidak ada yang dikirim); `FMS_SYNC_TARGETS` = daftar target (mis. `staging`, kelak `staging,produksi`), tiap target punya URL, key id, dan rahasia HMAC sendiri. Baris outbox dibuat untuk **setiap target yang dikonfigurasi**, termasuk yang belum dinyalakan, supaya produksi dapat dikuras sejak 1 Jan.
 
 | # | Tugas |
 |---|---|
@@ -184,7 +184,7 @@ Dikerjakan **dalam satu PR dari `main`, sesudah rilis Paket E Gelombang 3a** (§
 
 ## 7. Jadwal
 
-Jadwal di bawah diselaraskan dengan keputusan FMS #97 (deploy PR #5 pada 6 Jan, merge dan deploy PR #6 pada 6 sampai 20 Jan, pembekuan FMS 23 Des sampai 5 Jan) dan dengan `INSTRUKSI-00-KOORDINASI.md` bagian 6 (21 Des 2026), yang juga memuat kolom web utama. Tanggal antar-paket adalah **usulan sesi audit dan BELUM DIKONFIRMASI pemilik** (§8 butir 11); yang keras hanya batas di bawah tabel (K-U3). Gerbang (G-A dan seterusnya) adalah gerbang audit di `INSTRUKSI-00-KOORDINASI.md` bagian 7: developer tidak melanjutkan ke paket berikutnya sebelum gerbangnya lulus atau lulus bersyarat.
+Jadwal di bawah diselaraskan dengan keputusan FMS #97 (deploy PR #5 pada 6 Jan, merge dan deploy PR #6 pada 6 sampai 20 Jan, pembekuan FMS 23 Des sampai 5 Jan) dan dengan `INSTRUKSI-00-KOORDINASI.md` bagian 6 (21 Des 2026), yang juga memuat kolom web utama. Tanggal antar-paket, di luar go-live web 1 Feb 2027 yang sudah diputuskan pemilik (K-U1, §1 butir 8), adalah **usulan sesi audit dan BELUM DIKONFIRMASI pemilik** (§8 butir 11); yang keras hanya batas di bawah tabel (K-U3). Gerbang (G-A dan seterusnya) adalah gerbang audit di `INSTRUKSI-00-KOORDINASI.md` bagian 7: developer tidak melanjutkan ke paket berikutnya sebelum gerbangnya lulus atau lulus bersyarat.
 
 | Kapan | LMS | FMS | Web utama | Gerbang |
 |---|---|---|---|---|
@@ -208,7 +208,7 @@ Jadwal di bawah diselaraskan dengan keputusan FMS #97 (deploy PR #5 pada 6 Jan, 
 
 **Batas keras (K-U3, keputusan pemilik 21 Des 2026):**
 - Tutup buku Januari 2027 **paling cepat 20 Feb 2027** (pengecualian satu kali). Tanggal ini **BELUM DIKONFIRMASI** Finance (butuh jawaban tertulis, Paket 0-B; §8 butir 10).
-- Mode bayangan (1–2 minggu) **tidak dipendekkan** demi mengejar tanggal itu.
+- Mode bayangan (1–2 minggu) **tidak dipendekkan**.
 - Backfill Januari selesai **sebelum** tutup buku Januari. Transaksi Januari diterima FMS selama periodenya belum ditutup (§4).
 
 **Titik tinjau 20 Jan:** bila PR #6 FMS belum merged pada tanggal itu, sesi audit dan pemilik menyusun ulang jadwal. Go-live web tidak digeser diam-diam oleh developer.
@@ -229,7 +229,7 @@ Butir 1–5 tidak menahan developer. Butir 6–8 sudah **disetujui pemilik (21 D
 8. **Awalan seri kwitansi** disetujui pemilik: `KW-LMS-YYYY-NNNNNN` (awalan `KW-` agar tidak tertukar dengan kode sertifikat LMS `LMS-YYYY-NNNNN`). Finance dimintai konfirmasi sebelum F-3 dikerjakan.
 9. **Retensi data pembeli (K-U2), BELUM DIKONFIRMASI.** (a) Masa simpan kwitansi dan dokumen keuangan terkait dikonfirmasi ke **konsultan pajak**; jawabannya dapat mengubah angka 90 hari (§5, "Retensi data pembeli di outbox"). (b) Apakah `company.name` ikut dikosongkan atau hanya `buyer.name` butuh penegasan **pemilik atau sesi audit** sebelum tes retensi L-7 ditulis.
 10. **Tanggal tutup buku Januari 2027 (K-U3), BELUM DIKONFIRMASI Finance:** paling cepat 20 Feb 2027, butuh jawaban tertulis Finance (Paket 0-B). Konfirmasi 0-B lainnya sudah tercantum di butir 1, 6, 7, dan 8.
-11. **Jadwal §7, BELUM DIKONFIRMASI pemilik:** tanggal antar-paket dan aturan mundur go-live web (G-W3 belum lulus pada 28 Jan, go-live mundur ke 1 Mar 2027). Ditinjau di titik tinjau 20 Jan.
+11. **Jadwal §7, BELUM DIKONFIRMASI pemilik:** tanggal antar-paket (di luar go-live web 1 Feb 2027, K-U1) dan aturan mundur go-live web (G-W3 belum lulus pada 28 Jan, go-live mundur ke 1 Mar 2027). Ditinjau di titik tinjau 20 Jan.
 
 ## 9. Dokumen yang digantikan dan status Paket E
 
