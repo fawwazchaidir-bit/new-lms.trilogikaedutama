@@ -3,9 +3,9 @@
 namespace App\Observers;
 
 use App\Models\Transaction;
+use App\Services\Fms\FmsOutboxWriteException;
 use App\Services\Fms\FmsOutboxWriter;
 use App\Support\FmsConfig;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -24,7 +24,9 @@ use Illuminate\Support\Facades\Log;
  *  - TANPA jaringan, TANPA job, TANPA ShouldHandleEventsAfterCommit;
  *  - isi data yang cacat (kursus/bundle terhapus, durasi kosong, raw_response aneh, produk tanpa kode) TIDAK melempar galat:
  *    baris perlu_ditinjau atau dilewati dengan peringatan log yang aman (hanya id dan kelas galat);
- *  - hanya galat penulisan database (QueryException) yang boleh naik: tanpa baris outbox, penjualan tidak boleh lunas;
+ *  - hanya galat DATABASE (QueryException, deadlock, koneksi putus) yang naik, di mana pun asalnya (penulisan baris, atau
+ *    pembacaan terkunci penyusun payload): tanpa baris outbox, penjualan tidak boleh lunas, dan deadlock sudah membatalkan
+ *    transaksi di server sehingga tidak boleh ditelan. Dibungkus FmsOutboxWriteException tanpa SQL/bindings (tanpa data pembeli);
  *  - tabel fms_outbox belum ada (kode terpasang sebelum migrasi): dilewati dengan peringatan SEKALI per proses.
  */
 class TransactionFmsObserver
@@ -38,9 +40,14 @@ class TransactionFmsObserver
     {
         try {
             $this->handle($transaction);
-        } catch (QueryException $e) {
-            throw $e;
         } catch (\Throwable $e) {
+            if (FmsOutboxWriteException::isDatabaseFailure($e)) {
+                // Galat database (deadlock, lock wait, koneksi putus, galat tulis) HARUS naik: transaksi pembayaran batal bersama
+                // barisnya dan webhook dijawab 500 (Midtrans mengulang). Dibungkus tanpa SQL/bindings: pesan QueryException memuat
+                // seluruh payload beku (nama, email, NPWP pembeli) dan dicatat apa adanya oleh pemanggil.
+                throw FmsOutboxWriteException::from($e);
+            }
+
             // Hanya id dan kelas galat: pesan galat bisa memuat data pembeli.
             Log::warning('fms.observer_skipped', ['transaction_id' => $transaction->getKey(), 'exception' => $e::class]);
         }

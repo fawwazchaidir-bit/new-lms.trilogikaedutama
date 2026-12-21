@@ -112,7 +112,7 @@ class FmsOutboxWriter
      *       kita sendiri (belum pernah dikirim) digabung alasannya;
      *  (b2) A1-b: bila ada penjualan yang SUDAH terkirim (atau sedang dikirim), dibuat entri 'review' yang tidak pernah
      *       dikirim: satu per kode duplikat (dedupe_key 'dup:<kode>', alasan DUPLICATE_PAYMENT, berisi kode yang dibayar dan
-     *       nominalnya) dan satu untuk catatan perlu tinjauan lain (dedupe_key 'review:<sha1 catatan>', NEEDS_REVIEW).
+     *       nominalnya) dan satu per BARIS catatan perlu tinjauan lain (dedupe_key 'review:<sha1 baris>', NEEDS_REVIEW).
      *
      * Baris 'sale' yang sudah terkirim TIDAK ditarik atau diubah. Idempoten: dipanggil berulang untuk keadaan yang sama tidak
      * mengubah apa pun.
@@ -176,18 +176,16 @@ class FmsOutboxWriter
             );
         }
 
-        $residual = $this->residualNoteLines($transaction, $duplicates);
-
-        if ($residual !== []) {
-            $text = implode("\n", $residual);
-
+        // Satu entri per BARIS catatan: needs_review_note bertambah terus (tiap penandaan D3 menambah satu baris), jadi kunci yang
+        // dihitung dari gabungan seluruh sisa catatan berubah pada tiap penandaan baru dan mengulang kejadian lama sebagai entri baru.
+        foreach ($this->residualNoteLines($transaction, $duplicates) as $line) {
             $this->createOnce(
-                ['transaction_id' => $transaction->getKey(), 'target' => FmsOutbox::TARGET_REVIEW, 'dedupe_key' => 'review:'.sha1($text)],
+                ['transaction_id' => $transaction->getKey(), 'target' => FmsOutbox::TARGET_REVIEW, 'dedupe_key' => 'review:'.sha1($line)],
                 [
                     'kind' => FmsOutbox::KIND_REVIEW,
                     'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
                     'alasan_kode' => FmsOutbox::REASON_NEEDS_REVIEW,
-                    'alasan_catatan' => Str::limit('Transaksi bertanda perlu tinjauan sesudah penjualan terkirim: '.self::safeNote($text), self::MAX_NOTE, ''),
+                    'alasan_catatan' => Str::limit('Transaksi bertanda perlu tinjauan sesudah penjualan terkirim: '.self::safeNote($line), self::MAX_NOTE, ''),
                     'order_id' => Str::limit((string) $sale->order_id, self::MAX_ORDER_ID, ''),
                     'gross_amount' => (int) $sale->gross_amount,
                     'attempts' => 0,
@@ -265,12 +263,22 @@ class FmsOutboxWriter
 
     // ------------------------------------------------------------------------------------------------------------- pembantu
 
-    /** Susun payload; galat apa pun (data cacat) menjadi baris perlu_ditinjau tanpa payload, bukan pelunasan yang gagal (D4). */
+    /**
+     * Susun payload; galat ISI DATA (cacat, kursus terhapus, format aneh) menjadi baris perlu_ditinjau tanpa payload, bukan
+     * pelunasan yang gagal (D4). Galat DATABASE tidak termasuk: penyusun payload membaca dan mengunci enrollment di dalam
+     * transaksi pembayaran, dan bila galat itu deadlock (SQLSTATE 40001) InnoDB sudah membatalkan SELURUH transaksi. Menelannya
+     * membuat sisa pelunasan (akses, kuota promo, tanda settled) berjalan permanen di luar transaksi sementara statusnya tetap
+     * pending. Maka galat database naik (observer membungkusnya bersih, FmsOutboxWriteException) dan pelunasan batal.
+     */
     private function safeBuild(Transaction $transaction): SalePayloadResult
     {
         try {
             return $this->builder->build($transaction);
         } catch (\Throwable $e) {
+            if (FmsOutboxWriteException::isDatabaseFailure($e)) {
+                throw $e;
+            }
+
             // Hanya kelas galat: pesannya bisa memuat data pembeli atau potongan SQL.
             Log::warning('fms.payload_failed', ['transaction_id' => $transaction->getKey(), 'exception' => $e::class]);
 
@@ -343,7 +351,8 @@ class FmsOutboxWriter
 
     /**
      * Baris catatan needs_review_note yang TIDAK menjelaskan kode duplikat mana pun (mis. nominal tidak cocok, kuota promo):
-     * itulah yang masuk entri 'review:<sha1>'. Baris "Selesai ditinjau" bukan penandaan.
+     * itulah yang masuk entri 'review:<sha1 baris>', satu per baris (baris identik, mis. penandaan yang sama dua kali pada menit
+     * yang sama, hanya sekali). Baris "Selesai ditinjau" bukan penandaan.
      *
      * @param  Collection<int, TransactionCode>  $duplicates
      * @return list<string>
@@ -364,7 +373,7 @@ class FmsOutboxWriter
             $residual[] = $line;
         }
 
-        return $residual;
+        return array_values(array_unique($residual));
     }
 
     /** @param  array<string, string>  $reasons */
