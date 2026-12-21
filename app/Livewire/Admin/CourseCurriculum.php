@@ -276,15 +276,11 @@ class CourseCurriculum extends Component
             $this->lessonContent
         );
 
-        // Optionally delete the physical file if it's in our storage
-        if (str_contains($imageUrl, '/storage/article-images/')) {
-            $filename = basename($imageUrl);
-            $filePath = 'article-images/' . $filename;
-            if (Storage::disk('public')->exists($filePath)) {
-                Storage::disk('public')->delete($filePath);
-            }
-        }
-
+        // Keamanan: berkas fisik TIDAK dihapus dari sini. $imageUrl dikirim browser, dan article-images/ dipakai bersama
+        // semua instruktur serta Help Center: menghapus berdasarkan URL kiriman klien membuat instruktur mana pun bisa
+        // menghapus gambar lesson instruktur lain atau gambar halaman publik. Memeriksa bahwa URL itu ada di isi lesson
+        // sendiri pun tidak cukup (isi lesson adalah HTML bebas). Gambar dibuang dari isi editor saja; berkas yatim lebih
+        // murah daripada tautan putus, dan bisa dibersihkan lewat perintah terjadwal yang membandingkan isi lessons.content.
         session()->flash('success_upload', 'Image removed successfully!');
     }
 

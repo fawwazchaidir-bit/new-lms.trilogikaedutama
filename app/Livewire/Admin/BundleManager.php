@@ -10,6 +10,8 @@ use Livewire\WithPagination;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Locked;
+use App\Support\PublicDiskCleanup;
 
 class BundleManager extends Component
 {
@@ -20,12 +22,16 @@ class BundleManager extends Component
     public $search = '';
 
     // Form
+    // Penentu baris yang disimpan dan berkas pratinjau dipilih server (edit/resetInputFields), bukan browser; keduanya
+    // #[Locked] dan store() tidak mempercayainya: baris dan jalur berkas lama selalu dibaca ulang dari database.
+    #[Locked]
     public $bundleId;
     public $title = '';
     public $description = '';
     public $price = '';
     public $is_active = true;
     public $thumbnail;
+    #[Locked]
     public $existingThumbnail = '';
     public $selectedCourses = [];
 
@@ -81,9 +87,13 @@ class BundleManager extends Component
 
     public function store()
     {
+        // Urutan sengaja: baris dari database -> validasi (aturan unique memakai id baris) -> simpan unggahan -> simpan
+        // data -> hapus berkas lama. Berkas yang dihapus hanya yang tercatat di baris itu, bukan nilai dari klien.
+        $bundle = $this->bundleUnderEdit();
+
         $rules = $this->rules;
-        if ($this->bundleId) {
-            $rules['title'] = 'required|min:3|max:255|unique:bundles,title,' . $this->bundleId;
+        if ($bundle) {
+            $rules['title'] = 'required|min:3|max:255|unique:bundles,title,' . $bundle->id;
         } else {
             $rules['title'] = 'required|min:3|max:255|unique:bundles,title';
         }
@@ -98,32 +108,56 @@ class BundleManager extends Component
             'is_active' => $this->is_active,
         ];
 
-        if ($this->thumbnail) {
-            if ($this->bundleId && $this->existingThumbnail) {
-                Storage::disk('public')->delete($this->existingThumbnail);
-            }
-            $data['thumbnail'] = $this->thumbnail->store('bundle_thumbnails', 'public');
+        $oldThumbnail = $bundle?->thumbnail;
+        $newThumbnail = $this->thumbnail ? ($this->thumbnail->store('bundle_thumbnails', 'public') ?: null) : null;
+        if ($newThumbnail) {
+            $data['thumbnail'] = $newThumbnail;
         }
 
-        if ($this->bundleId) {
-            $bundle = Bundle::find($this->bundleId);
-            $bundle->update($data);
-            $bundle->courses()->sync($this->selectedCourses);
-            session()->flash('success', 'Bundle berhasil diperbarui.');
-        } else {
-            $bundle = Bundle::create($data);
-            $bundle->courses()->sync($this->selectedCourses);
-            session()->flash('success', 'Bundle berhasil dibuat.');
+        try {
+            if ($bundle) {
+                $bundle->update($data);
+                $bundle->courses()->sync($this->selectedCourses);
+                session()->flash('success', 'Bundle berhasil diperbarui.');
+            } else {
+                $bundle = Bundle::create($data);
+                $bundle->courses()->sync($this->selectedCourses);
+                session()->flash('success', 'Bundle berhasil dibuat.');
+            }
+        } catch (\Throwable $e) {
+            // Gagal menyimpan: unggahan baru dibuang (kecuali sudah ditunjuk sebuah baris), berkas lama dibiarkan.
+            PublicDiskCleanup::discardUnreferenced($newThumbnail, fn () => Bundle::where('thumbnail', $newThumbnail)->exists());
+
+            throw $e;
         }
+
+        PublicDiskCleanup::deleteReplaced($oldThumbnail, $newThumbnail);
 
         $this->closeModal();
         $this->resetInputFields();
     }
 
+    /**
+     * Bundle yang sedang diedit dari baris database (404 bila tidak ada atau id bukan bilangan bulat); null untuk bundle
+     * baru. Nilai $bundleId hanya kunci pencarian: aturan unique dan berkas yang dihapus memakai baris yang ditemukan.
+     * (Siapa yang boleh memanggil komponen ini dijaga RequiresAdmin di setiap permintaan.)
+     */
+    private function bundleUnderEdit(): ?Bundle
+    {
+        if (!$this->bundleId) {
+            return null;
+        }
+
+        $id = filter_var($this->bundleId, FILTER_VALIDATE_INT);
+        abort_if($id === false, 404);
+
+        return Bundle::findOrFail($id);
+    }
+
     public function edit($id)
     {
         $bundle = Bundle::with('courses')->findOrFail($id);
-        $this->bundleId = $id;
+        $this->bundleId = $bundle->id;
         $this->title = $bundle->title;
         $this->description = $bundle->description;
         $this->price = $bundle->price;
