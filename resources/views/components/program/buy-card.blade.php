@@ -58,6 +58,10 @@
         data-buy-hero class="min-h-[56px] lg:min-h-[58px] text-[20px] lg:text-[21px]" />
 
     @unless ($page->enrolled)
+        {{-- L-4: aturan masa akses terang-terangan (hanya bila courses.access_duration_days terisi). --}}
+        @if ($accessRule = \App\Support\ProgramClaims::accessRule($course))
+            <p class="text-[12px] lg:text-[12.5px] text-muted leading-normal text-center font-semibold" data-access-rule>{{ $accessRule }}.</p>
+        @endif
         <p class="text-[12px] lg:text-[12.5px] text-muted leading-normal text-center" data-buy-note>
             @if ($page->isFree)
                 Tanpa perlu daftar akun dulu<br>
