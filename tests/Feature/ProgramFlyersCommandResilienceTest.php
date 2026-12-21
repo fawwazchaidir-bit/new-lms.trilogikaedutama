@@ -16,8 +16,9 @@ use Tests\TestCase;
 
 /**
  * Paket E (E20): php artisan program:flyers pada keadaan tidak mulus. Satu kursus bermasalah tidak menghentikan yang lain,
- * salinan yang tercatat tetapi berkasnya hilang dibuat ulang (dan tidak terhapus oleh dirinya sendiri), dan perintah dijadwalkan
- * harian supaya thumbnail yang diganti sesudah rilis ikut mendapat salinan.
+ * salinan yang tercatat tetapi berkasnya hilang dibuat ulang (dan tidak terhapus oleh dirinya sendiri), dan entri jadwal perintah
+ * tetap seperti semula. Entri itu TIDAK diandalkan: produksi belum memasang `schedule:run` untuk LMS, jadi perintah dijalankan
+ * MANUAL (docs/paket-e/E20-FLYER-HALAMAN-PROGRAM.md, bagian "Kapan perintah dijalankan").
  */
 class ProgramFlyersCommandResilienceTest extends TestCase
 {
@@ -144,7 +145,7 @@ class ProgramFlyersCommandResilienceTest extends TestCase
         Log::shouldNotHaveReceived('warning');
     }
 
-    // ------------------------------------------------------------ jadwal
+    // ------------------------------------------------------------ jadwal (entri dibiarkan; tidak diandalkan, lihat routes/console.php)
 
     public function test_perintah_dijadwalkan_harian_tanpa_tumpang_tindih(): void
     {

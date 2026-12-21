@@ -2,14 +2,16 @@
 
 Instruksi: `docs/INSTRUKSI-DEV-E20-FLYER-HALAMAN-PROGRAM.md`. Halaman program (E6) tidak menampilkan flyer kursus; halaman lama menampilkannya dari `courses.thumbnail`. E20 mengembalikannya di kartu beli, dengan versi ringan agar halaman tujuan iklan tidak berat.
 
-**Status:** lengkap di satu PR dari `main` @ `4817885`: logika dan penyimpanan, isian admin, salinan WebP, perintah `program:flyers`, tampilan di kartu beli, build ulang `public/build`, dan pengukuran Lighthouse (sandbox).
+**Status:** lengkap di satu PR dari `main` @ `4817885`: logika dan penyimpanan, isian admin, salinan WebP, perintah `program:flyers`, tampilan di kartu beli, build ulang `public/build`, dan pengukuran Lighthouse (sandbox). Perbaikan atas audit (E20-1 sampai E20-3) ada di bagian "Perbaikan atas audit" di bawah.
+
+> **Penting: perintah `program:flyers` dijalankan MANUAL, dan jangan menyalakan `schedule:run` demi fitur ini.** Produksi sengaja belum memasang `schedule:run` untuk LMS (`docs/ops/CRON-CPANEL.md` bagian 1): menyalakannya akan ikut menjalankan `notifications:send-reminders` untuk pertama kali, dan itu keputusan terpisah, bukan bagian E20. Thumbnail yang disimpan lewat admin otomatis mendapat salinan; selain itu perintahnya dijalankan dengan tangan (lihat "Kapan perintah dijalankan").
 
 ## Apa yang berubah
 
 - **`ProgramPage::flyer()`** satu-satunya sumber "gambar apa yang tampil". Urutan: isian admin **Flyer program** lalu `courses.thumbnail` lalu tidak ada (tanpa elemen, tanpa gambar pengganti). Mengembalikan `url` (yang dirender: salinan WebP bila ada, selain itu berkas asli), `full_url` (berkas asli, untuk tautan klik), `width`/`height` (ukuran berkas di `url`), `alt`, `source` (`upload`/`thumbnail`), `optimized`. Dihitung sekali per halaman.
 - **Admin → Courses → Edit → "Isi halaman program (E-Learning Mandiri)" → Gambar halaman → Flyer program:** unggah, ganti, hapus. Teks alternatif wajib (kosong = judul kursus), dipindai aturan klaim yang sama dengan teks alt gambar lain. Setelah dihapus, halaman kembali memakai thumbnail. Kolom teks pengganti terkunci selama kursus memakai thumbnail (alt-nya judul kursus) dan aktif begitu ada flyer unggahan.
-- **`FlyerOptimizer`:** salinan WebP lebar maks 800 px (GD, kualitas 80), dibuat saat flyer disimpan dan oleh perintah untuk thumbnail. Orientasi EXIF JPEG (foto ponsel) diterapkan pada salinan.
-- **`php artisan program:flyers [--dry-run]`:** salinan untuk thumbnail yang sudah ada. Dijadwalkan harian (03:30) supaya thumbnail yang diganti sesudah rilis ikut mendapat salinan.
+- **`FlyerOptimizer`:** salinan WebP lebar maks 800 px (GD, kualitas 80), dibuat saat flyer disimpan, saat thumbnail disimpan lewat admin (`ProgramFlyerCopies::refresh`), dan oleh perintah untuk thumbnail yang sudah ada (`ProgramFlyerCopies::sync`). Orientasi EXIF JPEG (foto ponsel) diterapkan pada salinan.
+- **`php artisan program:flyers [--dry-run]`:** salinan untuk thumbnail yang sudah ada. **Dijalankan manual**: sekali setelah deploy, dan setiap kali thumbnail kursus diganti di luar admin (lihat "Kapan perintah dijalankan"). Thumbnail yang disimpan lewat admin mendapat salinan otomatis.
 - **Tampilan:** satu `<img>` flyer di kartu beli (lihat "Tampilan" di bawah). Komponen `x-program.buy-card` dan `x-program.preview` berubah; `public/build` dibangun ulang (hanya CSS dan manifest: JS tidak berubah).
 - Checkout dan daftar kursus **tidak berubah** (tetap memakai thumbnail). Tidak ada migrasi.
 
@@ -60,7 +62,7 @@ Di `courses.page_content` (JSON), tanpa kolom baru. Berkas hanya di `storage/app
 | `flyer_thumb` | catatan salinan thumbnail: `{source, signature, width, height, web}`; `source` = nilai `courses.thumbnail` saat salinan dibuat; `signature` = ukuran-waktu ubah berkasnya; `web` null = berkas asli sudah cukup ringan |
 
 - Kunci flyer **bukan isi halaman**: tidak dihitung `ProgramContent::hasOwnContent`, jadi menjalankan perintah atau mengunggah flyer tidak menyembunyikan "Tentang kelas ini" (cadangan `long_description`) pada kursus tanpa isi sendiri.
-- Bila thumbnail diganti sesudah salinan dibuat, atau berkasnya ditimpa di jalur yang sama (mis. unggah ulang lewat File Manager cPanel), catatan jadi basi (`source` atau `signature` tidak cocok) dan diabaikan: halaman memakai berkas asli apa adanya sampai `program:flyers` dijalankan lagi (salinan lama dihapus saat salinan baru dibuat). Perintah dijalankan otomatis tiap hari pukul 03:30 oleh scheduler (`routes/console.php`), asalkan cron `schedule:run` aktif (cron yang sama dengan pengingat notifikasi), jadi jendela memakai berkas asli paling lama sehari. Tanpa cron itu, jalankan perintahnya dengan tangan sesudah mengganti thumbnail. Mengganti flyer sesudah rilis paling mudah lewat unggahan "Flyer program" (dioptimalkan saat disimpan, tanpa menunggu jadwal).
+- Bila thumbnail diganti sesudah salinan dibuat, atau berkasnya ditimpa di jalur yang sama (mis. unggah ulang lewat File Manager cPanel), catatan jadi basi (`source` atau `signature` tidak cocok) dan diabaikan: halaman memakai berkas asli apa adanya sampai salinan dibuat ulang (salinan lama dihapus saat salinan baru dibuat). Salinan dibuat ulang **otomatis bila thumbnail disimpan lewat admin** (Courses atau Edit kursus, lihat "Thumbnail yang disimpan lewat admin"). Untuk penggantian di **luar admin** (File Manager cPanel, perubahan data langsung), jalankan `php artisan program:flyers` dengan tangan: tidak ada jadwal otomatis (lihat "Kapan perintah dijalankan"). Mengganti flyer sesudah rilis paling mudah lewat unggahan "Flyer program" (dioptimalkan saat disimpan).
 - **Kembali ke isi bawaan** (admin) menghapus flyer unggahan beserta salinannya, tetapi **menjaga** `flyer_thumb` (dibuat sistem, bukan isian admin).
 - Berkas thumbnail asli tidak pernah diubah atau dihapus. Hanya folder `program/{id}/flyer/` yang ditulis atau dihapus.
 
@@ -71,6 +73,28 @@ Di `courses.page_content` (JSON), tanpa kolom baru. Berkas hanya di `storage/app
 3. Untuk kembali ke thumbnail: **Hapus flyer**, lalu simpan.
 
 **Rekomendasi berkas:** WebP atau JPG, **maksimal 300 KB**, lebar **800 sampai 1080 px** (flyer feed Instagram 1080x1080 atau 1080x1350 cocok). Batas teknis form: jpg/png/webp, maksimal 1 MB, SVG ditolak, berkas harus gambar yang terbaca. Salinan WebP lebar maks 800 px dibuat otomatis; salinan hanya dipakai bila lebih ringan dari berkas yang diunggah.
+
+## Thumbnail yang disimpan lewat admin (otomatis)
+
+Admin → Courses (simpan kursus dan tombol status) dan Admin → Edit kursus memanggil `ProgramFlyerCopies::refresh` **sesudah** data kursus tersimpan:
+
+- Kursus **terbit** dengan thumbnail berkas lokal: salinan WebP dibuat (atau diperbarui bila thumbnail diganti atau berkasnya ditimpa) dan dicatat di `page_content.flyer_thumb`. Salinan lama dihapus (hanya di `program/{id}/flyer/`); thumbnail asli tidak pernah disentuh. Kursus **draf** tidak diproses: salinan dibuat saat kursus diterbitkan (tombol status di Courses, atau status Published di Edit kursus) atau disimpan lagi sesudah terbit.
+- **Tidak ada pekerjaan** bila catatan masih berlaku (hanya memeriksa tanda tangan berkas: ukuran dan waktu ubah), bila kursus punya flyer unggahan admin yang berkasnya ada, bila GD tanpa WebP, atau bila thumbnail bukan berkas lokal.
+- Thumbnail dikosongkan, diubah ke URL luar, atau jalur tidak aman: salinan lama dan kunci `flyer_thumb` dibersihkan.
+- **Menyimpan kursus tidak pernah gagal karena salinan.** Galat apa pun (berkas rusak, disk, database) ditelan; log hanya memuat id kursus dan nama kelas galat (satu `Log::warning` "salinan thumbnail tidak diperbarui saat kursus disimpan"). Halaman tetap memakai berkas asli sampai salinan berhasil dibuat.
+- Hak akses tidak berubah: hook mengikuti alur simpan yang sudah diotorisasi (instruktur hanya kursusnya sendiri). Checkout dan daftar kursus tidak berubah (kolom `thumbnail` tetap berkas asli).
+- Konversi hanya terjadi saat thumbnail benar-benar berubah (di sandbox, PHP CLI, satu kali ukur: 177 ms untuk JPG derau 1080x1350 dan 228 ms untuk 1600x2000; produksi tidak diukur). Menyimpan kursus tanpa perubahan thumbnail hanya memeriksa tanda tangan berkas. Penjaga memori `FlyerOptimizer` tetap berlaku.
+- Batas: tombol **Hapus flyer** di formulir "Flyer program" tidak membuat salinan thumbnail pada saat itu (saat flyer unggahan ada, salinan thumbnail tidak dibuat). Bila halaman lalu kembali ke thumbnail tanpa salinan, simpan kursus sekali lagi di Edit kursus atau jalankan `program:flyers`.
+
+## Kapan perintah dijalankan
+
+`php artisan program:flyers` **dijalankan manual** (cPanel → Terminal). Tidak ada jadwal yang diandalkan:
+
+1. **Sekali setelah deploy** (langkah pemilik di bawah: `--dry-run`, lalu nyata, lalu ulang = salinan baru 0).
+2. **Setiap kali thumbnail kursus diganti di luar admin**: File Manager cPanel (unggah ulang di jalur yang sama), atau perubahan data langsung. Thumbnail yang diganti lewat admin tidak memerlukan ini.
+3. Setelah kursus draf yang sudah punya thumbnail diterbitkan **di luar admin** (data langsung); lewat tombol status di admin salinan dibuat otomatis.
+
+**Jangan menyalakan `schedule:run` demi fitur ini.** Produksi sengaja belum memasangnya untuk LMS (`docs/ops/CRON-CPANEL.md` bagian 1): menyalakannya ikut menjalankan `notifications:send-reminders` untuk pertama kali, dan itu keputusan terpisah. Baris `Schedule::command('program:flyers')` di `routes/console.php` sengaja dibiarkan tetapi **tidak diandalkan**: ia hanya berlaku bila suatu hari pemilik memutuskan memasang scheduler. Perintahnya idempoten, jadi menjalankannya berulang tidak berbahaya.
 
 ## Perintah `program:flyers`
 
@@ -84,6 +108,7 @@ php artisan program:flyers               # buat salinan
 - **Satu kursus bermasalah tidak menghentikan yang lain:** galat tak terduga pada satu kursus (disk, DB, berkas yang berubah di tengah jalan) dihitung `gagal`, dicetak tanpa pesan galatnya, dicatat satu `Log::warning` (id kursus dan nama kelas galat), dan kursus berikutnya tetap diproses. Thumbnail yang berupa folder dilewati.
 - **Idempoten:** jalan kedua melaporkan `salinan baru 0` dan tidak mengubah apa pun. Thumbnail yang sudah cukup ringan dicatat ("asli sudah cukup") agar tidak dicoba lagi. Konversi yang gagal tidak dicatat, jadi dicoba lagi pada jalan berikutnya.
 - `--dry-run` tetap menghitung perkiraan ukuran salinan (di memori) sehingga laporannya nyata.
+- **Aman terhadap simpanan admin:** hasil dicatat dengan transaksi dan baca-ulang terkunci, hanya kunci `flyer_thumb` yang diubah. Bila selama konversi kursus dihapus, atau thumbnail diganti atau berkasnya ditimpa, hasil yang basi **tidak dicatat**: salinan yang baru ditulis dihapus dan kursus dihitung `dilewati` (bukan `gagal`); jalankan lagi untuk mendapat salinan thumbnail yang baru.
 - **Kode keluar:** `0` bila perintah berjalan, **walau sebagian kursus gagal** (jumlahnya dilaporkan; halaman tetap memakai berkas asli, jadi tidak ada yang rusak). `1` hanya bila GD di server tanpa dukungan WebP (perintah tidak bisa bekerja sama sekali; halaman tetap memakai berkas asli).
 - Keluaran hanya memuat slug, id kursus, dan ukuran berkas. Tanpa data pembeli atau pengguna.
 
@@ -105,9 +130,9 @@ Ganti `<APP>` dengan folder aplikasi di cPanel.
 3. Jalankan sekali lagi: harus `salinan baru 0`.
 4. Buka `/courses/professional-trainer` di **HP dan laptop**: flyer tampil di kartu beli, klik membuka gambar penuh di tab baru. Di HP flyer ada di bawah tombol beli dan daftar manfaat; layar pertama tetap memuat label, judul, harga, dan tombol beli.
 5. `storage/logs/laravel*.log`: tidak ada baris `Flyer program: salinan WebP tidak dibuat` atau `Flyer program: kursus dilewati karena galat tak terduga` baru. Baris itu berarti satu berkas jatuh ke versi asli (halaman tidak error).
-6. Pastikan cron `schedule:run` aktif di cPanel (sama dengan pengingat notifikasi): perintah ini dijadwalkan harian pukul 03:30 untuk thumbnail yang diganti sesudah rilis. Bila cron tidak aktif, jalankan `program:flyers` dengan tangan setiap kali mengganti thumbnail kursus (atau unggah "Flyer program" di admin).
+6. **Jangan menyalakan `schedule:run` untuk fitur ini** (lihat "Kapan perintah dijalankan"): tidak ada cron yang perlu dipasang atau diperiksa. Sesudah ini, thumbnail yang diganti lewat admin mendapat salinan sendiri; bila thumbnail diganti di luar admin (File Manager cPanel), jalankan `program:flyers` dengan tangan.
 
-Pembatalan: kode lama tidak membaca kunci flyer, tetapi **tidak mengabaikannya** saat memutuskan apakah kursus punya isi halaman sendiri: pada kode lama `page_content` yang tidak kosong dianggap isi sendiri, sehingga kursus tanpa entri config yang `page_content`-nya hanya berisi catatan flyer (setelah `program:flyers`, atau setelah admin mengunggah flyer) kehilangan bagian cadangan "Tentang kelas ini" dari `long_description`. Bila rilis dibatalkan SESUDAH perintah dijalankan, kosongkan catatan salinannya (phpMyAdmin; periksa dulu dengan `SELECT`, lalu `UPDATE`):
+Pembatalan: kode lama tidak membaca kunci flyer, tetapi **tidak mengabaikannya** saat memutuskan apakah kursus punya isi halaman sendiri: pada kode lama `page_content` yang tidak kosong dianggap isi sendiri, sehingga kursus tanpa entri config yang `page_content`-nya hanya berisi catatan flyer (setelah `program:flyers`, atau setelah admin mengunggah flyer) kehilangan bagian cadangan "Tentang kelas ini" dari `long_description`. Bila rilis dibatalkan SESUDAH salinan dibuat (perintah dijalankan, atau thumbnail disimpan lewat admin), kosongkan catatan salinannya (phpMyAdmin; periksa dulu dengan `SELECT`, lalu `UPDATE`):
 
 ```sql
 SELECT id, slug FROM courses WHERE JSON_LENGTH(page_content) = 1 AND JSON_CONTAINS_PATH(page_content, 'one', '$.flyer_thumb');
@@ -170,10 +195,21 @@ Halaman `/courses/{slug}` pada server dev lokal, font eksternal dan YouTube dibl
 
 Tangkapan layar disimpan di luar repo (scratchpad sesi). Gambar uji buatan GD, tanpa data produksi.
 
+## Perbaikan atas audit (E20-1 sampai E20-3)
+
+| Temuan | Perbaikan |
+|---|---|
+| **E20-1 (mayor)** dokumen menggantungkan salinan thumbnail pada cron scheduler LMS, padahal produksi sengaja belum memasangnya | Langkah itu dan semua klaim jadwal otomatis dihapus. `program:flyers` dijalankan **manual** (sekali setelah deploy; setiap kali thumbnail diganti di luar admin). Dokumen menegaskan: **jangan menyalakan `schedule:run` demi fitur ini**. Baris `Schedule::command('program:flyers')` tetap di `routes/console.php` tetapi komentarnya menyatakan ia tidak diandalkan. Saran audit juga dikerjakan: thumbnail yang disimpan lewat admin otomatis mendapat salinan WebP (bagian "Thumbnail yang disimpan lewat admin"), jadi halaman tidak jatuh ke berkas asli 1,1 MB sampai perintah dijalankan. |
+| **E20-2** formulir admin yang basi menimpa teks alt flyer | Formulir menyimpan alt yang dimuatnya. `flyer_alt` ditulis hanya bila admin mengubahnya di formulir itu atau sedang mengunggah flyer baru; kolom lain yang diubah dari formulir basi tidak lagi mengembalikan alt lama. Alt tetap wajib (kosong = judul kursus) dan tetap dipindai aturan klaim. |
+| **E20-3** `program:flyers` (dan sebaliknya, simpanan admin) menimpa tulisan pihak lain di jendela sempit | Pencatatan `flyer_thumb` oleh perintah dan hook memakai transaksi + baca-ulang terkunci dan hanya mengubah kunci itu; simpanan admin ("Simpan isi halaman" dan "Kembali ke isi bawaan") membawa `flyer_thumb` terbaru dari baris segar. Hasil konversi yang basi tidak dicatat dan salinan yatimnya dihapus. |
+
+Bukti: tes `ProgramFlyersCommandWriteWindowTest`, `CourseProgramFlyerWriteWindowTest`, `CourseProgramFlyerStaleFormTest`, `ProgramFlyerCopiesTest`, `CourseAdminFlyerCopyHookTest`, `ProgramFlyerDocsGuardTest`; serta dua proses PHP sungguhan di sandbox (satu menjalankan `program:flyers` yang berhenti di tengah konversi, satu lagi menyimpan atau mengganti thumbnail di jendela itu): simpanan admin selamat, hasil basi tidak tercatat, dan proses kedua menunggu kunci baris sampai pencatatan selesai.
+
 ## Tidak terverifikasi
 
 - Dukungan WebP di GD PHP 8.2 cPanel produksi (di sandbox PHP 8.3 ada). Perintah memeriksanya dan melapor.
-- Cron `schedule:run` di produksi (jadwal harian `program:flyers` bergantung padanya; tidak bisa diperiksa dari sandbox).
+- Waktu konversi di dalam permintaan simpan admin pada hosting produksi dengan thumbnail aslinya (di sandbox 177-228 ms untuk gambar uji; produksi tidak diukur). Galat atau kehabisan waktu di hook tidak membatalkan simpanan data, tetapi batas waktu PHP yang terlalu pendek bisa memutus permintaan di tengah konversi.
+- Penguncian baris kursus dibuktikan dengan dua proses PHP sungguhan di sandbox (MariaDB), belum di MySQL produksi; `SELECT ... FOR UPDATE` berperilaku sama di keduanya, tetapi tidak dicoba di sana.
 - Perkiraan tinggi kartu dikalibrasi di Chromium sandbox dengan teks kartu uji; di Safari atau dengan teks lain bisa meleset belasan piksel.
 - Waktu dan memori konversi pada hosting produksi dengan thumbnail aslinya (di sandbox hanya gambar uji ±0,9 MB).
 - Angka Lighthouse produksi (jaringan, CDN, font, dan flyer sungguhan berbeda dari sandbox). Margin LCP dengan salinan WebP di sandbox sekitar 0,5 detik.

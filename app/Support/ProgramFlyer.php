@@ -19,8 +19,10 @@ use Throwable;
  *  - `flyer_thumb`    catatan salinan untuk thumbnail: {source, signature, width, height, web: {path, width, height}|null}.
  *                     `source` = nilai `courses.thumbnail` saat salinan dibuat; `signature` = ukuran + waktu ubah berkasnya. Bila
  *                     thumbnail diganti ATAU berkasnya ditimpa di jalur yang sama (mis. lewat File Manager), catatan basi dan
- *                     DIABAIKAN (halaman memakai berkas asli sampai `php artisan program:flyers` dijalankan lagi; jadwal harian
- *                     menjalankannya otomatis). `web` null = berkas asli sudah cukup ringan (dicatat supaya perintah idempoten).
+ *                     DIABAIKAN (halaman memakai berkas asli sampai salinan dibuat ulang: otomatis saat thumbnail disimpan lewat
+ *                     admin, atau `php artisan program:flyers` yang dijalankan MANUAL; tidak ada jadwal yang diandalkan, produksi
+ *                     belum memasang `schedule:run`). `web` null = berkas asli sudah cukup ringan (dicatat supaya perintah idempoten).
+ *                     Ditulis oleh ProgramFlyerCopies (transaksi + baca-ulang terkunci, hanya kunci ini).
  *
  * Semua berkas salinan dan unggahan ada di `program/{id}/flyer/`: hanya folder itu yang pernah ditulis atau dihapus. Berkas
  * thumbnail asli tidak pernah diubah atau dihapus oleh kode ini.
@@ -30,7 +32,7 @@ final class ProgramFlyer
     /** Kunci `page_content` milik fitur ini; bukan "isi halaman" (tidak dihitung ProgramContent::hasOwnContent). */
     public const KEYS = ['flyer', 'flyer_alt', 'flyer_width', 'flyer_height', 'flyer_web', 'flyer_thumb'];
 
-    /** Kunci milik unggahan admin (catatan salinan thumbnail `flyer_thumb` dikelola perintah, bukan admin). */
+    /** Kunci milik unggahan admin (catatan salinan thumbnail `flyer_thumb` dikelola sistem: perintah dan hook admin, bukan isian admin). */
     public const UPLOAD_KEYS = ['flyer', 'flyer_alt', 'flyer_width', 'flyer_height', 'flyer_web'];
 
     public static function directory(int $courseId): string
