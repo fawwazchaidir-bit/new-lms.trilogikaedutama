@@ -119,11 +119,11 @@ Pemilik memutuskan pada 21 Des 2026 (dokumen koordinasi sesi audit, bagian 2 dan
 | W2-4 | Kode promo dan referral e-learning diputuskan setelah hasil Q-G1 dan jawaban LMS; usulan bawaan: dihentikan bila pemakaian tidak material. | Butir 4 (bagian 12). Keputusan W2-4 belum diambil. |
 | W2-5 | Pendaftar Manual web untuk program e-learning bertanda ditutup (pengecualian super-admin); pelunasan manual e-learning lewat LMS. | Butir 5 (bagian 13). |
 
-W2-1 (pengakuan pendapatan e-learning lewat web sebagai jaring pengaman sementara) dan W2-6 (jadwal Self-Paced di program BNSP) diputuskan di sisi web dan finance dan tidak bergantung pada jawaban LMS; keduanya tidak dibahas lebih lanjut di sini.
+W2-1 (pengakuan pendapatan e-learning lewat web sebagai jaring pengaman sementara) dan W2-6 (jadwal Self-Paced di program BNSP) adalah keputusan pemilik yang dijalankan di sisi web dan finance (W2-1) dan oleh admin web setelah Q-F (W2-6); keduanya tidak bergantung pada jawaban LMS dan tidak dibahas lebih lanjut di sini.
 
 ### 8.2 Cara membaca bagian 8 sampai 15
 
-- **Basis kode:** `origin/main` commit `d9f0810` (21 Des 2026), **bukan produksi**. Per dokumen koordinasi (temuan T-3), produksi LMS pada 20 Des masih di `412bcce`. Apa yang ada di `main` belum tentu live sampai paket L-A selesai.
+- **Basis kode:** `origin/main` commit `d9f0810` (komit bertanggal 22 Des 2026 pukul 05.07 WIB), **bukan produksi**. Per dokumen koordinasi (temuan T-3), produksi LMS pada 20 Des masih di `412bcce`. Apa yang ada di `main` belum tentu live sampai paket L-A selesai.
 - **TERBUKTI DARI KODE (main):** ada rujukan berkas dan nomor baris, atau nama route. Nomor baris merujuk `d9f0810` dan dapat bergeser setelah PR berikutnya (mis. L-7).
 - **BELUM DIKONFIRMASI (butuh ...):** fakta produksi atau keputusan pemilik yang tidak dapat dibuktikan dari kode. Tidak ada kalimat di bagian ini yang menyatakan hal semacam itu sebagai fakta.
 - **TIDAK DITEMUKAN:** pencarian di kode tidak menemukan hal itu; dinyatakan bersama pola pencariannya.
@@ -283,7 +283,7 @@ Placeholder di bawah bukan domain sungguhan.
 - **Checkout dengan atribusi dan promo:** `{LMS_BASE}/checkout/{slug}?promo={KODE}&utm_source={sumber}&utm_medium={medium}&utm_campaign={kampanye}`
 - **Checkout bundle:** `{LMS_BASE}/checkout/bundle/{slug-bundle}` (tamu diarahkan ke login lebih dulu)
 
-Parameter query yang dibaca LMS hanya `promo` (string) dan kunci atribusi `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `fbclid`, `gclid`; selain itu diabaikan. Atribusi disimpan di sesi dan disalin ke transaksi (`Attribution.php` baris 17 dan 22-37; `CheckoutController.php` baris 110; `GuestCheckoutController.php` baris 49-58). Pada pengalihan 301 slug lama, query string ikut utuh (`CourseController.php` baris 104-107).
+Parameter query yang relevan untuk tautan dari web adalah `promo` (string; `CheckoutController.php` baris 110, `GuestCheckoutController.php` baris 49-50, `ProgramPage.php` baris 99-125) dan kunci atribusi `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `fbclid`, `gclid` (daftar putih; isi lain di query string diabaikan oleh penangkap atribusi, `Attribution.php` baris 13, 17, dan 26-32). Parameter lain yang dibaca pada rute ini bukan untuk tautan dari web: `ganti_email` pada layar data diri checkout (`GuestCheckoutController.php` baris 44) serta `category` dan `search` pada katalog (`CourseController.php` baris 25-32). Atribusi ditangkap ke sesi saat halaman program atau checkout dibuka (`CourseController.php` baris 59; `CheckoutController.php` baris 35; `GuestCheckoutController.php` baris 83) dan disalin ke transaksi saat dibuat (`Attribution.php` baris 8-11; `CheckoutController.php` baris 137-149; `CheckoutService.php` baris 285-288). Pada pengalihan 301 slug lama, query string ikut utuh (`CourseController.php` baris 104-107).
 
 **Dari `lms_course_id` (id) ke slug.** Tidak ada URL berbasis id, jadi web memerlukan slug:
 
@@ -423,7 +423,7 @@ Jalur C tidak membuat transaksi, tidak menerbitkan bukti pembayaran, dan tidak m
 2. Cari transaksi dengan kode transaksi, nama atau email pembeli, atau judul kursus (`TransactionManager.php` baris 391-409). Pastikan statusnya `pending`.
 3. Klik ikon **Ubah Status** (pensil) pada baris itu (`transaction-manager.blade.php` baris 227).
 4. Pilih status **Lunas (akan otomatis enroll user)**, isi **Catatan**, klik **Simpan Perubahan** (modal pada baris 428-481).
-5. Kolom Catatan di layar bertanda "opsional" dan kode tidak memaksanya (`TransactionManager.php` baris 85-113). Karena catatan tersimpan sebagai `status_message` pada `raw_response` dan menjadi satu-satunya jejak alasan pelunasan, prosedur sebaiknya mewajibkan admin menulis alasan dan rujukan bukti bayar. Aturan prosedur itu keputusan pemilik: **BELUM DIKONFIRMASI**.
+5. Kolom Catatan di layar bertanda "opsional" dan kode tidak memaksanya (`TransactionManager.php` baris 85-113). Catatan tersimpan sebagai `status_message` pada `raw_response` dan ikut ditulis ke log aplikasi (`TransactionManager.php` baris 118-119); di data transaksi, itulah satu-satunya jejak alasan pelunasan. Karena itu prosedur sebaiknya mewajibkan admin menulis alasan dan rujukan bukti bayar. Aturan prosedur itu keputusan pemilik: **BELUM DIKONFIRMASI**.
 6. Jangan memakai tombol Sync Midtrans untuk pelunasan manual; sync hanya menarik status dari Midtrans.
 
 ### 13.3 Akibat pelunasan manual (TERBUKTI DARI KODE (main))
@@ -449,9 +449,9 @@ Jalur C tidak membuat transaksi, tidak menerbitkan bukti pembayaran, dan tidak m
 
 **Status: BELUM DINYATAKAN.**
 
-Pernyataan kesiapan harus tertulis, atas nama pemilik atau pihak yang dikuasakan pemilik, bertanggal paling lambat **4 Jan 2027** (W2-3). Dokumen ini, termasuk tabel-tabel "TERBUKTI DARI KODE" di atas, **bukan** pernyataan itu. Tidak seorang pun selain pemilik atau penerima kuasanya yang boleh mengubah status di atas menjadi siap. Selama status belum berubah, guard "tutup dan arahkan" di web utama tidak boleh aktif, dan penjualan e-learning di web berjalan seperti sekarang (W2-3).
+Pernyataan kesiapan harus tertulis dan bertanggal paling lambat **4 Jan 2027** (W2-3; Instruksi 01, L-B). Dokumen ini, termasuk tabel-tabel "TERBUKTI DARI KODE" di atas, **bukan** pernyataan itu. Siapa yang berwenang menandatangani pernyataan itu tidak ditetapkan di dokumen koordinasi; usulan tim LMS adalah pemilik atau penerima kuasa pemilik, dan hal itu **BELUM DIKONFIRMASI (butuh pemilik atau sesi audit)**. Status di atas tidak diubah menjadi siap oleh pembaruan fakta kode. Selama status belum berubah, guard "tutup dan arahkan" di web utama tidak boleh aktif, dan penjualan e-learning di web berjalan seperti sekarang (W2-3).
 
-Daftar centang di bawah harus terpenuhi dan dibuktikan sebelum 4 Jan 2027. Semua kotak kosong pada saat dokumen ini ditulis (21 Des 2026). Mengisi kotak = mencatat bukti dan tanggal di kolom sebelah kanan oleh orang yang memeriksa, bukan oleh dokumen ini.
+Daftar centang di bawah adalah **usulan kriteria tim LMS**, bukan keputusan pemilik: Instruksi 01 (L-B) hanya meminta jawaban tertulis atas lima butir, sedangkan syarat tambahan (mis. B5 menyebut tindakan Lepas dan Tutup L-7 butir a, yang dijadwalkan 23 Des sampai 5 Jan pada Instruksi 00 bagian 6) belum ditetapkan pemilik atau sesi audit. Kriteria final: **BELUM DIKONFIRMASI (butuh pemilik atau sesi audit)**. Bila disetujui, kotak-kotaknya harus terpenuhi dan dibuktikan sebelum 4 Jan 2027. Semua kotak kosong pada saat dokumen ini ditulis (21 Des 2026). Mengisi kotak = mencatat bukti dan tanggal di kolom sebelah kanan oleh orang yang memeriksa, bukan oleh dokumen ini.
 
 ### 14.1 Prasyarat produksi (Instruksi 01, L-A; batas 30 Des 2026)
 
@@ -476,9 +476,9 @@ Daftar centang di bawah harus terpenuhi dan dibuktikan sebelum 4 Jan 2027. Semua
 
 | Kotak | Syarat | Bukti | Diperiksa oleh dan tanggal |
 |---|---|---|---|
-| [ ] C1 | Pernyataan tertulis kesiapan LMS untuk web utama, dari pemilik atau penerima kuasa pemilik, bertanggal paling lambat 4 Jan 2027, merujuk A1 sampai A4 dan B1 sampai B5. | Teks pernyataan beserta tanggal dan pengirimnya. | |
+| [ ] C1 | Pernyataan tertulis kesiapan LMS untuk web utama, bertanggal paling lambat 4 Jan 2027, merujuk A1 sampai A4 dan B1 sampai B5 (penandatangan: usulan pemilik atau penerima kuasa pemilik, BELUM DIKONFIRMASI). | Teks pernyataan beserta tanggal dan pengirimnya. | |
 
-**Kolom pernyataan (dikosongkan; hanya diisi oleh pemilik atau penerima kuasanya):**
+**Kolom pernyataan (dikosongkan; diisi oleh pihak yang berwenang menyatakan, usulan: pemilik atau penerima kuasanya, BELUM DIKONFIRMASI):**
 
 - Tanggal pernyataan: ______
 - Dinyatakan oleh (nama dan jabatan): ______
@@ -511,3 +511,4 @@ Hubungan dengan keputusan lain: bila pernyataan tidak ada pada 4 Jan 2027, W2-3 
 |---|---|
 | 8 Des 2026 | Versi awal: konfirmasi PR #45 dan #49 (bagian 1 sampai 7). |
 | 21 Des 2026 | Pembaruan paket L-B: header dan status pernyataan kesiapan; ringkasan butir 3 (domain dan route login dirujuk ke kode dan dokumen operasional); bagian 2 (daftar field payload `course` dilengkapi dengan `slug`, sesuai `WebUtamaWebhook.php` baris 63); bagian 4 butir pertama (PR LMS #4 sudah di-merge ke `main`, `content` lesson tidak lagi keluar dari API); bagian 5 (angka tes diberi tanggal); bagian baru 8 sampai 15. Bagian 1, 3, 6, dan 7 tidak diubah. |
+| 21 Des 2026 | Koreksi hasil verifikasi independen atas bagian 8 sampai 15 terhadap `origin/main` @ `d9f0810`: tanggal komit basis kode; atribusi keputusan W2-1 dan W2-6; klaim "hanya" pada parameter query beserta rujukan baris atribusi; klaim "satu-satunya jejak" catatan pelunasan manual; dan kriteria serta penandatangan pernyataan kesiapan (bagian 14) ditandai usulan, belum dikonfirmasi. |
