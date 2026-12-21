@@ -20,10 +20,12 @@ use Illuminate\Support\Str;
  *    tidak mengirim baris yang sama;
  *  - pemeriksaan ulang sebelum kirim (FmsOutboxWriter::recheckBeforeSend): baris yang kini bertanda tinjauan dipindah ke perlu_ditinjau;
  *  - payload_json beku dikirim apa adanya; tiap percobaan memakai nonce dan tanda tangan baru (FmsClient);
- *  - hasil: 200/201 terkirim; 422 perlu_ditinjau tanpa retry; 400/401/403 gagal; 409/429/5xx/timeout/koneksi gagal retry dengan jadwal
- *    FmsRetryPolicy (Retry-After dihormati);
- *  - pemutus per target dalam satu eksekusi: 401/403 (kredensial salah) atau 3 gangguan beruntun menghentikan sisa baris target itu
- *    supaya kunci yang salah tidak menghanguskan banyak baris dan FMS yang mati tidak menahan eksekusi sampai menit berikutnya.
+ *  - hasil: 200/201 dengan nomor kwitansi terkirim (tanpa nomor yang terbaca: perlu_ditinjau FMS_NO_RECEIPT); 422 perlu_ditinjau tanpa
+ *    retry; 400/401/403 gagal (kecuali 401 TIMESTAMP_SKEW / NONCE_REPLAYED: retry); 409/429/5xx/timeout/koneksi gagal retry dengan
+ *    jadwal FmsRetryPolicy (Retry-After dihormati);
+ *  - pemutus per target DALAM SATU eksekusi: 401/403 (kredensial salah) atau 3 gangguan beruntun menghentikan sisa baris target itu
+ *    pada eksekusi itu saja. Baris yang sudah 'gagal' tidak diambil lagi, jadi kredensial salah yang dibiarkan menghanguskan satu baris
+ *    per eksekusi (per menit bila cron tiap menit): periksa dengan --dry-run dan satu penjualan percobaan sebelum menyalakan saklar.
  */
 class FmsOutboxSender
 {
@@ -255,6 +257,16 @@ class FmsOutboxSender
             $delay = FmsRetryPolicy::delaySeconds((int) $row->attempts, $result->retryAfter);
             $values += ['next_attempt_at' => now()->addSeconds($delay)];
             $report->retry++;
+        } elseif ($result->isUnconfirmed()) {
+            // FMS menjawab 200/201 tanpa nomor kwitansi yang terbaca: bukan 'terkirim' (tidak ada nomor untuk dicocokkan finance)
+            // dan tidak diulang (jawaban idempoten yang sama). Terlihat di halaman admin sebagai perlu_ditinjau.
+            $values += [
+                'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
+                'alasan_kode' => FmsOutbox::REASON_FMS_NO_RECEIPT,
+                'alasan_catatan' => 'FMS menjawab HTTP '.$result->httpStatus.' tetapi nomor kwitansi tidak terbaca di respons. Penjualan kemungkinan sudah tercatat di FMS; cocokkan dengan Admin FMS. Tidak dikirim ulang.',
+                'next_attempt_at' => null,
+            ];
+            $report->unconfirmed++;
         } elseif ($result->kind === FmsSendResult::REJECTED) {
             $code = in_array($result->reason, FmsOutbox::FMS_REASONS, true) ? $result->reason : FmsOutbox::REASON_FMS_REJECTED;
             $values += [

@@ -5,6 +5,7 @@ namespace App\Services\Fms;
 use App\Models\FmsOutbox;
 use App\Support\FmsConfig;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -23,6 +24,12 @@ use Illuminate\Support\Facades\Http;
 final class FmsClient
 {
     public const USER_AGENT = 'TrilogikaLMS-FmsOutbox/1';
+
+    /** Batas waktu sambung (detik); tidak pernah lebih panjang dari batas waktu permintaan. */
+    public const CONNECT_TIMEOUT = 5;
+
+    /** Kode 401 FMS yang sementara (bukan kredensial salah). */
+    private const RECOVERABLE_AUTH_CODES = ['TIMESTAMP_SKEW', 'NONCE_REPLAYED'];
 
     private function __construct(
         private readonly string $url,
@@ -85,28 +92,48 @@ final class FmsClient
         return 'URL harus https';
     }
 
-    /** Kirim payload beku sebuah baris 'sale'. Tidak melempar galat: apa pun yang terjadi dikembalikan sebagai hasil yang terklasifikasi. */
-    public function send(FmsOutbox $row): FmsSendResult
+    /** Batas waktu permintaan (detik): pendek supaya FMS yang lambat tidak menahan cron. */
+    public function timeout(): int
+    {
+        return $this->timeout;
+    }
+
+    public function connectTimeout(): int
+    {
+        return min(self::CONNECT_TIMEOUT, $this->timeout);
+    }
+
+    /**
+     * Permintaan siap kirim untuk satu percobaan (belum dikirim): header tanda tangan dengan nonce dan cap waktu BARU, badan
+     * beku apa adanya, Idempotency-Key tetap, User-Agent, batas waktu pendek, tanpa mengikuti redirect. Publik supaya tes dapat
+     * memeriksa batas waktu dan header yang benar-benar dipakai (Http::fake tidak memperlihatkan opsi Guzzle).
+     */
+    public function pending(FmsOutbox $row): PendingRequest
     {
         $body = (string) $row->payload_json;
         $timestamp = Carbon::now()->getTimestamp();
         $nonce = FmsSignature::newNonce();
 
+        return Http::withHeaders([
+            'X-FMS-Key' => $this->keyId,
+            'X-FMS-Timestamp' => (string) $timestamp,
+            'X-FMS-Nonce' => $nonce,
+            'X-FMS-Signature' => FmsSignature::sign($this->secret, 'POST', $this->path, [], $timestamp, $nonce, $body),
+            'Idempotency-Key' => 'lms-tx:'.$row->transaction_id,
+        ])
+            ->withBody($body, 'application/json')
+            ->withUserAgent(self::USER_AGENT)
+            ->acceptJson()
+            ->connectTimeout($this->connectTimeout())
+            ->timeout($this->timeout)
+            ->withoutRedirecting();
+    }
+
+    /** Kirim payload beku sebuah baris 'sale'. Tidak melempar galat: apa pun yang terjadi dikembalikan sebagai hasil yang terklasifikasi. */
+    public function send(FmsOutbox $row): FmsSendResult
+    {
         try {
-            $response = Http::withHeaders([
-                'X-FMS-Key' => $this->keyId,
-                'X-FMS-Timestamp' => (string) $timestamp,
-                'X-FMS-Nonce' => $nonce,
-                'X-FMS-Signature' => FmsSignature::sign($this->secret, 'POST', $this->path, [], $timestamp, $nonce, $body),
-                'Idempotency-Key' => 'lms-tx:'.$row->transaction_id,
-            ])
-                ->withBody($body, 'application/json')
-                ->withUserAgent(self::USER_AGENT)
-                ->acceptJson()
-                ->connectTimeout(min(5, $this->timeout))
-                ->timeout($this->timeout)
-                ->withoutRedirecting()
-                ->post($this->url);
+            $response = $this->pending($row)->post($this->url);
         } catch (ConnectionException $e) {
             // Pesan cURL bisa memuat host dan alamat IP: hanya golongannya yang disimpan.
             return new FmsSendResult(FmsSendResult::RETRY, null, null, null, null, stripos($e->getMessage(), 'timed out') !== false ? 'timeout' : 'koneksi gagal');
@@ -128,8 +155,21 @@ final class FmsClient
 
         if ($status === 201 || $status === 200) {
             $data = is_array($json['data'] ?? null) ? $json['data'] : $json;
+            $receipt = self::receipt($data['receipt_number'] ?? null);
 
-            return new FmsSendResult(FmsSendResult::SENT, $status, null, null, self::receipt($data['receipt_number'] ?? null), null, $status === 200);
+            if ($receipt === null) {
+                // Tidak ada baris 'terkirim' tanpa nomor kwitansi: finance tidak punya yang dicocokkan dan penyimpangan bentuk
+                // respons FMS tidak akan terlihat. Mengulang percuma (FMS memutar ulang jawaban yang sama), jadi perlu_ditinjau.
+                return new FmsSendResult(FmsSendResult::UNCONFIRMED, $status, null, null, null, 'HTTP '.$status.' tanpa nomor kwitansi yang terbaca', $status === 200);
+            }
+
+            return new FmsSendResult(FmsSendResult::SENT, $status, null, null, $receipt, null, $status === 200);
+        }
+
+        // 401 yang dapat pulih (docs/INTEGRATION.md FMS bagian 3): jam melenceng (TIMESTAMP_SKEW) dan nonce terpakai (NONCE_REPLAYED;
+        // tiap percobaan memakai nonce baru). Bukan kredensial salah: dicoba lagi dengan jadwal biasa, bukan 'gagal' permanen.
+        if ($status === 401 && in_array($code, self::RECOVERABLE_AUTH_CODES, true)) {
+            return new FmsSendResult(FmsSendResult::RETRY, 401, $code, self::retryAfter($response), null, 'HTTP 401 '.$code);
         }
 
         if ($status === 422) {

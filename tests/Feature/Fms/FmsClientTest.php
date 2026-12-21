@@ -215,8 +215,11 @@ class FmsClientTest extends TestCase
         $this->assertSame('LMS-2027-000123', $again->receiptNumber);
         $this->assertTrue($again->replay, '200 = permintaan yang sama pernah diterima');
         $this->assertNull($unsafe->receiptNumber, 'nomor yang tidak aman tidak disimpan');
-        $this->assertTrue($unsafe->isSent());
-        $this->assertTrue($noJson->isSent());
+        // Tanpa nomor kwitansi yang terbaca bukan 'terkirim' (KS-4): perlu ditinjau, tidak diulang.
+        $this->assertFalse($unsafe->isSent());
+        $this->assertTrue($unsafe->isUnconfirmed());
+        $this->assertFalse($noJson->isSent());
+        $this->assertTrue($noJson->isUnconfirmed());
         $this->assertNull($noJson->receiptNumber);
     }
 

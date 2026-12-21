@@ -7,14 +7,19 @@ namespace App\Services\Fms;
  * memuat isi respons, rahasia, Key ID, maupun data pembeli: hanya status HTTP, kode galat/reason FMS yang sudah disaring,
  * dan teks pendek yang aman.
  *
- *  - SENT     : 201 (kwitansi dibuat) atau 200 (pengiriman ulang yang sama, idempoten) -> terkirim;
+ *  - SENT     : 201 (kwitansi dibuat) atau 200 (pengiriman ulang yang sama, idempoten) DENGAN nomor kwitansi yang terbaca -> terkirim;
+ *  - UNCONFIRMED : 200/201 tanpa nomor kwitansi yang terbaca (bentuk respons menyimpang dari kontrak) -> TIDAK ditandai terkirim
+ *                  dan tidak diulang (jawaban idempoten yang sama), melainkan perlu_ditinjau (FMS_NO_RECEIPT);
  *  - REJECTED : 422 (ditolak karena data) -> TIDAK di-retry, perlu_ditinjau dengan alasan dari reason FMS;
  *  - FAILED   : 400/401/403 dan 4xx/3xx lain yang deterministik (konfigurasi atau permintaan salah) -> gagal, berhenti;
- *  - RETRY    : 409/429/5xx/timeout/koneksi gagal (dan 2xx tak terduga) -> coba lagi dengan jeda bertahap.
+ *  - RETRY    : 409/429/5xx/timeout/koneksi gagal (dan 2xx tak terduga), serta 401 TIMESTAMP_SKEW / NONCE_REPLAYED (gangguan
+ *               sementara menurut docs/INTEGRATION.md FMS) -> coba lagi dengan jeda bertahap.
  */
 final class FmsSendResult
 {
     public const SENT = 'sent';
+
+    public const UNCONFIRMED = 'unconfirmed';
 
     public const REJECTED = 'rejected';
 
@@ -41,6 +46,11 @@ final class FmsSendResult
         return $this->kind === self::SENT;
     }
 
+    public function isUnconfirmed(): bool
+    {
+        return $this->kind === self::UNCONFIRMED;
+    }
+
     public function isRetry(): bool
     {
         return $this->kind === self::RETRY;
@@ -52,9 +62,13 @@ final class FmsSendResult
         return $this->kind === self::FAILED && in_array($this->httpStatus, [401, 403], true);
     }
 
-    /** Gangguan di sisi FMS, jaringan, atau batas laju (bukan penolakan atas satu baris): dasar pemutus sirkuit per target. */
+    /**
+     * Gangguan di sisi FMS, jaringan, atau batas laju (bukan penolakan atas satu baris): dasar pemutus sirkuit per target.
+     * 401 yang dapat dicoba lagi (TIMESTAMP_SKEW: jam server melenceng, berlaku untuk semua baris) ikut: tidak ada gunanya
+     * mengirim sisa baris pada eksekusi yang sama.
+     */
     public function isTransportProblem(): bool
     {
-        return $this->kind === self::RETRY && ($this->httpStatus === null || $this->httpStatus >= 500 || $this->httpStatus === 429);
+        return $this->kind === self::RETRY && ($this->httpStatus === null || $this->httpStatus >= 500 || in_array($this->httpStatus, [401, 429], true));
     }
 }

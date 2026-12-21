@@ -84,6 +84,13 @@ class FmsOutbox extends Model
     public const REASON_FMS_REJECTED = 'FMS_REJECTED';
 
     /**
+     * FMS menjawab 200/201 tetapi nomor kwitansi tidak terbaca di respons (bentuk respons menyimpang dari kontrak). Penjualan
+     * kemungkinan besar sudah tercatat di FMS; tidak ditandai terkirim tanpa kwitansi dan tidak diulang (FMS idempoten: pengulangan
+     * memutar ulang jawaban yang sama), melainkan perlu ditinjau supaya penyimpangannya terlihat.
+     */
+    public const REASON_FMS_NO_RECEIPT = 'FMS_NO_RECEIPT';
+
+    /**
      * Urutan prioritas bila lebih dari satu alasan berlaku (yang pertama menjadi alasan_kode; semuanya dicatat di
      * alasan_catatan). Alasan dari FMS (422) tidak ikut: mereka menggantikan, bukan bersaing.
      */
@@ -163,10 +170,10 @@ class FmsOutbox extends Model
         return null;
     }
 
-    /** Nilai alasan_kode yang dikenal LMS (filter dan tampilan halaman admin): alasan internal, alasan dari FMS (422), dan FMS_REJECTED. */
+    /** Nilai alasan_kode yang dikenal LMS (filter dan tampilan halaman admin): alasan internal, alasan dari FMS (422), FMS_REJECTED, dan FMS_NO_RECEIPT. */
     public static function knownReasons(): array
     {
-        return array_values(array_unique(array_merge(self::REASON_PRIORITY, self::FMS_REASONS, [self::REASON_FMS_REJECTED])));
+        return array_values(array_unique(array_merge(self::REASON_PRIORITY, self::FMS_REASONS, [self::REASON_FMS_REJECTED, self::REASON_FMS_NO_RECEIPT])));
     }
 
     public function transaction()

@@ -131,8 +131,8 @@ class SendFmsOutbox extends Command
         }
 
         $this->info(sprintf(
-            'Selesai: terkirim %d, pengiriman ulang diterima %d, dijadwalkan ulang %d, ditolak FMS (perlu ditinjau) %d, gagal %d, dipindah ke perlu ditinjau %d, dilewati (diklaim proses lain) %d, ditunda %d, galat %d.',
-            $report->sent, $report->replayed, $report->retry, $report->rejected, $report->failed, $report->held, $report->skippedLocked, $report->deferred, $report->errors
+            'Selesai: terkirim %d, pengiriman ulang diterima %d, dijadwalkan ulang %d, ditolak FMS (perlu ditinjau) %d, tanpa kwitansi (perlu ditinjau) %d, gagal %d, dipindah ke perlu ditinjau %d, dilewati (diklaim proses lain) %d, ditunda %d, galat %d.',
+            $report->sent, $report->replayed, $report->retry, $report->rejected, $report->unconfirmed, $report->failed, $report->held, $report->skippedLocked, $report->deferred, $report->errors
         ));
     }
 }

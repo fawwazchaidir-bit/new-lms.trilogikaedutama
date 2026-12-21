@@ -44,6 +44,9 @@ final class FmsSendReport
     /** 422: ditolak FMS, perlu_ditinjau. */
     public int $rejected = 0;
 
+    /** 200/201 tanpa nomor kwitansi yang terbaca: perlu_ditinjau (FMS_NO_RECEIPT). */
+    public int $unconfirmed = 0;
+
     /** 400/401/403 dan sejenisnya: gagal. */
     public int $failed = 0;
 
@@ -61,6 +64,6 @@ final class FmsSendReport
 
     public function attempted(): int
     {
-        return $this->sent + $this->replayed + $this->retry + $this->rejected + $this->failed;
+        return $this->sent + $this->replayed + $this->retry + $this->rejected + $this->unconfirmed + $this->failed;
     }
 }
