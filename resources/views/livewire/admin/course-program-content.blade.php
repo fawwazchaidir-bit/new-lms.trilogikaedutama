@@ -154,9 +154,18 @@
                     <input type="file" wire:model="uploads.flyer" accept="image/jpeg,image/png,image/webp" class="text-xs" aria-label="Unggah flyer program">
                 </div>
                 @error('uploads.flyer') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
+                {{-- Teks alt hanya dipakai untuk flyer UNGGAHAN. Flyer bawaan (thumbnail) memakai judul kursus, jadi kolom ini dikunci
+                     sampai ada flyer unggahan atau berkas yang baru dipilih (kalau tidak, teks yang diketik dibuang tanpa kabar). --}}
+                @php($altLocked = $flyer === '' && ! isset($uploads['flyer']))
                 <label class="{{ $label }}" for="pc-flyer-alt">Teks pengganti flyer (alt, wajib)</label>
-                <input id="pc-flyer-alt" type="text" wire:model="flyer_alt" maxlength="160" class="{{ $input }}" placeholder="Kosong = judul kursus">
-                <p class="text-xs text-gray-500">Jelaskan isi flyer untuk pembaca layar. Kosong = judul kursus.</p>
+                <input id="pc-flyer-alt" type="text" wire:model="flyer_alt" maxlength="160" class="{{ $input }} disabled:opacity-50 disabled:cursor-not-allowed" placeholder="Kosong = judul kursus" @disabled($altLocked)>
+                <p class="text-xs text-gray-500" data-flyer-alt-hint>
+                    @if ($altLocked)
+                        Aktif setelah ada flyer unggahan. Selama memakai thumbnail kursus, teks pengganti gambarnya adalah judul kursus.
+                    @else
+                        Jelaskan isi flyer untuk pembaca layar. Kosong = judul kursus.
+                    @endif
+                </p>
                 @error('flyer_alt') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
             @foreach (['persona_photo' => ['Foto "Untuk siapa kelas ini"', 'persona_photo_alt'], 'class_screenshot' => ['Tangkapan layar "Isi Kelas"', 'class_screenshot_alt'], 'preview_poster' => ['Poster video pratinjau', null]] as $slot => [$title, $altField])

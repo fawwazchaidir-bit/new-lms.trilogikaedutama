@@ -67,6 +67,11 @@ class CourseProgramContent extends Component
     public string $flyer = '';
     public string $flyer_alt = '';
 
+    // Hanya true bila admin menekan "Hapus flyer" di formulir INI. Formulir basi (flyer '' karena dimuat sebelum ada flyer) tidak
+    // boleh menghapus flyer yang diunggah pihak lain sesudahnya, jadi "kosong" saja tidak cukup sebagai tanda hapus.
+    #[Locked]
+    public bool $flyerRemoved = false;
+
     // Harga dan jadwal
     public $price_compare = '';
     public string $price_note = '';
@@ -220,6 +225,7 @@ class CourseProgramContent extends Component
         } elseif ($slot === 'flyer') {
             // Berkas lama baru dihapus saat Simpan; setelah itu halaman kembali memakai thumbnail kursus.
             $this->flyer = '';
+            $this->flyerRemoved = true;
             unset($this->uploads['flyer']);
         } elseif (preg_match('/^card_(\d+)$/', $slot, $m) === 1 && isset($this->learn_cards[(int) $m[1]])) {
             $this->learn_cards[(int) $m[1]]['image'] = '';
@@ -243,6 +249,7 @@ class CourseProgramContent extends Component
         ])->save();
 
         $this->uploads = [];
+        $this->flyerRemoved = false;
         $this->fill($this->currentValues($course->fresh()));
         session()->flash('program_content_status', 'Isian admin dihapus. Halaman memakai isi bawaan.');
     }
@@ -338,6 +345,7 @@ class CourseProgramContent extends Component
 
         $course->forceFill($columns)->save();
 
+        $this->flyerRemoved = false;
         $this->fill($this->currentValues($course->fresh()));
         session()->flash('program_content_status', 'Isi halaman program disimpan.');
     }
@@ -362,13 +370,15 @@ class CourseProgramContent extends Component
         $hasStored = is_string($content['flyer'] ?? null) && $content['flyer'] !== '';
 
         if ($uploaded === null) {
-            if ($this->flyer === '') {
-                // Dihapus (atau memang belum ada): berkas lama hilang, halaman kembali ke thumbnail.
+            if ($this->flyerRemoved) {
+                // Admin menekan "Hapus flyer": berkas lama hilang, halaman kembali ke thumbnail.
                 return $hasStored ? ProgramFlyer::forgetUpload($content, $course->id) : $content;
             }
 
-            if (! $hasStored) {
-                return $content; // formulir basi: tidak ada flyer tersimpan untuk diperbarui teks alternatifnya
+            if ($this->flyer === '' || ! $hasStored) {
+                // Formulir basi: dimuat sebelum ada flyer (flyer yang diunggah pihak lain sesudahnya tidak disentuh), atau flyer
+                // sudah dihapus pihak lain (tidak ada yang diperbarui teks alternatifnya).
+                return $content;
             }
         }
 
