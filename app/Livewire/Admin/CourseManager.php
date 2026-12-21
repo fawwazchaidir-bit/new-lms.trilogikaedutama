@@ -11,6 +11,8 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
+use App\Support\PublicDiskCleanup;
 
 class CourseManager extends Component
 {
@@ -21,6 +23,10 @@ class CourseManager extends Component
     public $statusFilter = '';
 
     // Form Fields
+    // Penentu baris yang disimpan dan berkas pratinjau dipilih server (edit/resetInputFields), bukan browser. Properti publik
+    // Livewire bisa ditulis klien lewat payload, jadi keduanya #[Locked] dan store() tidak mempercayainya: kursus dan jalur
+    // berkas lama selalu dibaca ulang dari database (lihat courseUnderEdit()).
+    #[Locked]
     public $courseId;
     public $title = '';
     public $category_id = '';
@@ -33,6 +39,7 @@ class CourseManager extends Component
     public $status = 'draft';
     public $submission_validity_days = 30;
     public $thumbnail;
+    #[Locked]
     public $existingThumbnail = '';
 
     // Submission settings
@@ -161,10 +168,15 @@ class CourseManager extends Component
 
     public function store()
     {
+        // Urutan sengaja: otorisasi -> validasi -> simpan unggahan -> simpan data -> hapus berkas lama. Kursus yang diedit
+        // dan jalur berkas lamanya dibaca dari database (bukan dari properti yang bisa diubah klien), dan tidak ada efek
+        // samping (tulis berkas, hapus berkas, ubah data) sebelum otorisasi lolos.
+        $course = $this->courseUnderEdit();
+
         // Custom validation for unique title
         $rules = $this->rules;
-        if ($this->courseId) {
-            $rules['title'] = 'required|min:3|max:255|unique:courses,title,' . $this->courseId;
+        if ($course) {
+            $rules['title'] = 'required|min:3|max:255|unique:courses,title,' . $course->id;
         } else {
             $rules['title'] = 'required|min:3|max:255|unique:courses,title';
         }
@@ -175,6 +187,48 @@ class CourseManager extends Component
 
         $this->validate($rules);
 
+        $oldThumbnail = $course?->thumbnail;
+        $newThumbnail = $this->thumbnail ? ($this->thumbnail->store('thumbnails', 'public') ?: null) : null;
+
+        try {
+            $this->persist($course, $newThumbnail);
+        } catch (\Throwable $e) {
+            // Gagal menyimpan (mis. slug kembar): unggahan baru dibuang, berkas lama dibiarkan.
+            PublicDiskCleanup::discardUnreferenced($newThumbnail, fn () => Course::where('thumbnail', $newThumbnail)->exists());
+
+            throw $e;
+        }
+
+        // Baris sudah menunjuk berkas baru: berkas lama (dari baris database sebelum diperbarui) aman dihapus.
+        PublicDiskCleanup::deleteReplaced($oldThumbnail, $newThumbnail);
+    }
+
+    /**
+     * Kursus yang sedang diedit, dari baris database dan sudah diotorisasi (admin atau pemilik); null untuk kursus baru.
+     * Nilai $courseId hanya dipakai sebagai kunci pencarian dan harus bilangan bulat: setelah ini semua keputusan
+     * (otorisasi, aturan unique, berkas yang dihapus) memakai baris yang ditemukan, bukan nilai mentahnya.
+     */
+    private function courseUnderEdit(): ?Course
+    {
+        if (!$this->courseId) {
+            return null;
+        }
+
+        $id = filter_var($this->courseId, FILTER_VALIDATE_INT);
+        abort_if($id === false, 404);
+
+        $course = Course::findOrFail($id);
+
+        // Authorization Check
+        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        return $course;
+    }
+
+    private function persist(?Course $course, ?string $newThumbnail): void
+    {
         $data = [
             'title' => $this->title,
             'slug' => Str::slug($this->title),
@@ -192,13 +246,12 @@ class CourseManager extends Component
         ];
 
         if (!Auth::user()->hasRole('admin')) {
-            if ($this->courseId) {
+            if ($course) {
                 // Pertahankan status asli jika instructor sedang update course
-                $existing = Course::find($this->courseId);
-                $data['status'] = $existing->status;
+                $data['status'] = $course->status;
                 // Harga kursus yang sudah terbit hanya boleh diubah admin; selama draf instruktur hanya mengusulkan.
-                if ($existing->status === 'published') {
-                    $data['price'] = $existing->price;
+                if ($course->status === 'published') {
+                    $data['price'] = $course->price;
                 }
             } else {
                 // Paksa draft untuk course baru buatan instructor
@@ -209,23 +262,12 @@ class CourseManager extends Component
             $data['instructor_id'] = $this->instructor_id;
         }
 
-        // Handle thumbnail upload
-        if ($this->thumbnail) {
-            // Delete old thumbnail if updating
-            if ($this->courseId && $this->existingThumbnail) {
-                Storage::disk('public')->delete($this->existingThumbnail);
-            }
-            $data['thumbnail'] = $this->thumbnail->store('thumbnails', 'public');
+        // Thumbnail: unggahan sudah disimpan di store(); berkas lama dihapus di sana, sesudah baris diperbarui.
+        if ($newThumbnail) {
+            $data['thumbnail'] = $newThumbnail;
         }
 
-        if ($this->courseId) {
-            $course = Course::find($this->courseId);
-            
-            // Authorization Check
-            if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
-                abort(403, 'Unauthorized action.');
-            }
-
+        if ($course) {
             $course->update($data);
             session()->flash('success', 'Course Updated Successfully.');
         } else {
@@ -246,7 +288,7 @@ class CourseManager extends Component
             abort(403, 'Unauthorized action.');
         }
 
-        $this->courseId = $id;
+        $this->courseId = $course->id;
         $this->title = $course->title;
         $this->category_id = $course->category_id;
         $this->instructor_id = $course->instructor_id;
