@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\Category;
 use App\Models\Course;
 use App\Rules\MainSiteUrl;
+use App\Support\ProgramFlyerCopies;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Cache;
@@ -189,6 +190,9 @@ class CourseEdit extends Component
         }
 
         $this->course->update($data);
+
+        // Paket E (E20): salinan WebP thumbnail untuk halaman program, dibuat SESUDAH data tersimpan. Tidak pernah melempar.
+        ProgramFlyerCopies::refresh($this->course);
 
         // Reset file input
         $this->thumbnail = null;
