@@ -20,8 +20,8 @@ Kode uang D3 tidak disunting (`applyGatewayStatus`, `applyOldCodePayment`, `tran
 
 ## 2. Alur
 
-1. **Pelunasan** (webhook, kode lama, sinkron admin, halaman tunggu/sukses, `transactions:reconcile`, pelunasan manual): saat status berpindah dari bukan-lunas ke lunas, nominal ditagih > 0, dan lunas pada atau sesudah `FMS_SYNC_START_AT`, observer menulis satu baris `sale` per target di `FMS_SYNC_TARGETS` (termasuk target yang belum dikirimi). Observer tidak memakai jaringan, tidak mengantre job, dan tidak melempar galat karena isi data yang cacat (baris dibuat `perlu_ditinjau` atau dilewati dengan peringatan log yang aman). Transisi lunas kedua (admin menurunkan lalu melunasi lagi) tidak membuat baris kedua.
-2. **Penandaan D3** (`needs_review_at`, mis. pembayaran ganda lewat dua kode): baris yang belum terkirim dipindah ke `perlu_ditinjau`. Bila penjualannya **sudah terkirim**, dibuat entri tinjauan terpisah (kind `review`, target `*`, `dedupe_key` `dup:<kode>`) yang **tidak pernah dikirim**: alasan `DUPLICATE_PAYMENT`, kode yang dibayar, dan nominalnya, supaya finance melihat uang kedua dan memprosesnya lewat refund Midtrans. Baris yang sudah terkirim tidak ditarik atau diubah.
+1. **Pelunasan** (webhook, kode lama, sinkron admin, halaman tunggu/sukses, `transactions:reconcile`, pelunasan manual): saat status berpindah dari bukan-lunas ke lunas, nominal ditagih > 0, dan lunas pada atau sesudah `FMS_SYNC_START_AT`, observer menulis satu baris `sale` per target di `FMS_SYNC_TARGETS` (termasuk target yang belum dikirimi). Observer tidak memakai jaringan, tidak mengantre job, dan tidak melempar galat karena isi data yang cacat (baris dibuat `perlu_ditinjau` atau dilewati dengan peringatan log yang aman). **Galat database lain perkara**: deadlock, lock wait timeout, koneksi putus, atau galat tulis (di penulisan baris maupun di pembacaan terkunci enrollment oleh penyusun payload) **naik** dan membatalkan pelunasan, sehingga webhook dijawab 500 dan Midtrans mengulang. Menelannya berbahaya: pada deadlock InnoDB sudah membatalkan seluruh transaksi, dan sisa pelunasan (akses, kuota promo, tanda kode sudah dibayar) akan berjalan permanen di luar transaksi sementara statusnya tetap `pending`. Galat yang naik dibungkus `FmsOutboxWriteException` yang hanya membawa SQLSTATE dan kode driver (pesan `QueryException` aslinya memuat SQL beserta seluruh payload beku, yaitu nama, email, dan NPWP pembeli, dan dicatat apa adanya oleh webhook ke `storage/logs`). Transisi lunas kedua (admin menurunkan lalu melunasi lagi) tidak membuat baris kedua.
+2. **Penandaan D3** (`needs_review_at`, mis. pembayaran ganda lewat dua kode): baris yang belum terkirim dipindah ke `perlu_ditinjau`. Bila penjualannya **sudah terkirim**, dibuat entri tinjauan terpisah (kind `review`, target `*`, `dedupe_key` `dup:<kode>`) yang **tidak pernah dikirim**: alasan `DUPLICATE_PAYMENT`, kode yang dibayar, dan nominalnya, supaya finance melihat uang kedua dan memprosesnya lewat refund Midtrans. Baris yang sudah terkirim tidak ditarik atau diubah. Catatan D3 bertambah satu baris tiap penandaan, jadi entri tinjauan umum (`dedupe_key` `review:<sha1 baris>`) dibuat **per baris catatan**, bukan per gabungan seluruh catatan: dua kejadian berturut-turut menghasilkan dua entri, tidak ada yang mengulang kejadian lain. Baris "Selesai ditinjau oleh admin" dan alamat email tidak disalin.
 3. **Pengiriman** (`fms:send-outbox`, cron tiap menit): hanya baris `sale` berstatus `menunggu` yang sudah jatuh tempo. Sebelum kirim, keadaan diperiksa ulang (bertanda tinjauan, pembayaran ganda, manual, di atas batas, payload berubah): yang kini memenuhi alasan dipindah ke `perlu_ditinjau`, tidak dikirim.
 
 ## 3. Pengaturan `.env`
@@ -57,19 +57,21 @@ Aman dijalankan tumpang tindih (klaim baris dengan kunci baris) dan berulang (Id
 | Status | Arti |
 |---|---|
 | `menunggu` | Belum terkirim atau sedang dijadwalkan ulang. |
-| `terkirim` | FMS menjawab 201/200; nomor kwitansi tersimpan. |
-| `gagal` | 400/401/403 dari FMS (konfigurasi atau permintaan salah): berhenti sampai diperbaiki. |
+| `terkirim` | FMS menjawab 201/200 **dengan nomor kwitansi yang terbaca**; nomornya tersimpan. |
+| `gagal` | 400/401/403 dari FMS (konfigurasi atau permintaan salah; 401 jam melenceng dan nonce terpakai dikecualikan, lihat di bawah): berhenti sampai diperbaiki. |
 | `perlu_ditinjau` | Tidak dikirim otomatis; diselesaikan admin dan finance. |
 
-`alasan_kode` bila lebih dari satu berlaku (yang tertinggi menjadi kode, semuanya dicatat di `alasan_catatan`): `DUPLICATE_PAYMENT` > `NEEDS_REVIEW` > `MANUAL_PAYMENT` > `PRODUCT_CODE_MISSING` > `OVER_LIMIT` > `ACCESS_PERIOD_MISSING` > `BUNDLE_SPLIT_INVALID` > `GROSS_AMOUNT_INVALID`. Dari FMS (422) alasan_kode = `reason` FMS (`PERIOD_CLOSED`, `PRODUCT_CODE_UNKNOWN`, `AMOUNT_MISMATCH`, `AMOUNT_OVER_LIMIT`, `ACCESS_PERIOD_INVALID`, `BEFORE_START_DATE`), atau `FMS_REJECTED` bila tidak dikenal (reason aslinya di kolom galat).
+`alasan_kode` bila lebih dari satu berlaku (yang tertinggi menjadi kode, semuanya dicatat di `alasan_catatan`): `DUPLICATE_PAYMENT` > `NEEDS_REVIEW` > `MANUAL_PAYMENT` > `PRODUCT_CODE_MISSING` > `OVER_LIMIT` > `ACCESS_PERIOD_MISSING` > `BUNDLE_SPLIT_INVALID` > `GROSS_AMOUNT_INVALID`. Dari FMS (422) alasan_kode = `reason` FMS (`PERIOD_CLOSED`, `PRODUCT_CODE_UNKNOWN`, `AMOUNT_MISMATCH`, `AMOUNT_OVER_LIMIT`, `ACCESS_PERIOD_INVALID`, `BEFORE_START_DATE`), atau `FMS_REJECTED` bila tidak dikenal (reason aslinya di kolom galat). `FMS_NO_RECEIPT`: FMS menjawab 200/201 tetapi nomor kwitansi tidak terbaca di respons (bentuk respons menyimpang dari kontrak).
 
 Respons FMS dan tindakan pengirim:
 
 | Respons | Tindakan |
 |---|---|
-| 201, 200 | `terkirim`. |
+| 201, 200 dengan `data.receipt_number` | `terkirim`. |
+| 201, 200 **tanpa** nomor kwitansi yang terbaca | **Bukan** `terkirim`: `perlu_ditinjau` (`FMS_NO_RECEIPT`), tidak diulang (FMS idempoten, jawabannya akan sama). Penjualan kemungkinan sudah tercatat di FMS; finance mencocokkannya di Admin FMS dan memeriksa bentuk respons FMS. |
 | 422 | **Tidak di-retry**; `perlu_ditinjau` dengan alasan dari `reason`. |
-| 400, 401, 403 (dan 4xx/3xx lain yang deterministik) | `gagal`, berhenti. 401/403 juga menghentikan sisa baris target itu pada eksekusi yang sama, supaya kunci yang salah tidak menghanguskan banyak baris. |
+| 401 `TIMESTAMP_SKEW` (jam server melenceng) atau `NONCE_REPLAYED` | Gangguan sementara menurut `docs/INTEGRATION.md` FMS: **retry** dengan jadwal biasa (bukan `gagal`). `TIMESTAMP_SKEW` ikut pemutus sirkuit (berlaku untuk semua baris): sinkronkan jam server (NTP). |
+| 400, 401 lain (`AUTH_FAILED`), 403 (dan 4xx/3xx lain yang deterministik) | `gagal`, berhenti (sesuai kontrak bagian 3). 401/403 juga menghentikan sisa baris target itu **pada eksekusi yang sama**. Baris `gagal` tidak diambil lagi, jadi kredensial salah yang dibiarkan menghanguskan **satu baris per eksekusi (per menit bila cron tiap menit)** sampai diperbaiki, dan tidak ada tombol untuk menjalankannya lagi (bagian 9). Karena itu: periksa dengan `--dry-run` dan satu penjualan percobaan di staging sebelum menyalakan saklar, dan perbaiki kredensial secepatnya bila `fms-outbox.log` mencatat "kredensial ditolak". |
 | 409, 429, 5xx, timeout, koneksi gagal | Retry dengan isi yang sama persis, nonce dan tanda tangan baru, `Idempotency-Key` `lms-tx:<transactions.id>` yang sama. Jeda: 1 mnt, 5 mnt, 30 mnt, 2 jam, 6 jam, lalu harian. `Retry-After` (409, 429, 503) diikuti persis. Tiga gangguan beruntun menunda sisa baris target itu ke eksekusi berikutnya (FMS yang mati tidak menahan cron). |
 
 ## 6. Membaca halaman admin
@@ -103,11 +105,12 @@ Admin → **Outbox FMS**:
 - **Pemberitahuan aktif** ke finance untuk 422: belum ada email; finance melihat halaman Outbox FMS dan log (`fms.send_not_accepted`, tanpa data pembeli).
 - **Pelunasan manual** admin: `perlu_ditinjau` (`MANUAL_PAYMENT`) sampai finance memutuskan (kontrak bagian 8 butir 6).
 - **Retry tanpa batas** (harian) untuk gangguan sementara; tidak ada penutupan otomatis.
-- **Privasi**: payload beku memuat nama, email, dan NPWP pembeli, dan **tetap tersimpan di `fms_outbox` walau akun pembeli dihapus** (tidak ada foreign key, sengaja: jejak keuangan tidak boleh hilang diam-diam). Halaman admin dan log tidak memuatnya. Pemilik perlu memutuskan kebijakan retensi.
+- **Pemulihan baris `gagal` dari 401/403 tanpa penahan otomatis** (temuan KS-3 yang tidak diubah): kontrak bagian 3 menetapkan `gagal` untuk 400/401, dan tindakan lepas/tutup/kirim ulang di luar tugas ini. Yang diubah hanya 401 sementara (`TIMESTAMP_SKEW`, `NONCE_REPLAYED`) menjadi retry.
+- **Privasi**: payload beku memuat nama, email, dan NPWP pembeli, dan **tetap tersimpan di `fms_outbox` walau akun pembeli dihapus** (tidak ada foreign key, sengaja: jejak keuangan tidak boleh hilang diam-diam). Halaman admin dan log tidak memuatnya. Pemilik perlu memutuskan kebijakan retensi (KS-7): belum ada perintah yang mengosongkan `payload_json` baris lama atau menghapus data mode bayangan staging (kontrak bagian 7, C2). Usulan tindak lanjut: perintah terjadwal yang mengosongkan `payload_json` baris terkirim lebih tua dari N hari (`payload_sha256` dipertahankan) dan prosedur penghapusan baris mode bayangan; diputuskan pemilik, bukan bagian PR ini.
 
 ## 10. Yang tidak terverifikasi
 
-- **Belum pernah berbicara dengan FMS sungguhan** (staging belum ada; endpoint `lms-sales` belum ada di repo FMS). Tanda tangan dicocokkan dengan klien contoh FMS lewat vektor emas; bentuk respons (`error.reason`, `data.receipt_number`) mengikuti kontrak dan `docs/INTEGRATION.md`, dan perlu diperiksa saat tersambung ke staging.
+- **Belum pernah berbicara dengan FMS sungguhan** (staging belum ada; endpoint `lms-sales` belum ada di repo FMS). Tanda tangan dicocokkan dengan klien contoh FMS lewat vektor emas; bentuk respons (`error.reason`, `data.receipt_number`) mengikuti kontrak dan `docs/INTEGRATION.md`, dan perlu diperiksa saat tersambung ke staging (bila bentuknya beda, baris tampil `perlu_ditinjau` dengan `FMS_NO_RECEIPT`, bukan `terkirim`).
 - Midtrans sandbox sungguhan tidak dipakai; seluruh tes memakai Midtrans dan FMS palsu (`Http::fake`) tanpa jaringan.
 - Dijalankan di MariaDB 10.11 dan PHP 8.3 (sandbox); CI memakai MySQL 8 dan PHP 8.2/8.3, produksi PHP 8.2. Cron cPanel belum dicoba.
 - Beban: belum diukur dengan ribuan baris; `--limit` dan `FMS_HTTP_TIMEOUT` diatur lewat `.env`.
