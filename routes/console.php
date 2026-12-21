@@ -19,3 +19,7 @@ try {
 }
 
 Schedule::command('notifications:send-reminders')->dailyAt($sendTime);
+
+// E20: salinan WebP flyer untuk thumbnail kursus terbit. Idempoten (kursus yang sudah punya salinan dilewati), jadi aman setiap hari:
+// thumbnail yang diganti admin sesudah rilis ikut mendapat salinan tanpa perlu menjalankan perintahnya dengan tangan.
+Schedule::command('program:flyers')->dailyAt('03:30')->withoutOverlapping();

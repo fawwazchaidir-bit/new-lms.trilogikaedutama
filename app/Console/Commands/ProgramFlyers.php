@@ -8,7 +8,8 @@ use App\Support\ProgramContent;
 use App\Support\ProgramFlyer;
 use App\Support\ProgramUploads;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Paket E (E20): salinan WebP ringan (lebar maks 800 px) untuk `courses.thumbnail` yang dipakai sebagai flyer halaman program.
@@ -17,8 +18,10 @@ use Illuminate\Support\Facades\Storage;
  *  - Hanya kursus TERBIT (satu-satunya yang dilayani halaman program) yang punya thumbnail berkas lokal di disk publik.
  *    Kursus draf dilewati; jalankan lagi setelah terbit (perintah idempoten).
  *  - Dilewati: sudah punya flyer unggahan (yang berkasnya ada), thumbnail URL luar, berkas tidak ada, atau sudah punya catatan
- *    salinan untuk thumbnail yang SAMA. Thumbnail yang diganti sesudah salinan dibuat dianggap belum punya salinan; salinan
- *    lama dihapus saat yang baru dibuat.
+ *    salinan untuk thumbnail yang SAMA (jalur sama DAN berkas belum ditimpa: ukuran + waktu ubahnya dicatat). Thumbnail yang
+ *    diganti atau ditimpa sesudah salinan dibuat dianggap belum punya salinan; salinan lama dihapus saat yang baru dibuat.
+ *  - Kegagalan satu kursus (berkas rusak, galat tak terduga) tidak menghentikan yang lain: dihitung `gagal`, kursus berikutnya
+ *    tetap diproses.
  *  - Berkas thumbnail asli TIDAK PERNAH diubah atau dihapus. Satu-satunya yang ditulis: `program/{id}/flyer/thumb-*.webp` dan
  *    catatannya di `courses.page_content.flyer_thumb`.
  *  - `--dry-run`: menghitung (termasuk perkiraan ukuran salinan di memori) tanpa menulis berkas, mengubah data, atau mencatat log.
@@ -26,6 +29,7 @@ use Illuminate\Support\Facades\Storage;
  *    dicoba lagi. Konversi yang gagal tidak dicatat: dicoba lagi pada jalan berikutnya.
  *  - Kode keluar: 0 bila perintah berjalan, walau sebagian kursus gagal (jumlahnya dilaporkan; halaman tetap memakai berkas asli,
  *    jadi tidak ada yang rusak). 1 hanya bila GD di server tanpa dukungan WebP (perintah tidak bisa bekerja sama sekali).
+ *  - Dijadwalkan harian (routes/console.php) supaya thumbnail yang diganti admin sesudah rilis ikut mendapat salinan.
  *  - Keluaran: slug, id, ukuran berkas. Tanpa data pembeli atau pengguna.
  */
 class ProgramFlyers extends Command
@@ -59,7 +63,7 @@ class ProgramFlyers extends Command
             ->chunkById(50, function ($courses) use ($optimizer, $dryRun, &$counts, &$total) {
                 foreach ($courses as $course) {
                     $total++;
-                    $counts[$this->process($course, $optimizer, $dryRun)]++;
+                    $counts[$this->guarded($course, $optimizer, $dryRun)]++;
                 }
             });
 
@@ -73,6 +77,27 @@ class ProgramFlyers extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Satu kursus tidak boleh menghentikan yang lain: galat tak terduga (DB, disk, berkas yang berubah di tengah jalan) dihitung
+     * gagal. Pesan pengecualian tidak dicetak (bisa memuat jalur atau data); log hanya berisi id kursus dan kelas galatnya.
+     *
+     * @return 'dibuat'|'asli_cukup'|'dilewati'|'gagal'
+     */
+    private function guarded(Course $course, FlyerOptimizer $optimizer, bool $dryRun): string
+    {
+        try {
+            return $this->process($course, $optimizer, $dryRun);
+        } catch (Throwable $e) {
+            $this->line(sprintf('  - %s (id %d): GAGAL (galat tak terduga). Halaman tetap memakai berkas asli.', $course->slug, $course->id));
+
+            if (! $dryRun) {
+                Log::warning('Flyer program: kursus dilewati karena galat tak terduga.', ['kursus' => $course->id, 'galat' => class_basename($e)]);
+            }
+
+            return 'gagal';
+        }
     }
 
     /** @return 'dibuat'|'asli_cukup'|'dilewati'|'gagal' */
@@ -92,13 +117,15 @@ class ProgramFlyers extends Command
             return $this->skip($label, 'thumbnail bukan berkas lokal (URL luar atau jalur tidak aman)');
         }
 
-        if (! Storage::disk('public')->exists($thumb)) {
-            return $this->skip($label, 'berkas thumbnail tidak ada di disk');
+        $signature = ProgramFlyer::signature($thumb);
+
+        if ($signature === null) {
+            return $this->skip($label, 'berkas thumbnail tidak ada di disk (atau bukan berkas)');
         }
 
         $record = $content['flyer_thumb'] ?? null;
 
-        if (is_array($record) && ($record['source'] ?? null) === $thumb) {
+        if (ProgramFlyer::recordIsCurrent($record, $thumb)) {
             $web = is_array($record['web'] ?? null) ? ($record['web']['path'] ?? null) : null;
 
             // Catatan masih berlaku bila asli dicatat cukup ringan, atau berkas salinannya masih ada.
@@ -107,7 +134,7 @@ class ProgramFlyers extends Command
             }
         }
 
-        $name = 'thumb-'.substr(sha1($thumb.'|'.Storage::disk('public')->size($thumb).'|'.Storage::disk('public')->lastModified($thumb)), 0, 12);
+        $name = 'thumb-'.substr(sha1($thumb.'|'.$signature), 0, 12);
         $result = $optimizer->make($thumb, ProgramFlyer::directory($course->id), $name, ! $dryRun);
         $kb = fn (int $bytes) => number_format($bytes / 1024, 0, ',', '.').' KB';
         $source = isset($result['source_bytes']) ? sprintf('%s, %dx%d', $kb($result['source_bytes']), $result['source_width'] ?? 0, $result['source_height'] ?? 0) : '?';
@@ -122,13 +149,13 @@ class ProgramFlyers extends Command
 
         if ($result['status'] === 'original') {
             $this->line(sprintf('  - %s: thumbnail %s; salinan WebP tidak lebih ringan (%s), berkas asli dipakai.', $label, $source, $kb($result['bytes'])));
-            $this->record($course, $content, $thumb, $size, null, $dryRun);
+            $this->record($course, $content, $thumb, $signature, $size, null, $dryRun);
 
             return 'asli_cukup';
         }
 
         $this->line(sprintf('  - %s: thumbnail %s -> salinan WebP %dx%d, %s%s', $label, $source, $result['width'], $result['height'], $kb($result['bytes']), $dryRun ? ' (perkiraan)' : ''));
-        $this->record($course, $content, $thumb, $size, ['path' => 'storage/'.$result['path'], 'width' => $result['width'], 'height' => $result['height']], $dryRun);
+        $this->record($course, $content, $thumb, $signature, $size, ['path' => 'storage/'.$result['path'], 'width' => $result['width'], 'height' => $result['height']], $dryRun);
 
         return 'dibuat';
     }
@@ -141,7 +168,7 @@ class ProgramFlyers extends Command
     }
 
     /** Catat hasil di `page_content.flyer_thumb` (tidak dilakukan pada --dry-run). Salinan lama (thumbnail yang sudah diganti) dihapus. */
-    private function record(Course $course, array $content, string $thumb, array $size, ?array $web, bool $dryRun): void
+    private function record(Course $course, array $content, string $thumb, string $signature, array $size, ?array $web, bool $dryRun): void
     {
         if ($dryRun) {
             return;
@@ -150,7 +177,7 @@ class ProgramFlyers extends Command
         $previous = $content['flyer_thumb'] ?? null;
         $oldPath = is_array($previous) && is_array($previous['web'] ?? null) ? ($previous['web']['path'] ?? null) : null;
 
-        $content['flyer_thumb'] = ['source' => $thumb, 'width' => $size[0], 'height' => $size[1], 'web' => $web];
+        $content['flyer_thumb'] = ['source' => $thumb, 'signature' => $signature, 'width' => $size[0], 'height' => $size[1], 'web' => $web];
         $course->forceFill(['page_content' => $content])->save();
 
         if (is_string($oldPath) && $oldPath !== ($web['path'] ?? null)) {

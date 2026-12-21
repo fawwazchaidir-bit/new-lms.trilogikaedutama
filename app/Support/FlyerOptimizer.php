@@ -21,6 +21,9 @@ use Throwable;
  *  - Salinan tidak pernah lebih besar dari aslinya: bila hasil WebP tidak lebih kecil dari berkas asli, hasilnya `original`
  *    (tidak ada berkas ditulis; pakai asli).
  *  - Transparansi PNG dijaga (kanal alfa), termasuk PNG 8-bit berpalet (disalin ke kanvas truecolor; WebP tidak menerima palet).
+ *  - Orientasi EXIF JPEG (foto ponsel) diterapkan pada salinan: browser memutar berkas asli sesuai EXIF, jadi salinan yang tidak
+ *    diputar akan tampil miring dibanding gambar yang terbuka saat flyer diklik. `source_width`/`source_height` adalah ukuran
+ *    SEBAGAIMANA TAMPIL (ditukar untuk orientasi 5-8), yang dipakai atribut width/height saat berkas asli yang tampil.
  *
  * Kelas ini sengaja tidak final: tes mengganti seam `webpAvailable()`, `decode()`, `encode()`, `maxPixels()`, `memoryLimit()`,
  * dan `maxBytes()` (mis. mensimulasikan GD tanpa WebP) lewat `$this->app->instance(FlyerOptimizer::class, ...)`.
@@ -37,6 +40,9 @@ class FlyerOptimizer
     /** Berkas sumber yang lebih besar dari ini tidak dibaca ke memori. Unggahan program dan thumbnail dibatasi 1-2 MB. */
     public const MAX_BYTES = 8 * 1024 * 1024;
 
+    /** Banyak byte awal JPEG yang dipindai untuk tag orientasi EXIF (segmen APP1 selalu di awal berkas). */
+    public const EXIF_SCAN_BYTES = 262144;
+
     /**
      * Buat salinan WebP dari berkas sumber.
      *
@@ -46,7 +52,8 @@ class FlyerOptimizer
      * @param  bool  $write  false = hanya hitung (perkiraan untuk --dry-run): tidak menulis berkas dan tidak mencatat log
      * @return array{status: 'copy'|'original'|'failed', path?: string, width?: int, height?: int, bytes?: int,
      *               source_width?: int, source_height?: int, source_bytes?: int, reason?: string}
-     *         `path` = jalur relatif di disk publik (tanpa awalan "storage/"); `source_*` = ukuran berkas asli (bila terbaca)
+     *         `path` = jalur relatif di disk publik (tanpa awalan "storage/"); `source_*` = ukuran berkas asli sebagaimana tampil, sesudah
+     *         orientasi EXIF (bila terbaca)
      */
     public function make(string $source, string $directory, string $name, bool $write = true): array
     {
@@ -78,8 +85,9 @@ class FlyerOptimizer
             }
 
             [$width, $height, $type] = $dimensions;
-            $info['source_width'] = (int) $width;
-            $info['source_height'] = (int) $height;
+            $orientation = $type === IMAGETYPE_JPEG ? self::orientation($bytes) : 1;
+            $info['source_width'] = (int) ($orientation >= 5 ? $height : $width);
+            $info['source_height'] = (int) ($orientation >= 5 ? $width : $height);
 
             if (! in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
                 return $this->failed('jenis gambar tidak didukung (hanya jpg, png, webp)', $source, $write, $info);
@@ -100,7 +108,8 @@ class FlyerOptimizer
                 return $this->failed('gambar rusak (gagal dibaca)', $source, $write, $info);
             }
 
-            $webp = $this->resizeToWebp($image, (int) $width, (int) $height, $targetWidth, $targetHeight);
+            $image = $this->orient($image, $orientation);
+            $webp = $this->resizeToWebp($image, $targetWidth, $targetHeight);
             unset($image);
 
             if ($webp === null || $webp === '') {
@@ -184,13 +193,139 @@ class FlyerOptimizer
         return $ok ? $data : false;
     }
 
-    /** Skala ke lebar maks (tanpa memperbesar), pertahankan alfa, lalu kodekan WebP. */
-    private function resizeToWebp(mixed $image, int $width, int $height, ?int &$targetWidth, ?int &$targetHeight): ?string
+    /**
+     * Orientasi EXIF (1-8) dari byte JPEG; 1 (tanpa perubahan) bila tidak ada, bukan JPEG, atau tidak terbaca. Dibaca langsung
+     * dari segmen APP1, jadi tidak bergantung pada ekstensi exif PHP (yang bisa tidak ada di hosting).
+     */
+    public static function orientation(string $bytes): int
+    {
+        $length = strlen($bytes);
+
+        if ($length < 4 || ! str_starts_with($bytes, "\xFF\xD8")) {
+            return 1;
+        }
+
+        $pos = 2;
+
+        while ($pos + 4 <= $length) {
+            if ($bytes[$pos] !== "\xFF") {
+                return 1;
+            }
+
+            $marker = ord($bytes[$pos + 1]);
+
+            if ($marker === 0xFF) { // byte pengisi
+                $pos++;
+
+                continue;
+            }
+
+            if ($marker === 0x01 || ($marker >= 0xD0 && $marker <= 0xD8)) { // penanda tanpa isi
+                $pos += 2;
+
+                continue;
+            }
+
+            if ($marker === 0xDA || $marker === 0xD9) { // data gambar / akhir: tidak ada metadata lagi
+                return 1;
+            }
+
+            $size = (int) (unpack('n', substr($bytes, $pos + 2, 2))[1] ?? 0);
+
+            if ($size < 2) {
+                return 1;
+            }
+
+            if ($marker === 0xE1 && $size > 8 && substr($bytes, $pos + 4, 6) === "Exif\0\0") {
+                return self::tiffOrientation(substr($bytes, $pos + 10, $size - 8));
+            }
+
+            $pos += 2 + $size;
+        }
+
+        return 1;
+    }
+
+    /** Tag Orientation (0x0112) di IFD pertama blok TIFF; 1 bila tidak ada atau tidak sah. */
+    private static function tiffOrientation(string $tiff): int
+    {
+        $length = strlen($tiff);
+
+        if ($length < 14 || ! in_array(substr($tiff, 0, 2), ['II', 'MM'], true)) {
+            return 1;
+        }
+
+        [$short, $long] = $tiff[0] === 'I' ? ['v', 'V'] : ['n', 'N'];
+
+        if (unpack($short, substr($tiff, 2, 2))[1] !== 42) {
+            return 1;
+        }
+
+        $offset = unpack($long, substr($tiff, 4, 4))[1];
+
+        if ($offset + 2 > $length) {
+            return 1;
+        }
+
+        $count = unpack($short, substr($tiff, $offset, 2))[1];
+
+        for ($i = 0; $i < $count; $i++) {
+            $entry = $offset + 2 + 12 * $i;
+
+            if ($entry + 12 > $length) {
+                return 1;
+            }
+
+            if (unpack($short, substr($tiff, $entry, 2))[1] === 0x0112) {
+                $value = unpack($short, substr($tiff, $entry + 8, 2))[1];
+
+                return $value >= 1 && $value <= 8 ? $value : 1;
+            }
+        }
+
+        return 1;
+    }
+
+    /**
+     * Putar/balik gambar sesuai orientasi EXIF supaya tampil tegak seperti berkas asli di browser. 2 = cermin kiri-kanan, 3 = 180,
+     * 4 = cermin atas-bawah, 5 = transposisi, 6 = putar 90 searah jarum jam, 7 = transversal, 8 = putar 90 berlawanan. Null/false
+     * dikembalikan apa adanya (pemanggil menggagalkan salinan).
+     *
+     * @return \GdImage|false|null
+     */
+    private function orient(mixed $image, int $orientation): mixed
+    {
+        if (! $image instanceof \GdImage || $orientation <= 1 || $orientation > 8) {
+            return $image;
+        }
+
+        if (in_array($orientation, [2, 5, 7], true)) {
+            imageflip($image, IMG_FLIP_HORIZONTAL);
+        }
+
+        if ($orientation === 4) {
+            imageflip($image, IMG_FLIP_VERTICAL);
+        }
+
+        $angle = match ($orientation) {
+            3 => 180,
+            5, 8 => 90, // imagerotate memutar BERLAWANAN jarum jam
+            6, 7 => -90,
+            default => 0,
+        };
+
+        return $angle === 0 ? $image : imagerotate($image, $angle, 0);
+    }
+
+    /** Skala ke lebar maks (tanpa memperbesar), pertahankan alfa, lalu kodekan WebP. Ukuran sumber = ukuran gambar yang sudah diputar. */
+    private function resizeToWebp(mixed $image, ?int &$targetWidth, ?int &$targetHeight): ?string
     {
         if (! $image instanceof \GdImage) {
             return null;
         }
 
+        $width = imagesx($image);
+        $height = imagesy($image);
         $targetWidth = min($width, self::MAX_WIDTH);
         $targetHeight = max(1, (int) round($height * $targetWidth / $width));
 

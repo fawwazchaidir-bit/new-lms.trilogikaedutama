@@ -16,10 +16,11 @@ use Throwable;
  *  - `flyer_alt`      teks alternatif (bawaan judul kursus)
  *  - `flyer_width`, `flyer_height`  ukuran berkas asli (dari getimagesize), untuk atribut width/height
  *  - `flyer_web`      salinan WebP unggahan: {path, width, height}; tidak ada bila salinan tidak dibuat/tidak lebih ringan
- *  - `flyer_thumb`    catatan salinan untuk thumbnail: {source, width, height, web: {path, width, height}|null}.
- *                     `source` = nilai `courses.thumbnail` saat salinan dibuat; bila thumbnail diganti, catatan basi dan DIABAIKAN
- *                     (halaman memakai berkas asli sampai `php artisan program:flyers` dijalankan lagi). `web` null = berkas
- *                     asli sudah cukup ringan (dicatat supaya perintah idempoten).
+ *  - `flyer_thumb`    catatan salinan untuk thumbnail: {source, signature, width, height, web: {path, width, height}|null}.
+ *                     `source` = nilai `courses.thumbnail` saat salinan dibuat; `signature` = ukuran + waktu ubah berkasnya. Bila
+ *                     thumbnail diganti ATAU berkasnya ditimpa di jalur yang sama (mis. lewat File Manager), catatan basi dan
+ *                     DIABAIKAN (halaman memakai berkas asli sampai `php artisan program:flyers` dijalankan lagi; jadwal harian
+ *                     menjalankannya otomatis). `web` null = berkas asli sudah cukup ringan (dicatat supaya perintah idempoten).
  *
  * Semua berkas salinan dan unggahan ada di `program/{id}/flyer/`: hanya folder itu yang pernah ditulis atau dihapus. Berkas
  * thumbnail asli tidak pernah diubah atau dihapus oleh kode ini.
@@ -93,11 +94,39 @@ final class ProgramFlyer
         }
 
         $record = $content['flyer_thumb'] ?? null;
-        $current = is_array($record) && ($record['source'] ?? null) === $thumb;
+        $current = self::recordIsCurrent($record, $thumb);
 
         return self::build($course, $full,
             self::size($current ? ($record['width'] ?? null) : null, $current ? ($record['height'] ?? null) : null, $thumb),
             $current ? ($record['web'] ?? null) : null, (string) $course->title, 'thumbnail');
+    }
+
+    /**
+     * Tanda tangan berkas thumbnail (ukuran + waktu ubah): berubah bila isi berkas ditimpa di jalur yang sama. Null bila bukan
+     * berkas biasa (tidak ada, atau folder) atau tidak terbaca.
+     */
+    public static function signature(string $diskPath): ?string
+    {
+        try {
+            $disk = Storage::disk('public');
+
+            return $disk->fileExists($diskPath) ? $disk->size($diskPath).'-'.$disk->lastModified($diskPath) : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Catatan `flyer_thumb` masih berlaku untuk thumbnail ini? Jalur harus sama, dan bila catatan menyimpan `signature` berkas
+     * saat ini harus cocok (berkas ditimpa = basi). Catatan tanpa `signature` tidak bisa diperiksa dan dianggap berlaku.
+     */
+    public static function recordIsCurrent(mixed $record, string $thumb): bool
+    {
+        if (! is_array($record) || ($record['source'] ?? null) !== $thumb) {
+            return false;
+        }
+
+        return ! array_key_exists('signature', $record) || $record['signature'] === self::signature($thumb);
     }
 
     /**
@@ -142,16 +171,29 @@ final class ProgramFlyer
         return $diskPath !== null ? self::dimensions($diskPath) : null;
     }
 
-    /** @return array{0: int, 1: int}|null lebar dan tinggi berkas di disk publik, null bila bukan gambar yang terbaca */
+    /**
+     * Lebar dan tinggi berkas di disk publik SEBAGAIMANA TAMPIL (JPEG dengan orientasi EXIF 5-8 ditukar: browser memutarnya),
+     * null bila bukan gambar yang terbaca.
+     *
+     * @return array{0: int, 1: int}|null
+     */
     public static function dimensions(string $diskPath): ?array
     {
         try {
-            $info = @getimagesize(Storage::disk('public')->path($diskPath));
+            $path = Storage::disk('public')->path($diskPath);
+            $info = @getimagesize($path);
+
+            if (! is_array($info) || ($info[0] ?? 0) < 1 || ($info[1] ?? 0) < 1) {
+                return null;
+            }
+
+            $swap = ($info[2] ?? null) === IMAGETYPE_JPEG
+                && FlyerOptimizer::orientation((string) @file_get_contents($path, false, null, 0, FlyerOptimizer::EXIF_SCAN_BYTES)) >= 5;
         } catch (Throwable) {
             return null;
         }
 
-        return is_array($info) && ($info[0] ?? 0) > 0 && ($info[1] ?? 0) > 0 ? [(int) $info[0], (int) $info[1]] : null;
+        return $swap ? [(int) $info[1], (int) $info[0]] : [(int) $info[0], (int) $info[1]];
     }
 
     /**

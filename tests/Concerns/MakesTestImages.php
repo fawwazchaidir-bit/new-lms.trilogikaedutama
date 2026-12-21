@@ -103,4 +103,74 @@ trait MakesTestImages
 
         return "\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.$ihdr.pack('N', crc32('IHDR'.$ihdr));
     }
+
+    /**
+     * Sisipkan segmen EXIF APP1 berisi tag Orientation (0x0112) tepat sesudah SOI JPEG. $littleEndian memilih header TIFF "II"
+     * (Intel) atau "MM" (Motorola).
+     */
+    protected function withExifOrientation(string $jpeg, int $orientation, bool $littleEndian = false): string
+    {
+        $tiff = $littleEndian
+            ? 'II'.pack('v', 42).pack('V', 8).pack('v', 1).pack('v', 0x0112).pack('v', 3).pack('V', 1).pack('v', $orientation).pack('v', 0).pack('V', 0)
+            : 'MM'.pack('n', 42).pack('N', 8).pack('n', 1).pack('n', 0x0112).pack('n', 3).pack('N', 1).pack('n', $orientation).pack('n', 0).pack('N', 0);
+        $payload = "Exif\0\0".$tiff;
+
+        return substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($payload) + 2).$payload.substr($jpeg, 2);
+    }
+
+    /**
+     * JPEG empat kuadran berwarna rata (kiri-atas merah, kanan-atas hijau, kiri-bawah kuning, kanan-bawah biru), kualitas 100:
+     * dipakai untuk memeriksa ke mana tiap kuadran pindah sesudah orientasi EXIF diterapkan.
+     */
+    protected function quadrantJpegBytes(int $width = 800, int $height = 400): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        $halfW = intdiv($width, 2);
+        $halfH = intdiv($height, 2);
+
+        imagefilledrectangle($image, 0, 0, $halfW - 1, $halfH - 1, imagecolorallocate($image, 220, 30, 30));
+        imagefilledrectangle($image, $halfW, 0, $width - 1, $halfH - 1, imagecolorallocate($image, 30, 200, 30));
+        imagefilledrectangle($image, 0, $halfH, $halfW - 1, $height - 1, imagecolorallocate($image, 230, 220, 30));
+        imagefilledrectangle($image, $halfW, $halfH, $width - 1, $height - 1, imagecolorallocate($image, 30, 30, 220));
+
+        ob_start();
+        imagejpeg($image, null, 100);
+
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * Nama warna (R/G/Y/B) di empat kuadran gambar hasil dekode: kiri-atas, kanan-atas, kiri-bawah, kanan-bawah. Warna terdekat
+     * dari empat warna murni di quadrantJpegBytes (tahan terhadap kompresi lossy).
+     *
+     * @return array{0: string, 1: string, 2: string, 3: string}
+     */
+    protected function quadrantColors(string $imageBytes): array
+    {
+        $image = imagecreatefromstring($imageBytes);
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $palette = ['R' => [220, 30, 30], 'G' => [30, 200, 30], 'Y' => [230, 220, 30], 'B' => [30, 30, 220]];
+        $names = [];
+
+        foreach ([[1, 1], [3, 1], [1, 3], [3, 3]] as [$qx, $qy]) {
+            $rgb = imagecolorat($image, intdiv($width * $qx, 4), intdiv($height * $qy, 4));
+            $pixel = [($rgb >> 16) & 0xFF, ($rgb >> 8) & 0xFF, $rgb & 0xFF];
+            $best = null;
+            $bestDistance = PHP_INT_MAX;
+
+            foreach ($palette as $name => $color) {
+                $distance = ($pixel[0] - $color[0]) ** 2 + ($pixel[1] - $color[1]) ** 2 + ($pixel[2] - $color[2]) ** 2;
+
+                if ($distance < $bestDistance) {
+                    $bestDistance = $distance;
+                    $best = $name;
+                }
+            }
+
+            $names[] = $best;
+        }
+
+        return $names;
+    }
 }
