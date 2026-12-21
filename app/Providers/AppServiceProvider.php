@@ -32,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
         $this->configureCertificateRateLimiters();
         $this->configureCheckoutRateLimiters();
         $this->forceCanonicalUrl();
+
+        // L-1 (A2): outbox penjualan FMS. Satu observer pada event `updated` Transaction, didaftarkan DI SINI (bukan di
+        // Transaction::booted() milik D3). Berjalan sinkron di transaksi DB pembayaran, tanpa jaringan.
+        \App\Models\Transaction::observe(\App\Observers\TransactionFmsObserver::class);
     }
 
     /**
