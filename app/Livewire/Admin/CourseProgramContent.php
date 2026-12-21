@@ -67,6 +67,12 @@ class CourseProgramContent extends Component
     public string $flyer = '';
     public string $flyer_alt = '';
 
+    // Teks alt flyer SEPERTI DIMUAT formulir ini (di mount dan sesudah tiap simpan). `flyer_alt` hanya ditulis bila admin mengubahnya di
+    // formulir INI (berbeda dari dasar ini) atau sedang mengunggah flyer baru: formulir yang basi (admin lain sudah mengganti alt
+    // sesudah formulir dimuat) tidak boleh mengembalikan alt lama hanya karena admin mengubah kolom lain.
+    #[Locked]
+    public string $flyerAltBase = '';
+
     // Hanya true bila admin menekan "Hapus flyer" di formulir INI. Formulir basi (flyer '' karena dimuat sebelum ada flyer) tidak
     // boleh menghapus flyer yang diunggah pihak lain sesudahnya, jadi "kosong" saja tidak cukup sebagai tanda hapus.
     #[Locked]
@@ -93,6 +99,8 @@ class CourseProgramContent extends Component
     /** Nilai yang sekarang tampil, dipakai sebagai isi awal formulir. */
     private function currentValues(Course $course): array
     {
+        // Teks alternatif wajib: bawaan judul kursus bila flyer ada dan teksnya belum diisi.
+        $flyerAlt = $this->storedFlyer($course) !== '' ? (trim((string) ($course->page_content['flyer_alt'] ?? '')) ?: (string) $course->title) : '';
         $text = fn (string $key) => (string) ProgramContent::get($course, $key, '');
         $list = fn (string $key) => array_values(array_map('strval', (array) ProgramContent::get($course, $key, [])));
 
@@ -124,8 +132,8 @@ class CourseProgramContent extends Component
             'class_screenshot' => $text('class_screenshot'),
             'preview_poster' => $text('preview_poster'),
             'flyer' => $this->storedFlyer($course),
-            // Teks alternatif wajib: bawaan judul kursus bila flyer ada dan teksnya belum diisi.
-            'flyer_alt' => $this->storedFlyer($course) !== '' ? (trim((string) ($course->page_content['flyer_alt'] ?? '')) ?: (string) $course->title) : '',
+            'flyer_alt' => $flyerAlt,
+            'flyerAltBase' => $flyerAlt,
             'price_compare' => $course->price_compare !== null ? (string) (int) round((float) $course->price_compare) : '',
             'price_note' => (string) $course->price_note,
             'intro_video_url' => (string) $course->intro_video_url,
@@ -400,8 +408,16 @@ class CourseProgramContent extends Component
             }
         }
 
-        // Teks alternatif wajib: bawaan judul kursus. (Sudah dipindai aturan klaim di validate().)
-        $content['flyer_alt'] = trim($this->flyer_alt) !== '' ? trim($this->flyer_alt) : (string) $course->title;
+        // Teks alternatif wajib: bawaan judul kursus. (Sudah dipindai aturan klaim di validate().) Ditulis hanya untuk flyer yang baru
+        // diunggah atau bila admin mengubahnya di formulir INI; kalau tidak, alt yang sekarang tersimpan dibiarkan (mungkin sudah
+        // diganti admin lain sesudah formulir ini dimuat), kecuali belum ada sama sekali.
+        $typed = trim($this->flyer_alt);
+
+        if ($uploaded !== null || $typed !== $this->flyerAltBase) {
+            $content['flyer_alt'] = $typed !== '' ? $typed : (string) $course->title;
+        } elseif (trim((string) ($content['flyer_alt'] ?? '')) === '') {
+            $content['flyer_alt'] = (string) $course->title;
+        }
 
         return $content;
     }
