@@ -133,6 +133,32 @@
         {{-- Gambar lain --}}
         <fieldset class="space-y-4">
             <legend class="text-base font-bold text-gray-900">Gambar halaman</legend>
+
+            {{-- Flyer program (E20): satu gambar di kartu beli. Kosong = memakai thumbnail kursus. --}}
+            <div class="border border-gray-200 rounded-xl p-4 space-y-2" wire:key="img-flyer" data-flyer-field>
+                <div class="text-sm font-semibold text-gray-700">Flyer program</div>
+                <p class="text-xs text-gray-500">Tampil di kartu beli halaman program. Dibuka ukuran penuh saat diklik. Kosong = memakai thumbnail kursus.
+                    Rekomendasi: WebP atau JPG, maksimal 300 KB, lebar 800-1080 px (flyer feed Instagram 1080x1080 atau 1080x1350 cocok). Salinan WebP lebar maks 800 px dibuat otomatis saat disimpan.</p>
+                <div class="flex flex-wrap items-center gap-3">
+                    @if ($imageUrls['flyer'])
+                        <img src="{{ $imageUrls['flyer'] }}" alt="" class="h-16 w-16 object-cover rounded-lg border border-gray-200">
+                        <button type="button" wire:click="removeImage('flyer')" class="{{ $btnSm }}">Hapus flyer</button>
+                    @elseif ($flyer !== '')
+                        <span class="text-xs text-amber-700">Berkas flyer belum ada di server (halaman memakai thumbnail kursus bila ada).</span>
+                    @elseif ($flyerFallback)
+                        <img src="{{ $flyerFallback }}" alt="" class="h-16 w-16 object-cover rounded-lg border border-gray-200">
+                        <span class="text-xs text-gray-600" data-flyer-fallback>Memakai thumbnail kursus (bawaan).</span>
+                    @else
+                        <span class="text-xs text-gray-500">Belum ada flyer dan kursus tanpa thumbnail: kartu beli tampil tanpa gambar.</span>
+                    @endif
+                    <input type="file" wire:model="uploads.flyer" accept="image/jpeg,image/png,image/webp" class="text-xs" aria-label="Unggah flyer program">
+                </div>
+                @error('uploads.flyer') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
+                <label class="{{ $label }}" for="pc-flyer-alt">Teks pengganti flyer (alt, wajib)</label>
+                <input id="pc-flyer-alt" type="text" wire:model="flyer_alt" maxlength="160" class="{{ $input }}" placeholder="Kosong = judul kursus">
+                <p class="text-xs text-gray-500">Jelaskan isi flyer untuk pembaca layar. Kosong = judul kursus.</p>
+                @error('flyer_alt') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+            </div>
             @foreach (['persona_photo' => ['Foto "Untuk siapa kelas ini"', 'persona_photo_alt'], 'class_screenshot' => ['Tangkapan layar "Isi Kelas"', 'class_screenshot_alt'], 'preview_poster' => ['Poster video pratinjau', null]] as $slot => [$title, $altField])
                 <div class="border border-gray-200 rounded-xl p-4 space-y-2" wire:key="img-{{ $slot }}">
                     <div class="text-sm font-semibold text-gray-700">{{ $title }}</div>
