@@ -517,6 +517,60 @@ class ProgramPage
         return $this->flyer;
     }
 
+    /**
+     * Perkiraan tinggi (px) isi kartu beli DESKTOP selain gambar flyer, supaya view bisa membatasi tinggi flyer agar kartu sticky
+     * muat di layar (butir "selesai bila" E20). Dikalibrasi dengan pengukuran Chromium pada lebar kartu desktop (konstan di >= lg):
+     * kartu standar (harga, 2 manfaat, tombol beli, catatan) 370, tautan in-house +87, tiap manfaat ke-3 dst +43, kotak batch dan
+     * kuota +69 (salah satu saja +49), harga coret atau harga asli promo +22, catatan harga +21 (+20 bila membungkus), promo terpasang
+     * +32 (+49 bila ada batas waktunya), tombol pratinjau +58, tiap kartu promo +232. Perkiraan, bukan jaminan: teks yang membungkus
+     * berbeda dari contoh bisa meleset belasan piksel.
+     *
+     * @param  int  $promoCards  jumlah kartu promo yang akan dirender di kartu (ProgramPage::promos() sesudah disaring)
+     */
+    public function flyerReserve(int $promoCards = 0): int
+    {
+        $reserve = 370;
+
+        if ($this->inhouseUrl() !== null) {
+            $reserve += 87;
+        }
+
+        $reserve += 43 * max(0, count($this->benefits) - 2);
+
+        if (! $this->isFree) {
+            if ($this->promo !== null) {
+                $reserve += 22 + 32;
+            } elseif ($this->priceCompare() !== null) {
+                $reserve += 22;
+            }
+
+            if (($note = $this->priceNote()) !== null) {
+                $reserve += 21 + (mb_strlen($note) > 45 ? 20 : 0);
+            }
+        }
+
+        if (! $this->enrolled) {
+            $batch = (bool) $this->course->next_batch_at?->isFuture();
+            $seats = (int) $this->course->seats_left > 0;
+
+            if ($batch || $seats) {
+                $reserve += $batch && $seats ? 69 : 49;
+            }
+
+            if ($this->appliedPromoEndsAt?->isFuture()) {
+                $reserve += 49;
+            }
+
+            $reserve += 232 * max(0, $promoCards);
+        }
+
+        if ($this->preview !== null) {
+            $reserve += 58;
+        }
+
+        return $reserve;
+    }
+
     // ------------------------------------------------------------------ SEO
 
     /** JSON-LD schema.org `Course` (+ `Offer` IDR) dan `FAQPage` (hanya bila ada FAQ), aman disisipkan di <script>. */
