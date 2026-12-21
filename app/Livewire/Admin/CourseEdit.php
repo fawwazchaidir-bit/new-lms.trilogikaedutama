@@ -10,6 +10,8 @@ use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
+use App\Support\PublicDiskCleanup;
 
 class CourseEdit extends Component
 {
@@ -27,6 +29,9 @@ class CourseEdit extends Component
     public $price;
     public $status;
     public $thumbnail;
+    // Hanya untuk pratinjau di view; diisi server dan tidak boleh diubah browser. Tidak pernah menentukan berkas yang
+    // dihapus: itu selalu kolom thumbnail baris $course dari database (lihat update()).
+    #[Locked]
     public $existingThumbnail;
 
     // Submission settings
@@ -179,16 +184,25 @@ class CourseEdit extends Component
             $data['material_basis'] = trim((string) $this->material_basis) ?: null;
         }
 
-        if ($this->thumbnail) {
-            // Delete old thumbnail
-            if ($this->existingThumbnail) {
-                Storage::disk('public')->delete($this->existingThumbnail);
-            }
-            $data['thumbnail'] = $this->thumbnail->store('thumbnails', 'public');
-            $this->existingThumbnail = $data['thumbnail'];
+        // Berkas lama = kolom thumbnail baris database ($this->course dimuat ulang dari database di tiap permintaan), bukan
+        // nilai dari klien, dan baru dihapus sesudah baris menunjuk berkas baru.
+        $oldThumbnail = $this->course->thumbnail;
+        $newThumbnail = $this->thumbnail ? ($this->thumbnail->store('thumbnails', 'public') ?: null) : null;
+        if ($newThumbnail) {
+            $data['thumbnail'] = $newThumbnail;
         }
 
-        $this->course->update($data);
+        try {
+            $this->course->update($data);
+        } catch (\Throwable $e) {
+            // Gagal menyimpan (mis. slug kembar): unggahan baru dibuang, berkas lama dibiarkan.
+            PublicDiskCleanup::discardUnreferenced($newThumbnail, fn () => Course::where('thumbnail', $newThumbnail)->exists());
+
+            throw $e;
+        }
+
+        PublicDiskCleanup::deleteReplaced($oldThumbnail, $newThumbnail);
+        $this->existingThumbnail = $this->course->thumbnail;
 
         // Reset file input
         $this->thumbnail = null;
