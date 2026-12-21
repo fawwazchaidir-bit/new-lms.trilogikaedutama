@@ -6,6 +6,7 @@ use App\Models\FmsOutbox;
 use App\Models\Transaction;
 use App\Models\TransactionCode;
 use App\Support\FmsConfig;
+use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,12 @@ use Illuminate\Support\Str;
  *  - onReviewFlagged()   : D3 menandai transaksi lunas (needs_review_at / needs_review_note): baris yang belum terkirim pindah
  *                          ke perlu_ditinjau, dan untuk penjualan yang SUDAH terkirim dibuat entri tinjauan 'review' (A1-b);
  *  - recheckBeforeSend() : pemeriksaan ulang sebelum kirim; baris yang kini memenuhi alasan perlu_ditinjau tidak dikirim.
+ *
+ * L-7 (tanda tangan metode di atas TIDAK berubah; tes lama menimpa recordSale() dan memocking recheckBeforeSend()):
+ *  - planSale()/recordBackfill() : rencana dan penulisan baris dengan sumber periode lain (backfill), pembangun dan alasan sama;
+ *  - onReviewFlagged()           : tanda D3 sesudah baris terkirim dicatat di baris itu (ditandai_setelah_kirim_*); baris ditutup dilewati;
+ *  - reasonsBeforeSend()         : alasan keadaan yang SUDAH disetujui admin saat Lepas (dilepas_at, alasan_disetujui) tidak menahan lagi;
+ *  - hold()                      : persetujuan lama gugur dan penanda email ringkasan dikosongkan (kolom hanya bila ada pada baris).
  *
  * Alasan (alasan_kode) bila lebih dari satu berlaku: yang berprioritas tertinggi (FmsOutbox::REASON_PRIORITY) menjadi
  * alasan_kode; SEMUA alasan dicatat di alasan_catatan. Catatan tidak pernah memuat data pribadi pembeli.
@@ -51,20 +58,62 @@ class FmsOutboxWriter
      */
     public function recordSale(Transaction $transaction): int
     {
-        $targets = array_values(array_filter(FmsConfig::targets(), fn (string $target) => $target !== '' && strlen($target) <= self::MAX_TARGET));
-
-        if ($targets === []) {
-            return 0;
-        }
-
-        $existing = FmsOutbox::sales()->where('transaction_id', $transaction->getKey())->whereIn('target', $targets)->pluck('target')->all();
-        $missing = array_values(array_diff($targets, $existing));
+        $missing = $this->missingTargets($transaction);
 
         if ($missing === []) {
             return 0;
         }
 
-        $result = $this->safeBuild($transaction);
+        return $this->persistSale($transaction, $missing, $this->planSale($transaction), null);
+    }
+
+    /**
+     * L-7 (backfill): sama dengan recordSale() untuk transaksi lunas yang belum punya baris (karena observer belum terpasang saat
+     * itu), tetapi periode akses dari $periods (PostPurchasePeriodResolver: keadaan SESUDAH akses diberikan) dan baris diberi
+     * catatan_backfill (perlakuan periode). Pembangun payload, alasan, dan penyisipan idempoten SAMA dengan recordSale().
+     *
+     * @return int jumlah baris yang dibuat
+     */
+    public function recordBackfill(Transaction $transaction, AccessPeriodSource $periods): int
+    {
+        $missing = $this->missingTargets($transaction);
+
+        if ($missing === []) {
+            return 0;
+        }
+
+        $plan = $this->planSale($transaction, $periods);
+
+        return $this->persistSale($transaction, $missing, $plan, 'Backfill: '.($plan->result->notes === [] ? 'tanpa catatan periode' : implode('; ', $plan->result->notes)));
+    }
+
+    /**
+     * Target yang barisnya BELUM ada untuk transaksi ini (sama dengan yang dibuat recordSale). Hanya membaca.
+     *
+     * @return list<string>
+     */
+    public function missingTargets(Transaction $transaction): array
+    {
+        $targets = array_values(array_filter(FmsConfig::targets(), fn (string $target) => $target !== '' && strlen($target) <= self::MAX_TARGET));
+
+        if ($targets === []) {
+            return [];
+        }
+
+        $existing = FmsOutbox::sales()->where('transaction_id', $transaction->getKey())->whereIn('target', $targets)->pluck('target')->all();
+
+        return array_values(array_diff($targets, $existing));
+    }
+
+    /**
+     * L-7: rencana baris 'sale' sebuah transaksi (payload, alasan, status awal) TANPA menulis apa pun. Sumber tunggal untuk
+     * observer (recordSale), backfill (recordBackfill), dan mode laporan backfill.
+     *
+     * @param  AccessPeriodSource|null  $periods  null = pembangun bawaan (AccessPeriodCalculator, observer)
+     */
+    public function planSale(Transaction $transaction, ?AccessPeriodSource $periods = null): SalePlan
+    {
+        $result = $this->safeBuild($transaction, $periods);
         $reasons = $result->reasons;
         $duplicates = $this->duplicateCodes($transaction);
 
@@ -72,26 +121,51 @@ class FmsOutboxWriter
             $reasons[$code] = $note;
         }
 
-        $code = $reasons === [] ? null : FmsOutbox::highestPriorityReason(array_keys($reasons));
         $hold = $reasons !== [];
+
+        return new SalePlan(
+            $result,
+            $reasons,
+            $hold ? FmsOutbox::highestPriorityReason(array_keys($reasons)) : null,
+            $hold,
+            $hold ? FmsOutbox::STATUS_NEEDS_REVIEW : FmsOutbox::STATUS_PENDING,
+            $hold ? $this->describe($reasons) : null,
+        );
+    }
+
+    /**
+     * Sisipkan baris 'sale' untuk target yang kurang menurut rencana. Kolom L-7 TIDAK ikut ditulis kecuali catatan backfill (hanya
+     * jalur backfill, yang sudah memeriksa migrasi): kode bisa terpasang sebelum migrasi L-7 dan pelunasan tidak boleh gagal karenanya.
+     *
+     * @param  list<string>  $missingTargets
+     */
+    private function persistSale(Transaction $transaction, array $missingTargets, SalePlan $plan, ?string $backfillNote): int
+    {
+        $result = $plan->result;
         $created = 0;
 
-        foreach ($missing as $target) {
+        foreach ($missingTargets as $target) {
+            $values = [
+                'kind' => FmsOutbox::KIND_SALE,
+                'status' => $plan->status,
+                'alasan_kode' => $plan->reasonCode,
+                'alasan_catatan' => $plan->note,
+                'order_id' => Str::limit($result->orderId, self::MAX_ORDER_ID, ''),
+                'midtrans_transaction_id' => $result->midtransTransactionId === null ? null : Str::limit($result->midtransTransactionId, 100, ''),
+                'gross_amount' => max(0, $result->grossAmount),
+                'payload_json' => $result->json,
+                'payload_sha256' => $result->payloadSha256(),
+                'attempts' => 0,
+                'next_attempt_at' => $plan->hold ? null : now(),
+            ];
+
+            if ($backfillNote !== null) {
+                $values['catatan_backfill'] = Str::limit($backfillNote, 2000, '');
+            }
+
             $row = $this->createOnce(
                 ['transaction_id' => $transaction->getKey(), 'target' => $target, 'dedupe_key' => FmsOutbox::DEDUPE_SALE],
-                [
-                    'kind' => FmsOutbox::KIND_SALE,
-                    'status' => $hold ? FmsOutbox::STATUS_NEEDS_REVIEW : FmsOutbox::STATUS_PENDING,
-                    'alasan_kode' => $code,
-                    'alasan_catatan' => $hold ? $this->describe($reasons) : null,
-                    'order_id' => Str::limit($result->orderId, self::MAX_ORDER_ID, ''),
-                    'midtrans_transaction_id' => $result->midtransTransactionId === null ? null : Str::limit($result->midtransTransactionId, 100, ''),
-                    'gross_amount' => max(0, $result->grossAmount),
-                    'payload_json' => $result->json,
-                    'payload_sha256' => $result->payloadSha256(),
-                    'attempts' => 0,
-                    'next_attempt_at' => $hold ? null : now(),
-                ]
+                $values
             );
 
             if ($row !== null && $row->wasRecentlyCreated) {
@@ -100,6 +174,25 @@ class FmsOutboxWriter
         }
 
         return $created;
+    }
+
+    /**
+     * Kontrak bagian 2 (dan 5 L-1h): nominal ditagih > 0 (Rp 0 tidak dikirim) dan lunas pada/sesudah FMS_SYNC_START_AT. Sumber
+     * tunggal aturan cakupan untuk observer dan backfill. $from (opsional, backfill --from) hanya dapat MEMAJUKAN batas.
+     */
+    public static function inScope(Transaction $transaction, ?CarbonInterface $from = null): bool
+    {
+        if ((int) $transaction->amount <= 0) {
+            return false;
+        }
+
+        $start = FmsConfig::startAt();
+
+        if ($from !== null && $from->greaterThan($start)) {
+            $start = $from;
+        }
+
+        return $transaction->paidMoment()->greaterThanOrEqualTo($start);
     }
 
     // ------------------------------------------------------------------------------------------------------------------ (b)
@@ -137,9 +230,17 @@ class FmsOutboxWriter
                 $this->hold($row, $reasons);
             } elseif ($row->status === FmsOutbox::STATUS_NEEDS_REVIEW && (int) $row->attempts === 0) {
                 $this->mergeReasons($row, $reasons);
+            } elseif ($row->status === FmsOutbox::STATUS_CLOSED) {
+                // L-7: ditutup admin = selesai ditinjau tanpa kwitansi (FINAL). Tidak ada tanda dan tidak ada entri tinjauan baru.
+                continue;
             } else {
-                // terkirim, atau ditolak FMS (422): sudah diterima/diproses FMS, tidak diubah.
+                // terkirim, atau ditolak FMS (422): sudah diterima/diproses FMS, status tidak diubah.
                 $delivered = true;
+
+                if ($row->status === FmsOutbox::STATUS_SENT) {
+                    // L-7 (butir c): tanda D3 sesudah terkirim dicatat di baris itu (status tetap terkirim) supaya finance melihatnya.
+                    $this->annotateAfterSend($row, $transaction, $duplicates);
+                }
             }
         }
 
@@ -155,6 +256,34 @@ class FmsOutboxWriter
      * @param  Collection<int, TransactionCode>  $duplicates
      */
     private function recordReviewEntries(Transaction $transaction, FmsOutbox $sale, Collection $duplicates): void
+    {
+        $this->recordDuplicateEntries($transaction, $sale, $duplicates);
+
+        // Satu entri per BARIS catatan: needs_review_note bertambah terus (tiap penandaan D3 menambah satu baris), jadi kunci yang
+        // dihitung dari gabungan seluruh sisa catatan berubah pada tiap penandaan baru dan mengulang kejadian lama sebagai entri baru.
+        foreach ($this->residualNoteLines($transaction, $duplicates) as $line) {
+            $this->createOnce(
+                ['transaction_id' => $transaction->getKey(), 'target' => FmsOutbox::TARGET_REVIEW, 'dedupe_key' => 'review:'.sha1($line)],
+                [
+                    'kind' => FmsOutbox::KIND_REVIEW,
+                    'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
+                    'alasan_kode' => FmsOutbox::REASON_NEEDS_REVIEW,
+                    'alasan_catatan' => Str::limit('Transaksi bertanda perlu tinjauan sesudah penjualan terkirim: '.self::safeNote($line), self::MAX_NOTE, ''),
+                    'order_id' => Str::limit((string) $sale->order_id, self::MAX_ORDER_ID, ''),
+                    'gross_amount' => (int) $sale->gross_amount,
+                    'attempts' => 0,
+                ]
+            );
+        }
+    }
+
+    /**
+     * Satu entri tinjauan 'dup:<kode>' per kode pembayaran ganda: uang yang masuk lewat kode itu TIDAK dikirim ke FMS dan direfund
+     * finance. Idempoten (createOnce).
+     *
+     * @param  Collection<int, TransactionCode>  $duplicates
+     */
+    private function recordDuplicateEntries(Transaction $transaction, FmsOutbox $sale, Collection $duplicates): void
     {
         foreach ($duplicates as $code) {
             $amount = $this->duplicateAmount($transaction, $code);
@@ -175,23 +304,52 @@ class FmsOutboxWriter
                 ]
             );
         }
+    }
 
-        // Satu entri per BARIS catatan: needs_review_note bertambah terus (tiap penandaan D3 menambah satu baris), jadi kunci yang
-        // dihitung dari gabungan seluruh sisa catatan berubah pada tiap penandaan baru dan mengulang kejadian lama sebagai entri baru.
-        foreach ($this->residualNoteLines($transaction, $duplicates) as $line) {
-            $this->createOnce(
-                ['transaction_id' => $transaction->getKey(), 'target' => FmsOutbox::TARGET_REVIEW, 'dedupe_key' => 'review:'.sha1($line)],
-                [
-                    'kind' => FmsOutbox::KIND_REVIEW,
-                    'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
-                    'alasan_kode' => FmsOutbox::REASON_NEEDS_REVIEW,
-                    'alasan_catatan' => Str::limit('Transaksi bertanda perlu tinjauan sesudah penjualan terkirim: '.self::safeNote($line), self::MAX_NOTE, ''),
-                    'order_id' => Str::limit((string) $sale->order_id, self::MAX_ORDER_ID, ''),
-                    'gross_amount' => (int) $sale->gross_amount,
-                    'attempts' => 0,
-                ]
-            );
+    /**
+     * L-7: pastikan uang KEDUA pada pembayaran ganda punya entri tinjauan internal 'dup:<kode>' (tidak pernah dikirim) ketika baris
+     * penjualan PERTAMA dilepas ke antrean: tanpa entri itu refund uang kedua tidak punya jejak di outbox. Idempoten.
+     */
+    public function ensureDuplicateEntries(Transaction $transaction, FmsOutbox $sale): void
+    {
+        $this->recordDuplicateEntries($transaction, $sale, $this->duplicateCodes($transaction));
+    }
+
+    /**
+     * L-7 (butir c): catat tanda D3 yang jatuh SESUDAH baris 'terkirim' pada baris itu sendiri (ditandai_setelah_kirim_at dan
+     * catatan tanpa data pribadi). Status, nomor kwitansi, payload, dan sent_at TIDAK diubah. Idempoten: baris catatan yang sudah
+     * ada tidak ditambah lagi, waktu tanda PERTAMA dipertahankan, dan tanpa hal baru tidak ada save() (updated_at tidak tersentuh).
+     * Kolomnya hanya ditulis bila ada pada baris yang dimuat (kode terpasang sebelum migrasi L-7 tidak boleh gagal).
+     *
+     * @param  Collection<int, TransactionCode>  $duplicates
+     */
+    private function annotateAfterSend(FmsOutbox $row, Transaction $transaction, Collection $duplicates): void
+    {
+        if (! array_key_exists('ditandai_setelah_kirim_at', $row->getAttributes())) {
+            return;
         }
+
+        $lines = [];
+
+        foreach ($duplicates as $code) {
+            $lines[] = sprintf('DUPLICATE_PAYMENT: kode %s Rp %s', $code->code, number_format($this->duplicateAmount($transaction, $code), 0, ',', '.'));
+        }
+
+        foreach ($this->residualNoteLines($transaction, $duplicates) as $line) {
+            $lines[] = FmsOutbox::REASON_NEEDS_REVIEW.': '.self::safeNote($line);
+        }
+
+        $existing = (string) ($row->getAttribute('ditandai_setelah_kirim_catatan') ?? '');
+        $new = array_values(array_filter($lines, fn (string $line) => $line !== '' && ! Str::contains($existing, $line)));
+
+        if ($new === []) {
+            return;
+        }
+
+        $row->forceFill([
+            'ditandai_setelah_kirim_at' => $row->getAttribute('ditandai_setelah_kirim_at') ?? now(),
+            'ditandai_setelah_kirim_catatan' => Str::limit($existing === '' ? implode('; ', $new) : $existing.'; '.implode('; ', $new), self::MAX_NOTE, ''),
+        ])->save();
     }
 
     // ------------------------------------------------------------------------------------------------------ pemeriksaan ulang
@@ -231,19 +389,21 @@ class FmsOutboxWriter
     public function reasonsBeforeSend(FmsOutbox $row): array
     {
         $transaction = Transaction::find($row->transaction_id);
+        $approved = $this->approvedReasonKeys($row);
         $reasons = [];
 
         if ($transaction !== null) {
             $duplicates = $this->duplicateCodes($transaction);
-            $reasons = $this->stateReasons($transaction, $duplicates, true);
+            // L-7: alasan keadaan yang SUDAH disetujui admin saat baris dilepas tidak menahan lagi (kejadian D3 baru menahan lewat hold()).
+            $reasons = array_diff_key($this->stateReasons($transaction, $duplicates, true), $approved);
 
             if (! $transaction->isPaid()) {
                 $reasons += [FmsOutbox::REASON_NEEDS_REVIEW => 'transaksi tidak lagi berstatus lunas saat akan dikirim'];
             }
         }
 
-        if ((int) $row->gross_amount > FmsConfig::orderLimit()) {
-            $reasons[FmsOutbox::REASON_OVER_LIMIT] = sprintf('nominal Rp %s di atas batas Rp %s', number_format((int) $row->gross_amount, 0, ',', '.'), number_format(FmsConfig::orderLimit(), 0, ',', '.'));
+        if ((int) $row->gross_amount > FmsConfig::orderLimit() && ! isset($approved[FmsOutbox::REASON_OVER_LIMIT])) {
+            $reasons[FmsOutbox::REASON_OVER_LIMIT] = $this->overLimitNote($row);
         }
 
         // Payload beku hilang atau berubah sejak dibekukan: yang dikirim harus byte yang sama dengan yang diperiksa admin.
@@ -253,6 +413,49 @@ class FmsOutboxWriter
         }
 
         return $reasons;
+    }
+
+    /**
+     * L-7: alasan KEADAAN yang berlaku SEKARANG untuk baris ini dan yang dapat disetujui admin saat Lepas atau Kirim ulang
+     * (pembayaran ganda, tanda D3, pelunasan manual, di atas batas). HANYA MEMBACA. Cuplikan ini disimpan di alasan_disetujui supaya
+     * pemeriksaan ulang sebelum kirim tidak menahan baris yang sama lagi. "Tidak lagi lunas" dan integritas payload TIDAK termasuk:
+     * keduanya tidak pernah dapat disetujui.
+     *
+     * @return array<string, string> alasan_kode => catatan
+     */
+    public function approvableReasons(FmsOutbox $row): array
+    {
+        $transaction = Transaction::find($row->transaction_id);
+        $reasons = $transaction === null ? [] : $this->stateReasons($transaction, $this->duplicateCodes($transaction), true);
+
+        if ((int) $row->gross_amount > FmsConfig::orderLimit()) {
+            $reasons[FmsOutbox::REASON_OVER_LIMIT] = $this->overLimitNote($row);
+        }
+
+        return $reasons;
+    }
+
+    /**
+     * Kunci alasan yang disetujui pada baris yang sedang dilepas (kosong untuk semua baris lama dan baris yang belum pernah dilepas).
+     * Atribut dibaca hanya bila ada pada baris (kode terpasang sebelum migrasi L-7).
+     *
+     * @return array<string, int>
+     */
+    private function approvedReasonKeys(FmsOutbox $row): array
+    {
+        $attributes = $row->getAttributes();
+
+        if (! array_key_exists('dilepas_at', $attributes) || ! array_key_exists('alasan_disetujui', $attributes)
+            || $row->getAttribute('dilepas_at') === null || (string) $row->getAttribute('alasan_disetujui') === '') {
+            return [];
+        }
+
+        return array_flip(array_filter(array_map('trim', explode(',', (string) $row->getAttribute('alasan_disetujui')))));
+    }
+
+    private function overLimitNote(FmsOutbox $row): string
+    {
+        return sprintf('nominal Rp %s di atas batas Rp %s', number_format((int) $row->gross_amount, 0, ',', '.'), number_format(FmsConfig::orderLimit(), 0, ',', '.'));
     }
 
     /** Tahan sebuah baris 'sale' yang belum terkirim di perlu_ditinjau dengan alasan yang diberikan pengirim (mis. payload rusak). */
@@ -270,10 +473,11 @@ class FmsOutboxWriter
      * membuat sisa pelunasan (akses, kuota promo, tanda settled) berjalan permanen di luar transaksi sementara statusnya tetap
      * pending. Maka galat database naik (observer membungkusnya bersih, FmsOutboxWriteException) dan pelunasan batal.
      */
-    private function safeBuild(Transaction $transaction): SalePayloadResult
+    private function safeBuild(Transaction $transaction, ?AccessPeriodSource $periods = null): SalePayloadResult
     {
         try {
-            return $this->builder->build($transaction);
+            // Tanpa sumber periode: build() (tanda tangan lama; tes lama menimpanya). Dengan sumber (backfill): pembangun yang sama.
+            return $periods === null ? $this->builder->build($transaction) : $this->builder->buildUsing($transaction, $periods);
         } catch (\Throwable $e) {
             if (FmsOutboxWriteException::isDatabaseFailure($e)) {
                 throw $e;
@@ -379,13 +583,25 @@ class FmsOutboxWriter
     /** @param  array<string, string>  $reasons */
     private function hold(FmsOutbox $row, array $reasons): void
     {
-        $row->forceFill([
+        $values = [
             'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
             'alasan_kode' => FmsOutbox::highestPriorityReason(array_keys($reasons)) ?? FmsOutbox::REASON_NEEDS_REVIEW,
             'alasan_catatan' => $this->describe($reasons),
             'next_attempt_at' => null,
             'locked_until' => null,
-        ])->save();
+        ];
+
+        // L-7: ditahan lagi = persetujuan admin sebelumnya gugur (admin harus melepas lagi dengan catatan baru) dan baris menjadi
+        // "baru" untuk email ringkasan finance. Kolom hanya ditulis bila ada pada baris (kode terpasang sebelum migrasi L-7).
+        $attributes = $row->getAttributes();
+
+        foreach (['dilepas_at', 'alasan_disetujui', 'finance_notified_at'] as $column) {
+            if (array_key_exists($column, $attributes)) {
+                $values[$column] = null;
+            }
+        }
+
+        $row->forceFill($values)->save();
     }
 
     /** Gabungkan alasan baru ke baris perlu_ditinjau buatan kita (belum pernah dikirim) tanpa menggandakan catatan. */
