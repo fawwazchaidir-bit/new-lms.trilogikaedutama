@@ -195,6 +195,20 @@
                     </div>
                 </div>
 
+                <!-- L-3 (integrasi FMS): kode produk di FMS -->
+                <div class="border-t border-gray-200 pt-6 mt-6" id="kode-produk-fms">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">Kode Produk FMS</h3>
+                    <p class="text-xs text-gray-500 mb-4">Dipakai untuk mencatat penjualan kursus ini ke FMS. Kursus tanpa kode tetap bisa dibeli, tetapi penjualannya ditandai "perlu ditinjau" dan tidak dikirim otomatis sampai kodenya diisi (berlaku untuk transaksi yang lunas sesudahnya).</p>
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <label for="fms_product_code" class="block text-sm font-semibold text-gray-700 mb-2">Kode produk</label>
+                        <input type="text" wire:model="fms_product_code" id="fms_product_code" maxlength="64"
+                            class="w-full max-w-xs px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                            placeholder="EL-PTOT-L4">
+                        @error('fms_product_code') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                        <p class="text-xs text-gray-500 mt-1">Format <span class="font-mono">EL-PROGRAM-LEVEL</span>: diawali EL-, huruf besar dan angka, dipisah tanda hubung (mis. EL-PTOT-L4). Kosong = belum ada kode.</p>
+                    </div>
+                </div>
+
                 <!-- Paket E (E12): e-learning mandiri dan dasar materi sertifikat -->
                 <div class="border-t border-gray-200 pt-6 mt-6" id="sertifikat-elearning">
                     <h3 class="text-lg font-bold text-gray-900 mb-1">E-Learning Mandiri dan Sertifikat</h3>
