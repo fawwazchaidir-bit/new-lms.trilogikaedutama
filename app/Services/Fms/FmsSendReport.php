@@ -61,6 +61,6 @@ final class FmsSendReport
 
     public function attempted(): int
     {
-        return $this->sent + $this->retry + $this->rejected + $this->failed;
+        return $this->sent + $this->replayed + $this->retry + $this->rejected + $this->failed;
     }
 }

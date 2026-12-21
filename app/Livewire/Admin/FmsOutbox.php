@@ -56,12 +56,6 @@ class FmsOutbox extends Component
         $this->resetPage();
     }
 
-    /** Nilai alasan yang dikenal LMS (filter dan tampilan): alasan internal, alasan dari FMS, dan FMS_REJECTED. */
-    public static function knownReasons(): array
-    {
-        return array_values(array_unique(array_merge(OutboxRow::REASON_PRIORITY, OutboxRow::FMS_REASONS, [OutboxRow::REASON_FMS_REJECTED])));
-    }
-
     /**
      * Keadaan pengiriman tiap target yang barisnya dibuat (hanya nama dan keadaan; tidak pernah URL, Key ID, atau rahasia).
      *
@@ -106,7 +100,7 @@ class FmsOutbox extends Component
             $query->where('target', $this->targetFilter);
         }
 
-        if (in_array($this->reasonFilter, self::knownReasons(), true)) {
+        if (in_array($this->reasonFilter, OutboxRow::knownReasons(), true)) {
             $query->where('alasan_kode', $this->reasonFilter);
         }
 
@@ -151,7 +145,7 @@ class FmsOutbox extends Component
             'matrix' => $matrix,
             'targets' => $targets,
             'statuses' => OutboxRow::STATUSES,
-            'reasons' => self::knownReasons(),
+            'reasons' => OutboxRow::knownReasons(),
             'syncEnabled' => FmsConfig::syncEnabled(),
             'targetStates' => $this->targetStates(),
             'overdue' => $overdue,

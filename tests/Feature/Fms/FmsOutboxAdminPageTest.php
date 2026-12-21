@@ -137,7 +137,7 @@ class FmsOutboxAdminPageTest extends TestCase
         $this->assertStringNotContainsString('wire:click', $html, 'tidak ada tombol lepas, tutup, atau kirim ulang di v1');
         $this->assertStringNotContainsString('<form', $html);
         $this->assertStringNotContainsString('<button', $html);
-        $allowed = ['updatedStatusFilter', 'updatedTargetFilter', 'updatedReasonFilter', 'updatedSearch', 'knownReasons', 'render'];
+        $allowed = ['updatedStatusFilter', 'updatedTargetFilter', 'updatedReasonFilter', 'updatedSearch', 'render'];
         $own = array_map(fn (\ReflectionMethod $m) => $m->getName(), array_filter(
             (new \ReflectionClass(FmsOutboxPage::class))->getMethods(\ReflectionMethod::IS_PUBLIC),
             // Metode milik trait (WithPagination, RequiresAdmin) ikut tergabung ke kelas; yang dihitung hanya yang ditulis di berkas komponen.

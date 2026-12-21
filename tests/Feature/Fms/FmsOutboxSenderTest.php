@@ -691,6 +691,38 @@ class FmsOutboxSenderTest extends TestCase
         $this->assertNull($this->saleRow($trx)->fresh()->locked_until, 'dilepas sesudah hasil dicatat');
     }
 
+    public function test_galat_tak_terduga_pada_satu_baris_tidak_menghentikan_baris_lain_dan_pesannya_tidak_dicatat(): void
+    {
+        $first = $this->queueSale();
+        $second = $this->queueSale();
+        $this->enableFmsSync(['staging']);
+        $calls = 0;
+        $this->partialMock(\App\Services\Fms\FmsOutboxWriter::class, function ($mock) use (&$calls) {
+            $mock->shouldReceive('recheckBeforeSend')->andReturnUsing(function () use (&$calls) {
+                if (++$calls === 1) {
+                    throw new \RuntimeException('galat dengan data pembeli rahasia.pembeli@example.org');
+                }
+
+                return true;
+            });
+        });
+
+        $report = app(FmsOutboxSender::class)->run();
+
+        $this->assertSame(1, $report->errors);
+        $this->assertSame(1, $report->sent, 'baris berikutnya tetap diproses');
+        $this->assertCount(1, $this->fmsRequests);
+        $this->assertSame(FmsOutbox::STATUS_SENT, $this->saleRow($second)->fresh()->status);
+
+        $broken = $this->saleRow($first)->fresh();
+        $this->assertSame(FmsOutbox::STATUS_PENDING, $broken->status, 'tidak berubah');
+        $this->assertSame(0, $broken->attempts);
+        $this->assertNotNull($broken->locked_until, 'klaim lepas sendiri sesudah masa klaim');
+
+        $this->assertNotEmpty(array_filter($this->loggedLines, fn (string $line) => str_contains($line, 'fms.send_row_error') && str_contains($line, 'RuntimeException')));
+        $this->assertLogsAreClean(['rahasia.pembeli@example.org', 'galat dengan data pembeli']);
+    }
+
     public function test_batas_baris_per_eksekusi(): void
     {
         foreach (range(1, 3) as $ignored) {

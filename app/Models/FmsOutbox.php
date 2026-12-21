@@ -163,6 +163,12 @@ class FmsOutbox extends Model
         return null;
     }
 
+    /** Nilai alasan_kode yang dikenal LMS (filter dan tampilan halaman admin): alasan internal, alasan dari FMS (422), dan FMS_REJECTED. */
+    public static function knownReasons(): array
+    {
+        return array_values(array_unique(array_merge(self::REASON_PRIORITY, self::FMS_REASONS, [self::REASON_FMS_REJECTED])));
+    }
+
     public function transaction()
     {
         return $this->belongsTo(Transaction::class);
