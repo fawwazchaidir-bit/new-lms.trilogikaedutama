@@ -141,6 +141,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Paket E (E7): ekspor CSV transaksi (filter tanggal WIB + status). Hanya admin.
         Route::get('transactions/export', [\App\Http\Controllers\Admin\TransactionExportController::class, 'export'])->name('transactions.export');
 
+        // L-1 (integrasi LMS-FMS): outbox penjualan ke FMS, hanya baca. Hanya admin (kolom alasan memuat catatan keuangan).
+        Route::get('fms-outbox', \App\Livewire\Admin\FmsOutbox::class)->name('fms-outbox.index');
+
         // Paket E (E8): daftar permintaan penawaran In-House + ekspor CSV. Hanya admin (berisi data pribadi).
         Route::get('inhouse-requests', \App\Livewire\Admin\InhouseRequestManager::class)->name('inhouse-requests.index');
         Route::get('inhouse-requests/export', [\App\Http\Controllers\Admin\InhouseRequestExportController::class, 'export'])->name('inhouse-requests.export');
