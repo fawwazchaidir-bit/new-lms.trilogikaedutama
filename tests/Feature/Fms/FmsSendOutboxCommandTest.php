@@ -68,8 +68,22 @@ class FmsSendOutboxCommandTest extends TestCase
         [$code, $output] = $this->run_();
 
         $this->assertSame(0, $code);
-        $this->assertStringContainsString('MATI (tidak ada permintaan keluar)', $output);
-        $this->assertStringContainsString('Tidak ada yang dikirim.', $output);
+        $this->assertStringContainsString('FMS_SYNC_ENABLED mati: tidak ada permintaan keluar, tidak ada yang dikirim.', $output);
+        $this->assertSame(1, substr_count(trim($output), "\n") + 1, 'satu baris saja per eksekusi cron');
+        $this->assertNoFmsRequests();
+    }
+
+    public function test_eksekusi_sehat_tanpa_pekerjaan_tidak_mencetak_apa_pun_kecuali_verbose(): void
+    {
+        $this->enableFmsSync();
+
+        [$code, $output] = $this->run_();
+        $this->assertSame(0, $code);
+        $this->assertSame('', trim($output), 'cron tiap menit tidak memenuhi ~/fms-outbox.log');
+
+        [, $verbose] = $this->run_(['-v' => true]);
+        $this->assertStringContainsString('Saklar FMS_SYNC_ENABLED: menyala', $verbose);
+        $this->assertStringContainsString('Selesai: terkirim 0,', $verbose);
         $this->assertNoFmsRequests();
     }
 
@@ -102,6 +116,7 @@ class FmsSendOutboxCommandTest extends TestCase
         [, $output] = $this->run_(['--dry-run' => true]);
 
         $this->assertStringContainsString('MATI', $output);
+        $this->assertStringContainsString('[DRY-RUN]', $output);
         $this->assertStringContainsString('Menunggu di staging: 1', $output);
         $this->assertStringNotContainsString('Akan dikirim', $output);
         $this->assertNoFmsRequests();

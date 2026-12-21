@@ -67,17 +67,37 @@ class SendFmsOutbox extends Command
 
     private function print(FmsSendReport $report, bool $dry, int $limit): void
     {
-        if ($dry) {
-            $this->line('[DRY-RUN] Hanya menghitung: tidak ada permintaan ke FMS dan tidak ada baris yang diubah.');
-        }
+        $stamp = now()->timezone('Asia/Jakarta')->format('Y-m-d H:i:s').' WIB';
 
         if ($report->tableMissing) {
-            $this->warn('Tabel fms_outbox belum ada: jalankan php artisan migrate. Tidak ada yang dikirim.');
+            $this->warn("[{$stamp}] Tabel fms_outbox belum ada: jalankan php artisan migrate. Tidak ada yang dikirim.");
 
             return;
         }
 
-        $this->line('Saklar FMS_SYNC_ENABLED: '.($report->disabled ? 'MATI (tidak ada permintaan keluar)' : 'menyala'));
+        if (! $dry && $report->disabled) {
+            // Satu baris per eksekusi (cron tiap menit): ~/fms-outbox.log tetap ringkas dan jelas mengapa tidak ada yang terkirim.
+            $this->line("[{$stamp}] FMS_SYNC_ENABLED mati: tidak ada permintaan keluar, tidak ada yang dikirim.");
+
+            return;
+        }
+
+        $noteworthy = $dry
+            || $report->attempted() > 0
+            || $report->held + $report->skippedLocked + $report->deferred + $report->errors + $report->replayed > 0
+            || $report->unusable !== [] || $report->ignoredTargets !== [] || $report->halted !== []
+            || $this->output->isVerbose();
+
+        // Eksekusi sehat tanpa pekerjaan (kasus terbanyak) tidak mencetak apa pun; cron tidak memenuhi log tiap menit.
+        if (! $noteworthy) {
+            return;
+        }
+
+        if ($dry) {
+            $this->line('[DRY-RUN] Hanya menghitung: tidak ada permintaan ke FMS dan tidak ada baris yang diubah.');
+        }
+
+        $this->line("[{$stamp}] Saklar FMS_SYNC_ENABLED: ".($report->disabled ? 'MATI (tidak ada permintaan keluar)' : 'menyala'));
         $this->line('Batas per eksekusi: '.$limit);
         $this->line('Target yang dikirimi: '.($report->targets === [] ? '-' : implode(', ', $report->targets)));
 
@@ -102,12 +122,6 @@ class SendFmsOutbox extends Command
 
             $this->line("Akan dikirim pada eksekusi ini: {$report->wouldSend}");
             $this->line("Akan dipindah ke perlu ditinjau oleh pemeriksaan ulang: {$report->wouldHold}");
-
-            return;
-        }
-
-        if ($report->disabled) {
-            $this->line('Tidak ada yang dikirim.');
 
             return;
         }
