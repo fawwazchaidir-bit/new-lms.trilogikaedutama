@@ -124,7 +124,11 @@ class ProgramContent
             }
         }
 
-        return is_array($course->page_content) && $course->page_content !== [];
+        // Kunci flyer (E20) bukan isi halaman: salinan WebP thumbnail dibuat sistem, dan mengunggah flyer tidak boleh menyembunyikan
+        // "Tentang kelas ini" dari long_description.
+        $content = is_array($course->page_content) ? array_diff_key($course->page_content, array_flip(ProgramFlyer::KEYS)) : [];
+
+        return $content !== [];
     }
 
     /**

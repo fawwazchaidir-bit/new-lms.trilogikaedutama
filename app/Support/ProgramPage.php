@@ -494,6 +494,29 @@ class ProgramPage
         ), fn (string $item) => $item !== '')), 0, 20);
     }
 
+    // ------------------------------------------------------------------ flyer (E20)
+
+    private ?array $flyer = null;
+
+    private bool $flyerResolved = false;
+
+    /**
+     * Flyer kartu beli (E20): isian admin "Flyer program" > `courses.thumbnail` > null (tidak ada elemen, tanpa gambar pengganti).
+     * Berkas yang tidak ada di disk atau bukan gambar yang terbaca = null. Halaman memakai salinan WebP bila ada (`url`), klik
+     * membuka berkas asli (`full_url`). Dihitung sekali per halaman. Lihat ProgramFlyer untuk penyimpanan dan aturannya.
+     *
+     * @return array{url: string, full_url: string, width: int, height: int, alt: string, source: 'upload'|'thumbnail', optimized: bool}|null
+     */
+    public function flyer(): ?array
+    {
+        if (! $this->flyerResolved) {
+            $this->flyer = ProgramFlyer::resolve($this->course);
+            $this->flyerResolved = true;
+        }
+
+        return $this->flyer;
+    }
+
     // ------------------------------------------------------------------ SEO
 
     /** JSON-LD schema.org `Course` (+ `Offer` IDR) dan `FAQPage` (hanya bila ada FAQ), aman disisipkan di <script>. */
