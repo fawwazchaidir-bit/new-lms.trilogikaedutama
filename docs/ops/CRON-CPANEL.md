@@ -191,7 +191,7 @@ Waktu menguras ≈ jumlah job ÷ `--max-jobs` menit (100 job pada `--max-jobs=1`
    ```cron
    * * * * * /usr/local/bin/ea-php82 <APP>/artisan schedule:run >> /dev/null 2>&1
    ```
-   Scheduler LMS hanya menjadwalkan `notifications:send-reminders` (harian pada `reminder_send_time`). Ia **tidak** menjalankan `queue:work`.
+   Scheduler LMS menjadwalkan `notifications:send-reminders` (harian pada `reminder_send_time`) dan `program:flyers` (pukul 03:30; salinan WebP flyer halaman program, idempoten). Entri `program:flyers` **tidak diandalkan** dan bukan alasan memasang scheduler: perintahnya dijalankan manual, lihat `docs/paket-e/E20-FLYER-HALAMAN-PROGRAM.md`. Memasang `schedule:run` berarti kedua entri itu ikut berjalan; `php artisan schedule:list` menampilkan keduanya. Ia **tidak** menjalankan `queue:work`.
 5. Hari pertama: pantau `queue:summary`, `~/queue-cron.log`, dan Track Delivery. Perubahan `.env` ikuti SOP aman (salin `.env`, validasi sintaks, baru timpa; lihat Catatan Deploy LMS 10 Des 2026 bagian 5).
 6. **`optimize:clear` (langkah baku deploy) juga memanggil `cache:clear`** (terlihat di keluarannya: baris `cache ... DONE`). Penanda "sudah diantrekan" memang disimpan di cache, tetapi selama job pengingat masih menunggu di antrean eksekusi nyata dilewati (pengaman "Tidak menumpuk"), jadi pengosongan cache di sela tidak lagi menggandakan pengingat. Pengingat yang sudah diproses worker tercatat di tabel `notifications`.
 

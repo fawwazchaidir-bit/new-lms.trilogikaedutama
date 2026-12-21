@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Category;
 use App\Models\Course;
+use App\Support\ProgramFlyerCopies;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\WithFileUploads;
@@ -227,9 +228,12 @@ class CourseManager extends Component
             }
 
             $course->update($data);
+            // Paket E (E20): salinan WebP thumbnail untuk halaman program, dibuat SESUDAH data tersimpan. Tidak pernah melempar.
+            ProgramFlyerCopies::refresh($course);
             session()->flash('success', 'Course Updated Successfully.');
         } else {
-            Course::create($data);
+            $created = Course::create($data);
+            ProgramFlyerCopies::refresh($created);
             session()->flash('success', 'Course Created Successfully.');
         }
 
@@ -295,6 +299,12 @@ class CourseManager extends Component
         if ($course) {
             $course->status = $course->status === 'published' ? 'draft' : 'published';
             $course->save();
+
+            // Paket E (E20): kursus yang baru terbit mendapat salinan WebP thumbnail (kursus draf tidak diproses). Tidak pernah melempar.
+            if ($course->status === 'published') {
+                ProgramFlyerCopies::refresh($course);
+            }
+
             session()->flash('success', 'Course status updated to ' . ucfirst($course->status) . '.');
         }
     }

@@ -6,8 +6,12 @@ use App\Livewire\Admin\Concerns\RequiresAdmin;
 use App\Models\Course;
 use App\Rules\NoForbiddenClaims;
 use App\Rules\YoutubeUrl;
+use App\Support\FlyerOptimizer;
 use App\Support\ProgramContent;
+use App\Support\ProgramFlyer;
+use App\Support\ProgramFlyerCopies;
 use App\Support\ProgramUploads;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -59,6 +63,23 @@ class CourseProgramContent extends Component
     public string $preview_poster = '';
     public array $uploads = [];
 
+    // Flyer program (E20): satu gambar di kartu beli. Kosong = memakai thumbnail kursus. `flyer` hanya diubah server (Locked),
+    // unggahan baru ada di $uploads['flyer'].
+    #[Locked]
+    public string $flyer = '';
+    public string $flyer_alt = '';
+
+    // Teks alt flyer SEPERTI DIMUAT formulir ini (di mount dan sesudah tiap simpan). `flyer_alt` hanya ditulis bila admin mengubahnya di
+    // formulir INI (berbeda dari dasar ini) atau sedang mengunggah flyer baru: formulir yang basi (admin lain sudah mengganti alt
+    // sesudah formulir dimuat) tidak boleh mengembalikan alt lama hanya karena admin mengubah kolom lain.
+    #[Locked]
+    public string $flyerAltBase = '';
+
+    // Hanya true bila admin menekan "Hapus flyer" di formulir INI. Formulir basi (flyer '' karena dimuat sebelum ada flyer) tidak
+    // boleh menghapus flyer yang diunggah pihak lain sesudahnya, jadi "kosong" saja tidak cukup sebagai tanda hapus.
+    #[Locked]
+    public bool $flyerRemoved = false;
+
     // Harga dan jadwal
     public $price_compare = '';
     public string $price_note = '';
@@ -80,6 +101,8 @@ class CourseProgramContent extends Component
     /** Nilai yang sekarang tampil, dipakai sebagai isi awal formulir. */
     private function currentValues(Course $course): array
     {
+        // Teks alternatif wajib: bawaan judul kursus bila flyer ada dan teksnya belum diisi.
+        $flyerAlt = $this->storedFlyer($course) !== '' ? (trim((string) ($course->page_content['flyer_alt'] ?? '')) ?: (string) $course->title) : '';
         $text = fn (string $key) => (string) ProgramContent::get($course, $key, '');
         $list = fn (string $key) => array_values(array_map('strval', (array) ProgramContent::get($course, $key, [])));
 
@@ -110,12 +133,23 @@ class CourseProgramContent extends Component
             'persona_photo' => $text('persona_photo'),
             'class_screenshot' => $text('class_screenshot'),
             'preview_poster' => $text('preview_poster'),
+            'flyer' => $this->storedFlyer($course),
+            'flyer_alt' => $flyerAlt,
+            'flyerAltBase' => $flyerAlt,
             'price_compare' => $course->price_compare !== null ? (string) (int) round((float) $course->price_compare) : '',
             'price_note' => (string) $course->price_note,
             'intro_video_url' => (string) $course->intro_video_url,
             'next_batch_at' => $course->next_batch_at ? $course->next_batch_at->format('Y-m-d\TH:i') : '',
             'seats_left' => $course->seats_left !== null ? (string) $course->seats_left : '',
         ];
+    }
+
+    /** Jalur flyer unggahan yang tersimpan ('' bila belum ada). */
+    private function storedFlyer(Course $course): string
+    {
+        $path = is_array($course->page_content) ? ($course->page_content['flyer'] ?? '') : '';
+
+        return is_string($path) ? $path : '';
     }
 
     protected function rules(): array
@@ -134,6 +168,7 @@ class CourseProgramContent extends Component
             'closing_title' => ['nullable', 'string', 'max:120', ...$claims],
             'persona_photo_alt' => ['nullable', 'string', 'max:160', ...$altClaims],
             'class_screenshot_alt' => ['nullable', 'string', 'max:160', ...$altClaims],
+            'flyer_alt' => ['nullable', 'string', 'max:160', ...$altClaims],
             'target_audience' => ['array', 'max:12'],
             'target_audience.*' => ['nullable', 'string', 'max:80', ...$claims],
             'requirements' => ['array', 'max:10'],
@@ -197,6 +232,11 @@ class CourseProgramContent extends Component
         if (in_array($slot, ['persona_photo', 'class_screenshot', 'preview_poster'], true)) {
             $this->{$slot} = '';
             unset($this->uploads[$slot]);
+        } elseif ($slot === 'flyer') {
+            // Berkas lama baru dihapus saat Simpan; setelah itu halaman kembali memakai thumbnail kursus.
+            $this->flyer = '';
+            $this->flyerRemoved = true;
+            unset($this->uploads['flyer']);
         } elseif (preg_match('/^card_(\d+)$/', $slot, $m) === 1 && isset($this->learn_cards[(int) $m[1]])) {
             $this->learn_cards[(int) $m[1]]['image'] = '';
             unset($this->uploads[$slot]);
@@ -207,15 +247,25 @@ class CourseProgramContent extends Component
     public function resetToDefaults(): void
     {
         $course = $this->course();
+        $hadFlyer = $this->storedFlyer($course) !== '';
         $this->deleteStoredUploads($course);
 
-        $course->forceFill([
+        // Catatan salinan WebP thumbnail (E20) dibuat sistem, bukan isian admin: tetap ada supaya halaman tidak kembali ke berkas besar.
+        // persist() membawa catatan TERBARU dari baris segar (bukan dari bacaan di atas).
+        $this->persist($course, [
             'headline' => null, 'target_audience' => null, 'requirements' => null, 'includes' => null,
             'price_compare' => null, 'price_note' => null, 'intro_video_url' => null, 'next_batch_at' => null,
             'seats_left' => null, 'page_content' => null,
-        ])->save();
+        ]);
+
+        // Flyer unggahan hilang: halaman kembali ke thumbnail. Salinan thumbnail yang tertunda selama flyer ada (thumbnail diganti saat itu)
+        // dibuat sekarang, supaya halaman tidak jatuh ke berkas asli. Sesudah data tersimpan; tidak pernah melempar.
+        if ($hadFlyer) {
+            ProgramFlyerCopies::refresh($course);
+        }
 
         $this->uploads = [];
+        $this->flyerRemoved = false;
         $this->fill($this->currentValues($course->fresh()));
         session()->flash('program_content_status', 'Isian admin dihapus. Halaman memakai isi bawaan.');
     }
@@ -226,12 +276,23 @@ class CourseProgramContent extends Component
     {
         $this->validate();
 
+        // Flyer (E20): berkas harus benar-benar gambar yang terbaca (ukurannya dipakai untuk width/height); diperiksa SEBELUM apa pun disimpan.
+        if (isset($this->uploads['flyer']) && ! $this->readableFlyerUpload()) {
+            $this->addError('uploads.flyer', 'Berkas flyer bukan gambar yang sah atau rusak. Unggah ulang jpg, png, atau webp.');
+
+            return;
+        }
+
         $course = $this->course();
         $prefix = ProgramUploads::prefix($course->id);
+        $hadFlyer = $this->storedFlyer($course) !== '';
 
         // Jalur gambar dari formulir tidak dipercaya: hanya yang sama dengan gambar yang SEKARANG tampil (admin atau config)
         // atau unggahan kursus ini yang boleh bertahan; selain itu dianggap kosong.
         $this->sanitizeImagePaths($course);
+
+        // Flyer (E20) diproses sesudah isian lain; unggahannya diambil sebelum $this->uploads dikosongkan di bawah.
+        $flyerUpload = $this->uploads['flyer'] ?? null;
 
         // Unggahan baru: simpan, ganti jalur, hapus berkas unggahan lama (aset config tidak pernah dihapus).
         foreach (['persona_photo', 'class_screenshot', 'preview_poster'] as $slot) {
@@ -290,6 +351,8 @@ class CourseProgramContent extends Component
             $columns[$column] = $clean === [] && $course->getAttribute($column) === null ? null : $clean;
         }
 
+        $content = $this->applyFlyer($course, $content, $flyerUpload);
+
         $columns['page_content'] = $content === [] ? null : $content;
         $columns['price_compare'] = $this->price_compare === '' || $this->price_compare === null ? null : round((float) $this->price_compare, 2);
         $columns['price_note'] = trim($this->price_note) !== '' ? trim($this->price_note) : null;
@@ -297,10 +360,111 @@ class CourseProgramContent extends Component
         $columns['next_batch_at'] = $this->next_batch_at ? $this->next_batch_at : null;
         $columns['seats_left'] = $this->seats_left === '' || $this->seats_left === null ? null : (int) $this->seats_left;
 
-        $course->forceFill($columns)->save();
+        $this->persist($course, $columns);
 
+        // "Hapus flyer" mengembalikan halaman ke thumbnail. Selama flyer unggahan ada, thumbnail yang diganti tidak dibuatkan salinan (tidak
+        // ada yang memakainya), jadi salinannya dibuat sekarang supaya halaman tidak jatuh ke berkas asli. Hanya saat flyer baru saja hilang;
+        // sesudah data tersimpan dan di luar transaksi; tidak pernah melempar, dan murah bila catatan masih berlaku.
+        if ($hadFlyer && ! (is_string($content['flyer'] ?? null) && $content['flyer'] !== '')) {
+            ProgramFlyerCopies::refresh($course);
+        }
+
+        $this->flyerRemoved = false;
         $this->fill($this->currentValues($course->fresh()));
         session()->flash('program_content_status', 'Isi halaman program disimpan.');
+    }
+
+    /**
+     * Tulis akhir ke baris kursus. `page_content` di $columns disusun dari bacaan di AWAL simpanan, sedangkan unggah + konversi WebP
+     * memakan waktu: perintah `program:flyers` atau penyimpanan lain bisa mencatat `flyer_thumb` di jendela itu, dan menulis seluruh
+     * `page_content` dari bacaan lama akan menghapusnya. Karena itu penulisan memakai transaksi + baca-ulang terkunci, dan HANYA kunci
+     * `flyer_thumb` (milik sistem, bukan isian admin) dibawa dari baris segar: ada di baris segar = dipakai, tidak ada = dibuang.
+     * Isian lain tetap perilaku lama (formulir menang). Kursus yang dihapus di jendela itu menghasilkan 404, bukan penulisan diam-diam.
+     *
+     * @param  array<string, mixed>  $columns
+     */
+    private function persist(Course $course, array $columns): void
+    {
+        DB::transaction(function () use ($course, $columns) {
+            $fresh = Course::whereKey($course->id)->lockForUpdate()->firstOrFail();
+            $record = is_array($fresh->page_content) ? ($fresh->page_content['flyer_thumb'] ?? null) : null;
+
+            $content = is_array($columns['page_content'] ?? null) ? $columns['page_content'] : [];
+
+            if ($record === null) {
+                unset($content['flyer_thumb']);
+            } else {
+                $content['flyer_thumb'] = $record;
+            }
+
+            $columns['page_content'] = $content === [] ? null : $content;
+
+            $course->forceFill($columns)->save();
+        });
+    }
+
+    private function readableFlyerUpload(): bool
+    {
+        $info = @getimagesizefromstring((string) $this->uploads['flyer']->get());
+
+        return is_array($info) && ($info[0] ?? 0) > 0 && ($info[1] ?? 0) > 0;
+    }
+
+    /**
+     * Flyer program (E20): unggah/ganti (berkas lama, asli dan salinan WebP, dihapus), hapus (kembali ke thumbnail), atau biarkan.
+     * Ukuran asli dicatat untuk width/height; salinan WebP lebar maks 800 dibuat saat disimpan. Konversi yang gagal tidak
+     * menggagalkan simpan: halaman memakai berkas asli dan peringatan dicatat di log.
+     *
+     * @param  array<string, mixed>  $content
+     * @return array<string, mixed>
+     */
+    private function applyFlyer(Course $course, array $content, mixed $uploaded): array
+    {
+        $hasStored = is_string($content['flyer'] ?? null) && $content['flyer'] !== '';
+
+        if ($uploaded === null) {
+            if ($this->flyerRemoved) {
+                // Admin menekan "Hapus flyer": berkas lama hilang, halaman kembali ke thumbnail.
+                return $hasStored ? ProgramFlyer::forgetUpload($content, $course->id) : $content;
+            }
+
+            if ($this->flyer === '' || ! $hasStored) {
+                // Formulir basi: dimuat sebelum ada flyer (flyer yang diunggah pihak lain sesudahnya tidak disentuh), atau flyer
+                // sudah dihapus pihak lain (tidak ada yang diperbarui teks alternatifnya).
+                return $content;
+            }
+        }
+
+        if ($uploaded !== null) {
+            // Simpan yang baru lebih dulu, baru hapus yang lama: gagal menyimpan tidak membuat flyer lama hilang.
+            $path = ProgramUploads::store($uploaded, ProgramFlyer::directory($course->id));
+            $diskPath = substr($path, 8);
+
+            $copy = app(FlyerOptimizer::class)->make($diskPath, ProgramFlyer::directory($course->id), pathinfo($diskPath, PATHINFO_FILENAME).'-web');
+            $size = isset($copy['source_width']) ? [$copy['source_width'], $copy['source_height']] : ProgramFlyer::dimensions($diskPath);
+
+            $content = ProgramFlyer::forgetUpload($content, $course->id);
+            $content['flyer'] = $path;
+            $content['flyer_width'] = (int) ($size[0] ?? 0);
+            $content['flyer_height'] = (int) ($size[1] ?? 0);
+
+            if ($copy['status'] === 'copy') {
+                $content['flyer_web'] = ['path' => 'storage/'.$copy['path'], 'width' => $copy['width'], 'height' => $copy['height']];
+            }
+        }
+
+        // Teks alternatif wajib: bawaan judul kursus. (Sudah dipindai aturan klaim di validate().) Ditulis hanya untuk flyer yang baru
+        // diunggah atau bila admin mengubahnya di formulir INI; kalau tidak, alt yang sekarang tersimpan dibiarkan (mungkin sudah
+        // diganti admin lain sesudah formulir ini dimuat), kecuali belum ada sama sekali.
+        $typed = trim($this->flyer_alt);
+
+        if ($uploaded !== null || $typed !== $this->flyerAltBase) {
+            $content['flyer_alt'] = $typed !== '' ? $typed : (string) $course->title;
+        } elseif (trim((string) ($content['flyer_alt'] ?? '')) === '') {
+            $content['flyer_alt'] = (string) $course->title;
+        }
+
+        return $content;
     }
 
     private function sanitizeImagePaths(Course $course): void
@@ -404,6 +568,8 @@ class CourseProgramContent extends Component
         foreach ((array) ($content['learn_cards'] ?? []) as $card) {
             ProgramUploads::delete($card['image'] ?? null, $prefix);
         }
+
+        ProgramFlyer::forgetUpload($content, $course->id);
     }
 
     public function render()
@@ -415,7 +581,11 @@ class CourseProgramContent extends Component
                 'persona_photo' => ProgramContent::image($this->persona_photo),
                 'class_screenshot' => ProgramContent::image($this->class_screenshot),
                 'preview_poster' => ProgramContent::image($this->preview_poster),
+                'flyer' => ProgramContent::image($this->flyer),
             ],
+            // Flyer bawaan (thumbnail kursus) yang dipakai halaman selama belum ada unggahan.
+            'flyerFallback' => $this->flyer === '' && ProgramFlyer::thumbnailPath($course) !== null
+                ? ProgramContent::image('storage/'.ProgramFlyer::thumbnailPath($course)) : null,
             'cardUrls' => array_map(fn ($card) => ProgramContent::image($card['image'] ?? null), $this->learn_cards),
             'slug' => $course->slug,
         ]);
