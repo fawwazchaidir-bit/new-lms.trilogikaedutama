@@ -10,6 +10,7 @@ use App\Support\FlyerOptimizer;
 use App\Support\ProgramContent;
 use App\Support\ProgramFlyer;
 use App\Support\ProgramUploads;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -248,13 +249,12 @@ class CourseProgramContent extends Component
         $this->deleteStoredUploads($course);
 
         // Catatan salinan WebP thumbnail (E20) dibuat sistem, bukan isian admin: tetap ada supaya halaman tidak kembali ke berkas besar.
-        $keep = is_array($course->page_content) && isset($course->page_content['flyer_thumb']) ? ['flyer_thumb' => $course->page_content['flyer_thumb']] : [];
-
-        $course->forceFill([
+        // persist() membawa catatan TERBARU dari baris segar (bukan dari bacaan di atas).
+        $this->persist($course, [
             'headline' => null, 'target_audience' => null, 'requirements' => null, 'includes' => null,
             'price_compare' => null, 'price_note' => null, 'intro_video_url' => null, 'next_batch_at' => null,
-            'seats_left' => null, 'page_content' => $keep === [] ? null : $keep,
-        ])->save();
+            'seats_left' => null, 'page_content' => null,
+        ]);
 
         $this->uploads = [];
         $this->flyerRemoved = false;
@@ -351,11 +351,40 @@ class CourseProgramContent extends Component
         $columns['next_batch_at'] = $this->next_batch_at ? $this->next_batch_at : null;
         $columns['seats_left'] = $this->seats_left === '' || $this->seats_left === null ? null : (int) $this->seats_left;
 
-        $course->forceFill($columns)->save();
+        $this->persist($course, $columns);
 
         $this->flyerRemoved = false;
         $this->fill($this->currentValues($course->fresh()));
         session()->flash('program_content_status', 'Isi halaman program disimpan.');
+    }
+
+    /**
+     * Tulis akhir ke baris kursus. `page_content` di $columns disusun dari bacaan di AWAL simpanan, sedangkan unggah + konversi WebP
+     * memakan waktu: perintah `program:flyers` atau penyimpanan lain bisa mencatat `flyer_thumb` di jendela itu, dan menulis seluruh
+     * `page_content` dari bacaan lama akan menghapusnya. Karena itu penulisan memakai transaksi + baca-ulang terkunci, dan HANYA kunci
+     * `flyer_thumb` (milik sistem, bukan isian admin) dibawa dari baris segar: ada di baris segar = dipakai, tidak ada = dibuang.
+     * Isian lain tetap perilaku lama (formulir menang). Kursus yang dihapus di jendela itu menghasilkan 404, bukan penulisan diam-diam.
+     *
+     * @param  array<string, mixed>  $columns
+     */
+    private function persist(Course $course, array $columns): void
+    {
+        DB::transaction(function () use ($course, $columns) {
+            $fresh = Course::whereKey($course->id)->lockForUpdate()->firstOrFail();
+            $record = is_array($fresh->page_content) ? ($fresh->page_content['flyer_thumb'] ?? null) : null;
+
+            $content = is_array($columns['page_content'] ?? null) ? $columns['page_content'] : [];
+
+            if ($record === null) {
+                unset($content['flyer_thumb']);
+            } else {
+                $content['flyer_thumb'] = $record;
+            }
+
+            $columns['page_content'] = $content === [] ? null : $content;
+
+            $course->forceFill($columns)->save();
+        });
     }
 
     private function readableFlyerUpload(): bool
