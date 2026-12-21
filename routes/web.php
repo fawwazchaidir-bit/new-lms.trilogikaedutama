@@ -143,6 +143,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // L-1 (integrasi LMS-FMS): outbox penjualan ke FMS, hanya baca. Hanya admin (kolom alasan memuat catatan keuangan).
         Route::get('fms-outbox', \App\Livewire\Admin\FmsOutbox::class)->name('fms-outbox.index');
+        // L-7: rincian satu baris outbox + tindakan admin (Lepas ke antrean, Tutup tanpa kwitansi, Coba lagi, Kirim ulang manual).
+        // Tindakan ada di sini, bukan di daftar, supaya daftar tetap hanya baca (dijaga tes L-1). Hanya admin; komponen memeriksa ulang di tiap request.
+        Route::get('fms-outbox/{outbox}', \App\Livewire\Admin\FmsOutboxDetail::class)->whereNumber('outbox')->name('fms-outbox.show');
 
         // Paket E (E8): daftar permintaan penawaran In-House + ekspor CSV. Hanya admin (berisi data pribadi).
         Route::get('inhouse-requests', \App\Livewire\Admin\InhouseRequestManager::class)->name('inhouse-requests.index');

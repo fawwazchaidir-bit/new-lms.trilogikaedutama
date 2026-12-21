@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Livewire\Admin\Concerns\RequiresAdmin;
 use App\Models\FmsOutbox as OutboxRow;
 use App\Services\Fms\FmsClient;
+use App\Services\Fms\FmsOutboxSchema;
 use App\Services\Fms\FmsOutboxWriter;
 use App\Support\FmsConfig;
 use Livewire\Attributes\Layout;
@@ -18,7 +19,12 @@ use Livewire\WithPagination;
  * sama dengan penanda "Tidak dikirim".
  *
  * Tanpa data pribadi pembeli: daftar hanya memuat kode transaksi dan kolom outbox TANPA payload_json (payload memuat nama dan email).
- * Tidak ada tombol lepas, tutup, atau kirim ulang: itu di luar lingkup v1. Hanya admin (RequiresAdmin dicek di tiap request Livewire).
+ *
+ * L-7: daftar TETAP hanya baca (tanpa tombol, form, atau metode publik tindakan; dijaga FmsOutboxAdminPageTest). Tindakan admin
+ * (Lepas ke antrean, Tutup tanpa kwitansi, Coba lagi, Kirim ulang manual) ada di halaman rincian per baris (FmsOutboxDetail),
+ * yang dicapai lewat tautan "Rincian". Daftar hanya menambah tampilan baca: status 'ditutup', lencana (ditandai D3 sesudah
+ * terkirim, dilepas, kirim ulang manual r<n>, dibersihkan K-U2, catatan backfill), dan tautan Rincian. Hanya admin (RequiresAdmin
+ * dicek di tiap request Livewire).
  */
 class FmsOutbox extends Component
 {
@@ -80,19 +86,32 @@ class FmsOutbox extends Component
         return $states;
     }
 
+    /**
+     * Kolom daftar L-7 (lencana). Hanya dipilih bila migrasi L-7 sudah dijalankan: kode bisa terpasang sebelum `php artisan migrate`.
+     *
+     * @var list<string>
+     */
+    private const L7_COLUMNS = [
+        'percobaan_manual', 'dilepas_at', 'ditutup_at', 'ditandai_setelah_kirim_at', 'ditandai_setelah_kirim_catatan',
+        'catatan_backfill', 'pii_purged_at',
+    ];
+
     /** Daftar baris tanpa payload_json (data pembeli) dengan filter yang sudah divalidasi. */
-    private function rows()
+    private function rows(bool $hasL7)
     {
+        $columns = [
+            'id', 'transaction_id', 'target', 'kind', 'dedupe_key', 'status', 'alasan_kode', 'alasan_catatan', 'order_id',
+            'gross_amount', 'attempts', 'next_attempt_at', 'last_attempt_at', 'last_http_status', 'last_reason', 'last_error',
+            'receipt_number', 'sent_at', 'created_at',
+        ];
+
         $query = OutboxRow::query()
-            ->select([
-                'id', 'transaction_id', 'target', 'kind', 'dedupe_key', 'status', 'alasan_kode', 'alasan_catatan', 'order_id',
-                'gross_amount', 'attempts', 'next_attempt_at', 'last_attempt_at', 'last_http_status', 'last_reason', 'last_error',
-                'receipt_number', 'sent_at', 'created_at',
-            ])
+            ->select($hasL7 ? array_merge($columns, self::L7_COLUMNS) : $columns)
             ->with('transaction:id,code')
             ->orderByDesc('id');
 
-        if (in_array($this->statusFilter, OutboxRow::STATUSES, true)) {
+        // Semua status termasuk 'ditutup' (L-7); nilai yang tidak dikenal tetap diabaikan.
+        if (in_array($this->statusFilter, OutboxRow::ALL_STATUSES, true)) {
             $query->where('status', $this->statusFilter);
         }
 
@@ -133,6 +152,9 @@ class FmsOutbox extends Component
             ->merge(OutboxRow::query()->where('target', '!=', OutboxRow::TARGET_REVIEW)->distinct()->pluck('target'))
             ->unique()->values()->all();
 
+        // L-7: kolom dan tabel riwayat tersedia? Bila belum (kode terpasang sebelum migrate), daftar tetap tampil dengan kolom lama.
+        $hasL7 = FmsOutboxSchema::hasL7();
+
         $sendable = array_values(array_filter(FmsConfig::sendTargets(), fn (string $target) => FmsClient::problem($target) === null));
         $overdue = FmsConfig::syncEnabled() && $sendable !== []
             ? OutboxRow::sales()->withStatus(OutboxRow::STATUS_PENDING)->whereIn('target', $sendable)
@@ -141,10 +163,11 @@ class FmsOutbox extends Component
 
         return view('livewire.admin.fms-outbox', [
             'tableMissing' => false,
-            'rows' => $this->rows(),
+            'hasL7' => $hasL7,
+            'rows' => $this->rows($hasL7),
             'matrix' => $matrix,
             'targets' => $targets,
-            'statuses' => OutboxRow::STATUSES,
+            'statuses' => OutboxRow::ALL_STATUSES,
             'reasons' => OutboxRow::knownReasons(),
             'syncEnabled' => FmsConfig::syncEnabled(),
             'targetStates' => $this->targetStates(),
