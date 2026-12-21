@@ -7,9 +7,9 @@ Instruksi: `docs/INSTRUKSI-DEV-E20-FLYER-HALAMAN-PROGRAM.md`. Halaman program (E
 ## Apa yang berubah
 
 - **`ProgramPage::flyer()`** satu-satunya sumber "gambar apa yang tampil". Urutan: isian admin **Flyer program** lalu `courses.thumbnail` lalu tidak ada (tanpa elemen, tanpa gambar pengganti). Mengembalikan `url` (yang dirender: salinan WebP bila ada, selain itu berkas asli), `full_url` (berkas asli, untuk tautan klik), `width`/`height` (ukuran berkas di `url`), `alt`, `source` (`upload`/`thumbnail`), `optimized`. Dihitung sekali per halaman.
-- **Admin → Courses → Edit → "Isi halaman program (E-Learning Mandiri)" → Gambar halaman → Flyer program:** unggah, ganti, hapus. Teks alternatif wajib (kosong = judul kursus), dipindai aturan klaim yang sama dengan teks alt gambar lain. Setelah dihapus, halaman kembali memakai thumbnail.
-- **`FlyerOptimizer`:** salinan WebP lebar maks 800 px (GD, kualitas 80), dibuat saat flyer disimpan dan oleh perintah untuk thumbnail.
-- **`php artisan program:flyers [--dry-run]`:** salinan untuk thumbnail yang sudah ada.
+- **Admin → Courses → Edit → "Isi halaman program (E-Learning Mandiri)" → Gambar halaman → Flyer program:** unggah, ganti, hapus. Teks alternatif wajib (kosong = judul kursus), dipindai aturan klaim yang sama dengan teks alt gambar lain. Setelah dihapus, halaman kembali memakai thumbnail. Kolom teks pengganti terkunci selama kursus memakai thumbnail (alt-nya judul kursus) dan aktif begitu ada flyer unggahan.
+- **`FlyerOptimizer`:** salinan WebP lebar maks 800 px (GD, kualitas 80), dibuat saat flyer disimpan dan oleh perintah untuk thumbnail. Orientasi EXIF JPEG (foto ponsel) diterapkan pada salinan.
+- **`php artisan program:flyers [--dry-run]`:** salinan untuk thumbnail yang sudah ada. Dijadwalkan harian (03:30) supaya thumbnail yang diganti sesudah rilis ikut mendapat salinan.
 - **Tampilan:** satu `<img>` flyer di kartu beli (lihat "Tampilan" di bawah). Komponen `x-program.buy-card` dan `x-program.preview` berubah; `public/build` dibangun ulang (hanya CSS dan manifest: JS tidak berubah).
 - Checkout dan daftar kursus **tidak berubah** (tetap memakai thumbnail). Tidak ada migrasi.
 
@@ -20,13 +20,32 @@ Satu elemen `<img>` (tidak ada versi desktop dan ponsel terpisah) di dalam kartu
 | Hal | Isi |
 |---|---|
 | Ponsel | Urutan DOM = urutan tampil: label, judul, harga, daftar manfaat, tombol beli, catatan, **lalu flyer**, lalu kartu promo. Layar pertama 390x844 tetap memuat label E-Learning Mandiri, judul, harga, dan tombol beli; flyer baru muncul di bawah tombol beli. |
-| Desktop (`lg`, >= 1024 px) | Blok flyer naik ke paling atas kartu lewat `lg:order-first` (kolom flex kartu), lebar penuh kartu, sudut membulat. Tinggi dibatasi `lg:max-h-[clamp(220px,calc(100vh-500px),420px)]` dengan `object-contain`: pada layar 900 px tinggi maks 400 px sehingga kartu (770 px pada kursus uji dengan dua manfaat) muat utuh; pada laptop 768 px flyer maks 268 px; pada layar >= 920 px tinggi maks 420 px. Flyer yang lebih tinggi dari batas diperkecil dengan pita `soft-rose-2` di kiri-kanan, bukan dipotong. |
+| Desktop (`lg`, >= 1024 px) | Blok flyer naik ke paling atas kartu lewat `lg:order-first` (kolom flex kartu), lebar penuh kartu, sudut membulat. **Tinggi flyer dibatasi mengikuti isi kartu**, bukan angka tetap: `lg:max-h-[clamp(160px,calc(100vh - var(--flyer-reserve)),420px)]` dengan `object-contain`, dan `--flyer-reserve` diisi server dari `ProgramPage::flyerReserve()` (perkiraan tinggi isi kartu selain flyer + 43 px ruang napas). Kartu standar (harga, 2 manfaat, tombol beli, catatan, tautan in-house) = 500: flyer 400 px pada layar 900 dan 420 px pada layar >= 920. Batch dan kuota, harga coret, catatan harga, tombol pratinjau, manfaat bonus, kartu promo, dan in-house memendekkan flyer (lihat tabel "Tinggi kartu" di bawah). Flyer yang lebih tinggi dari batas diperkecil dengan pita `soft-rose-2` di kiri-kanan, bukan dipotong. |
 | Atribut | `src` = salinan WebP bila ada, selain itu berkas asli; `width`/`height` = ukuran berkas yang dirender; `alt` dari isian (bawaan judul kursus); `decoding="async"`; **tanpa** `loading="lazy"`; **tanpa** `fetchpriority` (tidak ada bedanya pada pengukuran, lihat Lighthouse). Kelas `block h-auto w-full object-contain`. |
 | Klik | Tautan pembungkus `<a href="berkas asli" target="_blank" rel="noopener">`. Tanpa modal. |
 | Pratinjau video | Bila kursus punya pelajaran pratinjau (E6 7.4), tombol **Pratinjau Kelas** ada di **bawah** flyer, di blok yang sama, dan tidak menimpa gambar. Karena flyer berisi teks dan dua gambar besar tidak muat di kartu sticky 900 px, tombolnya berupa tombol saja tanpa poster YouTube (komponen `x-program.preview` dengan `compact`). Dialog dan penanda `data-preview-*` sama, jadi skrip pratinjau tidak berubah. **Tanpa flyer**, pratinjau tetap poster + tombol di paling atas seperti E6. |
 | Tanpa flyer | Tidak ada elemen apa pun (`data-flyer*` tidak ada) dan tidak ada gambar pengganti. Kartu beli tampil sama seperti sebelum E20. |
 
-Perilaku sticky tidak diubah (`lg:sticky lg:top-6`). Kartu lebih tinggi dari sebelumnya (sekitar 770 px, dari sekitar 350 px tanpa flyer), jadi rentang menempelnya mengikuti tinggi kolom hero + silabus. Bila admin mengisi banyak manfaat atau kartu promo, kartu bisa lebih tinggi dari 900 px: kurangi tinggi flyer atau jumlah manfaat.
+Perilaku sticky tidak diubah (`lg:sticky lg:top-6`). Kartu lebih tinggi dari sebelumnya (857 px dengan flyer 400 px dan tautan in-house, dari sekitar 457 px tanpa flyer), jadi rentang menempelnya mengikuti tinggi kolom hero + silabus: pada kursus dengan kolom kiri pendek, kartu tidak punya jarak tempuh untuk menempel.
+
+### Tinggi kartu (Chromium, 1440x900, tautan in-house menyala)
+
+Diukur pada kursus uji (klon professional-trainer, flyer 1080x1350). "Muat" = bawah kartu saat menempel (24 px + tinggi kartu) <= tinggi layar. Tombol beli selalu di atas lipatan (y paling bawah 784 px pada layar 900).
+
+| Isi kartu selain kartu standar | Flyer | Kartu | Muat 900 px |
+|---|---|---|---|
+| (standar) | 400 px | 857 px | ya (bawah 881) |
+| + batch dan kuota | 331 px | 857 px | ya |
+| + harga coret | 378 px | 857 px | ya |
+| + catatan harga dua baris | 359 px | 857 px | ya |
+| + pratinjau video | 342 px | 857 px | ya |
+| + manfaat bonus | 357 px | 857 px | ya |
+| + satu kartu promo | 168 px | 857 px | ya |
+| + batch dan satu kartu promo | 160 px (lantai) | 918 px | tidak (bawah 942) |
+| + dua kartu promo | 160 px (lantai) | 1082 px | tidak |
+| kartu kaya (batch, kuota, harga coret, catatan, pratinjau, dua promo) | 160 px (lantai) | 1253 px | tidak (tombol beli y 657-715, di layar) |
+
+Perkiraan tinggi di server dikalibrasi dari ukuran ini (kartu standar 370 px tanpa tautan in-house; +87 in-house; +69 batch dan kuota; +22 harga coret; +21 catatan harga; +58 pratinjau; +43 tiap manfaat ke-3; +232 tiap kartu promo) dan meleset paling banyak belasan piksel pada contoh di atas; teks yang membungkus tidak seperti contoh bisa meleset lebih. Flyer tidak pernah lebih pendek dari 160 px: pada kartu yang sangat penuh (dua kartu promo, atau batch + promo) kartu tetap lebih tinggi dari layar dan bagian bawahnya (kartu promo, tautan in-house) baru terlihat setelah kolom hero + silabus habis digulir. Itu keputusan: flyer yang lebih pendek dari itu tidak terbaca, dan tombol beli tetap di atas lipatan. Untuk kartu yang lebih ringkas, kurangi kartu promo yang dilampirkan ke kursus (maks 2 tampil).
 
 ## Penyimpanan (konsisten dengan E5)
 
@@ -38,10 +57,10 @@ Di `courses.page_content` (JSON), tanpa kolom baru. Berkas hanya di `storage/app
 | `flyer_alt` | teks alternatif (bawaan judul kursus) |
 | `flyer_width`, `flyer_height` | ukuran berkas asli (`getimagesize`) |
 | `flyer_web` | salinan WebP unggahan: `{path, width, height}` (tidak ada bila salinan tidak dibuat) |
-| `flyer_thumb` | catatan salinan thumbnail: `{source, width, height, web}`; `source` = nilai `courses.thumbnail` saat salinan dibuat; `web` null = berkas asli sudah cukup ringan |
+| `flyer_thumb` | catatan salinan thumbnail: `{source, signature, width, height, web}`; `source` = nilai `courses.thumbnail` saat salinan dibuat; `signature` = ukuran-waktu ubah berkasnya; `web` null = berkas asli sudah cukup ringan |
 
 - Kunci flyer **bukan isi halaman**: tidak dihitung `ProgramContent::hasOwnContent`, jadi menjalankan perintah atau mengunggah flyer tidak menyembunyikan "Tentang kelas ini" (cadangan `long_description`) pada kursus tanpa isi sendiri.
-- Bila thumbnail diganti sesudah salinan dibuat, catatan jadi basi (`source` tidak cocok) dan diabaikan: halaman memakai thumbnail baru apa adanya sampai `program:flyers` dijalankan lagi (salinan lama dihapus saat salinan baru dibuat).
+- Bila thumbnail diganti sesudah salinan dibuat, atau berkasnya ditimpa di jalur yang sama (mis. unggah ulang lewat File Manager cPanel), catatan jadi basi (`source` atau `signature` tidak cocok) dan diabaikan: halaman memakai berkas asli apa adanya sampai `program:flyers` dijalankan lagi (salinan lama dihapus saat salinan baru dibuat). Perintah dijalankan otomatis tiap hari pukul 03:30 oleh scheduler (`routes/console.php`), asalkan cron `schedule:run` aktif (cron yang sama dengan pengingat notifikasi), jadi jendela memakai berkas asli paling lama sehari. Tanpa cron itu, jalankan perintahnya dengan tangan sesudah mengganti thumbnail. Mengganti flyer sesudah rilis paling mudah lewat unggahan "Flyer program" (dioptimalkan saat disimpan, tanpa menunggu jadwal).
 - **Kembali ke isi bawaan** (admin) menghapus flyer unggahan beserta salinannya, tetapi **menjaga** `flyer_thumb` (dibuat sistem, bukan isian admin).
 - Berkas thumbnail asli tidak pernah diubah atau dihapus. Hanya folder `program/{id}/flyer/` yang ditulis atau dihapus.
 
@@ -61,7 +80,8 @@ php artisan program:flyers               # buat salinan
 ```
 
 - Hanya **kursus terbit** (yang dilayani halaman program) dengan thumbnail berkas lokal. Kursus draf dilewati: jalankan lagi setelah terbit.
-- Dilewati: sudah punya flyer unggahan (yang berkasnya ada), thumbnail berupa URL luar, berkas tidak ada, atau sudah ada salinan untuk thumbnail yang sama.
+- Dilewati: sudah punya flyer unggahan (yang berkasnya ada), thumbnail berupa URL luar, berkas tidak ada (atau folder), atau sudah ada salinan untuk thumbnail yang sama (jalur sama dan berkas belum ditimpa).
+- **Satu kursus bermasalah tidak menghentikan yang lain:** galat tak terduga pada satu kursus (disk, DB, berkas yang berubah di tengah jalan) dihitung `gagal`, dicetak tanpa pesan galatnya, dicatat satu `Log::warning` (id kursus dan nama kelas galat), dan kursus berikutnya tetap diproses. Thumbnail yang berupa folder dilewati.
 - **Idempoten:** jalan kedua melaporkan `salinan baru 0` dan tidak mengubah apa pun. Thumbnail yang sudah cukup ringan dicatat ("asli sudah cukup") agar tidak dicoba lagi. Konversi yang gagal tidak dicatat, jadi dicoba lagi pada jalan berikutnya.
 - `--dry-run` tetap menghitung perkiraan ukuran salinan (di memori) sehingga laporannya nyata.
 - **Kode keluar:** `0` bila perintah berjalan, **walau sebagian kursus gagal** (jumlahnya dilaporkan; halaman tetap memakai berkas asli, jadi tidak ada yang rusak). `1` hanya bila GD di server tanpa dukungan WebP (perintah tidak bisa bekerja sama sekali; halaman tetap memakai berkas asli).
@@ -84,9 +104,17 @@ Ganti `<APP>` dengan folder aplikasi di cPanel.
 2. `/usr/local/bin/ea-php82 <APP>/artisan program:flyers` (**wajib**: tanpa salinan, halaman memuat thumbnail asli yang bisa 1 MB dan LCP ponsel jatuh jauh di atas 2,5 detik pada pengukuran sandbox). Ringkasan harus `gagal 0`. Bila `kode keluar 1` atau tertulis "tanpa dukungan WebP": minta hosting mengaktifkan WebP di ekstensi GD PHP 8.2; halaman tetap berfungsi dengan berkas asli.
 3. Jalankan sekali lagi: harus `salinan baru 0`.
 4. Buka `/courses/professional-trainer` di **HP dan laptop**: flyer tampil di kartu beli, klik membuka gambar penuh di tab baru. Di HP flyer ada di bawah tombol beli dan daftar manfaat; layar pertama tetap memuat label, judul, harga, dan tombol beli.
-5. `storage/logs/laravel*.log`: tidak ada baris `Flyer program: salinan WebP tidak dibuat` baru. Baris itu berarti satu berkas jatuh ke versi asli (halaman tidak error).
+5. `storage/logs/laravel*.log`: tidak ada baris `Flyer program: salinan WebP tidak dibuat` atau `Flyer program: kursus dilewati karena galat tak terduga` baru. Baris itu berarti satu berkas jatuh ke versi asli (halaman tidak error).
+6. Pastikan cron `schedule:run` aktif di cPanel (sama dengan pengingat notifikasi): perintah ini dijadwalkan harian pukul 03:30 untuk thumbnail yang diganti sesudah rilis. Bila cron tidak aktif, jalankan `program:flyers` dengan tangan setiap kali mengganti thumbnail kursus (atau unggah "Flyer program" di admin).
 
-Pembatalan: kode lama tidak membaca kunci flyer, jadi mengembalikan kode aman. Salinan di `program/{id}/flyer/` boleh dibiarkan atau dihapus.
+Pembatalan: kode lama tidak membaca kunci flyer, tetapi **tidak mengabaikannya** saat memutuskan apakah kursus punya isi halaman sendiri: pada kode lama `page_content` yang tidak kosong dianggap isi sendiri, sehingga kursus tanpa entri config yang `page_content`-nya hanya berisi catatan flyer (setelah `program:flyers`, atau setelah admin mengunggah flyer) kehilangan bagian cadangan "Tentang kelas ini" dari `long_description`. Bila rilis dibatalkan SESUDAH perintah dijalankan, kosongkan catatan salinannya (phpMyAdmin; periksa dulu dengan `SELECT`, lalu `UPDATE`):
+
+```sql
+SELECT id, slug FROM courses WHERE JSON_LENGTH(page_content) = 1 AND JSON_CONTAINS_PATH(page_content, 'one', '$.flyer_thumb');
+UPDATE courses SET page_content = NULL WHERE JSON_LENGTH(page_content) = 1 AND JSON_CONTAINS_PATH(page_content, 'one', '$.flyer_thumb');
+```
+
+Kursus yang flyernya diunggah admin (kunci `flyer`, `flyer_alt`, ...) dihapus flyernya lewat admin lebih dulu ("Hapus flyer"). Atau terima hilangnya "Tentang kelas ini" sementara. Salinan di `program/{id}/flyer/` boleh dibiarkan atau dihapus.
 
 ## Batas dan perilaku saat gagal
 
@@ -96,7 +124,10 @@ Pembatalan: kode lama tidak membaca kunci flyer, jadi mengembalikan kode aman. S
 - Transparansi PNG (termasuk PNG 8-bit berpalet) dijaga. Gambar tidak pernah diperbesar.
 - Thumbnail berupa **URL luar** (`http...`) tidak dipakai sebagai flyer (tidak bisa diperiksa atau dioptimalkan); unggah lewat Flyer program. Thumbnail di produksi berkas lokal.
 - Berkas ada di disk tetapi bukan gambar yang terbaca: tanpa elemen (bukan gambar rusak).
-- Orientasi EXIF tidak diproses: flyer hasil ekspor desain tidak memakainya. Foto ponsel yang diputar lewat EXIF bisa tampil miring pada salinan WebP.
+- **Orientasi EXIF** JPEG (foto ponsel) diterapkan pada salinan WebP, dan ukuran yang dicatat untuk `width`/`height` adalah ukuran sebagaimana tampil (ditukar untuk orientasi 5-8), jadi salinan dan berkas asli yang terbuka saat diklik sama arahnya. Dibaca langsung dari segmen APP1 (tanpa ekstensi `exif` PHP). Diperiksa di Chromium dengan JPEG 1200x800 berorientasi 6: salinan 800x1200 dan berkas asli yang terbuka 800x1200. PNG dan WebP tidak dibaca EXIF-nya.
+- **Teks pengganti (alt) flyer hanya dipindai klaim bersyarat** (`$altClaims`: bonus, sertifikat 2 halaman, kode diskon/alumni), persis seperti alt gambar halaman lain dan sesuai instruksi. Frasa dari `program_pages.forbidden_phrases` (mis. "sesi live", "sertifikat kompetensi BNSP", "16 JPL") **tidak** ditolak pada alt. Flyer adalah gambar berteks promosi dan alt-nya tampil di HTML publik, jadi pemilik perlu memutuskan apakah flyer harus mengikuti aturan penuh; bila ya, ganti `$altClaims` dengan `[new NoForbiddenClaims($this->courseId)]` untuk `flyer_alt` (satu baris) dan sesuaikan satu tes.
+- **Urutan fokus keyboard di desktop tidak sama dengan urutan visual.** Flyer dan tombol pratinjau tampil di atas harga dan tombol beli lewat `lg:order-first`, tetapi urutan DOM tetap tombol beli, flyer, pratinjau (Tab dari tombol beli melompat ke tautan flyer yang secara visual di atas). Ini kompromi bawaan instruksi dengan satu `<img>`: memindahkan flyer ke awal DOM menyelaraskan desktop tetapi mengacaukan urutan di ponsel (flyer harus sesudah tombol beli). Tombol beli tetap fokus pertama di kartu.
+- Perkiraan tinggi isi kartu (`flyerReserve`) adalah perkiraan dari ukuran kartu uji, bukan pengukuran di browser pembaca: lihat tabel "Tinggi kartu".
 
 ## Pengukuran Lighthouse (sandbox)
 
@@ -119,6 +150,8 @@ Catatan:
 - **Dengan salinan WebP semua target E6 terpenuhi** (99, 2,03 detik, 0,0001), tetapi margin LCP ke batas 2,5 detik hanya sekitar 0,5 detik pada gambar uji ini. **Tanpa salinan, target E6 tidak terpenuhi** (Performance 78, LCP 6,0 detik): menjalankan `php artisan program:flyers` setelah deploy **wajib**, bukan opsional, untuk kursus yang flyernya dari thumbnail besar.
 - `fetchpriority="high"` tidak mengubah angka apa pun (LCP 2028 vs 2030 ms; Performance sama). Tanpa petunjuk, Lighthouse mencatat permintaan flyer berprioritas Medium; dengan petunjuk, High; LCP tetap 2028 ms karena pada throttling simulasi waktunya ditentukan byte gambar, bukan antrean permintaan. Manfaat di produksi tidak terbukti, jadi **tidak dipasang** (instruksi: bila ragu, jangan).
 - Unggahan admin lewat Flyer program juga dibuatkan salinan WebP 800 px. Flyer sungguhan (warna datar + teks) hampir pasti jauh lebih ringan dari 137 KB gambar derau ini, sehingga LCP-nya lebih rendah.
+- Pengukuran ulang independen oleh peninjau (sandbox yang sama, 3 kali, median): dengan salinan Performance 100 dan LCP 1806 ms, tanpa salinan 83 dan 4805 ms. Angkanya berbeda dari tabel (varians sandbox), kesimpulannya sama: target E6 terpenuhi hanya dengan salinan.
+- Perubahan batas tinggi flyer (desktop saja) dan build CSS ulang tidak mengubah kelas atau byte untuk ponsel, jadi angka Lighthouse mobile di atas tidak diukur ulang.
 - Desktop tidak diukur dengan Lighthouse; di desktop yang diverifikasi adalah tata letak (lihat di bawah).
 
 ## Bukti browser (Playwright, Chromium, sandbox)
@@ -127,8 +160,8 @@ Halaman `/courses/{slug}` pada server dev lokal, font eksternal dan YouTube dibl
 
 | Skenario | Hasil |
 |---|---|
-| Desktop 1440x900, flyer thumbnail 1080x1350 (salinan WebP) | Flyer di paling atas kartu beli, 360x400 px; kartu 770 px tinggi, bawah kartu di y = 874 < 900 (muat utuh). Gambar yang dimuat: WebP 800x1000. |
-| Laptop 1366x768 | Flyer menyusut ke 268 px tinggi (batas mengikuti tinggi layar); kartu bawah di y = 742 < 768. |
+| Desktop 1440x900, flyer thumbnail 1080x1350 (salinan WebP) | Flyer di paling atas kartu beli, 360x400 px; kartu standar dengan tautan in-house 857 px, bawah kartu saat menempel di y = 881 < 900 (muat utuh), tombol beli y 726-784. Gambar yang dimuat: WebP 800x1000. Kartu yang lebih penuh: lihat tabel "Tinggi kartu". |
+| Laptop 1366x768 | Flyer menyusut ke 268 px tinggi (batas mengikuti tinggi layar); kartu 725 px, bawah saat menempel di y = 749 < 768. Dengan batch dan kuota flyer 199 px dan kartu tetap 725 px. Dengan satu kartu promo flyer 160 px (lantai), kartu 849 px (bawah 873 > 768), tombol beli y 486-544. |
 | Ponsel 390x844 | Label E-Learning Mandiri (y 84), judul (y 117-196), harga (y 374), tombol beli (y 525-581) semuanya di layar pertama; flyer mulai di y = 659, sesudah tombol beli dan manfaat. |
 | Kursus dengan pratinjau video, desktop dan ponsel | Flyer, lalu tombol Pratinjau Kelas di bawahnya (desktop y 496, flyer berakhir y 484; tidak tumpang tindih). Klik tombol membuka dialog dan membuat satu iframe. Tanpa poster YouTube. |
 | Kursus tanpa flyer dan tanpa thumbnail | Tidak ada elemen flyer, tidak ada galat, kartu beli seperti sebelum E20. |
@@ -140,6 +173,8 @@ Tangkapan layar disimpan di luar repo (scratchpad sesi). Gambar uji buatan GD, t
 ## Tidak terverifikasi
 
 - Dukungan WebP di GD PHP 8.2 cPanel produksi (di sandbox PHP 8.3 ada). Perintah memeriksanya dan melapor.
+- Cron `schedule:run` di produksi (jadwal harian `program:flyers` bergantung padanya; tidak bisa diperiksa dari sandbox).
+- Perkiraan tinggi kartu dikalibrasi di Chromium sandbox dengan teks kartu uji; di Safari atau dengan teks lain bisa meleset belasan piksel.
 - Waktu dan memori konversi pada hosting produksi dengan thumbnail aslinya (di sandbox hanya gambar uji ±0,9 MB).
 - Angka Lighthouse produksi (jaringan, CDN, font, dan flyer sungguhan berbeda dari sandbox). Margin LCP dengan salinan WebP di sandbox sekitar 0,5 detik.
 - Tampilan di perangkat nyata (Safari iOS, Android Chrome): diperiksa hanya di Chromium headless. Langkah 4 "Langkah setelah deploy" adalah pemeriksaan itu.
