@@ -284,15 +284,19 @@ class AdminThumbnailTamperTest extends TestCase
     {
         [$instrukturA, , $kursusA] = $this->adegan();
         // Pendengar event yang melempar SESUDAH UPDATE berhasil (tidak ada transaksi di sekitarnya): baris sudah menunjuk berkas baru.
-        Event::listen('eloquent.updated: '.Course::class, fn () => throw new \RuntimeException('galat sesudah update'));
+        // DomainException (bukan RuntimeException): AssertionFailedError milik PHPUnit turunan RuntimeException, jadi
+        // $this->fail() di dalam try yang menangkap RuntimeException tertelan dan tes diam-diam menjadi tes jalur bahagia.
+        Event::listen('eloquent.updated: '.Course::class, fn () => throw new \DomainException('galat sesudah update'));
         $komponen = Livewire::actingAs($instrukturA)->test(CourseManager::class)->call('edit', $kursusA->id)
             ->set('description', 'Deskripsi yang diperbarui pemilik')->set('thumbnail', $this->gambar());
 
+        $melempar = false;
         try {
             $komponen->call('store');
-            $this->fail('seharusnya melempar galat dari pendengar event');
-        } catch (\RuntimeException) {
+        } catch (\DomainException) {
+            $melempar = true;
         }
+        $this->assertTrue($melempar, 'pendengar event harus terpicu dan galatnya sampai ke pemanggil');
 
         // Tautan yang putus lebih buruk daripada berkas yatim: berkas yang ditunjuk baris tidak boleh dibuang.
         $baru = $kursusA->fresh()->thumbnail;

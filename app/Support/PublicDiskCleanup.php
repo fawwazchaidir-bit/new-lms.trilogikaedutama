@@ -44,7 +44,9 @@ final class PublicDiskCleanup
             return false;
         }
 
-        // Skema URL: "http:", "https:", "file:", "data:", "s3:", dan huruf drive "C:".
+        // Skema URL: "http:", "https:", "file:", "data:", "s3:", wrapper berskema bertitik atau berplus ("compress.zlib:",
+        // "git+ssh:"), dan huruf drive "C:". Konservatif: nama telanjang tanpa folder berformat "kata:sisa" (mis.
+        // "jam-10:30.jpg") tidak bisa dibedakan dari skema, jadi dianggap bukan berkas lokal dan dibiarkan yatim.
         return ! preg_match('#^[a-z][a-z0-9+.\-]*:#i', $path);
     }
 
