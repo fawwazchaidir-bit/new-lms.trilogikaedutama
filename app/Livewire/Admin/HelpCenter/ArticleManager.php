@@ -241,15 +241,9 @@ class ArticleManager extends Component
             $this->content
         );
 
-        // Optionally delete the physical file if it's in our storage
-        if (str_contains($imageUrl, '/storage/article-images/')) {
-            $filename = basename($imageUrl);
-            $filePath = 'article-images/' . $filename;
-            if (\Illuminate\Support\Facades\Storage::disk('public')->exists($filePath)) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($filePath);
-            }
-        }
-
+        // Keamanan: berkas fisik TIDAK dihapus dari sini (alasan sama dengan CourseCurriculum::removeArticleImage): folder
+        // article-images/ dipakai bersama gambar lesson instruktur, dan $imageUrl datang dari browser. Gambar hanya dibuang
+        // dari isi editor; berkas yatim lebih murah daripada tautan putus.
         session()->flash('success_upload', 'Image removed successfully!');
     }
 }
