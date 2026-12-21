@@ -157,14 +157,17 @@ class CourseProgramFlyerAdminTest extends TestCase
 
         $component->call('removeImage', 'flyer')->call('save')->assertHasNoErrors();
 
-        $this->assertSame([], $this->flyerFiles($course));
+        // Berkas unggahan (asli dan salinannya) hilang. Yang tersisa hanya salinan WebP thumbnail yang dibuat saat flyer dihapus (E20-1: halaman
+        // tidak jatuh ke berkas asli); tes yang menjaganya: CourseProgramFlyerRefreshOnSaveTest.
+        $this->assertSame([], array_values(array_filter($this->flyerFiles($course), fn (string $file) => ! str_contains($file, '/thumb-'))));
         $content = $course->fresh()->page_content;
         foreach (['flyer', 'flyer_alt', 'flyer_width', 'flyer_height', 'flyer_web'] as $key) {
             $this->assertArrayNotHasKey($key, (array) $content, $key);
         }
         $flyer = $this->flyer($course);
         $this->assertSame('thumbnail', $flyer['source']);
-        $this->assertSame(asset('storage/thumbnails/kursus.jpg'), $flyer['url']);
+        $this->assertSame(asset('storage/thumbnails/kursus.jpg'), $flyer['full_url']);
+        $this->assertTrue($flyer['optimized']);
         Storage::disk('public')->assertExists('thumbnails/kursus.jpg'); // thumbnail asli tidak pernah dihapus
         $component->assertSet('flyer', '')->assertSet('flyer_alt', '');
     }

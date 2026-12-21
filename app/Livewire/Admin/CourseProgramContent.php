@@ -9,6 +9,7 @@ use App\Rules\YoutubeUrl;
 use App\Support\FlyerOptimizer;
 use App\Support\ProgramContent;
 use App\Support\ProgramFlyer;
+use App\Support\ProgramFlyerCopies;
 use App\Support\ProgramUploads;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -246,6 +247,7 @@ class CourseProgramContent extends Component
     public function resetToDefaults(): void
     {
         $course = $this->course();
+        $hadFlyer = $this->storedFlyer($course) !== '';
         $this->deleteStoredUploads($course);
 
         // Catatan salinan WebP thumbnail (E20) dibuat sistem, bukan isian admin: tetap ada supaya halaman tidak kembali ke berkas besar.
@@ -255,6 +257,12 @@ class CourseProgramContent extends Component
             'price_compare' => null, 'price_note' => null, 'intro_video_url' => null, 'next_batch_at' => null,
             'seats_left' => null, 'page_content' => null,
         ]);
+
+        // Flyer unggahan hilang: halaman kembali ke thumbnail. Salinan thumbnail yang tertunda selama flyer ada (thumbnail diganti saat itu)
+        // dibuat sekarang, supaya halaman tidak jatuh ke berkas asli. Sesudah data tersimpan; tidak pernah melempar.
+        if ($hadFlyer) {
+            ProgramFlyerCopies::refresh($course);
+        }
 
         $this->uploads = [];
         $this->flyerRemoved = false;
@@ -277,6 +285,7 @@ class CourseProgramContent extends Component
 
         $course = $this->course();
         $prefix = ProgramUploads::prefix($course->id);
+        $hadFlyer = $this->storedFlyer($course) !== '';
 
         // Jalur gambar dari formulir tidak dipercaya: hanya yang sama dengan gambar yang SEKARANG tampil (admin atau config)
         // atau unggahan kursus ini yang boleh bertahan; selain itu dianggap kosong.
@@ -352,6 +361,13 @@ class CourseProgramContent extends Component
         $columns['seats_left'] = $this->seats_left === '' || $this->seats_left === null ? null : (int) $this->seats_left;
 
         $this->persist($course, $columns);
+
+        // "Hapus flyer" mengembalikan halaman ke thumbnail. Selama flyer unggahan ada, thumbnail yang diganti tidak dibuatkan salinan (tidak
+        // ada yang memakainya), jadi salinannya dibuat sekarang supaya halaman tidak jatuh ke berkas asli. Hanya saat flyer baru saja hilang;
+        // sesudah data tersimpan dan di luar transaksi; tidak pernah melempar, dan murah bila catatan masih berlaku.
+        if ($hadFlyer && ! (is_string($content['flyer'] ?? null) && $content['flyer'] !== '')) {
+            ProgramFlyerCopies::refresh($course);
+        }
 
         $this->flyerRemoved = false;
         $this->fill($this->currentValues($course->fresh()));
