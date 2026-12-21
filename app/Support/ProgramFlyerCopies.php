@@ -100,7 +100,8 @@ final class ProgramFlyerCopies
      * Pintu admin: dipanggil SESUDAH kursus tersimpan. Menjaga salinan WebP thumbnail tetap sesuai tanpa menunggu perintah manual.
      * TIDAK PERNAH melempar (galat ditelan; log peringatan hanya berisi id kursus dan nama kelas galat). Murah bila catatan masih
      * berlaku (hanya memeriksa tanda tangan berkas), dan tidak melakukan apa-apa bila kursus bukan 'published', GD tanpa WebP,
-     * atau kursus punya flyer unggahan admin yang berkasnya ada.
+     * atau kursus punya flyer unggahan admin yang berkasnya ada. "Murah" hanya berlaku bila catatan sudah berlaku: konversi yang GAGAL tidak
+     * dicatat, jadi dicoba lagi (dan dilog) pada pemanggilan berikutnya.
      *
      *  - thumbnail diganti ke berkas lain  : salinan baru dibuat, salinan lama dihapus (di dalam sync)
      *  - thumbnail dikosongkan / URL luar / jalur tidak aman : salinan lama dihapus dan kunci `flyer_thumb` dibersihkan
