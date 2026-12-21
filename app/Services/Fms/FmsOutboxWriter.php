@@ -213,6 +213,25 @@ class FmsOutboxWriter
             return false;
         }
 
+        $reasons = $this->reasonsBeforeSend($row);
+
+        if ($reasons === []) {
+            return true;
+        }
+
+        $this->hold($row, $reasons);
+
+        return false;
+    }
+
+    /**
+     * Alasan yang kini menahan baris 'sale' (kosong = boleh dikirim). HANYA MEMBACA: dipakai recheckBeforeSend() dan perintah
+     * fms:send-outbox --dry-run, yang tidak boleh mengubah baris apa pun.
+     *
+     * @return array<string, string> alasan_kode => catatan
+     */
+    public function reasonsBeforeSend(FmsOutbox $row): array
+    {
         $transaction = Transaction::find($row->transaction_id);
         $reasons = [];
 
@@ -229,13 +248,19 @@ class FmsOutboxWriter
             $reasons[FmsOutbox::REASON_OVER_LIMIT] = sprintf('nominal Rp %s di atas batas Rp %s', number_format((int) $row->gross_amount, 0, ',', '.'), number_format(FmsConfig::orderLimit(), 0, ',', '.'));
         }
 
-        if ($reasons === []) {
-            return true;
+        // Payload beku hilang atau berubah sejak dibekukan: yang dikirim harus byte yang sama dengan yang diperiksa admin.
+        if ((string) $row->payload_json === '' || ! hash_equals((string) $row->payload_sha256, hash('sha256', (string) $row->payload_json))) {
+            $note = 'payload beku tidak ada atau tidak cocok dengan payload_sha256; tidak dikirim';
+            $reasons[FmsOutbox::REASON_NEEDS_REVIEW] = isset($reasons[FmsOutbox::REASON_NEEDS_REVIEW]) ? $reasons[FmsOutbox::REASON_NEEDS_REVIEW].'; '.$note : $note;
         }
 
-        $this->hold($row, $reasons);
+        return $reasons;
+    }
 
-        return false;
+    /** Tahan sebuah baris 'sale' yang belum terkirim di perlu_ditinjau dengan alasan yang diberikan pengirim (mis. payload rusak). */
+    public function holdPending(FmsOutbox $row, string $code, string $note): void
+    {
+        $this->hold($row, [$code => $note]);
     }
 
     // ------------------------------------------------------------------------------------------------------------- pembantu
