@@ -35,6 +35,11 @@ use Illuminate\Support\Str;
  *    sendiri, jadi penjualan yang menjadi penanda tidak tertinggal 'gagal' diam-diam sesudah perbaikan (RT-KEP-2); (2) probe OPSIONAL
  *    (FMS_HOLD_PROBE_MINUTES, bawaan mati): target yang ditahan lebih dari N menit dicoba ulang dengan SATU permintaan, hanya ke baris
  *    penanda; diterima = penahanan lepas, ditolak lagi = tetap ditahan dan tidak ada baris lain yang hangus (R1).
+ *  - L-7c (U-38 = YA): URL target yang salah (404, 405, 3xx; FmsSendResult::isTargetConfigProblem) MENAHAN target dengan mekanisme yang
+ *    sama persis dengan kredensial salah (pemicu = isAuthProblem() || isTargetConfigProblem()): satu baris penanda 'gagal', sisa baris
+ *    tetap 'menunggu', sidik konfigurasi yang sama, lepas otomatis saat URL/Key ID/rahasia berubah, Coba lagi/Tutup, probe. Sebabnya
+ *    (kredensial atau URL) diturunkan dari last_http_status baris penanda (FmsTargetHold::causeFor); tanpa migrasi. Pelepasan otomatis
+ *    gagal -> menunggu menulis jejak aktor sistem di fms_tindakan_admin dan menyimpan catatan penolakan sebelumnya (FmsSystemTrail).
  */
 class FmsOutboxSender
 {
@@ -186,19 +191,9 @@ class FmsOutboxSender
 
             $moved = 0;
 
-            foreach ($stale->orderBy('id')->pluck('id') as $id) {
-                // UPDATE bersyarat: hanya bila baris masih 'gagal' dan sidiknya masih basi (tindakan admin atau eksekusi lain dapat mendahului).
-                $moved += FmsOutbox::whereKey($id)
-                    ->where('status', FmsOutbox::STATUS_FAILED)
-                    ->whereNotNull(FmsOutboxSchema::FINGERPRINT_COLUMN)
-                    ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, '!=', $fingerprint)
-                    ->update([
-                        'status' => FmsOutbox::STATUS_PENDING,
-                        'next_attempt_at' => now(),
-                        'locked_until' => null,
-                        FmsOutboxSchema::FINGERPRINT_COLUMN => null,
-                        'alasan_catatan' => 'Kredensial target berubah sejak baris ini ditolak FMS; dikembalikan ke antrean otomatis (isi dan kunci Idempotency sama).',
-                    ]);
+            // L-7c: baris dibaca dulu (tanpa payload_json) supaya catatan penolakan sebelumnya tidak tertimpa dan jejak sistem dapat ditulis.
+            foreach ($stale->orderBy('id')->get(FmsSystemTrail::COLUMNS) as $before) {
+                $moved += $this->requeueStaleMarker($before, $fingerprint);
             }
 
             if ($moved > 0) {
@@ -210,6 +205,35 @@ class FmsOutboxSender
         }
 
         return $total;
+    }
+
+    /**
+     * Kembalikan SATU penanda basi ke antrean: UPDATE bersyarat (hanya bila baris masih 'gagal' dan sidiknya masih basi: tindakan admin atau
+     * eksekusi lain dapat mendahului; yang kalah tidak mengubah baris dan tidak menulis jejak, jadi idempoten) dan, bila baris benar-benar
+     * pindah, jejak aktor sistem di riwayat (L-7c) dalam transaksi pendek yang sama. Catatan penolakan sebelumnya disimpan di catatan
+     * baris dan di riwayat, tidak ditimpa. Mengembalikan 1 bila pindah, selain itu 0.
+     */
+    private function requeueStaleMarker(FmsOutbox $before, string $fingerprint): int
+    {
+        return DB::transaction(function () use ($before, $fingerprint) {
+            $moved = FmsOutbox::whereKey($before->getKey())
+                ->where('status', FmsOutbox::STATUS_FAILED)
+                ->whereNotNull(FmsOutboxSchema::FINGERPRINT_COLUMN)
+                ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, '!=', $fingerprint)
+                ->update([
+                    'status' => FmsOutbox::STATUS_PENDING,
+                    'next_attempt_at' => now(),
+                    'locked_until' => null,
+                    FmsOutboxSchema::FINGERPRINT_COLUMN => null,
+                    'alasan_catatan' => FmsSystemTrail::rowNote(FmsSystemTrail::TRIGGER_CONFIG, $before),
+                ]);
+
+            if ($moved > 0) {
+                FmsSystemTrail::record($before, FmsOutbox::STATUS_PENDING, FmsSystemTrail::TRIGGER_CONFIG);
+            }
+
+            return $moved;
+        });
     }
 
     /**
@@ -240,6 +264,9 @@ class FmsOutboxSender
                 continue;
             }
 
+            // L-7c: keadaan baris penanda SEBELUM probe (catatan penolakan dan status HTTP akan tertimpa percobaan ini); dibaca tanpa payload_json.
+            $before = FmsOutbox::sales()->whereKey($hold->outboxId)->first(FmsSystemTrail::COLUMNS);
+
             // UPDATE bersyarat: dua eksekusi yang tumpang tindih tidak memprobe dua kali (yang kalah tidak mengubah baris dan tidak mengirim).
             $moved = FmsOutbox::sales()
                 ->whereKey($hold->outboxId)
@@ -249,7 +276,9 @@ class FmsOutboxSender
                 ->update([
                     'status' => FmsOutbox::STATUS_PENDING,
                     'next_attempt_at' => now(),
-                    'alasan_catatan' => 'Probe penahanan (FMS_HOLD_PROBE_MINUTES): baris penanda dicoba ulang otomatis.',
+                    'alasan_catatan' => $before === null
+                        ? 'Probe penahanan (FMS_HOLD_PROBE_MINUTES): baris penanda dicoba ulang otomatis.'
+                        : FmsSystemTrail::rowNote(FmsSystemTrail::TRIGGER_PROBE, $before),
                 ]);
 
             if ($moved < 1) {
@@ -271,22 +300,56 @@ class FmsOutboxSender
                 ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint)
                 ->exists();
 
-            if (! $stillMarker) {
-                FmsOutbox::sales()
-                    ->withStatus(FmsOutbox::STATUS_FAILED)
-                    ->where('target', $target)
-                    ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint)
-                    ->update([
-                        'status' => FmsOutbox::STATUS_PENDING,
-                        'next_attempt_at' => now(),
-                        'locked_until' => null,
-                        FmsOutboxSchema::FINGERPRINT_COLUMN => null,
-                        'alasan_catatan' => 'Probe penahanan diterima FMS; baris penanda lain dikembalikan ke antrean otomatis.',
-                    ]);
+            if ($stillMarker) {
+                // Ditolak lagi: baris yang SAMA menjadi penanda baru dengan catatan barunya; tidak ada perpindahan bersih, jadi tidak ada jejak
+                // (probe tiap 30 menit akan menulis puluhan baris riwayat per hari per penanda tanpa informasi baru).
+                continue;
+            }
+
+            // Penahanan berakhir: baris penanda yang diprobe sudah berpindah dari 'gagal' (terkirim, perlu_ditinjau, menunggu lagi, atau gagal
+            // biasa), dan penanda aktif LAIN target ini ikut dikembalikan. Jejak sistem untuk keduanya (L-7c).
+            if ($before !== null) {
+                FmsSystemTrail::record($before, (string) FmsOutbox::whereKey($before->getKey())->value('status'), FmsSystemTrail::TRIGGER_PROBE);
+            }
+
+            $siblings = FmsOutbox::sales()
+                ->withStatus(FmsOutbox::STATUS_FAILED)
+                ->where('target', $target)
+                ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint)
+                ->orderBy('id')
+                ->get(FmsSystemTrail::COLUMNS);
+
+            foreach ($siblings as $sibling) {
+                $this->releaseSibling($sibling, $fingerprint);
             }
         }
 
         $report->suspended = FmsTargetHold::activeFor($report->targets, $fingerprints);
+    }
+
+    /**
+     * L-7c: kembalikan SATU penanda saudara sesudah probe berhasil (UPDATE bersyarat + jejak sistem dalam satu transaksi pendek). Catatan
+     * penolakan sebelumnya disimpan, tidak ditimpa. Yang kalah dari eksekusi lain atau tindakan admin tidak mengubah baris dan tidak menulis jejak.
+     */
+    private function releaseSibling(FmsOutbox $sibling, string $fingerprint): void
+    {
+        DB::transaction(function () use ($sibling, $fingerprint) {
+            $moved = FmsOutbox::sales()
+                ->whereKey($sibling->getKey())
+                ->withStatus(FmsOutbox::STATUS_FAILED)
+                ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint)
+                ->update([
+                    'status' => FmsOutbox::STATUS_PENDING,
+                    'next_attempt_at' => now(),
+                    'locked_until' => null,
+                    FmsOutboxSchema::FINGERPRINT_COLUMN => null,
+                    'alasan_catatan' => FmsSystemTrail::rowNote(FmsSystemTrail::TRIGGER_SIBLING, $sibling),
+                ]);
+
+            if ($moved > 0) {
+                FmsSystemTrail::record($sibling, FmsOutbox::STATUS_PENDING, FmsSystemTrail::TRIGGER_SIBLING);
+            }
+        });
     }
 
     // ------------------------------------------------------------------------------------------------------------- dry-run
@@ -369,11 +432,10 @@ class FmsOutboxSender
 
         $target = (string) $row->target;
 
-        if ($result->isAuthProblem()) {
-            // Awalan teks ini dikunci tes lama dan keluaran perintah; keterangan penahanan hanya ditambahkan SESUDAHNYA (L-7b).
-            $report->halted[$target] = $fingerprints === null
-                ? 'kredensial ditolak FMS (HTTP '.$result->httpStatus.'): sisa baris target ini tidak dikirim pada eksekusi ini'
-                : 'kredensial ditolak FMS (HTTP '.$result->httpStatus.'): target ditahan sampai URL, Key ID, atau rahasia berubah atau baris penanda dicoba lagi; sisa baris tidak dikirim';
+        if ($result->isHoldTrigger()) {
+            // Awalan teks sebab kredensial dikunci tes lama dan keluaran perintah; keterangan penahanan hanya ditambahkan SESUDAHNYA (L-7b).
+            // L-7c: URL salah (404, 405, 3xx) memakai pemicu dan mekanisme yang sama dengan teks sebab URL buatan LMS.
+            $report->halted[$target] = FmsTargetHold::haltedText(FmsTargetHold::causeFor($result->httpStatus), $result->httpStatus, $fingerprints !== null);
         }
 
         $streak[$target] = $result->isTransportProblem() ? ($streak[$target] ?? 0) + 1 : 0;
@@ -464,7 +526,10 @@ class FmsOutboxSender
             return;
         }
 
-        $values = $released + ['last_reason' => $result->reason, 'last_error' => $result->error];
+        // L-7c (U-51): jawaban dari URL target yang salah paling mungkin bukan dari FMS, jadi kode galat di dalamnya tidak disimpan dan tidak
+        // dicatat (status HTTP saja; token tersaring pun dapat berbentuk host). Penolakan lain tetap menyimpan kode yang sudah disaring.
+        $reason = $result->isTargetConfigProblem() ? null : $result->reason;
+        $values = $released + ['last_reason' => $reason, 'last_error' => $result->error];
 
         if ($result->isRetry()) {
             $delay = FmsRetryPolicy::delaySeconds((int) $row->attempts, $result->retryAfter);
@@ -501,7 +566,8 @@ class FmsOutboxSender
                 $report->rejected++;
             }
         } else {
-            $note = 'FMS menolak permintaan (HTTP '.$result->httpStatus.($result->reason !== null ? ', '.$result->reason : '').'). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.';
+            $cause = FmsTargetHold::causeFor($result->httpStatus);
+            $marker = null;
 
             $values += [
                 'status' => FmsOutbox::STATUS_FAILED,
@@ -510,16 +576,19 @@ class FmsOutboxSender
 
             if ($fingerprints !== null) {
                 // L-7b: hanya penolakan kredensial (401 AUTH_FAILED/401 tanpa kode/403) menjadi penanda penahanan; sidik 16 heksa, bukan
-                // rahasia. Penolakan lain (400, 404, 413, ...) mengosongkan sidik lama supaya baris itu tidak dianggap penanda.
-                $marker = $result->isAuthProblem() ? ($fingerprints[(string) $row->target] ?? null) : null;
+                // rahasia. L-7c (U-38): URL target salah (404, 405, 3xx) juga. Penolakan lain (400, 410, 413, ...) mengosongkan sidik lama
+                // supaya baris itu tidak dianggap penanda.
+                $marker = $result->isHoldTrigger() ? ($fingerprints[(string) $row->target] ?? null) : null;
                 $values[FmsOutboxSchema::FINGERPRINT_COLUMN] = $marker;
 
-                if ($marker !== null) {
-                    $note .= FmsTargetHold::NOTE_SENTENCE;
+                if ($marker !== null && $this->isNewAnnouncement($row, $marker, $cause)) {
+                    // L-7c: penanda BARU (sidik berbeda dari yang dibawa baris, atau sebab berganti) belum diumumkan ke finance; pengulangan
+                    // probe (sidik dan sebab sama) tidak mengosongkannya, jadi tidak ada email tiap interval probe untuk keadaan yang sama.
+                    $values['finance_notified_at'] = null;
                 }
             }
 
-            $values['alasan_catatan'] = $note;
+            $values['alasan_catatan'] = FmsTargetHold::failureNote($cause, $result->httpStatus, $reason, $marker !== null);
             $report->failed++;
         }
 
@@ -527,13 +596,41 @@ class FmsOutboxSender
 
         if (! $result->isRetry()) {
             // Hanya id, target, status HTTP, dan reason yang sudah disaring (tanpa isi respons, rahasia, atau data pembeli).
-            Log::warning('fms.send_not_accepted', ['outbox_id' => $row->id, 'target' => $row->target, 'http' => $result->httpStatus, 'reason' => $result->reason]);
+            Log::warning('fms.send_not_accepted', ['outbox_id' => $row->id, 'target' => $row->target, 'http' => $result->httpStatus, 'reason' => $reason]);
         }
 
-        if ($fingerprints !== null && $result->isAuthProblem() && $written > 0) {
+        if ($fingerprints !== null && $result->isHoldTrigger() && $written > 0) {
             // Satu baris log per kejadian penahanan (bukan per menit: target yang ditahan tidak dikirimi lagi). Hanya bila penanda benar-benar
             // tertulis: baris yang sementara itu dipindah D3 ke perlu_ditinjau tidak menjadi penanda (tinjauan R7). Tanpa sidik, URL, Key ID, rahasia.
-            Log::warning('fms.target_held', ['target' => $row->target, 'http' => $result->httpStatus, 'reason' => $result->reason, 'outbox_id' => $row->id]);
+            // L-7c: ditambah sebab; sebab URL tidak mencatat kode reason (jawaban dari URL yang salah paling mungkin bukan dari FMS).
+            $cause = FmsTargetHold::causeFor($result->httpStatus);
+            Log::warning('fms.target_held', [
+                'target' => $row->target,
+                'http' => $result->httpStatus,
+                'reason' => $reason,
+                'cause' => $cause,
+                'outbox_id' => $row->id,
+            ]);
         }
+    }
+
+    /**
+     * L-7c: apakah penanda yang baru tertulis harus diumumkan ke finance (finance_notified_at dikosongkan): penanda BARU (baris tidak
+     * membawa sidik yang sama, mis. baris yang baru pertama ditolak atau yang dikembalikan penanda basi) atau sebabnya berganti
+     * (jawaban baris yang sama berubah dari 401 menjadi 404 atau sebaliknya). Hanya bila kolom itu ada pada baris yang dimuat.
+     */
+    private function isNewAnnouncement(FmsOutbox $row, string $marker, string $cause): bool
+    {
+        $columns = $row->getAttributes();
+
+        if (! array_key_exists('finance_notified_at', $columns)) {
+            return false;
+        }
+
+        if (($columns[FmsOutboxSchema::FINGERPRINT_COLUMN] ?? null) !== $marker) {
+            return true;
+        }
+
+        return ($columns['last_http_status'] ?? null) !== null && FmsTargetHold::causeFor((int) $columns['last_http_status']) !== $cause;
     }
 }
