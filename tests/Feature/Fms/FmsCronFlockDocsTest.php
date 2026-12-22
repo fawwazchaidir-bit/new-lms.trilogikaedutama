@@ -5,9 +5,12 @@ namespace Tests\Feature\Fms;
 use Tests\TestCase;
 
 /**
- * L-7b (minor #50): baris cron FMS BARU di dokumen operasi memakai `flock -n` supaya eksekusi yang masih berjalan membuat eksekusi
- * berikutnya dilewati, bukan menumpuk. Tes dokumen: bentuk baris diperiksa sebagai teks (tidak ada cPanel di sini; `flock` di
- * cPanel belum diverifikasi dan itu dinyatakan di dokumen). Baris worker antrean di docs/ops/CRON-CPANEL.md bagian 2 tidak berubah.
+ * L-7b (minor #50): baris cron FMS BARU (`fms:outbox-prune` dan `fms:notify-review`) di dokumen operasi memakai `flock -n` supaya
+ * eksekusi yang masih berjalan membuat eksekusi berikutnya dilewati, bukan menumpuk. Permintaan pemilik hanya untuk baris BARU:
+ * baris `fms:send-outbox` yang sudah ada di origin/main TIDAK diberi awalan (tinjauan RT-KEP-4: jalur `flock` di cPanel belum
+ * terverifikasi dan kunci yang dipegang proses macet tidak kedaluwarsa, sedangkan klaim baris kedaluwarsa sendiri; U-42). Tes dokumen:
+ * bentuk baris diperiksa sebagai teks (tidak ada cPanel di sini; `flock` di cPanel belum diverifikasi dan itu dinyatakan di dokumen).
+ * Baris worker antrean di docs/ops/CRON-CPANEL.md bagian 2 tidak berubah.
  */
 class FmsCronFlockDocsTest extends TestCase
 {
@@ -41,12 +44,19 @@ class FmsCronFlockDocsTest extends TestCase
         }, $lines);
     }
 
-    public function test_setiap_baris_cron_fms_memakai_flock_n_dengan_berkas_kunci_di_home(): void
+    public function test_baris_cron_baru_memakai_flock_n_dengan_berkas_kunci_di_home_dan_pengirim_tidak(): void
     {
         $lines = $this->fmsCronLines($this->read(self::CRON_DOC));
 
         $this->assertCount(3, $lines, 'tepat tiga baris cron FMS: send-outbox, outbox-prune, notify-review');
-        foreach ($lines as $line) {
+
+        $sender = array_values(array_filter($lines, fn (string $line) => str_contains($line, 'fms:send-outbox')));
+        $this->assertSame(['* * * * * /usr/local/bin/ea-php82 <APP>/artisan fms:send-outbox --limit=25 >> ~/fms-outbox.log 2>&1'], $sender, 'baris pengirim persis seperti di origin/main (tanpa flock)');
+        $this->assertStringNotContainsString('flock', $sender[0]);
+
+        $new = array_values(array_filter($lines, fn (string $line) => ! str_contains($line, 'fms:send-outbox')));
+        $this->assertCount(2, $new, 'dua baris BARU: prune dan notify');
+        foreach ($new as $line) {
             $this->assertMatchesRegularExpression('#^\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+/usr/bin/flock -n "\$HOME/\.[a-z-]+\.lock" /usr/local/bin/ea-php82 <APP>/artisan fms:[a-z-]+#', $line, $line);
             $this->assertStringNotContainsString('/tmp', $line, 'berkas kunci di $HOME, bukan /tmp bersama');
             $this->assertMatchesRegularExpression('#>> ~/fms-[a-z]+\.log 2>&1$#', $line, 'keluaran tetap dialihkan ke log di home');
@@ -55,11 +65,14 @@ class FmsCronFlockDocsTest extends TestCase
 
     public function test_berkas_kunci_berbeda_per_entri_dan_tidak_berbagi_dengan_yang_lain(): void
     {
-        $locks = $this->lockFilesOf($this->fmsCronLines($this->read(self::CRON_DOC)));
+        $locks = $this->lockFilesOf(array_values(array_filter(
+            $this->fmsCronLines($this->read(self::CRON_DOC)),
+            fn (string $line) => ! str_contains($line, 'fms:send-outbox'),
+        )));
 
         $this->assertNotContains('', $locks);
-        $this->assertCount(3, array_unique($locks), 'kunci bersama membuat satu perintah menghalangi yang lain');
-        $this->assertEqualsCanonicalizing(['.fms-send-outbox.lock', '.fms-outbox-prune.lock', '.fms-notify-review.lock'], $locks);
+        $this->assertCount(2, array_unique($locks), 'kunci bersama membuat satu perintah menghalangi yang lain');
+        $this->assertEqualsCanonicalizing(['.fms-outbox-prune.lock', '.fms-notify-review.lock'], $locks);
     }
 
     public function test_perintah_dan_jadwal_tidak_berubah_selain_awalan_flock(): void
@@ -98,15 +111,32 @@ class FmsCronFlockDocsTest extends TestCase
     {
         $doc = $this->read(self::CRON_DOC);
 
-        $this->assertStringContainsString('`flock` belum diverifikasi di cPanel produksi', $doc);
+        $this->assertStringContainsString('belum diverifikasi di cPanel produksi', $doc);
         $this->assertStringContainsString('command -v flock', $doc);
         $this->assertStringContainsString('tanpa** awalan', $doc, 'jalan keluar bila flock tidak ada');
         $this->assertStringContainsString('klaim baris', $doc, 'pengaman kedua tetap ada');
+        $this->assertStringContainsString('hanya untuk dua baris cron BARU', $doc, 'flock tidak diperluas ke pengirim (U-42)');
         $this->assertStringContainsString('`-n` = tidak menunggu', $doc);
 
         $summary = $this->read(self::SUMMARY_DOC);
         $this->assertStringContainsString('Belum diverifikasi di cPanel produksi', $summary);
         $this->assertStringContainsString('command -v flock', $summary);
+    }
+
+    public function test_dokumen_tidak_mengklaim_kunci_selalu_lepas_dan_menjelaskan_proses_macet_dan_pemulihannya(): void
+    {
+        $doc = $this->read(self::CRON_DOC);
+
+        $this->assertStringNotContainsString('tidak ada kunci basi yang menghalangi selamanya', $doc, 'klaim lama tidak benar untuk proses yang macet');
+        $this->assertStringContainsString('Proses yang MACET', $doc);
+        $this->assertStringContainsString('tidak melepas kunci', $doc);
+        $this->assertStringContainsString('tanpa suara', $doc);
+        $this->assertStringContainsString('ps -u "$USER"', $doc, 'langkah mencari proses yang menggantung lewat terminal cPanel');
+        $this->assertStringContainsString('hapus awalan `flock` dari baris itu **sementara**', $doc, 'jalan keluar tanpa terminal');
+        $this->assertStringContainsString('command -v timeout', $doc, 'timeout hanya opsi yang belum diverifikasi');
+
+        $summary = $this->read(self::SUMMARY_DOC);
+        $this->assertStringContainsString('Proses yang macet tidak melepas kunci', $summary);
     }
 
     public function test_dokumen_menyatakan_migrasi_l7b_sebelum_saklar_dinyalakan(): void

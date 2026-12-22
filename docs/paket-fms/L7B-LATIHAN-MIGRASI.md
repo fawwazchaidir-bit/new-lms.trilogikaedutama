@@ -19,7 +19,8 @@ Pilihan yang perlu diketahui peninjau:
 - **Tanpa indeks baru.** Kueri penahanan memakai awalan `fms_outbox_pick_index (kind, target, status)` yang membatasi pindaian pada baris `gagal` satu target; jumlahnya kecil (satu per kejadian penolakan kredensial).
 - **Tanpa nilai bawaan di model** (`$attributes`) dan tanpa penyebutan kolom di jalur pelunasan: kode L-7b bisa terpasang sebelum `php artisan migrate` (urutan deploy cPanel). Pengirim memeriksa kolomnya (`FmsOutboxSchema::hasL7b()`); tanpa kolom ia berperilaku **persis seperti PR #50** (kredensial salah menghanguskan satu baris per eksekusi) dan tidak pernah menyebut kolom itu. Dijaga `FmsAuthHoldTest::test_tanpa_kolom_sidik_pengirim_berperilaku_seperti_pr_50_dan_tidak_menyebut_kolomnya` dan `FmsAuthHoldPageTest`. **Perlindungan baru aktif sesudah `migrate`: jalankan migrate sebelum `FMS_SYNC_ENABLED=true`.**
 - **`down()` hanya membuang sidik** (penahanan lepas; perilaku kembali seperti sebelum L-7b). Data lain tidak berubah. Kolom dan tabel L-7 tidak tersentuh.
-- **Rollback L-7 sekaligus** kini `php artisan migrate:rollback --step=3` (L-7b, riwayat, kolom L-7); hanya L-7b: `--step=1`. Lihat `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 8.
+- **Rollback**: `--step=N` membatalkan N migrasi **terbaru apa pun**, jadi jalankan `php artisan migrate:status` lebih dulu dan hitung N dari baris paling bawah (migrasi lain yang lebih baru, mis. milik L-8, ikut terhitung). Bila tiga migrasi FMS adalah yang terbaru: `--step=3` membatalkan L-7b, riwayat, dan kolom L-7; hanya L-7b (dan hanya bila ia migrasi terbaru): `--step=1`. Lihat `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 8.
+- **Tindak lanjut tinjauan (penanda basi kembali ke antrean otomatis, probe opsional, beberapa penanda, batas atas retensi) TIDAK menambah migrasi**: tidak ada kolom atau tabel baru dan tidak ada perubahan pada hasil latihan di bawah.
 
 ## Cara latihan dilakukan
 
