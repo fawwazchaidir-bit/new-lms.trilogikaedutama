@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Log;
  *
  * L-7b (minor #50, U-33): batas aman umur 60 hari. Pembersihan tidak dapat dibatalkan dan finance masih membutuhkan datanya untuk
  * rekonsiliasi. FMS_RETENTION_DAYS di bawah 60 tidak berlaku (dipakai bawaan 90, dengan peringatan di keluaran dan log tiap eksekusi).
+ * Tinjauan R4: nilai di atas 3650 juga tidak berlaku (bawaan 90 dengan peringatan yang sama), karena nilai yang meluap membuat batas
+ * umur melompat ke masa depan dan membersihkan SEMUA baris final.
  * --days=N di bawah 60 DITOLAK tanpa --force (galat, kode keluar 1, tidak ada baris yang dibaca atau ditulis); --dry-run boleh
  * melapor (tanpa penulisan). --force hanya berlaku bersama --days.
  *
@@ -86,6 +88,11 @@ class PruneFmsOutbox extends Command
             // peringatannya tampil di ~/fms-prune.log SETIAP eksekusi (juga yang tanpa pekerjaan) supaya salah ketik terlihat.
             Log::warning('fms.retention_env_below_floor', ['value' => $below, 'floor' => $floor]);
             $warnings[] = "PERINGATAN: FMS_RETENTION_DAYS={$below} di bawah batas aman {$floor} hari dan tidak berlaku; dipakai bawaan ".FmsConfig::DEFAULT_RETENTION_DAYS.' hari. Umur lebih pendek hanya sekali jalan lewat --days=N --force.';
+        } elseif (FmsConfig::retentionDaysAboveCeiling()) {
+            // Tinjauan R4: nilai yang meluap membuat batas umur melompat ke masa depan dan membersihkan semua baris final (tidak dapat dibatalkan).
+            // Nilainya sengaja tidak dicetak (bisa berupa angka yang meluap).
+            Log::warning('fms.retention_env_above_ceiling', ['ceiling' => FmsConfig::RETENTION_CEILING_DAYS]);
+            $warnings[] = 'PERINGATAN: FMS_RETENTION_DAYS di atas batas atas '.FmsConfig::RETENTION_CEILING_DAYS.' hari dan tidak berlaku; dipakai bawaan '.FmsConfig::DEFAULT_RETENTION_DAYS.' hari.';
         }
 
         foreach ($warnings as $warning) {

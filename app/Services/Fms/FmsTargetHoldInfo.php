@@ -22,6 +22,8 @@ final class FmsTargetHoldInfo
         public readonly ?CarbonInterface $since,
         /** Berapa baris 'sale' menunggu pada target ini (tidak dikirim selama penahanan). */
         public readonly int $pending,
+        /** Berapa baris penanda AKTIF target ini (biasanya 1; lebih bila dua eksekusi yang tumpang tindih sama-sama ditolak FMS). */
+        public readonly int $markers = 1,
     ) {}
 
     /** Teks pendek "HTTP 401 AUTH_FAILED" untuk halaman dan keluaran perintah. */

@@ -82,6 +82,16 @@ class FmsCloseFromFailedTest extends TestCase
         return app(FmsOutboxActions::class)->perform(FmsTindakanAdmin::AKSI_TUTUP, $row instanceof FmsOutbox ? $row->id : $row, $actor ?? $this->admin(), $note);
     }
 
+    /** Kode penolakan transisi; gagal dengan pesan yang jelas (bukan galat "array offset on null") bila tindakan ternyata sah. */
+    private function refusalCode(string $action, FmsOutbox $row): string
+    {
+        $refusal = FmsOutboxTransitions::refusal($action, $row);
+
+        $this->assertNotNull($refusal, "tindakan {$action} pada baris {$row->status}/{$row->kind} seharusnya ditolak, tetapi sah");
+
+        return $refusal[0];
+    }
+
     /** @return array<string, mixed> */
     private function stored(FmsOutbox $row): array
     {
@@ -102,18 +112,18 @@ class FmsCloseFromFailedTest extends TestCase
         $this->assertNull(FmsOutboxTransitions::refusal(FmsTindakanAdmin::AKSI_TUTUP, $row));
         $this->assertNull(FmsOutboxTransitions::refusal(FmsTindakanAdmin::AKSI_COBA_LAGI, $row));
         $this->assertSame([FmsTindakanAdmin::AKSI_TUTUP, FmsTindakanAdmin::AKSI_COBA_LAGI], FmsOutboxTransitions::actionsFor($row));
-        $this->assertSame('status_tidak_sah', FmsOutboxTransitions::refusal(FmsTindakanAdmin::AKSI_LEPAS, $row)[0], 'Lepas tetap hanya dari perlu_ditinjau');
-        $this->assertSame('status_tidak_sah', FmsOutboxTransitions::refusal(FmsTindakanAdmin::AKSI_KIRIM_ULANG, $row)[0]);
+        $this->assertSame('status_tidak_sah', $this->refusalCode(FmsTindakanAdmin::AKSI_LEPAS, $row), 'Lepas tetap hanya dari perlu_ditinjau');
+        $this->assertSame('status_tidak_sah', $this->refusalCode(FmsTindakanAdmin::AKSI_KIRIM_ULANG, $row));
     }
 
     public function test_entri_review_berstatus_gagal_tidak_dapat_ditutup_dan_tutup_dari_status_lain_tetap_ditolak(): void
     {
         $review = $this->failedRow(['kind' => FmsOutbox::KIND_REVIEW, 'target' => FmsOutbox::TARGET_REVIEW, 'dedupe_key' => 'dup:K-GAGAL']);
 
-        $this->assertSame('status_tidak_sah', FmsOutboxTransitions::refusal(FmsTindakanAdmin::AKSI_TUTUP, $review)[0], 'review tidak pernah gagal: tidak sah');
+        $this->assertSame('status_tidak_sah', $this->refusalCode(FmsTindakanAdmin::AKSI_TUTUP, $review), 'review tidak pernah gagal: tidak sah');
 
         foreach ([FmsOutbox::STATUS_PENDING, FmsOutbox::STATUS_SENT, FmsOutbox::STATUS_CLOSED] as $status) {
-            $this->assertSame('status_tidak_sah', FmsOutboxTransitions::refusal(FmsTindakanAdmin::AKSI_TUTUP, $this->failedRow(['status' => $status]))[0], $status);
+            $this->assertSame('status_tidak_sah', $this->refusalCode(FmsTindakanAdmin::AKSI_TUTUP, $this->failedRow(['status' => $status])), $status);
         }
 
         // Yang sudah sah dari perlu_ditinjau tetap sah (penjualan dan review).
@@ -225,18 +235,25 @@ class FmsCloseFromFailedTest extends TestCase
         $this->assertCount(1, $this->history($row));
     }
 
-    public function test_baris_dibaca_dengan_kunci_di_dalam_transaksi(): void
+    public function test_baris_dikunci_for_update_di_dalam_transaksi_tindakan(): void
     {
         $row = $this->failedRow();
-        $statements = [];
-        DB::listen(function ($query) use (&$statements) {
-            $statements[] = strtolower($query->sql);
+        $levels = [];
+        DB::listen(function ($query) use (&$levels) {
+            if (str_contains(strtolower($query->sql), 'fms_outbox') && str_contains(strtolower($query->sql), 'for update')) {
+                $levels[] = DB::transactionLevel();
+            }
         });
+        $outside = DB::transactionLevel();
 
         $this->close($row);
 
-        $locking = array_filter($statements, fn (string $sql) => str_contains($sql, 'fms_outbox') && str_contains($sql, 'for update'));
-        $this->assertNotEmpty($locking, 'baris dikunci (lockForUpdate) sebelum status diperiksa dan diubah');
+        $this->assertNotEmpty($levels, 'baris dikunci (lockForUpdate) sebelum status diperiksa dan diubah');
+        // Tes ini sendiri berjalan di dalam satu transaksi (RefreshDatabase): kunci yang dibaca DI DALAM transaksi layanan berada satu
+        // tingkat lebih dalam. Tanpa DB::transaction di layanan, tingkatnya sama dengan di luar dan tes ini gagal (tinjauan R-05).
+        foreach ($levels as $level) {
+            $this->assertGreaterThan($outside, $level, 'FOR UPDATE harus dijalankan di dalam transaksi yang dibuka layanan tindakan');
+        }
     }
 
     // ----------------------------------------------------------------------------------------------------------- jaringan

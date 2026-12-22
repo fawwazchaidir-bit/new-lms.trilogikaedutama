@@ -41,6 +41,13 @@ class FmsOutboxPruner
     public const DEFAULT_CHUNK = 200;
 
     /**
+     * L-7b (tinjauan R4): umur terbesar yang dihitung (hari, 100 tahun). Umur yang lebih besar dipotong ke sini SEBELUM batas dihitung:
+     * tanpa ini nilai yang meluap (mis. PHP_INT_MAX) membuat batas umur melompat ke masa depan dan membersihkan SEMUA baris final.
+     * Pembaca pengaturan (FmsConfig::retentionDays()) sudah memakai batas yang jauh lebih ketat; ini sabuk pengaman kedua.
+     */
+    public const MAX_DAYS = 36500;
+
+    /**
      * Bidang pribadi pembeli di payload: [induk, kunci]. SATU-SATUNYA daftar bidang yang dikosongkan. company.name ikut sejak L-7b
      * (keputusan pemilik 22 Des 2026, U-12).
      */
@@ -52,14 +59,14 @@ class FmsOutboxPruner
     ];
 
     /**
-     * @param  int  $days  umur (hari) di atas mana baris dibersihkan (>= 1)
+     * @param  int  $days  umur (hari) di atas mana baris dibersihkan (>= 1; di atas MAX_DAYS dipotong ke MAX_DAYS)
      * @param  bool  $dryRun  hanya menghitung, tidak menulis dan tidak mengunci
      * @param  int  $limit  maksimal baris dibersihkan pada eksekusi ini
      * @param  int  $chunk  baris per bongkahan
      */
     public function run(int $days, bool $dryRun = false, int $limit = self::DEFAULT_LIMIT, int $chunk = self::DEFAULT_CHUNK): FmsPruneReport
     {
-        $days = max(1, $days);
+        $days = min(self::MAX_DAYS, max(1, $days));
         $limit = max(1, $limit);
         $cutoff = now()->subDays($days);
         $report = new FmsPruneReport($days, $limit, $dryRun, $cutoff);

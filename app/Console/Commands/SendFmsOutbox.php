@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Log;
  * L-7b: target yang DITAHAN (FMS menolak kredensialnya dan konfigurasinya belum berubah; lihat FmsTargetHold) dilaporkan dengan baris
  * "DITAHAN" dan tidak dikirimi apa pun. Cron berjalan tiap menit, jadi eksekusi yang HANYA berisi penahanan mencetaknya sekali tiap
  * HOLD_LOG_EVERY_MINUTES menit (atau selalu dengan -v dan --dry-run) supaya ~/fms-outbox.log tidak memuat 1.440 baris per hari.
+ * Tindak lanjut tinjauan: penanda basi yang dikembalikan ke antrean dan probe penahanan (opsional) dilaporkan sebagai hitungan.
  */
 class SendFmsOutbox extends Command
 {
@@ -93,6 +94,7 @@ class SendFmsOutbox extends Command
             || $report->attempted() > 0
             || $report->held + $report->skippedLocked + $report->deferred + $report->errors + $report->replayed > 0
             || $report->unusable !== [] || $report->ignoredTargets !== [] || $report->halted !== []
+            || $report->staleRequeued > 0 || $report->probed > 0
             || ($report->suspended !== [] && now()->minute % self::HOLD_LOG_EVERY_MINUTES === 0)
             || $this->output->isVerbose();
 
@@ -124,6 +126,15 @@ class SendFmsOutbox extends Command
 
         foreach ($report->ignoredTargets as $target) {
             $this->warn("Target {$target} (--target) diabaikan: bukan target kirim (FMS_SYNC_SEND_TARGETS).");
+        }
+
+        // L-7b (tinjauan RT-KEP-2 dan R1): hanya hitungan, tanpa id baris, sidik, atau data pembeli.
+        if ($report->staleRequeued > 0) {
+            $this->line(($dry ? 'Akan dikembalikan ke antrean' : 'Dikembalikan ke antrean otomatis').": {$report->staleRequeued} baris penanda basi (kredensial target berubah sejak ditolak FMS).");
+        }
+
+        if ($report->probed > 0) {
+            $this->line("Probe penahanan (FMS_HOLD_PROBE_MINUTES): {$report->probed} target dicoba ulang dengan satu permintaan ke baris penanda.");
         }
 
         if ($dry) {

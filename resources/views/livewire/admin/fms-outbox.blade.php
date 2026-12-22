@@ -42,9 +42,12 @@
 
         {{-- L-7b: target ditahan karena FMS menolak kredensialnya. Tautan biasa ke baris penanda (tanpa tombol: daftar ini hanya baca). --}}
         @foreach ($holds as $hold)
-            <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm" data-hold="{{ $hold->target }}">
+            <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm" data-hold="{{ $hold->target }}" @if ($hold->markers > 1) data-hold-markers="{{ $hold->markers }}" @endif>
                 <strong>Target {{ $hold->target }} ditahan.</strong> FMS menolak kredensial ({{ $hold->describe() }}); {{ number_format($hold->pending, 0, ',', '.') }} baris menunggu tidak dikirim sampai URL, Key ID, atau rahasia target di <code>.env</code> berubah (lepas otomatis), atau baris penanda dicoba lagi.
                 <a href="{{ route('admin.fms-outbox.show', $hold->outboxId) }}" data-hold-link class="font-semibold underline hover:underline">Buka baris penanda</a>
+                @if ($hold->markers > 1)
+                    <span class="block mt-1 text-xs">Ada {{ $hold->markers }} baris penanda aktif pada target ini (dua eksekusi yang tumpang tindih sama-sama ditolak FMS); tautan menuju yang tertua. Coba lagi pada salah satunya mengembalikan semuanya sekaligus.</span>
+                @endif
             </div>
         @endforeach
 

@@ -233,6 +233,7 @@ class FmsAuthHoldCommandTest extends TestCase
         $this->assertSame(0, $code);
         $this->assertStringNotContainsString('DITAHAN', $output);
         $this->assertStringContainsString('Target yang dikirimi: staging', $output);
-        $this->assertStringContainsString('Selesai: terkirim 3,', $output);
+        $this->assertStringContainsString('Dikembalikan ke antrean otomatis: 1 baris penanda basi', $output, 'penanda lama ikut dikembalikan (tinjauan RT-KEP-2)');
+        $this->assertStringContainsString('Selesai: terkirim 4,', $output, 'penanda dan tiga baris sesudahnya');
     }
 }

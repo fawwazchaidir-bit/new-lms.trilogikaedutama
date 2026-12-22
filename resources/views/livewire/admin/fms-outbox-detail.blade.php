@@ -242,10 +242,19 @@
             @if ($holdState === 'aktif')
                 <div class="mb-3 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs" data-hold-notice="aktif">
                     <strong>Baris ini penanda penahanan target {{ $row->target }}.</strong> FMS menolak kredensial target ini; selama URL, Key ID, dan rahasia target di <code>.env</code> tidak berubah, baris lain target ini tetap menunggu dan tidak dikirim. Perbaikan di <code>.env</code> melepas penahanan otomatis. Bila perbaikan ada di sisi FMS, pilih Coba lagi: baris ini dikirim sebagai percobaan (diterima = penahanan lepas dan antrean mengalir; ditolak lagi = target tetap ditahan). Tutup tanpa kwitansi juga melepas penahanan, tetapi hanya bila penjualan ini memang tidak akan dikirim.
+                    @if ($otherMarkers > 0)
+                        <span class="block mt-1" data-hold-others="{{ $otherMarkers }}">Ada {{ $otherMarkers }} baris penanda lain pada target ini (dua eksekusi yang tumpang tindih sama-sama ditolak FMS). Coba lagi mengembalikan semuanya sekaligus; Tutup hanya menutup baris ini, jadi target tetap ditahan oleh penanda yang lain.</span>
+                    @endif
                 </div>
             @elseif ($holdState === 'basi')
                 <div class="mb-3 p-3 bg-gray-50 border border-gray-200 text-gray-700 rounded-xl text-xs" data-hold-notice="basi">
-                    Kredensial target {{ $row->target }} sudah berubah sejak baris ini gagal, jadi baris ini tidak lagi menahan target. Aman dicoba lagi.
+                    Kredensial target {{ $row->target }} sudah berubah sejak baris ini gagal, jadi baris ini tidak lagi menahan target. Aman dicoba lagi; bila pengiriman menyala, pengirim mengembalikannya ke antrean otomatis pada eksekusi berikutnya (isi dan kunci Idempotency sama).
+                </div>
+            @elseif ($targetHold !== null)
+                <div class="mb-3 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs" data-hold-notice="target">
+                    <strong>Target {{ $row->target }} sedang ditahan.</strong> FMS menolak kredensial target ini ({{ $targetHold->describe() }}); baris ini tidak dikirim sampai penahanan lepas, juga bila dikembalikan ke antrean. Lepaskan lewat baris penanda
+                    <a href="{{ route('admin.fms-outbox.show', $targetHold->outboxId) }}" data-hold-link class="font-semibold underline">#{{ $targetHold->outboxId }}</a>
+                    (Coba lagi atau Tutup), atau perbaiki URL, Key ID, atau rahasia target di <code>.env</code>.
                 </div>
             @endif
 
@@ -305,7 +314,7 @@
                     @if (in_array('tutup', $actions, true))
                         <li><strong>{{ $labels['tutup'] }}</strong>: selesai ditinjau tanpa kwitansi (mis. uang dikembalikan lewat refund Midtrans oleh finance). Final.</li>
                         @if ($row->status === \App\Models\FmsOutbox::STATUS_FAILED)
-                            <li data-help="tutup-gagal"><strong>{{ $labels['tutup'] }}</strong> pada baris gagal berarti penjualan ini TIDAK akan dikirim ke FMS dan tidak punya kwitansi. Pakai hanya bila finance sudah memutuskannya (mis. dicatat manual di FMS, atau uang dikembalikan). Datanya dibersihkan 90 hari sesudah ditutup (K-U2). Gunakan Coba lagi bila penjualan ini masih harus dikirim.</li>
+                            <li data-help="tutup-gagal"><strong>{{ $labels['tutup'] }}</strong> pada baris gagal berarti penjualan ini TIDAK akan dikirim ke FMS dan tidak punya kwitansi. Pakai hanya bila finance sudah memutuskannya (mis. dicatat manual di FMS, atau uang dikembalikan). Datanya dibersihkan {{ $retentionDays }} hari sesudah ditutup (K-U2). Gunakan Coba lagi bila penjualan ini masih harus dikirim.</li>
                         @endif
                     @endif
                     @if ($row->alasan_kode === \App\Models\FmsOutbox::REASON_FMS_NO_RECEIPT)

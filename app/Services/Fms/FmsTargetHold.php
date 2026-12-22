@@ -25,6 +25,25 @@ use App\Support\FmsConfig;
 final class FmsTargetHold
 {
     /**
+     * Kalimat keterangan penahanan yang ditambahkan pengirim ke alasan_catatan baris penanda. Satu sumber, supaya tindakan admin dan
+     * pemulihan otomatis dapat MEMBUANGNYA lagi begitu baris itu tidak menahan apa pun (catatan permanen tidak boleh mengklaim
+     * penahanan yang sudah tidak berlaku; tinjauan R5).
+     */
+    public const NOTE_SENTENCE = ' Target ini ditahan: baris lain tetap menunggu sampai URL, Key ID, atau rahasia target berubah, atau baris ini dicoba lagi (Coba lagi).';
+
+    /** Buang kalimat penahanan dari sebuah catatan; catatan yang tersisa kosong menjadi null. */
+    public static function stripNote(?string $note): ?string
+    {
+        if ($note === null || ! str_contains($note, self::NOTE_SENTENCE)) {
+            return $note;
+        }
+
+        $clean = str_replace(self::NOTE_SENTENCE, '', $note);
+
+        return trim($clean) === '' ? null : $clean;
+    }
+
+    /**
      * Target yang sedang ditahan di antara $targets: target => info. Hanya target dengan kredensial lengkap yang dapat ditahan
      * (sidik null = tidak ada yang dicocokkan). Pemanggil memastikan kolom sidik ada (FmsOutboxSchema::hasL7b()).
      *
@@ -59,10 +78,12 @@ final class FmsTargetHold
             ->get(['id', 'target', 'last_http_status', 'last_reason', 'last_attempt_at']);
 
         $first = [];
+        $count = [];
 
         foreach ($markers as $marker) {
             // Penanda tertua dulu: alasan penahanan yang paling lama berlaku.
             $first[(string) $marker->target] ??= $marker;
+            $count[(string) $marker->target] = ($count[(string) $marker->target] ?? 0) + 1;
         }
 
         if ($first === []) {
@@ -92,10 +113,32 @@ final class FmsTargetHold
                 $marker->last_reason === null ? null : (string) $marker->last_reason,
                 $marker->last_attempt_at,
                 (int) ($pending[$target] ?? 0),
+                $count[$target] ?? 1,
             );
         }
 
         return $holds;
+    }
+
+    /**
+     * id semua baris penanda AKTIF sebuah target dengan sidik tertentu (gagal, bersidik sama), tertua dulu. $lock = kunci baris
+     * (SELECT ... FOR UPDATE; dipakai di dalam transaksi tindakan). Hanya kolom id dibaca.
+     *
+     * @return list<int>
+     */
+    public static function activeMarkerIds(string $target, string $fingerprint, bool $lock = false): array
+    {
+        $query = FmsOutbox::sales()
+            ->withStatus(FmsOutbox::STATUS_FAILED)
+            ->where('target', $target)
+            ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint)
+            ->orderBy('id');
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     /**

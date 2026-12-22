@@ -77,20 +77,28 @@ final class FmsConfig
      */
     public const RETENTION_FLOOR_DAYS = 60;
 
+    /**
+     * L-7b (tinjauan R4): batas ATAS umur retensi (hari), sekitar 10 tahun. Tanpa batas ini nilai yang meluap (mis.
+     * FMS_RETENTION_DAYS=9223372036854775807) membuat batas umur melompat ke MASA DEPAN dan membersihkan SEMUA baris terkirim atau
+     * ditutup, termasuk yang baru terkirim, dan itu tidak dapat dibatalkan.
+     */
+    public const RETENTION_CEILING_DAYS = 3650;
+
     /** Bawaan jeda minimal antar email ringkasan (menit). */
     public const DEFAULT_REVIEW_NOTIFY_INTERVAL = 60;
 
     /**
      * L-7 (K-U2): umur (hari) sebelum data pribadi pembeli di payload baris terkirim atau ditutup dikosongkan. L-7b: nilai di bawah
-     * batas aman (RETENTION_FLOOR_DAYS, 60 hari) TIDAK berlaku dan jatuh ke bawaan 90, sama seperti nilai kosong, nol, negatif, atau
-     * bukan angka. Satu-satunya titik baca umur dari pengaturan, jadi pemanggil mana pun tidak dapat memakai umur yang kurang aman.
-     * Nilai yang ditolak karena di bawah batas dilaporkan oleh retentionDaysBelowFloor().
+     * batas aman (RETENTION_FLOOR_DAYS, 60 hari) atau di atas batas atas (RETENTION_CEILING_DAYS, 3650 hari) TIDAK berlaku dan jatuh
+     * ke bawaan 90, sama seperti nilai kosong, nol, negatif, atau bukan angka. Satu-satunya titik baca umur dari pengaturan, jadi
+     * pemanggil mana pun tidak dapat memakai umur yang kurang aman. Nilai yang ditolak dilaporkan oleh retentionDaysBelowFloor() dan
+     * retentionDaysAboveCeiling().
      */
     public static function retentionDays(): int
     {
         $days = (int) config('fms.retention_days');
 
-        return $days >= self::RETENTION_FLOOR_DAYS ? $days : self::DEFAULT_RETENTION_DAYS;
+        return $days >= self::RETENTION_FLOOR_DAYS && $days <= self::RETENTION_CEILING_DAYS ? $days : self::DEFAULT_RETENTION_DAYS;
     }
 
     /** L-7b: nilai FMS_RETENTION_DAYS yang diisi tetapi di bawah batas aman (1 sampai 59) dan karena itu diabaikan; null bila tidak ada. */
@@ -99,6 +107,31 @@ final class FmsConfig
         $days = (int) config('fms.retention_days');
 
         return $days >= 1 && $days < self::RETENTION_FLOOR_DAYS ? $days : null;
+    }
+
+    /** L-7b (R4): FMS_RETENTION_DAYS di atas batas atas (3650) dan karena itu diabaikan (dipakai bawaan 90). */
+    public static function retentionDaysAboveCeiling(): bool
+    {
+        return (int) config('fms.retention_days') > self::RETENTION_CEILING_DAYS;
+    }
+
+    /** L-7b (R1): batas bawah probe penahanan (menit); nilai positif di bawah ini dinaikkan ke sini supaya FMS tidak dibanjiri. */
+    public const HOLD_PROBE_MIN_MINUTES = 5;
+
+    /** L-7b (R1): batas atas probe penahanan (menit): satu hari. */
+    public const HOLD_PROBE_MAX_MINUTES = 1440;
+
+    /**
+     * L-7b (R1): probe OPSIONAL penahanan target (FMS_HOLD_PROBE_MINUTES). 0 (bawaan, kosong, negatif, atau bukan angka) = MATI: target
+     * yang ditahan tidak dikirimi apa pun sampai konfigurasi berubah atau admin menindak baris penanda (tes lama dan kontrak:
+     * "berhenti sampai diperbaiki"). Bila diisi, tiap N menit HANYA baris penanda dicoba ulang (satu permintaan); diterima FMS =
+     * penahanan lepas sendiri, ditolak lagi = tetap ditahan. Nilai di antara 1 dan 4 dinaikkan ke 5; di atas 1440 dipotong ke 1440.
+     */
+    public static function holdProbeMinutes(): int
+    {
+        $minutes = (int) config('fms.hold_probe_minutes');
+
+        return $minutes <= 0 ? 0 : min(self::HOLD_PROBE_MAX_MINUTES, max(self::HOLD_PROBE_MIN_MINUTES, $minutes));
     }
 
     /** L-7: alamat email ringkasan finance, atau null (kosong atau tidak sah = fitur mati). */

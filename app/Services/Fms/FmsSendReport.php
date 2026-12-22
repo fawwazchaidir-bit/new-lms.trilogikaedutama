@@ -35,6 +35,15 @@ final class FmsSendReport
      */
     public array $suspended = [];
 
+    /**
+     * L-7b (tinjauan RT-KEP-2): berapa baris penanda BASI (kredensial target sudah berubah sejak ditolak) yang dikembalikan ke antrean
+     * pada eksekusi ini; pada dry-run: berapa yang akan dikembalikan (tidak ada yang diubah).
+     */
+    public int $staleRequeued = 0;
+
+    /** L-7b (R1): berapa target yang ditahan dan diprobe (satu permintaan ke baris penanda) pada eksekusi ini; hanya bila FMS_HOLD_PROBE_MINUTES > 0. */
+    public int $probed = 0;
+
     /** Dry-run: berapa baris menunggu yang sudah jatuh tempo dan akan dikirim. */
     public int $wouldSend = 0;
 

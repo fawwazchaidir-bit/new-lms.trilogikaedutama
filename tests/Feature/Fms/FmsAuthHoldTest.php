@@ -354,9 +354,11 @@ class FmsAuthHoldTest extends TestCase
         $report = $this->nextMinute();
 
         $this->assertSame([], $report->suspended, "{$field} berubah: lepas");
-        $this->assertSame(2, $report->sent, 'dua baris menunggu terkirim; penanda lama tetap gagal');
-        $this->assertSame(['gagal' => 1, 'terkirim' => 2], $this->statusCounts());
-        $this->assertSame(FmsOutbox::STATUS_FAILED, $this->marker()?->status, 'penanda lama tetap gagal (menunggu Coba lagi atau Tutup), tetapi tidak menahan');
+        $this->assertSame(1, $report->staleRequeued, 'penanda lama (sidik basi) dikembalikan ke antrean oleh pengirim (tinjauan RT-KEP-2)');
+        $this->assertSame(3, $report->sent, 'penanda lama dan dua baris menunggu terkirim: tidak ada penjualan yang tertinggal gagal diam-diam');
+        $this->assertSame(['terkirim' => 3], $this->statusCounts());
+        $this->assertNull($this->marker(), 'tidak ada lagi penanda');
+        $this->assertSame(FmsOutbox::STATUS_SENT, $rows[0]->fresh()->status);
         $this->assertSame(FmsOutbox::STATUS_SENT, $rows[1]->fresh()->status);
 
         if ($field === 'key_id') {
@@ -389,9 +391,9 @@ class FmsAuthHoldTest extends TestCase
         $this->assertSame(1, $this->requestsTo());
     }
 
-    public function test_konfigurasi_baru_yang_juga_salah_menghanguskan_tepat_satu_baris_lagi_lalu_menahan_lagi(): void
+    public function test_konfigurasi_baru_yang_juga_salah_mencoba_ulang_penanda_yang_sama_lalu_menahan_lagi(): void
     {
-        $this->pendingRows(4);
+        $rows = $this->pendingRows(4);
         $this->enableFmsSync(['staging']);
         $this->answerAuthFailed();
         $this->sendOutbox();
@@ -402,18 +404,20 @@ class FmsAuthHoldTest extends TestCase
         config(['fms.connections' => $connections]);
 
         $second = $this->nextMinute();
-        $this->assertSame(1, $second->failed, 'satu baris per PERUBAHAN konfigurasi, bukan per menit');
+        $this->assertSame(1, $second->failed, 'satu penolakan per PERUBAHAN konfigurasi, bukan per menit');
+        $this->assertSame(1, $second->staleRequeued);
 
         for ($minute = 1; $minute <= 5; $minute++) {
             $this->assertSame(0, $this->nextMinute()->attempted());
         }
 
         $this->assertSame(2, $this->requestsTo());
-        $this->assertSame(['gagal' => 2, 'menunggu' => 2], $this->statusCounts());
-        $fingerprints = FmsOutbox::where('status', FmsOutbox::STATUS_FAILED)->orderBy('id')->pluck('sidik_kredensial')->all();
-        $this->assertSame($oldFingerprint, $fingerprints[0]);
-        $this->assertNotSame($oldFingerprint, $fingerprints[1]);
-        $this->assertSame(FmsConfig::credentialFingerprint('staging'), $fingerprints[1]);
+        $this->assertSame(['gagal' => 1, 'menunggu' => 3], $this->statusCounts(), 'penanda lama yang dicoba ulang, bukan baris baru yang hangus');
+        $marker = $this->marker();
+        $this->assertSame($rows[0]->id, $marker->id, 'baris yang SAMA menjadi penanda lagi');
+        $this->assertNotSame($oldFingerprint, $marker->sidik_kredensial);
+        $this->assertSame(FmsConfig::credentialFingerprint('staging'), $marker->sidik_kredensial);
+        $this->assertSame(2, (int) $marker->attempts);
     }
 
     // ------------------------------------------------------------------------------------------------- tindakan admin
@@ -659,10 +663,10 @@ class FmsAuthHoldTest extends TestCase
         }
 
         $this->assertSame(1, $this->requestsTo(), '480 menit cron: satu permintaan ke FMS, bukan 480');
-        $this->assertSame(['gagal' => 1, 'menunggu' => 59], $this->statusCounts(), 'satu klik Coba lagi, bukan 480');
+        $this->assertSame(['gagal' => 1, 'menunggu' => 59], $this->statusCounts(), 'satu baris hangus (sementara), bukan 480');
         $this->assertSame(59, FmsOutbox::sales()->withStatus(FmsOutbox::STATUS_PENDING)->where('target', 'staging')->where('attempts', 0)->count());
 
-        // Pagi hari .env diperbaiki: tanpa klik apa pun antrean terkirim penuh dalam beberapa menit (batas 25 baris per eksekusi).
+        // Pagi hari .env diperbaiki: tanpa klik apa pun antrean (termasuk penanda yang basi) terkirim penuh dalam beberapa menit (batas 25 baris per eksekusi).
         $connections = config('fms.connections');
         $connections['staging']['secret'] = 'fmss_STAGING-sudah-benar';
         config(['fms.connections' => $connections]);
@@ -673,8 +677,8 @@ class FmsAuthHoldTest extends TestCase
             $sent += $this->nextMinute()->sent;
         }
 
-        $this->assertSame(59, $sent);
-        $this->assertSame(['gagal' => 1, 'terkirim' => 59], $this->statusCounts());
+        $this->assertSame(60, $sent, 'penanda yang basi kembali ke antrean dan ikut terkirim: tanpa satu klik pun');
+        $this->assertSame(['terkirim' => 60], $this->statusCounts());
     }
 
     public function test_perbaikan_di_sisi_fms_tanpa_ubah_lms_cukup_satu_klik_coba_lagi(): void
