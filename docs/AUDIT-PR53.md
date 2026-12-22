@@ -1,6 +1,6 @@
 # Audit PR #53 — L-8 masa akses peserta web utama (730 hari, hanya bila `WEB_ENROLL_ACCESS_DAYS` diisi)
 
-Tanggal: 22 Des 2026 · Basis: `main` @ `3efd491` · Head: `46153c6`
+Tanggal: 22 Des 2026 · Basis: `main` @ `d9f0810` (PR dibuat sebelum #50 masuk; auditor semula keliru menulis `3efd491`) · Head: `46153c6`
 
 | Uji | Hasil |
 |---|---|
@@ -44,3 +44,5 @@ Tanggal: 22 Des 2026 · Basis: `main` @ `3efd491` · Head: `46153c6`
 ## 5. Merge (22 Des 2026)
 
 #53 di-merge (`7a47e80`). Tree `main` sama dengan head yang diuji.
+
+**Uji setelah merge:** karena #53 dibuat dari `d9f0810`, gabungan #50 + #53 di `main` (`7a47e80`) baru diuji setelah merge. CI penuh MySQL 8: **3.724 lulus, 10 gagal**. Kesepuluhnya kegagalan JSON bawaan yang sama, tanpa kegagalan baru.
