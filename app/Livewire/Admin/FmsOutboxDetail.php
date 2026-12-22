@@ -11,6 +11,7 @@ use App\Services\Fms\FmsOutboxTransitions;
 use App\Services\Fms\FmsOutboxWriteException;
 use App\Services\Fms\FmsOutboxWriter;
 use App\Services\Fms\FmsReasonToken;
+use App\Services\Fms\FmsTargetHold;
 use App\Services\Fms\PayloadCompleteness;
 use App\Support\FmsConfig;
 use App\Support\FmsNoteSanitizer;
@@ -40,6 +41,10 @@ use Livewire\Component;
  * dibaca dari payload hanya di render() dan tidak pernah memuat nama, email, nama perusahaan, atau NPWP pembeli.
  *
  * Tidak ada permintaan jaringan di sini: tindakan hanya mengubah status dan jadwal; yang mengirim tetap cron fms:send-outbox.
+ *
+ * L-7b: baris 'gagal' yang menjadi PENANDA penahanan target (FMS menolak kredensial; FmsTargetHold) menampilkan penjelasan dan, seperti
+ * baris 'gagal' lain, tombol Coba lagi dan Tutup (Tutup dari 'gagal' sah sejak L-7b, keputusan pemilik 22 Des 2026). Keduanya melepas
+ * penahanan; tidak ada metode publik baru (status penanda dibaca di render()).
  */
 class FmsOutboxDetail extends Component
 {
@@ -85,6 +90,9 @@ class FmsOutboxDetail extends Component
         'percobaan_manual', 'dilepas_at', 'alasan_disetujui', 'ditutup_at', 'ditandai_setelah_kirim_at',
         'ditandai_setelah_kirim_catatan', 'catatan_backfill', 'pii_purged_at', 'finance_notified_at',
     ];
+
+    /** Kolom L-7b: sidik jari konfigurasi (hanya dipakai membandingkan dengan konfigurasi sekarang; tidak pernah ditampilkan). */
+    private const L7B_COLUMNS = ['sidik_kredensial'];
 
     /** Riwayat yang ditampilkan: yang terbaru, sebanyak ini. */
     private const HISTORY_LIMIT = 50;
@@ -208,9 +216,10 @@ class FmsOutboxDetail extends Component
         }
 
         $hasL7 = FmsOutboxSchema::hasL7();
+        $hasL7b = FmsOutboxSchema::hasL7b();
 
         $row = OutboxRow::query()
-            ->select($hasL7 ? array_merge(self::COLUMNS, self::L7_COLUMNS) : self::COLUMNS)
+            ->select(array_merge(self::COLUMNS, $hasL7 ? self::L7_COLUMNS : [], $hasL7b ? self::L7B_COLUMNS : []))
             ->with('transaction:id,code')
             ->whereKey($this->outboxId)
             ->first();
@@ -232,6 +241,8 @@ class FmsOutboxDetail extends Component
             'needsPeriodApproval' => $hasL7 && $this->needsPeriodApproval($row),
             'history' => $hasL7 ? $this->history() : collect(),
             'syncEnabled' => FmsConfig::syncEnabled(),
+            // L-7b: 'aktif' (baris ini penanda penahanan target), 'basi' (kredensial sudah berubah), atau null.
+            'holdState' => $hasL7b ? FmsTargetHold::markerState($row) : null,
         ]);
     }
 

@@ -152,7 +152,7 @@
                         <p data-trail="closed">Ditutup tanpa kwitansi {{ $wib($row->ditutup_at) }}.</p>
                     @endif
                     @if ($row->pii_purged_at)
-                        <p data-trail="purged">Nama, email, dan NPWP pembeli di payload dibersihkan {{ $wib($row->pii_purged_at) }} (retensi K-U2). Baris ini final.</p>
+                        <p data-trail="purged">Nama pembeli, email pembeli, nama perusahaan, dan NPWP di payload dibersihkan {{ $wib($row->pii_purged_at) }} (retensi K-U2). Baris ini final.</p>
                     @endif
                     @if ($row->catatan_backfill)
                         <p class="whitespace-pre-line break-words" data-trail="backfill">Catatan backfill: {{ $row->catatan_backfill }}</p>
@@ -169,7 +169,7 @@
             <h2 class="text-sm font-bold text-gray-900 mb-1">{{ ($summary['final'] ?? false) ? 'Isi payload' : 'Isi yang akan dikirim' }}</h2>
             <p class="text-xs text-gray-500 mb-3">Ringkasan tanpa data pembeli. Nama, email, nama perusahaan, dan NPWP tidak ditampilkan di halaman ini.</p>
             @if ($summary['purged'] ?? false)
-                <p class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-lg p-3 mb-3" data-payload-purged>Nama, email, dan NPWP pembeli di payload sudah dikosongkan (retensi K-U2). Hash payload dipertahankan sebagai bukti isi yang dulu dikirim, jadi tidak lagi cocok dengan isi tersimpan; itu disengaja dan bukan kerusakan.</p>
+                <p class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-lg p-3 mb-3" data-payload-purged>Nama pembeli, email pembeli, nama perusahaan, dan NPWP di payload sudah dikosongkan (retensi K-U2). Hash payload dipertahankan sebagai bukti isi yang dulu dikirim, jadi tidak lagi cocok dengan isi tersimpan; itu disengaja dan bukan kerusakan.</p>
             @endif
 
             @if ($summary === null || $summary['items'] === [])
@@ -238,6 +238,17 @@
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 mb-6" data-section="actions">
             <h2 class="text-sm font-bold text-gray-900 mb-1">Tindakan</h2>
 
+            {{-- L-7b: baris ini penanda penahanan target (FMS menolak kredensial). Tanpa URL, Key ID, rahasia, atau sidik jari. --}}
+            @if ($holdState === 'aktif')
+                <div class="mb-3 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs" data-hold-notice="aktif">
+                    <strong>Baris ini penanda penahanan target {{ $row->target }}.</strong> FMS menolak kredensial target ini; selama URL, Key ID, dan rahasia target di <code>.env</code> tidak berubah, baris lain target ini tetap menunggu dan tidak dikirim. Perbaikan di <code>.env</code> melepas penahanan otomatis. Bila perbaikan ada di sisi FMS, pilih Coba lagi: baris ini dikirim sebagai percobaan (diterima = penahanan lepas dan antrean mengalir; ditolak lagi = target tetap ditahan). Tutup tanpa kwitansi juga melepas penahanan, tetapi hanya bila penjualan ini memang tidak akan dikirim.
+                </div>
+            @elseif ($holdState === 'basi')
+                <div class="mb-3 p-3 bg-gray-50 border border-gray-200 text-gray-700 rounded-xl text-xs" data-hold-notice="basi">
+                    Kredensial target {{ $row->target }} sudah berubah sejak baris ini gagal, jadi baris ini tidak lagi menahan target. Aman dicoba lagi.
+                </div>
+            @endif
+
             @if ($actions === [])
                 <p class="text-xs text-gray-600" data-no-actions>{{ $noActionReason }}</p>
             @else
@@ -293,6 +304,9 @@
                     @endif
                     @if (in_array('tutup', $actions, true))
                         <li><strong>{{ $labels['tutup'] }}</strong>: selesai ditinjau tanpa kwitansi (mis. uang dikembalikan lewat refund Midtrans oleh finance). Final.</li>
+                        @if ($row->status === \App\Models\FmsOutbox::STATUS_FAILED)
+                            <li data-help="tutup-gagal"><strong>{{ $labels['tutup'] }}</strong> pada baris gagal berarti penjualan ini TIDAK akan dikirim ke FMS dan tidak punya kwitansi. Pakai hanya bila finance sudah memutuskannya (mis. dicatat manual di FMS, atau uang dikembalikan). Datanya dibersihkan 90 hari sesudah ditutup (K-U2). Gunakan Coba lagi bila penjualan ini masih harus dikirim.</li>
+                        @endif
                     @endif
                     @if ($row->alasan_kode === \App\Models\FmsOutbox::REASON_FMS_NO_RECEIPT)
                         <li>FMS menjawab tanpa nomor kwitansi: cocokkan dulu di Admin FMS, lalu Tutup. Baris ini tidak dapat dilepas atau dikirim ulang.</li>

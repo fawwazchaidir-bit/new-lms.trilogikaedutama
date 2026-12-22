@@ -21,7 +21,7 @@
             <ul class="mt-2 space-y-1">
                 @forelse ($targetStates as $state)
                     <li data-target-state="{{ $state['name'] }}">
-                        <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold {{ $state['tone'] === 'emerald' ? 'bg-emerald-100 text-emerald-700' : ($state['tone'] === 'amber' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-700') }}">{{ $state['name'] }}</span>
+                        <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold {{ $state['tone'] === 'emerald' ? 'bg-emerald-100 text-emerald-700' : ($state['tone'] === 'amber' ? 'bg-amber-100 text-amber-700' : ($state['tone'] === 'red' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700')) }}">{{ $state['name'] }}</span>
                         {{ $state['state'] }}
                     </li>
                 @empty
@@ -39,6 +39,14 @@
                 <strong>Migrasi L-7 belum dijalankan; tindakan dinonaktifkan.</strong> Jalankan <code>php artisan migrate</code> (lihat docs/paket-fms/L1-L6-OUTBOX-FMS.md). Daftar tetap tampil dengan kolom yang ada.
             </div>
         @endunless
+
+        {{-- L-7b: target ditahan karena FMS menolak kredensialnya. Tautan biasa ke baris penanda (tanpa tombol: daftar ini hanya baca). --}}
+        @foreach ($holds as $hold)
+            <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm" data-hold="{{ $hold->target }}">
+                <strong>Target {{ $hold->target }} ditahan.</strong> FMS menolak kredensial ({{ $hold->describe() }}); {{ number_format($hold->pending, 0, ',', '.') }} baris menunggu tidak dikirim sampai URL, Key ID, atau rahasia target di <code>.env</code> berubah (lepas otomatis), atau baris penanda dicoba lagi.
+                <a href="{{ route('admin.fms-outbox.show', $hold->outboxId) }}" data-hold-link class="font-semibold underline hover:underline">Buka baris penanda</a>
+            </div>
+        @endforeach
 
         @if ($overdue > 0)
             <div class="mb-4 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm" data-overdue>

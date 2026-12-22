@@ -7,6 +7,8 @@ use App\Models\FmsOutbox as OutboxRow;
 use App\Services\Fms\FmsClient;
 use App\Services\Fms\FmsOutboxSchema;
 use App\Services\Fms\FmsOutboxWriter;
+use App\Services\Fms\FmsTargetHold;
+use App\Services\Fms\FmsTargetHoldInfo;
 use App\Support\FmsConfig;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -25,6 +27,10 @@ use Livewire\WithPagination;
  * yang dicapai lewat tautan "Rincian". Daftar hanya menambah tampilan baca: status 'ditutup', lencana (ditandai D3 sesudah
  * terkirim, dilepas, kirim ulang manual r<n>, dibersihkan K-U2, catatan backfill), dan tautan Rincian. Hanya admin (RequiresAdmin
  * dicek di tiap request Livewire).
+ *
+ * L-7b (L7-1): target yang DITAHAN karena FMS menolak kredensialnya (FmsTargetHold) tampil sebagai status "Ditahan" per target dan
+ * banner merah dengan tautan biasa ke baris penanda (tanpa tombol; tindakan tetap di halaman Rincian). Penahanan tidak dihitung
+ * sebagai "cron mati" pada banner keterlambatan. Hanya metode privat yang ditambahkan: daftar metode publik komponen ini dikunci tes.
  */
 class FmsOutbox extends Component
 {
@@ -65,9 +71,10 @@ class FmsOutbox extends Component
     /**
      * Keadaan pengiriman tiap target yang barisnya dibuat (hanya nama dan keadaan; tidak pernah URL, Key ID, atau rahasia).
      *
+     * @param  array<string, FmsTargetHoldInfo>  $holds  target yang ditahan (L-7b)
      * @return list<array{name: string, state: string, tone: string}>
      */
-    private function targetStates(): array
+    private function targetStates(array $holds): array
     {
         $states = [];
 
@@ -78,12 +85,25 @@ class FmsOutbox extends Component
                 $states[] = ['name' => $target, 'state' => 'Hanya terkumpul: bukan target kirim (mode bayangan)', 'tone' => 'gray'];
             } elseif (($problem = FmsClient::problem($target)) !== null) {
                 $states[] = ['name' => $target, 'state' => 'Tidak dikirimi: '.$problem, 'tone' => 'amber'];
+            } elseif (isset($holds[$target])) {
+                $states[] = ['name' => $target, 'state' => $this->holdText($holds[$target]), 'tone' => 'red'];
             } else {
                 $states[] = ['name' => $target, 'state' => 'Dikirimi', 'tone' => 'emerald'];
             }
         }
 
         return $states;
+    }
+
+    /** Teks status "Ditahan" satu target (L-7b): hanya status HTTP, kode FMS yang sudah disaring, waktu, dan jumlah baris. */
+    private function holdText(FmsTargetHoldInfo $hold): string
+    {
+        $since = $hold->since === null ? 'waktu tidak tercatat' : $hold->since->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB';
+
+        return sprintf(
+            'Ditahan: FMS menolak kredensial (%s), penolakan terakhir %s. %s baris menunggu tidak dikirim. Lepas otomatis saat URL, Key ID, atau rahasia di .env berubah; atau buka baris penanda dan pilih Coba lagi.',
+            $hold->describe(), $since, number_format($hold->pending, 0, ',', '.')
+        );
     }
 
     /**
@@ -156,8 +176,14 @@ class FmsOutbox extends Component
         $hasL7 = FmsOutboxSchema::hasL7();
 
         $sendable = array_values(array_filter(FmsConfig::sendTargets(), fn (string $target) => FmsClient::problem($target) === null));
-        $overdue = FmsConfig::syncEnabled() && $sendable !== []
-            ? OutboxRow::sales()->withStatus(OutboxRow::STATUS_PENDING)->whereIn('target', $sendable)
+
+        // L-7b: target yang ditahan karena kredensialnya ditolak FMS. Tanpa migrasi L-7b (kolom sidik belum ada) tidak ada penahanan.
+        $holds = FmsOutboxSchema::hasL7b() ? FmsTargetHold::activeFor($sendable) : [];
+
+        // Baris target yang ditahan sengaja tidak dikirim: itu bukan tanda cron mati, jadi tidak ikut menyalakan banner keterlambatan.
+        $due = array_values(array_diff($sendable, array_keys($holds)));
+        $overdue = FmsConfig::syncEnabled() && $due !== []
+            ? OutboxRow::sales()->withStatus(OutboxRow::STATUS_PENDING)->whereIn('target', $due)
                 ->where('next_attempt_at', '<', now()->subMinutes(self::OVERDUE_MINUTES))->count()
             : 0;
 
@@ -170,7 +196,8 @@ class FmsOutbox extends Component
             'statuses' => OutboxRow::ALL_STATUSES,
             'reasons' => OutboxRow::knownReasons(),
             'syncEnabled' => FmsConfig::syncEnabled(),
-            'targetStates' => $this->targetStates(),
+            'targetStates' => $this->targetStates($holds),
+            'holds' => $holds,
             'overdue' => $overdue,
             'overdueMinutes' => self::OVERDUE_MINUTES,
             'lastAttemptAt' => OutboxRow::query()->max('last_attempt_at'),
