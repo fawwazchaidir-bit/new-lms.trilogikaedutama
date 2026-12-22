@@ -57,6 +57,7 @@ Dokumen pendamping `docs/paket-e/L8-AKSES-WEB-2-TAHUN.md`. Empat keputusan pemil
 
 ## U-6. Email pendaftaran menulis "Akses selamanya ke semua materi kursus"
 
+- **Status (L-9):** DIKERJAKAN di kode (`NewEnrollmentNotification::accessLine`): berbatas menulis "Akses ke semua materi kursus sampai {tanggal}", tanpa batas memakai kalimat lama persis. Prasyarat keras terpenuhi begitu kode L-9 dirilis. Lihat `docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md` dan L9-U1. Teks "Bawaan yang dipakai" di bawah adalah keadaan saat L-8 dikerjakan.
 - **Belum diputuskan:** apakah teks email diperbaiki sebelum aturan 730 hari dinyalakan.
 - **Bawaan yang dipakai:** TIDAK diubah (isi email tetap di L-8). Teks ada di `resources/views/emails/new-enrollment.blade.php` (baris 81 saat L-8 dikerjakan) dan dikirim kepada setiap penerima `NewEnrollmentNotification`.
 - **Alasan:** di luar lingkup L-8 dan dilarang oleh batasan "isi email tidak berubah". Teks itu sudah tidak benar sejak E17 untuk pembeli LMS 365 hari dan untuk admin yang memilih tanggal; L-8 memperbanyak penerimanya (setiap peserta web baru).
@@ -65,6 +66,7 @@ Dokumen pendamping `docs/paket-e/L8-AKSES-WEB-2-TAHUN.md`. Empat keputusan pemil
 
 ## U-7. Peserta web ikut jendela perpanjangan, pengingat 30 hari, dan tombol "Perpanjang Akses"
 
+- **Status (L-9):** DIBUKTIKAN di L-9 ujung ke ujung (hari 1, 701, 731; dasbor, kelas, program, pengingat, checkout, pelunasan, `/enroll` ulang) tanpa mengubah kode uang atau model. Celah yang tersisa (harga dan durasi perpanjangan, jadwal pengingat, tombol mati untuk kursus tidak terbit): `docs/paket-e/USULAN-KEPUTUSAN-L9.md` (L9-U3, L9-U6, L9-U8).
 - **Belum diputuskan:** apakah peserta web berbatas diperlakukan sama dengan pembeli LMS untuk perpanjangan.
 - **Bawaan yang dipakai:** ikut tanpa pembedaan. Pada 30 hari terakhir mereka melihat "Perpanjang Akses", boleh checkout di LMS dengan harga LMS, diingatkan oleh `enrollments:remind-expiring`, dan setelah habis tidak bisa menerbitkan sertifikat baru (yang sudah terbit tetap ada).
 - **Alasan:** tidak ada kolom asal enrollment (tanpa migrasi), jadi peserta web tidak bisa dibedakan dari pembeli LMS; konsisten dengan E17.
@@ -95,6 +97,7 @@ Dokumen pendamping `docs/paket-e/L8-AKSES-WEB-2-TAHUN.md`. Empat keputusan pemil
 
 ## U-11. Kursus tanpa durasi (`access_duration_days` NULL atau 0) dan batas 730 hari peserta web
 
+- **Status (L-9):** DILANJUTKAN di L-9 sebagai L9-U2 (`docs/paket-e/USULAN-KEPUTUSAN-L9.md`): tidak ada perubahan kode, perilaku dikunci tes, syarat operasional dan SQL pemeriksaan ada di `docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md` bagian 7.
 - **Belum diputuskan:** apakah peserta web pada kursus yang oleh LMS dianggap tanpa batas (`access_duration_days` kosong atau 0) tetap dibatasi 730 hari.
 - **Bawaan yang dipakai:** semua peserta web baru dibatasi 730 hari tanpa melihat durasi kursus (keputusan pemilik 1 tidak membedakan kursus). `EnrollmentApiController` tidak membaca `Course`.
 - **Alasan:** konsisten dengan keputusan pemilik dan menjaga L-8 kecil; kursus yang dijual lewat web seharusnya punya `access_duration_days` 365 (prasyarat A5 kontrak), jadi kasusnya sebagian besar teoretis.
