@@ -182,9 +182,22 @@ Berkas BARU (tidak ada tes lama yang diubah atau dihapus; `git diff --name-statu
 | `tests/Feature/PesertaWebPerpanjanganLmsTest.php` | skenario bagian 3 |
 | `tests/Feature/TeksMasaAksesPenjagaTest.php` | penjaga kata klaim masa akses, petunjuk admin, teks calon pembeli tidak berubah, dokumen L-9 |
 
-Hasil suite penuh: lihat bagian 11.
+Hasil suite penuh (cabang L-9 berdasar `main` 7a47e80, `php artisan test` dari shell bersih `env -i`, DB dan storage milik sendiri; jumlah tes dasar 3734):
+
+| Basis data | Tes | Lulus | Gagal | Nama kegagalan dibanding baseline `main` 7a47e80 |
+|---|---|---|---|---|
+| MariaDB 10.11 | 3784 | 3780 | 4 | identik: 4 tes yang melewati checkout tanpa Snap palsu (Midtrans tak terjangkau di sandbox), pra-ada |
+| MySQL 8.0.46 | 3784 | 3770 | 14 | identik: 4 tes Midtrans yang sama + 10 tes lama yang membandingkan urutan kunci JSON, pra-ada |
+
+Selisih lulus terhadap baseline = **+50** = jumlah tes baru (25 + 18 + 7). Tidak ada nama kegagalan baru di kedua basis data. Kegagalan pra-ada itu diperbaiki di PR terpisah (#54) dan tidak disentuh di sini.
+
+Selama pekerjaan `origin/main` maju ke 3229f89 (PR #54 dan #55 merge). Cabang L-9 tidak di-rebase; `git merge-tree --write-tree HEAD origin/main` keluar 0 (tanpa konflik, termasuk `docs/ops/CRON-CPANEL.md`, karena L-9 hanya menyunting bagian 11). Pada pohon hasil merge itu, tiga berkas tes baru, tes dokumen cron PR #55 (`FmsCronFlockDocsTest`), dan tes lama terkait masa akses dijalankan lagi: hasilnya di bagian 11.
 
 ## 11. Yang belum diverifikasi
+
+Sudah diverifikasi pada pohon hasil `git merge-tree --write-tree HEAD origin/main` (L-9 + `main` 3229f89, yaitu setelah PR #54 dan #55 merge), di MariaDB dan MySQL 8, dijalankan dengan `vendor/bin/phpunit` per berkas: `EmailPendaftaranMasaAksesTest` (25), `PesertaWebPerpanjanganLmsTest` (18), `TeksMasaAksesPenjagaTest` (7), `EnrollmentAccessExpiryTest` (43), `EnrollmentRenewalWindowTest` (18), `WebEnrollAccessModeOnTest` (35), `WebEnrollAccessModeOffTest`, `Fms/FmsCronFlockDocsTest` (9, tes dokumen cron PR #55), `ProgramFlyerDocsAccuracyTest`, `ElearningClaimsScanTest`, `EmailBahasaIndonesiaTest`, dan `ApiContractL3L4Test`: semuanya lulus di kedua basis data (empat kegagalan Midtrans pra-ada di `EnrollmentAccessExpiryTest` dan `EnrollmentRenewalWindowTest` hilang di pohon ini karena perbaikan PR #54). Suite penuh pohon hasil merge itu TIDAK dijalankan; suite penuh dijalankan pada cabang L-9 sebelum merge (bagian 10).
+
+Belum diverifikasi:
 
 - PHP 8.2 (produksi): sandbox PHP 8.3.6; kode baru tidak memakai fitur 8.3.
 - SMTP dan antrean produksi (worker cron 1 job per menit): diuji dengan antrean `database` dan transport `array`, bukan SMTP nyata. Tampilan visual email (klien email, mode gelap) tidak diperiksa; hanya teks.
