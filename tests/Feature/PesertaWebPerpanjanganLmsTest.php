@@ -439,9 +439,11 @@ class PesertaWebPerpanjanganLmsTest extends TestCase
         $user = $this->daftarWeb($course);
         $this->atDay(731);
 
-        // Peserta yang akunnya dibuat otomatis dan lupa kata sandinya setelah akses habis tetap bisa masuk lagi.
+        // Peserta yang akunnya dibuat otomatis dan lupa kata sandinya setelah akses habis tetap bisa masuk lagi. Tautan atur-password
+        // pertama dikirim saat /enroll (hari 0); yang kedua datang dari permintaan lupa kata sandi ini.
+        Notification::assertSentToTimes($user, QueuedResetPassword::class, 1);
         $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
-        Notification::assertSentTo($user, QueuedResetPassword::class);
+        Notification::assertSentToTimes($user, QueuedResetPassword::class, 2);
 
         $token = app(MagicLinkService::class)->issue($user, '/checkout/'.$course->slug, '127.0.0.1');
         $this->app['auth']->forgetGuards();
