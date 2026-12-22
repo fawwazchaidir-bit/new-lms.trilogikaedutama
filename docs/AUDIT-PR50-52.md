@@ -135,3 +135,20 @@ Billing Actions aktif kembali. Job yang gagal di ketiga PR dijalankan ulang:
 - Auditor mereproduksi kelompok JSON di MySQL 8.0.46.
 - Perbaikan: `docs/INSTRUKSI-DEV-CI-GITHUB-HIJAU.md`.
 - Putusan merge #50 dan #52 tidak berubah.
+
+## 7. Audit ulang #51 (22 Des 2026)
+
+Head baru `945f770` (dua commit koreksi), satu berkas dokumen. **Putusan: layak merge.**
+
+- **K51-1 SELESAI.**
+  - Aturan A1-b dikembalikan (§3 "Uang yang masuk sesudah baris `terkirim`", L-1 a dan f): entri tinjauan terpisah berjenis `review`, target `*`, `dedupe_key` `dup:<kode>`, `perlu_ditinjau`/`DUPLICATE_PAYMENT`, kode yang dibayar, dan nominal; tidak pernah dikirim; baris `terkirim` tidak berubah. Rumusan ini sesuai kode #48 (`FmsDuplicatePaymentReviewTest`).
+  - Test L-6 "baris `perlu_ditinjau` (termasuk entri tinjauan) tidak terkirim" dikembalikan.
+- **K51-2 SELESAI:** §10 dan kepala berkas kini menyatakan bahwa PR ini pertama kali memasukkan aturan baru, beserta daftar 11 komitmen dan rujukan ke audit ini.
+- **K-U2 `company.name`:** keputusan pemilik 22 Des (ikut dikosongkan, empat bidang) tercatat di §5 butir 1 dan 6, dan §8 butir 9b ditutup.
+- **MINOR SELESAI:**
+  - "usulan bawaan" di L-1f diganti rujukan persetujuan;
+  - durasi mode bayangan diselaraskan (27 Jan–3 Feb = minggu pertama dari 1–2 minggu, tidak dipendekkan);
+  - definisi `gagal` kini mengecualikan 401 `TIMESTAMP_SKEW`/`NONCE_REPLAYED`, sesuai `FmsClient::interpret`.
+- **Rencana PR lanjutan dicatat sebagai rencana, bukan klaim kode:** L7-1 (kredensial salah), L7-2 (`company.name` di `PII_PATHS`), dan MINOR (umur retensi ≥ 60, Tutup dari `gagal`, `flock`).
+- **Satu hal untuk dicatat:** §10 menyebut ke-11 komitmen disetujui pemilik 22 Des, berdasarkan pesan audit yang diteruskan pemilik ke developer. Bila pemilik ingin menolak salah satunya, ubah lewat §10.
+- **Syarat kunci kontrak:** berkas ini harus **identik (hash sama)** dengan salinan di `docs/` repo FMS. Developer FMS menyalin versi `945f770` setelah merge.
