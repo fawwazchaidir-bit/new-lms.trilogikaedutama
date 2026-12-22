@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
  * Penguraian sengaja ketat dan GAGAL-TERBUKA: nilai kosong, "0", atau yang tidak valid (negatif, pecahan, teks, di atas batas) berarti
  * MODE MATI, bukan galat, supaya salah ketik di .env tidak memutus pendaftaran peserta yang sudah membayar. Nilai yang terisi tetapi
  * tidak valid dicatat sebagai peringatan (tanpa nilainya dan tanpa data pribadi) agar kesalahan tidak diam-diam tak terlihat.
+ * Penulisan log itu sendiri juga gagal-terbuka (catat()): log yang tidak bisa ditulis tidak memutus pendaftaran.
  */
 final class WebEnrollAccess
 {
@@ -28,7 +29,7 @@ final class WebEnrollAccess
 
     /**
      * Masa akses (hari) yang berlaku sekarang, atau null bila aturan tidak aktif. Dipakai controller; membaca config() dan, untuk
-     * nilai terisi yang tidak valid, mencatat satu peringatan tanpa nilai dan tanpa data pribadi.
+     * nilai terisi yang tidak valid, mencatat satu peringatan tanpa nilai dan tanpa data pribadi (tidak pernah melempar, lihat catat()).
      */
     public static function days(): ?int
     {
@@ -36,7 +37,7 @@ final class WebEnrollAccess
         $reason = self::problem($raw);
 
         if ($reason !== null) {
-            Log::warning('WEB_ENROLL_ACCESS_DAYS terisi tetapi tidak valid; aturan akses web utama tidak aktif (pendaftaran dari web utama tanpa batas).', [
+            self::catat('warning', 'WEB_ENROLL_ACCESS_DAYS terisi tetapi tidak valid; aturan akses web utama tidak aktif (pendaftaran dari web utama tanpa batas).', [
                 'alasan' => $reason,
             ]);
 
@@ -44,6 +45,22 @@ final class WebEnrollAccess
         }
 
         return self::parse($raw);
+    }
+
+    /**
+     * Catat ke log TANPA PERNAH melempar. Catatan aturan ini ditulis di tengah pendaftaran peserta yang sudah membayar (di dalam
+     * transaksi /enroll): saluran log yang gagal (storage/logs tidak bisa ditulis, disk penuh) tidak boleh menggagalkan pendaftaran,
+     * sama seperti salah ketik di .env tidak boleh menggagalkannya. Pemanggil tidak boleh memasukkan nama, email, atau nilai env.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    public static function catat(string $level, string $message, array $context = []): void
+    {
+        try {
+            Log::log($level, $message, $context);
+        } catch (\Throwable) {
+            // Sengaja diabaikan: log adalah sarana bantu, bukan bagian dari keputusan akses.
+        }
     }
 
     /**

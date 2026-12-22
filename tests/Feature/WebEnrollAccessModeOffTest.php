@@ -6,8 +6,12 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Notifications\NewEnrollmentNotification;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Security\BuildsLmsFixtures;
@@ -93,6 +97,47 @@ class WebEnrollAccessModeOffTest extends TestCase
     }
 
     // ------------------------------------------------------------ Matriks kasus (nilai emas E17)
+
+    #[DataProvider('konfigurasiMati')]
+    public function test_kasus_1_baris_baru_mode_mati_ditulis_dengan_satu_insert_tanpa_tanggal_dan_tanpa_update_susulan(mixed $config): void
+    {
+        // Mode mati harus persis E17 juga di tingkat kueri: baris baru lahir tanpa batas. Bila ia lahir membawa sekarang + 730 lalu
+        // di-reset oleh UPDATE susulan, keadaan akhirnya sama tetapi ada jendela berbatas dan satu tulisan ekstra.
+        $this->configureWebEnroll($config);
+        $course = $this->makeCourse();
+        $writes = [];
+        DB::listen(function (QueryExecuted $query) use (&$writes) {
+            if (preg_match('/^(insert into|update|delete from) `enrollments`/', $query->sql) === 1) {
+                $writes[] = ['sql' => $query->sql, 'bindings' => $query->bindings];
+            }
+        });
+
+        $this->postWebEnroll(['name' => 'Peserta Baru', 'email' => 'baru@contoh.test'], $course)->assertOk();
+
+        $this->assertCount(1, $writes, 'Satu tulisan ke enrollments (INSERT), tanpa UPDATE susulan.');
+        $this->assertStringStartsWith('insert into `enrollments`', $writes[0]['sql']);
+        foreach ($writes[0]['bindings'] as $binding) {
+            $this->assertFalse(is_string($binding) && str_starts_with($binding, '2028-'), 'INSERT tidak membawa tanggal sekarang + 730 hari.');
+        }
+        $this->assertNull($this->rawEnrollment(User::where('email', 'baru@contoh.test')->firstOrFail(), $course)->expires_at);
+    }
+
+    public function test_mode_mati_tidak_mencatat_notice_u2_pada_baris_habis_karena_akses_dipulihkan(): void
+    {
+        $this->configureWebEnroll(null);
+        $records = new \ArrayObject;
+        Event::listen(MessageLogged::class, function (MessageLogged $log) use ($records) {
+            $records[] = $log->level;
+        });
+        $course = $this->makeCourse();
+        $user = $this->makeUser('student');
+        $this->enrollmentState($user, $course, 'active', '2026-01-01 00:00:00');
+
+        $this->postWebEnroll($user, $course)->assertOk();
+
+        $this->assertNull($this->rawEnrollment($user, $course)->expires_at, 'Mode mati: akses yang habis dipulihkan menjadi tanpa batas (E17).');
+        $this->assertSame([], $records->getArrayCopy(), 'Mode mati tidak menambah catatan log apa pun.');
+    }
 
     #[DataProvider('konfigurasiMati')]
     public function test_kasus_1_belum_ada_dibuat_aktif_tanpa_batas_dan_satu_email(mixed $config): void

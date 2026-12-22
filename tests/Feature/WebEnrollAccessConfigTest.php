@@ -128,8 +128,22 @@ class WebEnrollAccessConfigTest extends TestCase
             $this->assertFileDoesNotExist($cache);
             $this->assertSame('0', $artisan(['config:show', 'services.lms.web_enroll_access_days'], ['WEB_ENROLL_ACCESS_DAYS' => '0']));
 
-            // Cache lama yang dibuat SEBELUM L-8 tidak memuat kuncinya: config() null = mode mati (aman, tetapi diam).
-            $this->assertNull(WebEnrollAccess::parse(config('services.lms.kunci_yang_tidak_ada_di_cache_lama')));
+            // Cache lama yang dibuat SEBELUM L-8 tidak memuat kuncinya: config() null = mode mati (aman, tetapi diam). Buat cache
+            // baru, buang kuncinya dari berkas cache (meniru cache lama), lalu muat aplikasi dengan cache itu di proses terpisah
+            // sementara env prosesnya sudah berisi 730 (env tidak dibaca ulang saat konfigurasi di-cache).
+            $artisan(['config:cache'], ['WEB_ENROLL_ACCESS_DAYS' => '730']);
+            $cached = require $cache;
+            $this->assertSame('730', $cached['services']['lms']['web_enroll_access_days'], 'Prasyarat: cache baru memuat kuncinya.');
+            unset($cached['services']['lms']['web_enroll_access_days']);
+            file_put_contents($cache, '<?php return '.var_export($cached, true).';'.PHP_EOL);
+
+            $boot = 'require getcwd()."/vendor/autoload.php"; $app = require getcwd()."/bootstrap/app.php";'
+                .' $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();'
+                .' echo json_encode([config()->has("services.lms.web_enroll_access_days"), App\\Support\\WebEnrollAccess::days()]);';
+            $process = new Process([PHP_BINARY, '-r', $boot], base_path(), ['APP_CONFIG_CACHE' => $cache, 'WEB_ENROLL_ACCESS_DAYS' => '730']);
+            $process->mustRun();
+
+            $this->assertSame([false, null], json_decode($process->getOutput(), true), 'Cache lama: kunci tidak ada dan aturan MATI, tanpa galat.');
         } finally {
             @unlink($cache);
         }
@@ -229,6 +243,48 @@ class WebEnrollAccessConfigTest extends TestCase
         // Pendaftaran tetap berhasil dan tanpa batas (gagal-terbuka, bukan galat).
         $user = User::where('email', 'rahasia.pribadi@contoh.test')->firstOrFail();
         $this->assertNull($this->rawEnrollment($user, $course)->expires_at);
+    }
+
+    /** @return array<string, array{0: mixed}> */
+    public static function nilaiSalahIsi(): array
+    {
+        return [
+            'teks' => ['abc'],
+            'negatif' => ['-5'],
+            'di atas batas' => ['3651'],
+        ];
+    }
+
+    #[DataProvider('nilaiSalahIsi')]
+    public function test_saluran_log_yang_gagal_menulis_tidak_menggagalkan_pendaftaran_bernilai_salah_isi(string $value): void
+    {
+        // Gagal-terbuka harus tetap berlaku bila peringatannya sendiri tidak bisa ditulis (mis. storage/logs tidak bisa ditulis):
+        // salah ketik di .env tidak boleh memutus pendaftaran peserta yang sudah membayar. Pembanding: nilai kosong (tanpa log) tetap 200.
+        config([
+            'logging.default' => 'l8_rusak',
+            'logging.channels.l8_rusak' => ['driver' => 'single', 'path' => '/proc/tidak-ada/l8/laravel.log'],
+        ]);
+        app('log')->forgetChannel('l8_rusak');
+        $this->configureWebEnroll($value);
+        $course = $this->makeCourse();
+
+        // Prasyarat tes: saluran ini memang gagal menulis (bila tidak, tes ini tidak membuktikan apa pun).
+        try {
+            app('log')->warning('uji saluran rusak');
+            $this->fail('Saluran log uji seharusnya gagal menulis.');
+        } catch (\UnexpectedValueException) {
+            // sesuai harapan
+        }
+
+        $this->assertNull(WebEnrollAccess::days(), 'days() tidak boleh melempar; nilai salah isi = mode mati.');
+
+        $this->postWebEnroll(['name' => 'Peserta Log Rusak', 'email' => 'logrusak@contoh.test'], $course)->assertOk()->assertJsonPath('success', true);
+
+        $user = User::where('email', 'logrusak@contoh.test')->firstOrFail();
+        $row = $this->rawEnrollment($user, $course);
+        $this->assertSame('active', $row->status);
+        $this->assertNull($row->expires_at, 'Gagal-terbuka: tanpa batas, sama dengan perilaku E17.');
+        $this->assertSame(1, $this->enrollmentCount($course));
     }
 
     public function test_konfigurasi_valid_atau_kosong_tidak_menambah_log_pada_permintaan_enroll(): void

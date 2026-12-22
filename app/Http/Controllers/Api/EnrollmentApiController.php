@@ -153,7 +153,8 @@ class EnrollmentApiController extends Controller
 
         // MODE AKTIF (L-8): baris BARU lahir membawa expires_at-nya sendiri dalam INSERT yang sama dengan pembuatannya, jadi tidak ada
         // jendela "tanpa batas" dan dua permintaan serentak menghasilkan satu baris dengan satu expires_at (milik pemenang).
-        // Konvensi hitungan sama dengan Enrollment::grantByPurchase: sekarang + N x 24 jam, disimpan dalam zona waktu aplikasi.
+        // Konvensi hitungan sama dengan Enrollment::grantByPurchase: sekarang + N hari kalender (Carbon addDays), disimpan dalam
+        // zona waktu aplikasi.
         $expiresAt = now()->copy()->addDays($days);
         $enrollment = Enrollment::grant($user->id, $course->id, $expiresAt);
 
@@ -164,6 +165,14 @@ class EnrollmentApiController extends Controller
         // dan tidak diperpanjang, yang sudah lewat tetap lewat.
         if (! $enrollment->wasRecentlyCreated && $enrollment->wasChanged('status')) {
             $enrollment->setExpiry($expiresAt);
+        } elseif (! $enrollment->wasRecentlyCreated && $enrollment->isExpired()) {
+            // Usulan keputusan U-2: panggilan ulang untuk baris yang sudah HABIS tidak memulihkan akses (keputusan pemilik 2) dan
+            // responsnya tetap sukses, jadi satu-satunya jejak bagi operator adalah catatan ini (hanya id enrollment dan kursus,
+            // tanpa nama, email, atau nilai env). Tidak menulis apa pun ke database dan tidak mengubah respons maupun email.
+            WebEnrollAccess::catat('notice', 'Pendaftaran ulang dari web utama untuk enrollment yang masa aksesnya sudah habis: akses tidak dipulihkan.', [
+                'enrollment_id' => $enrollment->id,
+                'course_id' => $course->id,
+            ]);
         }
 
         return $enrollment;

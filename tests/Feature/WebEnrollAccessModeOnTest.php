@@ -83,6 +83,27 @@ class WebEnrollAccessModeOnTest extends TestCase
         ));
     }
 
+    /**
+     * Semua catatan log (level, pesan, konteks) lewat event MessageLogged: tidak bergantung pada saluran log yang dipakai.
+     *
+     * @return \ArrayObject<int, array{0: string, 1: string, 2: array}>
+     */
+    private function captureLogRecords(): \ArrayObject
+    {
+        $records = new \ArrayObject;
+        Event::listen(MessageLogged::class, function (MessageLogged $log) use ($records) {
+            $records[] = [$log->level, (string) $log->message, $log->context];
+        });
+
+        return $records;
+    }
+
+    /** @return list<array{0: string, 1: string, 2: array}> */
+    private function noticesIn(\ArrayObject $records): array
+    {
+        return array_values(array_filter($records->getArrayCopy(), fn (array $r) => $r[0] === 'notice'));
+    }
+
     // ------------------------------------------------------------ Kasus 1: belum ada
 
     public function test_kasus_1_pendaftaran_baru_berlaku_tepat_730_hari_dari_sekarang(): void
@@ -127,6 +148,24 @@ class WebEnrollAccessModeOnTest extends TestCase
         $this->assertStringStartsWith('insert into `enrollments`', $writes[0]['sql']);
         $this->assertStringContainsString('`expires_at`', $writes[0]['sql']);
         $this->assertContains($this->expectedExpiry(730), $writes[0]['bindings']);
+    }
+
+    public function test_expires_at_disimpan_dalam_jam_dinding_zona_waktu_aplikasi_bukan_utc_terpaku(): void
+    {
+        // Seluruh suite berjalan dengan APP_TIMEZONE=UTC, jadi tanpa tes ini zona yang terpaku 'UTC' di Enrollment::grant tidak
+        // terdeteksi. Produksi boleh memakai zona lain (mis. Asia/Jakarta): jam dinding yang tersimpan harus mengikuti config.
+        config(['app.timezone' => 'Asia/Jakarta']);
+        Carbon::setTestNow(Carbon::parse('2026-12-21 10:00:00', 'Asia/Jakarta'));
+        $course = $this->makeCourse();
+
+        $this->postWebEnroll(['name' => 'Peserta WIB', 'email' => 'wib@contoh.test'], $course)->assertOk();
+
+        $row = $this->rawEnrollment(User::where('email', 'wib@contoh.test')->firstOrFail(), $course);
+        $this->assertSame(
+            '2028-12-20 10:00:00',
+            $row->expires_at,
+            '21 Des 2026 10.00 WIB + 730 hari = 20 Des 2028 10.00 WIB, ditulis dalam jam dinding WIB (bukan UTC 03.00).'
+        );
     }
 
     public function test_nilai_config_dengan_spasi_dan_variasi_hari_dihormati(): void
@@ -232,6 +271,98 @@ class WebEnrollAccessModeOnTest extends TestCase
         $this->assertSame([], $this->writesToEnrollments($queries));
         Notification::assertNotSentTo($expired, NewEnrollmentNotification::class);
         Notification::assertNotSentTo($edge, NewEnrollmentNotification::class);
+    }
+
+    public function test_kasus_4_enroll_ulang_untuk_baris_habis_mencatat_satu_notice_berisi_hanya_id_enrollment_dan_kursus(): void
+    {
+        // Usulan keputusan U-2: responsnya tetap sukses dan akses tidak pulih, jadi operator hanya bisa tahu lewat log.
+        $records = $this->captureLogRecords();
+        $course = $this->makeCourse();
+        $expired = $this->makeUser('student');
+        $edge = $this->makeUser('student');
+        $done = $this->makeUser('student');
+        $a = $this->enrollmentState($expired, $course, 'active', '2026-01-01 00:00:00');
+        $b = $this->enrollmentState($edge, $course, 'active', self::WEB_NOW);
+        $c = $this->enrollmentState($done, $course, 'completed', '2026-01-01 00:00:00');
+        $queries = $this->captureQueries();
+
+        foreach ([$expired, $edge, $done] as $user) {
+            $this->postWebEnroll($user, $course)->assertOk()
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('message', 'Pendaftaran berhasil. Pengguna sudah terdaftar di LMS.');
+        }
+
+        $notices = $this->noticesIn($records);
+        $this->assertCount(3, $notices, 'Satu notice per panggilan untuk baris yang sudah habis.');
+        foreach ([$a, $b, $c] as $i => $enrollment) {
+            $this->assertSame(['enrollment_id' => $enrollment->id, 'course_id' => $course->id], $notices[$i][2], 'Konteks hanya id enrollment dan id kursus.');
+        }
+        $semua = json_encode($records->getArrayCopy());
+        foreach ([$expired, $edge, $done] as $user) {
+            $this->assertStringNotContainsString($user->email, $semua);
+            $this->assertStringNotContainsString($user->name, $semua);
+        }
+        $this->assertStringNotContainsString(self::WEB_KEY, $semua);
+        $this->assertSame([], $this->writesToEnrollments($queries), 'Mencatat notice tidak menulis apa pun ke enrollments.');
+        $this->assertSame('2026-01-01 00:00:00', $this->rawEnrollment($expired, $course)->expires_at);
+        Notification::assertNothingSent();
+    }
+
+    public function test_notice_u2_tidak_muncul_untuk_baris_yang_baru_dibuat_masih_berlaku_tanpa_batas_atau_dipulihkan(): void
+    {
+        $records = $this->captureLogRecords();
+        $course = $this->makeCourse();
+        $active = $this->makeUser('student');
+        $unlimited = $this->makeUser('student');
+        $done = $this->makeUser('student');
+        $cancelled = $this->makeUser('student');
+        $this->enrollmentState($active, $course, 'active', '2027-06-01 00:00:00');
+        $this->enrollmentState($unlimited, $course, 'active', null);
+        $this->enrollmentState($done, $course, 'completed', '2027-06-01 00:00:00');
+        $this->enrollmentState($cancelled, $course, 'cancelled', '2026-01-01 00:00:00');
+
+        $this->postWebEnroll(['name' => 'Peserta Baru', 'email' => 'baru@contoh.test'], $course)->assertOk();
+        foreach ([$active, $unlimited, $done, $cancelled] as $user) {
+            $this->postWebEnroll($user, $course)->assertOk();
+        }
+
+        $this->assertSame([], $this->noticesIn($records), 'Baru dibuat, berlaku, tanpa batas, dan cancelled yang diaktifkan kembali tidak memicu notice.');
+    }
+
+    public function test_notice_u2_hanya_muncul_sesudah_hari_ke_730_pada_peserta_yang_didaftarkan_lewat_enroll(): void
+    {
+        $records = $this->captureLogRecords();
+        $course = $this->makeCourse();
+        $user = $this->makeUser('student');
+        $this->postWebEnroll($user, $course)->assertOk();
+
+        $this->atDay(10);
+        $this->postWebEnroll($user, $course)->assertOk();
+        $this->atDay(729);
+        $this->postWebEnroll($user, $course)->assertOk();
+        $this->assertSame([], $this->noticesIn($records), 'Selama akses berlaku tidak ada notice.');
+
+        $this->atDay(731);
+        $this->postWebEnroll($user, $course)->assertOk();
+        $this->assertCount(1, $this->noticesIn($records));
+        $this->assertSame($this->expectedExpiry(730), $this->rawEnrollment($user, $course)->expires_at, 'Tidak diperpanjang dan tidak dipulihkan.');
+    }
+
+    public function test_saluran_log_yang_gagal_menulis_notice_tidak_menggagalkan_enroll_ulang_baris_habis(): void
+    {
+        $course = $this->makeCourse();
+        $user = $this->makeUser('student');
+        $this->enrollmentState($user, $course, 'active', '2026-01-01 00:00:00');
+        config([
+            'logging.default' => 'l8_rusak',
+            'logging.channels.l8_rusak' => ['driver' => 'single', 'path' => '/proc/tidak-ada/l8/laravel.log'],
+        ]);
+        app('log')->forgetChannel('l8_rusak');
+
+        $this->postWebEnroll($user, $course)->assertOk()->assertJsonPath('success', true);
+
+        $this->assertSame('2026-01-01 00:00:00', $this->rawEnrollment($user, $course)->expires_at);
+        $this->assertSame(1, $this->enrollmentCount($course));
     }
 
     public function test_kasus_5_completed_tidak_berubah_sama_sekali(): void
