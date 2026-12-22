@@ -99,8 +99,9 @@ final class FmsTargetHold
     }
 
     /**
-     * L-7c: alasan_catatan sebuah baris yang BARU menjadi penanda (atau gagal biasa bila $marker false), per sebab. Sebab kredensial
-     * tidak berubah satu byte dari L-7b (tes lama mengunci kalimatnya); sebab URL tidak memuat kode reason dari FMS, URL, atau host.
+     * L-7c: alasan_catatan sebuah baris yang BARU menjadi penanda (atau gagal biasa bila $marker false), per sebab. Catatan gagal biasa
+     * (bukan penanda) tidak berubah dari L-7b. Catatan penanda sebab kredensial hanya menambah keterangan "kredensial ditolak" supaya
+     * dapat dibedakan dari sebab URL; sebab URL tidak memuat kode reason dari FMS, URL, atau host.
      */
     public static function failureNote(string $cause, ?int $httpStatus, ?string $reason, bool $marker): string
     {
@@ -111,7 +112,7 @@ final class FmsTargetHold
                 .($marker ? self::NOTE_SENTENCE : '');
         }
 
-        return 'FMS menolak permintaan (HTTP '.$httpStatus.($reason !== null ? ', '.$reason : '').'). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.'
+        return 'FMS menolak permintaan (HTTP '.$httpStatus.($reason !== null ? ', '.$reason : '').($marker ? '; kredensial ditolak' : '').'). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.'
             .($marker ? self::NOTE_SENTENCE : '');
     }
 

@@ -235,8 +235,18 @@ class FmsTargetConfigProblemTest extends TestCase
     public function test_catatan_baris_sebab_kredensial_persis_seperti_l7b_dan_sebab_url_tanpa_kode_reason(): void
     {
         $this->assertSame(
-            'FMS menolak permintaan (HTTP 401, AUTH_FAILED). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.'.FmsTargetHold::NOTE_SENTENCE,
+            'FMS menolak permintaan (HTTP 401, AUTH_FAILED; kredensial ditolak). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.'.FmsTargetHold::NOTE_SENTENCE,
             FmsTargetHold::failureNote(FmsTargetHold::CAUSE_CREDENTIAL, 401, 'AUTH_FAILED', true),
+            'catatan penanda sebab kredensial menyebut "kredensial ditolak" (L-7c) dan tetap memuat awalan lama',
+        );
+        $this->assertSame(
+            'FMS menolak permintaan (HTTP 403; kredensial ditolak). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.'.FmsTargetHold::NOTE_SENTENCE,
+            FmsTargetHold::failureNote(FmsTargetHold::CAUSE_CREDENTIAL, 403, null, true),
+        );
+        $this->assertSame(
+            'FMS menolak permintaan (HTTP 401). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.',
+            FmsTargetHold::failureNote(FmsTargetHold::CAUSE_CREDENTIAL, 401, null, false),
+            'skema lama (bukan penanda): persis seperti L-7b',
         );
         $this->assertSame(
             'FMS menolak permintaan (HTTP 400). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.',

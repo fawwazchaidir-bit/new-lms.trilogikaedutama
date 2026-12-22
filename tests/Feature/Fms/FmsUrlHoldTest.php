@@ -556,8 +556,9 @@ class FmsUrlHoldTest extends TestCase
         $marker = $this->marker();
         $this->assertSame($code, $marker->last_reason, 'kode reason sebab kredensial tetap disimpan seperti L-7b');
         $this->assertSame(
-            'FMS menolak permintaan (HTTP '.$status.($code !== null ? ', '.$code : '').'). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.'.FmsTargetHold::NOTE_SENTENCE,
+            'FMS menolak permintaan (HTTP '.$status.($code !== null ? ', '.$code : '').'; kredensial ditolak). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.'.FmsTargetHold::NOTE_SENTENCE,
             $marker->alasan_catatan,
+            'catatan penanda menyebut sebab: kredensial ditolak',
         );
     }
 

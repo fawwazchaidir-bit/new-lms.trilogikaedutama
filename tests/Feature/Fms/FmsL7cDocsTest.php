@@ -92,7 +92,7 @@ class FmsL7cDocsTest extends TestCase
         $this->assertStringContainsString('FmsAuthHoldTest', $doc);
         $this->assertStringContainsString("'404 tidak ditemukan'", $doc);
         $this->assertStringContainsString('FmsHoldFollowUpTest', $doc);
-        $this->assertStringContainsString("assertSame(0, FmsTindakanAdmin::count()", $doc);
+        $this->assertStringContainsString('assertSame(0, FmsTindakanAdmin::count()', $doc);
         $this->assertStringContainsString('lebih ketat', $doc, 'pengganti tidak melemah');
         $this->assertStringContainsString('dua, minimal, tidak melemah', $doc);
         $this->assertStringContainsString('`FmsClientTest` dan semua yang menyangkut `isAuthProblem()` tidak disentuh', $doc);
