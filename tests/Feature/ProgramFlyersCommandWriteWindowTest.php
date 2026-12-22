@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\MakesTestImages;
+use Tests\Feature\Concerns\ComparesJsonColumns;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -24,6 +25,7 @@ use Tests\TestCase;
 class ProgramFlyersCommandWriteWindowTest extends TestCase
 {
     use BuildsLmsFixtures;
+    use ComparesJsonColumns;
     use MakesTestImages;
     use RefreshDatabase;
 
@@ -123,7 +125,8 @@ class ProgramFlyersCommandWriteWindowTest extends TestCase
 
         $content = $course->fresh()->page_content;
         $this->assertSame('Baru', $content['subtitle']);
-        $this->assertSame([['q' => 'C', 'a' => 'D']], $content['faq']);
+        // Kolom json: MySQL 8 mengurutkan kunci objek (a sebelum q), MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn([['q' => 'C', 'a' => 'D']], $content['faq']);
         $this->assertSame('x', $content['tambahan']);
         $this->assertSame(['faq', 'flyer_thumb', 'subtitle', 'tambahan'], collect(array_keys($content))->sort()->values()->all());
     }
