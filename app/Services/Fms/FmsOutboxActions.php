@@ -17,8 +17,10 @@ use Illuminate\Support\Str;
  *
  *  - lepas        : Lepas ke antrean (perlu_ditinjau -> menunggu). Payload beku dikirim apa adanya bila lengkap; dibangun ulang SEKALI
  *                   hanya bila belum lengkap dan baris belum pernah dicoba (mis. kode produk baru diisi). Kunci Idempotency tetap.
- *  - tutup        : Tutup tanpa kwitansi (perlu_ditinjau -> ditutup, final). Uang dikembalikan lewat refund Midtrans oleh finance.
- *  - coba_lagi    : Coba lagi (gagal -> menunggu) sesudah konfigurasi diperbaiki. Isi dan kunci tidak berubah.
+ *  - tutup        : Tutup tanpa kwitansi (perlu_ditinjau -> ditutup, final; L-7b: juga gagal -> ditutup untuk penjualan, keputusan pemilik
+ *                   22 Des 2026). Uang dikembalikan lewat refund Midtrans oleh finance. Menutup baris penanda penahanan target melepas penahanan.
+ *  - coba_lagi    : Coba lagi (gagal -> menunggu) sesudah konfigurasi diperbaiki. Isi dan kunci tidak berubah. Pada baris penanda penahanan
+ *                   target (L-7b) ini juga melepas penahanan.
  *  - kirim_ulang  : Kirim ulang manual sesudah penolakan FMS (perlu_ditinjau dengan alasan jawaban FMS -> menunggu). Payload SELALU
  *                   dibangun ulang dan kunci Idempotency baru 'lms-tx:<id>:r<n>' (n = percobaan_manual + 1).
  *
@@ -118,19 +120,26 @@ class FmsOutboxActions
 
     // ------------------------------------------------------------------------------------------------------------- tutup
 
+    /**
+     * Tutup: perlu_ditinjau atau gagal (L-7b) -> ditutup. Umur retensi K-U2 baris ini dihitung dari ditutup_at. Menutup baris penanda
+     * penahanan target melepas penahanan HANYA bila tidak ada penanda aktif lain pada target itu; pesan hasilnya menyebutnya.
+     */
     private function close(FmsOutbox $row, User $admin, string $note): ActionResult
     {
         $before = $this->snapshot($row);
+        $wasMarker = FmsOutboxSchema::hasL7b() && FmsTargetHold::markerState($row) === 'aktif';
 
         $row->forceFill([
             'status' => FmsOutbox::STATUS_CLOSED,
             'ditutup_at' => now(),
             'next_attempt_at' => null,
+            // Catatan permanen tidak boleh mengklaim penahanan yang tidak berlaku lagi (tinjauan R5).
+            'alasan_catatan' => FmsTargetHold::stripNote($row->alasan_catatan),
         ])->save();
 
         $history = $this->record(FmsTindakanAdmin::AKSI_TUTUP, $row, $admin, $note, $before);
 
-        return ActionResult::success('Baris ditutup tanpa kwitansi.', $history->getKey());
+        return ActionResult::success('Baris ditutup tanpa kwitansi.'.($wasMarker ? $this->holdRemark($row, closed: true) : ''), $history->getKey());
     }
 
     // ------------------------------------------------------------------------------------------------------------ coba lagi
@@ -139,16 +148,87 @@ class FmsOutboxActions
     {
         $before = $this->snapshot($row);
 
+        // L-7b (tinjauan R3): bila baris ini penanda penahanan target AKTIF, penanda aktif lain pada target dan sidik yang sama (muncul
+        // bila dua eksekusi yang tumpang tindih sama-sama ditolak FMS) dikembalikan bersamanya: satu klik melepas penahanan. Dikunci
+        // sebelum diubah, di dalam transaksi tindakan yang sama.
+        $siblings = $this->activeSiblings($row);
+
         // Isi payload dan kunci Idempotency tidak berubah; last_* dibiarkan sampai percobaan berikut menimpanya.
         $row->forceFill([
             'status' => FmsOutbox::STATUS_PENDING,
             'next_attempt_at' => now(),
             'finance_notified_at' => null,
+            // Catatan permanen tidak boleh mengklaim penahanan yang tidak berlaku lagi (tinjauan R5).
+            'alasan_catatan' => FmsTargetHold::stripNote($row->alasan_catatan),
         ])->save();
 
         $history = $this->record(FmsTindakanAdmin::AKSI_COBA_LAGI, $row, $admin, $note, $before);
 
-        return ActionResult::success('Baris dikembalikan ke antrean; cron pengiriman akan mencobanya lagi.', $history->getKey());
+        foreach ($siblings as $sibling) {
+            $siblingBefore = $this->snapshot($sibling);
+
+            $sibling->forceFill([
+                'status' => FmsOutbox::STATUS_PENDING,
+                'next_attempt_at' => now(),
+                'finance_notified_at' => null,
+                'alasan_catatan' => FmsTargetHold::stripNote($sibling->alasan_catatan),
+            ])->save();
+
+            // Satu catatan admin, satu jejak riwayat per baris yang berubah.
+            $this->record(FmsTindakanAdmin::AKSI_COBA_LAGI, $sibling, $admin, $note, $siblingBefore);
+        }
+
+        $message = 'Baris dikembalikan ke antrean; cron pengiriman akan mencobanya lagi.';
+
+        if ($siblings !== []) {
+            $message .= ' '.count($siblings).' baris penanda lain target '.$row->target.' ikut dikembalikan.';
+        }
+
+        return ActionResult::success($message.$this->holdRemark($row), $history->getKey());
+    }
+
+    /**
+     * L-7b: baris penanda aktif LAIN pada target dan sidik yang sama dengan baris ini, terkunci. Kosong bila baris ini bukan penanda
+     * aktif (bukan 'gagal' bersidik, atau sidiknya sudah basi) atau migrasi L-7b belum dijalankan.
+     *
+     * @return list<FmsOutbox>
+     */
+    private function activeSiblings(FmsOutbox $row): array
+    {
+        if (! FmsOutboxSchema::hasL7b() || FmsTargetHold::markerState($row) !== 'aktif') {
+            return [];
+        }
+
+        $ids = array_values(array_diff(FmsTargetHold::activeMarkerIds((string) $row->target, (string) $row->getAttribute(FmsOutboxSchema::FINGERPRINT_COLUMN), lock: true), [(int) $row->getKey()]));
+
+        return $ids === [] ? [] : FmsOutbox::whereIn('id', $ids)->orderBy('id')->get()->all();
+    }
+
+    /**
+     * L-7b (tinjauan R-02 dan R3): keterangan tambahan pada pesan hasil bila target baris ini MASIH ditahan sesudah tindakan. Baris yang
+     * dikembalikan ke antrean tidak dikirim sampai penahanan lepas ($closed = false); Tutup satu penanda tidak melepas bila ada penanda
+     * lain ($closed = true). Hanya nama target dan id baris penanda: tanpa URL, Key ID, rahasia, sidik, atau data pembeli.
+     */
+    private function holdRemark(FmsOutbox $row, bool $closed = false): string
+    {
+        if (! FmsOutboxSchema::hasL7b() || ! $row->isSale()) {
+            return '';
+        }
+
+        $hold = FmsTargetHold::activeFor([(string) $row->target])[(string) $row->target] ?? null;
+
+        if ($hold === null) {
+            return '';
+        }
+
+        if ($closed) {
+            return sprintf(' Target %s masih ditahan oleh baris penanda #%d; Coba lagi atau Tutup baris itu juga untuk melepas penahanan.', $row->target, $hold->outboxId);
+        }
+
+        return sprintf(
+            ' Target %s masih ditahan (FMS menolak kredensial; baris penanda #%d): baris ini tidak dikirim sampai penahanan lepas. Lepaskan dengan Coba lagi atau Tutup pada baris penanda, atau perbaiki URL, Key ID, atau rahasia di .env.',
+            $row->target, $hold->outboxId
+        );
     }
 
     // -------------------------------------------------------------------------------------------------------------- lepas

@@ -72,8 +72,9 @@ class FmsL7ConfigTest extends TestCase
 
     public function test_retensi_diatur_dari_env_dan_nilai_tidak_sah_jatuh_ke_bawaan(): void
     {
-        $this->load(['FMS_RETENTION_DAYS' => '30']);
-        $this->assertSame(30, FmsConfig::retentionDays());
+        // L-7b: 30 di bawah batas aman 60 hari dan tidak berlaku lagi (kasusnya diuji di FmsRetentionFloorConfigTest); 75 berlaku.
+        $this->load(['FMS_RETENTION_DAYS' => '75']);
+        $this->assertSame(75, FmsConfig::retentionDays());
 
         foreach (['0', '-5', 'abc', ''] as $value) {
             $this->load(['FMS_RETENTION_DAYS' => $value]);

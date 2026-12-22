@@ -24,8 +24,9 @@ use Tests\TestCase;
  * terkirim, halaman daftar dan rincian, backfill, dan prune K-U2. Sesudahnya TIDAK ADA nama, email, NPWP, atau nama perusahaan di:
  * log, keluaran semua perintah, HTML kedua halaman admin, isi email, kolom catatan baris outbox, dan riwayat tindakan.
  *
- * Pengecualian yang SAH dan diuji sebagai pembanding: payload yang dikirim ke FMS memang memuat data pembeli (itu isi kontrak), dan
- * nama perusahaan di payload sengaja dipertahankan oleh prune (U-12). Pengamatan ini membuktikan tes tidak kosong.
+ * Pengecualian yang SAH dan diuji sebagai pembanding: payload yang dikirim ke FMS memang memuat data pembeli (itu isi kontrak).
+ * Nama perusahaan ikut dikosongkan oleh prune (L-7b, keputusan pemilik 22 Des 2026, menutup U-12). Pengamatan ini membuktikan tes
+ * tidak kosong.
  */
 class FmsL7PrivacyTest extends TestCase
 {
@@ -152,7 +153,7 @@ class FmsL7PrivacyTest extends TestCase
         $this->assertNull($purgedPayload['buyer']['name']);
         $this->assertNull($purgedPayload['buyer']['email']);
         $this->assertNull($purgedPayload['company']['npwp']);
-        $this->assertSame(self::COMPANY, $purgedPayload['company']['name'], 'U-12: nama perusahaan di payload dipertahankan (bukan data orang)');
+        $this->assertNull($purgedPayload['company']['name'], 'L-7b (keputusan pemilik 22 Des 2026, U-12): nama perusahaan ikut dikosongkan');
         $this->artisanOut('notify sesudah prune', 'fms:notify-review', ['-v' => true]);
         $this->visit('rincian dibersihkan', route('admin.fms-outbox.show', $purged->id), $admin);
         $this->visit('daftar dibersihkan', route('admin.fms-outbox.index'), $admin);

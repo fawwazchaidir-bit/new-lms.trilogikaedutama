@@ -11,6 +11,8 @@ use App\Services\Fms\FmsOutboxTransitions;
 use App\Services\Fms\FmsOutboxWriteException;
 use App\Services\Fms\FmsOutboxWriter;
 use App\Services\Fms\FmsReasonToken;
+use App\Services\Fms\FmsTargetHold;
+use App\Services\Fms\FmsTargetHoldInfo;
 use App\Services\Fms\PayloadCompleteness;
 use App\Support\FmsConfig;
 use App\Support\FmsNoteSanitizer;
@@ -40,6 +42,10 @@ use Livewire\Component;
  * dibaca dari payload hanya di render() dan tidak pernah memuat nama, email, nama perusahaan, atau NPWP pembeli.
  *
  * Tidak ada permintaan jaringan di sini: tindakan hanya mengubah status dan jadwal; yang mengirim tetap cron fms:send-outbox.
+ *
+ * L-7b: baris 'gagal' yang menjadi PENANDA penahanan target (FMS menolak kredensial; FmsTargetHold) menampilkan penjelasan dan, seperti
+ * baris 'gagal' lain, tombol Coba lagi dan Tutup (Tutup dari 'gagal' sah sejak L-7b, keputusan pemilik 22 Des 2026). Keduanya melepas
+ * penahanan; tidak ada metode publik baru (status penanda dibaca di render()).
  */
 class FmsOutboxDetail extends Component
 {
@@ -86,6 +92,9 @@ class FmsOutboxDetail extends Component
         'ditandai_setelah_kirim_catatan', 'catatan_backfill', 'pii_purged_at', 'finance_notified_at',
     ];
 
+    /** Kolom L-7b: sidik jari konfigurasi (hanya dipakai membandingkan dengan konfigurasi sekarang; tidak pernah ditampilkan). */
+    private const L7B_COLUMNS = ['sidik_kredensial'];
+
     /** Riwayat yang ditampilkan: yang terbaru, sebanyak ini. */
     private const HISTORY_LIMIT = 50;
 
@@ -125,7 +134,7 @@ class FmsOutboxDetail extends Component
         $this->jalankan(FmsTindakanAdmin::AKSI_LEPAS);
     }
 
-    /** Tutup tanpa kwitansi: perlu_ditinjau -> ditutup (final). */
+    /** Tutup tanpa kwitansi: perlu_ditinjau atau gagal (L-7b) -> ditutup (final). */
     public function tutup(): void
     {
         $this->jalankan(FmsTindakanAdmin::AKSI_TUTUP);
@@ -208,15 +217,18 @@ class FmsOutboxDetail extends Component
         }
 
         $hasL7 = FmsOutboxSchema::hasL7();
+        $hasL7b = FmsOutboxSchema::hasL7b();
 
         $row = OutboxRow::query()
-            ->select($hasL7 ? array_merge(self::COLUMNS, self::L7_COLUMNS) : self::COLUMNS)
+            ->select(array_merge(self::COLUMNS, $hasL7 ? self::L7_COLUMNS : [], $hasL7b ? self::L7B_COLUMNS : []))
             ->with('transaction:id,code')
             ->whereKey($this->outboxId)
             ->first();
 
         // Baris dihapus sesudah halaman dimuat: sama seperti id yang tidak ada.
         abort_if($row === null, 404);
+
+        $holdState = $hasL7b ? FmsTargetHold::markerState($row) : null;
 
         return view('livewire.admin.fms-outbox-detail', [
             'tableMissing' => false,
@@ -232,7 +244,33 @@ class FmsOutboxDetail extends Component
             'needsPeriodApproval' => $hasL7 && $this->needsPeriodApproval($row),
             'history' => $hasL7 ? $this->history() : collect(),
             'syncEnabled' => FmsConfig::syncEnabled(),
+            // L-7b: 'aktif' (baris ini penanda penahanan target), 'basi' (kredensial sudah berubah), atau null.
+            'holdState' => $holdState,
+            // L-7b: baris menunggu atau gagal BIASA di target yang sedang ditahan (tidak dikirim sampai penahanan lepas), atau null.
+            'targetHold' => $holdState === null ? $this->targetHoldFor($row, $hasL7b) : null,
+            // L-7b: jumlah penanda aktif LAIN pada target dan sidik yang sama (Coba lagi mengembalikan semuanya sekaligus).
+            'otherMarkers' => $holdState === 'aktif' ? $this->otherMarkers($row) : 0,
+            // Umur retensi yang BERLAKU (bukan angka 90 yang dikunci): nilai pengaturan yang sah, atau bawaan.
+            'retentionDays' => FmsConfig::retentionDays(),
         ]);
+    }
+
+    /** L-7b (R-02): keadaan penahanan target sebuah baris penjualan yang masih bisa dikirim (menunggu atau gagal) tetapi bukan penanda aktif. */
+    private function targetHoldFor(OutboxRow $row, bool $hasL7b): ?FmsTargetHoldInfo
+    {
+        if (! $hasL7b || ! $row->isSale() || ! in_array($row->status, [OutboxRow::STATUS_PENDING, OutboxRow::STATUS_FAILED], true)) {
+            return null;
+        }
+
+        return FmsTargetHold::activeFor([(string) $row->target])[(string) $row->target] ?? null;
+    }
+
+    /** L-7b (R3): berapa penanda aktif lain pada target dan sidik yang sama dengan baris penanda ini. */
+    private function otherMarkers(OutboxRow $row): int
+    {
+        $fingerprint = (string) $row->getAttribute(FmsOutboxSchema::FINGERPRINT_COLUMN);
+
+        return $fingerprint === '' ? 0 : count(array_diff(FmsTargetHold::activeMarkerIds((string) $row->target, $fingerprint), [(int) $row->getKey()]));
     }
 
     /** Mengapa tidak ada tombol untuk baris ini (hanya untuk teks bantuan; penegakan sebenarnya di layanan). */

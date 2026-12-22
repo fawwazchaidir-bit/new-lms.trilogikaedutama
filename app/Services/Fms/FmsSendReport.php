@@ -14,7 +14,7 @@ final class FmsSendReport
     /** Tabel fms_outbox belum ada (kode terpasang sebelum migrasi): tidak ada yang dikirim. */
     public bool $tableMissing = false;
 
-    /** @var list<string> target yang akan/dapat dikirimi pada eksekusi ini */
+    /** @var list<string> target kirim yang siap (kredensial lengkap dan sah), termasuk yang ditahan; lihat suspended dan activeTargets() */
     public array $targets = [];
 
     /** @var array<string, string> target => alasan tidak dikirimi (kredensial belum lengkap, URL tidak sah) */
@@ -25,6 +25,24 @@ final class FmsSendReport
 
     /** @var array<string, string> target => alasan dihentikan pada eksekusi ini (mis. 401/403 atau gangguan beruntun) */
     public array $halted = [];
+
+    /**
+     * L-7b (L7-1): target yang DITAHAN sejak awal eksekusi karena FMS menolak kredensialnya pada eksekusi sebelumnya dan konfigurasinya
+     * belum berubah (FmsTargetHold). Tidak ada permintaan ke target ini dan barisnya tetap menunggu. Kosong bila saklar mati atau
+     * migrasi L-7b belum dijalankan (perilaku seperti sebelum L-7b).
+     *
+     * @var array<string, FmsTargetHoldInfo>
+     */
+    public array $suspended = [];
+
+    /**
+     * L-7b (tinjauan RT-KEP-2): berapa baris penanda BASI (kredensial target sudah berubah sejak ditolak) yang dikembalikan ke antrean
+     * pada eksekusi ini; pada dry-run: berapa yang akan dikembalikan (tidak ada yang diubah).
+     */
+    public int $staleRequeued = 0;
+
+    /** L-7b (R1): berapa target yang ditahan dan diprobe (satu permintaan ke baris penanda) pada eksekusi ini; hanya bila FMS_HOLD_PROBE_MINUTES > 0. */
+    public int $probed = 0;
 
     /** Dry-run: berapa baris menunggu yang sudah jatuh tempo dan akan dikirim. */
     public int $wouldSend = 0;
@@ -61,6 +79,12 @@ final class FmsSendReport
 
     /** Galat tak terduga pada satu baris (baris itu tidak diubah; klaimnya lepas sendiri). */
     public int $errors = 0;
+
+    /** @return list<string> target yang benar-benar dikirimi pada eksekusi ini: target kirim yang siap, tanpa yang ditahan */
+    public function activeTargets(): array
+    {
+        return array_values(array_diff($this->targets, array_keys($this->suspended)));
+    }
 
     public function attempted(): int
     {

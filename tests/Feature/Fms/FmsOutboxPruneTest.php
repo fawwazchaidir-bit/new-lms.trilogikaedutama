@@ -22,8 +22,9 @@ use Tests\TestCase;
 /**
  * L-7 (butir f, keputusan pemilik K-U2): `php artisan fms:outbox-prune [--dry-run] [--days=90] [--limit=1000]`.
  *
- * Baris 'sale' berstatus terkirim atau ditutup yang berumur LEBIH DARI N hari kehilangan TEPAT tiga bidang pribadi di payload_json
- * (buyer.name, buyer.email, company.npwp: diganti null) dan mendapat pii_purged_at. Identitas penjualan (lms_transaction_id, order_id,
+ * Baris 'sale' berstatus terkirim atau ditutup yang berumur LEBIH DARI N hari kehilangan TEPAT empat bidang pribadi di payload_json
+ * (buyer.name, buyer.email, company.name, company.npwp: diganti null; L-7b menambahkan company.name, keputusan pemilik 22 Des 2026)
+ * dan mendapat pii_purged_at. Identitas penjualan (lms_transaction_id, order_id,
  * nominal, kode produk, periode akses, receipt_number) dan kolom baris lain tetap. Baris menunggu, gagal, perlu_ditinjau dan entri
  * 'review' tidak pernah disentuh. Yang sudah dibersihkan final (tidak dapat dilepas atau dikirim ulang), idempoten, tanpa jaringan.
  *
@@ -253,9 +254,9 @@ class FmsOutboxPruneTest extends TestCase
         $this->assertSame($before, [$this->attributesOf($noPayload), $this->attributesOf($emptyPayload)], 'tanpa payload: tidak ada yang dibersihkan dan tidak ditandai');
     }
 
-    // ----------------------------------------------------------------------------------------- TEPAT tiga bidang pribadi
+    // ----------------------------------------------------------------------------------------- TEPAT empat bidang pribadi
 
-    public function test_tepat_tiga_bidang_pribadi_dikosongkan_dan_semua_identitas_penjualan_utuh(): void
+    public function test_tepat_empat_bidang_pribadi_dikosongkan_dan_semua_identitas_penjualan_utuh(): void
     {
         $row = $this->sentRow(120);
         $before = $row->getAttributes();
@@ -272,7 +273,7 @@ class FmsOutboxPruneTest extends TestCase
         $this->assertSame(array_keys($flatBefore), array_keys($flatAfter), 'tidak ada bidang yang ditambah atau dibuang');
         $changed = array_keys(array_filter($flatBefore, fn ($value, string $key) => $flatAfter[$key] !== $value, ARRAY_FILTER_USE_BOTH));
         sort($changed);
-        $this->assertSame(['buyer.email', 'buyer.name', 'company.npwp'], $changed, 'TEPAT tiga bidang berubah');
+        $this->assertSame(['buyer.email', 'buyer.name', 'company.name', 'company.npwp'], $changed, 'TEPAT empat bidang berubah');
         foreach ($changed as $key) {
             $this->assertNull($flatAfter[$key], "{$key} dikosongkan (null)");
         }
@@ -284,7 +285,7 @@ class FmsOutboxPruneTest extends TestCase
         $this->assertSame($payloadBefore['gross_amount'], $payloadAfter['gross_amount']);
         $this->assertSame($payloadBefore['voucher_code'], $payloadAfter['voucher_code']);
         $this->assertSame($payloadBefore['items'], $payloadAfter['items'], 'kode produk, judul, nilai, dan periode akses utuh');
-        $this->assertSame('PT Uji Abadi', $payloadAfter['company']['name'], 'nama perusahaan (badan usaha) dipertahankan');
+        $this->assertNull($payloadAfter['company']['name'], 'L-7b: nama perusahaan ikut dikosongkan (keputusan pemilik 22 Des 2026)');
         $this->assertTrue($payloadAfter['company']['is_company_paid']);
 
         // Kolom baris: hanya payload_json, pii_purged_at, updated_at yang berubah.
@@ -299,7 +300,7 @@ class FmsOutboxPruneTest extends TestCase
         $this->assertSame(FmsOutbox::STATUS_SENT, $after->status);
         $this->assertTrue($after->pii_purged_at->equalTo(now()), 'waktu pembersihan dicatat');
         $this->assertTrue($after->isPurged());
-        $this->assertStringContainsString('bidang pribadi dikosongkan: 3', $output);
+        $this->assertStringContainsString('bidang pribadi dikosongkan: 4', $output);
     }
 
     public function test_pembeli_perorangan_tanpa_perusahaan_hanya_dua_bidang_dan_company_tetap_null(): void
@@ -333,11 +334,13 @@ class FmsOutboxPruneTest extends TestCase
         $expected = $payloadBefore;
         $expected['buyer']['name'] = null;
         $expected['buyer']['email'] = null;
+        $expected['company']['name'] = null;
         $expected['company']['npwp'] = null;
         $this->assertSame(SalePayloadBuilder::encode($expected), $after, 'byte persis yang dihasilkan pembangun untuk isi itu (bendera JSON sama)');
         $this->assertStringContainsString('Kursus Pajak — PPh 21/23', $after, 'Unicode dan garis miring tidak di-escape');
         $this->assertSame(['event', 'source', 'lms_transaction_id', 'order_id', 'midtrans_transaction_id', 'paid_at', 'payment_method', 'gross_amount', 'voucher_code', 'buyer', 'company', 'items'], array_keys(json_decode($after, true)));
         $this->assertStringNotContainsString('budi.uji@example.test', $after);
+        $this->assertStringNotContainsString('PT Uji Abadi', $after);
         $this->assertStringNotContainsString('012345678901000', $after);
     }
 
@@ -384,14 +387,18 @@ class FmsOutboxPruneTest extends TestCase
         $at20 = $this->sentRow(20);
         $at40 = $this->sentRow(40);
 
-        $this->prune(['--days' => '30']);
+        // L-7b: --days di bawah batas aman 60 hari butuh --force.
+        $this->prune(['--days' => '30', '--force' => true]);
         $this->assertFalse($this->isPurged($at20), '--days=30: 20 hari belum');
         $this->assertTrue($this->isPurged($at40), '--days=30: 40 hari sudah');
 
-        config(['fms.retention_days' => 10]); // FMS_RETENTION_DAYS
+        // L-7b: FMS_RETENTION_DAYS di bawah 60 tidak berlaku, jadi bawaan diuji dengan 75 (baris 20 hari tetap, baris 80 hari dibersihkan).
+        $at80 = $this->sentRow(80);
+        config(['fms.retention_days' => 75]); // FMS_RETENTION_DAYS
         [, $output] = $this->prune();
-        $this->assertTrue($this->isPurged($at20), 'tanpa --days: bawaan dari FMS_RETENTION_DAYS (10 hari)');
-        $this->assertStringContainsString('berumur lebih dari 10 hari', $output);
+        $this->assertFalse($this->isPurged($at20), 'tanpa --days: bawaan dari FMS_RETENTION_DAYS (75 hari): 20 hari belum');
+        $this->assertTrue($this->isPurged($at80), 'tanpa --days: bawaan dari FMS_RETENTION_DAYS (75 hari): 80 hari sudah');
+        $this->assertStringContainsString('berumur lebih dari 75 hari', $output);
     }
 
     public function test_bawaan_90_hari_bila_pengaturan_tidak_diisi_atau_tidak_sah(): void
