@@ -40,7 +40,8 @@ class FmsNoteSanitizerTest extends TestCase
     {
         $this->assertSame('Rp 150.000 dan Rp 135.000 cocok', FmsNoteSanitizer::clean('Rp 150.000 dan Rp 135.000 cocok'));
         $this->assertSame('kwitansi LMS-2027-000123 ada', FmsNoteSanitizer::clean('kwitansi LMS-2027-000123 ada'));
-        $this->assertSame('telepon 081234567890 dicek', FmsNoteSanitizer::clean('telepon 081234567890 dicek'), '12 angka: bukan NPWP');
+        // 12 angka bukan NPWP; sejak tinjauan SEC-3 nomor telepon disamarkan sebagai [telepon] (lihat FmsNoteSanitizerHardeningTest).
+        $this->assertSame('telepon [telepon] dicek', FmsNoteSanitizer::clean('telepon 081234567890 dicek'));
         $this->assertSame('angka 12345678901234567 panjang', FmsNoteSanitizer::clean('angka 12345678901234567 panjang'), '17 angka: bukan NPWP');
     }
 

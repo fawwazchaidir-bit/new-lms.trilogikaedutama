@@ -7,8 +7,9 @@ namespace App\Support;
  * dan aturan privasi melarang nama, email, dan NPWP pembeli di sana.
  *
  *  - ruang putih (termasuk baris baru) dilipat menjadi satu spasi lalu di-trim;
- *  - alamat email diganti "[email]";
- *  - deretan 15 atau 16 angka (boleh dipisah titik atau garis, format NPWP lama dan baru) diganti "[npwp]".
+ *  - alamat email diganti "[email]" (juga yang ditulis tersamar: spasi di sekitar @ atau titik, [at]/(at), [dot], @ lebar penuh);
+ *  - deretan 15 atau 16 angka (boleh dipisah titik, garis, garis miring, atau spasi; NPWP lama dan baru, NIK) diganti "[npwp]";
+ *  - nomor telepon (0, 62, atau +62 lalu 8 sampai 12 angka) diganti "[telepon]" (tinjauan SEC-3).
  *
  * NAMA orang tidak dapat dideteksi secara andal; halaman memberi petunjuk "jangan menulis nama, email, atau NPWP pembeli".
  * Catatan tidak pernah dicatat ke log.
@@ -26,11 +27,27 @@ final class FmsNoteSanitizer
 
     public static function clean(string $note): string
     {
-        $note = preg_replace('/[\w.+\-]+@[\w\-]+(\.[\w\-]+)+/u', '[email]', $note) ?? '';
-        // 15 atau 16 angka berurutan, masing-masing boleh diikuti titik atau garis (01.234.567.8-901.000 atau 16 angka polos).
-        $note = preg_replace('/(?<!\d)(?:\d[.\-]?){14,15}\d(?!\d)/u', '[npwp]', $note) ?? '';
+        // Ruang putih dilipat LEBIH DULU supaya pola di bawah hanya berurusan dengan satu spasi biasa (tab, baris baru, dan spasi ganda
+        // tidak menjadi cara menyelipkan pemisah).
+        $note = trim((string) preg_replace('/\s+/u', ' ', $note));
 
-        return trim((string) preg_replace('/\s+/u', ' ', $note));
+        // Email, termasuk yang ditulis tersamar: spasi di sekitar @ atau titik bersekat spasi ("a @ b . com"), [at]/(at)/{at}, [dot]/(dot),
+        // dan @ lebar penuh. Titik biasa di domain tidak boleh berspasi di depan: titik akhir kalimat sesudah email tidak ikut memakan
+        // kata berikutnya.
+        $note = preg_replace(
+            '/[\w.+\-]+ ?(?:@|＠|\[at\]|\(at\)|\{at\}) ?[\w\-]+(?:(?:\.| \. | ?\[dot\] ?| ?\(dot\) ?| ?\{dot\} ?)[\w\-]+)+/iu',
+            '[email]',
+            $note
+        ) ?? '';
+
+        // 15 atau 16 angka (NPWP lama dan baru, NIK) dengan pemisah titik, garis, garis miring, atau satu spasi di antara angka.
+        $note = preg_replace('/(?<!\d)(?:\d[.\-\/ ]?){14,15}\d(?!\d)/u', '[npwp]', $note) ?? '';
+
+        // Nomor telepon Indonesia: awalan 0, 62, atau +62 lalu 8 sampai 12 angka (boleh dipisah titik, garis, atau satu spasi). Tidak
+        // dicocokkan bila menempel pada huruf, angka, atau garis di depannya, supaya rujukan seperti TRX-20270112-0000000012345 utuh.
+        $note = preg_replace('/(?<![\w\-])(?:\+?62|0)[. \-]?(?:\d[. \-]?){7,11}\d(?!\d)/u', '[telepon]', $note) ?? '';
+
+        return trim($note);
     }
 
     /**
