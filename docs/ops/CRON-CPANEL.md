@@ -247,7 +247,7 @@ jadi jalankan manual (bagian 7 menjelaskan syarat memasang scheduler). Pola sama
 
 - Idempoten per enrollment per masa akses (`enrollments.expiry_reminded_for`): perintah boleh dijalankan berulang; perpanjangan mengubah `expires_at`, jadi masa akses berikutnya diingatkan lagi.
 - Yang tidak diingatkan: akses tanpa batas (`expires_at` kosong, termasuk semua enrollment lama dan peserta dari web utama selama `WEB_ENROLL_ACCESS_DAYS` kosong), yang sudah habis, dan yang dibatalkan. Peserta web BARU yang berbatas (`WEB_ENROLL_ACCESS_DAYS=730`) IKUT diingatkan 30 hari sebelum habis; isinya (tanggal habis, tombol ke checkout LMS) sudah dicek benar untuk mereka (L-9, `docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md`).
-- **Belum dijadwalkan di mana pun** (tidak ada di `routes/console.php`, jadi `schedule:run` pun tidak menjalankannya): tanpa tindakan pemilik tidak ada pengingat yang pernah terkirim. Baris cron yang disarankan, **belum dipasang** (jalankan `--dry-run` dulu; tanpa `flock` karena perintah punya pengaman sendiri: dilewati bila job pengingat sebelumnya masih di antrean, dan klaim atomik per enrollment):
+- **Baris cron yang disarankan (belum dipasang).** Perintah ini tidak ada di `routes/console.php`, jadi `schedule:run` pun tidak menjalankannya: tanpa tindakan pemilik tidak ada pengingat yang pernah terkirim. Jalankan `--dry-run` dulu; tanpa `flock` karena perintah punya pengaman sendiri (dilewati bila job pengingat sebelumnya masih di antrean, dan klaim atomik per enrollment):
 
   ```
   41 3 * * * /usr/local/bin/ea-php82 <APP>/artisan enrollments:remind-expiring >> ~/remind-expiring.log 2>&1

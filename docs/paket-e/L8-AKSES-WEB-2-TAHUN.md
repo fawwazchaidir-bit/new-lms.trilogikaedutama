@@ -66,7 +66,7 @@ Mengapa atomik:
 - Hanya reaktivasi `cancelled` memakai dua pernyataan (UPDATE status oleh `grant()`, lalu `setExpiry`). Keduanya berada dalam transaksi controller yang sama, jadi pembaca lain tidak pernah melihat "aktif dengan batas lama". Bila `setExpiry` gagal, seluruh transaksi dibatalkan dan status kembali `cancelled` (diuji). Bagian ini bergantung pada transaksi di `store()`; jangan melepasnya.
 - Berkas model `Enrollment` TIDAK diubah perilakunya (hanya satu komentar). Jam dinding `expires_at` ditulis dengan zona waktu aplikasi di `Enrollment::grant`, bukan UTC terpaku (dikunci tes dengan `app.timezone` = Asia/Jakarta). Kontrak `grant()` yang dipakai (`expiresAt` hanya untuk baris baru; reaktivasi tidak menyentuh `expires_at`) dikunci oleh tes.
 
-Yang TIDAK berubah: bentuk respons JSON (tidak ada `expires_at`; usulan U-5), isi dan syarat pengiriman email `NewEnrollmentNotification` (usulan U-6 soal teksnya), tautan atur-password, kode status (200/401/422/500), pesan galat, jalur checkout LMS (`grantByPurchase`), pendaftaran manual admin, outbox FMS, dan kode uang D3.
+Yang TIDAK berubah: bentuk respons JSON (tidak ada `expires_at`; usulan U-5), syarat pengiriman email `NewEnrollmentNotification` (kalimat masa aksesnya diubah di L-9, usulan U-6; syarat pengirimannya tidak), tautan atur-password, kode status (200/401/422/500), pesan galat, jalur checkout LMS (`grantByPurchase`), pendaftaran manual admin, outbox FMS, dan kode uang D3.
 
 ## 4. Dampak ke fitur lain (mode aktif)
 
@@ -95,7 +95,7 @@ Mengikuti SOP baku: `docs/SOP-RILIS-CPANEL.md` (bagian 3 untuk cek, bagian 7 blo
 **Prasyarat KERAS (jangan isi 730 sebelum ketiganya terpenuhi):**
 
 1. Kode L-8 sudah di produksi lewat rilis baku (`deploy-lms.sh` menghapus `bootstrap/cache/*.php` dan menjalankan `optimize:clear`).
-2. **U-6 selesai (kode L-9 sudah ada; tinggal dirilis):** kalimat "Akses selamanya ke semua materi kursus" di `resources/views/emails/new-enrollment.blade.php` sudah diganti dan dirilis. Kalimat itu dikirim ke SETIAP peserta web baru; begitu 730 diisi, ia salah untuk semuanya. L-8 sengaja tidak mengubah email (aturan isi email tetap), jadi ini PR kecil terpisah yang harus lebih dulu.
+2. **U-6 terpenuhi hanya setelah kode L-9 DIRILIS ke produksi (kodenya sudah ada di repo, tetapi belum dirilis saat dokumen ini ditulis):** kalimat "Akses selamanya ke semua materi kursus" di `resources/views/emails/new-enrollment.blade.php` harus sudah diganti di server produksi, bukan hanya di repo. Kalimat itu dikirim ke SETIAP peserta web baru; begitu 730 diisi, ia salah untuk semuanya. L-8 sengaja tidak mengubah email (aturan isi email tetap), jadi ini PR kecil terpisah yang harus lebih dulu.
 3. Pemilik sudah menjawab **U-2** (SOP pembeli web yang membeli ulang setelah habis) dan **U-11** (kursus tanpa durasi).
 
 **Menyalakan**
@@ -123,7 +123,7 @@ Mengikuti SOP baku: `docs/SOP-RILIS-CPANEL.md` (bagian 3 untuk cek, bagian 7 blo
    ```
 
    Hasil yang benar: `services.lms.web_enroll_access_days ........ 730`. Nilai `null` atau kosong berarti aturan MATI (cache lama, salah ketik, atau `.env` belum tertimpa). **JANGAN** menjalankan `config:show services.lms` (tanpa kunci): perintah itu mencetak `LMS_API_KEY`.
-5. **Uji dengan data baru.** Minta satu `/enroll` untuk email uji dan kursus uji yang BELUM pernah terdaftar (baris yang sudah ada tidak berubah sama sekali, jadi uji pada peserta lama tidak membuktikan apa pun). Lalu buka Admin, Manual Enrollment, dan baca kolom "Akses s.d.": harus terisi sekitar 730 hari dari sekarang. Hapus enrollment ujinya sesudahnya.
+5. **Uji dengan data baru.** Minta satu `/enroll` untuk email uji dan kursus uji yang BELUM pernah terdaftar (baris yang sudah ada tidak berubah sama sekali, jadi uji pada peserta lama tidak membuktikan apa pun). Lalu buka Admin, Manual Enrollment, dan baca kolom "Akses s.d.": harus terisi sekitar 730 hari dari sekarang. Buka juga email pendaftaran uji itu dan pastikan baris akses berbunyi "Akses ke semua materi kursus sampai {tanggal}" (bukan "selamanya"): itu satu-satunya bukti bahwa kode L-9 benar-benar aktif di server (rilis cPanel tanpa SSH bisa gagal diam-diam karena cache bootstrap). Bila masih "selamanya", kosongkan lagi `WEB_ENROLL_ACCESS_DAYS` (bagian "Mematikan kembali") dan periksa rilisnya sebelum ada pendaftaran sungguhan. Hapus enrollment ujinya sesudahnya.
 6. **Cari peringatan** (seharusnya kosong): `grep -h "WEB_ENROLL_ACCESS_DAYS terisi" storage/logs/laravel*.log`. Pola `laravel*.log` cocok untuk `laravel.log` (`LOG_STACK=single`) maupun `laravel-YYYY-MM-DD.log` (`LOG_STACK=daily`). Setelah berjalan, periksa juga jejak U-2: `grep -h "masa aksesnya sudah habis" storage/logs/laravel*.log` (hanya berisi id enrollment dan kursus).
 
 **Mematikan kembali**
