@@ -183,6 +183,13 @@ final class FmsClient
             return new FmsSendResult(FmsSendResult::REJECTED, 422, $reason, null, null, 'HTTP 422');
         }
 
+        // 409 LMS_TRANSACTION_CONFLICT (kontrak bagian 3): kwitansi untuk lms_transaction_id ini sudah ada di FMS dengan isi berbeda.
+        // Mengulangnya (kunci dan isi sama) selalu menghasilkan jawaban yang sama, jadi bukan retry: perlu_ditinjau, pemulihannya Tutup
+        // sesudah finance mencocokkan di Admin FMS. 409 lain (IDEMPOTENCY_IN_PROGRESS, tanpa kode) tetap dicoba lagi.
+        if ($status === 409 && $code === FmsOutbox::REASON_FMS_CONFLICT) {
+            return new FmsSendResult(FmsSendResult::REJECTED, 409, $code, null, null, 'HTTP 409 '.$code);
+        }
+
         if (in_array($status, [409, 429, 408, 425], true) || $status >= 500) {
             return new FmsSendResult(FmsSendResult::RETRY, $status, $code, self::retryAfter($response), null, 'HTTP '.$status);
         }

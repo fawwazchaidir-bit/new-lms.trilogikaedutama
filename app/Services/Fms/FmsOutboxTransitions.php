@@ -98,6 +98,12 @@ final class FmsOutboxTransitions
                 return [self::ONLY_CLOSE, 'FMS menjawab tanpa nomor kwitansi. Cocokkan di Admin FMS, lalu pakai Tutup tanpa kwitansi.'];
             }
 
+            // Tinjauan F1: kwitansi untuk transaksi ini sudah ada di FMS dengan isi berbeda. Isi lain dengan kunci lain hanya menghasilkan
+            // 409 lagi (atau kwitansi ganda), jadi tidak ada Lepas atau Kirim ulang.
+            if ($reason === FmsOutbox::REASON_FMS_CONFLICT) {
+                return [self::ONLY_CLOSE, 'FMS sudah punya kwitansi untuk transaksi ini dengan isi berbeda (409). Cocokkan di Admin FMS, lalu pakai Tutup tanpa kwitansi.'];
+            }
+
             $rejected = FmsOutbox::isFmsRejectionReason($reason);
 
             if ($action === FmsTindakanAdmin::AKSI_LEPAS && $rejected) {

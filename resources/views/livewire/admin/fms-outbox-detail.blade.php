@@ -294,6 +294,9 @@
                     @if ($row->alasan_kode === \App\Models\FmsOutbox::REASON_FMS_NO_RECEIPT)
                         <li>FMS menjawab tanpa nomor kwitansi: cocokkan dulu di Admin FMS, lalu Tutup. Baris ini tidak dapat dilepas atau dikirim ulang.</li>
                     @endif
+                    @if ($row->alasan_kode === \App\Models\FmsOutbox::REASON_FMS_CONFLICT)
+                        <li>FMS sudah punya kwitansi untuk transaksi ini dengan isi berbeda (409): cocokkan dulu di Admin FMS, lalu Tutup. Baris ini tidak dapat dilepas atau dikirim ulang.</li>
+                    @endif
                     @if ($row->kind === \App\Models\FmsOutbox::KIND_REVIEW)
                         <li>Entri tinjauan internal tidak pernah dikirim ke FMS; hanya dapat ditutup sesudah finance menanganinya.</li>
                     @endif

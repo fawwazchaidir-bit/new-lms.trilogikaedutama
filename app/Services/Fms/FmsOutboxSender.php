@@ -284,14 +284,25 @@ class FmsOutboxSender
             ];
             $report->unconfirmed++;
         } elseif ($result->kind === FmsSendResult::REJECTED) {
-            $code = in_array($result->reason, FmsOutbox::FMS_REASONS, true) ? $result->reason : FmsOutbox::REASON_FMS_REJECTED;
-            $values += [
-                'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
-                'alasan_kode' => $code,
-                'alasan_catatan' => 'Ditolak FMS (HTTP 422'.($result->reason !== null ? ', '.$result->reason : '').'). Tidak dikirim ulang; diselesaikan admin dan finance.',
-                'next_attempt_at' => null,
-            ];
-            $report->rejected++;
+            if ($result->httpStatus === 409 && $result->reason === FmsOutbox::REASON_FMS_CONFLICT) {
+                // L-7 (tinjauan F1): kwitansi untuk transaksi ini sudah ada di FMS dengan isi berbeda. Alasan 422 lama (basi) diganti.
+                $values += [
+                    'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
+                    'alasan_kode' => FmsOutbox::REASON_FMS_CONFLICT,
+                    'alasan_catatan' => 'FMS menjawab 409 '.FmsOutbox::REASON_FMS_CONFLICT.': kwitansi untuk transaksi ini sudah ada di FMS dengan isi berbeda. Tidak dikirim ulang; cocokkan di Admin FMS, lalu Tutup tanpa kwitansi.',
+                    'next_attempt_at' => null,
+                ];
+                $report->rejected++;
+            } else {
+                $code = in_array($result->reason, FmsOutbox::FMS_REASONS, true) ? $result->reason : FmsOutbox::REASON_FMS_REJECTED;
+                $values += [
+                    'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
+                    'alasan_kode' => $code,
+                    'alasan_catatan' => 'Ditolak FMS (HTTP 422'.($result->reason !== null ? ', '.$result->reason : '').'). Tidak dikirim ulang; diselesaikan admin dan finance.',
+                    'next_attempt_at' => null,
+                ];
+                $report->rejected++;
+            }
         } else {
             $values += [
                 'status' => FmsOutbox::STATUS_FAILED,

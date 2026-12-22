@@ -113,6 +113,14 @@ class FmsOutbox extends Model
     public const REASON_FMS_NO_RECEIPT = 'FMS_NO_RECEIPT';
 
     /**
+     * L-7 (tinjauan F1): 409 LMS_TRANSACTION_CONFLICT dari FMS: kwitansi untuk lms_transaction_id ini SUDAH ada di FMS dengan isi
+     * berbeda (kontrak bagian 3: tidak diretry, perlu_ditinjau). Bukan penolakan yang dapat dikirim ulang: isi lain dengan kunci
+     * lain hanya menghasilkan 409 lagi. Finance mencocokkannya di Admin FMS, lalu baris ditutup (hanya Tutup). Sengaja di luar
+     * FMS_REASONS (daftar reason 422 yang dikunci tes lama) dan isFmsRejectionReason().
+     */
+    public const REASON_FMS_CONFLICT = 'LMS_TRANSACTION_CONFLICT';
+
+    /**
      * Urutan prioritas bila lebih dari satu alasan berlaku (yang pertama menjadi alasan_kode; semuanya dicatat di
      * alasan_catatan). Alasan dari FMS (422) tidak ikut: mereka menggantikan, bukan bersaing.
      */
@@ -213,10 +221,10 @@ class FmsOutbox extends Model
         return null;
     }
 
-    /** Nilai alasan_kode yang dikenal LMS (filter dan tampilan halaman admin): alasan internal, alasan dari FMS (422), FMS_REJECTED, dan FMS_NO_RECEIPT. */
+    /** Nilai alasan_kode yang dikenal LMS (filter dan tampilan halaman admin): alasan internal, alasan dari FMS (422), FMS_REJECTED, FMS_NO_RECEIPT, dan LMS_TRANSACTION_CONFLICT. */
     public static function knownReasons(): array
     {
-        return array_values(array_unique(array_merge(self::REASON_PRIORITY, self::FMS_REASONS, [self::REASON_FMS_REJECTED, self::REASON_FMS_NO_RECEIPT])));
+        return array_values(array_unique(array_merge(self::REASON_PRIORITY, self::FMS_REASONS, [self::REASON_FMS_REJECTED, self::REASON_FMS_NO_RECEIPT, self::REASON_FMS_CONFLICT])));
     }
 
     /**

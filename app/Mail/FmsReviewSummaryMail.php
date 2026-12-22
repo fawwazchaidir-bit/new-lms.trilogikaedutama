@@ -31,6 +31,7 @@ class FmsReviewSummaryMail extends Mailable
         FmsOutbox::REASON_GROSS_AMOUNT_INVALID => 'Nominal pembayaran meragukan',
         FmsOutbox::REASON_FMS_NO_RECEIPT => 'FMS menjawab tanpa nomor kwitansi',
         FmsOutbox::REASON_FMS_REJECTED => 'Ditolak FMS',
+        FmsOutbox::REASON_FMS_CONFLICT => 'FMS sudah punya kwitansi dengan isi berbeda (409)',
     ];
 
     /**
