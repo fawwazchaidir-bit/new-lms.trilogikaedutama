@@ -6,6 +6,7 @@ use App\Mail\FmsReviewSummaryMail;
 use App\Models\FmsOutbox;
 use App\Models\FmsTindakanAdmin;
 use App\Services\Fms\FmsOutboxActions;
+use App\Services\Fms\FmsOutboxSchema;
 use App\Services\Fms\FmsOutboxSender;
 use App\Services\Fms\FmsReviewNotifier;
 use App\Services\Fms\FmsTargetHold;
@@ -443,6 +444,34 @@ class FmsHoldNotifyEmailTest extends TestCase
         $this->assertNull($this->notifiedAt($marker), 'penanda tidak diumumkan bila saklar mati');
         $this->assertNotNull($this->notifiedAt($review));
         $this->assertSame([], array_values(array_filter($statements, fn (string $sql) => str_contains($sql, 'sidik_kredensial'))), 'saklar mati: nol kueri penahanan');
+    }
+
+    public function test_tanpa_kolom_sidik_email_perlu_ditinjau_tetap_terkirim_dan_kolom_tidak_pernah_disebut(): void
+    {
+        $migration = require base_path('database/migrations/2026_12_27_100000_add_sidik_kredensial_to_fms_outbox_table.php');
+
+        try {
+            $migration->down();
+            $this->assertFalse(FmsOutboxSchema::hasL7b());
+            $this->review();
+            $this->review();
+            $statements = [];
+            DB::listen(function ($query) use (&$statements) {
+                $statements[] = strtolower($query->sql);
+            });
+
+            [$code, $output] = $this->notify();
+
+            $this->assertSame(0, $code, $output);
+            $mail = $this->assertOneMailWithHolds([], 2);
+            $this->assertSame('Outbox FMS: 2 baris perlu ditinjau', $mail->envelope()->subject);
+            $this->assertSame([], array_values(array_filter($statements, fn (string $sql) => str_contains($sql, 'sidik_kredensial'))), 'kolom yang belum ada tidak pernah disebut');
+        } finally {
+            Carbon::setTestNow();
+            $this->artisan('migrate:fresh', ['--force' => true]);
+        }
+
+        $this->assertTrue(FmsOutboxSchema::hasL7b(), 'skema dipulihkan');
     }
 
     public function test_saklar_mati_dengan_hanya_penanda_tidak_mengirim_email_sama_sekali(): void
