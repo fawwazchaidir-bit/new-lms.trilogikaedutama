@@ -119,3 +119,19 @@ MINOR #51:
 2. **#51:** penyusun memperbaiki K51-1 dan K51-2, memasukkan keputusan pemilik bagian 4, lalu auditor mengecek ulang dan merge. Kontrak final juga harus identik di `docs/` FMS.
 3. **#50:** merge sekarang dengan flag kirim mati (aman karena tidak ada yang terkirim). L7-1 dan perubahan konstanta L7-2 di PR lanjutan sebelum mode bayangan.
 4. Paket rilis LMS berikutnya (#46–#50) **harus live sebelum 1 Jan 2027**.
+
+## 6. CI GitHub (22 Des 2026)
+
+Billing Actions aktif kembali. Job yang gagal di ketiga PR dijalankan ulang:
+
+| PR | PHP 8.2 | PHP 8.3 | Bundel Vite |
+|---|---|---|---|
+| #50 | 3.500 lulus, 14 gagal | 3.500 lulus, 14 gagal | sinkron |
+| #51 | 2.976 lulus, 14 gagal | 2.976 lulus, 14 gagal | sinkron |
+| #52 | 2.976 lulus, 14 gagal | 2.976 lulus, 14 gagal | sinkron |
+
+- Ke-14 kegagalan **identik di ketiga PR dan sudah ada di `main`**. #50 tidak menambah kegagalan, dan 524 test barunya lulus di MySQL 8.
+- Penyebabnya ada di test, bukan di aplikasi: 10 test bergantung pada urutan kunci JSON (MySQL 8 di GitHub dan produksi, MariaDB di CI lokal), dan 4 test memanggil Midtrans sandbox sungguhan.
+- Auditor mereproduksi kelompok JSON di MySQL 8.0.46.
+- Perbaikan: `docs/INSTRUKSI-DEV-CI-GITHUB-HIJAU.md`.
+- Putusan merge #50 dan #52 tidak berubah.
