@@ -41,3 +41,8 @@ MINOR #55 (boleh menyusul, sebelum saklar FMS dinyalakan):
 - **Pelepasan otomatis tidak tercatat:** `gagal` → `menunggu` dari pelepasan otomatis tidak menulis jejak di `fms_tindakan_admin`, hanya log. Catatan penolakan lama tertimpa.
 - **Baris `gagal` lama tidak punya pemulihan massal:** baris `gagal` dari sebelum PR ini (tanpa sidik) tetap dipulihkan satu per satu. Ini aman **hanya karena saklar FMS belum pernah menyala di produksi**.
 - **URL salah (404/405/3xx) masih menghanguskan sampai 25 baris per eksekusi**, tanpa email peringatan. Dicatat developer sebagai usulan U-38/U-39 untuk diputuskan pemilik sebelum saklar menyala. Saran auditor: perlakukan seperti 401/403 (tahan target).
+
+## Merge (22 Des 2026)
+
+- #54 (`f17d52b`) lalu #55 (`3229f89`) di-merge.
+- Tree `main` sama persis dengan gabungan yang diuji (MySQL 8: 3.940 lulus, 0 gagal).
