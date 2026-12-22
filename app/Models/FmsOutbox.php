@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Fms\PostPurchasePeriodResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -258,6 +259,18 @@ class FmsOutbox extends Model
         $manual = (int) $this->getAttribute('percobaan_manual');
 
         return 'lms-tx:'.$this->transaction_id.($manual > 0 ? ':r'.$manual : '');
+    }
+
+    /**
+     * L-7 (tinjauan F-5): baris ini membawa periode akses CADANGAN (tanggal bayar + 365 hari) yang butuh persetujuan finance sebelum
+     * dikirim (kontrak bagian 7). Dibaca dari dua tanda: alasan ACCESS_PERIOD_MISSING pada alasan_catatan, dan tanda cadangan pada
+     * catatan_backfill. Yang kedua yang andal: alasan_catatan dipotong 1000 karakter (ACCESS_PERIOD_MISSING paling belakang) dan
+     * ditimpa tahanan D3 berikutnya, sedangkan catatan backfill tidak ditimpa. Atribut yang tidak ada dibaca kosong.
+     */
+    public function carriesFallbackPeriod(): bool
+    {
+        return str_contains((string) $this->getAttribute('alasan_catatan'), self::REASON_ACCESS_PERIOD_MISSING)
+            || str_contains((string) $this->getAttribute('catatan_backfill'), PostPurchasePeriodResolver::NOTE_FALLBACK);
     }
 
     /** L-7: nama, email, dan NPWP pembeli di payload sudah dikosongkan oleh retensi K-U2: baris itu final. */

@@ -42,11 +42,14 @@ class FmsOutboxActions
     /**
      * @param  string  $action  salah satu FmsTindakanAdmin::AKSI
      * @param  bool  $approvePeriod  persetujuan finance atas periode akses cadangan (tanggal bayar + 365 hari)
+     * @param  string|null  $reasonToken  sidik jari alasan yang DILIHAT admin (FmsReasonToken saat halaman dimuat); bila diberikan dan
+     *                                    berbeda dari keadaan baris yang dikunci, Lepas dan Kirim ulang ditolak 'alasan_berubah' tanpa
+     *                                    efek samping (alasan yang muncul sesudah halaman dimuat tidak ikut disetujui). null = tanpa pemeriksaan
      *
      * @throws AuthorizationException bila aktor bukan admin
      * @throws \InvalidArgumentException bila tindakan tidak dikenal (kesalahan pemrograman, bukan masukan pengguna)
      */
-    public function perform(string $action, int $outboxId, User $actor, string $note, bool $approvePeriod = false): ActionResult
+    public function perform(string $action, int $outboxId, User $actor, string $note, bool $approvePeriod = false, ?string $reasonToken = null): ActionResult
     {
         if (! in_array($action, FmsTindakanAdmin::AKSI, true)) {
             throw new \InvalidArgumentException('Tindakan outbox tidak dikenal.');
@@ -73,7 +76,7 @@ class FmsOutboxActions
         }
 
         try {
-            return DB::transaction(fn () => $this->apply($action, $outboxId, $admin, $clean, $approvePeriod));
+            return DB::transaction(fn () => $this->apply($action, $outboxId, $admin, $clean, $approvePeriod, $reasonToken));
         } catch (\Throwable $e) {
             // Galat database membatalkan seluruh transaksi (tidak ada perubahan setengah jalan) dan tetap naik supaya pemanggil
             // menampilkannya sebagai kegagalan menyimpan. Dibungkus tanpa SQL/bindings: pesan QueryException memuat payload beku
@@ -82,7 +85,7 @@ class FmsOutboxActions
         }
     }
 
-    private function apply(string $action, int $outboxId, User $admin, string $note, bool $approvePeriod): ActionResult
+    private function apply(string $action, int $outboxId, User $admin, string $note, bool $approvePeriod, ?string $reasonToken): ActionResult
     {
         // Baris dicari ulang dan DIKUNCI: status yang dipakai memutuskan adalah status saat ini, bukan yang dilihat admin di layar.
         $row = FmsOutbox::whereKey($outboxId)->lockForUpdate()->first();
@@ -95,6 +98,14 @@ class FmsOutboxActions
 
         if ($refusal !== null) {
             return ActionResult::refused($refusal[0], $refusal[1]);
+        }
+
+        // Tinjauan F-1: Lepas dan Kirim ulang MENYETUJUI alasan keadaan yang berlaku saat ini. Yang disetujui harus yang dilihat admin:
+        // alasan (mis. tanda D3) yang muncul sesudah halaman dimuat tidak boleh ikut disetujui diam-diam.
+        if ($reasonToken !== null
+            && in_array($action, [FmsTindakanAdmin::AKSI_LEPAS, FmsTindakanAdmin::AKSI_KIRIM_ULANG], true)
+            && ! hash_equals((new FmsReasonToken($this->writer))->for($row), $reasonToken)) {
+            return ActionResult::refused('alasan_berubah', 'Alasan baris berubah sejak halaman dimuat. Tinjau alasan terbaru di halaman ini, lalu ulangi tindakan.');
         }
 
         return match ($action) {
@@ -183,8 +194,7 @@ class FmsOutboxActions
 
         // Periode cadangan (tanggal bayar + 365 hari) hanya boleh dikirim dengan persetujuan finance yang eksplisit (kontrak bagian 7).
         // Mencakup baris backfill yang membawa periode cadangan di payload yang sudah lengkap.
-        $needsApproval = ($fresh !== null && $fresh->usedFallbackPeriod)
-            || str_contains((string) $row->alasan_catatan, FmsOutbox::REASON_ACCESS_PERIOD_MISSING);
+        $needsApproval = ($fresh !== null && $fresh->usedFallbackPeriod) || $row->carriesFallbackPeriod();
 
         if ($needsApproval && ! $approvePeriod) {
             return $this->periodApprovalRefusal();
@@ -214,9 +224,11 @@ class FmsOutboxActions
         $row->forceFill($values)->save();
 
         // Pembayaran ganda: yang dilepas adalah pembayaran PERTAMA. Uang kedua dipastikan punya entri tinjauan internal (tidak pernah
-        // dikirim) supaya refund-nya tidak terlupa begitu baris pertama keluar dari perlu_ditinjau.
-        if ($transaction !== null && isset($approvable[FmsOutbox::REASON_DUPLICATE_PAYMENT])) {
-            $this->writer->ensureDuplicateEntries($transaction, $row);
+        // dikirim) supaya refund-nya tidak terlupa begitu baris pertama keluar dari perlu_ditinjau. Tinjauan SEC-1: sama untuk uang kedua
+        // yang bukan pembayaran ganda (tanda D3 lain, mis. kode lama dibayar dengan nominal berbeda), karena pengirim mengosongkan
+        // alasan_catatan saat baris terkirim dan catatan D3 itu tidak punya jejak lain di outbox.
+        if ($transaction !== null && (isset($approvable[FmsOutbox::REASON_DUPLICATE_PAYMENT]) || isset($approvable[FmsOutbox::REASON_NEEDS_REVIEW]))) {
+            $this->writer->ensureReviewEntries($transaction, $row);
         }
 
         $history = $this->record(FmsTindakanAdmin::AKSI_LEPAS, $row, $admin, $note, $before, approvedPeriod: $needsApproval && $approvePeriod);
@@ -262,6 +274,10 @@ class FmsOutboxActions
             'payload_json' => $fresh->json,
             'payload_sha256' => $fresh->sha256,
             'status' => FmsOutbox::STATUS_PENDING,
+            // Tinjauan F7: alasan penolakan lama (mis. AMOUNT_MISMATCH) tidak lagi berlaku untuk percobaan baru dan tidak boleh tampil
+            // di baris menunggu; jejaknya tetap di riwayat tindakan (alasan_sebelum) dan diganti satu keterangan.
+            'alasan_kode' => null,
+            'alasan_catatan' => 'Dikirim ulang manual ke-'.$manual.' (kunci '.'lms-tx:'.$row->transaction_id.':r'.$manual.').',
             'next_attempt_at' => now(),
             'dilepas_at' => now(),
             'alasan_disetujui' => $approved === [] ? null : implode(',', $approved),

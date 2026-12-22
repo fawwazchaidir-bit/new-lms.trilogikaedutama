@@ -250,11 +250,18 @@ class FmsOutboxSender
                 'alasan_kode' => ($held || $closed) ? $current->alasan_kode : null,
             ];
 
-            // L-7 (butir c): tanda D3 yang jatuh selagi permintaan berjalan juga dicatat sebagai "ditandai sesudah kirim". Hanya bila
-            // kolomnya ada (kode terpasang sebelum migrasi L-7).
-            if ($held && array_key_exists('ditandai_setelah_kirim_at', $current->getAttributes())) {
-                $values['ditandai_setelah_kirim_at'] = now();
-                $values['ditandai_setelah_kirim_catatan'] = Str::limit((string) $current->alasan_catatan, 1000, '');
+            // L-7 (butir c): tanda D3 yang jatuh selagi permintaan berjalan juga dicatat sebagai "ditandai sesudah kirim". Tiap kolom
+            // hanya bila ada (kode terpasang sebelum migrasi L-7, atau migrasi kolom yang terhenti di tengah: tinjauan RV-D3-1).
+            if ($held) {
+                $columns = $current->getAttributes();
+
+                if (array_key_exists('ditandai_setelah_kirim_at', $columns)) {
+                    $values['ditandai_setelah_kirim_at'] = now();
+                }
+
+                if (array_key_exists('ditandai_setelah_kirim_catatan', $columns)) {
+                    $values['ditandai_setelah_kirim_catatan'] = Str::limit((string) $current->alasan_catatan, 1000, '');
+                }
             }
 
             FmsOutbox::whereKey($row->id)

@@ -457,10 +457,10 @@ class FmsOutboxActionsPageTest extends TestCase
 
         $service = Mockery::mock(FmsOutboxActions::class);
         $service->shouldReceive('perform')->once()
-            ->with('tutup', $row->id, Mockery::on(fn ($actor) => $actor instanceof User && $actor->is($admin)), self::NOTE, false)
+            ->with('tutup', $row->id, Mockery::on(fn ($actor) => $actor instanceof User && $actor->is($admin)), self::NOTE, false, Mockery::type('string'))
             ->andReturn(ActionResult::success('Baris ditutup tanpa kwitansi.', 1));
         $service->shouldReceive('perform')->once()
-            ->with('lepas', $row->id, Mockery::on(fn ($actor) => $actor->is($admin)), 'Periode sudah disetujui finance.', true)
+            ->with('lepas', $row->id, Mockery::on(fn ($actor) => $actor->is($admin)), 'Periode sudah disetujui finance.', true, Mockery::type('string'))
             ->andReturn(ActionResult::refused('status_tidak_sah', 'Tindakan Lepas ke antrean tidak berlaku untuk baris berstatus menunggu.'));
         $this->app->instance(FmsOutboxActions::class, $service);
 

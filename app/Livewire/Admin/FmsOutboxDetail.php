@@ -10,6 +10,7 @@ use App\Services\Fms\FmsOutboxSchema;
 use App\Services\Fms\FmsOutboxTransitions;
 use App\Services\Fms\FmsOutboxWriteException;
 use App\Services\Fms\FmsOutboxWriter;
+use App\Services\Fms\FmsReasonToken;
 use App\Services\Fms\PayloadCompleteness;
 use App\Support\FmsConfig;
 use App\Support\FmsNoteSanitizer;
@@ -65,6 +66,14 @@ class FmsOutboxDetail extends Component
     #[Locked]
     public string $pesanKode = '';
 
+    /**
+     * Sidik jari alasan baris yang DILIHAT admin (FmsReasonToken), diisi saat dimuat dan sesudah tiap tindakan. Dikirim
+     * kembali ke layanan: bila alasan berubah sejak itu (mis. tanda D3 baru), Lepas dan Kirim ulang ditolak sampai halaman dibaca ulang.
+     * Terkunci: klien tidak dapat menyetelnya.
+     */
+    #[Locked]
+    public string $alasanToken = '';
+
     /** Kolom baris yang dimuat untuk halaman ini: eksplisit, TANPA payload_json. */
     private const COLUMNS = [
         'id', 'transaction_id', 'target', 'kind', 'dedupe_key', 'status', 'alasan_kode', 'alasan_catatan', 'order_id',
@@ -90,6 +99,22 @@ class FmsOutboxDetail extends Component
         }
 
         $this->outboxId = $id;
+        $this->alasanToken = $this->currentToken();
+    }
+
+    /** Sidik jari alasan baris saat ini (kosong bila tabel belum ada atau baris tidak ada). Hanya kolom yang dibutuhkan, tanpa payload. */
+    private function currentToken(): string
+    {
+        if (! FmsOutboxWriter::tableExists() || $this->outboxId < 1) {
+            return '';
+        }
+
+        $row = OutboxRow::query()
+            ->select(['id', 'transaction_id', 'status', 'alasan_kode', 'alasan_catatan', 'gross_amount'])
+            ->whereKey($this->outboxId)
+            ->first();
+
+        return $row === null ? '' : app(FmsReasonToken::class)->for($row);
     }
 
     // -------------------------------------------------------------------------------------------------------- tindakan
@@ -140,7 +165,7 @@ class FmsOutboxDetail extends Component
 
         try {
             // Id SELALU properti terkunci, bukan argumen: klien tidak dapat menyebut baris lain.
-            $result = app(FmsOutboxActions::class)->perform($aksi, $this->outboxId, $actor, $this->catatan, $this->setujuiPeriode);
+            $result = app(FmsOutboxActions::class)->perform($aksi, $this->outboxId, $actor, $this->catatan, $this->setujuiPeriode, $this->alasanToken === '' ? null : $this->alasanToken);
         } catch (AuthorizationException) {
             abort(403);
         } catch (\Throwable $e) {
@@ -160,6 +185,8 @@ class FmsOutboxDetail extends Component
         $this->pesan = $result->message;
         $this->pesanOk = $result->ok;
         $this->pesanKode = $result->code;
+        // Halaman dirender ulang segera sesudah ini dengan keadaan terbaru: yang dilihat admin sekarang itulah yang disetujui pada klik berikutnya.
+        $this->alasanToken = $this->currentToken();
 
         if ($result->ok) {
             // Berhasil: formulir dikosongkan supaya klik berikutnya tidak membawa catatan lama. Yang ditolak dibiarkan terisi.
@@ -234,8 +261,7 @@ class FmsOutboxDetail extends Component
     /** Kotak persetujuan periode hanya bila baris membawa ACCESS_PERIOD_MISSING, atau sesudah layanan memintanya. */
     private function needsPeriodApproval(OutboxRow $row): bool
     {
-        return str_contains((string) $row->alasan_catatan, OutboxRow::REASON_ACCESS_PERIOD_MISSING)
-            || $this->pesanKode === 'perlu_persetujuan_periode';
+        return $row->carriesFallbackPeriod() || $this->pesanKode === 'perlu_persetujuan_periode';
     }
 
     /**

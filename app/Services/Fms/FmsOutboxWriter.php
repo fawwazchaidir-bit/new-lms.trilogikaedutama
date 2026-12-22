@@ -258,9 +258,18 @@ class FmsOutboxWriter
     private function recordReviewEntries(Transaction $transaction, FmsOutbox $sale, Collection $duplicates): void
     {
         $this->recordDuplicateEntries($transaction, $sale, $duplicates);
+        $this->recordResidualEntries($transaction, $sale, $duplicates, 'Transaksi bertanda perlu tinjauan sesudah penjualan terkirim: ');
+    }
 
-        // Satu entri per BARIS catatan: needs_review_note bertambah terus (tiap penandaan D3 menambah satu baris), jadi kunci yang
-        // dihitung dari gabungan seluruh sisa catatan berubah pada tiap penandaan baru dan mengulang kejadian lama sebagai entri baru.
+    /**
+     * Satu entri per BARIS catatan: needs_review_note bertambah terus (tiap penandaan D3 menambah satu baris), jadi kunci yang
+     * dihitung dari gabungan seluruh sisa catatan berubah pada tiap penandaan baru dan mengulang kejadian lama sebagai entri baru.
+     * Kunci 'review:<sha1 baris>' sama untuk kejadian yang sama, apa pun awalan teksnya (idempoten antar jalur).
+     *
+     * @param  Collection<int, TransactionCode>  $duplicates
+     */
+    private function recordResidualEntries(Transaction $transaction, FmsOutbox $sale, Collection $duplicates, string $prefix): void
+    {
         foreach ($this->residualNoteLines($transaction, $duplicates) as $line) {
             $this->createOnce(
                 ['transaction_id' => $transaction->getKey(), 'target' => FmsOutbox::TARGET_REVIEW, 'dedupe_key' => 'review:'.sha1($line)],
@@ -268,7 +277,7 @@ class FmsOutboxWriter
                     'kind' => FmsOutbox::KIND_REVIEW,
                     'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
                     'alasan_kode' => FmsOutbox::REASON_NEEDS_REVIEW,
-                    'alasan_catatan' => Str::limit('Transaksi bertanda perlu tinjauan sesudah penjualan terkirim: '.self::safeNote($line), self::MAX_NOTE, ''),
+                    'alasan_catatan' => Str::limit($prefix.self::safeNote($line), self::MAX_NOTE, ''),
                     'order_id' => Str::limit((string) $sale->order_id, self::MAX_ORDER_ID, ''),
                     'gross_amount' => (int) $sale->gross_amount,
                     'attempts' => 0,
@@ -307,6 +316,20 @@ class FmsOutboxWriter
     }
 
     /**
+     * L-7 (tinjauan SEC-1): sama dengan ensureDuplicateEntries(), ditambah satu entri 'review:<sha1 baris>' per baris catatan D3 sisa
+     * (mis. kode lama dibayar dengan nominal berbeda: uang kedua yang BUKAN pembayaran ganda). Dipanggil saat baris yang ditahan karena
+     * tanda D3 dilepas: pengirim mengosongkan alasan_catatan begitu baris terkirim, jadi tanpa entri ini uang kedua itu hanya terlihat
+     * di D3. Kejadian yang sama tetapi tiba sesudah terkirim sudah menghasilkan entri yang sama (kunci sama). Idempoten.
+     */
+    public function ensureReviewEntries(Transaction $transaction, FmsOutbox $sale): void
+    {
+        $duplicates = $this->duplicateCodes($transaction);
+
+        $this->recordDuplicateEntries($transaction, $sale, $duplicates);
+        $this->recordResidualEntries($transaction, $sale, $duplicates, 'Transaksi bertanda perlu tinjauan; baris penjualan dilepas admin ke antrean: ');
+    }
+
+    /**
      * L-7: pastikan uang KEDUA pada pembayaran ganda punya entri tinjauan internal 'dup:<kode>' (tidak pernah dikirim) ketika baris
      * penjualan PERTAMA dilepas ke antrean: tanpa entri itu refund uang kedua tidak punya jejak di outbox. Idempoten.
      */
@@ -325,7 +348,13 @@ class FmsOutboxWriter
      */
     private function annotateAfterSend(FmsOutbox $row, Transaction $transaction, Collection $duplicates): void
     {
-        if (! array_key_exists('ditandai_setelah_kirim_at', $row->getAttributes())) {
+        // Tiap kolom L-7 diperiksa SENDIRI-SENDIRI (tinjauan RV-D3-1): migrasi kolom menjalankan satu ALTER per kolom dan DDL MySQL tidak
+        // transaksional, jadi migrasi yang terhenti di tengah meninggalkan sebagian kolom. Kolom yang ada ditulis, yang tidak ada dilewati.
+        $attributes = $row->getAttributes();
+        $hasMarker = array_key_exists('ditandai_setelah_kirim_at', $attributes);
+        $hasNote = array_key_exists('ditandai_setelah_kirim_catatan', $attributes);
+
+        if (! $hasMarker && ! $hasNote) {
             return;
         }
 
@@ -339,17 +368,24 @@ class FmsOutboxWriter
             $lines[] = FmsOutbox::REASON_NEEDS_REVIEW.': '.self::safeNote($line);
         }
 
-        $existing = (string) ($row->getAttribute('ditandai_setelah_kirim_catatan') ?? '');
+        $existing = $hasNote ? (string) ($row->getAttribute('ditandai_setelah_kirim_catatan') ?? '') : '';
         $new = array_values(array_filter($lines, fn (string $line) => $line !== '' && ! Str::contains($existing, $line)));
 
         if ($new === []) {
             return;
         }
 
-        $row->forceFill([
-            'ditandai_setelah_kirim_at' => $row->getAttribute('ditandai_setelah_kirim_at') ?? now(),
-            'ditandai_setelah_kirim_catatan' => Str::limit($existing === '' ? implode('; ', $new) : $existing.'; '.implode('; ', $new), self::MAX_NOTE, ''),
-        ])->save();
+        $values = [];
+
+        if ($hasMarker) {
+            $values['ditandai_setelah_kirim_at'] = $row->getAttribute('ditandai_setelah_kirim_at') ?? now();
+        }
+
+        if ($hasNote) {
+            $values['ditandai_setelah_kirim_catatan'] = Str::limit($existing === '' ? implode('; ', $new) : $existing.'; '.implode('; ', $new), self::MAX_NOTE, '');
+        }
+
+        $row->forceFill($values)->save();
     }
 
     // ------------------------------------------------------------------------------------------------------ pemeriksaan ulang
