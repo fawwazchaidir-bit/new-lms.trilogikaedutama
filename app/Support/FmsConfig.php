@@ -70,15 +70,35 @@ final class FmsConfig
     /** Bawaan umur retensi payload (K-U2): 90 hari sesudah status akhir. */
     public const DEFAULT_RETENTION_DAYS = 90;
 
+    /**
+     * L-7b (minor #50, U-33): batas bawah umur retensi (hari). Pembersihan tidak dapat dibatalkan dan finance masih membutuhkan data
+     * penjualan untuk rekonsiliasi dan tutup buku, jadi umur di bawah ini tidak berlaku dari pengaturan (FMS_RETENTION_DAYS) dan
+     * hanya dapat dipakai sekali jalan lewat `fms:outbox-prune --days=N --force`.
+     */
+    public const RETENTION_FLOOR_DAYS = 60;
+
     /** Bawaan jeda minimal antar email ringkasan (menit). */
     public const DEFAULT_REVIEW_NOTIFY_INTERVAL = 60;
 
-    /** L-7 (K-U2): umur (hari) sebelum data pribadi pembeli di payload baris terkirim atau ditutup dikosongkan. Nilai kurang dari 1 jatuh ke bawaan. */
+    /**
+     * L-7 (K-U2): umur (hari) sebelum data pribadi pembeli di payload baris terkirim atau ditutup dikosongkan. L-7b: nilai di bawah
+     * batas aman (RETENTION_FLOOR_DAYS, 60 hari) TIDAK berlaku dan jatuh ke bawaan 90, sama seperti nilai kosong, nol, negatif, atau
+     * bukan angka. Satu-satunya titik baca umur dari pengaturan, jadi pemanggil mana pun tidak dapat memakai umur yang kurang aman.
+     * Nilai yang ditolak karena di bawah batas dilaporkan oleh retentionDaysBelowFloor().
+     */
     public static function retentionDays(): int
     {
         $days = (int) config('fms.retention_days');
 
-        return $days >= 1 ? $days : self::DEFAULT_RETENTION_DAYS;
+        return $days >= self::RETENTION_FLOOR_DAYS ? $days : self::DEFAULT_RETENTION_DAYS;
+    }
+
+    /** L-7b: nilai FMS_RETENTION_DAYS yang diisi tetapi di bawah batas aman (1 sampai 59) dan karena itu diabaikan; null bila tidak ada. */
+    public static function retentionDaysBelowFloor(): ?int
+    {
+        $days = (int) config('fms.retention_days');
+
+        return $days >= 1 && $days < self::RETENTION_FLOOR_DAYS ? $days : null;
     }
 
     /** L-7: alamat email ringkasan finance, atau null (kosong atau tidak sah = fitur mati). */

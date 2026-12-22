@@ -7,11 +7,18 @@ use App\Services\Fms\FmsOutboxPruner;
 use App\Services\Fms\FmsPruneReport;
 use App\Support\FmsConfig;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 /**
  * L-7 (butir f, keputusan pemilik K-U2): retensi data pembeli di outbox FMS. Untuk baris terkirim atau ditutup yang berumur lebih
- * dari N hari (bawaan 90), nama, email, dan NPWP pembeli di payload_json dikosongkan dan waktunya dicatat (pii_purged_at).
- * Identitas penjualan tetap. Baris menunggu, gagal, dan perlu_ditinjau TIDAK disentuh.
+ * dari N hari (bawaan 90), nama pembeli, email pembeli, nama perusahaan, dan NPWP di payload_json dikosongkan (L-7b: nama perusahaan
+ * ikut, keputusan pemilik 22 Des 2026) dan waktunya dicatat (pii_purged_at). Identitas penjualan tetap. Baris menunggu, gagal, dan
+ * perlu_ditinjau TIDAK disentuh.
+ *
+ * L-7b (minor #50, U-33): batas aman umur 60 hari. Pembersihan tidak dapat dibatalkan dan finance masih membutuhkan datanya untuk
+ * rekonsiliasi. FMS_RETENTION_DAYS di bawah 60 tidak berlaku (dipakai bawaan 90, dengan peringatan di keluaran dan log tiap eksekusi).
+ * --days=N di bawah 60 DITOLAK tanpa --force (galat, kode keluar 1, tidak ada baris yang dibaca atau ditulis); --dry-run boleh
+ * melapor (tanpa penulisan). --force hanya berlaku bersama --days.
  *
  * Dijalankan cron cPanel TERSENDIRI sekali sehari (docs/ops/CRON-CPANEL.md bagian 13a), gaya yang sama dengan fms:send-outbox: BUKAN
  * dari schedule:run (yang belum terpasang di produksi) dan tidak didaftarkan di routes/console.php. Aman dijalankan tumpang tindih
@@ -24,15 +31,28 @@ use Illuminate\Console\Command;
 class PruneFmsOutbox extends Command
 {
     protected $signature = 'fms:outbox-prune
-        {--days= : Umur (hari) di atas mana baris final dibersihkan (bawaan FMS_RETENTION_DAYS, 90)}
+        {--days= : Umur (hari) di atas mana baris final dibersihkan (bawaan FMS_RETENTION_DAYS, 90; di bawah 60 hanya dengan --force)}
+        {--force : Izinkan --days di bawah batas aman 60 hari (pembersihan tidak dapat dibatalkan); hanya berlaku bersama --days}
         {--limit= : Maksimal baris dibersihkan per eksekusi (bawaan 1000; sisanya dikerjakan eksekusi berikutnya)}
         {--dry-run : Hanya menghitung: tidak ada baris yang diubah}';
 
-    protected $description = 'K-U2: kosongkan nama, email, dan NPWP pembeli di payload outbox FMS yang terkirim atau ditutup lebih dari 90 hari';
+    protected $description = 'K-U2: kosongkan nama, email, nama perusahaan, dan NPWP pembeli di payload outbox FMS yang terkirim atau ditutup lebih dari 90 hari';
 
     public function handle(FmsOutboxPruner $pruner): int
     {
         $days = FmsConfig::retentionDays();
+        $dry = (bool) $this->option('dry-run');
+        $force = (bool) $this->option('force');
+        $floor = FmsConfig::RETENTION_FLOOR_DAYS;
+        /** @var list<string> peringatan yang dicetak di keluaran (tanpa data pribadi) */
+        $warnings = [];
+
+        if ($force && $this->option('days') === null) {
+            // --force tidak dapat melonggarkan nilai FMS_RETENTION_DAYS (env di bawah batas tidak berlaku dan tidak dapat dipaksa).
+            $this->error('--force hanya berlaku bersama --days=N (nilai FMS_RETENTION_DAYS di bawah batas aman tidak dapat dipaksa). Tidak ada yang diubah.');
+
+            return self::FAILURE;
+        }
 
         if ($this->option('days') !== null) {
             $raw = (string) $this->option('days');
@@ -44,6 +64,32 @@ class PruneFmsOutbox extends Command
             }
 
             $days = (int) $raw;
+
+            if ($days < $floor) {
+                if (! $force && ! $dry) {
+                    // Galat TANPA satu pun pembacaan atau penulisan baris outbox. Crontab membuang keluaran: catat juga di log aplikasi.
+                    Log::warning('fms.prune_days_below_floor', ['days' => $days, 'floor' => $floor]);
+                    $this->error("--days={$days} di bawah batas aman {$floor} hari. Pembersihan tidak dapat dibatalkan; tidak ada yang diubah. Periksa dulu dengan --dry-run, lalu ulangi dengan --force bila memang disengaja.");
+
+                    return self::FAILURE;
+                }
+
+                if ($force) {
+                    Log::warning('fms.prune_below_floor_forced', ['days' => $days, 'floor' => $floor, 'dry_run' => $dry]);
+                    $warnings[] = "PERINGATAN: --days={$days} di bawah batas aman {$floor} hari dijalankan karena --force; pembersihan tidak dapat dibatalkan.";
+                } else {
+                    $warnings[] = "PERINGATAN: --days={$days} di bawah batas aman {$floor} hari; eksekusi nyata ditolak tanpa --force (ini hanya laporan --dry-run).";
+                }
+            }
+        } elseif (($below = FmsConfig::retentionDaysBelowFloor()) !== null) {
+            // FMS_RETENTION_DAYS 1..59: tidak berlaku. Cron harian tidak boleh gagal start karena salah ketik, jadi bawaan dipakai dan
+            // peringatannya tampil di ~/fms-prune.log SETIAP eksekusi (juga yang tanpa pekerjaan) supaya salah ketik terlihat.
+            Log::warning('fms.retention_env_below_floor', ['value' => $below, 'floor' => $floor]);
+            $warnings[] = "PERINGATAN: FMS_RETENTION_DAYS={$below} di bawah batas aman {$floor} hari dan tidak berlaku; dipakai bawaan ".FmsConfig::DEFAULT_RETENTION_DAYS.' hari. Umur lebih pendek hanya sekali jalan lewat --days=N --force.';
+        }
+
+        foreach ($warnings as $warning) {
+            $this->warn($warning);
         }
 
         $limit = FmsOutboxPruner::DEFAULT_LIMIT;
@@ -60,7 +106,6 @@ class PruneFmsOutbox extends Command
             $limit = (int) $raw;
         }
 
-        $dry = (bool) $this->option('dry-run');
         $report = $pruner->run($days, $dry, $limit);
 
         $this->print($report);

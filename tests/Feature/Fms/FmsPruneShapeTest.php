@@ -17,7 +17,7 @@ use Tests\TestCase;
  * L-7 (tinjauan SEC-2): prune K-U2 tidak boleh menandai baris "dibersihkan" bila data pembeli masih ada karena payload berbentuk
  * tak terduga (buyer atau company berupa teks atau daftar, bukan objek). Baris seperti itu dilaporkan, dibiarkan apa adanya (byte
  * sama), dan TIDAK ditandai pii_purged_at, sama seperti payload bukan JSON (U-24): menandainya menyembunyikan kebocoran retensi
- * dan membuat baris itu final padahal datanya masih ada. Bentuk standar tetap dibersihkan tepat tiga bidang.
+ * dan membuat baris itu final padahal datanya masih ada. Bentuk standar tetap dibersihkan tepat empat bidang (L-7b: nama perusahaan ikut).
  */
 class FmsPruneShapeTest extends TestCase
 {
@@ -129,7 +129,7 @@ class FmsPruneShapeTest extends TestCase
         $this->assertNull($decoded['buyer']['name']);
         $this->assertNull($decoded['buyer']['email']);
         $this->assertNull($decoded['company']['npwp']);
-        $this->assertSame('PT Uji', $decoded['company']['name']);
+        $this->assertNull($decoded['company']['name'], 'L-7b: nama perusahaan ikut dikosongkan (keputusan pemilik 22 Des 2026)');
         $this->assertStringNotContainsString('bentuk tak terduga', $output, 'tanpa baris aneh tidak ada peringatan');
     }
 

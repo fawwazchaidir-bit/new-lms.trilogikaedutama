@@ -11,15 +11,19 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * L-7 (butir f, keputusan pemilik K-U2): retensi data pembeli di outbox. Untuk baris 'sale' berstatus terkirim atau ditutup yang
- * berumur LEBIH DARI N hari (bawaan 90, FMS_RETENTION_DAYS), TEPAT tiga bidang di payload_json dikosongkan (diganti null): nama
- * pembeli, email pembeli, dan NPWP perusahaan. Waktunya dicatat di pii_purged_at.
+ * berumur LEBIH DARI N hari (bawaan 90, FMS_RETENTION_DAYS), TEPAT empat bidang di payload_json dikosongkan (diganti null): nama
+ * pembeli, email pembeli, nama perusahaan, dan NPWP perusahaan (pembeli perorangan tanpa perusahaan: dua bidang). Waktunya dicatat di
+ * pii_purged_at.
+ *
+ * L-7b (keputusan pemilik 22 Des 2026, menutup U-12): nama perusahaan IKUT dikosongkan. Pembeli perorangan memakai nama usahanya
+ * sendiri sebagai nama perusahaan, jadi itu data pribadi.
  *
  * Yang TETAP: identitas penjualan (lms_transaction_id, order_id, midtrans_transaction_id, nominal, kode produk, periode akses,
- * voucher, nama perusahaan) di payload, dan seluruh kolom lain baris (order_id, gross_amount, receipt_number, payload_sha256, ...).
- * Nama perusahaan sengaja dipertahankan: ia badan usaha, bukan orang (usulan keputusan U-12; satu konstanta bila pemilik ingin
- * ikut mengosongkannya). payload_sha256 dipertahankan sebagai bukti byte yang dulu dikirim; sesudah prune ia tidak lagi sama dengan
- * hash payload_json tersimpan, dan itu sah karena pii_purged_at menjelaskannya dan baris final tidak pernah lagi diperiksa ulang
- * sebelum kirim (hanya baris menunggu).
+ * voucher) di payload, dan seluruh kolom lain baris (order_id, gross_amount, receipt_number, payload_sha256, ...).
+ * payload_sha256 dipertahankan sebagai bukti byte yang dulu dikirim; sesudah prune ia tidak lagi sama dengan hash payload_json
+ * tersimpan, dan itu sah karena pii_purged_at menjelaskannya dan baris final tidak pernah lagi diperiksa ulang sebelum kirim (hanya
+ * baris menunggu). Risikonya dicatat di dokumen (bukti isi yang dikirim tidak dapat lagi dicocokkan byte demi byte dengan payload
+ * tersimpan); tidak diubah.
  *
  * Umur: terkirim dari sent_at, ditutup dari ditutup_at (cadangan updated_at bila kosong). Baris menunggu, gagal, perlu_ditinjau, dan
  * entri 'review' TIDAK pernah disentuh (belum final: finance masih membutuhkan datanya). Baris yang sudah dibersihkan final: tidak
@@ -37,12 +41,13 @@ class FmsOutboxPruner
     public const DEFAULT_CHUNK = 200;
 
     /**
-     * Bidang pribadi pembeli di payload: [induk, kunci]. SATU-SATUNYA daftar bidang yang dikosongkan. company.name sengaja TIDAK ada
-     * (U-12); menambahkannya ke sini cukup untuk ikut mengosongkannya.
+     * Bidang pribadi pembeli di payload: [induk, kunci]. SATU-SATUNYA daftar bidang yang dikosongkan. company.name ikut sejak L-7b
+     * (keputusan pemilik 22 Des 2026, U-12).
      */
     public const PII_PATHS = [
         ['buyer', 'name'],
         ['buyer', 'email'],
+        ['company', 'name'],
         ['company', 'npwp'],
     ];
 

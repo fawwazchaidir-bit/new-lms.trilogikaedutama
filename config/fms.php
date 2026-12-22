@@ -74,8 +74,9 @@ return [
     'batch_size' => (int) (env('FMS_SEND_BATCH') ?: 25),
 
     /*
-    | L-7 (K-U2): umur (hari) baris terkirim atau ditutup sebelum nama, email, dan NPWP pembeli di payload_json dikosongkan oleh
-    | fms:outbox-prune. Bawaan 90 hari; nilai kurang dari 1 jatuh ke bawaan.
+    | L-7 (K-U2): umur (hari) baris terkirim atau ditutup sebelum nama pembeli, email pembeli, nama perusahaan, dan NPWP di payload_json
+    | dikosongkan oleh fms:outbox-prune. Bawaan 90 hari. L-7b: nilai di bawah batas aman 60 hari tidak berlaku (FmsConfig::retentionDays()
+    | memakai bawaan 90 dan perintah menampilkan peringatan); nilai kosong, nol, negatif, atau bukan angka juga jatuh ke bawaan.
     */
     'retention_days' => (int) (env('FMS_RETENTION_DAYS') ?: 90),
 
