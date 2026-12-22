@@ -17,8 +17,10 @@ use Illuminate\Support\Str;
  *
  *  - lepas        : Lepas ke antrean (perlu_ditinjau -> menunggu). Payload beku dikirim apa adanya bila lengkap; dibangun ulang SEKALI
  *                   hanya bila belum lengkap dan baris belum pernah dicoba (mis. kode produk baru diisi). Kunci Idempotency tetap.
- *  - tutup        : Tutup tanpa kwitansi (perlu_ditinjau -> ditutup, final). Uang dikembalikan lewat refund Midtrans oleh finance.
- *  - coba_lagi    : Coba lagi (gagal -> menunggu) sesudah konfigurasi diperbaiki. Isi dan kunci tidak berubah.
+ *  - tutup        : Tutup tanpa kwitansi (perlu_ditinjau -> ditutup, final; L-7b: juga gagal -> ditutup untuk penjualan, keputusan pemilik
+ *                   22 Des 2026). Uang dikembalikan lewat refund Midtrans oleh finance. Menutup baris penanda penahanan target melepas penahanan.
+ *  - coba_lagi    : Coba lagi (gagal -> menunggu) sesudah konfigurasi diperbaiki. Isi dan kunci tidak berubah. Pada baris penanda penahanan
+ *                   target (L-7b) ini juga melepas penahanan.
  *  - kirim_ulang  : Kirim ulang manual sesudah penolakan FMS (perlu_ditinjau dengan alasan jawaban FMS -> menunggu). Payload SELALU
  *                   dibangun ulang dan kunci Idempotency baru 'lms-tx:<id>:r<n>' (n = percobaan_manual + 1).
  *
@@ -118,6 +120,7 @@ class FmsOutboxActions
 
     // ------------------------------------------------------------------------------------------------------------- tutup
 
+    /** Tutup: perlu_ditinjau atau gagal (L-7b) -> ditutup. Umur retensi K-U2 baris ini dihitung dari ditutup_at. */
     private function close(FmsOutbox $row, User $admin, string $note): ActionResult
     {
         $before = $this->snapshot($row);

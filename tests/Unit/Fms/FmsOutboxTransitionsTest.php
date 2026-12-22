@@ -58,7 +58,8 @@ class FmsOutboxTransitionsTest extends TestCase
 
         foreach ([self::LEPAS, self::TUTUP, self::ULANG] as $action) {
             foreach ([FmsOutbox::STATUS_PENDING, FmsOutbox::STATUS_SENT, FmsOutbox::STATUS_FAILED, FmsOutbox::STATUS_CLOSED] as $status) {
-                $cases["{$action} dari {$status}"] = [$action, ['status' => $status], 'status_tidak_sah'];
+                // L-7b (keputusan pemilik 22 Des 2026, U-4): Tutup dari gagal sah; semua kombinasi lain tetap tidak sah.
+                $cases["{$action} dari {$status}"] = [$action, ['status' => $status], ($action === self::TUTUP && $status === FmsOutbox::STATUS_FAILED) ? null : 'status_tidak_sah'];
             }
         }
 
@@ -121,7 +122,7 @@ class FmsOutboxTransitionsTest extends TestCase
         $this->assertSame([self::LEPAS, self::TUTUP], FmsOutboxTransitions::actionsFor($this->row(['alasan_kode' => 'OVER_LIMIT']), $now));
         $this->assertSame([self::TUTUP, self::ULANG], FmsOutboxTransitions::actionsFor($this->row(['alasan_kode' => 'PERIOD_CLOSED']), $now));
         $this->assertSame([self::TUTUP], FmsOutboxTransitions::actionsFor($this->row(['alasan_kode' => 'FMS_NO_RECEIPT']), $now));
-        $this->assertSame([self::COBA], FmsOutboxTransitions::actionsFor($this->row(['status' => FmsOutbox::STATUS_FAILED]), $now));
+        $this->assertSame([self::TUTUP, self::COBA], FmsOutboxTransitions::actionsFor($this->row(['status' => FmsOutbox::STATUS_FAILED]), $now), 'L-7b: gagal boleh Coba lagi atau Tutup');
         $this->assertSame([self::TUTUP], FmsOutboxTransitions::actionsFor($this->row(['kind' => FmsOutbox::KIND_REVIEW, 'target' => '*']), $now));
 
         foreach ([FmsOutbox::STATUS_PENDING, FmsOutbox::STATUS_SENT, FmsOutbox::STATUS_CLOSED] as $status) {
