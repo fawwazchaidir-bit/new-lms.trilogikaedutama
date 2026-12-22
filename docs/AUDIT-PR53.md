@@ -34,3 +34,9 @@ Tanggal: 22 Des 2026 · Basis: `main` @ `3efd491` · Head: `46153c6`
 
 - Keputusan pemilik yang dirujuk PR (730 hari; panggilan ulang tidak memperpanjang; enrollment lama tidak diubah; bawaan tanpa batas) dicatat dari sesi koordinasi lain. Auditor memeriksa bahwa kode sesuai dengan keempatnya.
 - Peserta dari web tidak masuk feed FMS (`lms-sales`, K-U1), sehingga aturan ini tidak memengaruhi kontrak FMS.
+
+## 4. Keputusan pemilik (22 Des 2026)
+
+- **U-7 diputuskan:** peserta web memperpanjang **di LMS saja**, dengan harga dan aturan masa akses LMS; web utama tidak menjual perpanjangan.
+- Celah yang ditemukan auditor (tombol perpanjangan ke kursus draf berujung 404, kursus tanpa durasi memberi akses tanpa batas) dan U-6 (teks "Akses selamanya") ditangani di `docs/INSTRUKSI-DEV-L9-PERPANJANGAN-WEB-DI-LMS.md`.
+- L-9 adalah prasyarat sebelum `WEB_ENROLL_ACCESS_DAYS=730` diisi.
