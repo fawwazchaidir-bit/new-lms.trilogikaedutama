@@ -259,6 +259,7 @@ jadi jalankan manual (bagian 7 menjelaskan syarat memasang scheduler). Pola sama
 - Jangan `queue:flush` tanpa izin pemilik; ekspor `jobs` sebelum menghapus baris apa pun.
 - Jangan menempelkan `.env`, kunci, isi `failed_jobs.exception`, atau alamat peserta ke chat/tiket/commit.
 - Jangan memasang cron `fms:send-outbox` (bagian 13) sebelum `FMS_SYNC_ENABLED` dan kredensial target diputuskan pemilik; jangan memasukkannya ke `schedule:run` atau `routes/console.php`, dan jangan menempelkan Key ID, rahasia, atau isi payload FMS ke chat/tiket/commit.
+- Cron L-7 (bagian 13a sampai 13c): `fms:outbox-prune` dan `fms:notify-review` juga entri crontab tersendiri, **bukan** `schedule:run` dan **bukan** `routes/console.php` (itu sebabnya bagian 7 tidak berubah). Jangan memasang `fms:notify-review` sebelum pemilik mengisi `FMS_REVIEW_NOTIFY_EMAIL` (kosong = mati); jangan menjalankan `fms:outbox-backfill --apply` sebelum membaca laporannya dan sebelum pengiriman dinyalakan (bagian 13c); jangan menempelkan keluaran atau isi payload outbox ke chat/tiket/commit.
 
 ## 13. Pengirim outbox FMS (`fms:send-outbox`)
 
@@ -282,3 +283,65 @@ Entri crontab (**tambahkan sebagai baris baru; jangan mengubah baris worker di b
 | Rotasi log | `~/fms-outbox.log` tumbuh dengan `>>`; pangkas seperti bagian 9: `0 3 * * 0 tail -n 1000 "$HOME/fms-outbox.log" > "$HOME/fms-outbox.log.tmp" && cat "$HOME/fms-outbox.log.tmp" > "$HOME/fms-outbox.log" && rm -f "$HOME/fms-outbox.log.tmp"` |
 | Mematikan cepat | Ubah `FMS_SYNC_ENABLED=false` di `.env` (SOP aman `.env`, bagian 7 langkah 5) lalu `config:clear` bila konfigurasi di-cache; atau hapus entri cron. Pelunasan dan checkout tidak terpengaruh dua-duanya. |
 
+### 13a. Retensi data pembeli di outbox (`fms:outbox-prune`, L-7, keputusan pemilik K-U2)
+
+Baris outbox yang sudah `terkirim` atau `ditutup` dan berumur **lebih dari 90 hari** (`FMS_RETENTION_DAYS`) kehilangan tiga bidang pribadi di `payload_json`: nama pembeli, email pembeli, dan NPWP perusahaan. Identitas penjualan (id transaksi, `order_id`, nominal, kode produk, periode akses, nomor kwitansi) tetap. Baris `menunggu`, `gagal`, dan `perlu_ditinjau` tidak disentuh. Rincian: `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 13.
+
+Entri crontab tersendiri, sekali sehari (**tambahkan sebagai baris baru; jangan mengubah baris worker di bagian 2**):
+
+```cron
+17 2 * * * /usr/local/bin/ea-php82 <APP>/artisan fms:outbox-prune >> ~/fms-prune.log 2>&1
+```
+
+| Hal | Perilaku |
+|---|---|
+| Bukan `schedule:run` | Sama dengan bagian 13: `schedule:run` LMS **belum dipasang** di produksi (bagian 7) dan perintah ini **tidak** didaftarkan di `routes/console.php`. Tanpa entri cron di atas, retensi tidak berjalan. |
+| Tidak bergantung pada saklar | Berjalan walau `FMS_SYNC_ENABLED=false`: retensi bukan pengiriman. Perintah ini **tidak pernah** memakai jaringan. |
+| Batas per eksekusi | `--limit` (bawaan 1000 baris). Backlog pertama kali dikerjakan beberapa hari berturut-turut; tidak ada eksekusi yang berjalan lama. |
+| Aman diulang | Idempoten: baris yang sudah dibersihkan (`pii_purged_at` terisi) dilewati. Tumpang tindih aman (kunci baris per baris). |
+| Memeriksa tanpa menulis | `/usr/local/bin/ea-php82 <APP>/artisan fms:outbox-prune --dry-run` (hanya hitungan). `--days=N` menimpa `FMS_RETENTION_DAYS` sekali jalan. |
+| Keluaran | Hanya hitungan; tidak pernah id baris, payload, atau data pembeli. Eksekusi tanpa pekerjaan tidak mencetak apa pun (`-v` untuk ringkasan). |
+| Urutan | Pasang sesudah `php artisan migrate` (migrasi L-7). Sebelum migrasi perintah hanya mencetak satu baris petunjuk dan selesai sukses. |
+| Tidak dapat dibatalkan | Nama, email, dan NPWP yang dikosongkan tidak dapat dipulihkan dari LMS (itu tujuannya). Baris yang sudah dibersihkan final: tidak dapat lagi dilepas atau dikirim ulang dari halaman admin. |
+| Rotasi log | `~/fms-prune.log` hanya berisi baris saat ada pekerjaan, tetapi pangkas seperti bagian 9: `0 3 * * 0 tail -n 1000 "$HOME/fms-prune.log" > "$HOME/fms-prune.log.tmp" && cat "$HOME/fms-prune.log.tmp" > "$HOME/fms-prune.log" && rm -f "$HOME/fms-prune.log.tmp"` |
+
+### 13b. Email ringkasan "perlu ditinjau" ke finance (`fms:notify-review`, L-7)
+
+Satu email berisi **hitungan** (per alasan dan per target, tanggal baris tertua, tautan ke Admin → Outbox FMS) bila ada baris outbox `perlu_ditinjau` yang baru. Tanpa nama, email, NPWP, kode transaksi, atau nominal. Rincian: `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 15.
+
+Entri crontab tersendiri, tiap jam (**baris baru; jangan mengubah baris worker di bagian 2**):
+
+```cron
+5 * * * * /usr/local/bin/ea-php82 <APP>/artisan fms:notify-review >> ~/fms-notify.log 2>&1
+```
+
+| Hal | Perilaku |
+|---|---|
+| **Mati bila alamat kosong** | `FMS_REVIEW_NOTIFY_EMAIL` kosong atau bukan alamat email yang sah = tidak ada email dan tidak ada yang ditulis ke database; perintah hanya mencetak satu baris "mati". Saluran belum dikonfirmasi pemilik (pertanyaan 0-B), jadi **pasang cron ini hanya sesudah pemilik mengisi alamat**. Sengaja bukan `FINANCE_EMAIL` (kotak masuk permintaan invoice, bagian 10). |
+| Bukan antrean email | Dikirim sinkron dari perintah (seperti email tautan masuk), **tidak** lewat worker 1 job per menit (bagian 1-3), jadi tidak berebut jatah email transaksi. Pelunasan dan observer tidak pernah mengirim email. |
+| Bukan `schedule:run` | Sama dengan bagian 13: tidak didaftarkan di `routes/console.php`. |
+| Tidak bergantung pada saklar | Berjalan walau `FMS_SYNC_ENABLED=false` (antrean internal terisi walau pengiriman mati). Tidak memakai jaringan ke FMS dan tidak membaca kredensialnya. |
+| Anti-banjir | Paling sering satu email per `FMS_REVIEW_NOTIFY_INTERVAL` menit (bawaan 60). Baris yang datang dalam jeda masuk email berikutnya. Maksimal 5000 baris per eksekusi. |
+| Aman diulang | Tiap baris ditandai (`finance_notified_at`) saat diklaim, jadi satu baris masuk satu email; eksekusi tumpang tindih aman. Baris yang ditahan lagi atau dilepas lalu ditahan lagi diberi tahu lagi. |
+| Gagal kirim | Perintah tidak gagal: penanda dilepas dan baris dicoba lagi jam berikutnya. Log aplikasi mencatat `fms.notify_failed` dengan kelas galat saja. Hanya bila email gagal **dan** penanda tidak dapat dilepas perintah berstatus gagal; periksa log aplikasi. |
+| Memeriksa tanpa mengirim | `/usr/local/bin/ea-php82 <APP>/artisan fms:notify-review --dry-run` (hitungan saja; tidak mengirim, tidak menandai). |
+| Urutan | Pasang sesudah `php artisan migrate` (migrasi L-7); sebelum itu perintah mencetak satu baris petunjuk. |
+| Rotasi log | `~/fms-notify.log` tumbuh bila ada baris baru; pangkas seperti bagian 9: `0 3 * * 0 tail -n 1000 "$HOME/fms-notify.log" > "$HOME/fms-notify.log.tmp" && cat "$HOME/fms-notify.log.tmp" > "$HOME/fms-notify.log" && rm -f "$HOME/fms-notify.log.tmp"` |
+
+### 13c. Backfill outbox (`fms:outbox-backfill`, L-7): sekali jalan, BUKAN cron
+
+Untuk penjualan yang sudah lunas pada atau sesudah `FMS_SYNC_START_AT` tetapi belum punya baris outbox (mis. kode outbox terpasang terlambat, atau jeda antara deploy dan migrasi). **Jangan dijadwalkan.** Dijalankan manual, sekali, dengan urutan:
+
+```
+/usr/local/bin/ea-php82 <APP>/artisan fms:outbox-backfill                # bawaan: HANYA melaporkan (tidak menulis apa pun); baca hasilnya
+/usr/local/bin/ea-php82 <APP>/artisan fms:outbox-backfill --apply        # menulis baris untuk transaksi yang belum punya
+```
+
+| Hal | Perilaku |
+|---|---|
+| Bawaan aman | Tanpa `--apply` perintah **hanya melaporkan** (`--dry-run` sinonimnya); `--apply` bersama `--dry-run` ditolak. `--from=YYYY-MM-DD` hanya dapat memajukan batas `FMS_SYNC_START_AT`. |
+| Sebelum pengiriman dinyalakan | Jalankan **sebelum** `FMS_SYNC_ENABLED=true`: baris yang dibuat berstatus `menunggu` akan langsung dikirim begitu saklar menyala. Perintah mencetak peringatan bila saklar sudah menyala. |
+| Idempoten | Dijalankan kedua kali tidak membuat baris baru. Transaksi yang sudah punya baris tidak diubah. |
+| Periode akses | Bila enrollment belum berubah sejak pembelian, periode diturunkan dari `enrollments.expires_at` (baris `menunggu`). Selain itu dipakai tanggal bayar sampai tanggal bayar + 365 hari dengan catatan "perlu persetujuan finance", dan barisnya dibuat **`perlu_ditinjau`**: tidak dikirim sebelum admin menyetujuinya di halaman rincian. Bacalah hitungan "sumber periode" di laporan bersama finance sebelum `--apply`. |
+| Tanpa jaringan | Tidak memakai jaringan dan tidak membaca kredensial FMS. Keluaran hanya hitungan (tanpa id transaksi atau data pembeli). |
+| Tanpa SSH | Produksi cPanel tanpa SSH: jalankan lewat terminal cPanel bila tersedia, atau entri cron sementara yang berjalan sekali lalu **segera dihapus** (jangan dibiarkan terjadwal). Cara mana yang dipakai belum diputuskan; LMS tidak mengubah crontab. |
