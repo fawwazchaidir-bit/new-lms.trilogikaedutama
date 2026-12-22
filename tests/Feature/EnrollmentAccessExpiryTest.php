@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\ConfiguresMidtransForTests;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -40,6 +41,7 @@ class EnrollmentAccessExpiryTest extends TestCase
 {
     use RefreshDatabase;
     use BuildsLmsFixtures;
+    use ConfiguresMidtransForTests;
 
     private const NOW = '2026-12-21 10:00:00';
 
@@ -558,6 +560,10 @@ class EnrollmentAccessExpiryTest extends TestCase
 
     public function test_peserta_yang_habis_bisa_membuka_checkout_lagi_sedangkan_yang_aktif_diarahkan_ke_kelas(): void
     {
+        // Gateway dipalsukan: Snap sungguhan menolak kunci uji (atau tak terjangkau tanpa internet), lalu Transaction dihapus. Hanya
+        // requestSnapToken yang dipalsukan; pembuatan Transaction, aturan jendela perpanjangan, dan redirect tetap kode asli.
+        $this->fakeSnap();
+
         $expired = $this->makeUser('student');
         $active = $this->makeUser('student');
         $course = $this->course();
