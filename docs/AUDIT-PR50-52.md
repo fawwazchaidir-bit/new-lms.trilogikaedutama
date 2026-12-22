@@ -1,0 +1,121 @@
+# Audit PR #50 (L-7 outbox FMS), #51 (kontrak final), #52 (konfirmasi untuk web utama)
+
+Tanggal: 22 Des 2026 · Basis: `main` @ `d9f0810`
+
+| PR | Head | CI lokal | Putusan |
+|---|---|---|---|
+| #50 L-7 sisa kontrak outbox FMS | `0128fb4` | **3.514 lulus**, `public/build` sinkron | **Layak merge** (flag kirim tetap mati). L7-1 wajib sebelum `FMS_SYNC_ENABLED=true`, L7-2 butuh keputusan pemilik sebelum cron prune dipasang |
+| #51 kontrak LMS-FMS v1 FINAL (dokumen) | `67f8564` | — | **Perbaiki K51-1 dan K51-2 dulu**, lalu merge setelah pemilik mengonfirmasi bagian 4 |
+| #52 konfirmasi LMS untuk web utama (dokumen) | `b4320bd` | — | **Layak merge** |
+
+Tidak ada test dari `main` yang diubah atau dihapus di #50. Kode uang D3 (`CheckoutService`, `Transaction`, `TransactionCode`) tidak tersentuh, dan diff ketiganya kosong.
+
+## 1. #50 — L-7
+
+Yang terbukti benar:
+- **Backfill (FMS-2b SELESAI):**
+  - bawaannya hanya laporan, menulis hanya dengan `--apply`;
+  - memakai builder dan aturan cakupan yang sama dengan observer, tanpa jaringan, hanya mengantrekan;
+  - idempoten lewat kunci unik, sehingga tidak bisa dobel dengan observer;
+  - baris dengan periode cadangan (`paid_at` s.d. +365 hari) selalu `perlu_ditinjau` dan baru bisa dilepas dengan centang persetujuan finance yang direkam.
+- **Kirim ulang `:r<n>`:**
+  - hanya dari `perlu_ditinjau` akibat 422;
+  - `percobaan_manual` naik di dalam kunci baris, dan kuncinya dari satu sumber;
+  - kwitansi ganda dijaga dua lapis: 422 berarti FMS tidak membuat kwitansi, dan keunikan `lms_transaction_id` di FMS.
+- **Tindakan admin** (lepas, tutup, coba lagi):
+  - satu tabel transisi, baris dikunci dan dibaca ulang;
+  - hanya admin, dicek di setiap permintaan dan di setiap tindakan;
+  - catatan 5–500 karakter wajib, dan jejak tindakan disimpan di `fms_tindakan_admin` (data pribadi di catatan disamarkan);
+  - `wire:confirm` dan anti klik ganda;
+  - tidak ada tindakan untuk `menunggu`, `terkirim`, dan `ditutup`.
+- **Prune K-U2:**
+  - hanya baris `terkirim`/`ditutup` yang lebih tua dari N hari, dikunci, dan idempoten;
+  - baris yang sudah di-prune tidak bisa dikirim lagi.
+- **Email ringkasan:** hanya angka dan kode alasan, dikirim dari cron `fms:notify-review` (bukan antrean, bukan `schedule:run`), dan mati bila `FMS_REVIEW_NOTIFY_EMAIL` kosong.
+- **Lain-lain:**
+  - tidak ada entri baru di `routes/console.php`;
+  - baris cron ada di `docs/ops/CRON-CPANEL.md`;
+  - migrasi aditif (`percobaan_manual` default 0, kolom lain nullable, tabel baru);
+  - keluaran perintah dan log tanpa data pembeli, dan tidak ada `{!! !!}`;
+  - reason dari FMS disaring jadi token.
+
+**L7-1 MAYOR (wajib sebelum `FMS_SYNC_ENABLED=true`) — FMS-1 belum diperbaiki.**
+- 401 `AUTH_FAILED`/403 masih menjadikan baris `gagal` dan hanya menahan target pada eksekusi itu (`FmsOutboxSender.php:26-28`).
+- Pemulihannya kini ada, yaitu tombol "Coba lagi", tetapi hanya per baris dengan catatan wajib. Contoh: kredensial rusak 8 jam semalam berarti sekitar 480 baris `gagal` dan 480 kali klik.
+- **Perbaikan, pilih salah satu:**
+  - (a) 401/403 menahan target sampai konfigurasi berubah, sehingga baris tetap `menunggu`;
+  - (b) tindakan massal atau perintah `fms:requeue --status=gagal --target=… --reason=AUTH_FAILED [--dry-run]` dengan satu catatan untuk semua baris.
+
+**L7-2 MAYOR (keputusan pemilik sebelum cron `fms:outbox-prune` dipasang) — cakupan nama di K-U2 sudah diputuskan sendiri oleh developer.**
+- Kontrak §8 butir 9b meminta usulan dan konfirmasi dulu. Kode saat ini mengosongkan `buyer.name`, `buyer.email`, dan `company.npwp`, tetapi **menyimpan `company.name`** (`FmsOutboxPruner::PII_PATHS`), dan test sudah mengunci pilihan itu.
+- Untuk usaha perorangan, nama usaha sering berupa nama orang.
+- Keputusan ada di bagian 4. Perubahannya satu konstanta + test.
+
+MINOR #50 (boleh menyusul):
+- `FMS_RETENTION_DAYS`/`--days` boleh serendah 1 hari, padahal data pribadi yang sudah dikosongkan tidak bisa dikembalikan. Tolak nilai < 60 tanpa `--force`.
+- Baris `gagal` yang terus gagal tidak pernah di-prune, sehingga data pembeli tersimpan selamanya. Usulan: tindakan "Tutup" dari `gagal`.
+- `payload_sha256` asli tetap disimpan setelah prune. Orang dengan akses DB bisa mencocokkan tebakan nama dan email. Risiko kecil; dicatat.
+- Nama pembeli di catatan admin tidak disamarkan dan tidak di-prune.
+- `--apply` backfill saat flag kirim menyala hanya memberi peringatan.
+- Belum ada `flock -n` di baris cron baru.
+- `phpunit.xml` mengunci `APP_TIMEZONE=UTC` untuk test. Aman karena bawaan aplikasi dan `.env.example` juga UTC. Pastikan `.env` produksi tidak memakai zona lain tanpa diuji.
+- Email ringkasan memakai kunci baru `FMS_REVIEW_NOTIFY_EMAIL`, bukan `FINANCE_EMAIL`. Harus diisi agar finance menerima email.
+
+## 2. #51 — kontrak FINAL
+
+A1–A5 dan C1–C5 tetap ada dan tidak dilemahkan (kunci `lms-tx:<id>`, D3 tidak disunting, pembagian bundle, nominal dari Midtrans, Rp 5 juta hanya ditandai, refund di luar lingkup, syarat mode bayangan).
+
+**K51-1 MAYOR (perbaiki sebelum merge) — teks A1-b melemah.**
+- §3 "Siklus" dan L-1f hanya menyebut `ditandai_setelah_kirim_at` + catatan untuk pembayaran ganda yang datang setelah kwitansi terkirim.
+- A1-b mewajibkan **entri tinjauan terpisah** (`perlu_ditinjau`, `DUPLICATE_PAYMENT`, kode yang dibayar, nominal) beserta test-nya.
+- **Kode di `main` (#48) sudah melakukan A1-b dengan benar** (`FmsDuplicatePaymentReviewTest`). Yang perlu diperbaiki hanya teks kontrak, supaya FMS dan auditor membaca aturan yang sama dengan kode. Kembalikan juga test L-6 "baris `perlu_ditinjau` tidak terkirim" yang hilang.
+
+**K51-2 MAYOR (perbaiki sebelum merge) — catatan §10 menyesatkan.**
+- §10 menyebut "hanya penanda usulan yang dihapus; isi teknis lain tidak berubah".
+- Padahal dibanding `main`, PR ini **pertama kali** memasukkan banyak isi baru (`:r<n>`, 200/409, `ditutup`, `BUNDLE_SPLIT_INVALID`, `FMS_SYNC_START_AT`, seri `KW-LMS`, prune, dst.). Tulis apa adanya dan rujuk daftar bagian 4.
+
+MINOR #51:
+- L-1f masih menyebut "usulan bawaan", padahal §8 butir 6 menyatakan sudah disetujui.
+- §7 mode bayangan "1–2 minggu, tidak dipendekkan", tetapi di tabel hanya 27 Jan–3 Feb (1 minggu).
+- §3 menyebut `gagal` = 400/401/403, padahal 401 `TIMESTAMP_SKEW`/`NONCE_REPLAYED` di-retry.
+
+## 3. #52 — konfirmasi untuk web utama
+
+- **11 klaim "TERBUKTI DARI KODE" dicek ke `main`, semuanya akurat:** rute, checkout (draf 404, jendela perpanjangan 30 hari, kursus gratis), akses web utama tanpa batas, robots/noindex, promo, atribusi, tracking, pelunasan manual, observer FMS.
+- **Kueri SQL untuk pemilik:** semuanya `SELECT` dan tidak membaca tabel users/transactions/enrollments.
+- **Isi dokumen:** tanpa rahasia; status kesiapan tetap "BELUM DINYATAKAN", jadi tidak menyatakan siap atas nama pemilik.
+- **MINOR:**
+  - URL GitHub memuat nama akun pribadi pemilik (sudah ada di `main` sebelumnya);
+  - kueri 2 belum punya versi cadangan untuk database tanpa kolom baru;
+  - penamaan "L-2…L-6" di §5 bertabrakan dengan tugas kontrak FMS.
+
+## 4. Untuk dikonfirmasi pemilik
+
+**Keputusan:**
+1. **K-U2, cakupan nama:** apakah `company.name` ikut dikosongkan setelah 90 hari? **Saran auditor: YA, ikut dikosongkan.** Kwitansi resmi tetap tersimpan lengkap di FMS. Outbox LMS hanya salinan pengiriman, dan nama usaha perorangan adalah data pribadi.
+
+**Komitmen baru di #51** yang belum pernah ada di `main`. Isinya teknis dan sejalan dengan kode #48/#50, dan **saran auditor: setujui**:
+1. Kirim ulang manual dengan kunci `lms-tx:<id>:r<n>`; FMS menjawab 200/409.
+2. Status `ditutup`; tindakan lepas/tutup/coba lagi; email ringkasan tinjauan.
+3. `BUNDLE_SPLIT_INVALID`; rincian per item bundle bisa bergeser Rp 1–2, totalnya tetap.
+4. `ACCESS_PERIOD_MISSING`; baris `terkirim` tidak ditarik kembali.
+5. Pelunasan manual → `MANUAL_PAYMENT` (`perlu_ditinjau`).
+6. Seri kwitansi `KW-LMS-YYYY-NNNNNN`.
+7. Pengirim lewat cron `fms:send-outbox`, konfigurasi per target, `FMS_SYNC_START_AT`, perintah backfill.
+8. `programEnd` = `access_end` − 1 hari; maksimal 366 hari.
+9. Prasyarat: kode produk di semua kursus yang dijual; #48 terpasang sebelum 1 Jan.
+10. Cakupan L-7.
+11. Prune K-U2: baris yang sudah di-prune tidak pernah dikirim ulang.
+
+**Masih menunggu pihak lain:**
+- masa simpan dokumen keuangan (konsultan pajak, §8 butir 9a);
+- tutup buku Januari ≥ 20 Feb (Finance, butir 10);
+- tanggal antar-paket dan aturan mundur go-live web ke 1 Mar (butir 11);
+- butir 6–8 dikonfirmasi finance/developer FMS.
+
+## 5. Urutan yang disarankan
+
+1. Merge **#52** sekarang.
+2. **#51:** penyusun memperbaiki K51-1 dan K51-2, memasukkan keputusan pemilik bagian 4, lalu auditor mengecek ulang dan merge. Kontrak final juga harus identik di `docs/` FMS.
+3. **#50:** merge sekarang dengan flag kirim mati (aman karena tidak ada yang terkirim). L7-1 dan perubahan konstanta L7-2 di PR lanjutan sebelum mode bayangan.
+4. Paket rilis LMS berikutnya (#46–#50) **harus live sebelum 1 Jan 2027**.
