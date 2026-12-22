@@ -92,7 +92,7 @@ MINOR #51:
 ## 4. Untuk dikonfirmasi pemilik
 
 **Keputusan:**
-1. **K-U2, cakupan nama:** apakah `company.name` ikut dikosongkan setelah 90 hari? **Saran auditor: YA, ikut dikosongkan.** Kwitansi resmi tetap tersimpan lengkap di FMS. Outbox LMS hanya salinan pengiriman, dan nama usaha perorangan adalah data pribadi.
+1. **K-U2, cakupan nama: DIPUTUSKAN PEMILIK 22 Des 2026: `company.name` IKUT dikosongkan** setelah 90 hari, bersama `buyer.name`, `buyer.email`, dan `company.npwp`. Developer mengubah `FmsOutboxPruner::PII_PATHS` + test-nya (L7-2), dan penyusun kontrak mencatatnya di §5 retensi dan menutup §8 butir 9b. Kwitansi resmi tetap tersimpan lengkap di FMS. Outbox LMS hanya salinan pengiriman, dan nama usaha perorangan adalah data pribadi.
 
 **Komitmen baru di #51** yang belum pernah ada di `main`. Isinya teknis dan sejalan dengan kode #48/#50, dan **saran auditor: setujui**:
 1. Kirim ulang manual dengan kunci `lms-tx:<id>:r<n>`; FMS menjawab 200/409.
