@@ -200,7 +200,7 @@ class FmsOutboxDetail extends Component
             'labels' => FmsTindakanAdmin::LABEL,
             'idempotencyKey' => $row->idempotencyKey(),
             'nextManualKey' => 'lms-tx:'.$row->transaction_id.':r'.((int) $row->getAttribute('percobaan_manual') + 1),
-            'summary' => $this->summary(),
+            'summary' => $this->summary($row),
             'noActionReason' => $this->noActionReason($row, $hasL7),
             'needsPeriodApproval' => $hasL7 && $this->needsPeriodApproval($row),
             'history' => $hasL7 ? $this->history() : collect(),
@@ -241,11 +241,12 @@ class FmsOutboxDetail extends Component
     /**
      * Ringkasan isi payload TANPA data pembeli: hanya paid_at dan item (kode produk, judul kursus, periode akses, nilai bersih),
      * ditambah penyebab payload belum lengkap. Nama, email, nama perusahaan, NPWP, dan sisa payload tidak pernah dibawa keluar
-     * dari metode ini. Hasilnya variabel lokal render(), bukan properti komponen.
+     * dari metode ini. Hasilnya variabel lokal render(), bukan properti komponen. $main = baris utama yang sudah dimuat render()
+     * (status dan pii_purged_at); kueri payload sengaja tetap hanya kolom payload.
      *
-     * @return array{paid_at: ?string, items: list<array{product_code: string, title: string, access_start: string, access_end: string, net_amount: ?int}>, problems: list<string>}|null
+     * @return array{paid_at: ?string, items: list<array{product_code: string, title: string, access_start: string, access_end: string, net_amount: ?int}>, problems: list<string>, purged: bool, final: bool}|null
      */
-    private function summary(): ?array
+    private function summary(OutboxRow $main): ?array
     {
         $row = OutboxRow::query()
             ->select(['id', 'transaction_id', 'order_id', 'gross_amount', 'payload_json', 'payload_sha256'])
@@ -256,11 +257,15 @@ class FmsOutboxDetail extends Component
             return null;
         }
 
-        $problems = PayloadCompleteness::problems($row);
+        // Baris yang sudah dibersihkan K-U2 sengaja tidak lagi cocok dengan payload_sha256 (hash dipertahankan sebagai bukti byte asal):
+        // itu bukan kerusakan dan tidak dilaporkan sebagai payload belum lengkap. Pemeriksaan lain (kode produk, periode, jumlah) tetap.
+        $purged = $main->isPurged();
+        $problems = PayloadCompleteness::problems($row, checkHash: ! $purged);
+        $final = $purged || $main->isFinal();
         $payload = json_decode((string) $row->payload_json, true);
 
         if (! is_array($payload)) {
-            return ['paid_at' => null, 'items' => [], 'problems' => $problems];
+            return ['paid_at' => null, 'items' => [], 'problems' => $problems, 'purged' => $purged, 'final' => $final];
         }
 
         $items = [];
@@ -276,7 +281,7 @@ class FmsOutboxDetail extends Component
             ];
         }
 
-        return ['paid_at' => $this->plain($payload['paid_at'] ?? null) ?: null, 'items' => $items, 'problems' => $problems];
+        return ['paid_at' => $this->plain($payload['paid_at'] ?? null) ?: null, 'items' => $items, 'problems' => $problems, 'purged' => $purged, 'final' => $final];
     }
 
     private function plain(mixed $value, int $limit = 100): string

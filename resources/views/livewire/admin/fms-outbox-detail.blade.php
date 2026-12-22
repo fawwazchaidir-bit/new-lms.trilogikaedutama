@@ -60,7 +60,7 @@
                 @endif
             </div>
 
-            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div>
                     <dt class="text-xs text-gray-500 uppercase tracking-wide">Transaksi</dt>
                     <dd class="font-mono text-xs font-semibold text-gray-800" data-field="transaction">{{ $row->transaction?->code ?? ('#' . $row->transaction_id . ' (tidak ada)') }}</dd>
@@ -77,7 +77,7 @@
                     <dt class="text-xs text-gray-500 uppercase tracking-wide">Kode dibayar</dt>
                     <dd class="font-mono text-xs text-gray-700 break-all" data-field="order-id">{{ $row->order_id }}</dd>
                 </div>
-                <div class="sm:col-span-2">
+                <div class="md:col-span-2">
                     <dt class="text-xs text-gray-500 uppercase tracking-wide">Alasan</dt>
                     <dd data-field="reason">
                         @if ($row->alasan_kode)
@@ -109,7 +109,7 @@
                     <dt class="text-xs text-gray-500 uppercase tracking-wide">Percobaan kirim terakhir</dt>
                     <dd class="text-gray-800" data-field="last-attempt">{{ $wib($row->last_attempt_at) ?? 'belum pernah' }}</dd>
                 </div>
-                <div class="sm:col-span-2">
+                <div class="md:col-span-2">
                     <dt class="text-xs text-gray-500 uppercase tracking-wide">Galat terakhir</dt>
                     <dd data-field="last-error">
                         @if ($row->last_http_status || $row->last_reason || $row->last_error)
@@ -166,8 +166,11 @@
 
         {{-- Ringkasan isi payload (tanpa data pembeli) --}}
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 mb-6" data-section="payload">
-            <h2 class="text-sm font-bold text-gray-900 mb-1">Isi yang akan dikirim</h2>
+            <h2 class="text-sm font-bold text-gray-900 mb-1">{{ ($summary['final'] ?? false) ? 'Isi payload' : 'Isi yang akan dikirim' }}</h2>
             <p class="text-xs text-gray-500 mb-3">Ringkasan tanpa data pembeli. Nama, email, nama perusahaan, dan NPWP tidak ditampilkan di halaman ini.</p>
+            @if ($summary['purged'] ?? false)
+                <p class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-lg p-3 mb-3" data-payload-purged>Nama, email, dan NPWP pembeli di payload sudah dikosongkan (retensi K-U2). Hash payload dipertahankan sebagai bukti isi yang dulu dikirim, jadi tidak lagi cocok dengan isi tersimpan; itu disengaja dan bukan kerusakan.</p>
+            @endif
 
             @if ($summary === null || $summary['items'] === [])
                 <p class="text-xs text-amber-700" data-payload-empty>Payload kosong atau tidak terbaca.</p>

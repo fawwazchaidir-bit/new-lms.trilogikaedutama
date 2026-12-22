@@ -47,7 +47,7 @@
         @endif
 
         {{-- Hitungan per status dan per target --}}
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
             @foreach ([
                 \App\Models\FmsOutbox::STATUS_PENDING => ['Menunggu', 'border-yellow-100', 'text-yellow-500', 'text-yellow-600'],
                 \App\Models\FmsOutbox::STATUS_FAILED => ['Gagal', 'border-red-200', 'text-red-600', 'text-red-700'],

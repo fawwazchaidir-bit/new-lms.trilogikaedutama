@@ -14,8 +14,12 @@ use Illuminate\Support\Str;
  */
 final class PayloadCompleteness
 {
-    /** @return list<string> kosong = lengkap */
-    public static function problems(FmsOutbox $row): array
+    /**
+     * @param  bool  $checkHash  false untuk baris yang sudah dibersihkan retensi K-U2: payload_sha256 sengaja dipertahankan sebagai
+     *                           bukti byte asal sehingga tidak lagi cocok dengan payload_json (bukan kerusakan); pemeriksaan lain tetap berjalan
+     * @return list<string> kosong = lengkap
+     */
+    public static function problems(FmsOutbox $row, bool $checkHash = true): array
     {
         $json = (string) $row->payload_json;
 
@@ -31,7 +35,7 @@ final class PayloadCompleteness
 
         $problems = [];
 
-        if (! hash_equals((string) $row->payload_sha256, hash('sha256', $json))) {
+        if ($checkHash && ! hash_equals((string) $row->payload_sha256, hash('sha256', $json))) {
             $problems[] = 'payload_sha256 tidak cocok dengan isi payload';
         }
 
