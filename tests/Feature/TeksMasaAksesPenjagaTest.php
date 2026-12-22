@@ -19,7 +19,10 @@ use Tests\TestCase;
  * L-9 (bagian B): penjaga teks masa akses. Peserta web kini bisa berbatas 730 hari, jadi setiap kalimat yang menyatakan atau menyiratkan
  * lama akses harus benar untuk akses tanpa batas MAUPUN berbatas. Tes ini:
  *  - memindai kata "selamanya", "seumur hidup", dan "lifetime" di kode aplikasi dan membandingkannya dengan daftar tempat yang SUDAH
- *    ditinjau (docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md bagian 5), supaya klaim akses baru tidak masuk diam-diam;
+ *    ditinjau (docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md bagian 5), supaya klaim akses baru tidak masuk diam-diam.
+ *    Ini JARING PENGAMAN tiga kata, bukan bukti bahwa semua klaim durasi benar (frasa lain seperti "tanpa batas" ditinjau manual, bagian 5).
+ *    Komentar kode PHP di app, config, dan routes tidak dihitung (bukan teks yang dibaca peserta), supaya komentar tak terkait ("masa pakai
+ *    token / token lifetime") tidak memerahkan CI; tampilan (resources, lang) dan string kode tetap dihitung utuh;
  *  - mengunci teks yang diperbaiki (petunjuk admin) dan teks yang sengaja tidak diubah (kalimat halaman program untuk calon pembeli);
  *  - memastikan dokumen keputusan L-9 lengkap.
  */
@@ -29,14 +32,15 @@ class TeksMasaAksesPenjagaTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Berkas yang boleh memuat kata klaim masa akses beserta jumlah KEMUNCULANNYA (bukan jumlah baris), SEMUANYA sudah ditinjau (L-9, bagian 5):
+     * Berkas yang boleh memuat kata klaim masa akses beserta jumlah KEMUNCULANNYA (bukan jumlah baris; komentar kode PHP tidak dihitung),
+     * SEMUANYA sudah ditinjau (L-9, bagian 5):
      *  - new-enrollment.blade.php: kalimat lama hanya sebagai cadangan untuk akses tanpa batas (`$accessLine ?? '...'`);
-     *  - program_pages.php: daftar frasa TERLARANG ("seumur hidup"); session.php: "Session Lifetime", `'lifetime'`, dan `SESSION_LIFETIME` (masa sesi login);
+     *  - program_pages.php: daftar frasa TERLARANG ("seumur hidup"); session.php: kunci `'lifetime'` dan `SESSION_LIFETIME` (masa sesi login);
      *  - promo-code-manager, promos/show: masa berlaku KODE PROMO; quiz-player, payment/show: komentar JavaScript tentang tombol.
      */
     private const DITINJAU = [
         'config/program_pages.php' => 1,
-        'config/session.php' => 3,
+        'config/session.php' => 2,
         'resources/views/emails/new-enrollment.blade.php' => 1,
         'resources/views/livewire/admin/promo-code-manager.blade.php' => 1,
         'resources/views/livewire/classroom/quiz-player.blade.php' => 1,
@@ -81,6 +85,34 @@ class TeksMasaAksesPenjagaTest extends TestCase
 
     // ---------------------------------------------------------------- penjaga kata klaim
 
+    /**
+     * Jumlah kemunculan kata klaim di satu berkas. Berkas PHP biasa di app, config, dan routes dihitung TANPA komentar (T_COMMENT dan
+     * T_DOC_COMMENT): komentar bukan teks yang dibaca peserta. View Blade, lang, dan berkas lain dihitung utuh.
+     */
+    private function hitungKataKlaim(string $path, string $isi): int
+    {
+        $normal = str_replace('\\', '/', $path);
+        $kodePhp = str_ends_with($normal, '.php') && ! str_ends_with($normal, '.blade.php')
+            && preg_match('#^(app|config|routes)/#', $normal) === 1;
+
+        if ($kodePhp) {
+            $tanpaKomentar = '';
+            foreach (token_get_all($isi) as $token) {
+                if (is_array($token)) {
+                    if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                        continue;
+                    }
+                    $tanpaKomentar .= $token[1];
+                } else {
+                    $tanpaKomentar .= $token;
+                }
+            }
+            $isi = $tanpaKomentar;
+        }
+
+        return (int) preg_match_all('/selamanya|seumur hidup|lifetime/i', $isi);
+    }
+
     public function test_kata_klaim_masa_akses_hanya_ada_di_berkas_yang_sudah_ditinjau(): void
     {
         $ditemukan = [];
@@ -95,9 +127,10 @@ class TeksMasaAksesPenjagaTest extends TestCase
                     continue;
                 }
 
-                $jumlah = preg_match_all('/selamanya|seumur hidup|lifetime/i', (string) file_get_contents($file->getPathname()));
+                $relatif = str_replace('\\', '/', substr($file->getPathname(), strlen(base_path()) + 1));
+                $jumlah = $this->hitungKataKlaim($relatif, (string) file_get_contents($file->getPathname()));
                 if ($jumlah > 0) {
-                    $ditemukan[str_replace('\\', '/', substr($file->getPathname(), strlen(base_path()) + 1))] = $jumlah;
+                    $ditemukan[$relatif] = $jumlah;
                 }
             }
         }
@@ -113,6 +146,24 @@ class TeksMasaAksesPenjagaTest extends TestCase
             .'berbatas 730 hari (L-8), setiap kalimat tentang lama akses harus benar untuk akses tanpa batas DAN berbatas. Tinjau kalimat itu '
             .'(docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md bagian 5) sebelum menambahkannya ke daftar DITINJAU.'
         );
+    }
+
+    public function test_penjaga_mengabaikan_komentar_kode_php_tetapi_menghitung_string_dan_tampilan(): void
+    {
+        $kode = "<?php\n// masa pakai token (token lifetime) tidak terkait akses\n/** Selamanya di komentar dokumen. */\n\$a = 'ok'; # seumur hidup\n";
+        foreach (['app/Support/Contoh.php', 'config/contoh.php', 'routes/contoh.php'] as $path) {
+            $this->assertSame(0, $this->hitungKataKlaim($path, $kode), "Komentar kode di {$path} tidak dihitung.");
+        }
+
+        $klaim = "<?php\n// komentar lifetime\n\$teks = 'Akses selamanya ke semua materi';\n\$lain = \"seumur hidup\";\n";
+        $this->assertSame(2, $this->hitungKataKlaim('app/Support/Contoh.php', $klaim), 'String literal yang dibaca peserta tetap dihitung.');
+        $this->assertSame(1, $this->hitungKataKlaim('config/contoh.php', "<?php\nreturn ['lifetime' => 120];\n"));
+
+        // Tampilan dan terjemahan dihitung utuh, termasuk "komentar" Blade dan JavaScript (bisa saja ikut terkirim ke peserta).
+        $blade = "{{-- selamanya --}}\n<p>Akses lifetime</p>\n<script>// seumur hidup\n</script>\n";
+        $this->assertSame(3, $this->hitungKataKlaim('resources/views/contoh.blade.php', $blade));
+        $this->assertSame(1, $this->hitungKataKlaim('lang/id.json', '{"a": "Berlaku selamanya"}'));
+        $this->assertSame(1, $this->hitungKataKlaim('resources/js/contoh.js', '// selamanya'));
     }
 
     public function test_kalimat_selamanya_di_email_pendaftaran_hanya_cadangan_untuk_akses_tanpa_batas(): void
@@ -201,7 +252,7 @@ class TeksMasaAksesPenjagaTest extends TestCase
         $this->assertStringContainsString('41 3 * * * /usr/local/bin/ea-php82 <APP>/artisan enrollments:remind-expiring', $bagian);
         $this->assertStringContainsString('belum dipasang', $bagian);
         $this->assertStringContainsString('IKUT diingatkan', $bagian, 'Peserta web berbatas ikut diingatkan.');
-        $this->assertStringNotContainsString('@', $bagian, 'Tanpa alamat email di dokumen cron.');
+        $this->assertSame(0, preg_match('/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/', $bagian), 'Tanpa alamat email di dokumen cron.');
         $this->assertStringNotContainsString('artisan fms:', $bagian);
     }
 }

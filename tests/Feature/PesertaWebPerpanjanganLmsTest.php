@@ -334,6 +334,29 @@ class PesertaWebPerpanjanganLmsTest extends TestCase
         $this->assertStringContainsString('20 Desember 2029', $sukses);
     }
 
+    public function test_hari_701_layar_pembayaran_perpanjangan_menyebut_12_bulan_sejak_pembelian_padahal_dihitung_dari_tanggal_habis_dan_dikunci_sampai_ada_keputusan(): void
+    {
+        // L9-U5 (temuan peninjau RB-1): teks aturan pembelian di layar pembayaran sama untuk pembeli baru dan pembeli perpanjangan. Bagi peserta
+        // web yang memperpanjang di dalam jendela, "12 bulan sejak pembelian" kurang tepat: masa akses baru dihitung dari tanggal habis lama
+        // (beli hari ke-701 = 21 Nov 2028, habis 20 Des 2028, jadi berlaku sampai 20 Des 2029: sekitar 13 bulan sejak pembelian), sehingga
+        // teks itu paling banyak MENGURANGI janji (tidak merugikan pembeli) dan tidak ada hari yang hilang. Tes ini MENGUNCI keadaan sekarang; bila pemilik
+        // memutuskan kalimat netral untuk perpanjangan (L9-U5), ubah tes ini bersama keputusannya.
+        $course = $this->kursus();
+        $user = $this->daftarWeb($course);
+        $this->atDay(701);
+
+        $lokasi = (string) $this->sebagai($user)->get(route('checkout.show', $course->slug))->assertRedirect()->headers->get('Location');
+        $transaksi = $this->transaksiTerbaru($user, $course);
+        $this->assertStringContainsString($transaksi->code, $lokasi);
+
+        $layar = $this->teks($this->sebagai($user)->get($lokasi)->assertOk());
+        $this->assertStringContainsString('Akses 12 bulan sejak pembelian', $layar);
+        $this->assertStringNotContainsString('tidak ada hari yang hilang', $layar, 'Janji itu hanya ada di halaman program.');
+
+        $this->lunasi($transaksi);
+        $this->assertSame($this->plus(730 + 365), $this->rawEnrollment($user, $course)->expires_at, 'Hasilnya dihitung dari tanggal habis lama, bukan dari tanggal pembelian.');
+    }
+
     public function test_hari_701_enroll_ulang_dari_web_tidak_mengubah_apa_pun_baik_sebelum_maupun_sesudah_perpanjangan(): void
     {
         $course = $this->kursus();
