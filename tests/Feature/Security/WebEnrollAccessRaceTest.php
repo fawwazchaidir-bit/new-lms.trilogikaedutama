@@ -33,6 +33,9 @@ class WebEnrollAccessRaceTest extends TestCase
 
     private ?int $courseId = null;
 
+    /** @var array<int> id peran yang sudah ada sebelum tes (yang dibuat tes ini harus dibersihkan: tes ini tidak dibungkus transaksi) */
+    private array $rolesBefore = [];
+
     protected function connectionsToTransact(): array
     {
         return [];
@@ -46,6 +49,7 @@ class WebEnrollAccessRaceTest extends TestCase
             $this->markTestSkipped('Butuh MySQL/MariaDB (isolasi REPEATABLE READ dan dua koneksi).');
         }
 
+        $this->rolesBefore = DB::table('roles')->pluck('id')->all();
         $this->configureWebEnroll('730');
         config(['database.connections.mysql_other' => config('database.connections.mysql')]);
         Carbon::setTestNow(self::WEB_NOW);
@@ -79,6 +83,10 @@ class WebEnrollAccessRaceTest extends TestCase
                 DB::table('users')->where('id', $course->instructor_id)->delete();
             }
         }
+        // Peran dibuat oleh seedRoles() di luar transaksi: hapus yang baru (penetapan peran ikut terhapus lewat FK cascade) supaya tes
+        // lain yang mengharapkan tabel roles kosong (mis. PenjagaSeedProduksiTest) tidak terpengaruh urutan eksekusi.
+        DB::table('roles')->whereNotIn('id', $this->rolesBefore)->delete();
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
         DB::purge('mysql_other');
 
         parent::tearDown();
