@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Concerns\MakesTestImages;
+use Tests\Feature\Concerns\ComparesJsonColumns;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -29,6 +30,7 @@ use Tests\TestCase;
 class CourseProgramFlyerWriteWindowTest extends TestCase
 {
     use BuildsLmsFixtures;
+    use ComparesJsonColumns;
     use MakesTestImages;
     use RefreshDatabase;
 
@@ -112,7 +114,8 @@ class CourseProgramFlyerWriteWindowTest extends TestCase
         $this->form($course)->set('uploads.flyer', $this->jpg())->set('subtitle', 'Subjudul admin')->call('save')->assertHasNoErrors();
 
         $content = $this->content($course);
-        $this->assertSame($record, $content['flyer_thumb'], 'catatan yang ditulis perintah di tengah simpanan harus bertahan');
+        // Kolom json: MySQL 8 mengurutkan kunci objek, MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn($record, $content['flyer_thumb'], 'catatan yang ditulis perintah di tengah simpanan harus bertahan');
         $this->assertSame('Subjudul admin', $content['subtitle'], 'isian admin tetap tersimpan');
         $this->assertStringStartsWith('storage/program/'.$course->id.'/flyer/', $content['flyer']);
         $this->assertArrayHasKey('flyer_web', $content);
@@ -129,7 +132,8 @@ class CourseProgramFlyerWriteWindowTest extends TestCase
         $this->form($course)->set('uploads.flyer', $this->jpg())->call('save')->assertHasNoErrors();
 
         $content = $this->content($course);
-        $this->assertSame($new, $content['flyer_thumb'], 'bukan catatan lama dari bacaan awal formulir');
+        // Kolom json: MySQL 8 mengurutkan kunci objek, MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn($new, $content['flyer_thumb'], 'bukan catatan lama dari bacaan awal formulir');
         $this->assertSame('Subjudul awal', $content['subtitle']);
     }
 
@@ -154,7 +158,8 @@ class CourseProgramFlyerWriteWindowTest extends TestCase
         $this->form($course)->set('subtitle', 'Subjudul')->set('uploads.flyer', $this->jpg())->call('save')->assertHasNoErrors();
 
         $content = $this->content($course);
-        $this->assertSame($record, $content['flyer_thumb']);
+        // Kolom json: MySQL 8 mengurutkan kunci objek, MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn($record, $content['flyer_thumb']);
         $this->assertSame('Subjudul', $content['subtitle']);
     }
 
@@ -189,7 +194,8 @@ class CourseProgramFlyerWriteWindowTest extends TestCase
         $component->call('resetToDefaults');
 
         $this->assertFalse($armed, 'seam harus terpicu di dalam resetToDefaults');
-        $this->assertSame(['flyer_thumb' => $new], $this->content($course), 'isian admin dihapus, catatan sistem terbaru dijaga');
+        // Kolom json: MySQL 8 mengurutkan kunci objek, MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn(['flyer_thumb' => $new], $this->content($course), 'isian admin dihapus, catatan sistem terbaru dijaga');
     }
 
     public function test_kursus_dihapus_di_jendela_simpan_menghasilkan_404_bukan_penulisan_diam_diam(): void

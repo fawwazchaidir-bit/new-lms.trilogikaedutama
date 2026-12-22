@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\Concerns\MakesTestImages;
+use Tests\Feature\Concerns\ComparesJsonColumns;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -26,6 +27,7 @@ use Tests\TestCase;
 class CourseProgramFlyerAdminTest extends TestCase
 {
     use BuildsLmsFixtures;
+    use ComparesJsonColumns;
     use MakesTestImages;
     use RefreshDatabase;
 
@@ -325,7 +327,8 @@ class CourseProgramFlyerAdminTest extends TestCase
 
         $component->call('resetToDefaults');
 
-        $this->assertSame(['flyer_thumb' => $record], $course->fresh()->page_content, 'catatan salinan thumbnail dibuat sistem: tidak ikut terhapus');
+        // Kolom json: MySQL 8 mengurutkan kunci objek, MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn(['flyer_thumb' => $record], $course->fresh()->page_content, 'catatan salinan thumbnail dibuat sistem: tidak ikut terhapus');
         $this->assertSame([$copy], $this->flyerFiles($course), 'hanya unggahan admin (asli + salinan) yang dihapus');
         $this->assertSame(asset('storage/'.$copy), $this->flyer($course)['url']);
     }
