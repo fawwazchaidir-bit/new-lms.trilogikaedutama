@@ -40,3 +40,7 @@ Tanggal: 22 Des 2026 · Basis: `main` @ `3efd491` · Head: `46153c6`
 - **U-7 diputuskan:** peserta web memperpanjang **di LMS saja**, dengan harga dan aturan masa akses LMS; web utama tidak menjual perpanjangan.
 - Celah yang ditemukan auditor (tombol perpanjangan ke kursus draf berujung 404, kursus tanpa durasi memberi akses tanpa batas) dan U-6 (teks "Akses selamanya") ditangani di `docs/INSTRUKSI-DEV-L9-PERPANJANGAN-WEB-DI-LMS.md`.
 - L-9 adalah prasyarat sebelum `WEB_ENROLL_ACCESS_DAYS=730` diisi.
+
+## 5. Merge (22 Des 2026)
+
+#53 di-merge (`7a47e80`). Tree `main` sama dengan head yang diuji.
