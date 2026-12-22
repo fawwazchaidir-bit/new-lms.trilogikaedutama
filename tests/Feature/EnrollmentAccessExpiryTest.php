@@ -560,8 +560,8 @@ class EnrollmentAccessExpiryTest extends TestCase
 
     public function test_peserta_yang_habis_bisa_membuka_checkout_lagi_sedangkan_yang_aktif_diarahkan_ke_kelas(): void
     {
-        // Gateway dipalsukan: Snap sungguhan menolak kunci uji (atau tak terjangkau tanpa internet), lalu Transaction dihapus. Hanya
-        // requestSnapToken yang dipalsukan; pembuatan Transaction, aturan jendela perpanjangan, dan redirect tetap kode asli.
+        // Gateway dipalsukan: pemanggilan Snap sungguhan gagal di lingkungan uji (ditolak atau tak terjangkau), lalu Transaction
+        // dihapus. Hanya requestSnapToken yang dipalsukan; pembuatan Transaction, aturan jendela perpanjangan, dan redirect tetap kode asli.
         $this->fakeSnap();
 
         $expired = $this->makeUser('student');

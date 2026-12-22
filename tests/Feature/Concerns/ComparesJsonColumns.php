@@ -13,6 +13,10 @@ namespace Tests\Feature\Concerns;
  * Karena itu kedua sisi dinormalkan lebih dulu: kunci array asosiatif diurutkan di semua kedalaman, sedangkan daftar
  * (`array_is_list`) dibiarkan urutannya (urutan elemen daftar tetap diperiksa). Sesudah itu dipakai `assertSame`, jadi tipe
  * dan nilai tetap ketat (angka 1 tidak sama dengan '1', null tidak sama dengan '', kunci kurang/lebih tetap gagal).
+ *
+ * Batas yang diketahui: objek berkunci bilangan bulat 0..n-1 yang tidak berurutan (mis. [1 => 'b', 0 => 'a']) diperlakukan
+ * sama dengan daftar ['a', 'b'] karena pengurutan kunci mengubahnya menjadi daftar. Kolom json di aplikasi ini hanya berisi
+ * objek berkunci teks atau daftar murni, jadi kasus itu tidak terjangkau; jangan andalkan pembanding ini untuk membedakannya.
  */
 trait ComparesJsonColumns
 {
