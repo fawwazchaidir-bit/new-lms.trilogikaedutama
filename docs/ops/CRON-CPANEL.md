@@ -300,8 +300,9 @@ Entri crontab tersendiri, sekali sehari (**tambahkan sebagai baris baru; jangan 
 | Batas per eksekusi | `--limit` (bawaan 1000 baris). Backlog pertama kali dikerjakan beberapa hari berturut-turut; tidak ada eksekusi yang berjalan lama. |
 | Aman diulang | Idempoten: baris yang sudah dibersihkan (`pii_purged_at` terisi) dilewati. Tumpang tindih aman (kunci baris per baris). |
 | Memeriksa tanpa menulis | `/usr/local/bin/ea-php82 <APP>/artisan fms:outbox-prune --dry-run` (hanya hitungan). `--days=N` menimpa `FMS_RETENTION_DAYS` sekali jalan. |
-| Keluaran | Hanya hitungan; tidak pernah id baris, payload, atau data pembeli. Eksekusi tanpa pekerjaan tidak mencetak apa pun (`-v` untuk ringkasan). |
+| Keluaran | Hanya hitungan; tidak pernah id baris, payload, atau data pembeli. Eksekusi tanpa pekerjaan tidak mencetak apa pun (`-v` untuk ringkasan). Payload yang bukan JSON atau berbentuk tak terduga (bagian pembeli bukan objek) dilaporkan tiap eksekusi dan **tidak** ditandai dibersihkan: periksa manual. |
 | Urutan | Pasang sesudah `php artisan migrate` (migrasi L-7). Sebelum migrasi perintah hanya mencetak satu baris petunjuk dan selesai sukses. |
+| Hati-hati dengan `--days` kecil | Tidak ada batas bawah: `--days=1` atau `FMS_RETENTION_DAYS=1` (salah ketik) membersihkan baris yang baru terkirim, padahal finance membutuhkan datanya untuk rekonsiliasi (tutup buku Januari paling cepat 20 Feb 2027). Biarkan 90; periksa dulu dengan `--dry-run` (usulan U-33: lantai retensi). |
 | Tidak dapat dibatalkan | Nama, email, dan NPWP yang dikosongkan tidak dapat dipulihkan dari LMS (itu tujuannya). Baris yang sudah dibersihkan final: tidak dapat lagi dilepas atau dikirim ulang dari halaman admin. |
 | Rotasi log | `~/fms-prune.log` hanya berisi baris saat ada pekerjaan, tetapi pangkas seperti bagian 9: `0 3 * * 0 tail -n 1000 "$HOME/fms-prune.log" > "$HOME/fms-prune.log.tmp" && cat "$HOME/fms-prune.log.tmp" > "$HOME/fms-prune.log" && rm -f "$HOME/fms-prune.log.tmp"` |
 
@@ -344,4 +345,5 @@ Untuk penjualan yang sudah lunas pada atau sesudah `FMS_SYNC_START_AT` tetapi be
 | Idempoten | Dijalankan kedua kali tidak membuat baris baru. Transaksi yang sudah punya baris tidak diubah. |
 | Periode akses | Bila enrollment belum berubah sejak pembelian, periode diturunkan dari `enrollments.expires_at` (baris `menunggu`). Selain itu dipakai tanggal bayar sampai tanggal bayar + 365 hari dengan catatan "perlu persetujuan finance", dan barisnya dibuat **`perlu_ditinjau`**: tidak dikirim sebelum admin menyetujuinya di halaman rincian. Bacalah hitungan "sumber periode" di laporan bersama finance sebelum `--apply`. |
 | Tanpa jaringan | Tidak memakai jaringan dan tidak membaca kredensial FMS. Keluaran hanya hitungan (tanpa id transaksi atau data pembeli). |
+| Kode keluar | `0` bila selesai (mode lapor maupun `--apply`); `1` bila ada galat database pada sebagian transaksi (jalankan lagi: idempoten), dan `1` bila `--apply` dijalankan **sebelum migrasi L-7** (tidak ada yang ditulis; jalankan `php artisan migrate` lebih dulu). Mode lapor sebelum migrasi tetap `0` dengan satu baris petunjuk. |
 | Tanpa SSH | Produksi cPanel tanpa SSH: jalankan lewat terminal cPanel bila tersedia, atau entri cron sementara yang berjalan sekali lalu **segera dihapus** (jangan dibiarkan terjadwal). Cara mana yang dipakai belum diputuskan; LMS tidak mengubah crontab. |

@@ -1,6 +1,6 @@
 # Usulan keputusan L-7: yang bertentangan atau belum diputuskan, dan pilihan sementara yang dipakai
 
-Dokumen ini mencatat setiap titik di pekerjaan L-7 (sisa kontrak final bagian 3 dan 5, retensi K-U2, email ringkasan) yang **menyimpang** dari kontrak atau instruksi, atau yang **belum diputuskan** pemilik. Tiap butir memuat: apa yang bertentangan atau belum diputuskan; **pilihan bawaan** yang dipakai sementara (selalu yang paling konservatif atau aman); alasan; dan dampak bila pemilik memilih lain. Tidak ada butir di sini yang menghentikan pekerjaan: semuanya sudah dikerjakan dengan pilihan bawaannya dan dapat diubah kemudian.
+Dokumen ini mencatat setiap titik di pekerjaan L-7 (sisa kontrak final bagian 3 dan 5, retensi K-U2, email ringkasan) yang **menyimpang** dari kontrak atau instruksi, atau yang **belum diputuskan** pemilik. Tiap butir memuat: apa yang bertentangan atau belum diputuskan; **pilihan bawaan** yang dipakai sementara (selalu yang paling konservatif atau aman); alasan; dan dampak bila pemilik memilih lain. Tidak ada butir di sini yang menghentikan pekerjaan: semuanya sudah dikerjakan dengan pilihan bawaannya dan dapat diubah kemudian. Butir U-31 sampai U-35 ditambahkan sesudah tinjauan dan audit mutasi; U-2, U-3, U-4, U-7, U-8, U-12, dan U-26 dikoreksi atau diperluas oleh temuan yang sama.
 
 Rujukan: "kontrak" = `docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md` beserta kontrak final bagian 3, 5, 6, 7, 8; "instruksi 01" = instruksi developer LMS bagian 4 (L-7); "K-U2" = keputusan pemilik soal retensi; "0-B" = pertanyaan saluran email finance yang belum terjawab. Ringkasan perilaku ada di `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 12 sampai 15.
 
@@ -12,8 +12,8 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 |---|---|---|
 | U-1 | Lokasi tombol tindakan admin | Ya, bila ingin tombol di daftar (butuh mengubah tes lama) |
 | U-2 | Aturan catatan admin dan nama yang tak terdeteksi | Disarankan |
-| U-3 | 409 `LMS_TRANSACTION_CONFLICT` dan 413 | **Ya** (menyimpang dari kontrak) |
-| U-4 | Tutup dari `menunggu` atau `gagal` | Bisa menunggu |
+| U-3 | 413 (dan 409 `LMS_TRANSACTION_CONFLICT`, sudah dikoreksi) | **Ya** untuk 413 (menyimpang dari kontrak) |
+| U-4 | Tutup dari `menunggu` atau `gagal` | **Ya** untuk `gagal` yang tak terpulihkan |
 | U-5 | Tindakan tidak mengirim langsung | Tidak (sesuai prinsip kontrak) |
 | U-6 | Prune dan notify tidak di `routes/console.php` | Tidak |
 | U-7 | Entri tinjauan uang kedua saat Lepas | Disarankan |
@@ -40,6 +40,11 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 | U-28 | Galat ganda email lalu database: status gagal | Tidak |
 | U-29 | Batas pengujian: MySQL 8, ALTER produksi, cron, SMTP | Informasi |
 | U-30 | Penyimpanan penanda email tanpa mengubah `updated_at` | Tidak |
+| U-31 | Tanda D3 sesudah semua baris penjualan ditutup tidak meninggalkan jejak di outbox | Disarankan |
+| U-32 | Catatan tindakan admin tersimpan permanen (tanpa retensi) | Disarankan |
+| U-33 | Tanpa lantai pada umur retensi (`--days`, `FMS_RETENTION_DAYS`) | Bisa menunggu |
+| U-34 | Persetujuan alasan hanya untuk yang dilihat admin (sidik jari alasan) | Tidak |
+| U-35 | `phpunit.xml` mengunci `APP_TIMEZONE=UTC` | Tidak |
 
 ---
 
@@ -53,16 +58,18 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 ## U-2. Aturan catatan admin dan nama yang tidak terdeteksi
 
 - **Bertentangan atau belum diputuskan**: kontrak hanya menyebut catatan "wajib"; panjang dan isi yang boleh tidak diatur. Aturan keras privasi melarang nama, email, atau NPWP pembeli di catatan.
-- **Pilihan bawaan**: 5 sampai 500 karakter setelah dibersihkan. Email diganti `[email]`, pola NPWP (15 atau 16 digit, boleh bertitik atau bergaris) diganti `[npwp]`. **Nama orang tidak dapat dideteksi**, jadi form menulis peringatan "jangan menulis nama, email, atau NPWP pembeli". Catatan tidak pernah masuk log.
+- **Pilihan bawaan**: 5 sampai 500 karakter setelah dibersihkan. Email diganti `[email]` (juga bentuk tersamar: spasi di sekitar `@` atau titik, `[at]`/`[dot]`, `(at)`, `@` lebar penuh), pola NPWP/NIK (15 atau 16 digit, dipisah titik, garis, garis miring, atau satu spasi) diganti `[npwp]`, dan nomor telepon (`0`, `62`, `+62`) diganti `[telepon]` (diperluas sesudah tinjauan SEC-3). **Nama orang tidak dapat dideteksi**, jadi form menulis peringatan "jangan menulis nama, email, atau NPWP pembeli". Catatan tidak pernah masuk log.
 - **Alasan**: pembersihan otomatis hanya untuk pola yang pasti; menebak nama menghasilkan salah-hapus dan salah-lolos.
 - **Dampak bila diubah**: batas panjang adalah satu konstanta. Pembersihan nama menuntut keputusan lain (daftar kata, atau melarang teks bebas dan memakai pilihan baku). **Risiko sisa yang diterima**: nama pembeli yang diketik admin akan tersimpan di riwayat tindakan.
 
-## U-3. 409 `LMS_TRANSACTION_CONFLICT` dan 413
+## U-3. 413 menjadi `gagal` (dan 409 `LMS_TRANSACTION_CONFLICT`, dikoreksi sesudah tinjauan F1)
 
-- **Bertentangan atau belum diputuskan**: kontrak bagian 3 meminta 409 `LMS_TRANSACTION_CONFLICT` dan 413 menjadi `perlu_ditinjau`. Pengirim L-2 mengklasifikasikan 409 sebagai retry dan 413 sebagai `gagal`, dan **tes lama dikunci** (`FmsClientTest`: 413 menjadi `FAILED`, 409 menjadi `RETRY`).
-- **Pilihan bawaan**: klasifikasi pengirim **tidak diubah**. Baris 413 menjadi `gagal` (dapat dicoba lagi lewat **Coba lagi**, tetapi tetap 413 sampai payload berubah); 409 diulang harian.
-- **Alasan**: mengubahnya menuntut mengubah tes lama.
-- **Dampak bila diubah**: tahap tersendiri dengan tes baru yang menggantikan dua pernyataan lama itu. Sampai itu terjadi, 409 konflik asli (isi berbeda untuk `lms_transaction_id` yang sama) akan diulang tanpa batas dan 413 tidak punya jalur pemulihan selain keputusan manual.
+- **Bertentangan atau belum diputuskan**: kontrak bagian 3 meminta 409 `LMS_TRANSACTION_CONFLICT` dan 413 menjadi `perlu_ditinjau`. Pengirim L-2 mengklasifikasikan 413 sebagai `gagal`, dan **hanya 413 yang dikunci tes lama** (`FmsClientTest`: 413 `PAYLOAD_TOO_LARGE` menjadi `FAILED`). Versi pertama dokumen ini juga menulis bahwa 409 dikunci tes lama; itu **keliru**: tes lama hanya mengunci 409 dengan kode `IDEMPOTENCY_IN_PROGRESS` (dan 409 tanpa kode) sebagai retry, bukan 409 `LMS_TRANSACTION_CONFLICT` (terbukti: menambah satu cabang untuk kode itu tidak mematahkan satu pun tes lama).
+- **Pilihan bawaan**:
+  - **409 `LMS_TRANSACTION_CONFLICT` sudah sesuai kontrak** (tinjauan F1): `REJECTED`, `perlu_ditinjau` dengan alasan `LMS_TRANSACTION_CONFLICT`, tanpa jadwal, **hanya Tutup** (kwitansi sudah ada di FMS; finance mencocokkannya di Admin FMS). Lepas dan Kirim ulang ditolak `hanya_tutup`: isi lain dengan kunci lain hanya menghasilkan 409 lagi atau kwitansi ganda. 409 lain tetap retry.
+  - **413 tetap `gagal`** (dapat dicoba lagi lewat **Coba lagi**, tetapi tetap 413 sampai payload berubah, dan tidak punya jalan keluar selain U-4).
+- **Alasan**: mengubah 413 menuntut mengubah tes lama.
+- **Dampak bila diubah**: 413 menjadi `perlu_ditinjau` butuh tahap tersendiri dengan tes pengganti yang disetujui pemilik. Sampai itu terjadi, baris 413 tidak pernah final, sehingga tidak pernah terkena retensi K-U2 (nama, email, NPWP tetap tersimpan) dan hanya berputar `gagal` → Coba lagi → `gagal`. Lihat U-4 untuk jalan keluar yang lebih kecil.
 
 ## U-4. Tutup dari `menunggu` atau `gagal`
 
@@ -70,6 +77,7 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 - **Pilihan bawaan**: **Tutup** hanya dari `perlu_ditinjau`; **Coba lagi** hanya dari `gagal`; `menunggu` tidak punya tindakan (tidak ada tombol "hentikan").
 - **Alasan**: menutup baris yang sedang diantre dapat bertabrakan dengan pengiriman yang berjalan; baris yang harus dihentikan lebih dulu ditahan lewat tanda D3.
 - **Dampak bila diubah**: menambah asal ke tabel `FmsOutboxTransitions` (satu tempat) dan tes. Baris `gagal` yang tidak terpulihkan (mis. 413) saat ini tetap `gagal` sampai ada keputusan.
+- **Usulan keputusan (tinjauan F2, F-4)**: izinkan **Tutup tanpa kwitansi dari `gagal`** sebagai jalan keluar tanpa mengubah tes lama (satu baris asal di tabel transisi dan satu tes baru). Tidak dikerjakan sekarang karena menutup baris `gagal` berarti penjualan yang sungguh terjadi (konfigurasi salah, atau 413) selesai **tanpa kwitansi**, keputusan akuntansi yang bukan wewenang pengembang; diusulkan dikerjakan bersama perubahan klasifikasi 413 (U-3). Sampai diputuskan, retensi K-U2 tidak menjangkau baris seperti itu (hanya `terkirim` dan `ditutup`).
 
 ## U-5. Tindakan tidak mengirim langsung
 
@@ -88,7 +96,7 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 ## U-7. Entri tinjauan untuk uang kedua saat Lepas
 
 - **Bertentangan atau belum diputuskan**: kontrak hanya membuat entri tinjauan `dup:<kode>` bila penjualan sudah **terkirim**. Bila baris `DUPLICATE_PAYMENT` yang belum terkirim dilepas, uang kedua tidak punya jejak di outbox dan refund bisa terlupa.
-- **Pilihan bawaan**: Lepas pada baris `DUPLICATE_PAYMENT` memastikan entri `review` `dup:<kode>` ada (idempoten, tidak pernah dikirim).
+- **Pilihan bawaan**: Lepas pada baris `DUPLICATE_PAYMENT` memastikan entri `review` `dup:<kode>` ada (idempoten, tidak pernah dikirim). **Diperluas sesudah tinjauan SEC-1**: Lepas pada baris yang ditahan tanda D3 (`NEEDS_REVIEW`) juga membuat entri `review:<sha1 baris>` per baris catatan D3 sisa (mis. kode lama dibayar dengan nominal berbeda, hasil D3 `mismatch`: uang kedua yang bukan pembayaran ganda), dengan kunci yang sama seperti bila kejadian itu tiba sesudah terkirim. Alasannya: pengirim mengosongkan `alasan_catatan` begitu baris terkirim, jadi tanpa entri ini uang kedua hanya terlihat di D3. Konsekuensi: baris D3 lain yang bukan uang (mis. kuota promo terlampaui) juga menghasilkan satu entri tinjauan yang harus ditutup finance; dipilih karena menyaring mana yang uang tidak dapat dilakukan tanpa menyunting kode D3.
 - **Alasan**: pembayaran ganda berarti ada uang yang harus dikembalikan; kehilangan jejaknya lebih berbahaya daripada satu entri tambahan.
 - **Dampak bila diubah**: bila dihapus, finance hanya mengandalkan daftar tinjauan D3.
 
@@ -97,7 +105,7 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 - **Bertentangan atau belum diputuskan**: kontrak menyebut "baris terkirim"; perlakuan baris `ditutup` dan baris yang ditolak FMS tidak disebut.
 - **Pilihan bawaan**: hanya baris `terkirim` yang diberi `ditandai_setelah_kirim_at` dan catatan. Baris `ditutup` dilewati (tanpa tanda dan tanpa entri tinjauan: final). Baris yang ditolak FMS (`perlu_ditinjau`, `attempts` > 0) tidak ditandai.
 - **Alasan**: baris final tidak butuh tinjauan baru; baris yang ditolak sudah menunggu keputusan.
-- **Dampak bila diubah**: perubahan kecil di `FmsOutboxWriter::onReviewFlagged`.
+- **Dampak bila diubah**: perubahan kecil di `FmsOutboxWriter::onReviewFlagged`. Akibat yang diketahui: lihat U-31 (tanda D3 sesudah semua baris ditutup).
 
 ## U-9. Nomor percobaan manual tanpa batas
 
@@ -126,6 +134,7 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 - **Pilihan bawaan**: tepat tiga bidang: `buyer.name`, `buyer.email`, `company.npwp`, bernilai `null`. `company.name` dipertahankan (badan usaha, bukan orang). Pembeli perorangan (`company` null) hanya dua bidang.
 - **Alasan**: instruksi dan tes wajib menyebut "tepat tiga kolom pribadi"; interpretasi paling sempit yang sesuai kata-kata keputusan.
 - **Dampak bila diubah**: menambah `company.name` adalah satu konstanta (`FmsOutboxPruner::PII_PATHS`).
+- **Risiko privasi yang perlu keputusan (tinjauan SEC-7)**: untuk pelaku usaha perorangan, nama usaha sering sama dengan nama pribadi, jadi `company.name` yang dipertahankan dapat memuat nama orang. Begitu pula kunci tambahan di luar tiga bidang (mis. `buyer.phone` bila kelak ada) tidak disentuh; bentuk `buyer` atau `company` yang bukan objek dilaporkan dan tidak ditandai dibersihkan (tinjauan SEC-2). Mohon konfirmasi pemilik atau konsultan pajak apakah `company.name` ikut dikosongkan.
 
 ## U-13. Data staging mode bayangan
 
@@ -224,6 +233,7 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 - **Pilihan bawaan**: mengikuti rancangan (tanpa penyimpanan jeda terpisah).
 - **Alasan**: tidak menambah kolom atau tabel; cron per jam sudah membatasi paling sering satu email per jam; banjir mensyaratkan banyak baris baru berturut-turut ditindak admin.
 - **Dampak bila diubah**: menyimpan cap kirim terakhir di cache atau tabel kecil; tidak dilakukan karena penyimpanan cache produksi belum diketahui.
+- **Dibuktikan oleh tinjauan (SEC-5)**: email pertama T+0, admin melepas baris yang baru diberi tahu, baris baru semenit kemudian, lalu `fms:notify-review` mengirim email **kedua** padahal jeda 60 menit; tanpa tindakan admin, T+2 menit tetap tertunda. Tidak diperbaiki karena alternatifnya (cap kirim terpisah di cache atau tabel, atau tidak mengosongkan penanda pada tindakan admin sehingga pengirim harus mengosongkannya saat baris kembali ke `perlu_ditinjau`) menambah ketergantungan atau menyentuh jalur pengirim. Dampak praktis kecil: tidak ada jalur HTTP atau pengguna biasa yang memicu email, penerima hanya dari env yang divalidasi, dan cron per jam membatasi laju.
 
 ## U-27. Tautan email tidak memfilter status
 
@@ -252,6 +262,41 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 - **Pilihan bawaan**: klaim memakai query builder polos (`UPDATE ... SET finance_notified_at`), `updated_at` tidak disentuh (dijaga tes).
 - **Alasan**: penanda adalah metadata, bukan perubahan baris.
 - **Dampak bila diubah**: tidak ada dampak fungsional selain jejak `updated_at`.
+
+## U-31. Tanda D3 sesudah SEMUA baris penjualan ditutup tidak meninggalkan jejak di outbox
+
+- **Bertentangan atau belum diputuskan**: kontrak mewajibkan catatan dan entri tinjauan untuk tanda D3 yang jatuh sesudah baris `terkirim` (butir c), tetapi diam untuk baris `ditutup`. `FmsOutboxWriter::onReviewFlagged` melewati baris `ditutup` (U-8), jadi bila **semua** baris penjualan sebuah transaksi sudah ditutup, uang yang masuk sesudahnya (mis. pembayaran kedua) hanya terlihat di D3 (`needs_review_at`), bukan di halaman Outbox maupun email ringkasan (tinjauan RV-D3-2: jumlah baris 2 sebelum dan sesudah tanda).
+- **Pilihan bawaan**: tidak diubah (baris `ditutup` final dan dilewati); keterbatasannya ditulis di `L1-L6-OUTBOX-FMS.md` bagian 9.
+- **Alasan**: membuka jejak untuk baris ditutup berarti menambah entri tinjauan internal untuk transaksi yang finance anggap selesai (mis. sudah direfund); itu keputusan proses finance.
+- **Dampak bila diubah**: pilihan konservatif adalah memperlakukan baris `ditutup` seperti `terkirim` **hanya untuk jejak** (entri tinjauan internal), tanpa membuka kembali barisnya: perubahan kecil di `onReviewFlagged` (cabang `ditutup`) dengan tes baru.
+
+## U-32. Catatan tindakan admin tersimpan permanen (tanpa retensi)
+
+- **Bertentangan atau belum diputuskan**: `fms_tindakan_admin.catatan` adalah jejak audit siapa-kapan-mengapa dan tidak tersentuh `fms:outbox-prune` (K-U2 menyebut payload). Pembersih catatan (U-2) hanya menyamarkan email, NPWP/NIK, dan telepon; **nama** yang diketik admin tidak terdeteksi dan akan tersimpan selamanya, tampil di halaman rincian (hanya admin).
+- **Pilihan bawaan**: tidak ada retensi atas catatan; form memberi peringatan "jangan menulis nama pembeli".
+- **Alasan**: riwayat tindakan adalah bukti audit keuangan; menghapus isinya diam-diam melemahkan jejak itu tanpa keputusan pemilik.
+- **Dampak bila diubah**: prune dapat mengganti `catatan` riwayat baris yang sudah dibersihkan menjadi penanda tetap (mis. "[dibersihkan K-U2]") atau menghapus riwayat sesudah N hari; perubahan kecil di `FmsOutboxPruner` dengan kehilangan jejak yang disengaja.
+
+## U-33. Tanpa lantai pada umur retensi
+
+- **Bertentangan atau belum diputuskan**: `--days` menerima bilangan bulat positif apa pun dan `FMS_RETENTION_DAYS` menerima nilai >= 1. Salah ketik (`--days=1`) membersihkan baris yang baru terkirim, padahal finance membutuhkan datanya untuk rekonsiliasi (tutup buku Januari paling cepat 20 Feb 2027), dan pembersihan tidak dapat dibatalkan (tinjauan SEC-6).
+- **Pilihan bawaan**: tidak ada lantai; peringatan ditulis di `docs/ops/CRON-CPANEL.md` 13a (jalankan `--dry-run` dulu, biarkan 90).
+- **Alasan**: tes L-7 sengaja mencoba nilai kecil (10 dan 30 hari) untuk membuktikan batas; lantai adalah kebijakan, bukan perbaikan bug.
+- **Dampak bila diubah**: lantai (mis. 30 hari) atau meminta `--force` di bawahnya: satu kondisi di `FmsConfig::retentionDays()` dan `PruneFmsOutbox`, plus penyesuaian tes retensi yang memakai nilai kecil.
+
+## U-34. Persetujuan alasan hanya untuk yang dilihat admin
+
+- **Bertentangan atau belum diputuskan**: kontrak diam tentang tanda D3 yang muncul di antara admin membuka halaman dan menekan tombol. Tanpa penjagaan, Lepas dan Kirim ulang menyetujui **semua** alasan keadaan saat tombol ditekan, termasuk yang belum pernah dilihat admin (tinjauan F-1).
+- **Pilihan bawaan**: halaman menyimpan sidik jari alasan (hash status, alasan, catatan, dan alasan keadaan yang dapat disetujui; properti terkunci) dan layanan menolaknya `alasan_berubah` bila beda dari baris yang dikunci; sidik jari diperbarui sesudah tiap tindakan sehingga klik berikutnya sesudah membaca alasan baru diterima. Hanya Lepas dan Kirim ulang (yang menyetujui alasan); Tutup dan Coba lagi tidak. Pemanggil layanan tanpa token (mis. skrip) tidak dibatasi.
+- **Alasan**: persetujuan yang tidak dilihat bukan persetujuan; biayanya satu klik tambahan pada kejadian yang jarang.
+- **Dampak bila diubah**: menghapus parameter token dari pemanggilan halaman mengembalikan perilaku lama. Tidak ada perubahan skema.
+
+## U-35. `phpunit.xml` mengunci `APP_TIMEZONE=UTC`
+
+- **Bertentangan atau belum diputuskan**: tinjauan F-3 membuktikan 128 tes FMS (L-1 sampai L-7) hanya hijau pada zona UTC, karena tes membekukan waktu dengan `Carbon::parse('... 03:00:00', 'UTC')`. Perubahan ini menyentuh `phpunit.xml` (di luar `tests/`).
+- **Pilihan bawaan**: `<env name="APP_TIMEZONE" value="UTC" force="true"/>` seperti `API_AUTH_ALLOW_GET`; dijaga `FmsTestTimezoneTest`. Variabel lingkungan **shell** tetap mengalahkan berkas `.env` (jangan mengekspor `APP_TIMEZONE` saat menjalankan tes).
+- **Alasan**: developer dengan `.env` berzona `Asia/Jakarta` menerima ratusan kegagalan palsu yang dapat menutupi regresi nyata; CI dan `.env.example` sudah UTC, jadi tidak ada perubahan di sana.
+- **Dampak bila diubah**: tanpa kunci, `.env` Jakarta kembali menggagalkan tes FMS; alternatifnya mengubah semua `Carbon::parse(..., 'UTC')` di tes menjadi mengikuti zona aplikasi.
 
 ---
 
