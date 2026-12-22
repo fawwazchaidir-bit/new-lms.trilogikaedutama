@@ -46,3 +46,8 @@ MINOR #55 (boleh menyusul, sebelum saklar FMS dinyalakan):
 
 - #54 (`f17d52b`) lalu #55 (`3229f89`) di-merge.
 - Tree `main` sama persis dengan gabungan yang diuji (MySQL 8: 3.940 lulus, 0 gagal).
+
+## Keputusan pemilik (22 Des 2026)
+
+- **U-38: YA.** URL FMS salah (404/405/3xx) menahan target seperti kredensial salah.
+- Instruksi: `docs/INSTRUKSI-DEV-L7C-TAHAN-TARGET-URL-SALAH.md`, wajib sebelum `FMS_SYNC_ENABLED=true`.
