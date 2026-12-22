@@ -65,6 +65,12 @@ class OutboxBackfillFms extends Command
 
         $this->print($report, $from);
 
+        // Tinjauan RV-D3-3: --apply tanpa skema L-7 tidak menulis apa pun; kode keluar 0 akan menutupi bahwa backfill belum terjadi.
+        // Mode lapor tetap sukses (hanya petunjuk).
+        if ($report->schemaMissing && $apply) {
+            return self::FAILURE;
+        }
+
         return $report->errors > 0 ? self::FAILURE : self::SUCCESS;
     }
 

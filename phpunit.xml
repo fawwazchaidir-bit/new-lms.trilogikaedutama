@@ -35,6 +35,11 @@
         <!-- Paket D (D7): kunci sakelar GET /api/v1/auth agar tes tidak ikut berubah bila shell atau .env pengembang
              (mis. salinan .env produksi) memuat API_AUTH_ALLOW_GET=false. Tes yang butuh false memasang config sendiri. -->
         <env name="API_AUTH_ALLOW_GET" value="true" force="true"/>
+        <!-- Tes FMS membekukan waktu dengan Carbon::parse('... 03:00:00', 'UTC') dan mengandaikan zona aplikasi UTC (bawaan config/app.php dan
+             .env.example). APP_TIMEZONE=Asia/Jakarta di .env pengembang membuat ratusan tes gagal palsu (jatuh tempo meleset tujuh jam) yang
+             menutupi regresi nyata; dikunci seperti API_AUTH_ALLOW_GET (variabel lingkungan shell tetap mengalahkan berkas .env, jadi
+             jangan mengekspor APP_TIMEZONE saat menjalankan tes). Dijaga tests/Unit/Fms/FmsTestTimezoneTest. -->
+        <env name="APP_TIMEZONE" value="UTC" force="true"/>
         <env name="APP_KEY" value="base64:WDS4AEK7UACIK+QNXlC2Rbtxn8dVMcPn3aLPePO7qh4="/>
         <env name="MAIL_MAILER" value="array"/>
         <!-- Paket E (E7): bagian "Dibayar oleh perusahaan" hanya tampil bila ada alamat finance; tes yang menguji keadaan kosong mengaturnya sendiri. -->

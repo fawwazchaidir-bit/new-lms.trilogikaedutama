@@ -34,11 +34,14 @@ class FmsBackfillPruneLegacySchemaTest extends TestCase
             $columns->down();
             $this->assertFalse(FmsOutboxSchema::hasL7(), 'prasyarat: skema L-7 tidak ada');
 
-            foreach ([['fms:outbox-backfill', []], ['fms:outbox-backfill', ['--apply' => true]], ['fms:outbox-prune', []], ['fms:outbox-prune', ['--dry-run' => true]]] as [$command, $options]) {
+            // Tinjauan RV-D3-3: cron (prune) dan laporan (backfill tanpa --apply) tetap sukses supaya tidak memuntahkan galat; HANYA
+            // backfill --apply, yang dijalankan sekali oleh manusia dan tidak menulis apa pun di sini, berstatus GAGAL: kode keluar 0
+            // akan menutupi bahwa backfill belum terjadi.
+            foreach ([['fms:outbox-backfill', [], 0], ['fms:outbox-backfill', ['--apply' => true], 1], ['fms:outbox-prune', [], 0], ['fms:outbox-prune', ['--dry-run' => true], 0]] as [$command, $options, $expected]) {
                 $code = Artisan::call($command, $options);
                 $output = Artisan::output();
 
-                $this->assertSame(0, $code, $command.' '.json_encode($options));
+                $this->assertSame($expected, $code, $command.' '.json_encode($options));
                 $this->assertStringContainsString('Migrasi L-7 belum dijalankan', $output);
                 $this->assertStringContainsString('php artisan migrate', $output);
                 $this->assertSame(1, substr_count(trim($output), "\n") + 1, 'satu baris petunjuk saja');
