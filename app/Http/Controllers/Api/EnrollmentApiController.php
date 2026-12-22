@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Notifications\NewEnrollmentNotification;
 use App\Services\GuestAccountService;
+use App\Support\WebEnrollAccess;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -33,6 +34,10 @@ use Spatie\Permission\Models\Role;
  *  - Idempoten untuk email + kursus yang sama: satu enrollment, satu email pendaftaran, satu tautan atur-password.
  *  - Pesan galat berbahasa Indonesia.
  *  - Email dikirim SETELAH respons terkirim (lihat deliver()), jadi respons tidak menunggu SMTP.
+ *
+ * Masa akses peserta dari web utama (E17, diubah L-8; lihat docs/paket-e/L8-AKSES-WEB-2-TAHUN.md):
+ *  - WEB_ENROLL_ACCESS_DAYS kosong/tidak valid (bawaan): tanpa batas waktu, juga mereset enrollment berbatas menjadi tanpa batas.
+ *  - WEB_ENROLL_ACCESS_DAYS = N (mis. 730): enrollment BARU berlaku sekarang + N hari; enrollment yang sudah ada tidak diubah.
  */
 class EnrollmentApiController extends Controller
 {
@@ -73,15 +78,9 @@ class EnrollmentApiController extends Controller
             // 1. Find or Create User (logika bersama dengan checkout tamu: App\Services\GuestAccountService)
             [$user, $isNewUser] = app(GuestAccountService::class)->findOrCreateStudent((string) $request->name, (string) $request->email);
 
-            // 2. Beri akses (idempoten; mengaktifkan kembali enrollment 'cancelled')
-            $enrollment = Enrollment::grant($user->id, $course->id);
+            // 2. Beri akses (idempoten; mengaktifkan kembali enrollment 'cancelled') dan tentukan masa aksesnya (lihat grantAccess)
+            $enrollment = $this->grantAccess($user, $course);
             $accessChanged = $enrollment->wasRecentlyCreated || $enrollment->wasChanged('status');
-
-            // E17: peserta dari web utama dikecualikan dari masa akses: tanpa batas waktu (juga bila sebelumnya terbatas atau
-            // diaktifkan kembali dari enrollment lama yang sudah habis). Idempoten: panggilan ulang tidak mengubah apa pun.
-            if ($enrollment->expires_at !== null) {
-                $enrollment->setExpiry(null);
-            }
 
             DB::commit();
         } catch (\Throwable $e) {
@@ -127,6 +126,47 @@ class EnrollmentApiController extends Controller
                 : 'Pendaftaran berhasil. Pengguna sudah terdaftar di LMS.',
             'data' => $data,
         ] + $data);
+    }
+
+    /**
+     * Beri akses lalu tentukan masa aksesnya. Dipanggil di dalam transaksi store(). Hanya SATU keputusan yang bercabang: apakah aturan
+     * masa akses web utama (L-8, WEB_ENROLL_ACCESS_DAYS) menyala. Pemanggil memutuskan email dari
+     * `wasRecentlyCreated || wasChanged('status')`; tidak ada cabang yang mengubah kedua penanda itu.
+     */
+    private function grantAccess(User $user, Course $course): Enrollment
+    {
+        $days = WebEnrollAccess::days();
+
+        if ($days === null) {
+            // MODE MATI (bawaan): perilaku E17 persis seperti sebelum L-8.
+            // Idempoten (mengaktifkan kembali enrollment 'cancelled').
+            $enrollment = Enrollment::grant($user->id, $course->id);
+
+            // E17: peserta dari web utama dikecualikan dari masa akses: tanpa batas waktu (juga bila sebelumnya terbatas atau
+            // diaktifkan kembali dari enrollment lama yang sudah habis). Idempoten: panggilan ulang tidak mengubah apa pun.
+            if ($enrollment->expires_at !== null) {
+                $enrollment->setExpiry(null);
+            }
+
+            return $enrollment;
+        }
+
+        // MODE AKTIF (L-8): baris BARU lahir membawa expires_at-nya sendiri dalam INSERT yang sama dengan pembuatannya, jadi tidak ada
+        // jendela "tanpa batas" dan dua permintaan serentak menghasilkan satu baris dengan satu expires_at (milik pemenang).
+        // Konvensi hitungan sama dengan Enrollment::grantByPurchase: sekarang + N x 24 jam, disimpan dalam zona waktu aplikasi.
+        $expiresAt = now()->copy()->addDays($days);
+        $enrollment = Enrollment::grant($user->id, $course->id, $expiresAt);
+
+        // Hanya enrollment 'cancelled' yang diaktifkan kembali OLEH PANGGILAN INI yang butuh masa akses baru: grant() hanya mengubah
+        // statusnya dan membiarkan expires_at lama. Penjualan baru memberi akses lagi (seperti restart di grantByPurchase), dan
+        // setExpiry berjalan dalam transaksi yang sama dengan perubahan status. Yang kalah balapan reaktivasi tidak menulis apa pun.
+        // Baris aktif/completed yang sudah ada TIDAK disentuh sama sekali: tanpa batas tetap tanpa batas, yang berbatas tidak direset
+        // dan tidak diperpanjang, yang sudah lewat tetap lewat.
+        if (! $enrollment->wasRecentlyCreated && $enrollment->wasChanged('status')) {
+            $enrollment->setExpiry($expiresAt);
+        }
+
+        return $enrollment;
     }
 
     /**

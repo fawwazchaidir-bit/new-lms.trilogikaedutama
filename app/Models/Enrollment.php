@@ -48,7 +48,8 @@ class Enrollment extends Model
 
     /**
      * SATU-SATUNYA syarat akses materi, kuis, tugas, dan unduhan (Paket E / E17): status memberi akses DAN masa akses belum
-     * habis (`expires_at` NULL = tanpa batas, termasuk semua enrollment lama dan peserta dari web utama).
+     * habis (`expires_at` NULL = tanpa batas, termasuk semua enrollment lama dan peserta dari web utama selama
+     * WEB_ENROLL_ACCESS_DAYS kosong; bila terisi, enrollment BARU dari web utama berbatas, lihat L-8 / EnrollmentApiController).
      */
     public function scopeGrantsAccess(Builder $query): Builder
     {

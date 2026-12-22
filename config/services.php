@@ -68,6 +68,11 @@ return [
     */
     'lms' => [
         'api_key' => env('LMS_API_KEY'),
+
+        // L-8: masa akses (hari) peserta yang didaftarkan website utama lewat POST /api/v1/enroll. Nilai MENTAH dari .env, sengaja tanpa
+        // cast: penguraian ketatnya hanya ada di App\Support\WebEnrollAccess. KOSONG/tidak ada (bawaan) = tanpa batas (perilaku E17);
+        // pemilik mengisi 730 di .env produksi untuk menyalakan aturan 2 tahun. Nilai tidak valid = tanpa batas, bukan galat.
+        'web_enroll_access_days' => env('WEB_ENROLL_ACCESS_DAYS'),
     ],
 
     /*
