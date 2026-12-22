@@ -1,8 +1,9 @@
 <div class="py-6" data-fms-outbox>
-    {{-- L-1: outbox penjualan LMS ke FMS. Hanya baca, hanya admin. Tanpa data pembeli: yang tampil hanya kode transaksi dan kolom outbox. --}}
+    {{-- L-1/L-7: outbox penjualan LMS ke FMS. Daftar ini HANYA BACA (tanpa tombol atau form), hanya admin. Tindakan ada di halaman Rincian tiap baris.
+         Tanpa data pembeli: yang tampil hanya kode transaksi dan kolom outbox. --}}
     <div class="mb-6">
         <h1 class="text-base font-bold text-gray-900">Outbox FMS</h1>
-        <p class="text-sm text-gray-500 mt-1">Antrean penjualan checkout LMS yang dikirim ke sistem keuangan (FMS). Halaman ini hanya untuk dibaca; baris yang perlu ditinjau diselesaikan admin dan finance.</p>
+        <p class="text-sm text-gray-500 mt-1">Antrean penjualan checkout LMS yang dikirim ke sistem keuangan (FMS). Daftar ini hanya untuk dibaca; baris yang perlu ditinjau ditindak admin dan finance lewat tautan Rincian di tiap baris.</p>
     </div>
 
     @if ($tableMissing)
@@ -33,6 +34,12 @@
             </p>
         </div>
 
+        @unless ($hasL7)
+            <div class="mb-4 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm" data-l7-missing>
+                <strong>Migrasi L-7 belum dijalankan; tindakan dinonaktifkan.</strong> Jalankan <code>php artisan migrate</code> (lihat docs/paket-fms/L1-L6-OUTBOX-FMS.md). Daftar tetap tampil dengan kolom yang ada.
+            </div>
+        @endunless
+
         @if ($overdue > 0)
             <div class="mb-4 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm" data-overdue>
                 <strong>{{ number_format($overdue) }} baris menunggu sudah lewat jadwal lebih dari {{ $overdueMinutes }} menit.</strong> Periksa cron <code>fms:send-outbox</code> dan <code>~/fms-outbox.log</code>.
@@ -40,12 +47,13 @@
         @endif
 
         {{-- Hitungan per status dan per target --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
             @foreach ([
                 \App\Models\FmsOutbox::STATUS_PENDING => ['Menunggu', 'border-yellow-100', 'text-yellow-500', 'text-yellow-600'],
                 \App\Models\FmsOutbox::STATUS_FAILED => ['Gagal', 'border-red-200', 'text-red-600', 'text-red-700'],
                 \App\Models\FmsOutbox::STATUS_NEEDS_REVIEW => ['Perlu ditinjau', 'border-amber-200', 'text-amber-600', 'text-amber-700'],
                 \App\Models\FmsOutbox::STATUS_SENT => ['Terkirim', 'border-emerald-100', 'text-emerald-500', 'text-emerald-600'],
+                \App\Models\FmsOutbox::STATUS_CLOSED => ['Ditutup', 'border-gray-200', 'text-gray-500', 'text-gray-700'],
             ] as $status => [$label, $border, $labelColor, $numberColor])
                 @php $perTarget = $matrix[$status] ?? []; @endphp
                 <div class="bg-white rounded-xl border {{ $border }} p-4 shadow-sm" data-stat="{{ $status }}">
@@ -105,6 +113,7 @@
                             <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Percobaan</th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Jadwal berikut (WIB)</th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Galat terakhir</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Rincian</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-50">
@@ -127,12 +136,41 @@
                                             \App\Models\FmsOutbox::STATUS_PENDING => 'bg-yellow-100 text-yellow-700',
                                             \App\Models\FmsOutbox::STATUS_SENT => 'bg-emerald-100 text-emerald-700',
                                             \App\Models\FmsOutbox::STATUS_FAILED => 'bg-red-100 text-red-700',
+                                            \App\Models\FmsOutbox::STATUS_CLOSED => 'bg-gray-200 text-gray-700',
                                             default => 'bg-amber-200 text-amber-800',
                                         };
+                                        $wib = fn ($moment) => $moment ? \Illuminate\Support\Carbon::parse($moment)->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB' : null;
                                     @endphp
                                     <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold {{ $tone }}">{{ str_replace('_', ' ', $row->status) }}</span>
                                     @if ($row->receipt_number)
                                         <span class="block text-[11px] text-gray-500 mt-1">Kwitansi {{ $row->receipt_number }}</span>
+                                    @endif
+
+                                    {{-- L-7: lencana. Hanya bila migrasi L-7 sudah jalan (kolomnya dipilih di komponen). --}}
+                                    @if ($hasL7)
+                                        @if ($row->ditandai_setelah_kirim_at)
+                                            <span class="block text-[11px] text-amber-700 mt-1 text-left" data-badge="after-send">
+                                                Ditandai D3 sesudah terkirim {{ $wib($row->ditandai_setelah_kirim_at) }}
+                                                @if ($row->ditandai_setelah_kirim_catatan)
+                                                    <span class="block text-gray-500 whitespace-pre-line break-words" data-badge-note>{{ \Illuminate\Support\Str::limit($row->ditandai_setelah_kirim_catatan, 300) }}</span>
+                                                @endif
+                                            </span>
+                                        @endif
+                                        @if ($row->ditutup_at)
+                                            <span class="block text-[11px] text-gray-500 mt-1 text-left" data-badge="closed">Ditutup {{ $wib($row->ditutup_at) }}</span>
+                                        @endif
+                                        @if ($row->percobaan_manual > 0)
+                                            <span class="block text-[11px] text-indigo-700 mt-1 text-left" data-badge="manual-resend">Dikirim ulang manual r{{ (int) $row->percobaan_manual }}</span>
+                                        @endif
+                                        @if ($row->dilepas_at)
+                                            <span class="block text-[11px] text-indigo-700 mt-1 text-left" data-badge="released">Dilepas {{ $wib($row->dilepas_at) }}</span>
+                                        @endif
+                                        @if ($row->pii_purged_at)
+                                            <span class="block text-[11px] text-gray-500 mt-1 text-left" data-badge="purged">Dibersihkan K-U2 {{ $wib($row->pii_purged_at) }}</span>
+                                        @endif
+                                        @if ($row->catatan_backfill)
+                                            <span class="block text-[11px] text-gray-500 mt-1 text-left whitespace-pre-line break-words" data-badge="backfill">{{ \Illuminate\Support\Str::limit($row->catatan_backfill, 200) }}</span>
+                                        @endif
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 max-w-[320px]">
@@ -162,9 +200,12 @@
                                         <span class="text-xs text-gray-400">-</span>
                                     @endif
                                 </td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <a href="{{ route('admin.fms-outbox.show', $row->id) }}" data-detail-link class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Rincian</a>
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="px-4 py-10 text-center text-gray-500" data-empty>Belum ada baris outbox.</td></tr>
+                            <tr><td colspan="10" class="px-4 py-10 text-center text-gray-500" data-empty>Belum ada baris outbox.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

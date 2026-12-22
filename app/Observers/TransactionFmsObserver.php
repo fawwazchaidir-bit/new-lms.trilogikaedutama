@@ -5,7 +5,6 @@ namespace App\Observers;
 use App\Models\Transaction;
 use App\Services\Fms\FmsOutboxWriteException;
 use App\Services\Fms\FmsOutboxWriter;
-use App\Support\FmsConfig;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -81,14 +80,10 @@ class TransactionFmsObserver
         }
     }
 
-    /** Kontrak bagian 2: nominal ditagih > 0 (Rp 0 tidak dikirim) dan lunas pada/sesudah FMS_SYNC_START_AT. */
+    /** Kontrak bagian 2: nominal ditagih > 0 (Rp 0 tidak dikirim) dan lunas pada/sesudah FMS_SYNC_START_AT. Aturannya satu tempat (dipakai juga backfill). */
     private function inScope(Transaction $transaction): bool
     {
-        if ((int) $transaction->amount <= 0) {
-            return false;
-        }
-
-        return $transaction->paidMoment()->greaterThanOrEqualTo(FmsConfig::startAt());
+        return FmsOutboxWriter::inScope($transaction);
     }
 
     private function outboxAvailable(): bool

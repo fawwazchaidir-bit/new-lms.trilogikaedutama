@@ -4,6 +4,7 @@ namespace App\Services\Fms;
 
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Transaction;
 use Carbon\CarbonInterface;
 
 /**
@@ -27,8 +28,14 @@ use Carbon\CarbonInterface;
  * dihitung berurutan). Enrollment yang belum ada TIDAK dikunci: kunci pada baris yang tidak ada adalah kunci celah
  * (gap lock) yang membuat dua pemberian akses serentak saling menunggu (deadlock).
  */
-class AccessPeriodCalculator
+class AccessPeriodCalculator implements AccessPeriodSource
 {
+    /** L-7: antarmuka sumber periode; keadaan enrollment SEBELUM pemberian akses (aturan tidak berubah). */
+    public function periodFor(Transaction $transaction, Course $course): AccessPeriod
+    {
+        return $this->calculate((int) $transaction->user_id, $course);
+    }
+
     public function calculate(int $userId, int|Course $course, ?CarbonInterface $now = null): AccessPeriod
     {
         $courseId = $course instanceof Course ? (int) $course->getKey() : $course;

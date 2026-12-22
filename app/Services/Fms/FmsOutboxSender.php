@@ -228,22 +228,45 @@ class FmsOutboxSender
         $released = ['locked_until' => null, 'last_http_status' => $result->httpStatus];
 
         if ($result->isSent()) {
-            // Terkirim berlaku walau baris sempat ditahan (D3 menandai transaksi selagi permintaan berjalan): FMS sudah memegang kwitansinya.
+            // Terkirim berlaku walau baris sempat ditahan (D3 menandai transaksi selagi permintaan berjalan) atau ditutup admin
+            // (hold() melepas klaim, jadi baris yang sedang dikirim bisa ditutup sebelum jawaban tiba): FMS sudah memegang kwitansinya,
+            // dan kwitansi yang ada tanpa baris terkirim di LMS tidak akan terlihat siapa pun.
             $current = FmsOutbox::find($row->id);
             $held = $current !== null && $current->status === FmsOutbox::STATUS_NEEDS_REVIEW;
+            $closed = $current !== null && $current->status === FmsOutbox::STATUS_CLOSED;
+
+            $values = $released + [
+                'status' => FmsOutbox::STATUS_SENT,
+                'sent_at' => now(),
+                'receipt_number' => $result->receiptNumber,
+                'next_attempt_at' => null,
+                'last_reason' => null,
+                'last_error' => null,
+                'alasan_catatan' => match (true) {
+                    $held => Str::limit('Terkirim ke FMS bersamaan dengan penandaan tinjauan; lihat entri tinjauan terkait. '.$current->alasan_catatan, 1000, ''),
+                    $closed => Str::limit('Terkirim ke FMS selagi baris ditutup admin; kwitansi tercatat. '.$current->alasan_catatan, 1000, ''),
+                    default => null,
+                },
+                'alasan_kode' => ($held || $closed) ? $current->alasan_kode : null,
+            ];
+
+            // L-7 (butir c): tanda D3 yang jatuh selagi permintaan berjalan juga dicatat sebagai "ditandai sesudah kirim". Tiap kolom
+            // hanya bila ada (kode terpasang sebelum migrasi L-7, atau migrasi kolom yang terhenti di tengah: tinjauan RV-D3-1).
+            if ($held) {
+                $columns = $current->getAttributes();
+
+                if (array_key_exists('ditandai_setelah_kirim_at', $columns)) {
+                    $values['ditandai_setelah_kirim_at'] = now();
+                }
+
+                if (array_key_exists('ditandai_setelah_kirim_catatan', $columns)) {
+                    $values['ditandai_setelah_kirim_catatan'] = Str::limit((string) $current->alasan_catatan, 1000, '');
+                }
+            }
 
             FmsOutbox::whereKey($row->id)
-                ->whereIn('status', [FmsOutbox::STATUS_PENDING, FmsOutbox::STATUS_NEEDS_REVIEW, FmsOutbox::STATUS_FAILED])
-                ->update($released + [
-                    'status' => FmsOutbox::STATUS_SENT,
-                    'sent_at' => now(),
-                    'receipt_number' => $result->receiptNumber,
-                    'next_attempt_at' => null,
-                    'last_reason' => null,
-                    'last_error' => null,
-                    'alasan_catatan' => $held ? Str::limit('Terkirim ke FMS bersamaan dengan penandaan tinjauan; lihat entri tinjauan terkait. '.$current->alasan_catatan, 1000, '') : null,
-                    'alasan_kode' => $held ? $current->alasan_kode : null,
-                ]);
+                ->whereIn('status', [FmsOutbox::STATUS_PENDING, FmsOutbox::STATUS_NEEDS_REVIEW, FmsOutbox::STATUS_FAILED, FmsOutbox::STATUS_CLOSED])
+                ->update($values);
 
             $result->replay ? $report->replayed++ : $report->sent++;
             Log::info('fms.sent', ['outbox_id' => $row->id, 'target' => $row->target, 'http' => $result->httpStatus]);
@@ -268,14 +291,25 @@ class FmsOutboxSender
             ];
             $report->unconfirmed++;
         } elseif ($result->kind === FmsSendResult::REJECTED) {
-            $code = in_array($result->reason, FmsOutbox::FMS_REASONS, true) ? $result->reason : FmsOutbox::REASON_FMS_REJECTED;
-            $values += [
-                'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
-                'alasan_kode' => $code,
-                'alasan_catatan' => 'Ditolak FMS (HTTP 422'.($result->reason !== null ? ', '.$result->reason : '').'). Tidak dikirim ulang; diselesaikan admin dan finance.',
-                'next_attempt_at' => null,
-            ];
-            $report->rejected++;
+            if ($result->httpStatus === 409 && $result->reason === FmsOutbox::REASON_FMS_CONFLICT) {
+                // L-7 (tinjauan F1): kwitansi untuk transaksi ini sudah ada di FMS dengan isi berbeda. Alasan 422 lama (basi) diganti.
+                $values += [
+                    'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
+                    'alasan_kode' => FmsOutbox::REASON_FMS_CONFLICT,
+                    'alasan_catatan' => 'FMS menjawab 409 '.FmsOutbox::REASON_FMS_CONFLICT.': kwitansi untuk transaksi ini sudah ada di FMS dengan isi berbeda. Tidak dikirim ulang; cocokkan di Admin FMS, lalu Tutup tanpa kwitansi.',
+                    'next_attempt_at' => null,
+                ];
+                $report->rejected++;
+            } else {
+                $code = in_array($result->reason, FmsOutbox::FMS_REASONS, true) ? $result->reason : FmsOutbox::REASON_FMS_REJECTED;
+                $values += [
+                    'status' => FmsOutbox::STATUS_NEEDS_REVIEW,
+                    'alasan_kode' => $code,
+                    'alasan_catatan' => 'Ditolak FMS (HTTP 422'.($result->reason !== null ? ', '.$result->reason : '').'). Tidak dikirim ulang; diselesaikan admin dan finance.',
+                    'next_attempt_at' => null,
+                ];
+                $report->rejected++;
+            }
         } else {
             $values += [
                 'status' => FmsOutbox::STATUS_FAILED,

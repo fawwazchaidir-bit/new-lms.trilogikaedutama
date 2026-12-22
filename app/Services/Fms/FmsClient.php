@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Http;
  * Satu percobaan = satu permintaan: TANPA retry di dalam klien (jadwal retry ada di FmsRetryPolicy dan dijalankan pengirim),
  * TANPA mengikuti redirect (tanda tangan terikat pada path), batas waktu pendek. Yang dikirim adalah payload_json BEKU apa
  * adanya (byte persis, tanpa serialisasi ulang); tiap percobaan memakai nonce dan tanda tangan baru dengan Idempotency-Key
- * 'lms-tx:<transactions.id>' yang sama.
+ * yang sama ('lms-tx:<transactions.id>', atau 'lms-tx:<id>:r<n>' sesudah Kirim ulang manual; FmsOutbox::idempotencyKey()).
  *
  * Tidak pernah mencatat (log, pesan galat, hasil) rahasia, Key ID, URL, header, isi payload, maupun isi respons.
  */
@@ -119,7 +119,9 @@ final class FmsClient
             'X-FMS-Timestamp' => (string) $timestamp,
             'X-FMS-Nonce' => $nonce,
             'X-FMS-Signature' => FmsSignature::sign($this->secret, 'POST', $this->path, [], $timestamp, $nonce, $body),
-            'Idempotency-Key' => 'lms-tx:'.$row->transaction_id,
+            // 'lms-tx:<id>' untuk percobaan otomatis, 'lms-tx:<id>:r<n>' sesudah Kirim ulang manual ke-n (kontrak bagian 3). Satu
+            // baris selalu memakai kunci yang sama di semua percobaan otomatis (kunci diturunkan dari kolom yang tidak berubah).
+            'Idempotency-Key' => $row->idempotencyKey(),
         ])
             ->withBody($body, 'application/json')
             ->withUserAgent(self::USER_AGENT)
@@ -179,6 +181,13 @@ final class FmsClient
                 ?? $code;
 
             return new FmsSendResult(FmsSendResult::REJECTED, 422, $reason, null, null, 'HTTP 422');
+        }
+
+        // 409 LMS_TRANSACTION_CONFLICT (kontrak bagian 3): kwitansi untuk lms_transaction_id ini sudah ada di FMS dengan isi berbeda.
+        // Mengulangnya (kunci dan isi sama) selalu menghasilkan jawaban yang sama, jadi bukan retry: perlu_ditinjau, pemulihannya Tutup
+        // sesudah finance mencocokkan di Admin FMS. 409 lain (IDEMPOTENCY_IN_PROGRESS, tanpa kode) tetap dicoba lagi.
+        if ($status === 409 && $code === FmsOutbox::REASON_FMS_CONFLICT) {
+            return new FmsSendResult(FmsSendResult::REJECTED, 409, $code, null, null, 'HTTP 409 '.$code);
         }
 
         if (in_array($status, [409, 429, 408, 425], true) || $status >= 500) {

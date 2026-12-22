@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Fms\PostPurchasePeriodResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -44,11 +45,33 @@ class FmsOutbox extends Model
     /** Tidak dikirim otomatis; admin dan finance memutuskan. */
     public const STATUS_NEEDS_REVIEW = 'perlu_ditinjau';
 
+    /**
+     * L-7: selesai ditinjau TANPA kwitansi (mis. uangnya direfund). FINAL: tidak pernah dikirim dan tidak ada tindakan yang
+     * membukanya lagi. Hanya tindakan admin "Tutup tanpa kwitansi" yang menulisnya.
+     */
+    public const STATUS_CLOSED = 'ditutup';
+
+    /** Empat status awal (L-1 sampai L-6). Daftar ini sengaja TIDAK memuat 'ditutup': lihat ALL_STATUSES. */
     public const STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_SENT,
         self::STATUS_FAILED,
         self::STATUS_NEEDS_REVIEW,
+    ];
+
+    /** L-7: seluruh status termasuk 'ditutup' (halaman admin, filter, kartu hitungan). */
+    public const ALL_STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_SENT,
+        self::STATUS_FAILED,
+        self::STATUS_NEEDS_REVIEW,
+        self::STATUS_CLOSED,
+    ];
+
+    /** L-7: status akhir; tidak ada tindakan yang membukanya, dan umur retensi K-U2 dihitung dari sini. */
+    public const FINAL_STATUSES = [
+        self::STATUS_SENT,
+        self::STATUS_CLOSED,
     ];
 
     // ------------------------------------------------------------------ alasan_kode
@@ -89,6 +112,14 @@ class FmsOutbox extends Model
      * memutar ulang jawaban yang sama), melainkan perlu ditinjau supaya penyimpangannya terlihat.
      */
     public const REASON_FMS_NO_RECEIPT = 'FMS_NO_RECEIPT';
+
+    /**
+     * L-7 (tinjauan F1): 409 LMS_TRANSACTION_CONFLICT dari FMS: kwitansi untuk lms_transaction_id ini SUDAH ada di FMS dengan isi
+     * berbeda (kontrak bagian 3: tidak diretry, perlu_ditinjau). Bukan penolakan yang dapat dikirim ulang: isi lain dengan kunci
+     * lain hanya menghasilkan 409 lagi. Finance mencocokkannya di Admin FMS, lalu baris ditutup (hanya Tutup). Sengaja di luar
+     * FMS_REASONS (daftar reason 422 yang dikunci tes lama) dan isFmsRejectionReason().
+     */
+    public const REASON_FMS_CONFLICT = 'LMS_TRANSACTION_CONFLICT';
 
     /**
      * Urutan prioritas bila lebih dari satu alasan berlaku (yang pertama menjadi alasan_kode; semuanya dicatat di
@@ -137,7 +168,21 @@ class FmsOutbox extends Model
         'last_error',
         'receipt_number',
         'sent_at',
+        // L-7
+        'percobaan_manual',
+        'dilepas_at',
+        'alasan_disetujui',
+        'ditutup_at',
+        'ditandai_setelah_kirim_at',
+        'ditandai_setelah_kirim_catatan',
+        'catatan_backfill',
+        'pii_purged_at',
+        'finance_notified_at',
     ];
+
+    // Catatan: kolom L-7 SENGAJA tidak diberi nilai bawaan di $attributes. Baris dibuat di jalur pelunasan (observer) dan kode bisa
+    // terpasang sebelum migrasi L-7 dijalankan: INSERT yang menyebut kolom yang belum ada akan membatalkan pelunasan. Nilai bawaan
+    // percobaan_manual ada di database (0), dan idempotencyKey() membaca atribut yang tidak ada sebagai 0.
 
     protected $attributes = [
         'kind' => self::KIND_SALE,
@@ -156,6 +201,13 @@ class FmsOutbox extends Model
         'last_attempt_at' => 'datetime',
         'locked_until' => 'datetime',
         'sent_at' => 'datetime',
+        // L-7
+        'percobaan_manual' => 'integer',
+        'dilepas_at' => 'datetime',
+        'ditutup_at' => 'datetime',
+        'ditandai_setelah_kirim_at' => 'datetime',
+        'pii_purged_at' => 'datetime',
+        'finance_notified_at' => 'datetime',
     ];
 
     /** Alasan dengan prioritas tertinggi dari daftar yang berlaku (null bila kosong atau tidak ada yang dikenal). */
@@ -170,15 +222,66 @@ class FmsOutbox extends Model
         return null;
     }
 
-    /** Nilai alasan_kode yang dikenal LMS (filter dan tampilan halaman admin): alasan internal, alasan dari FMS (422), FMS_REJECTED, dan FMS_NO_RECEIPT. */
+    /** Nilai alasan_kode yang dikenal LMS (filter dan tampilan halaman admin): alasan internal, alasan dari FMS (422), FMS_REJECTED, FMS_NO_RECEIPT, dan LMS_TRANSACTION_CONFLICT. */
     public static function knownReasons(): array
     {
-        return array_values(array_unique(array_merge(self::REASON_PRIORITY, self::FMS_REASONS, [self::REASON_FMS_REJECTED, self::REASON_FMS_NO_RECEIPT])));
+        return array_values(array_unique(array_merge(self::REASON_PRIORITY, self::FMS_REASONS, [self::REASON_FMS_REJECTED, self::REASON_FMS_NO_RECEIPT, self::REASON_FMS_CONFLICT])));
+    }
+
+    /**
+     * L-7: alasan jawaban FMS (422 dengan reason, atau FMS_REJECTED): baris itu sudah pernah dilihat FMS dan ditolak, jadi jalur
+     * pemulihannya Kirim ulang manual (kunci baru), bukan Lepas ke antrean. FMS_NO_RECEIPT bukan penolakan dan tidak termasuk.
+     */
+    public static function isFmsRejectionReason(?string $reason): bool
+    {
+        return $reason !== null && (in_array($reason, self::FMS_REASONS, true) || $reason === self::REASON_FMS_REJECTED);
     }
 
     public function transaction()
     {
         return $this->belongsTo(Transaction::class);
+    }
+
+    /** L-7: riwayat tindakan admin pada baris ini (tabel fms_tindakan_admin; tanpa kunci asing, dicocokkan lewat outbox_id). */
+    public function actions()
+    {
+        return $this->hasMany(FmsTindakanAdmin::class, 'outbox_id');
+    }
+
+    /**
+     * L-7: kunci Idempotency baris ini. 'lms-tx:<id>' untuk percobaan otomatis (kontrak bagian 3, A1) dan
+     * 'lms-tx:<id>:r<n>' sesudah Kirim ulang manual ke-n (n = percobaan_manual). Satu-satunya tempat kunci diturunkan.
+     *
+     * Atribut yang tidak ada (baris belum tersimpan, atau tabel belum dimigrasi) dibaca 0, jadi kunci tetap 'lms-tx:<id>'.
+     */
+    public function idempotencyKey(): string
+    {
+        $manual = (int) $this->getAttribute('percobaan_manual');
+
+        return 'lms-tx:'.$this->transaction_id.($manual > 0 ? ':r'.$manual : '');
+    }
+
+    /**
+     * L-7 (tinjauan F-5): baris ini membawa periode akses CADANGAN (tanggal bayar + 365 hari) yang butuh persetujuan finance sebelum
+     * dikirim (kontrak bagian 7). Dibaca dari dua tanda: alasan ACCESS_PERIOD_MISSING pada alasan_catatan, dan tanda cadangan pada
+     * catatan_backfill. Yang kedua yang andal: alasan_catatan dipotong 1000 karakter (ACCESS_PERIOD_MISSING paling belakang) dan
+     * ditimpa tahanan D3 berikutnya, sedangkan catatan backfill tidak ditimpa. Atribut yang tidak ada dibaca kosong.
+     */
+    public function carriesFallbackPeriod(): bool
+    {
+        return str_contains((string) $this->getAttribute('alasan_catatan'), self::REASON_ACCESS_PERIOD_MISSING)
+            || str_contains((string) $this->getAttribute('catatan_backfill'), PostPurchasePeriodResolver::NOTE_FALLBACK);
+    }
+
+    /** L-7: nama, email, dan NPWP pembeli di payload sudah dikosongkan oleh retensi K-U2: baris itu final. */
+    public function isPurged(): bool
+    {
+        return $this->getAttribute('pii_purged_at') !== null;
+    }
+
+    public function isFinal(): bool
+    {
+        return in_array($this->status, self::FINAL_STATUSES, true);
     }
 
     public function isSale(): bool

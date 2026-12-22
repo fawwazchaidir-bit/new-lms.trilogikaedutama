@@ -42,9 +42,28 @@ class SalePayloadBuilder
 
     public function __construct(private AccessPeriodCalculator $periods) {}
 
+    /**
+     * Payload untuk transaksi yang BARU lunas (observer): periode akses dari keadaan enrollment SEBELUM pemberian akses
+     * (AccessPeriodCalculator). Tanda tangan ini TIDAK berubah: tes lama membuat subkelas yang menimpanya, dan menambah parameter
+     * pada induk akan menjadi galat fatal "must be compatible". Perilaku baru ada di buildUsing().
+     */
     public function build(Transaction $transaction): SalePayloadResult
     {
+        return $this->buildUsing($transaction, $this->periods);
+    }
+
+    /**
+     * L-7: pembangun yang SAMA untuk semua jalur (observer, backfill, pembangunan ulang saat Lepas/Kirim ulang), dengan sumber
+     * periode akses yang berbeda. Isi payload, urutan kunci, pembagian bundle, dan alasan perlu_ditinjau satu-satunya sumber.
+     *
+     * Item berperiode cadangan (AccessPeriod::fallback, hanya dari PostPurchasePeriodResolver) membuat hasilnya membawa alasan
+     * ACCESS_PERIOD_MISSING dan usedFallbackPeriod: finance harus menyetujuinya sebelum baris dikirim (kontrak bagian 7).
+     */
+    public function buildUsing(Transaction $transaction, AccessPeriodSource $periods): SalePayloadResult
+    {
         $reasons = [];
+        $notes = [];
+        $usedFallback = false;
         $raw = is_array($transaction->raw_response) ? $transaction->raw_response : [];
         $manual = $transaction->payment_type === 'manual';
         $billed = max(0, (int) $transaction->amount); // yang ditagih transaksi: Snap menagih rupiah bulat (terpotong)
@@ -87,7 +106,7 @@ class SalePayloadBuilder
         if ($courses->isEmpty()) {
             $reasons[FmsOutbox::REASON_PRODUCT_CODE_MISSING] = 'kursus atau bundle transaksi tidak ditemukan (terhapus?); payload tidak dapat disusun';
 
-            return new SalePayloadResult(null, null, $orderId, $midtransId, $gross, $reasons);
+            return new SalePayloadResult(null, null, $orderId, $midtransId, $gross, $reasons, $notes, $usedFallback);
         }
 
         $discount = max(0, (int) round((float) $transaction->discount_amount));
@@ -102,7 +121,7 @@ class SalePayloadBuilder
 
         foreach ($courses->values() as $index => $course) {
             $productCode = trim((string) $course->fms_product_code);
-            $period = $this->periods->calculate((int) $transaction->user_id, $course);
+            $period = $periods->periodFor($transaction, $course);
             $net = $listPrices[$index] - $discounts[$index];
 
             if ($productCode === '') {
@@ -111,6 +130,10 @@ class SalePayloadBuilder
             if (! $period->isComputable()) {
                 $missingPeriods[] = '#'.$course->getKey().' ('.$period->problem.')';
             }
+            if ($period->note !== null) {
+                $notes[] = 'kursus #'.$course->getKey().': '.$period->note;
+            }
+            $usedFallback = $usedFallback || $period->fallback;
             if ($net < 0) {
                 $negative = true;
             }
@@ -132,6 +155,12 @@ class SalePayloadBuilder
         }
         if ($missingPeriods !== []) {
             $reasons[FmsOutbox::REASON_ACCESS_PERIOD_MISSING] = 'periode akses tidak dapat dihitung untuk kursus '.implode(', ', $missingPeriods);
+        }
+        if ($usedFallback) {
+            $note = 'periode akses memakai aturan cadangan (tanggal bayar sampai tanggal bayar + 365 hari); perlu persetujuan finance';
+            $reasons[FmsOutbox::REASON_ACCESS_PERIOD_MISSING] = isset($reasons[FmsOutbox::REASON_ACCESS_PERIOD_MISSING])
+                ? $reasons[FmsOutbox::REASON_ACCESS_PERIOD_MISSING].'; '.$note
+                : $note;
         }
         if ($negative) {
             $reasons[FmsOutbox::REASON_BUNDLE_SPLIT_INVALID] = 'pembagian harga bundle menghasilkan nilai negatif pada satu item';
@@ -160,9 +189,20 @@ class SalePayloadBuilder
         ];
 
         // Byte persis yang dibekukan di outbox dan dikirim ke FMS (payload_sha256 membuktikannya). Urutan kunci = contoh kontrak.
-        $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+        $json = self::encode($payload);
 
-        return new SalePayloadResult($payload, $json, $orderId, $midtransId, $gross, $reasons);
+        return new SalePayloadResult($payload, $json, $orderId, $midtransId, $gross, $reasons, $notes, $usedFallback);
+    }
+
+    /**
+     * Serialisasi payload beku: SATU-SATUNYA tempat bendera JSON ditentukan (pembangun, pembangunan ulang, dan retensi K-U2 yang
+     * menulis ulang payload memakai bendera yang sama, supaya byte tidak berubah selain yang sengaja diubah).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public static function encode(array $payload): string
+    {
+        return json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     }
 
     /**

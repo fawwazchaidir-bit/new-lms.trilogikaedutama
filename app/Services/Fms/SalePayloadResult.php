@@ -15,6 +15,8 @@ final class SalePayloadResult
     /**
      * @param  array<string, mixed>|null  $payload
      * @param  array<string, string>  $reasons
+     * @param  list<string>  $notes  L-7: perlakuan periode akses per kursus (backfill/pembangunan ulang); kalimat tetap tanpa data pembeli
+     * @param  bool  $usedFallbackPeriod  L-7: ada item berperiode cadangan (tanggal bayar + 365 hari) yang perlu persetujuan finance
      */
     public function __construct(
         public readonly ?array $payload,
@@ -23,6 +25,8 @@ final class SalePayloadResult
         public readonly ?string $midtransTransactionId,
         public readonly int $grossAmount,
         public readonly array $reasons,
+        public readonly array $notes = [],
+        public readonly bool $usedFallbackPeriod = false,
     ) {}
 
     /** SHA-256 dari byte payload beku (null bila tidak ada payload). */
