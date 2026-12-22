@@ -13,10 +13,17 @@ use Illuminate\Support\Facades\Log;
  * BUKAN dari antrean email dan BUKAN dari schedule:run (yang belum terpasang di produksi). Aman dijalankan tumpang tindih
  * (tiap baris diklaim dengan UPDATE bersyarat) dan berulang (FMS idempoten per Idempotency-Key).
  *
- * Keluaran hanya hitungan dan nama target: tidak pernah memuat URL, Key ID, rahasia, isi payload, atau data pembeli.
+ * Keluaran hanya hitungan dan nama target: tidak pernah memuat URL, Key ID, rahasia, sidik jari, id baris, isi payload, atau data pembeli.
+ *
+ * L-7b: target yang DITAHAN (FMS menolak kredensialnya dan konfigurasinya belum berubah; lihat FmsTargetHold) dilaporkan dengan baris
+ * "DITAHAN" dan tidak dikirimi apa pun. Cron berjalan tiap menit, jadi eksekusi yang HANYA berisi penahanan mencetaknya sekali tiap
+ * HOLD_LOG_EVERY_MINUTES menit (atau selalu dengan -v dan --dry-run) supaya ~/fms-outbox.log tidak memuat 1.440 baris per hari.
  */
 class SendFmsOutbox extends Command
 {
+    /** Eksekusi yang hanya berisi penahanan mencetak keluaran pada menit kelipatan ini (jam dinding), kecuali -v atau --dry-run. */
+    public const HOLD_LOG_EVERY_MINUTES = 15;
+
     protected $signature = 'fms:send-outbox
         {--limit= : Maksimal baris per eksekusi (bawaan FMS_SEND_BATCH, 25)}
         {--dry-run : Hanya menghitung: tidak ada permintaan ke FMS dan tidak ada baris yang diubah}
@@ -86,6 +93,7 @@ class SendFmsOutbox extends Command
             || $report->attempted() > 0
             || $report->held + $report->skippedLocked + $report->deferred + $report->errors + $report->replayed > 0
             || $report->unusable !== [] || $report->ignoredTargets !== [] || $report->halted !== []
+            || ($report->suspended !== [] && now()->minute % self::HOLD_LOG_EVERY_MINUTES === 0)
             || $this->output->isVerbose();
 
         // Eksekusi sehat tanpa pekerjaan (kasus terbanyak) tidak mencetak apa pun; cron tidak memenuhi log tiap menit.
@@ -99,10 +107,19 @@ class SendFmsOutbox extends Command
 
         $this->line("[{$stamp}] Saklar FMS_SYNC_ENABLED: ".($report->disabled ? 'MATI (tidak ada permintaan keluar)' : 'menyala'));
         $this->line('Batas per eksekusi: '.$limit);
-        $this->line('Target yang dikirimi: '.($report->targets === [] ? '-' : implode(', ', $report->targets)));
+        $active = $report->activeTargets();
+        $this->line('Target yang dikirimi: '.($active === [] ? '-' : implode(', ', $active)));
 
         foreach ($report->unusable as $target => $problem) {
             $this->warn("Target {$target} tidak dikirimi: {$problem}.");
+        }
+
+        foreach ($report->suspended as $target => $hold) {
+            $since = $hold->since === null ? 'waktu tidak tercatat' : $hold->since->copy()->timezone('Asia/Jakarta')->format('Y-m-d H:i').' WIB';
+            $this->warn(sprintf(
+                'Target %s DITAHAN: FMS menolak kredensial (%s), penolakan terakhir %s; %d baris menunggu tidak dikirim. Lepas otomatis bila URL, Key ID, atau rahasia target berubah; atau pilih "Coba lagi" pada baris penanda di Admin > Outbox FMS.',
+                $target, $hold->describe(), $since, $hold->pending
+            ));
         }
 
         foreach ($report->ignoredTargets as $target) {

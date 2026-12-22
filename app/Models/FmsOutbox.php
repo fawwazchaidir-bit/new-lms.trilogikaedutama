@@ -178,6 +178,8 @@ class FmsOutbox extends Model
         'catatan_backfill',
         'pii_purged_at',
         'finance_notified_at',
+        // L-7b: sidik jari konfigurasi target saat FMS menolak kredensialnya (lihat FmsTargetHold); bukan rahasia.
+        'sidik_kredensial',
     ];
 
     // Catatan: kolom L-7 SENGAJA tidak diberi nilai bawaan di $attributes. Baris dibuat di jalur pelunasan (observer) dan kode bisa

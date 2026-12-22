@@ -142,6 +142,26 @@ final class FmsConfig
         return ['url' => $url, 'key_id' => $keyId, 'secret' => $secret];
     }
 
+    /**
+     * L-7b (L7-1): sidik jari konfigurasi sebuah target: 16 karakter heksa pertama dari HMAC-SHA256 atas nama target, URL, Key ID, dan
+     * rahasia (sudah dinormalisasi connection()), berkunci APP_KEY. Dipakai pengirim untuk mengenali "kredensial yang sama yang tadi
+     * ditolak FMS" tanpa menyimpan nilainya: sidik tidak pernah memuat atau menampilkan rahasia, Key ID, atau URL, dan tidak dapat
+     * dibalik. Berubah bila salah satu dari target, URL, Key ID, atau rahasia berubah (juga bila APP_KEY diganti: penahanan lepas,
+     * yang paling buruk menghanguskan satu baris lagi). null bila kredensial target belum lengkap.
+     */
+    public static function credentialFingerprint(string $target): ?string
+    {
+        $connection = self::connection($target);
+
+        if ($connection === null) {
+            return null;
+        }
+
+        $material = implode("\n", [$target, $connection['url'], $connection['key_id'], $connection['secret']]);
+
+        return substr(hash_hmac('sha256', $material, (string) config('app.key')), 0, 16);
+    }
+
     public static function isConfigured(string $target): bool
     {
         return self::connection($target) !== null;
