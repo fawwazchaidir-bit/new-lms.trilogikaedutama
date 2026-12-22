@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\LogsTransactionDeliveryFailure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -10,6 +11,7 @@ use Illuminate\Notifications\Notification;
 class AdminPaymentReceivedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use LogsTransactionDeliveryFailure;
 
     protected $transaction;
 
@@ -29,7 +31,7 @@ class AdminPaymentReceivedNotification extends Notification implements ShouldQue
 
         return [
             'title' => '💰 Pembayaran Masuk',
-            'message' => $transaction->user->name . ' — Rp ' . number_format($transaction->amount, 0, ',', '.') . ' (' . $transaction->course->title . ')',
+            'message' => $transaction->user->name . ' — Rp ' . number_format($transaction->amount, 0, ',', '.') . ' (' . ($transaction->course?->title ?? $transaction->bundle?->title ?? 'Bundle') . ')',
             'url' => '/admin/dashboard',
             'type' => 'admin_payment_received',
             'transaction_id' => $transaction->id,

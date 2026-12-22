@@ -5,6 +5,11 @@ namespace App\Livewire\Admin;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Rules\YoutubeUrl;
+use App\Support\RichText;
+use App\Support\YouTube;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Str;
@@ -17,11 +22,20 @@ class CourseCurriculum extends Component
     public Course $course;
     
     // Module form state
-    public $moduleTitle, $moduleId;
+    public $moduleTitle;
+    /** Paket E (E12): judul modul bahasa Inggris untuk halaman 2 sertifikat; kosong = baris keduanya tidak dicetak. */
+    public $moduleTitleEn = '';
+
+    // ID dipilih server (openModuleModal/openLessonModal); tidak boleh diubah dari browser.
+    #[Locked]
+    public $moduleId;
     public $isModuleModalOpen = false;
 
     // Lesson form state
-    public $lessonTitle, $lessonId, $lessonType = 'video', $lessonContent, $lessonDuration, $lessonIsPreview = false;
+    #[Locked]
+    public $lessonId;
+
+    public $lessonTitle, $lessonType = 'video', $lessonContent, $lessonDuration, $lessonIsPreview = false, $lessonIsBonus = false;
     // New fields for enhanced content
     public $lessonVideoSource = 'url'; // 'url' or 'upload'
     public $lessonFile; // For PDF or Video upload
@@ -32,11 +46,14 @@ class CourseCurriculum extends Component
     public $quizRetryPolicy = 'unlimited';
     public $quizMaxAttempts = 3;
     public $quizTimeLimit = null;
+    public $quizQuestionsPerAttempt = null;
     public $quizCompleteOn = 'pass';
-    public $quizShuffleQuestions = false;
-    public $quizShowAnswers = 'show';
+    public $quizShuffleQuestions = true;
+    public $quizShowAnswers = 'hide_until_pass';
     
     public $isLessonModalOpen = false;
+
+    #[Locked]
     public $activeModuleId;
 
     public function mount(Course $course)
@@ -49,14 +66,28 @@ class CourseCurriculum extends Component
         $this->course = $course;
     }
 
+    // Kepemilikan dicek ulang di setiap request lanjutan, bukan hanya saat halaman dimuat.
+    public function hydrate(): void
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+        abort_unless($user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id), 403, 'Unauthorized action.');
+    }
+
+    /** Modul/lesson hanya dari kursus ini: ID mentah dari browser tidak dipercaya (IDOR lintas kursus). */
+    private function courseLesson($id): ?Lesson
+    {
+        return $id ? $this->course->lessons()->whereKey($id)->first() : null;
+    }
+
     // Module Actions
     public function openModuleModal($id = null)
     {
         $this->resetModuleFields();
         if ($id) {
-            $module = CourseModule::findOrFail($id);
-            $this->moduleId = $id;
+            $module = $this->course->modules()->findOrFail($id);
+            $this->moduleId = $module->id;
             $this->moduleTitle = $module->title;
+            $this->moduleTitleEn = (string) $module->title_en;
         }
         $this->isModuleModalOpen = true;
     }
@@ -70,18 +101,22 @@ class CourseCurriculum extends Component
     {
         $this->moduleId = null;
         $this->moduleTitle = '';
+        $this->moduleTitleEn = '';
     }
 
     public function saveModule()
     {
-        $this->validate(['moduleTitle' => 'required|min:3|max:255']);
+        $this->validate(['moduleTitle' => 'required|min:3|max:255', 'moduleTitleEn' => 'nullable|string|max:255']);
+
+        $titleEn = trim((string) $this->moduleTitleEn) ?: null;
 
         if ($this->moduleId) {
-            CourseModule::find($this->moduleId)->update(['title' => $this->moduleTitle]);
+            $this->course->modules()->whereKey($this->moduleId)->firstOrFail()->update(['title' => $this->moduleTitle, 'title_en' => $titleEn]);
         } else {
             $maxOrder = $this->course->modules()->max('order') ?? 0;
             $this->course->modules()->create([
                 'title' => $this->moduleTitle,
+                'title_en' => $titleEn,
                 'order' => $maxOrder + 1
             ]);
         }
@@ -93,7 +128,22 @@ class CourseCurriculum extends Component
 
     public function deleteModule($id)
     {
-        CourseModule::find($id)->delete();
+        // Hanya modul milik kursus ini
+        $module = $this->course->modules()->whereKey($id)->first();
+        if (!$module) {
+            session()->flash('error', 'Module tidak ditemukan.');
+            return;
+        }
+
+        // Modul = Unit Kompetensi: jangan hapus bila masih dipakai Bank Soal Post-Test (soal akan
+        // diam-diam menjadi "belum dipetakan" dan kuota per UK hilang).
+        $questionCount = \App\Models\PostTestQuestion::where('course_module_id', $module->id)->count();
+        if ($questionCount > 0) {
+            session()->flash('error', "Module \"{$module->title}\" masih dipakai {$questionCount} soal Bank Soal Post-Test. Pindahkan atau hapus soalnya di menu Post-Test terlebih dahulu.");
+            return;
+        }
+
+        $module->delete();
         $this->course->refresh();
         session()->flash('success', 'Module deleted successfully.');
     }
@@ -101,10 +151,10 @@ class CourseCurriculum extends Component
     // Lesson Reordering
     public function moveLessonUp($lessonId)
     {
-        $lesson = Lesson::find($lessonId);
+        $lesson = $this->courseLesson($lessonId);
         if (!$lesson) return;
 
-        $previousLesson = Lesson::where('course_module_id', $lesson->course_module_id)
+        $previousLesson = Lesson::where('module_id', $lesson->module_id)
             ->where('order', '<', $lesson->order)
             ->orderBy('order', 'desc')
             ->first();
@@ -122,10 +172,10 @@ class CourseCurriculum extends Component
 
     public function moveLessonDown($lessonId)
     {
-        $lesson = Lesson::find($lessonId);
+        $lesson = $this->courseLesson($lessonId);
         if (!$lesson) return;
 
-        $nextLesson = Lesson::where('course_module_id', $lesson->course_module_id)
+        $nextLesson = Lesson::where('module_id', $lesson->module_id)
             ->where('order', '>', $lesson->order)
             ->orderBy('order', 'asc')
             ->first();
@@ -143,8 +193,12 @@ class CourseCurriculum extends Component
 
     public function updateLessonOrder($orderedIds)
     {
-        foreach ($orderedIds as $index => $lessonId) {
-            Lesson::where('id', $lessonId)->update(['order' => $index + 1]);
+        $ownIds = $this->course->lessons()->pluck('lessons.id')->all();
+
+        foreach ((array) $orderedIds as $index => $lessonId) {
+            if (in_array((int) $lessonId, $ownIds, true)) {
+                Lesson::where('id', $lessonId)->update(['order' => $index + 1]);
+            }
         }
         $this->course->refresh();
     }
@@ -153,15 +207,16 @@ class CourseCurriculum extends Component
     public function openLessonModal($moduleId, $id = null)
     {
         $this->resetLessonFields();
-        $this->activeModuleId = $moduleId;
+        $this->activeModuleId = $this->course->modules()->findOrFail($moduleId)->id;
         if ($id) {
-            $lesson = Lesson::findOrFail($id);
-            $this->lessonId = $id;
+            $lesson = $this->course->lessons()->whereKey($id)->firstOrFail();
+            $this->lessonId = $lesson->id;
             $this->lessonTitle = $lesson->title;
             $this->lessonType = $lesson->type;
             $this->lessonContent = $lesson->content;
             $this->lessonDuration = $lesson->duration;
             $this->lessonIsPreview = $lesson->is_preview;
+            $this->lessonIsBonus = (bool) $lesson->is_bonus;
             
             // Determine video source based on content (simple check if it's a file path or URL)
             // Ideally we'd store 'source_type' in DB, but for now we infer:
@@ -178,9 +233,10 @@ class CourseCurriculum extends Component
                 $this->quizRetryPolicy = $lesson->quiz_retry_policy ?? 'unlimited';
                 $this->quizMaxAttempts = $lesson->quiz_max_attempts ?? 3;
                 $this->quizTimeLimit = $lesson->quiz_time_limit;
+                $this->quizQuestionsPerAttempt = $lesson->quiz_questions_per_attempt;
                 $this->quizCompleteOn = $lesson->quiz_complete_on ?? 'pass';
-                $this->quizShuffleQuestions = $lesson->quiz_shuffle_questions ?? false;
-                $this->quizShowAnswers = $lesson->quiz_show_answers ?? 'show';
+                $this->quizShuffleQuestions = $lesson->quiz_shuffle_questions ?? true;
+                $this->quizShowAnswers = $lesson->quiz_show_answers ?? 'hide_until_pass';
             }
         }
         $this->isLessonModalOpen = true;
@@ -220,15 +276,11 @@ class CourseCurriculum extends Component
             $this->lessonContent
         );
 
-        // Optionally delete the physical file if it's in our storage
-        if (str_contains($imageUrl, '/storage/article-images/')) {
-            $filename = basename($imageUrl);
-            $filePath = 'article-images/' . $filename;
-            if (Storage::disk('public')->exists($filePath)) {
-                Storage::disk('public')->delete($filePath);
-            }
-        }
-
+        // Keamanan: berkas fisik TIDAK dihapus dari sini. $imageUrl dikirim browser, dan article-images/ dipakai bersama
+        // semua instruktur serta Help Center: menghapus berdasarkan URL kiriman klien membuat instruktur mana pun bisa
+        // menghapus gambar lesson instruktur lain atau gambar halaman publik. Memeriksa bahwa URL itu ada di isi lesson
+        // sendiri pun tidak cukup (isi lesson adalah HTML bebas). Gambar dibuang dari isi editor saja; berkas yatim lebih
+        // murah daripada tautan putus, dan bisa dibersihkan lewat perintah terjadwal yang membandingkan isi lessons.content.
         session()->flash('success_upload', 'Image removed successfully!');
     }
 
@@ -338,6 +390,7 @@ class CourseCurriculum extends Component
         $this->lessonContent = '';
         $this->lessonDuration = null;
         $this->lessonIsPreview = false;
+        $this->lessonIsBonus = false;
         $this->lessonVideoSource = 'url';
         $this->lessonFile = null;
         $this->articleImage = null;
@@ -347,41 +400,85 @@ class CourseCurriculum extends Component
         $this->quizRetryPolicy = 'unlimited';
         $this->quizMaxAttempts = 3;
         $this->quizTimeLimit = null;
+        $this->quizQuestionsPerAttempt = null;
         $this->quizCompleteOn = 'pass';
-        $this->quizShuffleQuestions = false;
-        $this->quizShowAnswers = 'show';
+        $this->quizShuffleQuestions = true;
+        $this->quizShowAnswers = 'hide_until_pass';
     }
 
     public function saveLesson()
     {
+        // lessonId/activeModuleId datang dari browser: hanya lesson dan modul milik kursus ini.
+        $oldLesson = null;
+        if ($this->lessonId) {
+            $oldLesson = $this->course->lessons()->whereKey($this->lessonId)->first();
+            if (!$oldLesson) {
+                session()->flash('error', 'Lesson tidak ditemukan.');
+                return;
+            }
+        } elseif (!$this->course->modules()->whereKey($this->activeModuleId)->exists()) {
+            session()->flash('error', 'Module tidak ditemukan.');
+            return;
+        }
+
         $rules = [
             'lessonTitle' => 'required|min:3|max:255',
             'lessonType' => 'required|in:video,text,quiz,document,task',
         ];
 
+        if ($this->lessonType === 'quiz') {
+            $rules['quizQuestionsPerAttempt'] = 'nullable|integer|min:1|max:4294967295';
+        }
+
+        // Lesson tipe berkas menyimpan path di `content`. Path itu tidak boleh berasal dari properti
+        // publik (bisa diubah dari browser): tanpa unggahan baru, pakai nilai lama dari database.
+        $isFileType = in_array($this->lessonType, ['document', 'task'], true)
+            || ($this->lessonType === 'video' && $this->lessonVideoSource === 'upload');
+
+        // Berkas baru wajib bila lesson baru, ada unggahan, atau jenis lesson berubah saat edit
+        // (mis. text -> document, atau video tautan -> video unggahan). Isi lama bukan path berkas.
+        $needsNewFile = !$oldLesson
+            || $this->lessonFile
+            || $oldLesson->type !== $this->lessonType
+            || ($this->lessonType === 'video' && Str::startsWith((string) $oldLesson->content, 'http'));
+
+        // Pesan validasi berkas dalam bahasa Indonesia (bawaan Laravel berbahasa Inggris dan memakai KB).
+        $messages = [
+            'lessonFile.required' => 'Pilih berkas yang akan diunggah.',
+            'quizQuestionsPerAttempt.integer' => 'Jumlah soal harus berupa bilangan bulat.',
+            'quizQuestionsPerAttempt.min' => 'Jumlah soal minimal 1.',
+            'quizQuestionsPerAttempt.max' => 'Jumlah soal melebihi batas penyimpanan.',
+        ];
+
         // Conditional validation
         if ($this->lessonType === 'video') {
             if ($this->lessonVideoSource === 'url') {
-                $rules['lessonContent'] = 'required|url';
+                // Paket C7: hanya tautan video YouTube; host lain tidak bisa disematkan ke halaman kelas.
+                $rules['lessonContent'] = ['required', new YoutubeUrl()];
             } else {
-                // If uploading new video or keeping existing (if editing)
-                if (!$this->lessonId || $this->lessonFile) {
+                if ($needsNewFile) {
                     $rules['lessonFile'] = 'required|mimetypes:video/mp4,video/quicktime|max:51200'; // 50MB max
+                    $messages['lessonFile.mimetypes'] = 'Video harus berformat MP4 atau MOV.';
+                    $messages['lessonFile.max'] = 'Ukuran video maksimal 50 MB.';
                 }
             }
         } elseif ($this->lessonType === 'document') {
-             if (!$this->lessonId || $this->lessonFile) {
+             if ($needsNewFile) {
                 $rules['lessonFile'] = 'required|mimetypes:application/pdf|max:10240'; // 10MB max
+                $messages['lessonFile.mimetypes'] = 'Berkas harus berformat PDF.';
+                $messages['lessonFile.max'] = 'Ukuran PDF maksimal 10 MB. Kompres dulu sesuai SOP Kompres PDF Materi, atau pecah per bab.';
              }
         } elseif ($this->lessonType === 'task') {
-             if (!$this->lessonId || $this->lessonFile) {
+             if ($needsNewFile) {
                 $rules['lessonFile'] = 'required|mimes:pdf,doc,docx,xls,xlsx,zip,rar|max:10240'; // 10MB max
+                $messages['lessonFile.mimes'] = 'Format berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, atau RAR.';
+                $messages['lessonFile.max'] = 'Ukuran berkas maksimal 10 MB.';
              }
         } elseif ($this->lessonType === 'text') {
             $rules['lessonContent'] = 'required|min:10';
         }
 
-        $this->validate($rules);
+        $this->validate($rules, $messages);
 
         // Auto-upload article image if selected but not manually uploaded
         if ($this->lessonType === 'text' && $this->articleImage) {
@@ -389,6 +486,27 @@ class CourseCurriculum extends Component
         }
 
         $content = $this->lessonContent;
+        if ($isFileType && !$this->lessonFile) {
+            $content = $oldLesson?->content;
+        }
+
+        // Paket C7: simpan bentuk kanonik (tanpa ?si=, &list=, &t=, dll.). Kolom `content` tetap berisi URL,
+        // jadi deteksi "tautan atau unggahan" (startsWith 'http') di tempat lain tidak berubah.
+        if ($this->lessonType === 'video' && $this->lessonVideoSource === 'url') {
+            $content = YouTube::canonicalUrl(YouTube::id($this->lessonContent));
+        }
+
+        // Paket C6: isi teks adalah HTML dari Trix yang nanti ditampilkan apa adanya ke siswa dan admin,
+        // jadi dibersihkan dulu sebelum disimpan (render juga membersihkan, untuk data lama).
+        if ($this->lessonType === 'text') {
+            $content = RichText::clean($content);
+
+            if (RichText::isBlank($content)) {
+                throw ValidationException::withMessages([
+                    'lessonContent' => 'Isi lesson kosong setelah elemen yang tidak diizinkan (skrip, iframe, dll.) dibuang.',
+                ]);
+            }
+        }
 
         // Handle File Uploads
         if ($this->lessonFile) {
@@ -407,8 +525,14 @@ class CourseCurriculum extends Component
             'content' => $content,
             'duration' => $this->lessonDuration ?? 0,
             'is_preview' => $this->lessonIsPreview,
+            // Paket E (E6): penanda bonus untuk klaim "Bonus paket template dokumen" di halaman program.
+            'is_bonus' => (bool) $this->lessonIsBonus,
         ];
         
+        $data['quiz_questions_per_attempt'] = $this->lessonType === 'quiz' && filled($this->quizQuestionsPerAttempt)
+            ? (int) $this->quizQuestionsPerAttempt
+            : null;
+
         // Add quiz-specific settings
         if ($this->lessonType === 'quiz') {
             $data['passing_score'] = $this->quizPassingScore;
@@ -420,9 +544,8 @@ class CourseCurriculum extends Component
             $data['quiz_show_answers'] = $this->quizShowAnswers;
         }
 
-        if ($this->lessonId) {
+        if ($oldLesson) {
             // Delete old file if new one uploaded and it was a file path (not URL)
-            $oldLesson = Lesson::find($this->lessonId);
             if ($this->lessonFile && !Str::startsWith($oldLesson->content, 'http') && ($oldLesson->type === 'document' || $oldLesson->type === 'video' || $oldLesson->type === 'task')) {
                  $deleteDisk = $oldLesson->type === 'document' ? 'local' : 'public';
                  Storage::disk($deleteDisk)->delete($oldLesson->content);
@@ -430,7 +553,7 @@ class CourseCurriculum extends Component
             
             $oldLesson->update($data);
         } else {
-            $module = CourseModule::find($this->activeModuleId);
+            $module = $this->course->modules()->whereKey($this->activeModuleId)->firstOrFail();
             $maxOrder = $module->lessons()->max('order') ?? 0;
             $data['slug'] = Str::slug($this->lessonTitle) . '-' . uniqid();
             $data['order'] = $maxOrder + 1;
@@ -444,8 +567,12 @@ class CourseCurriculum extends Component
 
     public function deleteLesson($id)
     {
-        $lesson = Lesson::find($id);
-        
+        $lesson = $this->courseLesson($id);
+        if (!$lesson) {
+            session()->flash('error', 'Lesson tidak ditemukan.');
+            return;
+        }
+
         // Delete file if exists
         if (!Str::startsWith($lesson->content, 'http') && ($lesson->type === 'document' || $lesson->type === 'video' || $lesson->type === 'task')) {
             $deleteDisk = $lesson->type === 'document' ? 'local' : 'public';
@@ -459,7 +586,12 @@ class CourseCurriculum extends Component
 
     public function render()
     {
-        return view('livewire.admin.course-curriculum')
+        $this->course->load(['modules.lessons' => fn ($lessons) => $lessons->withCount('questions')->orderBy('order')]);
+        $editingLesson = $this->lessonId
+            ? $this->course->modules->flatMap->lessons->firstWhere('id', $this->lessonId)
+            : null;
+
+        return view('livewire.admin.course-curriculum', ['quizBankSize' => $editingLesson?->questions_count ?? 0])
             ->layout('layouts.admin');
     }
 }

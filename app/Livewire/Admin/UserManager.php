@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\User;
+use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\Hash;
@@ -11,6 +12,7 @@ use Illuminate\Validation\Rules;
 class UserManager extends Component
 {
     use WithPagination;
+    use RequiresAdmin;
 
     // Filters
     public $search = '';
@@ -89,7 +91,15 @@ class UserManager extends Component
 
         if ($this->userId) {
             $user = User::find($this->userId);
+            $oldEmail = $user->email;
             $user->update($data);
+
+            // Paket E (E1 butir 9): admin boleh membetulkan email yang salah ketik (checkout tamu); perubahannya
+            // tercatat (siapa mengubah akun mana). Alamatnya sendiri tidak ditulis ke log.
+            if ($oldEmail !== $user->email) {
+                \Illuminate\Support\Facades\Log::info('admin.user_email_changed', ['admin_id' => auth()->id(), 'user_id' => $user->id]);
+                $this->revokeAccessAfterEmailChange($user, $oldEmail);
+            }
             $user->syncRoles([$this->role]);
             session()->flash('success', 'User updated successfully.');
         } else {
@@ -153,5 +163,22 @@ class UserManager extends Component
 
         return view('livewire.admin.user-manager', compact('users'))
             ->layout('layouts.admin');
+    }
+
+    /**
+     * Audit E1: email diganti (mis. salah ketik di checkout tamu, alamatnya milik orang lain). Semua jalur masuk yang
+     * dibuat untuk alamat lama dicabut: tautan masuk yang belum dipakai, token atur/atur-ulang kata sandi untuk email
+     * lama, semua sesi pengguna ini, dan token "ingat saya". Pengguna perlu masuk ulang dengan email baru.
+     */
+    private function revokeAccessAfterEmailChange(User $user, string $oldEmail): void
+    {
+        \Illuminate\Support\Facades\DB::table('login_links')->where('user_id', $user->id)->delete();
+        \Illuminate\Support\Facades\DB::table('password_reset_tokens')->where('email', $oldEmail)->delete();
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+            \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
+        $user->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
     }
 }

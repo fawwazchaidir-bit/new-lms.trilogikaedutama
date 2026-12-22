@@ -33,7 +33,7 @@
                                         <h1 style="color: #ffffff; font-size: 24px; font-weight: 700; margin: 0 0 4px;">
                                             {{ config('app.name', 'LMS Trilogika') }}
                                         </h1>
-                                        <p style="color: rgba(255,255,255,0.8); font-size: 13px; margin: 0;">Learning Management System</p>
+                                        <p style="color: rgba(255,255,255,0.8); font-size: 13px; margin: 0;">Sistem Manajemen Pembelajaran</p>
                                     </td>
                                     @if(isset($headerBadge))
                                         <td align="right" style="vertical-align: top;">
@@ -64,7 +64,7 @@
                                 Jika ada pertanyaan, hubungi kami di <a href="mailto:support@trilogikaedutama.id" style="color: #4f46e5; text-decoration: none;">support@trilogikaedutama.id</a>
                             </p>
                             <p style="color: #cbd5e1; font-size: 11px; margin: 16px 0 0; text-align: center;" class="dark-text-muted">
-                                © {{ date('Y') }} {{ config('app.name', 'LMS Trilogika') }}. All rights reserved.
+                                © {{ date('Y') }} {{ config('app.name', 'LMS Trilogika') }}. Semua hak dilindungi.
                             </p>
                         </td>
                     </tr>

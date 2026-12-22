@@ -106,6 +106,28 @@
                 </svg>
                 <span class="mx-8 text-sm">Pembayaran</span>
             </a>
+
+            <!-- Paket E (E8): permintaan penawaran In-House -->
+            <a href="{{ route('admin.inhouse-requests.index') }}" data-nav-inhouse
+                class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.inhouse-requests.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                <svg class="w-5 h-5 {{ request()->routeIs('admin.inhouse-requests.*') ? 'text-white' : 'text-gray-500' }}"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                </svg>
+                <span class="mx-8 text-sm">Permintaan In-House</span>
+            </a>
+
+            <!-- L-1: outbox penjualan ke FMS -->
+            <a href="{{ route('admin.fms-outbox.index') }}" data-nav-fms-outbox
+                class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.fms-outbox.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                <svg class="w-5 h-5 {{ request()->routeIs('admin.fms-outbox.*') ? 'text-white' : 'text-gray-500' }}"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span class="mx-8 text-sm">Outbox FMS</span>
+            </a>
             @endrole
 
             <!-- Enrollment -->
@@ -118,6 +140,19 @@
                         d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                 </svg>
                 <span class="mx-8 text-sm">Enrollment</span>
+            </a>
+            @endrole
+
+            <!-- Paket E (E13): Cek kode alumni -->
+            @role('admin')
+            <a href="{{ route('admin.alumni-codes.index') }}"
+                class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.alumni-codes.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100' }}">
+                <svg class="w-5 h-5 {{ request()->routeIs('admin.alumni-codes.*') ? 'text-white' : 'text-gray-500' }}"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                </svg>
+                <span class="mx-8 text-sm">Kode Alumni</span>
             </a>
             @endrole
 

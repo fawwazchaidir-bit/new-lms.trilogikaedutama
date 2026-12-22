@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeederDemo;
 use Illuminate\Database\Seeder;
 use App\Models\QuizAttempt;
 use App\Models\QuizAnswer;
@@ -12,8 +13,12 @@ use Illuminate\Support\Facades\File;
 
 class QuizAttemptSeeder extends Seeder
 {
+    use SeederDemo;
+
     public function run()
     {
+        $this->pastikanSeedAman();
+
         $jsonPath = database_path('seeders/data/quiz_attempts.json');
         if (!File::exists($jsonPath)) return;
 

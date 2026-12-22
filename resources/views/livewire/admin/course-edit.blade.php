@@ -55,11 +55,17 @@
                 </div>
                 <div>
                     <label for="status" class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
-                    <select wire:model="status" id="status"
-                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
-                        <option value="draft">📝 Draft</option>
-                        <option value="published">✅ Published</option>
-                    </select>
+                    @if(auth()->user()->hasRole('admin'))
+                        <select wire:model="status" id="status"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
+                            <option value="draft">📝 Draft</option>
+                            <option value="published">✅ Published</option>
+                        </select>
+                    @else
+                        <p class="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-600">
+                            {{ $course->status === 'published' ? '✅ Published' : '📝 Draf (Menunggu Persetujuan Admin)' }}
+                        </p>
+                    @endif
                     @error('status') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                 </div>
             </div>
@@ -67,9 +73,10 @@
             <!-- Price -->
             <div class="max-w-xs">
                 <label for="price" class="block text-sm font-semibold text-gray-700 mb-2">
-                    Price (Rp) <span class="text-red-500">*</span>
+                    {{ auth()->user()->hasRole('admin') ? 'Price (Rp)' : 'Usulan Harga (Rp)' }} <span class="text-red-500">*</span>
                 </label>
                 <input type="number" wire:model="price" id="price"
+                    @disabled(!auth()->user()->hasRole('admin') && $course->status === 'published')
                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
                 @error('price') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>
@@ -173,6 +180,102 @@
                 @error('key_takeaways') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>
 
+            @if(auth()->user()->hasRole('admin'))
+                <!-- Paket E (E17): masa akses sekali beli -->
+                <div class="border-t border-gray-200 pt-6 mt-6" id="masa-akses">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">Masa Akses</h3>
+                    <p class="text-xs text-gray-500 mb-4">Berlaku untuk pembelian berikutnya (kursus, bundle, dan gratis). Pembelian ulang memperpanjang dari tanggal habisnya; peserta yang sudah terdaftar dan peserta dari web utama tidak berubah.</p>
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <label for="access_duration_days" class="block text-sm font-semibold text-gray-700 mb-2">Lama akses (hari)</label>
+                        <input type="number" wire:model="access_duration_days" id="access_duration_days" min="1" max="3650"
+                            class="w-full max-w-xs px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                            placeholder="365">
+                        @error('access_duration_days') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                        <p class="text-xs text-gray-500 mt-1">Isi 365 untuk kelas e-learning 12 bulan. Kosong = akses tanpa batas waktu. Halaman program menyebut masa akses dari isian ini.</p>
+                    </div>
+                </div>
+
+                <!-- L-3 (integrasi FMS): kode produk di FMS -->
+                <div class="border-t border-gray-200 pt-6 mt-6" id="kode-produk-fms">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">Kode Produk FMS</h3>
+                    <p class="text-xs text-gray-500 mb-4">Dipakai untuk mencatat penjualan kursus ini ke FMS. Kursus tanpa kode tetap bisa dibeli, tetapi penjualannya ditandai "perlu ditinjau" dan tidak dikirim otomatis sampai kodenya diisi (berlaku untuk transaksi yang lunas sesudahnya).</p>
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <label for="fms_product_code" class="block text-sm font-semibold text-gray-700 mb-2">Kode produk</label>
+                        <input type="text" wire:model="fms_product_code" id="fms_product_code" maxlength="64"
+                            class="w-full max-w-xs px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                            placeholder="EL-PTOT-L4">
+                        @error('fms_product_code') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                        <p class="text-xs text-gray-500 mt-1">Format <span class="font-mono">EL-PROGRAM-LEVEL</span>: diawali EL-, huruf besar dan angka, dipisah tanda hubung (mis. EL-PTOT-L4). Kosong = belum ada kode.</p>
+                    </div>
+                </div>
+
+                <!-- Paket E (E12): e-learning mandiri dan dasar materi sertifikat -->
+                <div class="border-t border-gray-200 pt-6 mt-6" id="sertifikat-elearning">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">E-Learning Mandiri dan Sertifikat</h3>
+                    <p class="text-xs text-gray-500 mb-4">Tidak mengubah sertifikat yang sudah terbit.</p>
+                    <div class="bg-gray-50 rounded-xl p-4 space-y-4">
+                        <label class="flex items-start gap-3">
+                            <input type="checkbox" wire:model="is_self_paced" id="is_self_paced" class="mt-1 w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                            <span>
+                                <span class="block text-sm font-semibold text-gray-700">E-learning mandiri (post-test tanpa batas percobaan)</span>
+                                <span class="block text-xs text-gray-500 mt-1">Post-Test yang boleh diulang tidak dibatasi jumlah percobaannya dan nilai terbaik yang dipakai. Pre-Test tetap 1 kali. Kursus yang tidak dicentang tetap memakai batas percobaan di pengaturan Post-Test (standar asesmen BNSP).</span>
+                            </span>
+                        </label>
+                        <div>
+                            <label for="material_basis" class="block text-sm font-semibold text-gray-700 mb-2">Dasar Materi (Based on)</label>
+                            <input type="text" wire:model="material_basis" id="material_basis" maxlength="1000"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="mis. SKKNI No. 88 Tahun 2022 tentang ...">
+                            @error('material_basis') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1">Dicetak di halaman 2 sertifikat. Kosong = barisnya tidak dicetak.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Paket E (E11): program Sertifikasi BNSP terkait (blok perbandingan di halaman program) -->
+                <div class="border-t border-gray-200 pt-6 mt-6" id="program-bnsp-terkait">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">Program Sertifikasi BNSP Terkait</h3>
+                    <p class="text-xs text-gray-500 mb-4">Tampil sebagai blok "E-Learning atau Sertifikasi BNSP?" di halaman program. Blok hanya muncul bila tautan di bawah diisi. LMS menjual e-learning mandiri; program BNSP dijual di web utama.</p>
+
+                    <div class="bg-gray-50 rounded-xl p-4 space-y-4">
+                        <div>
+                            <label for="related_certification_url" class="block text-sm font-semibold text-gray-700 mb-2">Tautan program BNSP di web utama</label>
+                            <input type="url" wire:model="related_certification_url" id="related_certification_url"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="https://trilogikaedutama.id/...">
+                            @error('related_certification_url') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1">Wajib https:// dan berada di domain web utama. Parameter UTM ditambahkan otomatis.</p>
+                        </div>
+
+                        <div>
+                            <label for="certification_price_label" class="block text-sm font-semibold text-gray-700 mb-2">Harga program BNSP (teks)</label>
+                            <input type="text" wire:model="certification_price_label" id="certification_price_label" maxlength="120"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="mulai Rp2.025.000">
+                            @error('certification_price_label') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1">Teks bebas. Angka rupiah pertama dipakai untuk menghitung harga setelah potongan alumni.</p>
+                        </div>
+
+                        <div>
+                            <label for="certification_requirements" class="block text-sm font-semibold text-gray-700 mb-2">Syarat program BNSP (singkat)</label>
+                            <input type="text" wire:model="certification_requirements" id="certification_requirements" maxlength="500"
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="WNI min. 21 th · min. D3 atau SMA + 3 th kerja · mengajar min. 2 th">
+                            @error('certification_requirements') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label for="alumni_discount_percent" class="block text-sm font-semibold text-gray-700 mb-2">Potongan untuk alumni e-learning (%)</label>
+                            <input type="number" wire:model="alumni_discount_percent" id="alumni_discount_percent" min="0" max="50"
+                                class="w-full max-w-xs px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="10">
+                            @error('alumni_discount_percent') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1">0-50. Kalimat potongan alumni baru tampil di halaman program setelah kode alumni bisa ditukar (pengaturan PROGRAM_ALUMNI_CODES_REDEEMABLE).</p>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <!-- Final Assignment Settings -->
             <div class="border-t border-gray-200 pt-6 mt-6">
                 <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
@@ -243,7 +346,7 @@
                                 placeholder="https://lsp.trilogika.id/register/...">
                             @error('bnsp_certification_link') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
                             @enderror
-                            <p class="text-xs text-gray-500 mt-1">Opsional. Link pendaftaran sertifikasi BNSP yang akan ditampilkan setelah siswa menyelesaikan tugas.</p>
+                            <p class="text-xs text-gray-500 mt-1">Opsional, cara lama. Dipakai hanya bila kolom "Tautan program BNSP di web utama" kosong. Tombol tampil setelah peserta lulus (dan tugas akhirnya disetujui, bila tugas akhir aktif).</p>
                         </div>
 
                         <div class="flex items-center gap-2 text-sm text-indigo-700 bg-indigo-100 px-3 py-2 rounded-lg">
@@ -275,4 +378,14 @@
             </button>
         </div>
     </form>
+
+    {{-- Paket E (E5): konten halaman program. Hanya admin (instruktur tidak melihatnya; komponen juga menolak 403 sendiri). --}}
+    @role('admin')
+        <div class="px-6 pb-6">
+            @livewire('admin.course-program-content', ['course' => $course], key('program-content-'.$course->id))
+            @livewire('admin.course-faq-manager', ['course' => $course], key('program-faq-'.$course->id))
+            @livewire('admin.course-testimonial-manager', ['course' => $course], key('program-testimonials-'.$course->id))
+            @livewire('admin.course-instructor-profile', ['course' => $course], key('program-instructor-'.$course->id))
+        </div>
+    @endrole
 </div>

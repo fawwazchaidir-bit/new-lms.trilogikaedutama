@@ -24,6 +24,11 @@
             <p class="font-medium">{{ session('success') }}</p>
         </div>
     @endif
+    @if(session()->has('error'))
+        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl mb-6" role="alert">
+            <p class="font-medium">{{ session('error') }}</p>
+        </div>
+    @endif
 
     <!-- Filters -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-6">

@@ -3,67 +3,47 @@
 namespace App\Console\Commands;
 
 use App\Models\Course;
+use App\Services\WebUtamaWebhook;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 
 class SyncCoursesToMainSite extends Command
 {
     protected $signature = 'courses:sync-to-main';
-    protected $description = 'Send all existing courses to Main Site via webhook';
+    protected $description = 'Send all existing courses to Main Site via signed (HMAC) webhook';
 
-    public function handle()
+    public function handle(WebUtamaWebhook $webhook)
     {
-        $webhookUrl = env('MAIN_WEB_WEBHOOK_URL');
-        $secret = env('LMS_WEBHOOK_SECRET', 'default-webhook-secret');
+        // Tidak ada secret bawaan: tanpa konfigurasi lengkap tidak ada yang dikirim.
+        if ($problem = $webhook->configurationProblem()) {
+            $this->error($problem);
 
-        if (empty($webhookUrl)) {
-            $this->error('MAIN_WEB_WEBHOOK_URL not configured in .env');
-            return 1;
+            return self::FAILURE;
         }
 
         $courses = Course::with('category')->get();
         $this->info("Found {$courses->count()} courses to sync...");
 
-        $bar = $this->output->createProgressBar($courses->count());
+        $failed = 0;
+        $ignored = 0;
 
         foreach ($courses as $course) {
-            $payload = [
-                'event' => 'course.created',
-                'course' => [
-                    'id' => $course->id,
-                    'title' => $course->title,
-                    'slug' => $course->slug,
-                    'description' => $course->description,
-                    'price' => $course->price ?? 0,
-                    'thumbnail' => $course->thumbnail,
-                    'status' => $course->status,
-                    'category_name' => $course->category?->name,
-                ],
-            ];
+            $result = $webhook->send('course.created', WebUtamaWebhook::coursePayload($course));
 
-            try {
-                $response = Http::withHeaders([
-                    'X-LMS-Signature' => $secret,
-                    'Content-Type' => 'application/json',
-                ])->timeout(10)->post($webhookUrl, $payload);
-
-                if ($response->successful()) {
-                    $this->line(" ✓ {$course->title}");
-                } else {
-                    $this->warn(" ✗ {$course->title}: " . $response->status());
-                }
-            } catch (\Exception $e) {
-                $this->error(" ✗ {$course->title}: " . $e->getMessage());
+            if (! $result->ok) {
+                $failed++;
+                $this->error(" ✗ {$course->title}: {$result->message}");
+            } elseif ($result->ignored) {
+                $ignored++;
+                $this->warn(" ○ {$course->title}: {$result->message}");
+            } else {
+                $this->line(" ✓ {$course->title}");
             }
-
-            $bar->advance();
         }
 
-        $bar->finish();
         $this->newLine();
-        $this->info('Sync completed!');
+        $sent = $courses->count() - $failed - $ignored;
+        $this->info("Sync selesai: {$sent} diterima, {$ignored} diabaikan, {$failed} gagal.");
 
-        return 0;
+        return $failed > 0 ? self::FAILURE : self::SUCCESS;
     }
 }

@@ -4,27 +4,35 @@ namespace App\Livewire\Admin;
 
 use App\Models\PromoCode;
 use App\Models\Course;
+use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
+use App\Support\PublicDiskCleanup;
 
 class PromoCodeManager extends Component
 {
     use WithPagination, WithFileUploads;
+    use RequiresAdmin;
 
     // Search & Filter
     public $search = '';
     public $statusFilter = '';
 
+    // Penentu baris yang disimpan dan berkas pratinjau dipilih server (edit/resetInputFields), bukan browser; keduanya
+    // #[Locked] dan store() tidak mempercayainya: baris dan jalur berkas lama selalu dibaca ulang dari database.
+    #[Locked]
     public $promoId;
     public $code = '';
     public $name = '';
     public $description = '';
     public $terms_conditions = '';
     public $image;
+    #[Locked]
     public $existingImage = '';
     public $value = '';
     public $is_percentage = true;
@@ -108,9 +116,13 @@ class PromoCodeManager extends Component
 
     public function store()
     {
+        // Urutan sengaja: baris dari database -> validasi (aturan unique memakai id baris) -> simpan unggahan -> simpan
+        // data -> hapus berkas lama. Berkas yang dihapus hanya yang tercatat di baris itu, bukan nilai dari klien.
+        $promo = $this->promoUnderEdit();
+
         $rules = $this->rules;
-        if ($this->promoId) {
-            $rules['code'] = 'required|min:3|max:50|unique:promo_codes,code,' . $this->promoId;
+        if ($promo) {
+            $rules['code'] = 'required|min:3|max:50|unique:promo_codes,code,' . $promo->id;
         } else {
             $rules['code'] = 'required|min:3|max:50|unique:promo_codes,code';
         }
@@ -139,34 +151,58 @@ class PromoCodeManager extends Component
         ];
 
         // Handle image upload
-        if ($this->image) {
-            if ($this->promoId && $this->existingImage) {
-                Storage::disk('public')->delete($this->existingImage);
-            }
-            $data['image'] = $this->image->store('promos', 'public');
+        $oldImage = $promo?->image;
+        $newImage = $this->image ? ($this->image->store('promos', 'public') ?: null) : null;
+        if ($newImage) {
+            $data['image'] = $newImage;
         }
 
-        if ($this->promoId) {
-            $promo = PromoCode::find($this->promoId);
-            $data['slug'] = $promo->slug; // keep old slug or regenerate if you prefer
-            $promo->update($data);
-            $promo->courses()->sync((array)$this->selected_courses);
-            session()->flash('success', 'Kode promo berhasil diperbarui.');
-        } else {
-            $data['created_by'] = Auth::id();
-            $promo = PromoCode::create($data);
-            $promo->courses()->sync((array)$this->selected_courses);
-            session()->flash('success', 'Kode promo berhasil dibuat.');
+        try {
+            if ($promo) {
+                $data['slug'] = $promo->slug; // keep old slug or regenerate if you prefer
+                $promo->update($data);
+                $promo->courses()->sync((array)$this->selected_courses);
+                session()->flash('success', 'Kode promo berhasil diperbarui.');
+            } else {
+                $data['created_by'] = Auth::id();
+                $promo = PromoCode::create($data);
+                $promo->courses()->sync((array)$this->selected_courses);
+                session()->flash('success', 'Kode promo berhasil dibuat.');
+            }
+        } catch (\Throwable $e) {
+            // Gagal menyimpan: unggahan baru dibuang (kecuali sudah ditunjuk sebuah baris), berkas lama dibiarkan.
+            PublicDiskCleanup::discardUnreferenced($newImage, fn () => PromoCode::where('image', $newImage)->exists());
+
+            throw $e;
         }
+
+        PublicDiskCleanup::deleteReplaced($oldImage, $newImage);
 
         $this->closeModal();
         $this->resetInputFields();
     }
 
+    /**
+     * Kode promo yang sedang diedit dari baris database (404 bila tidak ada atau id bukan bilangan bulat); null untuk
+     * kode baru. Nilai $promoId hanya kunci pencarian: aturan unique dan berkas yang dihapus memakai baris yang ditemukan.
+     * (Siapa yang boleh memanggil komponen ini dijaga RequiresAdmin di setiap permintaan.)
+     */
+    private function promoUnderEdit(): ?PromoCode
+    {
+        if (!$this->promoId) {
+            return null;
+        }
+
+        $id = filter_var($this->promoId, FILTER_VALIDATE_INT);
+        abort_if($id === false, 404);
+
+        return PromoCode::findOrFail($id);
+    }
+
     public function edit($id)
     {
         $promo = PromoCode::with('courses')->findOrFail($id);
-        $this->promoId = $id;
+        $this->promoId = $promo->id;
         $this->code = $promo->code;
         $this->name = $promo->name;
         $this->description = $promo->description;

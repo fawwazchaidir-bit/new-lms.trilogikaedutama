@@ -11,6 +11,7 @@ use App\Models\LessonTaskSubmission;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 
@@ -18,26 +19,58 @@ class Show extends Component
 {
     use WithFileUploads;
 
-    public Course $course;
-    public ?Lesson $activeLesson = null;
-    public $progress = [];
-    public bool $isEnrolled = false;
-    public bool $isPreviewMode = false;
-    public bool $quizPassed = false;
-    public bool $showSubmission = false; // Flag to show submission page
-    public bool $showPostTest = false; // Flag to show post-test page
-    public ?PostTest $postTest = null;
-    public bool $showPreTest = false; // Flag to show pre-test page
-    public ?PostTest $preTest = null;
+    #[Locked] public Course $course;
+    #[Locked] public ?Lesson $activeLesson = null;
+    #[Locked] public $progress = [];
+    #[Locked] public bool $isEnrolled = false;
+    #[Locked] public bool $isPreviewMode = false;
+    #[Locked] public bool $quizPassed = false;
+    #[Locked] public bool $showSubmission = false; // Flag to show submission page
+    #[Locked] public bool $showPostTest = false; // Flag to show post-test page
+    #[Locked] public ?PostTest $postTest = null;
+    #[Locked] public bool $showPreTest = false; // Flag to show pre-test page
+    #[Locked] public ?PostTest $preTest = null;
     public bool $showCompletionModal = false;
-    public ?array $certificateData = null;
-    public bool $hasCompletedPreTest = false;
+    #[Locked] public ?array $certificateData = null;
+    #[Locked] public bool $hasCompletedPreTest = false;
 
     // Task Lesson Properties
     public $taskFile;
     public $taskNotes;
-    public ?LessonTaskSubmission $studentSubmission = null;
+    #[Locked] public ?LessonTaskSubmission $studentSubmission = null;
     public string $successMessage = '';
+
+    /** Paket E (E17): tanggal habisnya masa akses peserta ini (Y-m-d H:i:s UTC) bila enrollment-nya sudah kedaluwarsa. */
+    #[Locked] public ?string $accessExpiredAt = null;
+
+    /** E17: batas akses peserta ini (Y-m-d H:i:s UTC) bila berbatas; dan apakah sudah di dalam jendela perpanjangan. */
+    #[Locked] public ?string $accessUntil = null;
+    #[Locked] public bool $canRenew = false;
+
+    /**
+     * Setiap permintaan Livewire berikutnya (klik "selesai", kirim tugas, dst.) memeriksa ulang akses dari database: tab yang
+     * masih terbuka setelah masa akses habis (atau enrollment dibatalkan) tidak boleh terus menyimpan progres atau tugas.
+     */
+    public function hydrate(): void
+    {
+        if ($this->isEnrolled && ! $this->isPreviewMode) {
+            abort_unless(
+                \App\Models\Enrollment::userHasAccess(auth()->id(), $this->course->id),
+                403,
+                'Masa akses kelas ini sudah berakhir. Muat ulang halaman untuk memperpanjang akses.'
+            );
+        }
+    }
+
+    /** Tolak akses ke bagian kelas: pesan khusus bila masa akses habis, selain itu pesan umum. Arahkan ke halaman program (tombol beli/perpanjang). */
+    private function denyAccess(string $generic)
+    {
+        session()->flash('error', $this->accessExpiredAt
+            ? 'Masa akses kelas berakhir pada '.\Illuminate\Support\Carbon::parse($this->accessExpiredAt, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y').'. Perpanjang akses untuk melanjutkan belajar.'
+            : $generic);
+
+        return redirect()->route('courses.show', $this->course->slug);
+    }
 
     public function mount(Course $course, $lesson = null)
     {
@@ -51,9 +84,25 @@ class Show extends Component
             $this->isEnrolled = true; // Treat as enrolled for UI purposes
         } else {
             // Check if already enrolled
-            $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
+            $enrollment = \App\Models\Enrollment::where('user_id', $userId)
                 ->where('course_id', $this->course->id)
-                ->exists();
+                ->grantsAccess()
+                ->first();
+            $this->isEnrolled = $enrollment !== null;
+
+            // E17: "Akses berlaku s.d. {tanggal}" di halaman kelas, dan tombol Perpanjang Akses bila tinggal <= jendela perpanjangan.
+            if ($enrollment?->expires_at) {
+                $this->accessUntil = $enrollment->expires_at->copy()->timezone('UTC')->format('Y-m-d H:i:s');
+                $this->canRenew = $enrollment->inRenewalWindow();
+            }
+
+            // E17: terdaftar tetapi masa aksesnya habis -> materi terkunci (pratinjau tetap), pesan memuat tanggal habisnya.
+            if (! $this->isEnrolled && $userId) {
+                $this->accessExpiredAt = \App\Models\Enrollment::where('user_id', $userId)
+                    ->where('course_id', $this->course->id)
+                    ->expired()
+                    ->value('expires_at')?->copy()->timezone('UTC')->format('Y-m-d H:i:s');
+            }
         }
 
         // Check pre-test completion status early (needed for lesson accessibility)
@@ -71,8 +120,7 @@ class Show extends Component
         // Check if viewing final assignment page
         if ($lesson === 'final-assignment') {
             if (!$this->isEnrolled) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses tugas akhir.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses tugas akhir.');
             }
 
             if (!$this->course->submission_enabled) {
@@ -96,8 +144,7 @@ class Show extends Component
         // Check if viewing Post-Test page
         if ($lesson === 'post-test') {
             if (!$this->isEnrolled) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses Post-Test.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses Post-Test.');
             }
 
             $this->postTest = $this->course->postTest;
@@ -137,8 +184,7 @@ class Show extends Component
         // Check if viewing Pre-Test page
         if ($lesson === 'pre-test') {
             if (!$this->isEnrolled) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses Pre-Test.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses Pre-Test.');
             }
 
             $this->preTest = $this->course->preTest;
@@ -231,8 +277,7 @@ class Show extends Component
         if (!$this->isEnrolled) {
             // If strictly not enrolled, check if active lesson allows preview
             if ($this->activeLesson && !$this->activeLesson->is_preview) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses materi ini.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses materi ini.');
             }
             // If it is a preview, allow access but maybe show a banner?
         }
@@ -367,7 +412,8 @@ class Show extends Component
         return;
     }
 
-    public function markLessonComplete()
+    /** Hanya dipanggil internal (submitTask). Tidak boleh bisa dipanggil dari browser. */
+    protected function markLessonComplete()
     {
         $userId = auth()->id();
         $lessonId = $this->activeLesson->id;
@@ -405,7 +451,16 @@ class Show extends Component
         }
     }
 
-    public function toggleComplete()
+    /**
+     * Tandai selesai / batalkan lesson aktif.
+     *
+     * @param  bool|null  $complete  keadaan tujuan yang dilihat siswa saat menekan tombol (true = "Mark Complete",
+     *                               false = "Completed"). Livewire menggabungkan klik-klik dalam 5 ms menjadi SATU permintaan
+     *                               berisi beberapa panggilan, jadi klik ganda cepat pada toggle murni menyelesaikan lalu
+     *                               langsung membatalkan. Dengan keadaan tujuan, panggilan kedua menjadi no-op (idempoten).
+     *                               null = toggle murni (perilaku lama untuk pemanggil lain).
+     */
+    public function toggleComplete(?bool $complete = null)
     {
         if (!$this->activeLesson)
             return;
@@ -422,6 +477,7 @@ class Show extends Component
         // Verify enrollment before tracking
         $isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
             ->where('course_id', $this->course->id)
+            ->grantsAccess()
             ->exists();
 
         if (!$isEnrolled) {
@@ -442,7 +498,15 @@ class Show extends Component
             }
         }
 
-        if (isset($this->progress[$lessonId]) && $this->progress[$lessonId]) {
+        $isCompleted = isset($this->progress[$lessonId]) && $this->progress[$lessonId];
+
+        // Sudah di keadaan yang dituju tombol (mis. klik kedua dari klik ganda): tidak ada yang perlu diubah.
+        // Dibandingkan dengan keadaan yang dilihat siswa (Blade memakai isset pada $progress), sama dengan label tombol.
+        if ($complete !== null && $complete === isset($this->progress[$lessonId])) {
+            return;
+        }
+
+        if ($isCompleted) {
             // Mark incomplete
             LessonProgress::where('user_id', $userId)->where('lesson_id', $lessonId)->delete();
             unset($this->progress[$lessonId]);
@@ -466,8 +530,17 @@ class Show extends Component
 
     public function checkCourseCompletion()
     {
+        // E17: hanya peserta yang aksesnya berlaku (atau admin/instruktur di mode pratinjau, yang tidak punya sertifikat sendiri) yang
+        // boleh memicu penerbitan. Peserta yang aksesnya habis dan membuka pelajaran pratinjau tidak boleh menerbitkan sertifikat baru.
+        if (! $this->isEnrolled || $this->isPreviewMode) {
+            return;
+        }
+
         $certService = app(\App\Services\CertificateService::class);
         $userId = auth()->id();
+
+        // E12-1: hitung ulang nilai akhir peserta yang belum bersertifikat sebelum memeriksa kelayakan (kuis yang diperbaiki terhitung).
+        $certService->refreshGradeBeforeIssue($userId, $this->course->id);
 
         if ($certService->hasCompletedCourse($userId, $this->course->id)) {
             // Generate or retrieve certificate
@@ -564,6 +637,42 @@ class Show extends Component
     }
 
     /**
+     * Rekomendasi kursus di modal kelulusan: sekategori yang belum diikuti, dilengkapi kursus terpopuler
+     * sampai 3. Logika sama dengan Course\Completion::loadRecommendedCourses(), tetapi mengembalikan model
+     * Eloquent (bukan array) karena view memakai $recCourse->slug / ->category. Hanya dipanggil dari render()
+     * saat modal tampil, jadi tidak menambah query pada render biasa.
+     */
+    #[Computed]
+    public function recommendedCourses()
+    {
+        $excludeIds = \App\Models\Enrollment::where('user_id', auth()->id())
+            ->pluck('course_id')
+            ->push($this->course->id)
+            ->all();
+
+        $recommended = Course::with('category')
+            ->where('category_id', $this->course->category_id)
+            ->whereNotIn('id', $excludeIds)
+            ->where('status', 'published')
+            ->take(3)
+            ->get();
+
+        if ($recommended->count() < 3) {
+            $popular = Course::with('category')
+                ->whereNotIn('id', array_merge($excludeIds, $recommended->pluck('id')->all()))
+                ->where('status', 'published')
+                ->withCount('enrollments')
+                ->orderBy('enrollments_count', 'desc')
+                ->take(3 - $recommended->count())
+                ->get();
+
+            $recommended = $recommended->concat($popular);
+        }
+
+        return $recommended;
+    }
+
+    /**
      * Check if a lesson is accessible (sequential learning)
      */
     public function isLessonAccessible($lesson, $allLessons, $progress)
@@ -608,6 +717,7 @@ class Show extends Component
             'previousLesson' => $this->previousLesson,
             'nextLesson' => $this->nextLesson,
             'allLessons' => $allLessons,
+            'recommendedCourses' => $this->showCompletionModal ? $this->recommendedCourses : collect(),
         ]);
     }
 }

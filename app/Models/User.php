@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\QueuedResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -59,6 +60,19 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Email "Lupa password" di web: kelas yang sama dengan jalur API (QueuedResetPassword, berbahasa Indonesia).
+     * Dikirim langsung (notifyNow), bukan diantrekan: pengguna menunggu email ini, sedangkan worker cron hanya
+     * memproses 1 job per menit dan bisa tertahan di belakang antrean lain. Sama dengan perilaku sebelumnya
+     * (ResetPassword bawaan juga tidak diantrekan).
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notifyNow(new QueuedResetPassword($token));
+    }
+
     public function enrollments()
     {
         return $this->hasMany(Enrollment::class);
@@ -92,5 +106,11 @@ class User extends Authenticatable
     public function lessonTaskSubmissions()
     {
         return $this->hasMany(LessonTaskSubmission::class);
+    }
+
+    /** Paket E (E5): profil fasilitator yang tampil publik di halaman program (terpisah dari bio/avatar akun). */
+    public function instructorProfile()
+    {
+        return $this->hasOne(InstructorProfile::class);
     }
 }

@@ -7,6 +7,7 @@ use App\Models\HelpCategory;
 
 class CategoryManager extends Component
 {
+    use \App\Livewire\Admin\Concerns\RequiresAdmin;
     use \Livewire\WithPagination;
 
     public $name, $slug, $icon, $order = 0, $categoryId;

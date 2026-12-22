@@ -1,4 +1,8 @@
 <div>
+    @php
+        // Sebelum mulai, $questions berisi seluruh bank (pratinjau): tampilkan jumlah soal PER PERCOBAAN.
+        $soalCount = ($currentAttempt || $submitted) ? $questions->count() : $postTest->questionsPerAttempt();
+    @endphp
     @if (session()->has('error'))
         <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">
             {{ session('error') }}
@@ -12,7 +16,7 @@
             <p class="text-sm text-gray-600 mt-1">{{ $postTest->description }}</p>
         @endif
         <div class="flex items-center gap-4 mt-2 text-sm text-gray-500">
-            <span>{{ $questions->count() }} Soal</span>
+            <span>{{ $soalCount }} Soal</span>
             <span>Passing: {{ $postTest->passing_score }}%</span>
             @if($postTest->duration_minutes)
                 <span>Durasi: {{ $postTest->duration_minutes }} menit</span>
@@ -45,11 +49,46 @@
             <div class="text-4xl font-bold text-gray-900 mb-2">{{ number_format($score, 1) }}%</div>
             <p class="text-gray-500 mb-6">Nilai minimum: {{ $postTest->passing_score }}%</p>
 
+            @if(count($moduleScores) > 0)
+                <div class="max-w-md mx-auto mb-6 text-left">
+                    <p class="text-sm font-semibold text-gray-700 mb-1">Hasil per Unit Kompetensi</p>
+                    <p class="text-xs text-gray-500 mb-2">Informasi untuk belajar; bukan syarat kelulusan terpisah.</p>
+                    <div class="space-y-2">
+                        @foreach($moduleScores as $row)
+                            <div>
+                                <div class="flex justify-between text-xs text-gray-600 mb-1">
+                                    <span>{{ $row['title'] }}</span>
+                                    <span>{{ $row['earned'] }}/{{ $row['total'] }} poin ({{ number_format($row['percent'], 0) }}%)</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="h-2 rounded-full bg-indigo-500" style="width: {{ $row['percent'] }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             @if(!$passed && $postTest->allow_retry)
-                <button wire:click="retryPostTest"
-                    class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
-                    Coba Lagi
-                </button>
+                @if($postTest->canUserRetry(auth()->id()))
+                    <button wire:click="retryPostTest"
+                        class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
+                        Coba Lagi
+                    </button>
+                    <p class="text-sm text-gray-500 mt-3">
+                        @if($postTest->hasUnlimitedAttempts())
+                            Anda boleh mengulang Post-Test sampai lulus (percobaan ke-{{ $postTest->completedAttemptsCount(auth()->id()) + 1 }} berikutnya).
+                        @else
+                            Sisa kesempatan: {{ $postTest->remainingAttempts(auth()->id()) }} dari {{ $postTest->maxAttempts() }} percobaan.
+                        @endif
+                        @if($postTest->usesModuleBank() || $postTest->effectiveBankCount())
+                            Soal pada percobaan berikutnya diambil ulang dari bank soal.
+                        @endif
+                    </p>
+                @else
+                    <p class="text-red-500 font-medium">Kesempatan mengerjakan Post-Test telah habis ({{ $postTest->maxAttempts() }}x percobaan).</p>
+                    <p class="text-sm text-gray-500 mt-1">Silakan hubungi instruktur atau admin untuk langkah selanjutnya.</p>
+                @endif
             @endif
         </div>
 
@@ -118,7 +157,13 @@
             </div>
         @endif
 
-        <!-- Review Answers -->
+        <!-- Review Answers: kunci jawaban baru dibuka setelah lulus (kebijakan ujian BNSP) -->
+        @if(!$passed)
+            <div class="mt-6 bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-600">
+                🔒 Rincian jawaban benar/salah per soal dibuka setelah Anda lulus. Gunakan hasil per Unit Kompetensi di atas sebagai
+                petunjuk materi yang perlu dipelajari ulang.
+            </div>
+        @else
         <div class="mt-6 space-y-4">
             <h3 class="text-lg font-semibold text-gray-900">Review Jawaban</h3>
             @foreach($questions as $index => $question)
@@ -160,6 +205,7 @@
                 </div>
             @endforeach
         </div>
+        @endif
 
     @elseif($currentAttempt)
         <!-- Active Attempt -->
@@ -168,7 +214,8 @@
                 wire:poll.30s="refreshRemainingTime" wire:poll.5s="saveAnswers">
                 <span class="text-sm font-medium text-yellow-800">Waktu Tersisa:</span>
                 <span class="text-lg font-bold text-yellow-800" x-data="{ 
-                                seconds: {{ $remainingSeconds }},
+                                seconds: {{ (int) $remainingSeconds }},
+                                deadline: Date.now() + {{ (int) $remainingSeconds }} * 1000,
                                 formatTime(secs) {
                                     const mins = Math.floor(secs / 60);
                                     const remainingSecs = secs % 60;
@@ -180,11 +227,10 @@
                                         $wire.submitPostTest();
                                     }
                                 });
-                                setInterval(() => {
-                                    if (seconds > 0) {
-                                        seconds--;
-                                    }
-                                }, 1000);
+                                // Hitung dari deadline absolut: tab/HP yang tidur tidak membuat timer melenceng
+                                const tick = () => { seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); };
+                                setInterval(tick, 1000);
+                                document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
                             " x-text="formatTime(seconds)">
                 </span>
             </div>
@@ -252,7 +298,7 @@
             </div>
 
             <h3 class="text-xl font-bold text-gray-900 mb-2">Siap Mengerjakan Post-Test?</h3>
-            <p class="text-gray-500 mb-6">{{ $questions->count() }} soal pilihan ganda</p>
+            <p class="text-gray-500 mb-6">{{ $soalCount }} soal pilihan ganda</p>
 
             <div class="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 mb-6 text-left max-w-md mx-auto">
                 <ul class="space-y-2">
@@ -280,8 +326,10 @@
                                 d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
                                 clip-rule="evenodd"></path>
                         </svg>
-                        @if($postTest->allow_retry)
-                            Bisa mengulang jika belum lulus
+                        @if($postTest->allow_retry && $postTest->hasUnlimitedAttempts())
+                            Percobaan tanpa batas (percobaan ke-{{ $postTest->completedAttemptsCount(auth()->id()) + 1 }}); nilai terbaik yang dipakai, soal diacak dari bank soal pada tiap percobaan
+                        @elseif($postTest->allow_retry)
+                            Maksimal {{ $postTest->maxAttempts() }}x percobaan (sisa {{ $postTest->remainingAttempts(auth()->id()) }}x); soal diacak dari bank soal pada tiap percobaan
                         @else
                             Hanya 1x percobaan
                         @endif

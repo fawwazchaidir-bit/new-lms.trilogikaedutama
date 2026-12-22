@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use App\Models\Lesson;
 use App\Models\Question;
@@ -9,10 +10,12 @@ use App\Models\QuestionOption;
 
 class QuestionManager extends Component
 {
+    #[Locked]
     public Lesson $lesson;
     public $questions = [];
     public $showModal = false;
     public $showBulkModal = false;
+    #[Locked]
     public $editingQuestionId = null;
     
     // Form fields
@@ -40,7 +43,25 @@ class QuestionManager extends Component
     public function mount(Lesson $lesson)
     {
         $this->lesson = $lesson;
+        $this->authorizeLesson();
         $this->loadQuestions();
+    }
+
+    // Dipanggil juga di setiap request lanjutan, bukan hanya saat halaman dimuat.
+    public function hydrate(): void
+    {
+        $this->authorizeLesson();
+    }
+
+    private function authorizeLesson(): void
+    {
+        $user = auth()->user();
+        $course = $this->lesson->module->course;
+
+        abort_unless(
+            $user && ($user->hasRole('admin') || $course->instructor_id === $user->id),
+            403
+        );
     }
 
     public function loadQuestions()
@@ -81,7 +102,7 @@ class QuestionManager extends Component
 
     public function editQuestion($questionId)
     {
-        $question = Question::with('options')->find($questionId);
+        $question = $this->lesson->questions()->with('options')->findOrFail($questionId);
         if ($question) {
             $this->editingQuestionId = $question->id;
             $this->questionText = $question->question_text;
@@ -110,7 +131,7 @@ class QuestionManager extends Component
         }
 
         if ($this->editingQuestionId) {
-            $question = Question::find($this->editingQuestionId);
+            $question = $this->lesson->questions()->findOrFail($this->editingQuestionId);
             $question->update(['question_text' => $this->questionText]);
             
             // Delete old options and recreate
@@ -141,7 +162,7 @@ class QuestionManager extends Component
 
     public function deleteQuestion($questionId)
     {
-        Question::find($questionId)?->delete();
+        $this->lesson->questions()->whereKey($questionId)->first()?->delete();
         $this->loadQuestions();
         session()->flash('message', 'Pertanyaan berhasil dihapus.');
     }

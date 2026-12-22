@@ -19,9 +19,26 @@ class Dashboard extends Component
     {
         $user = Auth::user();
 
+        // Relasi untuk kartu dashboard: hanya yang benar-benar dibaca halaman ini (Paket D4).
+        // - lessons: hanya `id` (menghitung total/selesai dan jumlah menit). Kolom `content` (longText, puluhan KB per
+        //   materi) tidak dibaca dashboard. Relasi ini hasManyThrough (lessons -> course_modules), jadi kolom wajib
+        //   diawali nama tabel: `id` saja ambigu dengan course_modules.id. Kunci pencocok eager loading
+        //   (laravel_through_key) ditambahkan Laravel sendiri. Bila view kelak membaca kolom lesson lain, tambahkan di
+        //   sini; atribut yang tidak dipilih menjadi null tanpa galat (angka/teks salah diam-diam).
+        // - grades: hanya nilai milik pengguna ini. Tanpa pembatasan, tiap siswa memuat nilai SEMUA siswa pada kursusnya.
+        $with = [
+            'course.category',
+            'course.lessons' => fn ($query) => $query->select('lessons.id'),
+            'course.postTest',
+            'course.grades' => fn ($query) => $query->where('user_id', $user->id),
+        ];
+
         // Get enrolled courses with progress calculation and eager load relationships
-        $enrolledCourses = Enrollment::with(['course.category', 'course.lessons', 'course.postTest', 'course.grades'])
+        // Paket E (E17): enrolled() (bukan grantsAccess()): kelas yang masa aksesnya habis TETAP tampil, dengan keterangan dan tombol
+        // "Perpanjang akses"; nilai, progres, dan sertifikat tidak hilang. Materinya sendiri terkunci di halaman kelas.
+        $enrolledCourses = Enrollment::with($with)
             ->where('user_id', $user->id)
+            ->enrolled()
             ->whereDoesntHave('course.certificates', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
@@ -29,8 +46,9 @@ class Dashboard extends Component
             ->get();
 
         // Get completed courses (with certificates)
-        $completedCourses = Enrollment::with(['course.category', 'course.lessons', 'course.postTest', 'course.grades'])
+        $completedCourses = Enrollment::with($with)
             ->where('user_id', $user->id)
+            ->enrolled()
             ->whereHas('course.certificates', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
@@ -111,16 +129,20 @@ class Dashboard extends Component
         // Calculate real stats
         $hoursLearned = round($totalMinutesLearned / 60);
 
-        $overallProgress = $enrolledCourses->isNotEmpty()
-            ? round($enrolledCourses->avg('progress'))
+        // E17: kelas yang masa aksesnya habis tetap TAMPIL di daftar (dengan tombol perpanjang), tetapi tidak dihitung "aktif" dan tidak
+        // menjadi "kelas prioritas" (materinya terkunci).
+        $activeEnrollments = $enrolledCourses->reject(fn ($enrollment) => $enrollment->isExpired());
+
+        $overallProgress = $activeEnrollments->isNotEmpty()
+            ? round($activeEnrollments->avg('progress'))
             : ($completedCourses->isNotEmpty() ? 100 : 0);
 
-        $nextCourse = $enrolledCourses
+        $nextCourse = $activeEnrollments
             ->sortByDesc('progress')
             ->first();
 
         $stats = [
-            'active_courses' => $enrolledCourses->count(),
+            'active_courses' => $activeEnrollments->count(),
             'completed_courses' => $completedCourses->count(),
             'hours' => $hoursLearned,
             'certificates' => $certificatesByCourse->count(),

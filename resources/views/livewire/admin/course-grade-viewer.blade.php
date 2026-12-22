@@ -17,7 +17,7 @@
             <h2 class="text-xl font-bold text-gray-900">Nilai Peserta: {{ $course->title }}</h2>
             <p class="text-sm text-gray-500">Lihat dan kelola nilai semua peserta</p>
         </div>
-        <button wire:click="recalculateAll" wire:confirm="Hitung ulang nilai semua peserta?" 
+        <button wire:click="recalculateAll" wire:confirm="Hitung ulang nilai semua peserta? Peserta yang sudah punya sertifikat dilewati (predikat mereka tidak diubah)." 
             class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
             Hitung Ulang Semua
@@ -69,11 +69,11 @@
                     <option value="all">Semua</option>
                     <option value="passed">Lulus</option>
                     <option value="failed">Tidak Lulus</option>
-                    <option value="Kompeten">Kompeten</option>
-                    <option value="Sangat Baik">Sangat Baik</option>
-                    <option value="Baik">Baik</option>
-                    <option value="Cukup">Cukup</option>
-                    <option value="Tidak Kompeten">Tidak Kompeten</option>
+                    <option value="Very Good">Very Good (85–100)</option>
+                    <option value="Good">Good (70–84)</option>
+                    <option value="Sufficient">Sufficient (60–69)</option>
+                    <option value="Belum memenuhi">Belum memenuhi (&lt; 60)</option>
+                    <option value="legacy">Predikat lama (sebelum E12)</option>
                 </select>
             </div>
         </div>
@@ -127,7 +127,19 @@
                             </td>
                         @endif
                         <td class="px-4 py-3 text-center text-sm text-gray-900">{{ number_format($grade->quiz_avg_score, 1) }}</td>
-                        <td class="px-4 py-3 text-center text-sm text-gray-900">{{ number_format($grade->post_test_score, 1) }}</td>
+                        <td class="px-4 py-3 text-center text-sm text-gray-900">
+                            {{ number_format($grade->post_test_score, 1) }}
+                            @if(!empty($moduleScores[$grade->user_id]))
+                                <div class="mt-1 flex flex-wrap justify-center gap-1">
+                                    @foreach($moduleScores[$grade->user_id] as $row)
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] bg-gray-100 text-gray-700"
+                                            title="{{ $row['title'] }}: {{ $row['earned'] }}/{{ $row['total'] }} poin">
+                                            {{ \Illuminate\Support\Str::limit($row['title'], 14) }} {{ number_format($row['percent'], 0) }}%
+                                        </span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </td>
                         @if($hasPreTest)
                             <td class="px-4 py-3 text-center text-sm">
                                 @if($gain !== null)
@@ -143,13 +155,11 @@
                             <span class="text-lg font-bold text-gray-900">{{ number_format($grade->final_score, 1) }}</span>
                         </td>
                         <td class="px-4 py-3 text-center">
-                            <span class="px-2 py-1 text-xs font-medium rounded-full
-                                @if($grade->grade === 'Kompeten') bg-green-100 text-green-800
-                                @elseif($grade->grade === 'Sangat Baik') bg-blue-100 text-blue-800
-                                @elseif($grade->grade === 'Baik') bg-cyan-100 text-cyan-800
-                                @elseif($grade->grade === 'Cukup') bg-yellow-100 text-yellow-800
-                                @else bg-red-100 text-red-800
-                                @endif">
+                            @php
+                                // Predikat lama (sebelum E12) tetap tampil dengan warna yang sesuai; model yang memetakannya ke nama warna.
+                                $tone = ['green' => 'bg-green-100 text-green-800', 'blue' => 'bg-blue-100 text-blue-800', 'cyan' => 'bg-cyan-100 text-cyan-800', 'yellow' => 'bg-yellow-100 text-yellow-800', 'red' => 'bg-red-100 text-red-800'][$grade->badgeTone()];
+                            @endphp
+                            <span class="px-2 py-1 text-xs font-medium rounded-full {{ $tone }}">
                                 {{ $grade->grade }}
                             </span>
                         </td>

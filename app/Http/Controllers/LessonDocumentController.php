@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Lesson;
 use App\Models\Enrollment;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class LessonDocumentController extends Controller
 {
@@ -20,6 +21,7 @@ class LessonDocumentController extends Controller
                 $courseId = $lesson->module->course_id;
                 $isEnrolled = Enrollment::where('user_id', $user->id)
                     ->where('course_id', $courseId)
+                    ->grantsAccess()
                     ->exists();
 
                 if (!$isEnrolled) {
@@ -28,41 +30,37 @@ class LessonDocumentController extends Controller
             }
         }
 
-        // Check the file exists
-        $path = $lesson->content;
+        // Hanya lesson dokumen dengan berkas di folder dokumen. `content` lesson lain bisa berisi URL
+        // atau HTML, dan path di luar folder ini tidak boleh dibaca lewat endpoint ini.
+        abort_unless($lesson->type === 'document', 404);
 
-        // Try local (private) disk first, then fallback to public disk
+        $path = (string) $lesson->content;
+        abort_unless(
+            Str::startsWith($path, 'lesson_documents/') && ! Str::contains($path, ['..', '\\', "\0"]),
+            404
+        );
+
+        // Disk privat dulu; disk public hanya untuk berkas yang diunggah sebelum migrasi ke privat.
         foreach (['local', 'public'] as $disk) {
-            // 'public' = fallback untuk file yang diunggah sebelum migrasi ke disk privat
-            if ($path && Storage::disk($disk)->exists($path)) {
-                return $this->pdfResponse(Storage::disk($disk)->path($path));
+            if (Storage::disk($disk)->exists($path)) {
+                $response = response()->file(Storage::disk($disk)->path($path), [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'inline; filename="materi.pdf"',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+
+                // BinaryFileResponse membuat respons public secara bawaan; paksa private agar
+                // proxy/CDN bersama tidak menyimpan materi berbayar.
+                $response->setPrivate();
+                $response->setMaxAge(3600);
+
+                // Revalidasi: bila browser sudah punya versi terbaru (If-Modified-Since), jawab 304 tanpa isi berkas.
+                $response->isNotModified(request());
+
+                return $response;
             }
         }
 
         abort(404, 'Document not found.');
-    }
-
-    /**
-     * PDF modul di-cache di browser siswa (private = tidak di-cache proxy/CDN).
-     * URL di halaman player memuat ?v=<hash file>, jadi saat instruktur mengganti
-     * file, browser otomatis mengambil versi baru. Request ulang tanpa perubahan
-     * dijawab 304 (tanpa mengirim ulang isi file).
-     */
-    private function pdfResponse(string $fullPath)
-    {
-        $response = response()->file($fullPath, [
-            'Content-Type' => 'application/pdf',
-            'Cache-Control' => 'private, max-age=604800',
-            'Access-Control-Allow-Origin' => '*',
-            'Access-Control-Allow-Methods' => 'GET',
-            'Access-Control-Allow-Headers' => 'Content-Type',
-        ]);
-
-        // response()->file() default-nya "public"; materi berbayar wajib private
-        $response->setPrivate();
-        $response->setMaxAge(604800);
-        $response->isNotModified(request());
-
-        return $response;
     }
 }

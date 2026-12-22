@@ -7,18 +7,19 @@ use App\Models\Submission;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 
 class SubmissionManager extends Component
 {
     use WithPagination;
 
-    public Course $course;
+    #[Locked] public Course $course;
     public string $statusFilter = 'all';
     public string $search = '';
 
     // Grading Modal
     public bool $showGradingModal = false;
-    public ?int $gradingSubmissionId = null;
+    #[Locked] public ?int $gradingSubmissionId = null;
     public ?float $gradingScore = null;
     public string $gradingFeedback = '';
     public string $gradingStatus = 'graded';
@@ -26,6 +27,23 @@ class SubmissionManager extends Component
     public function mount(Course $course)
     {
         $this->course = $course;
+        $this->authorizeCourse();
+    }
+
+    // Dipanggil juga di setiap request lanjutan, bukan hanya saat halaman dimuat.
+    public function hydrate(): void
+    {
+        $this->authorizeCourse();
+    }
+
+    private function authorizeCourse(): void
+    {
+        $user = auth()->user();
+
+        abort_unless(
+            $user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id),
+            403
+        );
     }
 
     public function updatingSearch()
@@ -40,7 +58,7 @@ class SubmissionManager extends Component
 
     public function openGradingModal($submissionId)
     {
-        $submission = Submission::find($submissionId);
+        $submission = Submission::where('course_id', $this->course->id)->find($submissionId);
         if (!$submission) return;
 
         $this->gradingSubmissionId = $submission->id;
@@ -67,7 +85,7 @@ class SubmissionManager extends Component
             'gradingStatus' => 'required|in:graded,revision',
         ]);
 
-        $submission = Submission::find($this->gradingSubmissionId);
+        $submission = Submission::where('course_id', $this->course->id)->find($this->gradingSubmissionId);
         if (!$submission) {
             session()->flash('error', 'Submission tidak ditemukan.');
             return;
@@ -94,16 +112,13 @@ class SubmissionManager extends Component
 
     public function downloadFile($submissionId)
     {
-        $submission = Submission::find($submissionId);
+        $submission = Submission::where('course_id', $this->course->id)->find($submissionId);
         if (!$submission) {
             session()->flash('error', 'Submission tidak ditemukan.');
             return;
         }
 
-        return response()->download(
-            storage_path('app/public/' . $submission->file_path),
-            $submission->file_name
-        );
+        return redirect()->route('submission.download', $submission);
     }
 
     #[Layout('layouts.admin')]

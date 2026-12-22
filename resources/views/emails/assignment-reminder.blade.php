@@ -1,6 +1,6 @@
 @extends('emails.layout.base')
 
-@section('title', 'Pengingat Deadline Tugas - ' . $assignment->title)
+@section('title', 'Pengingat Batas Waktu Tugas - ' . $assignment->title)
 
 @section('content')
     {{-- Status Badge --}}
@@ -8,7 +8,7 @@
         <td style="background-color: #ffffff; padding: 0 40px;" class="dark-bg-card">
             @include('emails.components.badge', [
                 'type' => $daysLeft <= 1 ? 'error' : ($daysLeft <= 3 ? 'warning' : 'info'),
-                'text' => $daysLeft <= 1 ? 'Deadline Besok!' : ($daysLeft <= 3 ? 'Deadline Dekat' : 'Pengingat Tugas')
+                'text' => $daysLeft <= 1 ? 'Batas Waktu Besok!' : ($daysLeft <= 3 ? 'Batas Waktu Dekat' : 'Pengingat Tugas')
             ])
         </td>
     </tr>
@@ -64,17 +64,17 @@
                     </p>
                 @endif
 
-                {{-- Deadline Info --}}
+                {{-- Info batas waktu --}}
                 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 16px; background-color: #f1f5f9; border-radius: 8px; padding: 12px;" class="dark-bg-highlight">
                     <tr>
                         <td style="padding: 4px 0;">
                             <table width="100%" cellspacing="0" cellpadding="0">
                                 <tr>
                                     <td style="color: #64748b; font-size: 12px;" class="dark-text-muted">
-                                        📅 Deadline
+                                        📅 Batas Waktu
                                     </td>
                                     <td align="right" style="color: #dc2626; font-size: 13px; font-weight: 700;">
-                                        {{ $deadline->format('d M Y, H:i') }} WIB
+                                        {{ $deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB
                                     </td>
                                 </tr>
                             </table>
@@ -132,5 +132,5 @@
 @endsection
 
 @section('footer-message')
-    Semoga sukses dengan tugas Anda! Jangan lupa submit sebelum deadline.
+    Semoga sukses dengan tugas Anda! Jangan lupa kumpulkan sebelum batas waktu.
 @endsection

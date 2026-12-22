@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeederDemo;
 use Illuminate\Database\Seeder;
 use App\Models\Submission;
 use App\Models\User;
@@ -10,12 +11,16 @@ use Illuminate\Support\Facades\File;
 
 class SubmissionSeeder extends Seeder
 {
+    use SeederDemo;
+
     public function run()
     {
+        $this->pastikanSeedAman();
+
         $jsonPath = database_path('seeders/data/submissions.json');
 
         if (!File::exists($jsonPath)) {
-            $this->command->error("File submissions.json not found at $jsonPath");
+            $this->command?->error("File submissions.json not found at $jsonPath");
             return;
         }
 

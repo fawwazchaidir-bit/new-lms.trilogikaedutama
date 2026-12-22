@@ -18,18 +18,22 @@ class Lesson extends Model
         'duration',
         'order',
         'is_preview',
+        'is_bonus',
         'passing_score',
         'quiz_retry_policy',
         'quiz_max_attempts',
         'quiz_time_limit',
         'quiz_complete_on',
         'quiz_shuffle_questions',
+        'quiz_questions_per_attempt',
         'quiz_show_answers',
     ];
 
     protected $casts = [
         'is_preview' => 'boolean',
+        'is_bonus' => 'boolean',
         'quiz_shuffle_questions' => 'boolean',
+        'quiz_questions_per_attempt' => 'integer',
     ];
 
     public function module()
@@ -45,6 +49,11 @@ class Lesson extends Model
     public function questions()
     {
         return $this->hasMany(Question::class)->orderBy('order');
+    }
+
+    public function quizQuestionCount(int $bankSize): int
+    {
+        return min($bankSize, $this->quiz_questions_per_attempt ?? $bankSize);
     }
 
     public function quizAttempts()
@@ -100,22 +109,55 @@ class Lesson extends Model
     }
 
     /**
+     * Kuis ini syarat kelulusan (materi baru dianggap selesai bila lulus)?
+     */
+    public function quizRequiresPass(): bool
+    {
+        return $this->type === 'quiz' && ($this->quiz_complete_on ?? 'pass') === 'pass';
+    }
+
+    /**
+     * Soal kuis diacak? Kuis syarat kelulusan SELALU diacak (kebijakan Owner),
+     * apa pun nilai quiz_shuffle_questions.
+     */
+    public function shouldShuffleQuestions(): bool
+    {
+        return (bool) $this->quiz_shuffle_questions || $this->quizRequiresPass();
+    }
+
+    /**
+     * Kebijakan tampilan jawaban benar yang berlaku.
+     * Kuis syarat kelulusan yang boleh diulang tidak boleh memakai 'show':
+     * dipaksa menjadi 'hide_until_pass' agar jawaban tidak bisa disalin di percobaan berikutnya.
+     */
+    public function effectiveShowAnswersPolicy(): string
+    {
+        $policy = $this->quiz_show_answers ?? 'hide_until_pass';
+
+        if ($policy === 'show' && $this->quizRequiresPass() && ($this->quiz_retry_policy ?? 'unlimited') !== 'no_retry') {
+            return 'hide_until_pass';
+        }
+
+        return $policy;
+    }
+
+    /**
      * Check if correct answers should be shown to user
      */
     public function shouldShowAnswers($passed): bool
     {
-        $showAnswers = $this->quiz_show_answers ?? 'show';
-        
+        $showAnswers = $this->effectiveShowAnswersPolicy();
+
         if ($showAnswers === 'show') {
             return true;
         }
-        
+
         if ($showAnswers === 'hide') {
             return false;
         }
-        
+
         // hide_until_pass
-        return $passed;
+        return (bool) $passed;
     }
 
     public function taskSubmissions()

@@ -1,0 +1,74 @@
+<?php
+
+namespace Tests\Feature\Interop;
+
+use App\Models\Program;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Interop: request yang DIHASILKAN kode pengirim LMS yang asli (App\Services\WebUtamaWebhook, dijalankan di repo LMS
+ * dan disimpan ke lms-out.json) dikirim ke controller webhook ASLI web utama. Tidak ada tiruan sisi verifikasi.
+ */
+class LmsRealRequestTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $lms;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->lms = json_decode(file_get_contents(getenv('LMS_OUT')), true);
+        config(['services.lms.webhook_secret' => $this->lms['secret']]);
+    }
+
+    private function send(array $request, array $headerOverrides = [])
+    {
+        $server = ['CONTENT_TYPE' => $request['content_type'], 'HTTP_ACCEPT' => 'application/json'];
+        foreach ($headerOverrides + $request['headers'] as $name => $value) {
+            $server['HTTP_'.strtoupper(str_replace('-', '_', $name))] = $value;
+        }
+
+        return $this->call('POST', '/api/webhooks/lms/course-update', [], [], [], $server, $request['body']);
+    }
+
+    public function test_requests_from_the_real_lms_sender_are_accepted_by_the_real_web_utama_controller(): void
+    {
+        [$created, $updated] = $this->lms['requests'];
+
+        $this->send($created)->assertSuccessful();
+        $program = Program::where('lms_course_id', 424242)->firstOrFail();
+        $this->assertSame('Kursus Interop “Pemasaran” — Dasar / Level 1 ✓', $program->title);
+        $this->assertEquals(150000, $program->harga);
+
+        // Web utama hanya menyinkronkan harga dan status saat course.updated (aturan "create-only" di sisi web).
+        $this->send($updated)->assertSuccessful();
+        $this->assertEquals(175000, $program->fresh()->harga);
+        $this->assertSame(1, Program::where('lms_course_id', 424242)->count());
+    }
+
+    public function test_replaying_the_same_real_request_is_rejected(): void
+    {
+        [$created] = $this->lms['requests'];
+
+        $this->send($created)->assertSuccessful();
+        $this->send($created)->assertStatus(401);
+    }
+
+    public function test_the_old_raw_secret_scheme_is_rejected(): void
+    {
+        [$created] = $this->lms['requests'];
+
+        $this->send($created, ['X-LMS-Signature' => $this->lms['secret']])->assertStatus(401);
+        $this->assertDatabaseCount('programs', 0);
+    }
+
+    public function test_a_wrong_secret_on_the_web_side_rejects_the_real_request(): void
+    {
+        config(['services.lms.webhook_secret' => 'secret-lain']);
+
+        $this->send($this->lms['requests'][0])->assertStatus(401);
+    }
+}

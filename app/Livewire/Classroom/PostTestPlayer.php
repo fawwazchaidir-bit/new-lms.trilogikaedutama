@@ -5,22 +5,27 @@ namespace App\Livewire\Classroom;
 use App\Models\PostTest;
 use App\Models\PostTestAttempt;
 use App\Models\PostTestAnswer;
-use App\Models\PostTestQuestion;
 use App\Services\GradingService;
-use Livewire\Component;
+use App\Livewire\Classroom\Concerns\ProtectsTestAttempt;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
 
 class PostTestPlayer extends Component
 {
-    public PostTest $postTest;
-    public $questions = [];
-    public $answers = []; // [question_id => selected_option_id]
-    public $currentAttempt = null;
-    public $submitted = false;
-    public $score = 0;
-    public $passed = false;
-    public $remainingSeconds = null;
-    public $preTestScore = null; // Pre-test comparison
+    use ProtectsTestAttempt;
+
+    // Semua state penting dikunci: tidak bisa diubah dari console browser ($wire.set)
+    #[Locked] public PostTest $postTest;
+    #[Locked] public $questions = [];
+    #[Locked] public $currentAttempt = null;
+    #[Locked] public $submitted = false;
+    #[Locked] public $score = 0;
+    #[Locked] public $passed = false;
+    #[Locked] public $remainingSeconds = null;
+    #[Locked] public $preTestScore = null; // Pre-test comparison
+    public $answers = []; // [question_id => selected_option_id] — satu-satunya yang boleh berubah, selalu disaring di server
 
     protected GradingService $gradingService;
 
@@ -59,7 +64,7 @@ class PostTestPlayer extends Component
      * Load questions — uses the locked snapshot if an attempt exists,
      * otherwise loads all questions from the pool (preview mode).
      */
-    public function loadQuestions()
+    protected function loadQuestions()
     {
         if ($this->currentAttempt) {
             // Load from locked snapshot (BNSP integrity)
@@ -83,7 +88,7 @@ class PostTestPlayer extends Component
         }
     }
 
-    public function checkExistingAttempt()
+    protected function checkExistingAttempt()
     {
         if ($this->postTest->hasUserPassed(Auth::id())) {
             $this->submitted = true;
@@ -132,35 +137,64 @@ class PostTestPlayer extends Component
         $this->loadQuestions();
     }
 
+    protected function testModel(): PostTest
+    {
+        return $this->postTest;
+    }
+
     public function startAttempt()
     {
-        if (!$this->postTest->canUserRetry(Auth::id())) {
-            session()->flash('error', 'Anda tidak dapat mengulang Post-Test ini.');
-            return;
-        }
+        // Serialisasi per siswa: request paralel menunggu, lalu melihat attempt yang sudah dibuat
+        return $this->serializedForUser(function () {
+            // Jangan buat attempt baru (dan reset timer) jika masih ada attempt yang berjalan
+            $inProgress = PostTestAttempt::where('user_id', Auth::id())
+                ->where('post_test_id', $this->postTest->id)
+                ->whereNull('completed_at')
+                ->latest()
+                ->first();
+            if ($inProgress && $this->acceptsAnswers($inProgress)) {
+                $this->currentAttempt = $inProgress;
+                $this->remainingSeconds = $inProgress->getRemainingSeconds();
+                $this->loadAnswersFromAttempt($inProgress);
+                return;
+            }
 
-        // Generate a deterministic seed for option shuffling
-        $seed = random_int(100000, 999999);
+            if ($inProgress) {
+                // Attempt kedaluwarsa yang belum disubmit: tutup & nilai dulu (jawaban tersimpan saja),
+                // jangan dibiarkan terbuka sambil membuat attempt baru.
+                $this->currentAttempt = $inProgress;
+                $this->loadQuestions();
+                return $this->autoSubmitAttempt($inProgress);
+            }
 
-        $this->currentAttempt = PostTestAttempt::create([
-            'user_id' => Auth::id(),
-            'post_test_id' => $this->postTest->id,
-            'score' => 0,
-            'passed' => false,
-            'started_at' => now(),
-            'question_order_seed' => $seed,
-        ]);
+            if (!$this->postTest->canUserRetry(Auth::id())) {
+                session()->flash('error', 'Anda tidak dapat mengulang Post-Test ini.');
+                return;
+            }
 
-        // Generate and lock questions from bank (Bank Soal)
-        $this->questions = $this->postTest->generateQuestionsForAttempt($this->currentAttempt);
+            // Generate a deterministic seed for option shuffling
+            $seed = random_int(100000, 999999);
 
-        $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
+            $this->currentAttempt = PostTestAttempt::create([
+                'user_id' => Auth::id(),
+                'post_test_id' => $this->postTest->id,
+                'score' => 0,
+                'passed' => false,
+                'started_at' => now(),
+                'question_order_seed' => $seed,
+            ]);
 
-        // Reset answers for locked questions
-        $this->answers = [];
-        foreach ($this->questions as $question) {
-            $this->answers[$question->id] = null;
-        }
+            // Generate and lock questions from bank (Bank Soal)
+            $this->questions = $this->postTest->generateQuestionsForAttempt($this->currentAttempt);
+
+            $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
+
+            // Reset answers for locked questions
+            $this->answers = [];
+            foreach ($this->questions as $question) {
+                $this->answers[$question->id] = null;
+            }
+        });
     }
 
     /**
@@ -182,103 +216,96 @@ class PostTestPlayer extends Component
         return collect($options)->map(fn($opt) => (object) $opt);
     }
 
-    public function selectOption($questionId, $optionId)
-    {
-        if ($this->submitted || !$this->currentAttempt)
-            return;
-
-        $this->answers[$questionId] = $optionId;
-    }
-
-    public function saveAnswers()
-    {
-        if ($this->submitted || !$this->currentAttempt)
-            return;
-
-        foreach ($this->answers as $questionId => $optionId) {
-            if ($optionId !== null) {
-                PostTestAnswer::updateOrCreate(
-                    [
-                        'attempt_id' => $this->currentAttempt->id,
-                        'question_id' => $questionId,
-                    ],
-                    [
-                        'selected_option_id' => $optionId,
-                        'is_correct' => $this->isCorrectOption($questionId, $optionId),
-                    ]
-                );
-            }
-        }
-    }
-
-    protected function isCorrectOption($questionId, $optionId)
-    {
-        $question = PostTestQuestion::with('correctOption')->find($questionId);
-        return $question && $question->correctOption && $question->correctOption->id == $optionId;
-    }
-
     public function submitPostTest()
     {
-        $this->saveAnswers();
-
-        if (!$this->currentAttempt)
+        $attempt = $this->openAttempt();
+        if (!$attempt) {
+            // Sudah dinilai (mis. di tab lain): tampilkan hasil sebenarnya, jangan dinilai ulang
+            $this->syncFinishedAttempt();
             return;
+        }
 
-        $unanswered = collect($this->answers)->filter(fn($v) => is_null($v))->count();
+        if ($this->isPastDeadline($attempt)) {
+            // Waktu habis: simpan jawaban terakhir bila masih dalam toleransi latensi (10 dtk),
+            // lalu nilai langsung tanpa menuntut semua soal terjawab.
+            $this->saveAnswers();
+            $this->answers = $this->savedAnswersFor($attempt);
+            return $this->processSubmission();
+        }
+
+        $this->saveAnswers();
+        $unanswered = collect($this->sanitizedAnswers())->filter(fn($v) => is_null($v))->count();
         if ($unanswered > 0) {
             session()->flash('error', "Masih ada {$unanswered} soal yang belum dijawab.");
             return;
         }
 
-        $this->processSubmission();
+        return $this->processSubmission();
     }
 
-    public function autoSubmitAttempt(PostTestAttempt $attempt)
+    protected function autoSubmitAttempt(PostTestAttempt $attempt)
     {
+        // Dipanggil saat waktu habis: hanya jawaban tersimpan yang dinilai
         $this->currentAttempt = $attempt;
-        $this->processSubmission();
+        $this->answers = $this->savedAnswersFor($attempt);
+        return $this->processSubmission();
     }
 
     protected function processSubmission()
     {
-        $totalPoints = 0;
-        $earnedPoints = 0;
-
-        foreach ($this->questions as $question) {
-            $totalPoints += $question->point;
-
-            $selectedOptionId = $this->answers[$question->id] ?? null;
-            if ($selectedOptionId && $this->isCorrectOption($question->id, $selectedOptionId)) {
-                $earnedPoints += $question->point;
+        $graded = DB::transaction(function () {
+            // Kunci baris: double-click / request paralel tidak bisa menilai dua kali
+            $attempt = $this->openAttempt(lock: true);
+            if (!$attempt) {
+                return false; // sudah dinilai
             }
 
-            PostTestAnswer::updateOrCreate(
-                [
-                    'attempt_id' => $this->currentAttempt->id,
-                    'question_id' => $question->id,
-                ],
-                [
-                    'selected_option_id' => $selectedOptionId,
-                    'is_correct' => $selectedOptionId && $this->isCorrectOption($question->id, $selectedOptionId),
-                ]
-            );
+            if ($this->isDuplicateAttempt($this->postTest, $attempt)) {
+                // Attempt duplikat hasil race: tutup tanpa nilai, jangan dibiarkan terbuka
+                $attempt->update(['score' => 0, 'passed' => false, 'completed_at' => now()]);
+
+                return false;
+            }
+
+            $answers = $this->sanitizedAnswers();
+            $totalPoints = 0;
+            $earnedPoints = 0;
+
+            foreach ($this->questions as $question) {
+                $totalPoints += $question->point;
+                $selected = $answers[$question->id] ?? null;
+                $isCorrect = $selected !== null && $this->isCorrectOption($question->id, $selected);
+                if ($isCorrect) {
+                    $earnedPoints += $question->point;
+                }
+
+                PostTestAnswer::updateOrCreate(
+                    ['attempt_id' => $attempt->id, 'question_id' => $question->id],
+                    ['selected_option_id' => $selected, 'is_correct' => $isCorrect]
+                );
+            }
+
+            $score = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
+            $passed = $score >= $this->postTest->passing_score;
+
+            $attempt->update(['score' => $score, 'passed' => $passed, 'completed_at' => now()]);
+
+            // Nilai akhir kursus dihitung dalam transaksi yang sama: tidak bisa tertinggal bila proses mati
+            $this->gradingService->updateCourseGrade(Auth::id(), $this->postTest->course_id);
+
+            $this->score = $score;
+            $this->passed = $passed;
+            $this->currentAttempt = $attempt;
+
+            return true;
+        });
+
+        if (!$graded) {
+            $this->syncFinishedAttempt();
+            return;
         }
 
-        $this->score = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
-        $this->passed = $this->score >= $this->postTest->passing_score;
-
-        $this->currentAttempt->update([
-            'score' => $this->score,
-            'passed' => $this->passed,
-            'completed_at' => now(),
-        ]);
-
         $this->submitted = true;
-
-        $this->gradingService->updateCourseGrade(
-            Auth::id(),
-            $this->postTest->course_id
-        );
 
         if ($this->passed) {
             app(\App\Services\PointService::class)->awardPostTestPass(
@@ -298,16 +325,17 @@ class PostTestPlayer extends Component
 
     public function refreshRemainingTime()
     {
-        if ($this->currentAttempt && !$this->submitted) {
-            $this->currentAttempt->refresh();
-
-            if ($this->currentAttempt->isExpired()) {
-                $this->autoSubmitAttempt($this->currentAttempt);
-                return;
-            }
-
-            $this->remainingSeconds = $this->currentAttempt->getRemainingSeconds();
+        $attempt = $this->submitted ? null : $this->openAttempt();
+        if (!$attempt) {
+            return;
         }
+
+        if (!$this->acceptsAnswers($attempt)) {
+            $this->autoSubmitAttempt($attempt);
+            return;
+        }
+
+        $this->remainingSeconds = $attempt->getRemainingSeconds();
     }
 
     public function retryPostTest()
@@ -327,6 +355,16 @@ class PostTestPlayer extends Component
 
     public function render()
     {
-        return view('livewire.classroom.post-test-player');
+        // Skor per UK untuk halaman hasil (hanya poin, tanpa kunci jawaban)
+        $moduleScores = [];
+        if ($this->submitted && $this->currentAttempt && $this->currentAttempt->completed_at) {
+            $moduleScores = PostTestAttempt::moduleScoresFor([$this->currentAttempt->id])[$this->currentAttempt->id] ?? [];
+            // Tanpa pemetaan UK semua soal masuk satu kelompok "Lainnya": tidak informatif
+            if (count($moduleScores) === 1 && $moduleScores[0]['module_id'] === 0) {
+                $moduleScores = [];
+            }
+        }
+
+        return view('livewire.classroom.post-test-player', ['moduleScores' => $moduleScores]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeederDemo;
 use Illuminate\Database\Seeder;
 use App\Models\Certificate;
 use App\Models\User;
@@ -11,8 +12,12 @@ use Illuminate\Support\Str;
 
 class CertificateSeeder extends Seeder
 {
+    use SeederDemo;
+
     public function run()
     {
+        $this->pastikanSeedAman();
+
         $jsonPath = database_path('seeders/data/certificates.json');
         if (!File::exists($jsonPath)) return;
 

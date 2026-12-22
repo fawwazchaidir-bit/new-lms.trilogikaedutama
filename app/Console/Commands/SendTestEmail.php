@@ -126,24 +126,21 @@ class SendTestEmail extends Command
 
     private function sendGradedEmail($user, $course)
     {
-        $lesson = $course->lessons()->first() ?? (object) [
-            'id' => 1,
-            'title' => 'Sample Lesson - Introduction to Programming',
-        ];
-
+        // Bentuk data sama dengan Submission asli: tugas akhir per kursus (course_id, kolom score), tanpa lesson/grade.
         $submission = new Submission([
             'user_id' => $user->id,
             'course_id' => $course->id,
-            'lesson_id' => $lesson->id ?? 1,
-            'grade' => 85,
+            'status' => 'graded',
+            'score' => 85,
             'feedback' => 'Pekerjaan yang sangat baik! Kode Anda clean dan terstruktur dengan baik. Perhatikan edge cases untuk input validation.',
-            'created_at' => now()->subDays(2),
-            'updated_at' => now(),
+            'graded_at' => now(),
         ]);
-        $submission->lesson = $lesson;
-        $submission->course = $course;
+        $submission->created_at = now()->subDays(2);
+        $submission->updated_at = now();
+        $submission->setRelation('course', $course);
 
-        $user->notify(new AssignmentGradedNotification($submission));
+        // notifyNow: model contoh belum disimpan, sedangkan antrean memulihkan model dari database lewat id-nya.
+        $user->notifyNow(new AssignmentGradedNotification($submission));
     }
 
     private function sendCompletedEmail($user, $course)
@@ -184,26 +181,21 @@ class SendTestEmail extends Command
     private function sendSubmissionEmail($user, $course)
     {
         $instructor = $course->instructor ?? User::where('role', 'instructor')->first() ?? $user;
-        
-        $lesson = $course->lessons()->first() ?? (object) [
-            'id' => 1,
-            'title' => 'Tugas Akhir - Build a Web Application',
-        ];
 
+        // Bentuk data sama dengan Submission asli (lihat sendGradedEmail): catatan siswa ada di kolom notes.
         $submission = new Submission([
             'user_id' => $user->id,
             'course_id' => $course->id,
-            'lesson_id' => $lesson->id ?? 1,
-            'content' => 'Saya telah menyelesaikan aplikasi web sesuai dengan spesifikasi yang diminta. Aplikasi menggunakan Laravel 10 dengan Vue.js untuk frontend. Fitur-fitur yang diimplementasikan: authentication, CRUD operations, file upload, dan API integration.',
+            'notes' => 'Saya telah menyelesaikan aplikasi web sesuai dengan spesifikasi yang diminta. Aplikasi menggunakan Laravel 10 dengan Vue.js untuk frontend. Fitur-fitur yang diimplementasikan: authentication, CRUD operations, file upload, dan API integration.',
             'file_path' => '/storage/submissions/sample-project.zip',
             'file_name' => 'sample-project.zip',
-            'created_at' => now(),
-            'updated_at' => now(),
+            'status' => 'pending',
         ]);
-        $submission->user = $user;
-        $submission->lesson = $lesson;
-        $submission->course = $course;
+        $submission->created_at = now();
+        $submission->updated_at = now();
+        $submission->setRelation('user', $user);
+        $submission->setRelation('course', $course);
 
-        $instructor->notify(new InstructorNewSubmissionNotification($submission));
+        $instructor->notifyNow(new InstructorNewSubmissionNotification($submission));
     }
 }

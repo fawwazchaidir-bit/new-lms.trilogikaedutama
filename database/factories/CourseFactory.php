@@ -24,6 +24,8 @@ class CourseFactory extends Factory
             'price' => $this->faker->randomFloat(2, 0, 1000000),
             'thumbnail' => null, // Placeholder or null
             'status' => $this->faker->randomElement(['draft', 'published']),
+            // Paket E (E17): kursus e-learning berlaku 12 bulan sejak pembelian (di produksi admin mengisi 365 setelah deploy; kolom NULL = tanpa batas).
+            'access_duration_days' => 365,
         ];
     }
 }

@@ -19,11 +19,37 @@ class Certificate extends Model
         'final_score',
         'grade',
         'issued_at',
+        'content_snapshot',
     ];
 
     protected $casts = [
         'issued_at' => 'datetime',
+        'pdf_generated_at' => 'datetime',
+        'content_snapshot' => 'array',
     ];
+
+    /**
+     * Paket E (E13): kode alumni dibuat SEKALI saat sertifikat terbit (bukan saat halaman dibuka). Lewat kait model supaya
+     * penerbitan sertifikat (CertificateService) tidak perlu diubah.
+     *
+     * SESUDAH COMMIT (audit E13): penerbitan sertifikat berjalan di dalam transaksi DB. Pembuatan kode di dalam transaksi itu bisa
+     * ikut membatalkan sertifikat: deadlock/duplicate-key pada tabel kode membuat InnoDB membatalkan SELURUH transaksi, dan menangkap
+     * galatnya di PHP tidak menyelamatkan transaksi yang sudah dibatalkan. Dengan DB::afterCommit, sertifikat sudah tersimpan lebih dulu
+     * dan kegagalan membuat kode hanya dicatat di log (kode bisa dibuat ulang: issueFor idempoten). Di luar transaksi callback berjalan
+     * langsung.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Certificate $certificate) {
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($certificate) {
+                try {
+                    app(\App\Services\AlumniCodeService::class)->issueFor($certificate);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('alumni_code.issue_failed', ['certificate_id' => $certificate->id, 'exception' => $e::class]);
+                }
+            });
+        });
+    }
 
     /**
      * Get the validation URL for this certificate.
@@ -52,5 +78,14 @@ class Certificate extends Model
     public function course()
     {
         return $this->belongsTo(Course::class);
+    }
+
+    /**
+     * Paket E (E12): sertifikat memakai templat 2 halaman "Course Content" hanya bila isinya dibekukan saat terbit
+     * (content_snapshot). NULL = format lama (1 halaman), yang tetap sah dan tidak berubah.
+     */
+    public function hasContentSnapshot(): bool
+    {
+        return is_array($this->content_snapshot);
     }
 }

@@ -17,6 +17,9 @@ class PostTestAttemptQuestion extends Model
     protected $fillable = [
         'attempt_id',
         'question_id',
+        'course_module_id',
+        'module_title',
+        'point',
         'display_order',
     ];
 

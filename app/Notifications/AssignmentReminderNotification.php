@@ -22,6 +22,26 @@ class AssignmentReminderNotification extends Notification implements ShouldQueue
         $this->hasSubmission = $hasSubmission;
     }
 
+    /**
+     * Tautan yang tersimpan di kolom `data` tabel notifications. `notifications:send-reminders` memakai nilai yang
+     * SAMA untuk mengenali pengingat yang sudah terkirim (jangan menulis ulang string ini di tempat lain).
+     */
+    public static function urlFor($course): string
+    {
+        // Rute kelas yang sebenarnya (classroom.show = /courses/{slug}/learn), jalur relatif seperti yang disimpan di `data`.
+        return route('classroom.show', $course->slug, false);
+    }
+
+    /**
+     * Tautan lama `/classroom/{slug}` (rute itu tidak pernah ada; kini hanya dialihkan). Baris notifications yang dibuat
+     * sebelum perbaikan masih memuatnya, jadi `notifications:send-reminders` harus mengenali keduanya agar pengingat yang
+     * sudah terkirim tidak terkirim ulang tepat setelah rilis.
+     */
+    public static function legacyUrlFor($course): string
+    {
+        return '/classroom/' . $course->slug;
+    }
+
     public function via(object $notifiable): array
     {
         return ['mail', 'database'];
@@ -58,13 +78,13 @@ class AssignmentReminderNotification extends Notification implements ShouldQueue
             : 'Belum mengumpulkan tugas akhir';
 
         if ($this->deadline) {
-            $message .= ' — Deadline: ' . $this->deadline->format('d M Y');
+            $message .= ' — Batas waktu: ' . $this->deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y');
         }
 
         return [
             'title' => '⚠️ Pengingat Tugas Akhir',
             'message' => $this->course->title . ' — ' . $message,
-            'url' => '/classroom/' . $this->course->slug,
+            'url' => self::urlFor($this->course),
             'type' => 'assignment_reminder',
         ];
     }

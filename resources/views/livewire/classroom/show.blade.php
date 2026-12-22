@@ -41,6 +41,15 @@
                 <div class="p-5 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
                     <h2 class="text-base font-bold text-gray-900 dark:text-white line-clamp-2 pr-6">{{ $course->title }}
                     </h2>
+                    {{-- Paket E (E17): batas akses, dan Perpanjang Akses bila tinggal <= jendela perpanjangan. --}}
+                    @if($accessUntil)
+                        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400" data-access-until>
+                            Akses berlaku s.d. {{ \Illuminate\Support\Carbon::parse($accessUntil, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}
+                            @if($canRenew)
+                                <a href="{{ route('checkout.show', $course->slug) }}" data-renew-access class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Perpanjang Akses</a>
+                            @endif
+                        </p>
+                    @endif
                     <div class="mt-3 w-full bg-gray-200 rounded-full h-1.5 dark:bg-gray-700">
                         @php
                             $totalLessons = $allLessons->count();
@@ -302,7 +311,7 @@
                                                     @elseif($hasPassedPostTest)
                                                         ✅ Lulus
                                                     @else
-                                                        {{ $coursePostTest->questions()->count() }} soal • Min:
+                                                        {{ $coursePostTest->questionsPerAttempt() }} soal • Min:
                                                         {{ $coursePostTest->passing_score }}%
                                                     @endif
                                                 </p>
@@ -555,37 +564,53 @@
 
                         <!-- Media Player / Content Area -->
                         @if($activeLesson->type === 'video')
-                            <div
+                            {{-- Paket C7: satu sumber kebenaran untuk ID video; host selain YouTube tidak pernah jadi src iframe. --}}
+                            @php
+                                $videoId = \App\Support\YouTube::id($activeLesson->content);
+                            @endphp
+                            <div x-data="{ videoError: null }" wire:ignore
+                                @lesson-video-error.window="videoError = $event.detail.message"
                                 class="bg-black rounded-2xl shadow-2xl overflow-hidden aspect-video relative group w-full max-w-6xl mx-auto ring-1 ring-gray-900/5">
-                                @if(\Illuminate\Support\Str::startsWith($activeLesson->content, 'http'))
-                                    @php
-                                        $pattern = '/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i';
-                                        $hasMatch = preg_match($pattern, $activeLesson->content, $matches);
-                                        $videoId = $hasMatch ? $matches[1] : null;
-                                        $embedUrl = $videoId ? "https://www.youtube.com/embed/{$videoId}?enablejsapi=1" : $activeLesson->content;
-                                    @endphp
-                                    <iframe id="youtube-player" src="{{ $embedUrl }}" class="w-full h-full" frameborder="0"
-                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                        allowfullscreen></iframe>
-                                @else
+                                @if($videoId)
+                                    <iframe id="youtube-player" title="{{ $activeLesson->title }}"
+                                        src="{{ \App\Support\YouTube::embedUrl($videoId, request()->getSchemeAndHttpHost()) }}"
+                                        class="w-full h-full" frameborder="0"
+                                        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                                        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                                    <div x-show="videoError" x-cloak style="display: none;" role="alert"
+                                        class="absolute inset-0 flex items-center justify-center bg-black/85 p-6 text-center">
+                                        <p class="max-w-md text-sm leading-relaxed text-white" x-text="videoError"></p>
+                                    </div>
+                                @elseif(!\Illuminate\Support\Str::startsWith($activeLesson->content, 'http'))
                                     <video controls class="w-full h-full object-contain">
                                         <source src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}"
                                             type="video/mp4">
                                         Your browser does not support the video tag.
                                     </video>
+                                @else
+                                    <div class="flex items-center justify-center h-full p-6 text-center text-white text-sm">
+                                        Video belum dapat ditampilkan. Silakan hubungi instruktur.
+                                    </div>
                                 @endif
                             </div>
+                            @if($videoId)
+                                @push('scripts')
+                                    @vite('resources/js/lesson-video.js')
+                                @endpush
+                            @endif
                         @elseif($activeLesson->type === 'document')
                             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full relative"
-                                x-data="pdfViewer()" x-init="init('{{ route('lesson.document', ['lesson' => $activeLesson, 'v' => substr(md5((string) $activeLesson->content), 0, 10)]) }}')"
+                                x-data="pdfViewer()" data-src="{{ route('lesson.document', ['lesson' => $activeLesson, 'v' => substr(md5((string) $activeLesson->content), 0, 10)]) }}"
                                 @contextmenu.prevent>
 
-                                <!-- PDF Canvas -->
-                                <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100" x-ref="container"
+                                <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
+                                     scrollbar-gutter menjaga lebar tetap agar render ulang tidak berulang karena scrollbar. -->
+                                <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100 p-4" x-ref="container" wire:ignore
+                                    style="scrollbar-gutter: stable"
                                     :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
                                     @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
                                     @mouseleave="stopDrag()">
-                                    <canvas id="pdf-canvas" class="shadow-lg mx-auto block"></canvas>
+                                    <canvas id="pdf-canvas" x-ref="canvas" class="shadow-lg mx-auto block"></canvas>
                                 </div>
 
                                 <!-- Custom Controls -->
@@ -619,8 +644,8 @@
                                                 </svg>
                                             </button>
                                             <div class="w-px h-6 bg-gray-300 mx-1"></div>
-                                            <button @click="zoomOut()"
-                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                            <button @click="zoomOut()" :disabled="!canZoomOut"
+                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                                 title="Zoom Out">
                                                 <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
                                                     stroke="currentColor" viewBox="0 0 24 24">
@@ -630,9 +655,9 @@
                                             </button>
                                             <span
                                                 class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] text-center"
-                                                x-text="Math.round(scale * 100) + '%'"></span>
-                                            <button @click="zoomIn()"
-                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                                x-text="Math.round(zoom * 100) + '%'"></span>
+                                            <button @click="zoomIn()" :disabled="!canZoomIn"
+                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                                 title="Zoom In">
                                                 <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
                                                     stroke="currentColor" viewBox="0 0 24 24">
@@ -654,8 +679,14 @@
                                     </button>
                                 </div>
 
+                                <!-- Pesan galat (menggantikan alert()) -->
+                                <div x-show="error" style="display: none;" role="alert"
+                                    class="absolute inset-0 bg-white flex items-center justify-center p-6 text-center">
+                                    <p class="text-sm text-gray-700" x-text="error"></p>
+                                </div>
+
                                 <!-- Loading Indicator -->
-                                <div x-show="loading"
+                                <div x-show="loading && !error"
                                     class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center">
                                     <div class="text-center">
                                         <svg class="animate-spin h-12 w-12 text-indigo-600 mx-auto mb-4" fill="none"
@@ -672,175 +703,8 @@
                             </div>
 
                             @push('scripts')
-                                <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-                                <script>
-                                    // Set PDF.js worker
-                                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-
-                                    function pdfViewer() {
-                                        // Store                                     PDF doc outside reactive state to avoid Alpine.js Proxy
-                                        // This prevents "Cannot read private member #d" error
-                                        let pdfDocument = null;
-
-                                        return {
-                                            currentPage: 1,
-                                            totalPages: 0,
-                                            scale: 0.6,
-                                            loading: true,
-                                            isHandToolActive: false,
-                                            isDragging: false,
-                                            startX: 0,
-                                            startY: 0,
-                                            scrollLeft: 0,
-                                            scrollTop: 0,
-
-                                            toggleHandTool() {
-                                                this.isHandToolActive = !this.isHandToolActive;
-                                                this.isDragging = false;
-                                            },
-
-                                            startDrag(e) {
-                                                if (!this.isHandToolActive) return;
-                                                this.isDragging = true;
-                                                this.startX = e.pageX - this.$refs.container.offsetLeft;
-                                                this.startY = e.pageY - this.$refs.container.offsetTop;
-                                                this.scrollLeft = this.$refs.container.scrollLeft;
-                                                this.scrollTop = this.$refs.container.scrollTop;
-                                            },
-
-                                            drag(e) {
-                                                if (!this.isDragging || !this.isHandToolActive) return;
-                                                e.preventDefault();
-                                                const x = e.pageX - this.$refs.container.offsetLeft;
-                                                const y = e.pageY - this.$refs.container.offsetTop;
-                                                const walkX = (x - this.startX);
-                                                const walkY = (y - this.startY);
-                                                this.$refs.container.scrollLeft = this.scrollLeft - walkX;
-                                                this.$refs.container.scrollTop = this.scrollTop - walkY;
-                                            },
-
-                                            stopDrag() {
-                                                this.isDragging = false;
-                                            },
-
-                                            init(url) {
-                                                // Validate URL before loading
-                                                if (!url || url === '' || url.includes('undefined')) {
-                                                    console.error('Invalid PDF URL:', url);
-                                                    this.loading = false;
-                                                    return;
-                                                }
-
-                                                // Disable print and save shortcuts
-                                                document.addEventListener('keydown', (e) => {
-                                                    if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
-                                                        e.preventDefault();
-                                                        return false;
-                                                    }
-                                                });
-
-                                                // Load PDF using fetch to get ArrayBuffer first
-                                                // This avoids the "Cannot read private member" error
-                                                fetch(url, {
-                                                    method: 'GET',
-                                                    credentials: 'include',
-                                                    headers: {
-                                                        'Accept': 'application/pdf'
-                                                    }
-                                                })
-                                                    .then(response => {
-                                                        if (!response.ok) {
-                                                            throw new Error(`HTTP error! status: ${response.status}`);
-                                                        }
-                                                        return response.arrayBuffer();
-                                                    })
-                                                    .then(arrayBuffer => {
-                                                        // Load PDF from ArrayBuffer
-                                                        const loadingTask = pdfjsLib.getDocument({
-                                                            data: arrayBuffer
-                                                        });
-
-                                                        return loadingTask.promise;
-                                                    })
-                                                    .then((pdf) => {
-                                                        // Store in closure variable, NOT in reactive state
-                                                        pdfDocument = pdf;
-                                                        this.totalPages = pdf.numPages;
-                                                        this.renderPage(1);
-                                                    })
-                                                    .catch((error) => {
-                                                        console.error('Error loading PDF:', error);
-                                                        console.error('PDF URL:', url);
-                                                        console.error('Error details:', {
-                                                            name: error.name,
-                                                            message: error.message,
-                                                            stack: error.stack
-                                                        });
-                                                        alert('Error loading PDF document: ' + error.message);
-                                                        this.loading = false;
-                                                    });
-                                            },
-
-                                            renderPage(num) {
-                                                if (!pdfDocument) {
-                                                    console.error('PDF document not loaded');
-                                                    return;
-                                                }
-
-                                                this.loading = true;
-                                                pdfDocument.getPage(num).then((page) => {
-                                                    const canvas = document.getElementById('pdf-canvas');
-                                                    const ctx = canvas.getContext('2d');
-                                                    const viewport = page.getViewport({ scale: this.scale });
-
-                                                    canvas.height = viewport.height;
-                                                    canvas.width = viewport.width;
-
-                                                    const renderContext = {
-                                                        canvasContext: ctx,
-                                                        viewport: viewport
-                                                    };
-
-                                                    page.render(renderContext).promise.then(() => {
-                                                        this.loading = false;
-
-                                                        // Scroll to top after rendering to show the full page
-                                                        const container = canvas.parentElement;
-                                                        if (container) {
-                                                            container.scrollTop = 0;
-                                                        }
-                                                    });
-                                                });
-                                            },
-
-                                            nextPage() {
-                                                if (this.currentPage < this.totalPages) {
-                                                    this.currentPage++;
-                                                    this.renderPage(this.currentPage);
-                                                }
-                                            },
-
-                                            previousPage() {
-                                                if (this.currentPage > 1) {
-                                                    this.currentPage--;
-                                                    this.renderPage(this.currentPage);
-                                                }
-                                            },
-
-                                            zoomIn() {
-                                                this.scale += 0.25;
-                                                this.renderPage(this.currentPage);
-                                            },
-
-                                            zoomOut() {
-                                                if (this.scale > 0.5) {
-                                                    this.scale -= 0.25;
-                                                    this.renderPage(this.currentPage);
-                                                }
-                                            }
-                                        }
-                                    }
-                                </script>
+                                {{-- PDF.js dibundel Vite (tanpa CDN) dan hanya dimuat di halaman lesson dokumen --}}
+                                @vite('resources/js/pdf-viewer.js')
                             @endpush
                         @elseif($activeLesson->type === 'text')
                             <div class="w-full max-w-3xl mx-auto">
@@ -852,7 +716,7 @@
                                                    prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
                                                    prose-blockquote:border-indigo-500 prose-blockquote:bg-indigo-50/50 prose-blockquote:py-2 prose-blockquote:px-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
                                                    prose-li:text-gray-600 dark:prose-li:text-gray-300">
-                                        {!! $activeLesson->content !!}
+                                        {!! \App\Support\RichText::clean($activeLesson->content) !!}
                                     </article>
                                 </div>
                             </div>
@@ -1120,44 +984,27 @@
                                             @endif
                                         @else
                                             {{-- For non-quiz, non-task lessons --}}
-                                            <div x-data="{ canComplete: false, player: null, videoId: '{{ $videoId ?? '' }}' }"
-                                                 x-init="
-                                                     if (videoId) {
-                                                         if (!window.YT) {
-                                                             var tag = document.createElement('script');
-                                                             tag.src = 'https://www.youtube.com/iframe_api';
-                                                             var firstScriptTag = document.getElementsByTagName('script')[0];
-                                                             firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-
-                                                             window.onYouTubeIframeAPIReady = () => {
-                                                                 player = new YT.Player('youtube-player', {
-                                                                     events: {
-                                                                         'onStateChange': (event) => {
-                                                                             if (event.data === YT.PlayerState.ENDED) {
-                                                                                 canComplete = true;
-                                                                             }
-                                                                         }
-                                                                     }
-                                                                 });
-                                                             }
-                                                         } else {
-                                                             player = new YT.Player('youtube-player', {
-                                                                 events: {
-                                                                     'onStateChange': (event) => {
-                                                                         if (event.data === YT.PlayerState.ENDED) {
-                                                                             canComplete = true;
-                                                                         }
-                                                                     }
-                                                                 }
-                                                             });
-                                                         }
-                                                     } else {
-                                                         canComplete = true; 
-                                                     }
-                                                 ">
-                                                <button wire:click="toggleComplete"
-                                                    :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
-                                                    :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
+                                            {{-- Paket C7: komponen lessonVideo (resources/js/lesson-video.js) memantau pemutar YouTube.
+                                                 Komponen itu hanya dimuat pada lesson YouTube (@push('scripts') di cabang video di atas),
+                                                 jadi HANYA lesson YouTube yang boleh memakainya. Lesson lain (teks, dokumen, video unggahan,
+                                                 video non-YouTube) memakai x-data biasa agar tombol langsung aktif dan labelnya tampil;
+                                                 memanggil lessonVideo() di sana menghasilkan "lessonVideo is not defined" dan label kosong.
+                                                 Pada lesson YouTube, bila script komponen gagal dimuat (diblokir, aset 404, jaringan putus),
+                                                 `typeof lessonVideo` mencegah ReferenceError: tombol jatuh ke keadaan terkunci
+                                                 ("Watch to Complete"), bukan label kosong dengan tombol aktif yang melewati syarat tonton. --}}
+                                            @php
+                                                // Dihitung di server sebagai literal agar Alpine tidak menerima string kosong (dianggap "disabled").
+                                                // Lesson yang sudah selesai tidak pernah dikunci: siswa selalu bisa membatalkannya (seperti tipe lain),
+                                                // walau komponen lessonVideo YouTube selalu mulai terkunci (canComplete=false) setelah halaman dimuat.
+                                                $lessonDone = isset($progress[$activeLesson->id]);
+                                                $lockedExpr = $lessonDone ? 'false' : '!canComplete';
+                                            @endphp
+                                            <div @if(!empty($videoId)) x-data="typeof lessonVideo === 'function' ? lessonVideo({ videoId: @js($videoId) }) : { canComplete: false }" @else x-data="{ canComplete: true }" @endif>
+                                                {{-- Tombol mengirim keadaan tujuan (bukan toggle murni): Livewire menggabungkan klik ganda cepat (<5 ms) menjadi
+                                                     satu permintaan berisi dua panggilan, dan dua toggle akan menyelesaikan lalu langsung membatalkan. --}}
+                                                <button wire:click="toggleComplete({{ $lessonDone ? 'false' : 'true' }})"
+                                                    :disabled="{{ $lockedExpr }}"
+                                                    :class="{ 'opacity-50 cursor-not-allowed': {{ $lockedExpr }} }"
                                                     class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
                                                         {{ isset($progress[$activeLesson->id])
                                                             ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
@@ -1173,7 +1020,8 @@
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                         </svg>
-                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
+                                                        {{-- Teks awal dari server = keadaan awal komponen; x-text menimpanya setelah Alpine siap (tidak ada label kosong). --}}
+                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'">{{ !empty($videoId) ? 'Watch to Complete' : 'Mark Complete' }}</span>
                                                     @endif
                                                 </button>
                                             </div>
@@ -1319,11 +1167,11 @@
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">Sertifikat Anda telah diterbitkan dengan
                         nomor:</p>
                     <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                        {{ $certificateData['certificate_code'] ?? 'N/A' }}
+                        {{ $certificateData['code'] ?? 'N/A' }}
                     </p>
 
-                    @if(isset($certificateData['validation_url']))
-                        <a href="{{ $certificateData['validation_url'] }}" target="_blank"
+                    @if(isset($certificateData['download_url']))
+                        <a href="{{ $certificateData['download_url'] }}" target="_blank"
                             class="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

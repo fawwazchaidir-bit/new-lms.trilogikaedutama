@@ -3,11 +3,14 @@
 namespace App\Livewire\Admin\HelpCenter;
 
 use Livewire\Component;
+use App\Support\RichText;
+use Illuminate\Validation\ValidationException;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 
 class ArticleManager extends Component
 {
+    use \App\Livewire\Admin\Concerns\RequiresAdmin;
     use \Livewire\WithPagination;
     use \Livewire\WithFileUploads;
 
@@ -78,11 +81,20 @@ class ArticleManager extends Component
             'content' => 'required',
         ]);
 
+        // Paket C6: artikel ditampilkan sebagai HTML ke pengunjung Help Center, jadi dibersihkan sebelum disimpan.
+        $content = RichText::clean($this->content);
+
+        if (RichText::isBlank($content)) {
+            throw ValidationException::withMessages([
+                'content' => 'Isi artikel kosong setelah elemen yang tidak diizinkan (skrip, iframe, dll.) dibuang.',
+            ]);
+        }
+
         HelpArticle::updateOrCreate(['id' => $this->articleId], [
             'title' => $this->title,
             'slug' => $this->slug,
             'category_id' => $this->category_id,
-            'content' => $this->content,
+            'content' => $content,
             'is_published' => $this->is_published,
         ]);
 
@@ -229,15 +241,9 @@ class ArticleManager extends Component
             $this->content
         );
 
-        // Optionally delete the physical file if it's in our storage
-        if (str_contains($imageUrl, '/storage/article-images/')) {
-            $filename = basename($imageUrl);
-            $filePath = 'article-images/' . $filename;
-            if (\Illuminate\Support\Facades\Storage::disk('public')->exists($filePath)) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($filePath);
-            }
-        }
-
+        // Keamanan: berkas fisik TIDAK dihapus dari sini (alasan sama dengan CourseCurriculum::removeArticleImage): folder
+        // article-images/ dipakai bersama gambar lesson instruktur, dan $imageUrl datang dari browser. Gambar hanya dibuang
+        // dari isi editor; berkas yatim lebih murah daripada tautan putus.
         session()->flash('success_upload', 'Image removed successfully!');
     }
 }

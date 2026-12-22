@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeederDemo;
 use Illuminate\Database\Seeder;
 use App\Models\LessonProgress;
 use App\Models\User;
@@ -10,8 +11,12 @@ use App\Models\Enrollment;
 
 class LessonProgressSeeder extends Seeder
 {
+    use SeederDemo;
+
     public function run()
     {
+        $this->pastikanSeedAman();
+
         // For each active enrollment, mark some random lessons as completed
         $enrollments = Enrollment::where('status', 'active')->get();
 

@@ -12,6 +12,12 @@
         </div>
     @endif
 
+    @if(session()->has('error'))
+        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm font-medium">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <!-- Header -->
     <div class="flex items-center justify-between">
         <div>
@@ -86,7 +92,7 @@
     </div>
 
     <!-- Modules List -->
-    @forelse($course->modules()->orderBy('order')->get() as $module)
+    @forelse($course->modules as $module)
         <div wire:key="module-{{ $module->id }}"
             class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <!-- Module Header -->
@@ -147,7 +153,7 @@
                                                                                                                 }
                                                                                                             });
                                                                                                          ">
-                @foreach($module->lessons()->orderBy('order')->get() as $lesson)
+                @foreach($module->lessons as $lesson)
                     <div wire:key="lesson-{{ $lesson->id }}" data-lesson-id="{{ $lesson->id }}"
                         class="flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100/80 border border-gray-100 rounded-xl transition-all group">
 
@@ -219,6 +225,11 @@
                                                                                                                                                                                                                         {{ $lesson->type === 'video' ? 'bg-red-100 text-red-700' : ($lesson->type === 'document' ? 'bg-blue-100 text-blue-700' : ($lesson->type === 'task' ? 'bg-violet-100 text-violet-700' : ($lesson->type === 'text' ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-700'))) }}">
                                         {{ $lesson->type === 'task' ? 'Tugas' : ucfirst($lesson->type) }}
                                     </span>
+                                    @if($lesson->type === 'quiz' && $lesson->quiz_questions_per_attempt !== null)
+                                        <span class="text-xs text-gray-500">
+                                            {{ $lesson->quizQuestionCount($lesson->questions_count) }} dari {{ $lesson->questions_count }} soal
+                                        </span>
+                                    @endif
                                     @if($lesson->duration)
                                         <span class="text-xs text-gray-500 flex items-center">
                                             <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -358,6 +369,15 @@
                                 class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                 placeholder="e.g. Getting Started">
                             @error('moduleTitle') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+
+                            <label class="block text-sm font-semibold text-gray-700 mb-2 mt-4">
+                                Judul modul (English)
+                            </label>
+                            <input type="text" wire:model="moduleTitleEn" maxlength="255" data-module-title-en
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="e.g. Getting Started">
+                            @error('moduleTitleEn') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1.5">Opsional. Dicetak di halaman 2 sertifikat di bawah judul modul; kosong = tidak dicetak.</p>
                         </div>
                         <div
                             class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
@@ -510,7 +530,7 @@
                                         <label class="flex items-center gap-2 cursor-pointer">
                                             <input type="radio" wire:model.live="lessonVideoSource" value="url"
                                                 class="text-indigo-600 focus:ring-indigo-500">
-                                            <span class="text-sm font-medium text-gray-700">External URL (YouTube/Vimeo)</span>
+                                            <span class="text-sm font-medium text-gray-700">Tautan YouTube</span>
                                         </label>
                                         <label class="flex items-center gap-2 cursor-pointer">
                                             <input type="radio" wire:model.live="lessonVideoSource" value="upload"
@@ -520,10 +540,24 @@
                                     </div>
 
                                     @if($lessonVideoSource === 'url')
-                                        <input type="text" wire:model="lessonContent"
+                                        <input type="text" wire:model.blur="lessonContent"
                                             class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                             placeholder="https://www.youtube.com/watch?v=...">
                                         @error('lessonContent') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                                        <p class="text-xs text-gray-500 mt-2 leading-relaxed">
+                                            Di YouTube Studio: Konten &rarr; pilih video &rarr; Visibilitas: <strong>Tidak publik (Unlisted)</strong>.
+                                            Di Detail &rarr; Tampilkan lainnya &rarr; centang <strong>Izinkan penyematan</strong>.
+                                            Jangan gunakan <em>Pribadi (Private)</em>: video tidak akan bisa diputar.
+                                            Tidak publik berarti siapa pun yang memegang tautannya bisa menonton; ini bukan perlindungan konten.
+                                        </p>
+                                        {{-- Tanpa @php() inline: Blade bisa salah mengurai @php() inline bila file juga punya blok @php...@endphp. --}}
+                                        @if($previewId = \App\Support\YouTube::id($lessonContent))
+                                            <div class="mt-3 flex items-center gap-3">
+                                                <img src="https://i.ytimg.com/vi/{{ $previewId }}/hqdefault.jpg" alt="Pratinjau video YouTube"
+                                                    class="w-32 aspect-video object-cover rounded-lg border border-gray-200 bg-gray-100" loading="lazy">
+                                                <p class="text-xs text-emerald-600">Tautan valid. Pastikan gambar muncul; bila tidak, cek visibilitas video.</p>
+                                            </div>
+                                        @endif
                                     @else
                                         <div
                                             class="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition-colors relative">
@@ -570,14 +604,18 @@
 
                             <!-- DOCUMENT (PDF) -->
                             @if($lessonType === 'document')
-                                <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                                <div class="bg-gray-50 border border-gray-100 rounded-xl p-4"
+                                    x-data="{ tooBig: false, uploadError: false }"
+                                    x-on:livewire-upload-start="uploadError = false"
+                                    x-on:livewire-upload-error="uploadError = true">
                                     <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Document</label>
 
                                     <div
                                         class="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition-colors relative">
                                         <input type="file" wire:model="lessonFile"
                                             class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                            accept="application/pdf">
+                                            accept="application/pdf"
+                                            x-on:change="tooBig = ($event.target.files[0]?.size ?? 0) > 10 * 1024 * 1024">
                                         <div class="pointer-events-none">
                                             <svg class="mx-auto h-10 w-10 text-gray-400 mb-2" fill="none" stroke="currentColor"
                                                 viewBox="0 0 24 24">
@@ -586,9 +624,20 @@
                                                 </path>
                                             </svg>
                                             <p class="text-sm font-medium text-gray-900">Klik atau seret PDF ke sini</p>
-                                            <p class="text-xs text-gray-500 mt-1">PDF only, max 10MB</p>
+                                            <p class="text-xs text-gray-500 mt-1">Hanya PDF, maksimal 10 MB</p>
                                         </div>
                                     </div>
+                                    <p class="text-xs text-gray-500 mt-2">
+                                        Maksimal 10 MB. Kompres dulu sesuai SOP Kompres PDF Materi agar teks tetap tajam:
+                                        turunkan resolusi gambar saja dan jangan jadikan seluruh halaman sebagai gambar.
+                                        PDF yang lebih besar sebaiknya dipecah per bab (satu PDF = satu lesson).
+                                    </p>
+                                    <p x-show="tooBig" x-cloak class="text-red-500 text-xs mt-1.5">
+                                        Berkas ini lebih dari 10 MB dan akan ditolak. Kompres atau pecah per bab dulu.
+                                    </p>
+                                    <p x-show="uploadError" x-cloak class="text-red-500 text-xs mt-1.5">
+                                        Unggahan gagal. Pastikan berkas PDF tidak lebih dari 10 MB dan koneksi stabil, lalu coba lagi.
+                                    </p>
                                     <div wire:loading wire:target="lessonFile" class="text-xs text-center text-indigo-600 mt-2">
                                         Uploading document...</div>
 
@@ -861,6 +910,26 @@
                                                     placeholder="70">
                                             </div>
 
+                                            <div>
+                                                <label for="quiz-questions-per-attempt" class="block text-sm font-medium text-gray-700 mb-1">
+                                                    Jumlah soal yang tampil per percobaan
+                                                </label>
+                                                <input id="quiz-questions-per-attempt" type="number" wire:model.live.debounce.300ms="quizQuestionsPerAttempt"
+                                                    min="1" step="1" aria-describedby="quiz-questions-per-attempt-help"
+                                                    class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                                <p id="quiz-questions-per-attempt-help" class="text-xs text-gray-500 mt-1">
+                                                    Kosongkan untuk menampilkan semua soal. Bank soal saat ini: {{ $quizBankSize }} soal.
+                                                    @if(filter_var($quizQuestionsPerAttempt, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false)
+                                                        @if((int) $quizQuestionsPerAttempt < $quizBankSize)
+                                                            Peserta mengerjakan {{ (int) $quizQuestionsPerAttempt }} soal acak setiap percobaan.
+                                                        @else
+                                                            Semua soal akan tampil.
+                                                        @endif
+                                                    @endif
+                                                </p>
+                                                @error('quizQuestionsPerAttempt') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+                                            </div>
+
                                             <!-- Time Limit -->
                                             <div>
                                                 <label class="block text-sm font-medium text-gray-700 mb-1">Batas Waktu
@@ -916,6 +985,12 @@
                                                     <option value="hide">Sembunyikan (Hanya Benar/Salah)</option>
                                                     <option value="hide_until_pass">Tampilkan Hanya Jika Lulus</option>
                                                 </select>
+                                                @if($quizCompleteOn === 'pass' && $quizRetryPolicy !== 'no_retry')
+                                                    <p class="text-xs text-amber-700 mt-1">
+                                                        Kuis syarat kelulusan yang boleh diulang: jawaban benar hanya ditampilkan setelah lulus
+                                                        (pilihan "Tampilkan Setelah Submit" otomatis diperlakukan sebagai "Hanya Jika Lulus").
+                                                    </p>
+                                                @endif
                                             </div>
                                         </div>
 
@@ -931,7 +1006,7 @@
                                             <div>
                                                 <span class="font-medium text-gray-900 text-sm">Acak Urutan Soal</span>
                                                 <p class="text-xs text-gray-500">Setiap peserta akan mendapat urutan soal yang
-                                                    berbeda</p>
+                                                    berbeda {{ $quizCompleteOn === 'pass' ? '(selalu aktif untuk kuis syarat kelulusan)' : '' }}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -949,6 +1024,21 @@
                                 <div>
                                     <span class="font-medium text-gray-900">Izinkan Pratinjau Gratis</span>
                                     <p class="text-xs text-gray-500">User yang belum mendaftar dapat melihat pelajaran ini
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Paket E (E6): Bonus Toggle -->
+                            <div class="flex items-center gap-3 p-4 bg-gray-50 rounded-xl">
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" wire:model="lessonIsBonus" class="sr-only peer">
+                                    <div
+                                        class="w-11 h-6 bg-gray-300 peer-focus:ring-4 peer-focus:ring-indigo-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                                    </div>
+                                </label>
+                                <div>
+                                    <span class="font-medium text-gray-900">Pelajaran Bonus</span>
+                                    <p class="text-xs text-gray-500">Mis. paket template dokumen. Halaman program hanya menyebut "bonus" bila ada pelajaran bonus di kursus ini.
                                     </p>
                                 </div>
                             </div>
