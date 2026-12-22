@@ -154,6 +154,14 @@ class FmsOutboxPruner
             return;
         }
 
+        if (self::hasUnexpectedShape((string) $row->payload_json)) {
+            // Tinjauan SEC-2: buyer atau company bukan objek (teks, angka, daftar): data pembeli bisa masih ada di tempat yang tidak
+            // dikenal pembersih. Dibiarkan dan dilaporkan; menandainya "dibersihkan" menyembunyikan kebocoran retensi dan membuat baris final.
+            $report->unexpectedShape++;
+
+            return;
+        }
+
         if (! $dryRun) {
             $row->forceFill(['payload_json' => $redacted['json'], 'pii_purged_at' => now()])->save();
         }
@@ -161,6 +169,37 @@ class FmsOutboxPruner
         $report->purged++;
         $report->fieldsBlanked += $redacted['fields'];
         $report->byStatus[$row->status] = ($report->byStatus[$row->status] ?? 0) + 1;
+    }
+
+    /**
+     * Payload JSON yang bagian pembeli atau perusahaannya berbentuk TAK TERDUGA: `buyer` atau `company` ada tetapi bukan objek (teks,
+     * angka, atau daftar berisi nilai). Pembangun payload selalu menulis objek (company boleh null), jadi bentuk lain berarti payload
+     * yang tidak dikenal pembersih. Tanpa bagian itu sama sekali, atau objek (boleh kosong), atau null: bentuk yang sah. Bukan JSON
+     * bukan urusan di sini (redact() mengembalikan null untuknya).
+     */
+    public static function hasUnexpectedShape(string $json): bool
+    {
+        try {
+            $payload = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return false;
+        }
+
+        if (! is_array($payload)) {
+            return false;
+        }
+
+        foreach (['buyer', 'company'] as $part) {
+            if (! array_key_exists($part, $payload) || $payload[$part] === null) {
+                continue;
+            }
+
+            if (! is_array($payload[$part]) || ($payload[$part] !== [] && array_is_list($payload[$part]))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

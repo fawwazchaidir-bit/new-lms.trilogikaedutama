@@ -36,6 +36,9 @@ final class FmsPruneReport
     /** payload_json bukan JSON yang terbaca: dibiarkan apa adanya dan TIDAK ditandai; dilaporkan tiap eksekusi. */
     public int $unreadable = 0;
 
+    /** Tinjauan SEC-2: buyer atau company bukan objek (bentuk tak terduga): dibiarkan, TIDAK ditandai, dilaporkan tiap eksekusi. */
+    public int $unexpectedShape = 0;
+
     /** Sudah tidak memenuhi syarat saat dikunci (berubah sejak dipilih): dilewati. */
     public int $changedMeanwhile = 0;
 

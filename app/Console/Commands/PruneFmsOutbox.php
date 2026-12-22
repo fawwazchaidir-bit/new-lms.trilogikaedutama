@@ -79,7 +79,7 @@ class PruneFmsOutbox extends Command
         }
 
         $noteworthy = $report->dryRun
-            || $report->purged > 0 || $report->unreadable > 0 || $report->changedMeanwhile > 0 || $report->errors > 0
+            || $report->purged > 0 || $report->unreadable > 0 || $report->unexpectedShape > 0 || $report->changedMeanwhile > 0 || $report->errors > 0
             || $this->output->isVerbose();
 
         // Eksekusi sehat tanpa pekerjaan (kasus terbanyak) tidak mencetak apa pun; cron harian tidak memenuhi ~/fms-prune.log.
@@ -97,6 +97,10 @@ class PruneFmsOutbox extends Command
 
         if ($report->unreadable > 0) {
             $this->warn("Payload tidak terbaca (bukan JSON), dibiarkan dan perlu diperiksa manual: {$report->unreadable}.");
+        }
+
+        if ($report->unexpectedShape > 0) {
+            $this->warn("Payload berbentuk tak terduga (bagian pembeli atau perusahaan bukan objek), dibiarkan dan perlu diperiksa manual: {$report->unexpectedShape}.");
         }
 
         if ($report->changedMeanwhile > 0) {
