@@ -152,3 +152,9 @@ Head baru `945f770` (dua commit koreksi), satu berkas dokumen. **Putusan: layak 
 - **Rencana PR lanjutan dicatat sebagai rencana, bukan klaim kode:** L7-1 (kredensial salah), L7-2 (`company.name` di `PII_PATHS`), dan MINOR (umur retensi ≥ 60, Tutup dari `gagal`, `flock`).
 - **Satu hal untuk dicatat:** §10 menyebut ke-11 komitmen disetujui pemilik 22 Des, berdasarkan pesan audit yang diteruskan pemilik ke developer. Bila pemilik ingin menolak salah satunya, ubah lewat §10.
 - **Syarat kunci kontrak:** berkas ini harus **identik (hash sama)** dengan salinan di `docs/` repo FMS. Developer FMS menyalin versi `945f770` setelah merge.
+
+## 8. Merge (22 Des 2026)
+
+- Di-merge: #52 (`c090f96`), #51 (`c060067`), dan #50 (`3efd491`).
+- `main` hanya berbeda dari head #50 yang diuji (3.514 lulus) di dua berkas dokumen.
+- SHA-256 kontrak di `main` diawali `07e5f756d15831d9`. Salinan di `docs/` FMS harus sama persis.
