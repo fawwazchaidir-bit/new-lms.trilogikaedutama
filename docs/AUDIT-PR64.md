@@ -26,3 +26,7 @@ Tanggal: 23 Des 2026 · Head: `87f742b` · Sudah memuat `main` @ `3df8451`
 ## Catatan kecil (tidak menghalangi)
 
 - Di ponsel, teks "Lanjutkan materi terakhir untuk menambah progres" di samping tombol terlipat sempit. Ini sudah ada sebelum L-12. Bisa dirapikan kapan-kapan, misalnya tombol di baris sendiri.
+
+## Merge (23 Des 2026)
+
+#64 di-merge (`b71c335`). Tree `main` identik dengan head yang diuji (MySQL 8: 4.763 lulus). Paket rilis `b71c335` (L-11 + L-12) dibangun dari `--vendor-dari 442630f`.
