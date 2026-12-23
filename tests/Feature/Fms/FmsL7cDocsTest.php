@@ -61,11 +61,11 @@ class FmsL7cDocsTest extends TestCase
         $this->assertStringContainsString('U-57', $this->section($proposal, 'U-37'));
     }
 
-    public function test_butir_u48_sampai_u57_punya_baris_ringkasan_dan_bagian_dan_tiap_bagian_memuat_empat_keterangan(): void
+    public function test_butir_u48_sampai_u59_punya_baris_ringkasan_dan_bagian_dan_tiap_bagian_memuat_empat_keterangan(): void
     {
         $proposal = $this->read(self::PROPOSAL);
 
-        foreach (range(48, 57) as $number) {
+        foreach (range(48, 59) as $number) {
             $id = 'U-'.$number;
 
             $this->assertMatchesRegularExpression('/^\| '.$id.' \|/m', $proposal, "baris ringkasan {$id}");
@@ -79,7 +79,7 @@ class FmsL7cDocsTest extends TestCase
         preg_match_all('/^\| (U-\d+) \|/m', $proposal, $rows);
         preg_match_all('/^## (U-\d+)\./m', $proposal, $sections);
         $this->assertSame($rows[1], $sections[1], 'urutan dan isi baris ringkasan sama dengan bagian');
-        $this->assertSame('U-57', end($rows[1]));
+        $this->assertSame('U-59', end($rows[1]));
     }
 
     // -------------------------------------------------------------------------------------------------------- dokumen L-7c
@@ -98,6 +98,30 @@ class FmsL7cDocsTest extends TestCase
         $this->assertStringContainsString('`FmsClientTest` dan semua yang menyangkut `isAuthProblem()` tidak disentuh', $doc);
         $this->assertStringContainsString('Mengapa tanpa migrasi', $doc);
         $this->assertStringContainsString('Belum dicoba terhadap FMS, proksi, atau WAF sungguhan', $doc);
+    }
+
+    public function test_dokumen_l7c_mencatat_tindak_lanjut_tinjauan_dan_usulan_u58_u59(): void
+    {
+        $doc = $this->read(self::L7C);
+        $proposal = $this->read(self::PROPOSAL);
+
+        $this->assertStringContainsString('## 8. Tindak lanjut tinjauan dan audit mutasi', $doc);
+        $this->assertStringContainsString('FmsL7cFollowUpTest', $doc);
+        $this->assertStringContainsString('dua tes lama yang diubah di bagian 4 tetap dua', $doc, 'tindak lanjut tidak mengubah tes lama lagi');
+        $this->assertStringContainsString('200 tanpa kwitansi', $this->section($proposal, 'U-58'));
+        $this->assertStringContainsString('`timeout-minutes: 20`', $this->section($proposal, 'U-59'));
+        $this->assertStringContainsString('safeReason', $this->section($proposal, 'U-51'));
+        $this->assertStringContainsString('FmsL7cFollowUpTest', $this->read(self::SUMMARY));
+    }
+
+    public function test_batas_waktu_job_tes_ci_dua_puluh_menit_dan_job_build_check_tetap_sepuluh(): void
+    {
+        $workflow = $this->read('.github/workflows/tests.yml');
+
+        $this->assertSame(1, preg_match('/^  tests:\n(?:(?!^  \S).*\n)*?    timeout-minutes: (\d+)$/m', $workflow, $tests), 'job tests punya timeout-minutes');
+        $this->assertSame(20, (int) $tests[1], 'U-59: job tes sudah 9m48s dari batas 10 menit di main');
+        $this->assertSame(1, preg_match('/^  build-check:\n(?:(?!^  \S).*\n)*?    timeout-minutes: (\d+)$/m', $workflow, $build));
+        $this->assertSame(10, (int) $build[1]);
     }
 
     public function test_dokumen_ringkasan_dan_cron_diperbarui_dan_tidak_lagi_menyebut_url_salah_belum_tercakup(): void

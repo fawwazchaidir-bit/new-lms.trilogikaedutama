@@ -1,6 +1,6 @@
 # L-7c: URL FMS salah menahan target (U-38 = YA)
 
-Tanggal 22 Des 2026. Lanjutan L-7b (PR #55). Dasar: keputusan pemilik **U-38 = YA** dan instruksi auditor `docs/INSTRUKSI-DEV-L7C-TAHAN-TARGET-URL-SALAH.md`. Satu PR dari `main` @ `3229f89`. **Wajib selesai sebelum `FMS_SYNC_ENABLED=true`**; `FMS_SYNC_ENABLED` tetap bawaan mati. Ringkasan perilaku ada di `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 17; deviasi dan hal yang belum diputuskan di `docs/paket-fms/USULAN-KEPUTUSAN-L7.md` (U-48 sampai U-57). Tidak memuat rahasia, Key ID, URL, atau data pembeli.
+Tanggal 22 Des 2026. Lanjutan L-7b (PR #55). Dasar: keputusan pemilik **U-38 = YA** dan instruksi auditor `docs/INSTRUKSI-DEV-L7C-TAHAN-TARGET-URL-SALAH.md`. Satu PR dari `main` @ `3229f89`. **Wajib selesai sebelum `FMS_SYNC_ENABLED=true`**; `FMS_SYNC_ENABLED` tetap bawaan mati. Ringkasan perilaku ada di `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 17; deviasi dan hal yang belum diputuskan di `docs/paket-fms/USULAN-KEPUTUSAN-L7.md` (U-48 sampai U-59). Tidak memuat rahasia, Key ID, URL, atau data pembeli.
 
 ## 1. Yang berubah
 
@@ -54,7 +54,8 @@ Dikunci dan sengaja tidak diubah: kalimat sebab kredensial (`FmsAuthHoldCommandT
 | `tests/Feature/Fms/FmsHoldNotifyEmailTest.php` | Email hanya karena penahanan, hanya nama target dan kode sebab, tidak berulang (juga untuk ulangan probe), diumumkan lagi sesudah Coba lagi/penanda baru/sebab berganti, subjek, saklar mati, alamat kosong, dry-run, email gagal, jeda anti-banjir. |
 | `tests/Feature/Fms/FmsCloseWarningTest.php` | Peringatan Tutup (`attempts` > 1, hanya baris `gagal` penjualan), konfirmasi peramban, alur nyata timeout lalu 401, layanan tidak berubah, tanpa metode atau properti publik baru. |
 | `tests/Feature/Fms/FmsAutoReleaseTrailTest.php` | Jejak sistem untuk penanda basi, probe, dan saudara; idempoten; dry-run dan saklar mati tidak menulis; catatan penolakan tersimpan di riwayat dan baris; tahan galat; tanpa tabel riwayat; aksi sistem bukan tombol; tampilan "Sistem (otomatis)". |
-| `tests/Feature/Fms/FmsL7cDocsTest.php` | Keputusan U-38 dan U-39 di dokumen usulan, butir U-48 sampai U-57, dokumen ini mendaftar tes lama yang diubah, tanpa kunci `.env` baru dan tanpa migrasi baru. |
+| `tests/Feature/Fms/FmsL7cFollowUpTest.php` | Tindak lanjut tinjauan dan audit mutasi (bagian 8): kode reason berbentuk host pada 401/403 tidak disimpan atau disalin ke riwayat, kalimat pengembalian penanda basi netral terhadap sebab, penanda lama tidak diklaim ulang email, urutan baris penahanan di email, pecundang balapan penanda saudara tidak menulis jejak, skema tanpa `finance_notified_at`, batas sebab URL pada seluruh rentang status HTTP, 410 tetap gagal biasa, catatan lama dibersihkan dan dipotong 400. |
+| `tests/Feature/Fms/FmsL7cDocsTest.php` | Keputusan U-38 dan U-39 di dokumen usulan, butir U-48 sampai U-59, dokumen ini mendaftar tes lama yang diubah, tanpa kunci `.env` baru dan tanpa migrasi baru. |
 
 ## 6. Hal yang tidak terverifikasi dan batas
 
@@ -65,9 +66,24 @@ Dikunci dan sengaja tidak diubah: kalimat sebab kredensial (`FmsAuthHoldCommandT
 - Konfigurasi diubah lalu dikembalikan persis (sidik sama lagi) tidak dianggap penahanan baru oleh email; tidak ada pengingat berulang (U-53).
 - Penulisan jejak sistem berada di jalur pengirim; kegagalannya ditangkap dan tidak menghalangi pengembalian baris, tetapi bagian ini yang paling perlu ditinjau auditor.
 - `fms:send-outbox` belum memakai `flock` (U-42); tidak diubah.
+- **Diketahui dan sengaja tidak diubah (tinjauan)**: (a) jawaban URL salah yang bukan 404/405/3xx tetap menghanguskan batch: 200 tanpa kwitansi, 400, 410, 415, 421 (U-58; perlu keputusan sebelum saklar menyala). (b) Pada eksekusi pertama sesudah penolakan, baris menunggu target yang ditahan memakai jatah batch (id lebih kecil), jadi target lain yang benar baru terkirim pada eksekusi berikutnya (tertunda satu menit; lebih baik dari `main`, tempat target lain tidak pernah terkirim selama baris target salah masih berurutan). (c) Dua eksekusi pengirim yang tumpang tindih tepat saat probe jatuh tempo dapat menghasilkan penanda kedua dengan sebab campuran (pengirim tanpa `flock`, U-42); tidak ada baris yang hilang dan Coba lagi mengembalikan keduanya (U-50). (d) Sebab yang berganti-ganti pada jawaban probe mengumumkan penahanan lagi, paling banyak satu email per jeda (U-53). (e) Email untuk target dengan dua sebab hanya memuat kode sebab penanda tertua (U-54). (f) Peringatan Tutup tetap `attempts` > 1, juga untuk penanda URL yang hanya diprobe (U-55).
 
 ## 7. Langkah operasi sebelum `FMS_SYNC_ENABLED=true`
 
 1. `php artisan migrate` (tanpa migrasi baru di L-7c; migrasi L-7b harus sudah jalan, U-44).
 2. Keputusan pemilik atas U-57: nyalakan `FMS_HOLD_PROBE_MINUTES=30`, isi `FMS_REVIEW_NOTIFY_EMAIL` dan pasang cron `fms:notify-review` (`docs/ops/CRON-CPANEL.md` bagian 13b), dan jadwalkan pemeriksaan harian Admin -> Outbox FMS.
 3. Mode bayangan ke staging dulu: bila URL staging salah, hasilnya satu baris penanda dan banner "URL target tidak ditemukan atau ditolak FMS", bukan batch yang hangus.
+
+## 8. Tindak lanjut tinjauan dan audit mutasi (satu PR yang sama)
+
+Tinjauan dan audit mutasi (83 mutan, 76 terbunuh, 7 selamat) atas komit L-7c menghasilkan perubahan kecil berikut. Tes baru semuanya di berkas baru `tests/Feature/Fms/FmsL7cFollowUpTest.php` (18 tes; tes yang sudah ada tidak diubah lagi, daftar dua tes lama yang diubah di bagian 4 tetap dua).
+
+| Temuan | Perubahan | Tes |
+|---|---|---|
+| F1 (CI): job `tests` sudah 9m28s sampai 9m48s dari batas 10 menit di `main` | `timeout-minutes` job `tests` 10 menjadi 20 (U-59). Dokumen CI `docs/paket-d/D8-BUKTI-CI.md` disesuaikan. Durasi CI sungguhan belum diverifikasi. | Tidak ada (berkas workflow) |
+| F2, R-3, F4 (privasi): kode reason berbentuk host dari 401/403 tersimpan di baris, tampil di banner, dan tersalin ke riwayat permanen | `FmsTargetHold::safeReason()` (token ber-titik tidak disimpan untuk 401/403), `FmsTargetHold::withoutHostLikeCode()` (dipakai `FmsSystemTrail::previousSentence()` untuk catatan lama). Kode FMS sah (`AUTH_FAILED`) tidak berubah (U-51). | `test_kode_reason_berbentuk_host_pada_sebab_kredensial_...` (401, 403), `test_kode_fms_yang_sah_...`, `test_catatan_lama_berkode_host_...` |
+| F3, R-2: kalimat pengembalian penanda basi menyebut "kredensial" untuk sebab URL | `SendFmsOutbox`: "(URL, Key ID, atau rahasia target berubah sejak ditolak FMS)" untuk kedua sebab, nyata dan dry-run. Tes lama hanya mengunci awalan kalimat. | `test_kalimat_pengembalian_penanda_basi_netral_...` (404, 302, 401, 403) |
+| Mutan N02, X07, X11, X13, Y05, Y16, Y18 (selamat) | Hanya tes baru, tanpa perubahan kode. | `test_penanda_yang_sudah_diumumkan_...`, `test_email_gagal_tidak_melepas_...`, `test_baris_target_ditahan_di_email_urut_...`, `test_penanda_saudara_yang_kalah_balapan_...`, `test_url_salah_pada_skema_tanpa_kolom_finance_notified_at_...`, `test_sebab_url_hanya_untuk_404_405_dan_3xx_...`, `test_410_tetap_gagal_biasa_...`, `test_catatan_baris_yang_kembali_dibersihkan_...` |
+| R-1 dan simulasi F1: 200 tanpa kwitansi, 400, 410, 415, 421 tetap menghanguskan batch | Tidak diubah (di luar lingkup); dicatat sebagai U-58 untuk keputusan sebelum saklar menyala. | - |
+| F4 (kepatuhan), simulasi F2, F5, F6, R-4: peringatan Tutup, email dua sebab, jendela probe, sebab berganti | Tidak diubah; dijelaskan di U-50, U-53, U-54, U-55 dan bagian 6. | - |
+| R-5: cabang tertinggal satu merge `main` (PR #56, hanya dokumen) | Tidak diubah; penggabungan bersih tanpa konflik (`git merge-tree`), keputusan pembuatan PR di tangan orkestrator. | - |
