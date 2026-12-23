@@ -276,11 +276,16 @@ class PreTestBankSoalTest extends TestCase
             ->assertSeeHtml('wire:model="random_questions_count"')
             ->assertDontSeeHtml('data-bank-status');
 
-        // Pagar teknis kolom (unsigned integer): angka raksasa ditolak sebagai galat validasi, bukan 500.
-        $this->simpanJumlah($manager, 70000)->assertHasErrors(['random_questions_count']);
-        $this->assertNull($kursus->preTest()->first());
+        // Pagar teknis kolom (unsigned integer, maksimum 4294967295): angka raksasa ditolak sebagai galat validasi, bukan galat
+        // basis data (500). Nilai di bawah batas itu (mis. 70000) tetap boleh karena bank masih kosong dan tidak ada pembanding.
+        foreach ([4294967296, '99999999999999999999'] as $raksasa) {
+            $this->simpanJumlah($manager, $raksasa)->assertHasErrors(['random_questions_count']);
+            $this->assertNull($kursus->preTest()->first(), 'penolakan tidak membuat Pre-Test');
+        }
+        $this->simpanJumlah($manager, 4294967295)->assertHasNoErrors();
+        $this->assertSame(4294967295, $kursus->preTest()->first()->random_questions_count, 'batas kolom: tersimpan utuh');
 
-        // Bank masih kosong: nilai disimpan tanpa pembandingan, Pre-Test ikut dibuat.
+        // Bank masih kosong: nilai disimpan tanpa pembandingan (Pre-Test sudah dibuat oleh penyimpanan di atas).
         $this->simpanJumlah($manager, 7)->assertHasNoErrors()->assertSet('random_questions_count', 7);
         $pre = $kursus->preTest()->first();
         $this->assertSame(7, $pre->random_questions_count);
@@ -331,6 +336,54 @@ class PreTestBankSoalTest extends TestCase
         $layar = $this->pemain($this->peserta($kursus), $pre);
         $layar->assertSee('10 Soal')->assertSee('10 soal pilihan ganda')->assertDontSee('RAHASIA');
         $this->assertCount(0, $layar->get('questions'));
+    }
+
+    public function test_halaman_kelas_dan_payload_livewire_sebelum_mulai_tidak_membawa_bank_soal(): void
+    {
+        [$kursus, $pre] = $this->preTestDenganBank(10, ['random_questions_count' => 4]);
+        $modul = CourseModule::factory()->create(['course_id' => $kursus->id, 'order' => 1]);
+        Lesson::factory()->create(['module_id' => $modul->id, 'slug' => 'm1-l1', 'type' => 'text', 'order' => 1, 'is_preview' => false]);
+        $peserta = $this->peserta($kursus);
+
+        // 1) Permintaan HTTP nyata. Livewire tidak menaruh isi model di snapshot, melainkan KELAS dan ID-nya (elcln: keys). Sebelum
+        // L-11 snapshot pemain memuat id seluruh bank (keys = 10 id); kini koleksi soal kosong sampai percobaan dibuat.
+        $html = $this->actingAs($peserta)
+            ->get(route('classroom.show', ['course' => $kursus->slug, 'lesson' => 'pre-test']))
+            ->assertOk()->getContent();
+        $this->assertStringContainsString('4 soal pilihan ganda', $html);
+        $this->assertStringNotContainsString('10 soal pilihan ganda', $html);
+        foreach (['RAHASIA', 'Opsi 0', 'Opsi 1', 'Opsi 2'] as $teks) {
+            $this->assertStringNotContainsString($teks, $html, "halaman kelas sebelum mulai tidak memuat \"{$teks}\" dari bank");
+        }
+        $snapshot = $this->snapshotKomponen($html, 'classroom.pre-test-player');
+        $this->assertNotNull($snapshot, 'snapshot komponen pemain ada di halaman (pemeriksaan di bawah bermakna)');
+        $this->assertSame([], $snapshot['data']['questions'][1]['keys'], 'payload halaman tidak memuat id soal bank');
+
+        // 2) Komponen pemain di tingkat Livewire, sesudah render awal dan sesudah permintaan lanjutan.
+        $pemain = $this->pemain($peserta, $pre);
+        $this->assertSame([], $pemain->snapshot['data']['questions'][1]['keys'], 'render awal');
+        $pemain->call('refreshRemainingTime');
+        $this->assertSame([], $pemain->snapshot['data']['questions'][1]['keys'], 'permintaan lanjutan');
+        $this->assertStringNotContainsString('RAHASIA', json_encode($pemain->snapshot));
+
+        // 3) Sesudah percobaan dibuat: hanya id soal yang diundi (4 dari 10) yang ada di snapshot.
+        $pemain->call('startAttempt');
+        $this->assertCount(4, $pemain->snapshot['data']['questions'][1]['keys']);
+        $this->assertSame([], array_diff($pemain->snapshot['data']['questions'][1]['keys'], $pre->questions()->pluck('id')->all()));
+    }
+
+    /** Snapshot (diurai) milik komponen Livewire bernama $nama di dalam HTML halaman, atau null. */
+    private function snapshotKomponen(string $html, string $nama): ?array
+    {
+        preg_match_all('/wire:snapshot="([^"]*)"/', $html, $cocok);
+        foreach ($cocok[1] as $mentah) {
+            $data = json_decode(html_entity_decode($mentah, ENT_QUOTES), true);
+            if (($data['memo']['name'] ?? null) === $nama) {
+                return $data;
+            }
+        }
+
+        return null;
     }
 
     public function test_layar_awal_untuk_bank_kosong_dan_untuk_peserta_yang_sudah_selesai_tidak_berubah(): void

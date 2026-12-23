@@ -109,8 +109,9 @@ class PreTestManager extends Component
             'shuffle_questions' => 'boolean',
             'shuffle_options' => 'boolean',
             'is_active' => 'boolean',
-            // Plafon 65535 hanya pagar teknis kolom (unsigned integer) bila bank masih kosong; batas yang bermakna adalah jumlah bank.
-            'random_questions_count' => 'nullable|integer|min:1|max:65535',
+            // Plafon 4294967295 hanya pagar teknis kolom (unsigned integer), supaya angka raksasa menjadi galat validasi, bukan galat
+            // basis data (500), saat bank masih kosong. Batas yang bermakna adalah jumlah bank (dibandingkan di bawah).
+            'random_questions_count' => 'nullable|integer|min:1|max:4294967295',
         ], [], ['random_questions_count' => 'Jumlah soal per peserta']);
 
         // L-11: kolom kosong = semua soal (null). "0"/negatif/desimal/bukan angka sudah ditolak aturan di atas.
