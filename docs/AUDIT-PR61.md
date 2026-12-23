@@ -54,3 +54,10 @@ Catatan proses: dua run pertama gagal massal (`Unknown database`). Penyebabnya s
 | **K17** | Arsip untuk Pre-Test ditunda. **`PreTestManager` belum memeriksa ulang otorisasi di setiap permintaan** (`hydrate`), tidak seperti `PostTestManager` | Arsip Pre-Test boleh ditunda. **Pemeriksaan otorisasi `PreTestManager` sebaiknya dibuat sebagai PR kecil terpisah**, karena ini celah keamanan lama |
 | K20 | Arsip/pulihkan dicoba ulang 3× bila deadlock; jalur peserta memulai percobaan tidak | Setujui |
 | K22 | Test migrasi menambah waktu CI (batas 20 menit dari #58) | Setujui |
+
+## 4. Keputusan pemilik dan merge (23 Des 2026)
+
+- Pemilik **menyetujui** K2, K6, K10, K11, dan penundaan arsip Pre-Test (K17), sesuai saran auditor.
+- SOP admin: selama ada batch Post-Test berjalan, **pakai Arsipkan, jangan Hapus**. Kuota UK manual diisi ulang setelah arsip → pulihkan.
+- #61 di-merge (`442630f`). Tree `main` sama dengan gabungan yang diuji (MySQL 8: 4.692 lulus).
+- Tindak lanjut: PR kecil terpisah untuk pemeriksaan otorisasi per permintaan di `PreTestManager` (K17, celah lama).
