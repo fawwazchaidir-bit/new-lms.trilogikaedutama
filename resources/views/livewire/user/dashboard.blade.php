@@ -332,9 +332,10 @@
                         @endphp
 
                         <article class="flex h-full flex-col overflow-hidden rounded-2xl bg-gray-50">
-                            {{-- L-12: kotak persegi 1:1 (bukan h-36 yang memotong atas-bawah); di ponsel kecil di kiri atas, di layar lebar selebar kartu. --}}
+                            {{-- L-12: kotak persegi 1:1 (bukan h-36 yang memotong atas-bawah); di ponsel kecil di kiri atas, di layar lebar selebar kartu. shrink-0: kartu ini
+                                 kolom flex setinggi baris grid, tanpa shrink-0 kotak menyusut tingginya dan tidak lagi persegi. --}}
                             <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
-                                class="relative mx-4 mt-4 block aspect-square w-36 overflow-hidden rounded-xl md:mx-0 md:mt-0 md:w-full md:rounded-none">
+                                class="relative mx-4 mt-4 block aspect-square w-36 shrink-0 overflow-hidden rounded-xl md:mx-0 md:mt-0 md:w-full md:rounded-none">
                                 @if($enrollment->course->thumbnail)
                                     <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
                                         alt="Thumbnail {{ $enrollment->course->title }}"

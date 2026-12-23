@@ -121,6 +121,7 @@ class DashboardThumbnailPersegiTest extends TestCase
 
         $this->assertContains('w-36', $kelas);
         $this->assertContains('md:w-full', $kelas);
+        $this->assertContains('shrink-0', $kelas, 'Kartu selesai adalah kolom flex setinggi baris grid; tanpa shrink-0 kotak menyusut dan tidak lagi persegi.');
     }
 
     public function test_peserta_tanpa_thumbnail_mendapat_blok_pengganti_persegi_tanpa_galat(): void
