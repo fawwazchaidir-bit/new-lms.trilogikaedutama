@@ -646,7 +646,7 @@ class FmsOutboxActionsTest extends TestCase
             [FmsOutbox::STATUS_PENDING, ['lepas', 'tutup', 'coba_lagi', 'kirim_ulang']],
             [FmsOutbox::STATUS_SENT, ['lepas', 'tutup', 'coba_lagi', 'kirim_ulang']],
             [FmsOutbox::STATUS_CLOSED, ['lepas', 'tutup', 'coba_lagi', 'kirim_ulang']],
-            [FmsOutbox::STATUS_FAILED, ['lepas', 'tutup', 'kirim_ulang']],
+            [FmsOutbox::STATUS_FAILED, ['lepas', 'kirim_ulang']], // L-7b: Tutup dari gagal sah (keputusan pemilik 22 Des 2026; FmsCloseFromFailedTest)
             [FmsOutbox::STATUS_NEEDS_REVIEW, ['coba_lagi']],
         ];
 

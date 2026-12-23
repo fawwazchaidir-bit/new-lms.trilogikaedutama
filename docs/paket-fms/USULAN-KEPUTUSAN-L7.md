@@ -1,10 +1,10 @@
 # Usulan keputusan L-7: yang bertentangan atau belum diputuskan, dan pilihan sementara yang dipakai
 
-Dokumen ini mencatat setiap titik di pekerjaan L-7 (sisa kontrak final bagian 3 dan 5, retensi K-U2, email ringkasan) yang **menyimpang** dari kontrak atau instruksi, atau yang **belum diputuskan** pemilik. Tiap butir memuat: apa yang bertentangan atau belum diputuskan; **pilihan bawaan** yang dipakai sementara (selalu yang paling konservatif atau aman); alasan; dan dampak bila pemilik memilih lain. Tidak ada butir di sini yang menghentikan pekerjaan: semuanya sudah dikerjakan dengan pilihan bawaannya dan dapat diubah kemudian. Butir U-31 sampai U-35 ditambahkan sesudah tinjauan dan audit mutasi; U-2, U-3, U-4, U-7, U-8, U-12, dan U-26 dikoreksi atau diperluas oleh temuan yang sama.
+Dokumen ini mencatat setiap titik di pekerjaan L-7 (sisa kontrak final bagian 3 dan 5, retensi K-U2, email ringkasan) yang **menyimpang** dari kontrak atau instruksi, atau yang **belum diputuskan** pemilik. Tiap butir memuat: apa yang bertentangan atau belum diputuskan; **pilihan bawaan** yang dipakai sementara (selalu yang paling konservatif atau aman); alasan; dan dampak bila pemilik memilih lain. Tidak ada butir di sini yang menghentikan pekerjaan: semuanya sudah dikerjakan dengan pilihan bawaannya dan dapat diubah kemudian. Butir U-31 sampai U-35 ditambahkan sesudah tinjauan dan audit mutasi; U-2, U-3, U-4, U-7, U-8, U-12, dan U-26 dikoreksi atau diperluas oleh temuan yang sama. **L-7b (lanjutan audit #50 sampai #52, 22 Des 2026)**: **U-4, U-12, dan U-33 DIPUTUSKAN pemilik pada 22 Des 2026 dan ditutup** (Tutup dari `gagal`; `company.name` ikut dikosongkan; batas aman retensi 60 hari), dan butir **U-36 sampai U-44** ditambahkan untuk penahanan target (L7-1), semantik batas 60 hari, akibat Tutup dari `gagal`, `flock -n`, dan hal yang dicatat tetapi tidak dikerjakan. **Tindak lanjut tinjauan L-7b** menambah **U-45 sampai U-47** (pemulihan otomatis penanda basi, beberapa penanda aktif, batas atas retensi) dan mengubah U-37, U-38, U-39, U-40, dan U-42.
 
-Rujukan: "kontrak" = `docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md` beserta kontrak final bagian 3, 5, 6, 7, 8; "instruksi 01" = instruksi developer LMS bagian 4 (L-7); "K-U2" = keputusan pemilik soal retensi; "0-B" = pertanyaan saluran email finance yang belum terjawab. Ringkasan perilaku ada di `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 12 sampai 15.
+Rujukan: "kontrak" = `docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md` beserta kontrak final bagian 3, 5, 6, 7, 8; "instruksi 01" = instruksi developer LMS bagian 4 (L-7); "K-U2" = keputusan pemilik soal retensi; "0-B" = pertanyaan saluran email finance yang belum terjawab. Ringkasan perilaku ada di `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 12 sampai 16 (bagian 16 = L-7b).
 
-Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah ada tidak boleh diubah atau dihapus** (hanya menambah berkas tes baru), dan (2) **kode uang D3 tidak disunting** (`CheckoutService::applyGatewayStatus`, `applyOldCodePayment`, `transaction_codes`, `needs_review_at`, `Transaction::booted()`).
+Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah ada tidak boleh diubah atau dihapus** (hanya menambah berkas tes baru; pada L-7b hanya tes yang ditambahkan PR #50 yang disesuaikan minimal karena tiga keputusan pemilik 22 Des 2026, dan tidak satu pun tes `origin/main`), dan (2) **kode uang D3 tidak disunting** (`CheckoutService::applyGatewayStatus`, `applyOldCodePayment`, `transaction_codes`, `needs_review_at`, `Transaction::booted()`).
 
 ## Ringkasan
 
@@ -13,7 +13,7 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 | U-1 | Lokasi tombol tindakan admin | Ya, bila ingin tombol di daftar (butuh mengubah tes lama) |
 | U-2 | Aturan catatan admin dan nama yang tak terdeteksi | Disarankan |
 | U-3 | 413 (dan 409 `LMS_TRANSACTION_CONFLICT`, sudah dikoreksi) | **Ya** untuk 413 (menyimpang dari kontrak) |
-| U-4 | Tutup dari `menunggu` atau `gagal` | **Ya** untuk `gagal` yang tak terpulihkan |
+| U-4 | Tutup dari `menunggu` atau `gagal` | **DIPUTUSKAN pemilik 22 Des 2026** (Tutup dari `gagal` sah) |
 | U-5 | Tindakan tidak mengirim langsung | Tidak (sesuai prinsip kontrak) |
 | U-6 | Prune dan notify tidak di `routes/console.php` | Tidak |
 | U-7 | Entri tinjauan uang kedua saat Lepas | Disarankan |
@@ -21,7 +21,7 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 | U-9 | Nomor percobaan manual tanpa batas | Bisa menunggu |
 | U-10 | Nama opsi backfill | Bisa menunggu |
 | U-11 | Aturan periode backfill dan batasnya | **Ya** (finance) |
-| U-12 | Bidang K-U2: `company.name` dipertahankan | Disarankan |
+| U-12 | Bidang K-U2: `company.name` ikut dikosongkan | **DIPUTUSKAN pemilik 22 Des 2026** (ikut dikosongkan) |
 | U-13 | Data staging mode bayangan | Bisa menunggu |
 | U-14 | Saluran email ringkasan | **Ya** (0-B) |
 | U-15 | `FMS_NO_RECEIPT`: hanya Tutup | Bisa menunggu |
@@ -42,9 +42,21 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 | U-30 | Penyimpanan penanda email tanpa mengubah `updated_at` | Tidak |
 | U-31 | Tanda D3 sesudah semua baris penjualan ditutup tidak meninggalkan jejak di outbox | Disarankan |
 | U-32 | Catatan tindakan admin tersimpan permanen (tanpa retensi) | Disarankan |
-| U-33 | Tanpa lantai pada umur retensi (`--days`, `FMS_RETENTION_DAYS`) | Bisa menunggu |
+| U-33 | Lantai pada umur retensi (`--days`, `FMS_RETENTION_DAYS`) | **DIPUTUSKAN pemilik 22 Des 2026** (batas aman 60 hari, `--force`) |
 | U-34 | Persetujuan alasan hanya untuk yang dilihat admin (sidik jari alasan) | Tidak |
 | U-35 | `phpunit.xml` mengunci `APP_TIMEZONE=UTC` | Tidak |
+| U-36 | 401/403: hibrida baris penanda, bukan "semua baris tetap menunggu" | **Ya** (menyimpang dari kata audit) |
+| U-37 | Cara melepas penahanan target; probe opsional `FMS_HOLD_PROBE_MINUTES` (bawaan mati) | Disarankan: nyalakan `30` bersama pemeriksaan harian halaman Outbox |
+| U-38 | Cakupan penahanan: 404/405/3xx (URL salah) belum tercakup | **Ya, sebelum `FMS_SYNC_ENABLED=true`** (disarankan diperluas) |
+| U-39 | Tidak ada pemberitahuan aktif saat target ditahan | **Ya, sebelum `FMS_SYNC_ENABLED=true`** (bersama 0-B); sementara: pemeriksaan harian |
+| U-40 | Semantik batas retensi: env di bawah 60 atau di atas 3650 tidak berlaku; `--force` hanya bersama `--days` | Bisa menunggu |
+| U-41 | Akibat akuntansi Tutup dari `gagal` | Informasi |
+| U-42 | `flock -n` hanya pada baris baru (prune, notify); `fms:send-outbox` tetap seperti di main | Bisa menunggu (butuh verifikasi cPanel bila ingin diperluas) |
+| U-43 | Dicatat, tidak dikerjakan (lima hal) | Keputusan terpisah |
+| U-44 | Perlindungan L7-1 butuh migrasi L-7b sebelum saklar menyala | Tidak (urutan deploy) |
+| U-45 | Penanda basi dikembalikan ke antrean otomatis oleh pengirim | Disarankan |
+| U-46 | Beberapa penanda aktif: Coba lagi melepas semuanya, Tutup hanya satu | Tidak |
+| U-47 | Batas atas retensi 3650 hari dan pemotongan umur di pembersih | Disarankan |
 
 ---
 
@@ -67,17 +79,16 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 - **Bertentangan atau belum diputuskan**: kontrak bagian 3 meminta 409 `LMS_TRANSACTION_CONFLICT` dan 413 menjadi `perlu_ditinjau`. Pengirim L-2 mengklasifikasikan 413 sebagai `gagal`, dan **hanya 413 yang dikunci tes lama** (`FmsClientTest`: 413 `PAYLOAD_TOO_LARGE` menjadi `FAILED`). Versi pertama dokumen ini juga menulis bahwa 409 dikunci tes lama; itu **keliru**: tes lama hanya mengunci 409 dengan kode `IDEMPOTENCY_IN_PROGRESS` (dan 409 tanpa kode) sebagai retry, bukan 409 `LMS_TRANSACTION_CONFLICT` (terbukti: menambah satu cabang untuk kode itu tidak mematahkan satu pun tes lama).
 - **Pilihan bawaan**:
   - **409 `LMS_TRANSACTION_CONFLICT` sudah sesuai kontrak** (tinjauan F1): `REJECTED`, `perlu_ditinjau` dengan alasan `LMS_TRANSACTION_CONFLICT`, tanpa jadwal, **hanya Tutup** (kwitansi sudah ada di FMS; finance mencocokkannya di Admin FMS). Lepas dan Kirim ulang ditolak `hanya_tutup`: isi lain dengan kunci lain hanya menghasilkan 409 lagi atau kwitansi ganda. 409 lain tetap retry.
-  - **413 tetap `gagal`** (dapat dicoba lagi lewat **Coba lagi**, tetapi tetap 413 sampai payload berubah, dan tidak punya jalan keluar selain U-4).
+  - **413 tetap `gagal`** (dapat dicoba lagi lewat **Coba lagi**, tetapi tetap 413 sampai payload berubah, dan jalan keluarnya Tutup dari `gagal`, sah sejak L-7b: U-4).
 - **Alasan**: mengubah 413 menuntut mengubah tes lama.
-- **Dampak bila diubah**: 413 menjadi `perlu_ditinjau` butuh tahap tersendiri dengan tes pengganti yang disetujui pemilik. Sampai itu terjadi, baris 413 tidak pernah final, sehingga tidak pernah terkena retensi K-U2 (nama, email, NPWP tetap tersimpan) dan hanya berputar `gagal` → Coba lagi → `gagal`. Lihat U-4 untuk jalan keluar yang lebih kecil.
+- **Dampak bila diubah**: 413 menjadi `perlu_ditinjau` butuh tahap tersendiri dengan tes pengganti yang disetujui pemilik. Sampai itu terjadi, baris 413 tetap `gagal`; sejak L-7b admin dapat menutupnya (U-4, diputuskan pemilik 22 Des 2026) sehingga baris itu final dan ikut retensi K-U2; yang tidak pernah ditutup tetap tidak final dan tidak dibersihkan (U-41).
 
-## U-4. Tutup dari `menunggu` atau `gagal`
+## U-4. Tutup dari `menunggu` atau `gagal` (DITUTUP: diputuskan pemilik 22 Des 2026)
 
-- **Bertentangan atau belum diputuskan**: kontrak menyebut tiga tindakan dengan asal tertentu; tidak jelas apakah admin boleh menutup baris `menunggu` atau `gagal`.
-- **Pilihan bawaan**: **Tutup** hanya dari `perlu_ditinjau`; **Coba lagi** hanya dari `gagal`; `menunggu` tidak punya tindakan (tidak ada tombol "hentikan").
-- **Alasan**: menutup baris yang sedang diantre dapat bertabrakan dengan pengiriman yang berjalan; baris yang harus dihentikan lebih dulu ditahan lewat tanda D3.
-- **Dampak bila diubah**: menambah asal ke tabel `FmsOutboxTransitions` (satu tempat) dan tes. Baris `gagal` yang tidak terpulihkan (mis. 413) saat ini tetap `gagal` sampai ada keputusan.
-- **Usulan keputusan (tinjauan F2, F-4)**: izinkan **Tutup tanpa kwitansi dari `gagal`** sebagai jalan keluar tanpa mengubah tes lama (satu baris asal di tabel transisi dan satu tes baru). Tidak dikerjakan sekarang karena menutup baris `gagal` berarti penjualan yang sungguh terjadi (konfigurasi salah, atau 413) selesai **tanpa kwitansi**, keputusan akuntansi yang bukan wewenang pengembang; diusulkan dikerjakan bersama perubahan klasifikasi 413 (U-3). Sampai diputuskan, retensi K-U2 tidak menjangkau baris seperti itu (hanya `terkirim` dan `ditutup`).
+- **Bertentangan atau belum diputuskan** (semula): kontrak menyebut tiga tindakan dengan asal tertentu; tidak jelas apakah admin boleh menutup baris `menunggu` atau `gagal`. Baris `gagal` yang tidak terpulihkan (mis. 413) hanya berputar `gagal` → Coba lagi → `gagal`, tidak pernah final, dan tidak pernah terkena retensi K-U2 (tinjauan F2, F-4).
+- **Keputusan pemilik (22 Des 2026, audit #50 sampai #52)**: **Tutup tanpa kwitansi sah dari `gagal`**. Dikerjakan di L-7b (lihat U-41 untuk akibat akuntansinya).
+- **Yang dipakai**: Tutup dari `perlu_ditinjau` **dan `gagal`** (hanya `sale`; entri `review` tidak pernah `gagal`); Coba lagi hanya dari `gagal`; `menunggu` tetap tanpa tindakan (tidak ada tombol "hentikan": menutup baris yang sedang diantre dapat bertabrakan dengan pengiriman yang berjalan). Satu perubahan di tabel `FmsOutboxTransitions` (sumber tunggal); layanan tindakan, riwayat, dan retensi (umur dari `ditutup_at`) tidak berubah perilakunya. Catatan wajib seperti tindakan lain.
+- **Dampak**: baris `gagal` yang ditutup final dan ikut retensi K-U2; yang tidak pernah ditutup tetap tidak disentuh.
 
 ## U-5. Tindakan tidak mengirim langsung
 
@@ -128,13 +139,13 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 - **Alasan**: aturan deterministik dan konservatif; kasus ragu jatuh ke cabang 2 yang butuh persetujuan finance.
 - **Dampak bila diubah**: aturan lebih ketat (mis. membandingkan `updated_at` enrollment) memperbanyak baris cabang 2; jendela dan syarat "pembelian terakhir" dapat disetel di `PostPurchasePeriodResolver`. **Risiko sisa yang diterima**: penyuntingan manual `enrollments.expires_at` oleh admin sesudah pembelian tidak terdeteksi.
 
-## U-12. Bidang yang dikosongkan K-U2
+## U-12. Bidang yang dikosongkan K-U2 (DITUTUP: diputuskan pemilik 22 Des 2026)
 
-- **Bertentangan atau belum diputuskan**: K-U2: kosongkan "nama, email, NPWP pembeli". Tidak jelas apakah nama perusahaan (`company.name`) ikut.
-- **Pilihan bawaan**: tepat tiga bidang: `buyer.name`, `buyer.email`, `company.npwp`, bernilai `null`. `company.name` dipertahankan (badan usaha, bukan orang). Pembeli perorangan (`company` null) hanya dua bidang.
-- **Alasan**: instruksi dan tes wajib menyebut "tepat tiga kolom pribadi"; interpretasi paling sempit yang sesuai kata-kata keputusan.
-- **Dampak bila diubah**: menambah `company.name` adalah satu konstanta (`FmsOutboxPruner::PII_PATHS`).
-- **Risiko privasi yang perlu keputusan (tinjauan SEC-7)**: untuk pelaku usaha perorangan, nama usaha sering sama dengan nama pribadi, jadi `company.name` yang dipertahankan dapat memuat nama orang. Begitu pula kunci tambahan di luar tiga bidang (mis. `buyer.phone` bila kelak ada) tidak disentuh; bentuk `buyer` atau `company` yang bukan objek dilaporkan dan tidak ditandai dibersihkan (tinjauan SEC-2). Mohon konfirmasi pemilik atau konsultan pajak apakah `company.name` ikut dikosongkan.
+- **Bertentangan atau belum diputuskan** (semula): K-U2 meminta kosongkan "nama, email, NPWP pembeli"; tidak jelas apakah nama perusahaan (`company.name`) ikut. Untuk pelaku usaha perorangan nama usaha sering sama dengan nama pribadi (tinjauan SEC-7).
+- **Keputusan pemilik (22 Des 2026, audit #50 sampai #52)**: **`company.name` ikut dikosongkan** 90 hari sesudah `terkirim` atau `ditutup`, bersama `buyer.name`, `buyer.email`, dan `company.npwp`. Dikerjakan di L-7b.
+- **Yang dipakai**: `FmsOutboxPruner::PII_PATHS` memuat empat bidang; pembeli perorangan (`company` null) tetap dua bidang. `payload_sha256` tetap (risiko dicatat: sesudah prune hash itu hanya bukti isi yang dulu dikirim, tidak lagi dapat dicocokkan dengan `payload_json` tersimpan; tidak diubah). Tes PR #50 yang mengunci "nama perusahaan dipertahankan" disesuaikan minimal.
+- **Sisa risiko**: kunci tambahan di luar empat bidang (mis. `buyer.phone` bila kelak ada) tidak disentuh; bentuk `buyer` atau `company` yang bukan objek dilaporkan dan tidak ditandai dibersihkan (tinjauan SEC-2).
+- **Baris yang sudah dibersihkan sebelum L-7b (tinjauan RT-KEP-7)**: pembersih melewati baris ber-`pii_purged_at`, jadi baris yang dibersihkan dengan aturan tiga bidang tidak dibersihkan ulang dan `company.name` di payload-nya tetap ada. Dampak produksi praktis nol (pengiriman mulai 1 Jan 2027; pembersihan pertama paling cepat akhir April 2027), tetapi DB staging atau baris yang dibersihkan dengan `--days` kecil sebelum L-7b dapat masih memuatnya. Tidak ada perintah penyusul; mengosongkannya sekali jalan adalah keputusan terpisah.
 
 ## U-13. Data staging mode bayangan
 
@@ -277,12 +288,11 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 - **Alasan**: riwayat tindakan adalah bukti audit keuangan; menghapus isinya diam-diam melemahkan jejak itu tanpa keputusan pemilik.
 - **Dampak bila diubah**: prune dapat mengganti `catatan` riwayat baris yang sudah dibersihkan menjadi penanda tetap (mis. "[dibersihkan K-U2]") atau menghapus riwayat sesudah N hari; perubahan kecil di `FmsOutboxPruner` dengan kehilangan jejak yang disengaja.
 
-## U-33. Tanpa lantai pada umur retensi
+## U-33. Lantai pada umur retensi (DITUTUP: diputuskan pemilik 22 Des 2026)
 
-- **Bertentangan atau belum diputuskan**: `--days` menerima bilangan bulat positif apa pun dan `FMS_RETENTION_DAYS` menerima nilai >= 1. Salah ketik (`--days=1`) membersihkan baris yang baru terkirim, padahal finance membutuhkan datanya untuk rekonsiliasi (tutup buku Januari paling cepat 20 Feb 2027), dan pembersihan tidak dapat dibatalkan (tinjauan SEC-6).
-- **Pilihan bawaan**: tidak ada lantai; peringatan ditulis di `docs/ops/CRON-CPANEL.md` 13a (jalankan `--dry-run` dulu, biarkan 90).
-- **Alasan**: tes L-7 sengaja mencoba nilai kecil (10 dan 30 hari) untuk membuktikan batas; lantai adalah kebijakan, bukan perbaikan bug.
-- **Dampak bila diubah**: lantai (mis. 30 hari) atau meminta `--force` di bawahnya: satu kondisi di `FmsConfig::retentionDays()` dan `PruneFmsOutbox`, plus penyesuaian tes retensi yang memakai nilai kecil.
+- **Bertentangan atau belum diputuskan** (semula): `--days` menerima bilangan bulat positif apa pun dan `FMS_RETENTION_DAYS` menerima nilai >= 1. Salah ketik (`--days=1`) membersihkan baris yang baru terkirim, padahal finance membutuhkan datanya untuk rekonsiliasi (tutup buku Januari paling cepat 20 Feb 2027), dan pembersihan tidak dapat dibatalkan (tinjauan SEC-6).
+- **Keputusan pemilik (22 Des 2026, audit #50 sampai #52)**: `FMS_RETENTION_DAYS` dan `--days` di bawah **60** ditolak tanpa `--force`. Semantik rinci: U-40.
+- **Yang dipakai**: `FmsConfig::RETENTION_FLOOR_DAYS = 60`, satu titik baca `FmsConfig::retentionDays()` yang aman, kebijakan `--days`/`--force` di `PruneFmsOutbox`. Tes PR #50 yang memakai nilai kecil (30 hari) disesuaikan minimal.
 
 ## U-34. Persetujuan alasan hanya untuk yang dilihat admin
 
@@ -297,6 +307,90 @@ Dua aturan keras membentuk sebagian besar butir di bawah: (1) **tes yang sudah a
 - **Pilihan bawaan**: `<env name="APP_TIMEZONE" value="UTC" force="true"/>` seperti `API_AUTH_ALLOW_GET`; dijaga `FmsTestTimezoneTest`. Variabel lingkungan **shell** tetap mengalahkan berkas `.env` (jangan mengekspor `APP_TIMEZONE` saat menjalankan tes).
 - **Alasan**: developer dengan `.env` berzona `Asia/Jakarta` menerima ratusan kegagalan palsu yang dapat menutupi regresi nyata; CI dan `.env.example` sudah UTC, jadi tidak ada perubahan di sana.
 - **Dampak bila diubah**: tanpa kunci, `.env` Jakarta kembali menggagalkan tes FMS; alternatifnya mengubah semua `Carbon::parse(..., 'UTC')` di tes menjadi mengikuti zona aplikasi.
+
+## U-36. 401/403: hibrida baris penanda, bukan "semua baris tetap menunggu"
+
+- **Bertentangan atau belum diputuskan**: audit #50 (L7-1) meminta kredensial salah tidak menghanguskan satu baris per menit dan menyebut "baris tetap `menunggu`". Tes lama `origin/main` (`FmsOutboxSenderTest::test_400_401_403_menjadi_gagal_dan_berhenti`, `test_401_menghentikan_sisa_baris_target_itu_tetapi_target_lain_jalan_terus`, `FmsSenderEdgeCasesTest::test_401_kredensial_salah_tetap_gagal_menurut_kontrak`) dan kontrak bagian 3 mengunci bahwa baris yang menerima 401/403 menjadi `gagal`.
+- **Pilihan bawaan**: baris **pertama** yang kena 401 `AUTH_FAILED`/401 tanpa kode/403 tetap `gagal` dan menyimpan sidik jari konfigurasi target (kolom `sidik_kredensial`, 16 heksa HMAC); target **ditahan** selama ada baris `gagal` bersidik sama dengan konfigurasi sekarang (nol permintaan, baris lain tetap `menunggu`, target lain jalan terus). Kerugian turun dari satu baris per menit menjadi satu baris per kejadian.
+- **Alasan**: (a) murni (semua baris tetap `menunggu`) mematahkan tiga tes lama dan kontrak, dan tes lama tidak boleh diubah; (b) perintah/tindakan massal `fms:requeue` tidak mencegah kerugian (baris tetap hangus, lalu dipulihkan), butuh halaman massal baru padahal daftar admin dikunci hanya-baca, dan terminal cPanel belum tentu ada. Hibrida: lepas **otomatis** saat `.env` diperbaiki, satu klik bila perbaikan di sisi FMS.
+- **Dampak bila diubah**: "menunggu-murni" menuntut mengubah tiga tes lama dan kontrak bagian 3 (keputusan pemilik); tabel penahan terpisah atau cache ditolak (cache hilang saat `optimize:clear` deploy; tabel butuh siklus hidup sendiri).
+
+## U-37. Cara melepas penahanan target; probe opsional
+
+- **Bertentangan atau belum diputuskan**: jalan keluar bila perbaikan ada di sisi FMS tanpa perubahan konfigurasi LMS; dan apakah perlu probe otomatis berkala. Tinjauan **R1 (major)**: tanpa kedaluwarsa dan tanpa probe, satu respons 403 sesaat (mis. HTML dari WAF) menghentikan seluruh aliran ke FMS tanpa suara sampai admin membuka halaman Outbox (simulasi 600 menit: 1 permintaan, 139 baris menunggu, 0 terkirim).
+- **Pilihan bawaan**: otomatis saat sidik konfigurasi berubah (URL, Key ID, rahasia; penanda basi sekarang kembali ke antrean sendiri, U-45); manual lewat **Coba lagi** pada baris penanda (satu klik, satu catatan, baris itu sekaligus menjadi percobaan) atau **Tutup**. **Probe berkala ada tetapi MATI bawaan**: `FMS_HOLD_PROBE_MINUTES` (0 = mati; 5 sampai 1440 menit). Bila diisi, tiap N menit HANYA baris penanda dicoba ulang dengan satu permintaan lewat jalur pengiriman biasa; diterima/ditolak karena isi/gangguan = penahanan lepas (penanda aktif lain ikut kembali), ditolak kredensial lagi = tetap ditahan. Tidak ada baris lain yang dikorbankan; saklar mati, dry-run, dan target yang tidak diminta tidak pernah diprobe.
+- **Alasan probe mati bawaan**: tes lama (`origin/main`) menegaskan "tiga hari kemudian tidak ada permintaan baru" untuk 401, dan tes lama tidak boleh diubah; kontrak menyebut "berhenti sampai diperbaiki". Probe aktif bawaan akan mematahkan keduanya. Karena itu risiko R1 dikurangi, tidak dihilangkan: **pemilik memutuskan** apakah `FMS_HOLD_PROBE_MINUTES` dinyalakan (disarankan `30` sebelum saklar menyala) dan apakah pemeriksaan harian halaman Outbox masuk SOP go-live (sudah ditulis di `docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 7).
+- **Dampak bila diubah**: menyalakan probe tidak butuh perubahan kode (satu variabel `.env`). Risiko yang tersisa tanpa probe: satu baris yang selalu 401/403 (mis. diblokir WAF) menahan seluruh target; jalan keluarnya Coba lagi atau Tutup pada baris penanda.
+
+## U-38. Cakupan penahanan: 404/405/3xx (URL salah) belum tercakup
+
+- **Bertentangan atau belum diputuskan**: temuan di luar permintaan. Probe membuktikan bahwa 404 (URL target salah) menghanguskan **seluruh batch** (sampai 25 baris) dalam **satu** eksekusi, lalu 25 lagi menit berikutnya, karena `isAuthProblem()` salah dan tidak ada pemutus untuk kegagalan non-auth; lebih buruk daripada 401 (satu baris per eksekusi).
+- **Pilihan bawaan**: tidak diperluas; penahanan hanya untuk 401 (selain `TIMESTAMP_SKEW`/`NONCE_REPLAYED`) dan 403. Tinjauan (RT-KEP-1, R2, R-01) menegaskan temuan ini dan menandainya di luar cakupan L-7b; **keputusan pemilik diperlukan sebelum `FMS_SYNC_ENABLED=true`** (simulasi: URL salah menghanguskan 107 dari 108 baris dalam sekitar 5 menit, lebih buruk daripada 401 sebelum L-7b).
+- **Alasan**: di luar permintaan; `isAuthProblem()` dikunci `FmsClientTest`.
+- **Dampak bila diubah**: disarankan diperluas lewat predikat baru (mis. `isTargetConfigProblem()` untuk 404, 405, 3xx) tanpa mengubah `isAuthProblem()`; sidik jari dan mekanisme penahanan yang sama dapat dipakai.
+
+## U-39. Tidak ada pemberitahuan aktif saat target ditahan
+
+- **Bertentangan atau belum diputuskan**: penahanan hanya terlihat bila admin membuka halaman Outbox atau membaca `~/fms-outbox.log`; tidak ada email.
+- **Pilihan bawaan**: tanpa email. `fms:notify-review` mati bila `FMS_REVIEW_NOTIFY_EMAIL` kosong (0-B belum dijawab) dan hanya menghitung `perlu_ditinjau`.
+- **Alasan**: saluran pemberitahuan belum diputuskan (U-14).
+- **Dampak bila diubah**: tambahkan hitungan "target ditahan" ke email ringkasan setelah 0-B dijawab. Risiko selama itu: penahanan tidak terlihat bila admin tidak membuka halaman, dan penjualan tertunda diam-diam. **Mitigasi sementara (tinjauan R1)**: pemeriksaan harian halaman Outbox di SOP go-live (`docs/paket-fms/L1-L6-OUTBOX-FMS.md` bagian 7), probe opsional (U-37), dan penanda basi yang kembali ke antrean otomatis (U-45).
+
+## U-40. Semantik batas retensi: env di bawah 60 tidak berlaku; `--force` hanya bersama `--days`
+
+- **Bertentangan atau belum diputuskan**: pemilik meminta "`FMS_RETENTION_DAYS`/`--days` di bawah 60 ditolak tanpa `--force`". Env tidak punya `--force`, dan cron harian tidak boleh gagal start karena salah ketik.
+- **Pilihan bawaan**: `FMS_RETENTION_DAYS` 1 sampai 59 **tidak berlaku** (dipakai 90) dengan peringatan di keluaran setiap eksekusi dan satu log (nilai di atas 3650 juga tidak berlaku: U-47); `--days` di bawah 60 tanpa `--force`: galat kode 1 tanpa kueri; `--dry-run` boleh melapor; `--force` hanya bersama `--days` (tanpa `--days`: galat).
+- **Alasan**: peringatan tanpa data pribadi lebih aman daripada cron yang gagal diam-diam; salah ketik terlihat di `~/fms-prune.log`.
+- **Dampak bila diubah**: alternatif menolak start (tidak aman untuk cron harian) atau lantai berbeda (satu konstanta `FmsConfig::RETENTION_FLOOR_DAYS`).
+
+## U-41. Akibat akuntansi Tutup dari `gagal`
+
+- **Bertentangan atau belum diputuskan**: menutup baris `gagal` berarti penjualan yang sungguh terjadi selesai **tanpa kwitansi** di FMS; itu keputusan finance (sudah diambil pemilik pada 22 Des 2026, U-4).
+- **Pilihan bawaan**: final; catatan wajib dan tercatat di riwayat; payload dibersihkan 90 hari sejak `ditutup_at`; halaman rincian menjelaskan akibatnya sebelum admin menekan. Baris `gagal` yang tidak pernah ditutup tetap tidak disentuh retensi.
+- **Alasan**: keputusan pemilik; tidak ada batas umur otomatis untuk baris `gagal` lama.
+- **Dampak bila diubah**: batas umur otomatis untuk baris `gagal` lama (mis. ditutup otomatis sesudah N hari) tidak dikerjakan.
+
+## U-42. `flock -n` hanya pada baris cron baru; `fms:send-outbox` tidak diberi awalan
+
+- **Bertentangan atau belum diputuskan**: pemilik meminta `flock -n` pada baris cron **BARU** (prune dan notify). L-7b semula juga memasangnya di baris `fms:send-outbox` yang sudah ada di `origin/main` (alasan: pengirim paling berisiko menumpuk saat FMS lambat, 25 baris x 12 detik lebih dari 60 detik). Tinjauan (RT-KEP-4, R-03) menilainya melampaui permintaan: jalur `flock` di cPanel belum terverifikasi (jalur salah = cron PENGIRIM berhenti diam-diam, `flock` keluar 127 ke `~/fms-outbox.log`), dan kunci yang dipegang proses **macet** tidak kedaluwarsa, sedangkan klaim baris `locked_until` kedaluwarsa sendiri.
+- **Pilihan bawaan (dikoreksi)**: `flock -n "$HOME/.<nama>.lock"` hanya pada `fms:outbox-prune` dan `fms:notify-review`; baris `fms:send-outbox` **kembali persis seperti di `origin/main`**. Dokumen cron kini menjelaskan bahwa proses yang macet tidak melepas kunci (eksekusi berikutnya dilewati tanpa suara), tandanya, dan pemulihannya tanpa SSH. **Belum diverifikasi di cPanel** (jalur `flock`, dan `$HOME` di antarmuka cron): pasang sesudah `command -v flock`; tanpa `flock` pakai baris tanpa awalan.
+- **Alasan**: mengikuti permintaan pemilik; tumpang tindih pada pengirim sudah aman (klaim baris), dan dua penanda yang muncul dari eksekusi tumpang tindih kini dilepas satu klik (U-46).
+- **Dampak bila diubah**: bila pemilik menginginkan `flock` juga di pengirim, tambahkan awalan yang sama dengan berkas kunci `$HOME/.fms-send-outbox.lock` sesudah `flock` terverifikasi; tidak ada perubahan kode. Bila FMS lambat dan eksekusi menumpuk, pertimbangkan itu atau `--limit` lebih kecil.
+
+## U-43. Dicatat, tidak dikerjakan
+
+- **Bertentangan atau belum diputuskan**: lima hal yang diminta pemilik hanya dicatat: (1) `payload_sha256` tetap sesudah prune; (2) nama pembeli di catatan admin tidak disamarkan (U-2); (3) peringatan `fms:outbox-backfill --apply` saat saklar menyala; (4) `APP_TIMEZONE` produksi; (5) kunci `FMS_REVIEW_NOTIFY_EMAIL` (0-B belum dijawab).
+- **Pilihan bawaan**: tidak ada perubahan kode atau kontrak (dokumen kontrak PR #51 tidak disentuh).
+- **Alasan**: diminta hanya dicatat.
+- **Dampak bila diubah**: keputusan terpisah per butir.
+
+## U-44. Perlindungan L7-1 butuh migrasi L-7b sebelum saklar menyala
+
+- **Bertentangan atau belum diputuskan**: urutan deploy cPanel (kode dulu, migrasi menyusul) tidak boleh membuat checkout atau pelunasan gagal.
+- **Pilihan bawaan**: tanpa kolom `sidik_kredensial` pengirim berperilaku persis seperti PR #50 (tidak pernah menyebut kolomnya); dokumen menegaskan: **`php artisan migrate` dulu, baru `FMS_SYNC_ENABLED=true`**. Dijaga tes (skema lama) dan dokumen cron.
+- **Alasan**: mati = nol permintaan dan pembeli tidak terdampak; perlindungan baru aktif begitu kolomnya ada.
+- **Dampak bila diubah**: tidak ada.
+
+## U-45. Penanda basi dikembalikan ke antrean otomatis oleh pengirim
+
+- **Bertentangan atau belum diputuskan**: rancangan U-36 membiarkan penanda lama tetap `gagal` sesudah `.env` diperbaiki ("menunggu Coba lagi atau Tutup"). Tinjauan (RT-KEP-2, R6) membuktikan akibatnya: banner penahanan hilang begitu sidik berubah dan tidak ada email, jadi satu penjualan per insiden tertinggal `gagal` tanpa seorang pun tahu, padahal tujuan L7-1 adalah mengurangi pemulihan manual.
+- **Pilihan bawaan**: tiap eksekusi pengirim (bukan dry-run, saklar menyala, target siap) mengembalikan baris `sale` `gagal` bersidik yang BERBEDA dari konfigurasi target sekarang ke `menunggu` (isi dan kunci Idempotency sama; sidik dikosongkan; catatan diganti satu kalimat). FMS belum pernah memproses baris itu (ditolak di tahap tanda tangan), jadi aman. Bila kredensial baru juga salah, baris yang SAMA ditolak lagi dan menjadi penanda bersidik baru. Dry-run hanya menghitung; saklar mati tidak mengubah apa pun. Satu log `fms.stale_markers_requeued` (target dan jumlah). Bukan tindakan admin, jadi tidak ada baris riwayat.
+- **Alasan**: tidak ada penjualan yang diam-diam tertinggal; tidak menambah baris yang hangus.
+- **Dampak bila diubah**: hapus pemanggilan `requeueStaleMarkers` di `FmsOutboxSender::run()` untuk kembali ke perilaku U-36 (penanda basi menunggu Coba lagi atau Tutup). Tes L-7b milik berkas baru yang mengunci perilaku lama disesuaikan.
+
+## U-46. Beberapa penanda aktif: Coba lagi melepas semuanya; Tutup hanya satu
+
+- **Bertentangan atau belum diputuskan**: dua eksekusi yang tumpang tindih (cron tanpa `flock` pada pengirim, atau perintah manual saat cron jalan) dapat sama-sama ditolak FMS sebelum penahanan terbaca, sehingga ada dua baris penanda aktif (tinjauan RT-KEP-3, R3, X03). Satu klik Coba lagi tidak melepas penahanan (penanda kedua masih menahan) sementara pesan hasilnya mengaku baris "dikembalikan ke antrean".
+- **Pilihan bawaan**: **Coba lagi** pada penanda aktif mengembalikan SEMUA penanda aktif target dan sidik yang sama dalam satu transaksi (satu catatan admin, satu baris riwayat per baris yang berubah); **Tutup** hanya menutup baris itu, dan pesan hasilnya menyebut bila target masih ditahan oleh penanda lain. Penanda **tertua** menjadi acuan banner dan tautan; banner dan rincian menyebut jumlah penanda aktif. Pesan Coba lagi pada baris biasa di target yang ditahan menyebut bahwa baris itu tidak dikirim sampai penahanan lepas (tinjauan R-02), dan rincian baris biasa menampilkan kotak penjelasannya.
+- **Alasan**: satu klik harus melepas penahanan; menutup sebuah baris adalah keputusan finance atas penjualan itu saja, jadi tidak boleh mengembalikan baris lain diam-diam.
+- **Dampak bila diubah**: tanpa pelepasan bersama, admin menindak tiap penanda satu per satu (satu catatan masing-masing).
+
+## U-47. Batas atas retensi 3650 hari dan pemotongan umur di pembersih
+
+- **Bertentangan atau belum diputuskan**: permintaan pemilik hanya menolak umur di bawah 60 hari. Tinjauan (R4) membuktikan bahwa `FMS_RETENTION_DAYS` yang meluap (`9223372036854775807`, `1e19`) membuat batas umur melompat ke masa depan dan membersihkan SEMUA baris terkirim atau ditutup, termasuk yang baru terkirim; pembersihan tidak dapat dibatalkan.
+- **Pilihan bawaan**: `FMS_RETENTION_DAYS` di atas **3650 hari** (sekitar 10 tahun) tidak berlaku (dipakai 90) dengan peringatan di keluaran setiap eksekusi dan satu log (nilainya tidak dicetak); `FmsOutboxPruner::run()` memotong umur di atas 36.500 hari sebelum menghitung batas (sabuk pengaman kedua). `--days` tetap paling banyak lima digit (99999 hari jatuh di tahun 1753, aman).
+- **Alasan**: kegagalan yang tidak dapat dibatalkan pantas dijaga di kedua sisi.
+- **Dampak bila diubah**: satu konstanta `FmsConfig::RETENTION_CEILING_DAYS` (dan `FmsOutboxPruner::MAX_DAYS`).
 
 ---
 

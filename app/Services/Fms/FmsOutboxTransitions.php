@@ -12,12 +12,17 @@ use Carbon\CarbonInterface;
  *
  * Tindakan (kontrak final bagian 3, "Siklus perlu_ditinjau"):
  *
- *  | tindakan     | jenis        | dari            | ke       | catatan                                                         |
- *  |--------------|--------------|-----------------|----------|-----------------------------------------------------------------|
- *  | lepas        | sale         | perlu_ditinjau  | menunggu | alasan BUKAN jawaban FMS (itu jalurnya kirim_ulang)             |
- *  | tutup        | sale, review | perlu_ditinjau  | ditutup  | entri tinjauan internal (review) hanya bisa ditutup             |
- *  | coba_lagi    | sale         | gagal           | menunggu | sesudah konfigurasi diperbaiki                                  |
- *  | kirim_ulang  | sale         | perlu_ditinjau  | menunggu | alasan jawaban FMS (422); kunci baru lms-tx:<id>:r<n>           |
+ *  | tindakan     | jenis        | dari                    | ke       | catatan                                                |
+ *  |--------------|--------------|-------------------------|----------|--------------------------------------------------------|
+ *  | lepas        | sale         | perlu_ditinjau          | menunggu | alasan BUKAN jawaban FMS (itu jalurnya kirim_ulang)    |
+ *  | tutup        | sale         | perlu_ditinjau, gagal   | ditutup  | gagal: keputusan pemilik 22 Des 2026 (L-7b, U-4)       |
+ *  | tutup        | review       | perlu_ditinjau          | ditutup  | entri tinjauan internal (review) hanya bisa ditutup    |
+ *  | coba_lagi    | sale         | gagal                   | menunggu | sesudah konfigurasi diperbaiki                         |
+ *  | kirim_ulang  | sale         | perlu_ditinjau          | menunggu | alasan jawaban FMS (422); kunci baru lms-tx:<id>:r<n>  |
+ *
+ * L-7b: Tutup dari 'gagal' menyelesaikan penjualan yang tidak pernah dapat dikirim (mis. FMS menjawab 413 atau URL target dibuang) tanpa
+ * kwitansi; baris itu final dan ikut retensi K-U2 dengan umur dari ditutup_at. Menutup baris penanda penahanan target (FmsTargetHold)
+ * juga melepas penahanan. Entri review tidak pernah berstatus 'gagal', jadi Tutup dari 'gagal' hanya berlaku untuk penjualan.
  *
  * Tidak ada tindakan untuk menunggu, terkirim, dan ditutup. Syarat umum, diperiksa lebih dulu: baris belum dibersihkan (K-U2) dan
  * tidak sedang dikirim (locked_until di masa depan). Penolakan = [kode, pesan]; pesan bahasa Indonesia tanpa data pembeli.
@@ -83,9 +88,14 @@ final class FmsOutboxTransitions
             return [self::KIND_NOT_ALLOWED, 'Entri tinjauan internal tidak pernah dikirim; hanya bisa ditutup.'];
         }
 
-        $needed = $action === FmsTindakanAdmin::AKSI_COBA_LAGI ? FmsOutbox::STATUS_FAILED : FmsOutbox::STATUS_NEEDS_REVIEW;
+        // Status asal yang sah per tindakan. Tutup juga sah dari 'gagal' (L-7b, keputusan pemilik 22 Des 2026), hanya untuk penjualan.
+        $allowed = match ($action) {
+            FmsTindakanAdmin::AKSI_COBA_LAGI => [FmsOutbox::STATUS_FAILED],
+            FmsTindakanAdmin::AKSI_TUTUP => $row->isReview() ? [FmsOutbox::STATUS_NEEDS_REVIEW] : [FmsOutbox::STATUS_NEEDS_REVIEW, FmsOutbox::STATUS_FAILED],
+            default => [FmsOutbox::STATUS_NEEDS_REVIEW],
+        };
 
-        if ($row->status !== $needed) {
+        if (! in_array($row->status, $allowed, true)) {
             return [self::STATUS_NOT_ALLOWED, sprintf('Tindakan %s tidak berlaku untuk baris berstatus %s.', $label, (string) $row->status)];
         }
 

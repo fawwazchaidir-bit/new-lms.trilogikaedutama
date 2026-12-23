@@ -74,10 +74,19 @@ return [
     'batch_size' => (int) (env('FMS_SEND_BATCH') ?: 25),
 
     /*
-    | L-7 (K-U2): umur (hari) baris terkirim atau ditutup sebelum nama, email, dan NPWP pembeli di payload_json dikosongkan oleh
-    | fms:outbox-prune. Bawaan 90 hari; nilai kurang dari 1 jatuh ke bawaan.
+    | L-7 (K-U2): umur (hari) baris terkirim atau ditutup sebelum nama pembeli, email pembeli, nama perusahaan, dan NPWP di payload_json
+    | dikosongkan oleh fms:outbox-prune. Bawaan 90 hari. L-7b: nilai di bawah batas aman 60 hari atau di atas 3650 hari tidak berlaku
+    | (FmsConfig::retentionDays() memakai bawaan 90 dan perintah menampilkan peringatan); nilai kosong, nol, negatif, atau bukan angka
+    | juga jatuh ke bawaan.
     */
     'retention_days' => (int) (env('FMS_RETENTION_DAYS') ?: 90),
+
+    /*
+    | L-7b (R1): probe OPSIONAL penahanan target (target ditahan karena FMS menolak kredensialnya). 0 = MATI (bawaan): target tetap
+    | ditahan sampai konfigurasi berubah atau admin menindak baris penanda. Bila diisi (menit; 5 sampai 1440), tiap sekian menit HANYA
+    | baris penanda dicoba ulang dengan satu permintaan: diterima FMS = penahanan lepas sendiri. Tidak ada baris lain yang dikorbankan.
+    */
+    'hold_probe_minutes' => (int) (env('FMS_HOLD_PROBE_MINUTES') ?: 0),
 
     /*
     | L-7: alamat penerima email ringkasan "ada baris perlu_ditinjau baru" (perintah fms:notify-review). KOSONG = MATI (tidak ada

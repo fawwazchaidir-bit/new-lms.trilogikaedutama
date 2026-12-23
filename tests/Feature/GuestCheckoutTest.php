@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\ComparesJsonColumns;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -36,6 +37,7 @@ class GuestCheckoutTest extends TestCase
 {
     use RefreshDatabase;
     use BuildsLmsFixtures;
+    use ComparesJsonColumns;
 
     /** @var list<array> parameter yang dikirim ke Snap */
     private array $snapCalls = [];
@@ -167,7 +169,8 @@ class GuestCheckoutTest extends TestCase
 
         $transaction = Transaction::where('user_id', $user->id)->firstOrFail();
         $this->assertNotNull($transaction->elearning_ack_at);
-        $this->assertSame([
+        // Kolom json: MySQL 8 mengurutkan kunci objek, MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn([
             'utm_source' => 'meta', 'utm_medium' => 'paid', 'utm_campaign' => 'tot4', 'utm_content' => 'v1',
             'utm_term' => 'trainer', 'fbclid' => 'IwAR0', 'gclid' => 'G123',
         ], $transaction->attribution);
@@ -180,7 +183,8 @@ class GuestCheckoutTest extends TestCase
         $course = $this->course();
         $this->get('/checkout/'.$course->slug.'?utm_source=google&gclid=ABC')->assertOk();
         $this->postGuest($course);
-        $this->assertSame(['utm_source' => 'google', 'gclid' => 'ABC'], Transaction::first()->attribution);
+        // Kolom json: MySQL 8 mengurutkan kunci objek, MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn(['utm_source' => 'google', 'gclid' => 'ABC'], Transaction::first()->attribution);
 
         $other = $this->course(['title' => 'Lain', 'slug' => 'lain']);
         $this->postGuest($other, ['email' => 'dua@example.test']);

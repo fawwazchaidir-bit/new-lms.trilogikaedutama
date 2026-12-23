@@ -70,15 +70,68 @@ final class FmsConfig
     /** Bawaan umur retensi payload (K-U2): 90 hari sesudah status akhir. */
     public const DEFAULT_RETENTION_DAYS = 90;
 
+    /**
+     * L-7b (minor #50, U-33): batas bawah umur retensi (hari). Pembersihan tidak dapat dibatalkan dan finance masih membutuhkan data
+     * penjualan untuk rekonsiliasi dan tutup buku, jadi umur di bawah ini tidak berlaku dari pengaturan (FMS_RETENTION_DAYS) dan
+     * hanya dapat dipakai sekali jalan lewat `fms:outbox-prune --days=N --force`.
+     */
+    public const RETENTION_FLOOR_DAYS = 60;
+
+    /**
+     * L-7b (tinjauan R4): batas ATAS umur retensi (hari), sekitar 10 tahun. Tanpa batas ini nilai yang meluap (mis.
+     * FMS_RETENTION_DAYS=9223372036854775807) membuat batas umur melompat ke MASA DEPAN dan membersihkan SEMUA baris terkirim atau
+     * ditutup, termasuk yang baru terkirim, dan itu tidak dapat dibatalkan.
+     */
+    public const RETENTION_CEILING_DAYS = 3650;
+
     /** Bawaan jeda minimal antar email ringkasan (menit). */
     public const DEFAULT_REVIEW_NOTIFY_INTERVAL = 60;
 
-    /** L-7 (K-U2): umur (hari) sebelum data pribadi pembeli di payload baris terkirim atau ditutup dikosongkan. Nilai kurang dari 1 jatuh ke bawaan. */
+    /**
+     * L-7 (K-U2): umur (hari) sebelum data pribadi pembeli di payload baris terkirim atau ditutup dikosongkan. L-7b: nilai di bawah
+     * batas aman (RETENTION_FLOOR_DAYS, 60 hari) atau di atas batas atas (RETENTION_CEILING_DAYS, 3650 hari) TIDAK berlaku dan jatuh
+     * ke bawaan 90, sama seperti nilai kosong, nol, negatif, atau bukan angka. Satu-satunya titik baca umur dari pengaturan, jadi
+     * pemanggil mana pun tidak dapat memakai umur yang kurang aman. Nilai yang ditolak dilaporkan oleh retentionDaysBelowFloor() dan
+     * retentionDaysAboveCeiling().
+     */
     public static function retentionDays(): int
     {
         $days = (int) config('fms.retention_days');
 
-        return $days >= 1 ? $days : self::DEFAULT_RETENTION_DAYS;
+        return $days >= self::RETENTION_FLOOR_DAYS && $days <= self::RETENTION_CEILING_DAYS ? $days : self::DEFAULT_RETENTION_DAYS;
+    }
+
+    /** L-7b: nilai FMS_RETENTION_DAYS yang diisi tetapi di bawah batas aman (1 sampai 59) dan karena itu diabaikan; null bila tidak ada. */
+    public static function retentionDaysBelowFloor(): ?int
+    {
+        $days = (int) config('fms.retention_days');
+
+        return $days >= 1 && $days < self::RETENTION_FLOOR_DAYS ? $days : null;
+    }
+
+    /** L-7b (R4): FMS_RETENTION_DAYS di atas batas atas (3650) dan karena itu diabaikan (dipakai bawaan 90). */
+    public static function retentionDaysAboveCeiling(): bool
+    {
+        return (int) config('fms.retention_days') > self::RETENTION_CEILING_DAYS;
+    }
+
+    /** L-7b (R1): batas bawah probe penahanan (menit); nilai positif di bawah ini dinaikkan ke sini supaya FMS tidak dibanjiri. */
+    public const HOLD_PROBE_MIN_MINUTES = 5;
+
+    /** L-7b (R1): batas atas probe penahanan (menit): satu hari. */
+    public const HOLD_PROBE_MAX_MINUTES = 1440;
+
+    /**
+     * L-7b (R1): probe OPSIONAL penahanan target (FMS_HOLD_PROBE_MINUTES). 0 (bawaan, kosong, negatif, atau bukan angka) = MATI: target
+     * yang ditahan tidak dikirimi apa pun sampai konfigurasi berubah atau admin menindak baris penanda (tes lama dan kontrak:
+     * "berhenti sampai diperbaiki"). Bila diisi, tiap N menit HANYA baris penanda dicoba ulang (satu permintaan); diterima FMS =
+     * penahanan lepas sendiri, ditolak lagi = tetap ditahan. Nilai di antara 1 dan 4 dinaikkan ke 5; di atas 1440 dipotong ke 1440.
+     */
+    public static function holdProbeMinutes(): int
+    {
+        $minutes = (int) config('fms.hold_probe_minutes');
+
+        return $minutes <= 0 ? 0 : min(self::HOLD_PROBE_MAX_MINUTES, max(self::HOLD_PROBE_MIN_MINUTES, $minutes));
     }
 
     /** L-7: alamat email ringkasan finance, atau null (kosong atau tidak sah = fitur mati). */
@@ -120,6 +173,26 @@ final class FmsConfig
         }
 
         return ['url' => $url, 'key_id' => $keyId, 'secret' => $secret];
+    }
+
+    /**
+     * L-7b (L7-1): sidik jari konfigurasi sebuah target: 16 karakter heksa pertama dari HMAC-SHA256 atas nama target, URL, Key ID, dan
+     * rahasia (sudah dinormalisasi connection()), berkunci APP_KEY. Dipakai pengirim untuk mengenali "kredensial yang sama yang tadi
+     * ditolak FMS" tanpa menyimpan nilainya: sidik tidak pernah memuat atau menampilkan rahasia, Key ID, atau URL, dan tidak dapat
+     * dibalik. Berubah bila salah satu dari target, URL, Key ID, atau rahasia berubah (juga bila APP_KEY diganti: penahanan lepas,
+     * yang paling buruk menghanguskan satu baris lagi). null bila kredensial target belum lengkap.
+     */
+    public static function credentialFingerprint(string $target): ?string
+    {
+        $connection = self::connection($target);
+
+        if ($connection === null) {
+            return null;
+        }
+
+        $material = implode("\n", [$target, $connection['url'], $connection['key_id'], $connection['secret']]);
+
+        return substr(hash_hmac('sha256', $material, (string) config('app.key')), 0, 16);
     }
 
     public static function isConfigured(string $target): bool

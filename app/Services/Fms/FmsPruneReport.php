@@ -30,7 +30,7 @@ final class FmsPruneReport
     /** @var array<string, int> status => baris yang dibersihkan */
     public array $byStatus = [];
 
-    /** Jumlah bidang (nama, email, NPWP) yang berisi nilai dan dikosongkan. */
+    /** Jumlah bidang (nama pembeli, email pembeli, nama perusahaan, NPWP) yang berisi nilai dan dikosongkan. */
     public int $fieldsBlanked = 0;
 
     /** payload_json bukan JSON yang terbaca: dibiarkan apa adanya dan TIDAK ditandai; dilaporkan tiap eksekusi. */

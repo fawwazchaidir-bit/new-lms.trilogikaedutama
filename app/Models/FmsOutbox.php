@@ -178,6 +178,8 @@ class FmsOutbox extends Model
         'catatan_backfill',
         'pii_purged_at',
         'finance_notified_at',
+        // L-7b: sidik jari konfigurasi target saat FMS menolak kredensialnya (lihat FmsTargetHold); bukan rahasia.
+        'sidik_kredensial',
     ];
 
     // Catatan: kolom L-7 SENGAJA tidak diberi nilai bawaan di $attributes. Baris dibuat di jalur pelunasan (observer) dan kode bisa
@@ -273,7 +275,7 @@ class FmsOutbox extends Model
             || str_contains((string) $this->getAttribute('catatan_backfill'), PostPurchasePeriodResolver::NOTE_FALLBACK);
     }
 
-    /** L-7: nama, email, dan NPWP pembeli di payload sudah dikosongkan oleh retensi K-U2: baris itu final. */
+    /** L-7 (diperbarui L-7b): nama pembeli, email pembeli, nama perusahaan, dan NPWP di payload sudah dikosongkan oleh retensi K-U2: baris itu final. */
     public function isPurged(): bool
     {
         return $this->getAttribute('pii_purged_at') !== null;

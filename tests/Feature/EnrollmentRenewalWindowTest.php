@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Livewire\ComponentHookRegistry;
 use Livewire\Livewire;
+use Tests\Feature\Concerns\ConfiguresMidtransForTests;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -34,6 +35,7 @@ class EnrollmentRenewalWindowTest extends TestCase
 {
     use RefreshDatabase;
     use BuildsLmsFixtures;
+    use ConfiguresMidtransForTests;
 
     private const NOW = '2026-12-21 10:00:00';
 
@@ -100,6 +102,10 @@ class EnrollmentRenewalWindowTest extends TestCase
 
     public function test_beli_di_hari_ke_20_sebelum_habis_memperpanjang_dari_tanggal_habis(): void
     {
+        // Gateway dipalsukan: pemanggilan Snap sungguhan gagal di lingkungan uji (ditolak atau tak terjangkau), lalu Transaction
+        // dihapus. Hanya requestSnapToken yang dipalsukan; pembuatan Transaction, aturan jendela perpanjangan, dan redirect tetap kode asli.
+        $this->fakeSnap();
+
         $user = $this->makeUser('student');
         $course = $this->course();
         $enrollment = $this->enrolled($user, $course, 20);
@@ -118,6 +124,10 @@ class EnrollmentRenewalWindowTest extends TestCase
 
     public function test_sisa_31_hari_tidak_ada_tombol_dan_checkout_mengarahkan_ke_kelas_sedangkan_tepat_30_hari_boleh(): void
     {
+        // Gateway dipalsukan: pemanggilan Snap sungguhan gagal di lingkungan uji (ditolak atau tak terjangkau), lalu Transaction
+        // dihapus. Hanya requestSnapToken yang dipalsukan; pembuatan Transaction, aturan jendela perpanjangan, dan redirect tetap kode asli.
+        $this->fakeSnap();
+
         $outside = $this->makeUser('student');
         $edge = $this->makeUser('student');
         $course = $this->course();
@@ -257,6 +267,10 @@ class EnrollmentRenewalWindowTest extends TestCase
 
     public function test_bundle_dengan_kursus_di_jendela_perpanjangan_tidak_dianggap_sudah_terdaftar(): void
     {
+        // Gateway dipalsukan: pemanggilan Snap sungguhan gagal di lingkungan uji (ditolak atau tak terjangkau), lalu Transaction
+        // dihapus. Hanya requestSnapToken yang dipalsukan; pembuatan Transaction, aturan jendela perpanjangan, dan redirect tetap kode asli.
+        $this->fakeSnap();
+
         $user = $this->makeUser('student');
         $one = $this->course(['slug' => 'bundel-satu']);
         $two = $this->course(['slug' => 'bundel-dua']);

@@ -24,8 +24,17 @@ use Illuminate\Support\Str;
  *    retry; 400/401/403 gagal (kecuali 401 TIMESTAMP_SKEW / NONCE_REPLAYED: retry); 409/429/5xx/timeout/koneksi gagal retry dengan
  *    jadwal FmsRetryPolicy (Retry-After dihormati);
  *  - pemutus per target DALAM SATU eksekusi: 401/403 (kredensial salah) atau 3 gangguan beruntun menghentikan sisa baris target itu
- *    pada eksekusi itu saja. Baris yang sudah 'gagal' tidak diambil lagi, jadi kredensial salah yang dibiarkan menghanguskan satu baris
- *    per eksekusi (per menit bila cron tiap menit): periksa dengan --dry-run dan satu penjualan percobaan sebelum menyalakan saklar.
+ *    pada eksekusi itu;
+ *  - L-7b (L7-1): 401 AUTH_FAILED dan 403 juga MENAHAN target lintas eksekusi (FmsTargetHold). Baris pertama yang ditolak tetap 'gagal'
+ *    (kontrak bagian 3) dan menyimpan sidik jari konfigurasi target (sidik_kredensial); selama ada baris 'gagal' bersidik sama dengan
+ *    konfigurasi sekarang, target itu tidak dikirimi apa pun dan barisnya tetap 'menunggu' (bukan lagi satu baris hangus per menit).
+ *    Lepas sendiri bila URL, Key ID, atau rahasia berubah, atau lewat "Coba lagi" pada baris penanda. 401 TIMESTAMP_SKEW dan
+ *    NONCE_REPLAYED bukan kredensial salah dan tetap dicoba lagi. Tanpa kolom sidik_kredensial (migrasi L-7b belum jalan) perilakunya
+ *    persis seperti sebelum L-7b.
+ *  - L-7b, tindak lanjut tinjauan: (1) penanda BASI (kredensial sudah berubah sejak ditolak) dikembalikan ke antrean oleh pengirim
+ *    sendiri, jadi penjualan yang menjadi penanda tidak tertinggal 'gagal' diam-diam sesudah perbaikan (RT-KEP-2); (2) probe OPSIONAL
+ *    (FMS_HOLD_PROBE_MINUTES, bawaan mati): target yang ditahan lebih dari N menit dicoba ulang dengan SATU permintaan, hanya ke baris
+ *    penanda; diterima = penahanan lepas, ditolak lagi = tetap ditahan dan tidak ada baris lain yang hangus (R1).
  */
 class FmsOutboxSender
 {
@@ -80,6 +89,23 @@ class FmsOutboxSender
             }
         }
 
+        // L-7b: penahanan target. Saklar mati = tidak ada kueri tambahan dan tidak ada permintaan. Tanpa kolom sidik (migrasi L-7b belum
+        // jalan) $fingerprints null: pengirim berperilaku persis seperti sebelum L-7b.
+        $fingerprints = null;
+
+        if (! $report->disabled && FmsOutboxSchema::hasL7b()) {
+            $fingerprints = [];
+
+            foreach ($report->targets as $target) {
+                $fingerprints[$target] = FmsConfig::credentialFingerprint($target);
+            }
+
+            // Penanda BASI (kredensial target sudah berubah sejak ditolak) kembali ke antrean SEBELUM penahanan dihitung: isi dan kunci
+            // Idempotency sama, jadi aman; tanpa ini penjualan itu tertinggal 'gagal' tanpa banner atau pemberitahuan (RT-KEP-2).
+            $report->staleRequeued = $this->requeueStaleMarkers($report->targets, $fingerprints, $dryRun);
+            $report->suspended = FmsTargetHold::activeFor($report->targets, $fingerprints);
+        }
+
         if ($dryRun) {
             return $this->dryRun($report, $limit);
         }
@@ -91,7 +117,18 @@ class FmsOutboxSender
         /** @var array<string, int> $streak gangguan beruntun per target */
         $streak = [];
 
-        foreach ($this->dueRows($report->targets, $limit) as $candidate) {
+        // L-7b (R1): probe opsional. Bawaan mati; saklar mati, dry-run, dan target yang tidak diminta sudah keluar di atas.
+        if ($fingerprints !== null && $report->suspended !== [] && FmsConfig::holdProbeMinutes() > 0) {
+            $this->probeHeldTargets($report, $clients, $streak, $fingerprints);
+        }
+
+        $active = $report->activeTargets();
+
+        if ($active === []) {
+            return $report;
+        }
+
+        foreach ($this->dueRows($active, $limit) as $candidate) {
             $target = (string) $candidate->target;
 
             if (isset($report->halted[$target])) {
@@ -101,7 +138,7 @@ class FmsOutboxSender
             }
 
             try {
-                $this->process((int) $candidate->id, $clients[$target], $report, $streak);
+                $this->process((int) $candidate->id, $clients[$target], $report, $streak, $fingerprints);
             } catch (\Throwable $e) {
                 // Hanya id dan kelas galat. Klaim baris lepas sendiri sesudah masa klaim; FMS idempoten bila terlanjur menerima.
                 $report->errors++;
@@ -112,6 +149,146 @@ class FmsOutboxSender
         return $report;
     }
 
+    // ------------------------------------------------------------------------------------------ penahanan (L-7b, tindak lanjut)
+
+    /**
+     * Kembalikan penanda BASI ke antrean: baris 'sale' 'gagal' bersidik yang BERBEDA dari konfigurasi target sekarang (URL, Key ID, atau
+     * rahasia sudah berubah sejak FMS menolaknya). Isi payload dan kunci Idempotency tidak berubah, dan FMS belum pernah memprosesnya
+     * (ditolak di tahap tanda tangan), jadi mengirimnya lagi aman. Bila kredensial baru juga salah, baris yang SAMA ditolak lagi dan
+     * menjadi penanda bersidik baru: tidak ada baris lain yang hangus. Hanya target kirim yang siap (kredensial lengkap). Dry-run hanya
+     * menghitung.
+     *
+     * @param  list<string>  $targets
+     * @param  array<string, string|null>  $fingerprints
+     */
+    private function requeueStaleMarkers(array $targets, array $fingerprints, bool $dryRun): int
+    {
+        $total = 0;
+
+        foreach ($targets as $target) {
+            $fingerprint = $fingerprints[$target] ?? null;
+
+            if ($fingerprint === null || $fingerprint === '') {
+                continue;
+            }
+
+            $stale = FmsOutbox::sales()
+                ->withStatus(FmsOutbox::STATUS_FAILED)
+                ->where('target', $target)
+                ->whereNotNull(FmsOutboxSchema::FINGERPRINT_COLUMN)
+                ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, '!=', $fingerprint);
+
+            if ($dryRun) {
+                $total += $stale->count();
+
+                continue;
+            }
+
+            $moved = 0;
+
+            foreach ($stale->orderBy('id')->pluck('id') as $id) {
+                // UPDATE bersyarat: hanya bila baris masih 'gagal' dan sidiknya masih basi (tindakan admin atau eksekusi lain dapat mendahului).
+                $moved += FmsOutbox::whereKey($id)
+                    ->where('status', FmsOutbox::STATUS_FAILED)
+                    ->whereNotNull(FmsOutboxSchema::FINGERPRINT_COLUMN)
+                    ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, '!=', $fingerprint)
+                    ->update([
+                        'status' => FmsOutbox::STATUS_PENDING,
+                        'next_attempt_at' => now(),
+                        'locked_until' => null,
+                        FmsOutboxSchema::FINGERPRINT_COLUMN => null,
+                        'alasan_catatan' => 'Kredensial target berubah sejak baris ini ditolak FMS; dikembalikan ke antrean otomatis (isi dan kunci Idempotency sama).',
+                    ]);
+            }
+
+            if ($moved > 0) {
+                // Hanya target dan jumlah: tanpa id baris, sidik, atau data pembeli.
+                Log::info('fms.stale_markers_requeued', ['target' => $target, 'count' => $moved]);
+            }
+
+            $total += $moved;
+        }
+
+        return $total;
+    }
+
+    /**
+     * R1: probe opsional target yang ditahan. Untuk tiap target yang ditahan lebih dari FMS_HOLD_PROBE_MINUTES (dihitung dari percobaan
+     * terakhir baris penanda), HANYA baris penanda dikembalikan ke antrean dan dikirim lewat jalur biasa (satu permintaan; klaim,
+     * pemeriksaan ulang, dan pencatatan hasil sama dengan baris lain):
+     *  - ditolak kredensial lagi: baris yang SAMA menjadi 'gagal' bersidik sama, target tetap ditahan, percobaan berikut sesudah N menit;
+     *  - diterima, ditolak karena isi, atau gangguan (5xx, timeout): bukan penolakan kredensial lagi, jadi penanda aktif lain target ini
+     *    ikut dikembalikan dan penahanan lepas (gangguan biasa ditangani jadwal retry dan pemutus seperti biasa).
+     * Tidak ada baris lain yang dikorbankan.
+     *
+     * @param  array<string, FmsClient>  $clients
+     * @param  array<string, int>  $streak
+     * @param  array<string, string|null>  $fingerprints
+     */
+    private function probeHeldTargets(FmsSendReport $report, array $clients, array &$streak, array $fingerprints): void
+    {
+        $threshold = now()->subMinutes(FmsConfig::holdProbeMinutes());
+
+        foreach ($report->suspended as $target => $hold) {
+            $fingerprint = $fingerprints[$target] ?? null;
+
+            if ($fingerprint === null || ! isset($clients[$target])) {
+                continue;
+            }
+
+            if ($hold->since !== null && $hold->since->greaterThan($threshold)) {
+                continue;
+            }
+
+            // UPDATE bersyarat: dua eksekusi yang tumpang tindih tidak memprobe dua kali (yang kalah tidak mengubah baris dan tidak mengirim).
+            $moved = FmsOutbox::sales()
+                ->whereKey($hold->outboxId)
+                ->withStatus(FmsOutbox::STATUS_FAILED)
+                ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint)
+                ->where(fn ($query) => $query->whereNull('locked_until')->orWhere('locked_until', '<', now()))
+                ->update([
+                    'status' => FmsOutbox::STATUS_PENDING,
+                    'next_attempt_at' => now(),
+                    'alasan_catatan' => 'Probe penahanan (FMS_HOLD_PROBE_MINUTES): baris penanda dicoba ulang otomatis.',
+                ]);
+
+            if ($moved < 1) {
+                continue;
+            }
+
+            $report->probed++;
+
+            try {
+                $this->process($hold->outboxId, $clients[$target], $report, $streak, $fingerprints);
+            } catch (\Throwable $e) {
+                $report->errors++;
+                Log::warning('fms.send_row_error', ['outbox_id' => $hold->outboxId, 'exception' => $e::class]);
+            }
+
+            $stillMarker = FmsOutbox::sales()
+                ->whereKey($hold->outboxId)
+                ->withStatus(FmsOutbox::STATUS_FAILED)
+                ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint)
+                ->exists();
+
+            if (! $stillMarker) {
+                FmsOutbox::sales()
+                    ->withStatus(FmsOutbox::STATUS_FAILED)
+                    ->where('target', $target)
+                    ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint)
+                    ->update([
+                        'status' => FmsOutbox::STATUS_PENDING,
+                        'next_attempt_at' => now(),
+                        'locked_until' => null,
+                        FmsOutboxSchema::FINGERPRINT_COLUMN => null,
+                        'alasan_catatan' => 'Probe penahanan diterima FMS; baris penanda lain dikembalikan ke antrean otomatis.',
+                    ]);
+            }
+        }
+
+        $report->suspended = FmsTargetHold::activeFor($report->targets, $fingerprints);
+    }
+
     // ------------------------------------------------------------------------------------------------------------- dry-run
 
     private function dryRun(FmsSendReport $report, int $limit): FmsSendReport
@@ -120,11 +297,14 @@ class FmsOutboxSender
             ->selectRaw('target, count(*) as total')->groupBy('target')->orderBy('target')
             ->pluck('total', 'target')->map(fn ($total) => (int) $total)->all();
 
-        if ($report->disabled || $report->targets === []) {
+        // L-7b: target yang ditahan tidak ikut dihitung "akan dikirim" (tidak ada permintaan ke target itu).
+        $active = $report->activeTargets();
+
+        if ($report->disabled || $active === []) {
             return $report;
         }
 
-        foreach ($this->dueRows($report->targets, $limit) as $candidate) {
+        foreach ($this->dueRows($active, $limit) as $candidate) {
             $row = FmsOutbox::find($candidate->id);
 
             if ($row === null) {
@@ -159,8 +339,11 @@ class FmsOutboxSender
             ->get(['id', 'target']);
     }
 
-    /** @param  array<string, int>  $streak */
-    private function process(int $id, FmsClient $client, FmsSendReport $report, array &$streak): void
+    /**
+     * @param  array<string, int>  $streak
+     * @param  array<string, string|null>|null  $fingerprints  sidik konfigurasi per target; null = kolom sidik belum ada (sebelum L-7b)
+     */
+    private function process(int $id, FmsClient $client, FmsSendReport $report, array &$streak, ?array $fingerprints = null): void
     {
         $row = $this->claim($id);
 
@@ -182,12 +365,15 @@ class FmsOutboxSender
         $row->attempts = (int) $row->attempts + 1;
 
         $result = $client->send($row);
-        $this->record($row, $result, $report);
+        $this->record($row, $result, $report, $fingerprints);
 
         $target = (string) $row->target;
 
         if ($result->isAuthProblem()) {
-            $report->halted[$target] = 'kredensial ditolak FMS (HTTP '.$result->httpStatus.'): sisa baris target ini tidak dikirim pada eksekusi ini';
+            // Awalan teks ini dikunci tes lama dan keluaran perintah; keterangan penahanan hanya ditambahkan SESUDAHNYA (L-7b).
+            $report->halted[$target] = $fingerprints === null
+                ? 'kredensial ditolak FMS (HTTP '.$result->httpStatus.'): sisa baris target ini tidak dikirim pada eksekusi ini'
+                : 'kredensial ditolak FMS (HTTP '.$result->httpStatus.'): target ditahan sampai URL, Key ID, atau rahasia berubah atau baris penanda dicoba lagi; sisa baris tidak dikirim';
         }
 
         $streak[$target] = $result->isTransportProblem() ? ($streak[$target] ?? 0) + 1 : 0;
@@ -222,8 +408,12 @@ class FmsOutboxSender
         });
     }
 
-    /** Simpan hasil percobaan. Hasil gagal/retry/tolak tidak menimpa baris yang sementara itu ditahan pemeriksaan lain. */
-    private function record(FmsOutbox $row, FmsSendResult $result, FmsSendReport $report): void
+    /**
+     * Simpan hasil percobaan. Hasil gagal/retry/tolak tidak menimpa baris yang sementara itu ditahan pemeriksaan lain.
+     *
+     * @param  array<string, string|null>|null  $fingerprints  sidik konfigurasi per target; null = kolom sidik belum ada (sebelum L-7b)
+     */
+    private function record(FmsOutbox $row, FmsSendResult $result, FmsSendReport $report, ?array $fingerprints = null): void
     {
         $released = ['locked_until' => null, 'last_http_status' => $result->httpStatus];
 
@@ -311,19 +501,39 @@ class FmsOutboxSender
                 $report->rejected++;
             }
         } else {
+            $note = 'FMS menolak permintaan (HTTP '.$result->httpStatus.($result->reason !== null ? ', '.$result->reason : '').'). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.';
+
             $values += [
                 'status' => FmsOutbox::STATUS_FAILED,
-                'alasan_catatan' => 'FMS menolak permintaan (HTTP '.$result->httpStatus.($result->reason !== null ? ', '.$result->reason : '').'). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.',
                 'next_attempt_at' => null,
             ];
+
+            if ($fingerprints !== null) {
+                // L-7b: hanya penolakan kredensial (401 AUTH_FAILED/401 tanpa kode/403) menjadi penanda penahanan; sidik 16 heksa, bukan
+                // rahasia. Penolakan lain (400, 404, 413, ...) mengosongkan sidik lama supaya baris itu tidak dianggap penanda.
+                $marker = $result->isAuthProblem() ? ($fingerprints[(string) $row->target] ?? null) : null;
+                $values[FmsOutboxSchema::FINGERPRINT_COLUMN] = $marker;
+
+                if ($marker !== null) {
+                    $note .= FmsTargetHold::NOTE_SENTENCE;
+                }
+            }
+
+            $values['alasan_catatan'] = $note;
             $report->failed++;
         }
 
-        FmsOutbox::whereKey($row->id)->where('status', FmsOutbox::STATUS_PENDING)->update($values);
+        $written = FmsOutbox::whereKey($row->id)->where('status', FmsOutbox::STATUS_PENDING)->update($values);
 
         if (! $result->isRetry()) {
             // Hanya id, target, status HTTP, dan reason yang sudah disaring (tanpa isi respons, rahasia, atau data pembeli).
             Log::warning('fms.send_not_accepted', ['outbox_id' => $row->id, 'target' => $row->target, 'http' => $result->httpStatus, 'reason' => $result->reason]);
+        }
+
+        if ($fingerprints !== null && $result->isAuthProblem() && $written > 0) {
+            // Satu baris log per kejadian penahanan (bukan per menit: target yang ditahan tidak dikirimi lagi). Hanya bila penanda benar-benar
+            // tertulis: baris yang sementara itu dipindah D3 ke perlu_ditinjau tidak menjadi penanda (tinjauan R7). Tanpa sidik, URL, Key ID, rahasia.
+            Log::warning('fms.target_held', ['target' => $row->target, 'http' => $result->httpStatus, 'reason' => $result->reason, 'outbox_id' => $row->id]);
         }
     }
 }

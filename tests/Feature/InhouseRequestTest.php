@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\ComparesJsonColumns;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -35,6 +36,7 @@ class InhouseRequestTest extends TestCase
 {
     use RefreshDatabase;
     use BuildsLmsFixtures;
+    use ComparesJsonColumns;
 
     protected function setUp(): void
     {
@@ -173,7 +175,8 @@ class InhouseRequestTest extends TestCase
         $this->assertSame('6281234567890', $row->phone);
         $this->assertSame('budi@maju.test', $row->email);
         $this->assertSame("Baris satu\n\nBaris dua", $row->notes);
-        $this->assertSame(['utm_source' => 'meta', 'utm_campaign' => 'inhouse-q1', 'fbclid' => 'abc123'], $row->attribution);
+        // Kolom json: MySQL 8 mengurutkan kunci objek, MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn(['utm_source' => 'meta', 'utm_campaign' => 'inhouse-q1', 'fbclid' => 'abc123'], $row->attribution);
     }
 
     public function test_catatan_kosong_menjadi_null_dan_baris_baru_di_nama_dibuang(): void

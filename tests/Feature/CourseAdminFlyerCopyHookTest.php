@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Concerns\MakesTestImages;
+use Tests\Feature\Concerns\ComparesJsonColumns;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -25,6 +26,7 @@ use Tests\TestCase;
 class CourseAdminFlyerCopyHookTest extends TestCase
 {
     use BuildsLmsFixtures;
+    use ComparesJsonColumns;
     use MakesTestImages;
     use RefreshDatabase;
 
@@ -177,7 +179,8 @@ class CourseAdminFlyerCopyHookTest extends TestCase
 
         $content = $course->fresh()->page_content;
         $this->assertSame('Subjudul admin', $content['subtitle']);
-        $this->assertSame([['q' => 'A', 'a' => 'B']], $content['faq']);
+        // Kolom json: MySQL 8 mengurutkan kunci objek (a sebelum q), MariaDB tidak. Urutan kunci tidak bermakna; nilai dan tipe tetap ketat.
+        $this->assertSameJsonColumn([['q' => 'A', 'a' => 'B']], $content['faq']);
         $this->assertArrayHasKey('flyer_thumb', $content);
     }
 
