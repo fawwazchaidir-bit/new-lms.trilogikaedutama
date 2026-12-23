@@ -78,7 +78,7 @@
                     <tr>
                         <td style="padding: 4px 0; font-size: 13px; color: #475569;" class="dark-text-secondary">
                             <span style="color: #22c55e; margin-right: 8px;">✓</span>
-                            {{ $accessLine ?? 'Akses selamanya ke semua materi kursus' }}
+                            {{ $accessLine }}
                         </td>
                     </tr>
                     <tr>

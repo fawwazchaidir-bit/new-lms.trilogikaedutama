@@ -47,27 +47,31 @@ class NewEnrollmentNotification extends Notification implements ShouldQueue
                 'student' => $notifiable,
                 'course' => $course,
                 'totalLessons' => $totalLessons,
-                'accessLine' => self::accessLine($this->enrollment->expires_at),
+                'accessLine' => self::accessLine($this->enrollment->expires_at, $course->renewableInLms()),
             ]);
     }
 
     /**
-     * L-9: kalimat masa akses di email pendaftaran. Peserta dari web utama kini bisa berbatas (WEB_ENROLL_ACCESS_DAYS = 730),
-     * pembeli LMS berbatas menurut durasi kursus, dan admin boleh memberi tanggal; kalimat lama (akses tanpa batas waktu) hanya
-     * benar untuk yang tanpa batas.
+     * L-9: kalimat masa akses di email pendaftaran (instruksi resmi L-9 bagian 3.3; menggantikan "Akses selamanya ...", yang tidak
+     * benar untuk pembeli LMS 365 hari maupun peserta web 730 hari). Tiga kalimat, semuanya jujur terhadap enrollment dan kursusnya:
      *
-     *  - berbatas: tanggal habisnya, WIB tanpa jam (pola yang sama dengan email pengingat, halaman kelas, dan dasbor);
-     *  - tanpa batas (NULL): null, jadi view memakai kalimat lamanya (sengaja tidak diulang di sini supaya keluaran akses tanpa
-     *    batas tetap sama persis dengan sebelum L-9).
+     *  - tanpa batas (`expires_at` kosong): "Akses ke semua materi kursus tanpa batas waktu.";
+     *  - berbatas dan kursus dapat diperpanjang di LMS (Course::renewableInLms()): tanggal habis, WIB tanpa jam (pola yang sama
+     *    dengan email pengingat, halaman kelas, dan dasbor), lalu "Perpanjangan tersedia di LMS menjelang masa akses berakhir.";
+     *  - berbatas tetapi kursus TIDAK dapat diperpanjang di LMS (draf, gratis, tanpa lama akses): kalimat perpanjangan di atas tidak
+     *    benar (tidak ada tombol, checkout dialihkan), jadi diganti "Hubungi admin untuk perpanjangan." (usulan L9-U10).
      *
      * `$this->enrollment` dimuat ulang dari basis data saat antrean dijalankan (SerializesModels), jadi tanggal di email selalu
      * sama dengan yang dilihat peserta di kelas pada saat email dibuat.
      */
-    public static function accessLine(?CarbonInterface $expiresAt): ?string
+    public static function accessLine(?CarbonInterface $expiresAt, bool $renewableInLms): string
     {
-        return $expiresAt === null
-            ? null
-            : 'Akses ke semua materi kursus sampai '.$expiresAt->copy()->timezone(Enrollment::REPORT_TIMEZONE)->translatedFormat('d F Y');
+        if ($expiresAt === null) {
+            return 'Akses ke semua materi kursus tanpa batas waktu.';
+        }
+
+        return 'Akses ke semua materi kursus sampai '.$expiresAt->copy()->timezone(Enrollment::REPORT_TIMEZONE)->translatedFormat('d F Y').'. '
+            .($renewableInLms ? 'Perpanjangan tersedia di LMS menjelang masa akses berakhir.' : 'Hubungi admin untuk perpanjangan.');
     }
 
     /**

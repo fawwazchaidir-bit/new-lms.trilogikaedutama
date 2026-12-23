@@ -33,18 +33,22 @@ use Tests\Feature\Security\PostsWebEnroll;
 use Tests\TestCase;
 
 /**
- * L-9 (bagian A): peserta dari web utama yang berbatas (WEB_ENROLL_ACCESS_DAYS = 730) bisa memperpanjang di LMS lewat alur E17 yang
- * sudah ada, dibuktikan ujung ke ujung dengan permintaan HTTP nyata: dibuat lewat POST /api/v1/enroll, mengatur kata sandi lewat
- * token reset, masuk, lalu dasbor, halaman kelas, halaman program, pengingat 30 hari, checkout perpanjangan, pelunasan, dan /enroll ulang
- * pada hari ke-1, hari ke-701 (di dalam jendela perpanjangan), dan hari ke-731 (sudah habis). Waktu dibekukan di 21 Des 2026 10.00.
+ * L-9 (bagian A): peserta dari web utama yang berbatas (WEB_ENROLL_ACCESS_DAYS = 730) memperpanjang di LMS saja (keputusan pemilik U-7,
+ * 22 Des 2026; instruksi resmi L-9): tombol "Perpanjang Akses", checkout LMS, harga LMS, aturan masa akses LMS. Dibuktikan ujung ke
+ * ujung dengan permintaan HTTP nyata: dibuat lewat POST /api/v1/enroll, mengatur kata sandi lewat token reset, masuk, lalu dasbor,
+ * halaman kelas, halaman program, pengingat 30 hari, checkout perpanjangan, pelunasan, penjualan di outbox FMS, dan /enroll ulang pada
+ * hari ke-1, hari ke-701 (di dalam jendela perpanjangan), dan hari ke-731 (sudah habis). Waktu dibekukan di 21 Des 2026 10.00.
  *
- * Tes ini MENGUNCI perilaku yang sudah benar; tidak ada kode uang atau model yang diubah untuk menghasilkannya. Gateway Midtrans
- * dipalsukan (fakeSnap) karena Snap sungguhan tidak terjangkau di lingkungan uji, dan tanggal dibandingkan sebagai teks kolom mentah.
+ * Untuk kursus yang memenuhi syarat (Course::renewableInLms(): terbit, berbayar, punya lama akses) perpanjangan memakai alur E17 yang
+ * sudah ada. Untuk kursus yang TIDAK memenuhi syarat (gratis, tanpa lama akses) tidak ada tombol dan checkout tidak memperpanjang
+ * (tidak ada perpanjangan gratis dan tidak pernah akses tanpa batas): peserta diarahkan ke kelas dengan pesan "hubungi admin". Matriks
+ * lengkapnya ada di PerpanjanganKursusTakDapatDiperpanjangTest; di sini hanya jalur peserta web yang utama.
  *
- * Yang SENGAJA dikunci apa adanya walau masih dipertanyakan (usulan keputusan di docs/paket-e/USULAN-KEPUTUSAN-L9.md):
- *  - L9-U2: kursus tanpa durasi (access_duration_days kosong); satu pembelian mengubah peserta web berbatas menjadi tanpa batas.
- *  - L9-U3: perpanjangan memakai harga LMS dan durasi kursus (365 hari), bukan 730 hari.
- * Bila pemilik memutuskan lain, tes-tes itu diubah bersama keputusannya.
+ * Gateway Midtrans dipalsukan (fakeSnap) karena Snap sungguhan tidak terjangkau di lingkungan uji, dan tanggal dibandingkan sebagai
+ * teks kolom mentah.
+ *
+ * Yang masih berupa usulan keputusan (docs/paket-e/USULAN-KEPUTUSAN-L9.md): L9-U4 (/enroll ulang sesudah habis), L9-U5 (teks umum
+ * halaman program dan layar pembayaran), L9-U12 (bundel), L9-U13 (kursus gratis berbatas).
  */
 class PesertaWebPerpanjanganLmsTest extends TestCase
 {
@@ -441,8 +445,9 @@ class PesertaWebPerpanjanganLmsTest extends TestCase
         $this->atDay(731);
         $this->assertFalse(Enrollment::userHasAccess($user->id, $course->id));
 
-        $this->belilahLewatCheckout($user, $course);
+        $transaksi = $this->belilahLewatCheckout($user, $course);
 
+        $this->assertSame(299000, (int) $transaksi->amount, 'Harga perpanjangan = harga LMS kursus (L9-U3), sama seperti pembeli LMS biasa.');
         // Akses sudah tertutup, jadi hari sejak habis tidak diganti: sekarang (hari 731) + 365 hari.
         $this->assertSame($this->plus(731 + 365), $this->rawEnrollment($user, $course)->expires_at);
         $this->assertTrue(Enrollment::userHasAccess($user->id, $course->id));
@@ -511,17 +516,26 @@ class PesertaWebPerpanjanganLmsTest extends TestCase
 
     // ---------------------------------------------------------------- kursus gratis dan bundel
 
-    public function test_kursus_gratis_dalam_jendela_memperpanjang_365_hari_dari_tanggal_habis_tanpa_transaksi_dan_tanpa_email_pendaftaran(): void
+    public function test_kursus_gratis_peserta_web_tidak_diperpanjang_gratis_dan_diarahkan_ke_kelas_dengan_pesan_hubungi_admin(): void
     {
+        // Instruksi L-9 2.3 dan 3.2: kursus gratis tidak menjual perpanjangan; checkout lewat URL tidak memberi akses gratis. Sebelumnya
+        // (tahap 1) tes ini mengunci perpanjangan gratis +365 hari; itu kini dilarang (usulan L9-U13).
         $course = $this->kursus(['price' => 0]);
         $user = $this->daftarWeb($course);
-        $this->atDay(701);
 
-        $this->sebagai($user)->get(route('checkout.show', $course->slug))->assertRedirect(route('classroom.show', $course->slug));
+        foreach ([701, 731] as $hari) {
+            $this->atDay($hari);
 
-        $this->assertSame($this->plus(730 + 365), $this->rawEnrollment($user, $course)->expires_at);
-        $this->assertSame(0, Transaction::count());
-        $this->assertSame(1, $this->enrollmentCount($course));
+            $this->sebagai($user)->get(route('checkout.show', $course->slug))
+                ->assertRedirect(route('classroom.show', $course->slug))
+                ->assertSessionHas('error', 'Masa akses Anda berakhir 20 Desember 2028. Hubungi admin untuk perpanjangan.');
+
+            $this->assertSame($this->plus(730), $this->rawEnrollment($user, $course)->expires_at, "Hari {$hari}: tidak diperpanjang gratis.");
+            $this->assertSame(0, Transaction::count());
+            $this->assertSame(1, $this->enrollmentCount($course));
+            $this->assertSame([], $this->snapCalls, 'Tidak ada permintaan ke Midtrans.');
+        }
+
         Notification::assertSentToTimes($user, NewEnrollmentNotification::class, 1);
     }
 
@@ -584,34 +598,53 @@ class PesertaWebPerpanjanganLmsTest extends TestCase
         $this->assertSame(0, Transaction::count());
     }
 
-    // ---------------------------------------------------------------- kursus tanpa durasi (L9-U2)
+    // ---------------------------------------------------------------- kursus tanpa durasi (U-11, diselesaikan oleh Course::renewableInLms)
 
-    public function test_kursus_tanpa_durasi_satu_pembelian_menjadikan_peserta_web_tanpa_batas_dan_perilaku_ini_dikunci_sampai_ada_keputusan(): void
+    public function test_kursus_tanpa_durasi_tidak_pernah_menjadikan_peserta_web_tanpa_batas_dan_tidak_ada_tombol_perpanjangan(): void
     {
-        // L9-U2 (lanjutan U-11): peserta web tetap mendapat 730 hari walau kursusnya tidak punya access_duration_days, tetapi
-        // pembelian di LMS untuk kursus tanpa durasi memberi "tanpa batas" (grantByPurchase): satu pembelian menghapus batas 730 hari.
-        // Tes ini MENGUNCI perilaku sekarang; bila pemilik memutuskan lain (mis. kursus tanpa durasi = tanpa batas juga bagi web),
-        // ubah tes ini bersama keputusannya. Syarat operasional sampai itu: isi access_duration_days semua kursus yang dijual lewat
-        // web sebelum WEB_ENROLL_ACCESS_DAYS diisi (SQL pemeriksaan ada di docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md).
+        // U-11: peserta web tetap mendapat 730 hari walau kursusnya tidak punya access_duration_days. Dulu satu pembelian di LMS untuk
+        // kursus tanpa durasi menjadikan peserta berbatas TANPA BATAS (grantByPurchase). Sejak L-9 kursus seperti itu tidak dapat
+        // diperpanjang di LMS: tidak ada tombol, ada teks + tautan admin, dan checkout lewat URL dialihkan ke kelas.
+        config(['program_pages.admin_whatsapp' => '6281200000000']);
         $course = $this->kursus(['access_duration_days' => null]);
         $user = $this->daftarWeb($course);
         $this->assertSame($this->plus(730), $this->rawEnrollment($user, $course)->expires_at);
 
         $this->atDay(701);
+
         $program = $this->teks($this->sebagai($user)->get(route('courses.show', $course->slug))->assertOk());
-        $this->assertStringContainsString('data-access-expiring', $program);
-        $this->assertStringContainsString('tanpa batas waktu', $program, 'Teks umum halaman program (tentang pembelian) menyebut tanpa batas waktu: L9-U5.');
+        $this->assertStringContainsString('data-access-admin', $program);
+        $this->assertStringContainsString('Masa akses Anda berakhir 20 Desember 2028. Hubungi admin untuk perpanjangan.', $program);
+        $this->assertStringContainsString('https://wa.me/6281200000000', $program);
+        $this->assertStringNotContainsString('data-renew-access', $program);
+        $this->assertStringNotContainsString('data-access-expiring', $program);
+        $this->assertStringNotContainsString(route('checkout.show', $course->slug), $program);
 
-        $this->belilahLewatCheckout($user, $course);
+        $dasbor = $this->teks(Livewire::actingAs($user)->test(Dashboard::class)->html());
+        $this->assertStringContainsString('Masa akses Anda berakhir 20 Desember 2028. Hubungi admin untuk perpanjangan.', $dasbor);
+        $this->assertStringNotContainsString('data-renew-access', $dasbor);
 
-        $this->assertNull($this->rawEnrollment($user, $course)->expires_at);
+        $this->sebagai($user)->get(route('checkout.show', $course->slug))
+            ->assertRedirect(route('classroom.show', $course->slug))
+            ->assertSessionHas('error', 'Masa akses Anda berakhir 20 Desember 2028. Hubungi admin untuk perpanjangan.');
+
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame($this->plus(730), $this->rawEnrollment($user, $course)->expires_at, 'Masih 730 hari, bukan NULL.');
         $this->assertTrue(Enrollment::userHasAccess($user->id, $course->id));
-        $this->assertFalse(Enrollment::findOrFail($this->rawEnrollment($user, $course)->id)->canRenew());
+
+        // Sesudah habis: tetap tidak ada jalan memperpanjang sendiri, dan akses tidak pernah menjadi tanpa batas.
+        $this->atDay(731);
+        $this->sebagai($user)->get(route('checkout.show', $course->slug))
+            ->assertRedirect(route('classroom.show', $course->slug))
+            ->assertSessionHas('error', 'Masa akses Anda berakhir 20 Desember 2028. Hubungi admin untuk perpanjangan.');
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame($this->plus(730), $this->rawEnrollment($user, $course)->expires_at);
+        $this->assertFalse(Enrollment::userHasAccess($user->id, $course->id));
     }
 
-    // ---------------------------------------------------------------- FMS (kode tidak disentuh): periode yang dibeli benar
+    // ---------------------------------------------------------------- FMS (kode tidak disentuh): penjualan biasa dan periode yang dibeli benar
 
-    public function test_perpanjangan_peserta_web_menulis_periode_akses_outbox_dari_tanggal_habis_lama_ke_yang_baru(): void
+    private function siapkanFms(): void
     {
         $this->ensureFmsL7Schema();
         config([
@@ -621,19 +654,70 @@ class PesertaWebPerpanjanganLmsTest extends TestCase
             'fms.sync_enabled' => false,
             'fms.order_limit' => 5000000,
         ]);
+    }
+
+    /** @return array{0: array<string, mixed>, 1: \Illuminate\Database\Eloquent\Collection<int, FmsOutbox>} item pertama payload dan semua baris outbox */
+    private function itemPenjualanFms(): array
+    {
+        $baris = FmsOutbox::query()->get();
+        $this->assertGreaterThanOrEqual(1, $baris->count(), 'Pelunasan menulis baris outbox.');
+
+        // Setiap baris adalah penjualan LMS biasa (lms-sales), bukan peninjauan: perpanjangan tidak diperlakukan khusus.
+        foreach ($baris as $b) {
+            $this->assertSame(FmsOutbox::KIND_SALE, $b->kind);
+            $payload = json_decode($b->payload_json, true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame('sale.paid', $payload['event']);
+            $this->assertSame('lms_checkout', $payload['source']);
+            $this->assertStringNotContainsString(FmsOutbox::REASON_ACCESS_PERIOD_MISSING, (string) $b->alasan_catatan, 'Periode akses dapat dihitung: bukan ACCESS_PERIOD_MISSING.');
+        }
+
+        return [json_decode($baris->first()->payload_json, true, 512, JSON_THROW_ON_ERROR)['items'][0], $baris];
+    }
+
+    public function test_perpanjangan_peserta_web_menulis_periode_akses_outbox_dari_tanggal_habis_lama_ke_yang_baru(): void
+    {
+        $this->siapkanFms();
         $course = $this->kursus(['fms_product_code' => 'EL-UJI-L9']);
         $user = $this->daftarWeb($course);
         $this->atDay(701);
 
-        $this->belilahLewatCheckout($user, $course);
+        $transaksi = $this->belilahLewatCheckout($user, $course);
 
-        $baris = FmsOutbox::query()->get();
-        $this->assertGreaterThanOrEqual(1, $baris->count(), 'Pelunasan menulis baris outbox.');
+        [$item, $baris] = $this->itemPenjualanFms();
         $payload = json_decode($baris->first()->payload_json, true, 512, JSON_THROW_ON_ERROR);
-        $item = $payload['items'][0];
+        $this->assertSame((int) $transaksi->getKey(), $payload['lms_transaction_id']);
+        $this->assertSame(299000, $payload['gross_amount'], 'Harga LMS.');
 
         // Dibaca per kunci dan dibandingkan sebagai instan: urutan kunci objek json tidak dijamin MySQL 8.
         $this->assertSame(Carbon::parse($this->plus(730), 'UTC')->getTimestamp(), Carbon::parse($item['access_start'])->getTimestamp(), 'access_start = tanggal habis lama');
         $this->assertSame(Carbon::parse($this->plus(730 + 365), 'UTC')->getTimestamp(), Carbon::parse($item['access_end'])->getTimestamp(), 'access_end = tanggal habis baru');
+    }
+
+    public function test_perpanjangan_sesudah_habis_menulis_periode_akses_outbox_dari_tanggal_bayar(): void
+    {
+        $this->siapkanFms();
+        $course = $this->kursus(['fms_product_code' => 'EL-UJI-L9']);
+        $user = $this->daftarWeb($course);
+        $this->atDay(731);
+
+        $this->belilahLewatCheckout($user, $course);
+
+        [$item] = $this->itemPenjualanFms();
+        $this->assertSame(Carbon::parse($this->plus(731), 'UTC')->getTimestamp(), Carbon::parse($item['access_start'])->getTimestamp(), 'access_start = tanggal bayar');
+        $this->assertSame(Carbon::parse($this->plus(731 + 365), 'UTC')->getTimestamp(), Carbon::parse($item['access_end'])->getTimestamp(), 'access_end = tanggal bayar + 365 hari');
+    }
+
+    public function test_pendaftaran_web_dan_perpanjangan_yang_tidak_dibeli_tidak_menulis_outbox_penjualan(): void
+    {
+        $this->siapkanFms();
+        $course = $this->kursus(['fms_product_code' => 'EL-UJI-L9']);
+        $gratis = $this->kursus(['price' => 0, 'fms_product_code' => 'EL-UJI-L9G']);
+        $user = $this->daftarWeb($course);
+        $this->postWebEnroll($user, $gratis)->assertOk();
+        $this->atDay(701);
+
+        $this->sebagai($user)->get(route('checkout.show', $gratis->slug))->assertRedirect(route('classroom.show', $gratis->slug));
+
+        $this->assertSame(0, FmsOutbox::query()->count(), '/enroll bukan pemicu penjualan, dan kursus gratis tidak menjual perpanjangan.');
     }
 }

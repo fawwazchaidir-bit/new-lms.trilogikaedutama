@@ -19,7 +19,8 @@ use Tests\TestCase;
  * L-9 (bagian B): penjaga teks masa akses. Peserta web kini bisa berbatas 730 hari, jadi setiap kalimat yang menyatakan atau menyiratkan
  * lama akses harus benar untuk akses tanpa batas MAUPUN berbatas. Tes ini:
  *  - memindai kata "selamanya", "seumur hidup", dan "lifetime" di kode aplikasi dan membandingkannya dengan daftar tempat yang SUDAH
- *    ditinjau (docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md bagian 5), supaya klaim akses baru tidak masuk diam-diam.
+ *    ditinjau (docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md bagian 5), supaya klaim akses baru tidak masuk diam-diam;
+ *  - memastikan kalimat "Akses selamanya" sudah hilang dari resources (U-6 selesai) dan setiap tautan ke checkout.show sudah ditinjau;
  *    Ini JARING PENGAMAN tiga kata, bukan bukti bahwa semua klaim durasi benar (frasa lain seperti "tanpa batas" ditinjau manual, bagian 5).
  *    Komentar kode PHP di app, config, dan routes tidak dihitung (bukan teks yang dibaca peserta), supaya komentar tak terkait ("masa pakai
  *    token / token lifetime") tidak memerahkan CI; tampilan (resources, lang) dan string kode tetap dihitung utuh;
@@ -33,15 +34,14 @@ class TeksMasaAksesPenjagaTest extends TestCase
 
     /**
      * Berkas yang boleh memuat kata klaim masa akses beserta jumlah KEMUNCULANNYA (bukan jumlah baris; komentar kode PHP tidak dihitung),
-     * SEMUANYA sudah ditinjau (L-9, bagian 5):
-     *  - new-enrollment.blade.php: kalimat lama hanya sebagai cadangan untuk akses tanpa batas (`$accessLine ?? '...'`);
+     * SEMUANYA sudah ditinjau (L-9, bagian 5). Kalimat "Akses selamanya" di new-enrollment.blade.php sudah dihapus (U-6 selesai), jadi
+     * email pendaftaran TIDAK ada di daftar ini lagi. Sisanya:
      *  - program_pages.php: daftar frasa TERLARANG ("seumur hidup"); session.php: kunci `'lifetime'` dan `SESSION_LIFETIME` (masa sesi login);
      *  - promo-code-manager, promos/show: masa berlaku KODE PROMO; quiz-player, payment/show: komentar JavaScript tentang tombol.
      */
     private const DITINJAU = [
         'config/program_pages.php' => 1,
         'config/session.php' => 2,
-        'resources/views/emails/new-enrollment.blade.php' => 1,
         'resources/views/livewire/admin/promo-code-manager.blade.php' => 1,
         'resources/views/livewire/classroom/quiz-player.blade.php' => 1,
         'resources/views/livewire/payment/show.blade.php' => 1,
@@ -166,12 +166,87 @@ class TeksMasaAksesPenjagaTest extends TestCase
         $this->assertSame(1, $this->hitungKataKlaim('resources/js/contoh.js', '// selamanya'));
     }
 
-    public function test_kalimat_selamanya_di_email_pendaftaran_hanya_cadangan_untuk_akses_tanpa_batas(): void
+    public function test_kalimat_akses_selamanya_tidak_ada_lagi_di_resources_dan_email_pendaftaran_memakai_variabel_tanpa_cadangan(): void
     {
+        // Instruksi L-9, "Selesai bila" butir 4: `grep -rn "selamanya" resources/views` hanya menyisakan konteks yang benar.
         $view = $this->baca('resources/views/emails/new-enrollment.blade.php');
 
-        $this->assertSame(1, substr_count($view, 'Akses selamanya ke semua materi kursus'));
-        $this->assertStringContainsString("{{ \$accessLine ?? 'Akses selamanya ke semua materi kursus' }}", $view, 'Kalimat lama hanya boleh muncul sebagai cadangan bila accessLine kosong (akses tanpa batas).');
+        $this->assertStringNotContainsStringIgnoringCase('selamanya', $view);
+        $this->assertStringContainsString('{{ $accessLine }}', $view);
+        $this->assertStringNotContainsString('$accessLine ??', $view, 'Tanpa kalimat cadangan: pemakai yang lupa variabel gagal keras.');
+
+        $sisa = [];
+        foreach (File::allFiles(resource_path()) as $file) {
+            $isi = (string) file_get_contents($file->getPathname());
+            if (preg_match_all('/selamanya/i', $isi) > 0) {
+                $sisa[str_replace('\\', '/', substr($file->getPathname(), strlen(base_path()) + 1))] = preg_match_all('/selamanya/i', $isi);
+            }
+        }
+        ksort($sisa);
+
+        // Konteks yang benar: masa berlaku KODE PROMO (promo-code-manager, promos/show) dan komentar JavaScript tentang tombol yang tidak
+        // berputar "selamanya" (quiz-player, payment/show); bukan klaim masa akses kursus.
+        $this->assertSame([
+            'resources/views/livewire/admin/promo-code-manager.blade.php' => 1,
+            'resources/views/livewire/classroom/quiz-player.blade.php' => 1,
+            'resources/views/livewire/payment/show.blade.php' => 1,
+            'resources/views/promos/show.blade.php' => 1,
+        ], $sisa, '"selamanya" hanya boleh tersisa pada konteks yang sudah ditinjau.');
+        $this->assertSame(0, preg_match('/Akses selamanya/i', implode("\n", array_map(fn ($f) => (string) file_get_contents($f->getPathname()), File::allFiles(resource_path())))));
+    }
+
+    /**
+     * Setiap tempat yang menautkan ke checkout.show sudah ditinjau: tempat yang MENAWARKAN PERPANJANGAN harus memeriksa
+     * Course::renewableInLms() (atau AccessRenewal::offer), supaya tempat baru tidak menawarkan perpanjangan tanpa syarat itu.
+     * Jumlah tautan per berkas dikunci; menambah tautan baru memaksa peninjauan ulang di sini.
+     *
+     * @return array<string, array{0: int, 1: string}>
+     */
+    public static function tautanCheckoutDitinjau(): array
+    {
+        return [
+            // Menawarkan perpanjangan DAN memeriksa syarat (lihat masing-masing berkas).
+            'resources/views/components/program/buy-button.blade.php' => [2, 'Perpanjang Akses dan Beli: kasus tidak dapat diperpanjang masuk cabang contactAdmin (tanpa tautan checkout)'],
+            'resources/views/livewire/user/dashboard.blade.php' => [2, 'Perpanjang akses: dijaga AccessRenewal::offer (OFFER_ADMIN tidak menampilkan tombol)'],
+            'resources/views/livewire/classroom/show.blade.php' => [2, 'sidebar: dijaga renewableInLms; blok "Beli Full Course" dijaga renewableInLms untuk peserta habis'],
+            'app/Notifications/ExpiringAccessReminderNotification.php' => [1, 'email pengingat: renewUrl hanya bila renewableInLms'],
+            // Bukan tawaran perpanjangan: tamu, transaksi yang sedang berjalan; CheckoutController::show mengalihkan peserta berbatas yang tidak dapat diperpanjang.
+            'app/Http/Controllers/GuestCheckoutController.php' => [6, 'alur tamu (belum punya enrollment)'],
+            'app/Notifications/AbandonedCheckoutReminderNotification.php' => [1, 'pengingat transaksi pending'],
+            'resources/views/checkout/data.blade.php' => [2, 'layar data diri tamu'],
+            'resources/views/livewire/payment/show.blade.php' => [1, 'tautan "Ubah" pada transaksi pending'],
+        ];
+    }
+
+    public function test_setiap_tautan_ke_checkout_show_sudah_ditinjau_dan_yang_menawarkan_perpanjangan_memeriksa_syarat_kursus(): void
+    {
+        $ditemukan = [];
+        foreach (['app', 'resources'] as $root) {
+            foreach (File::allFiles(base_path($root)) as $file) {
+                $isi = (string) file_get_contents($file->getPathname());
+                $jumlah = (int) preg_match_all('/route\(\s*[\'"]checkout\.show[\'"]/', $isi);
+                if ($jumlah > 0) {
+                    $ditemukan[str_replace('\\', '/', substr($file->getPathname(), strlen(base_path()) + 1))] = $jumlah;
+                }
+            }
+        }
+        ksort($ditemukan);
+
+        $diharapkan = array_map(fn (array $baris) => $baris[0], self::tautanCheckoutDitinjau());
+        ksort($diharapkan);
+        $this->assertSame($diharapkan, $ditemukan, 'Tautan baru ke checkout.show: tinjau apakah itu menawarkan perpanjangan (harus memeriksa Course::renewableInLms()) lalu daftarkan di sini.');
+
+        // Tempat yang menawarkan perpanjangan memang memeriksa syarat itu.
+        foreach ([
+            'resources/views/components/program/buy-button.blade.php' => 'contactAdmin',
+            'resources/views/livewire/user/dashboard.blade.php' => 'AccessRenewal::offer',
+            'resources/views/livewire/classroom/show.blade.php' => 'renewableInLms()',
+            'app/Notifications/ExpiringAccessReminderNotification.php' => 'renewableInLms()',
+            'app/Http/Controllers/CheckoutController.php' => 'AccessRenewal::offer',
+            'app/Http/Controllers/CourseController.php' => 'AccessRenewal::offer',
+        ] as $path => $penanda) {
+            $this->assertStringContainsString($penanda, $this->baca($path), "{$path} harus memeriksa syarat kursus ({$penanda}).");
+        }
     }
 
     // ---------------------------------------------------------------- teks yang diperbaiki dan yang dibiarkan
@@ -185,8 +260,11 @@ class TeksMasaAksesPenjagaTest extends TestCase
 
         $this->assertStringContainsString('Lama akses (hari)', $html, 'Label tidak diubah.');
         $this->assertStringContainsString('Masa akses peserta dari web utama diatur terpisah (aturan web utama, bukan isian ini), tetapi perpanjangan yang mereka beli di LMS memakai isian ini.', $html);
-        $this->assertStringContainsString('Kosong = pembelian lewat checkout LMS memberi akses tanpa batas waktu (satu pembelian juga mengubah peserta berbatas, termasuk peserta dari web utama, menjadi tanpa batas).', $html);
+        $this->assertStringContainsString('Kosong = pembelian baru lewat checkout LMS memberi akses tanpa batas waktu, dan peserta berbatas (termasuk dari web utama) tidak bisa memperpanjang lewat checkout: mereka diarahkan menghubungi admin.', $html);
+        $this->assertStringContainsString('Perpanjangan di LMS hanya tersedia untuk kursus terbit, berbayar, dan berlama akses.', $html);
+        $this->assertStringContainsString('Jangan mengosongkan isian ini untuk kursus yang sedang dijual', $html);
         $this->assertStringNotContainsString('Kosong = akses tanpa batas waktu.', $html);
+        $this->assertStringNotContainsString('satu pembelian juga mengubah peserta berbatas', $html, 'Kalimat tahap 1 itu tidak benar lagi: pembelian tidak lagi mengubah peserta berbatas menjadi tanpa batas.');
         $this->assertStringNotContainsString('peserta yang sudah terdaftar dan peserta dari web utama tidak berubah', $html);
     }
 

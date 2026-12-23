@@ -215,7 +215,14 @@ class TanggalMasaAksesHariWibTest extends TestCase
     {
         $tanggal = Carbon::parse('2028-12-20 17:30:00', 'UTC');
 
-        $this->assertSame('Akses ke semua materi kursus sampai 21 Desember 2028', NewEnrollmentNotification::accessLine($tanggal));
+        $this->assertSame(
+            'Akses ke semua materi kursus sampai 21 Desember 2028. Perpanjangan tersedia di LMS menjelang masa akses berakhir.',
+            NewEnrollmentNotification::accessLine($tanggal, true)
+        );
+        $this->assertSame(
+            'Akses ke semua materi kursus sampai 21 Desember 2028. Hubungi admin untuk perpanjangan.',
+            NewEnrollmentNotification::accessLine($tanggal, false)
+        );
         $this->assertSame('UTC', $tanggal->getTimezone()->getName());
         $this->assertSame('2028-12-20 17:30:00', $tanggal->format('Y-m-d H:i:s'));
     }
