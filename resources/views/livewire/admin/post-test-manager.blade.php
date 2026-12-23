@@ -88,7 +88,7 @@
         {{-- Bank Soal --}}
         <div class="md:col-span-2 bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
             <label class="block text-sm font-medium text-amber-800 mb-1">
-                🎲 Bank Soal — Jumlah Soal Acak per Percobaan
+                🎲 Bank Soal — Jumlah soal per percobaan (total)
             </label>
             <input type="number" wire:model="random_questions_count" min="1"
                 class="w-full md:w-48 border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
@@ -98,11 +98,37 @@
                 Setiap percobaan peserta mendapat soal acak dari bank. Total soal di bank saat ini: <strong>{{ $poolSize }}</strong>.
             </p>
 
-            @if($moduleBankActive)
+            @if($moduleBankActive && $totalSummary)
+                {{-- L-11: jumlah total terisi + ada soal terpetakan = dibagi rata ke semua UK. Semua angka dari PostTest::moduleQuotaPlan() yang sama dengan pengundian. --}}
+                @php
+                    $sebaranUk = collect($totalSummary['groups'])->map(fn ($g) => "{$g[0]} UK × {$g[1]} soal")->implode(', ');
+                @endphp
+                <p class="text-xs text-emerald-700 mt-2 font-medium" data-status-total>
+                    ✅ Tiap percobaan mendapat {{ $totalSummary['per_attempt'] }} dari {{ $poolSize }} soal, dibagi rata ke {{ $totalSummary['modules'] }} UK ({{ $sebaranUk }}){{ $totalSummary['unmapped'] > 0 ? ", ditambah {$totalSummary['unmapped']} soal belum dipetakan" : '' }}.
+                </p>
+                @if($totalSummary['below_minimum'])
+                    <p class="mt-2 p-3 bg-white border border-amber-300 rounded-lg text-xs text-amber-800" data-peringatan-total-minimum>
+                        ⚠️ Jumlah tersimpan ({{ $totalSummary['n'] }}) kurang dari minimum {{ $totalSummary['minimum'] }}: {{ $totalSummary['modules'] }} UK masing-masing 1 soal, ditambah {{ $totalSummary['unmapped'] }} soal yang belum dipetakan
+                        (soal diarsipkan, dihapus, atau dipindah sesudah disimpan). Peserta tetap mendapat {{ $totalSummary['per_attempt'] }} soal. Ubah angka di atas lalu simpan.
+                    </p>
+                @endif
+                @if($totalSummary['above_bank'])
+                    <p class="mt-2 p-3 bg-white border border-amber-300 rounded-lg text-xs text-amber-800" data-peringatan-total-bank>
+                        ⚠️ Jumlah tersimpan ({{ $totalSummary['n'] }}) lebih besar dari jumlah soal di bank ({{ $totalSummary['bank'] }})
+                        (soal diarsipkan atau dihapus sesudah disimpan). Peserta mendapat semua {{ $totalSummary['bank'] }} soal. Ubah angka di atas lalu simpan.
+                    </p>
+                @endif
+                @if($allow_retry && $totalSummary['all_full'])
+                    <p class="mt-2 p-3 bg-white border border-amber-300 rounded-lg text-xs text-amber-800" data-peringatan-total-variasi>
+                        ⚠️ Tiap UK mengambil semua soalnya, sehingga percobaan berikutnya berisi soal yang sama (tidak ada variasi).
+                        Isi jumlah yang lebih kecil dari {{ $totalSummary['bank'] }} agar tiap percobaan berbeda.
+                    </p>
+                @endif
+            @elseif($moduleBankActive)
                 <p class="text-xs text-emerald-700 mt-2 font-medium">
                     ✅ Bank Soal per Unit Kompetensi aktif: tiap percobaan mendapat {{ $questionsPerAttempt }} dari {{ $poolSize }} soal,
-                    diambil acak dari tiap UK sesuai kuota di bagian "Daftar Soal". Kolom jumlah di atas <strong>tidak dipakai</strong> selama ada soal yang dipetakan ke UK;
-                    soal yang belum dipetakan selalu ikut semua pada tiap percobaan.
+                    diambil acak dari tiap UK sesuai kuota di bagian "Daftar Soal"; soal yang belum dipetakan selalu ikut semua pada tiap percobaan.
+                    Isi jumlah total di atas untuk membagi rata ke semua UK.
                 </p>
             @elseif($allow_retry)
                 @if($postTest && $effectiveBankCount)
@@ -227,7 +253,7 @@
                 @if($unmappedCount > 0 && $modules->count() > 0)
                     <div class="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
                         ⚠️ {{ $unmappedCount }} soal belum dipetakan ke Unit Kompetensi.
-                        @if($moduleBankActive) Soal ini selalu ikut semua pada tiap percobaan (tidak diacak). @endif
+                        @if($moduleBankActive) Soal ini selalu ikut semua pada tiap percobaan (tidak diacak){{ $totalSummary ? ' dan dihitung di dalam jumlah total' : '' }}. @endif
                         Pilih soal lalu pindahkan ke UK yang sesuai.
                     </div>
                 @endif
@@ -249,7 +275,7 @@
                     </select>
                     @if(!$showArchive)
                         <button wire:click="moveSelectedQuestions"
-                            @if(!$moduleBankActive) wire:confirm="Memetakan soal ke UK mengaktifkan Bank Soal per UK: jumlah soal acak manual di Pengaturan tidak dipakai lagi, dan soal yang belum dipetakan akan selalu ikut semua. Lanjutkan?" @endif
+                            @if(!$moduleBankActive) wire:confirm="Memetakan soal ke UK mengaktifkan Bank Soal per UK: jumlah soal per percobaan di Pengaturan (bila diisi) menjadi jumlah total yang dibagi rata ke semua UK, dan soal yang belum dipetakan akan selalu ikut semua. Lanjutkan?" @endif
                             class="px-3 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-medium hover:bg-gray-900">Pindahkan ke UK</button>
                     @endif
                 @endif
@@ -286,13 +312,22 @@
                                 <div class="flex items-center gap-2 text-xs text-gray-600">
                                     <span>Per percobaan:
                                         <strong>{{ $section['quota'] ?? 0 }}</strong>
-                                        <span class="text-gray-400">({{ $section['manual'] ? 'manual' : 'otomatis' }})</span>
+                                        <span class="text-gray-400">({{ $totalSummary ? 'bagi rata' : ($section['manual'] ? 'manual' : 'otomatis') }})</span>
                                     </span>
                                     @if($section['pool'] > 0)
-                                        <input type="number" min="1" max="{{ $section['pool'] }}"
-                                            wire:model="quotaInputs.{{ $section['module_id'] }}"
-                                            class="w-16 border border-gray-300 rounded px-2 py-1 text-xs" placeholder="auto">
-                                        <button wire:click="saveQuota({{ $section['module_id'] }})" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs hover:bg-indigo-700">Atur</button>
+                                        @if($totalSummary)
+                                            {{-- L-11: jumlah total terisi, kuota per UK diatur dari sana. Kuota manual tersimpan tidak dihapus dan berlaku lagi bila jumlah total dikosongkan. --}}
+                                            <input type="number" disabled data-kuota-input
+                                                class="w-16 border border-gray-300 rounded px-2 py-1 text-xs bg-gray-100 text-gray-400 cursor-not-allowed" placeholder="auto"
+                                                title="Kuota manual yang tersimpan tidak dihapus dan berlaku lagi bila jumlah total dikosongkan.">
+                                            <button type="button" disabled data-kuota-atur class="px-2 py-1 bg-gray-200 text-gray-500 rounded text-xs cursor-not-allowed">Atur</button>
+                                            <span class="text-gray-400" data-kuota-diatur-total>diatur dari jumlah total</span>
+                                        @else
+                                            <input type="number" min="1" max="{{ $section['pool'] }}"
+                                                wire:model="quotaInputs.{{ $section['module_id'] }}"
+                                                class="w-16 border border-gray-300 rounded px-2 py-1 text-xs" placeholder="auto">
+                                            <button wire:click="saveQuota({{ $section['module_id'] }})" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs hover:bg-indigo-700">Atur</button>
+                                        @endif
                                     @endif
                                 </div>
                                 @error('quotaInputs.' . $section['module_id']) <span class="text-red-500 text-xs w-full">{{ $message }}</span> @enderror

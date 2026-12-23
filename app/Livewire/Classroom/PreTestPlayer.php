@@ -6,6 +6,7 @@ use App\Models\PostTest;
 use App\Models\PostTestAttempt;
 use App\Models\PostTestAnswer;
 use App\Livewire\Classroom\Concerns\ProtectsTestAttempt;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -36,8 +37,13 @@ class PreTestPlayer extends Component
     }
 
     /**
-     * Load questions — uses the locked snapshot if an attempt exists,
-     * otherwise loads all questions (preview mode).
+     * Load questions — uses the locked snapshot if an attempt exists.
+     *
+     * L-11: SEBELUM percobaan dibuat ($currentAttempt kosong) komponen TIDAK lagi memuat seluruh bank beserta opsinya. Layar
+     * sebelum mulai (satu-satunya tampilan tanpa percobaan, termasuk saat admin/instruktur membuka kelas dalam mode pratinjau)
+     * hanya butuh jumlahnya, yang dibaca view dari $preTest->questionsPerAttempt(), bukan isi bank: peserta tidak boleh melihat
+     * ("40 Soal" padahal hanya mengerjakan 20) maupun menerima soal di luar yang akan diundi. Soal yang dikerjakan selalu
+     * berasal dari snapshot percobaan (generateQuestionsForAttempt di startAttempt).
      */
     protected function loadQuestions()
     {
@@ -45,13 +51,7 @@ class PreTestPlayer extends Component
             // Load from locked snapshot (BNSP integrity)
             $this->questions = $this->preTest->getLockedQuestionsForAttempt($this->currentAttempt);
         } else {
-            $questions = $this->preTest->questions()->with('options')->get();
-
-            if ($this->preTest->shuffle_questions) {
-                $questions = $questions->shuffle();
-            }
-
-            $this->questions = $questions;
+            $this->questions = new EloquentCollection();
         }
 
         // Initialize answers

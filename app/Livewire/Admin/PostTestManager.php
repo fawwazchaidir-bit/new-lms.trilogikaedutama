@@ -144,7 +144,25 @@ class PostTestManager extends Component
 
         // Bank Soal: jumlah soal per percobaan harus lebih kecil dari bank agar tiap percobaan berbeda
         $pool = $this->postTest ? $this->postTest->questions()->count() : 0;
-        if (!($this->postTest?->usesModuleBank()) && $this->allow_retry && $this->random_questions_count && $pool > 0 && (int) $this->random_questions_count >= $pool) {
+        $jumlah = filled($this->random_questions_count) ? (int) $this->random_questions_count : 0;
+        $bank = ($jumlah >= 1 && $this->postTest) ? $this->postTest->bankBreakdown() : null;
+
+        if ($bank && $bank['modules'] > 0) {
+            // L-11: ada soal AKTIF yang dipetakan ke UK, jadi angka ini adalah jumlah TOTAL soal yang diterima peserta, dibagi rata ke
+            // semua UK (PostTest::moduleQuotaPlan). Bank dibaca dari database di sini, bukan dari properti publik yang bisa dipalsukan.
+            // Mengulang dengan semua soal terambil (tanpa variasi) hanya diperingatkan di blok Bank Soal (totalSummary), tidak ditolak.
+            $minimum = $bank['modules'] + $bank['unmapped'];
+
+            if ($jumlah > $bank['bank']) {
+                $this->addError('random_questions_count', "Tidak boleh lebih dari jumlah soal di bank ({$bank['bank']}).");
+                return;
+            }
+
+            if ($jumlah < $minimum) {
+                $this->addError('random_questions_count', "Minimal {$minimum}: {$bank['modules']} UK masing-masing 1 soal, ditambah {$bank['unmapped']} soal yang belum dipetakan.");
+                return;
+            }
+        } elseif (!($this->postTest?->usesModuleBank()) && $this->allow_retry && $this->random_questions_count && $pool > 0 && (int) $this->random_questions_count >= $pool) {
             $this->addError('random_questions_count', "Harus lebih kecil dari jumlah soal di bank ({$pool}) agar tiap percobaan mendapat soal berbeda.");
             return;
         }
@@ -879,6 +897,10 @@ class PostTestManager extends Component
             ? collect($this->postTest->moduleQuotaPlan())->keyBy('module_id')
             : collect();
 
+        // L-11: ringkasan mode "total dibagi rata" (jumlah per percobaan terisi + ada soal terpetakan) dari rencana yang SAMA dengan
+        // pengundian, jadi angka di layar = jumlah soal di snapshot peserta. null bila mode itu tidak berlaku.
+        $totalSummary = $moduleBankActive ? $this->postTest->totalQuotaSummary($plan->values()->all()) : null;
+
         // Kelompokkan soal per UK: semua UK kursus (termasuk yang kosong), lalu soal yang belum dipetakan
         $byModule = $questions->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
         $activeBy = $activeAll->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
@@ -919,6 +941,7 @@ class PostTestManager extends Component
             'modules' => $modules,
             'sections' => $sections,
             'moduleBankActive' => $moduleBankActive,
+            'totalSummary' => $totalSummary,
             'lockedQuestionIds' => PostTestQuestion::usedInCompletedAttempts($questions->pluck('id')->all()),
             // Soal arsip yang masih ada di percobaan peserta yang belum selesai: tombol Hapus disembunyikan (hanya tab Arsip).
             'runningQuestionIds' => $showArchive ? PostTestQuestion::usedInRunningAttempts($questions->pluck('id')->all()) : [],
