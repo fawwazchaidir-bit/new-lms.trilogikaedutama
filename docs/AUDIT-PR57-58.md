@@ -48,3 +48,15 @@ Perubahan yang perlu disetujui pemilik:
 - butir 6: setujui terbatas, yaitu keputusan FMS berlaku untuk hal-hal di sisi FMS (akuntansi, penomoran, penerimaan). Perubahan yang menyentuh perilaku LMS tetap harus dicatat di §10 dan diaudit.
 
 Setelah disetujui, kontrak v1.1 harus disalin identik ke repo FMS, sama seperti v1.
+
+## Keputusan pemilik dan merge (23 Des 2026)
+
+- **Pemilik MENYETUJUI kontrak v1.1** dengan dua syarat dari saran auditor:
+  1. **Transaksi Januari:** finance mengukur volume penjualan LMS bertanggal Januari pada minggu pertama Januari. Bila besar, alat tutup massal outbox (L7-3) dibuat sebelum go-live.
+  2. **Klausul #133:** keputusan FMS berlaku untuk urusan sisi FMS (akuntansi, penomoran, penerimaan). Perubahan yang menyentuh perilaku LMS tetap dicatat di §10 kontrak dan diaudit.
+- Di-merge: #58 (`06d39d9`) dan #57 (`9910be5`). Kode di `main` sama dengan head #58 yang diuji (MySQL 8: 4.200 lulus). Selisihnya hanya berkas kontrak.
+- **Tindak lanjut penyusun kontrak:**
+  - ubah status kepala berkas dari "USULAN" menjadi "DISETUJUI pemilik 23 Des 2026";
+  - tambahkan kedua syarat di atas ke baris §10 "Revisi v1.1" dan §8 butir 12;
+  - salin berkas final itu identik ke `docs/` repo FMS.
+  - SHA-256 berkas di `main` saat ini diawali `d6f3fb895b019646`; akan berubah setelah tindak lanjut ini.
