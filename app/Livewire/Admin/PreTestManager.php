@@ -12,7 +12,11 @@ use Livewire\Attributes\Locked;
 
 class PreTestManager extends Component
 {
+    /** L-11: dikunci (pola PostTestManager). Kursus dan Pre-Test yang dikelola hanya boleh diatur server, tidak dari klien. */
+    #[Locked]
     public Course $course;
+
+    #[Locked]
     public ?PostTest $preTest = null;
     
     // Pre-Test form
@@ -55,6 +59,26 @@ class PreTestManager extends Component
 
         $this->course = $course;
         $this->loadPreTest();
+    }
+
+    /**
+     * L-11 (menutup K17): kepemilikan kursus dibaca ulang di SETIAP permintaan Livewire lanjutan, bukan hanya saat halaman
+     * dimuat (pola PostTestManager). Snapshot dan properti publik tidak tepercaya: instruktur lain yang memegang snapshot, atau
+     * instruktur yang kepemilikannya/perannya dicabut di tengah sesi, tidak boleh lagi mengubah pengaturan atau soal Pre-Test.
+     *
+     * Sedikit lebih ketat daripada PostTestManager (usulan L11-U6): pemilik kursus harus MASIH berperan instruktur. Tanpa itu,
+     * pengguna yang perannya dicabut (diturunkan menjadi siswa) tetapi masih tercatat sebagai instructor_id lolos dan terus bisa
+     * menghapus soal dari snapshot lamanya. Halaman ini hanya dapat dibuka admin/instruktur (middleware rute), sehingga pemilik
+     * yang sah tidak terpengaruh.
+     */
+    public function hydrate(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user && ($user->hasRole('admin') || ($user->hasRole('instructor') && $this->course->instructor_id === $user->id)),
+            403,
+            'Unauthorized action.'
+        );
     }
     
     public function loadPreTest()
