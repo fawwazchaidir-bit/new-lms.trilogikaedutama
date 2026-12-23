@@ -1,6 +1,6 @@
-# Instruksi Developer L-11 — Bank Soal untuk Pre-Test, dan pemeriksaan hak akses di admin Pre-Test
+# Instruksi Developer L-11 — Bank Soal Pre-Test, jumlah total Post-Test dibagi rata per UK, dan hak akses admin Pre-Test
 
-Tanggal: 23 Des 2026 · Basis: `main` @ `5c2bf71` · Pemberi tugas: pemilik (Fawwaz)
+Tanggal: 23 Des 2026 (§2.4 ditambahkan atas permintaan pemilik) · Basis: `main` @ `5c2bf71` · Pemberi tugas: pemilik (Fawwaz)
 Target: rilis sesudah 30–31 Des. **Jangan masuk paket rilis `442630f`.**
 
 ## 1. Latar belakang
@@ -63,10 +63,65 @@ Hasil pemeriksaan auditor di `main`:
   - Cek ulang setiap tempat yang mengisi `$this->preTest`, misalnya `savePreTest()` dan `loadPreTest()`. Pengisian dari server tetap boleh untuk properti `#[Locked]`.
 - Semua aksi soal (`openQuestionModal`, `saveQuestion`, `deleteQuestion`, `updateQuestionOrder`, impor massal) sudah dibatasi ke `$this->preTest->questions()`. **Pertahankan pembatasan itu.**
 
+### 2.4 Post-Test: "Jumlah soal per percobaan" berlaku juga saat soal dipetakan ke UK (dibagi rata)
+
+**Masalah (dilaporkan pemilik 23 Des, dengan tangkapan layar):** admin mengisi 40, tetapi karena soal sudah dipetakan ke UK, kolom itu diabaikan (`moduleQuotaPlan()` tidak membaca `random_questions_count`). Peserta malah menerima **95 dari 124 soal**, yaitu ±70% otomatis per UK ditambah semua soal yang belum dipetakan.
+
+**Keputusan pemilik:** jumlah yang diisi admin adalah **jumlah total soal yang diterima peserta**, dibagi **rata** ke semua UK. Contoh: 125 soal dalam 12 UK, diisi 40, maka 40 : 12 = 3 sisa 4. Hasilnya 4 UK mendapat 4 soal dan 8 UK mendapat 3 soal.
+
+**Aturan (ubah `PostTest::moduleQuotaPlan()`; `pickQuestionsPerModule()` dan snapshot tetap):**
+
+1. **Bila `random_questions_count` = N terisi dan ada soal yang dipetakan ke UK**, mode **"total dibagi rata"** berlaku:
+   - **Soal yang belum dipetakan (kelompok 0) tetap ikut semua**, dan **dihitung di dalam N**. Sisa untuk UK: `R = N − jumlah soal belum dipetakan`.
+   - **Pembagian:** UK yang dihitung hanya yang punya ≥ 1 soal aktif; jumlahnya `U`.
+     - Setiap UK mendapat `floor(R / U)`.
+     - Sisa `R mod U` dibagikan +1 ke UK dengan **bank terbesar lebih dulu**; bila bank sama besar, ikuti **urutan modul di kursus**. Hasilnya harus deterministik (tidak acak), supaya tampilan admin sama dengan yang diterima peserta.
+   - **Batas bank per UK:** kuota UK tidak boleh melebihi jumlah soal aktif UK itu. Kelebihannya **dibagikan ulang** dengan aturan yang sama ke UK lain yang masih punya soal, sampai R habis atau semua UK penuh.
+   - **Kuota manual per UK diabaikan** dalam mode ini. Data di `post_test_module_quotas` **tidak dihapus**, supaya kembali berlaku bila N dikosongkan.
+   - `manual` pada baris rencana bernilai `false`. Tambahkan penanda baru, misalnya `'mode' => 'total'`, supaya tampilan bisa membedakannya.
+2. **Bila N kosong**, perilaku lama tidak berubah: kuota manual per UK, atau otomatis ±70%, ditambah semua soal belum dipetakan.
+3. **Tanpa pemetaan UK sama sekali**, perilaku lama tidak berubah (`effectiveBankCount()`).
+
+**Validasi di `PostTestManager::savePostTest()`**, saat ada soal yang dipetakan ke UK:
+- `N ≥ jumlah soal belum dipetakan + U` (minimal 1 soal per UK). Pesan: "Minimal {X}: {U} UK masing-masing 1 soal, ditambah {k} soal yang belum dipetakan."
+- `N ≤ jumlah soal aktif di bank`. Pesan: "Tidak boleh lebih dari jumlah soal di bank ({M})."
+- Validasi lama "harus lebih kecil dari bank bila boleh mengulang" tetap berlaku untuk mode tanpa UK. Untuk mode UK: bila boleh mengulang dan **setiap** UK kuotanya sama dengan banknya (tidak ada variasi), tampilkan **peringatan**, bukan penolakan.
+- Bila sesudah disimpan soal diarsipkan, dihapus, atau dipindah sehingga N tidak lagi memenuhi batas: **jangan gagal saat peserta memulai**.
+  - N di bawah batas minimum: tetap 1 per UK ditambah semua soal belum dipetakan.
+  - N di atas bank: ambil semua.
+  - Admin melihat peringatan kuning di blok Bank Soal.
+
+**Tampilan admin (`post-test-manager.blade.php` ±baris 88-120):**
+- Judul kolom menjadi **"Jumlah soal per percobaan (total)"**. Kolom ini **tidak lagi bertuliskan "tidak dipakai"**.
+- **Status hijau** dalam mode total: "Tiap percobaan mendapat **N** dari **M** soal, dibagi rata ke **U** UK ({a} UK × {x} soal, {b} UK × {x+1} soal){, ditambah k soal belum dipetakan}." Angka harus berasal dari `moduleQuotaPlan()` yang sama dengan yang dipakai saat pengundian.
+- **Di bagian "Daftar Soal"**, dalam mode total:
+  - kotak kuota per UK dan tombol **Atur** **dinonaktifkan**, dengan teks "diatur dari jumlah total";
+  - label "Per percobaan: X" tetap tampil dengan keterangan "(bagi rata)".
+- **Bila N kosong**, tampilan lama tetap. Ganti kalimat penutup hijau menjadi: "Isi jumlah total di atas untuk membagi rata ke semua UK."
+
+**Dampak pada Post-Test yang sudah ada (WAJIB dicantumkan di PR dan checklist rilis):**
+- Setiap Post-Test yang **sudah** punya `random_questions_count` terisi **dan** soal terpetakan ke UK akan **langsung berubah** jumlah soalnya saat kode ini dirilis. Contohnya kursus di laporan pemilik: dari 95 menjadi 40.
+- Percobaan yang sudah dibuat tidak terpengaruh, karena memakai snapshot.
+- Sertakan kueri baca untuk dijalankan ops **sebelum** deploy:
+
+  ```sql
+  SELECT pt.id, pt.course_id, pt.type, pt.random_questions_count,
+         COUNT(q.id) AS bank_aktif,
+         SUM(q.course_module_id IS NOT NULL) AS terpetakan
+  FROM post_tests pt
+  JOIN post_test_questions q ON q.post_test_id = pt.id AND q.archived_at IS NULL
+  WHERE pt.type = 'post_test' AND pt.random_questions_count IS NOT NULL
+  GROUP BY pt.id, pt.course_id, pt.type, pt.random_questions_count
+  HAVING terpetakan > 0;
+  ```
+
+- Pemilik memeriksa daftarnya. Untuk kursus yang tidak ingin berubah, admin mengosongkan kolom itu sesudah deploy.
+
 ## 3. Batasan
 
 - **Tanpa migrasi.** Tidak menyentuh kode uang (D3), `Enrollment.php`, maupun logika Post-Test.
 - **Pemetaan soal Pre-Test ke UK/modul tidak termasuk tugas ini.** Pre-Test tetap satu bank tanpa kuota per UK.
+- §2.4 hanya mengubah **perhitungan kuota** (`moduleQuotaPlan()`), validasi, dan tampilan admin. Pengundian (`pickQuestionsPerModule`, prioritas soal yang belum pernah muncul), snapshot, penilaian, skor per UK, dan arsip soal **tidak diubah**.
 - **Pre-Test yang sudah berjalan:** percobaan yang sudah dibuat tetap memakai snapshot lamanya (semua soal). Pengaturan baru hanya berlaku untuk percobaan yang **dimulai sesudah** disimpan.
 - **Jangan mengubah test lama.**
 
@@ -82,7 +137,17 @@ Hasil pemeriksaan auditor di `main`:
    - instruktur kursus lain yang memanggil aksi Livewire `PreTestManager` (misalnya `deleteQuestion`, `savePreTest`) dengan snapshot curian mendapat 403;
    - pengguna yang perannya dicabut di tengah sesi mendapat 403 pada permintaan berikutnya;
    - mengubah `course`/`preTest` dari klien ditolak (`#[Locked]`).
-8. **Regresi Post-Test:** test Post-Test/Bank Soal yang ada tetap lulus tanpa diubah.
+8. **Regresi Post-Test:** test Post-Test/Bank Soal yang ada tetap lulus tanpa diubah. Test yang secara sengaja mengunci perilaku lama "kolom jumlah diabaikan saat ada pemetaan UK", bila ada, **boleh diperbarui khusus untuk butir itu**, dan disebutkan satu per satu di deskripsi PR beserta alasannya.
+9. **Bagi rata (§2.4):** 125 soal di 12 UK (masing-masing ≥ 4 soal), N = 40, tanpa soal belum dipetakan:
+   - rencana 4 UK × 4 soal dan 8 UK × 3 soal (total 40); UK yang mendapat 4 adalah yang banknya terbesar, lalu urutan modul;
+   - snapshot peserta berisi tepat 40 soal dengan jumlah per UK sesuai rencana.
+10. **Batas bank UK:** satu UK hanya punya 2 soal, N = 40, 12 UK. UK itu mendapat 2, sisanya dibagikan ulang ke UK lain, dan total tetap 40.
+11. **Soal belum dipetakan:** 5 soal belum dipetakan, N = 40, 12 UK. Peserta mendapat 5 soal belum dipetakan + 35 dibagi ke 12 UK (35 : 12 = 2 sisa 11, jadi 11 UK × 3 dan 1 UK × 2), total 40.
+12. **Validasi:** N = 10 dengan 12 UK ditolak (minimal 12). N lebih besar dari bank aktif ditolak.
+13. **Kuota manual tersimpan:** kuota manual per UK yang sudah ada diabaikan saat N terisi, tidak terhapus, dan berlaku kembali setelah N dikosongkan.
+14. **N kosong:** hasilnya sama persis dengan perilaku sebelum L-11 (kuota manual/otomatis).
+15. **Tampilan:** status hijau menampilkan angka yang sama dengan jumlah soal di snapshot peserta; kotak kuota per UK nonaktif dalam mode total.
+16. **Arsip:** soal arsip tidak dihitung di bank UK maupun di M, dan pembagian memakai soal aktif saja.
 
 ## 5. Selesai bila
 
@@ -90,6 +155,8 @@ Hasil pemeriksaan auditor di `main`:
 - [ ] Peserta Pre-Test menerima tepat N soal acak dari bank, dan skornya 0–100 dari N soal itu.
 - [ ] Layar sebelum mulai menampilkan N, bukan jumlah bank.
 - [ ] `PreTestManager` memeriksa hak akses di `hydrate()`, dan `course`/`preTest` diberi `#[Locked]`.
+- [ ] Post-Test dengan soal terpetakan ke UK: jumlah total N dibagi rata ke UK sesuai §2.4. Tampilan admin menunjukkan angka yang sama dengan yang diterima peserta, dan kotak kuota per UK nonaktif dalam mode total.
+- [ ] Kueri dampak §2.4 dicantumkan di deskripsi PR.
 - [ ] Semua test baru di §4 lulus. Seluruh suite lulus di MySQL 8 dan GitHub CI hijau.
 - [ ] Bundel CSS di-build ulang bila ada kelas Tailwind baru (`npm run build`, kosongkan `storage/framework/views` dulu).
 - [ ] Satu PR, judul diawali `L-11:`.
@@ -97,4 +164,8 @@ Hasil pemeriksaan auditor di `main`:
 ## 6. Untuk dikonfirmasi pemilik (tulis di `docs/paket-e/USULAN-KEPUTUSAN-L11.md` bila ada penyimpangan)
 
 - **L11-U1:** Pre-Test tanpa jumlah otomatis. Hanya angka yang diisi admin yang berlaku (berbeda dari Post-Test yang otomatis ±70% saat boleh mengulang). Saran auditor: **ya**, karena Pre-Test hanya satu kali percobaan.
+- **L11-U3:** dalam mode total, **soal yang belum dipetakan tetap ikut semua dan dihitung di dalam N**, sehingga angka yang diisi admin selalu sama dengan jumlah yang diterima peserta. Saran auditor: **ya**. Alternatifnya, petakan atau arsipkan semua soal yang belum dipetakan.
+- **L11-U4:** sisa pembagian (+1 soal) diberikan ke UK dengan **bank terbesar lebih dulu**, lalu urutan modul. Alternatif lain adalah urutan modul saja.
+- **L11-U5:** dalam mode total, **kuota manual per UK diabaikan** (tidak bisa dicampur). Bila suatu saat perlu bobot berbeda per UK, kosongkan N dan atur kuota per UK seperti sekarang.
+- **L11-U6:** Post-Test yang **sudah** mengisi kolom jumlah dan memakai pemetaan UK akan **berubah jumlah soalnya** begitu rilis (contoh 95 menjadi 40). Daftar kursusnya diambil dengan kueri §2.4 sebelum deploy.
 - **L11-U2:** Pre-Test dan Post-Test tetap memakai **bank terpisah**. Bila pemilik ingin Pre-Test mengambil dari bank Post-Test, itu tugas terpisah.
