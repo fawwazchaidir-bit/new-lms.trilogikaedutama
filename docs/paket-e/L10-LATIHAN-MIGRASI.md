@@ -167,6 +167,7 @@ Suite tes (`php artisan test`) memakai `migrate:fresh` yang sama di kedua DB; `A
 | `migrate:fresh`, `rollback --step=1`, dan migrate ulang di MySQL 8 | Terbukti (bagian di atas) |
 | Kode L-10 terpasang SEBELUM `migrate`: pemutar, halaman kelas, kurikulum, dan halaman admin tetap jalan | Terbukti oleh tes (kolom dibuang sungguhan lalu skema dipulihkan) |
 | Perlindungan "soal arsip tidak diundi" aktif tanpa `migrate` | **Tidak**: jalankan migrate sebelum mengumumkan fitur ke admin |
+| Mundur KODE ke versi sebelum L-10 sementara kolom arsip sudah ada | **Berbahaya, tidak dilatih**: kode lama tidak menyaring `archived_at`, jadi semua soal arsip diundi lagi tanpa pemberitahuan. SOP dan `deploy-lms.sh` tidak pernah mundurkan basis data. Mundurkan juga migrasinya (`migrate:rollback --step=1`, soal arsip kembali aktif) atau tetap di kode L-10 (lihat dokumen L-10 bagian 5) |
 | MySQL 8 sungguhan (hosting produksi) | **Belum dilatih**; yang dipakai replika CI MySQL 8.0.46 |
 | Waktu `ALTER` pada tabel produksi yang sebenarnya | **Tidak diukur** (36 baris sintetis: puluhan sampai ratusan milidetik per langkah, termasuk FK); jalankan di luar jam ujian |
 | Cadangan DB sebelum `migrate` di produksi | Tanggung jawab operator (SOP langkah 6); tidak dilatih di sini |

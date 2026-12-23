@@ -1,6 +1,6 @@
 # Usulan keputusan L-10 (hapus modul yang jelas, arsip soal Post-Test, sidebar)
 
-Dokumen pendamping `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`. Keputusan pemilik 23 Des 2026 (fitur arsip soal, aturan penolakan hapus modul tidak berubah, Pre-Test tidak wajib) dipakai apa adanya dan tidak dibuka lagi di sini. Yang di bawah ini adalah hal yang belum diputuskan atau yang menyimpang dari kata instruksi. Untuk tiap butir tertulis pilihan bawaan yang SUDAH dipakai di kode (yang paling konservatif), alasannya, dan dampaknya bila diubah. Tidak ada yang menghalangi rilis kode; **K2 (urutan rilis) dan K6 (risiko hapus soal) perlu diketahui pemilik sebelum rilis.**
+Dokumen pendamping `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`. Keputusan pemilik 23 Des 2026 (fitur arsip soal, aturan penolakan hapus modul tidak berubah, Pre-Test tidak wajib) dipakai apa adanya dan tidak dibuka lagi di sini. Yang di bawah ini adalah hal yang belum diputuskan atau yang menyimpang dari kata instruksi. Untuk tiap butir tertulis pilihan bawaan yang SUDAH dipakai di kode (yang paling konservatif), alasannya, dan dampaknya bila diubah. Tidak ada yang menghalangi rilis kode; **K2 (urutan rilis) dan K6 (risiko hapus soal aktif) perlu diketahui pemilik sebelum rilis, dan rilis ini perlu `npm run build` karena dua kelas Tailwind baru (`left-4`, `sm:left-auto`; dokumen utama bagian 8).**
 
 | ID | Judul | Perlu dijawab sebelum rilis? |
 |---|---|---|
@@ -9,7 +9,7 @@ Dokumen pendamping `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`. Keputusan p
 | K3 | `archived_by`: FK atau kolom biasa | tidak |
 | K4 | Indeks untuk `archived_at` | tidak |
 | K5 | Memulihkan soal arsip yang modulnya sudah dihapus | tidak |
-| K6 | Hapus soal arsip dan soal terkunci | **diketahui** (risiko lama yang naik) |
+| K6 | Hapus soal arsip dan soal terkunci | **diketahui** (risiko lama pada soal aktif tetap) |
 | K7 | Fallback percobaan tanpa snapshot | tidak |
 | K8 | Mulai percobaan saat semua soal diarsipkan | tidak |
 | K9 | Cara menampilkan pesan hasil | tidak |
@@ -23,6 +23,10 @@ Dokumen pendamping `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`. Keputusan p
 | K17 | Pre-Test (instruksi 2.5 butir 7) | tidak |
 | K18 | Soal mana yang boleh diarsipkan | tidak |
 | K19 | Urutan baris skor per UK setelah sebuah UK dihapus | tidak |
+| K20 | Percobaan ulang transaksi arsip saat kebuntuan | tidak |
+| K21 | Hapus soal arsip selama percobaan berjalan | tidak |
+| K22 | Waktu CI dan jumlah `migrate:fresh` di tes migrasi | tidak |
+| K23 | Temuan tinjauan yang sengaja tidak diperbaiki | tidak |
 
 ## K1. Bentuk relasi soal: aktif saja atau semua
 
@@ -55,17 +59,17 @@ Dokumen pendamping `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`. Keputusan p
 ## K5. Memulihkan soal arsip yang modulnya sudah dihapus
 
 - **Belum diputuskan:** soal arsip yang modulnya dihapus punya `course_module_id = NULL`. Pada kursus yang punya UK, soal "belum dipetakan" selalu ikut di semua percobaan. Apakah memulihkannya boleh tanpa memilih UK.
-- **Bawaan yang dipakai:** pada kursus yang punya UK, pemulihan soal yatim **wajib memilih UK tujuan** (kotak "UK tujuan"); tanpa tujuan, `none`, atau UK kursus lain ditolak dengan toast; soal dipetakan dan dipulihkan dalam satu transaksi. Soal arsip yang modulnya masih ada kembali ke UK asalnya; kursus tanpa UK boleh langsung.
+- **Bawaan yang dipakai:** pada kursus yang punya UK, pemulihan soal yatim **wajib memilih UK tujuan** (kotak "UK tujuan"); tanpa tujuan, `none`, atau UK kursus lain ditolak dengan toast; soal dipetakan dan dipulihkan dalam satu transaksi. Soal arsip yang modulnya masih ada kembali ke UK asalnya; kursus tanpa UK boleh langsung. **Pemulihan massal bersifat sebagian**: soal yang UK-nya masih ada dipulihkan, hanya soal tanpa UK yang ditolak (toast kedua menyebut jumlahnya) dan yang ditolak tetap terpilih, supaya admin cukup memilih UK tujuan lalu menekan Pulihkan lagi (dulu satu soal tanpa UK menolak seluruh batch dan mengosongkan pilihan). Soal yang **sejak awal belum dipetakan** (bukan yatim karena modulnya dihapus) juga ber-`course_module_id` NULL dan tidak bisa dibedakan dari yatim tanpa kolom tambahan, jadi memulihkannya di kursus ber-UK ikut aturan yatim: dipetakan ke UK tujuan, tidak kembali menjadi "belum dipetakan".
 - **Alasan:** tanpa itu soal menjadi soal wajib semua peserta tanpa peringatan (jebakan utama; terukur pada tahap rancangan: 5 dari 5 soal ikut di setiap percobaan bila arsip ber-NULL dianggap "belum dipetakan").
-- **Dampak bila diubah:** boleh tanpa tujuan plus peringatan: satu klik lebih ringan, tetapi risiko soal liar di semua percobaan.
+- **Dampak bila diubah:** boleh tanpa tujuan plus peringatan: satu klik lebih ringan, tetapi risiko soal liar di semua percobaan. Mengembalikan soal yang sejak awal belum dipetakan ke keadaan semula menuntut kolom pembeda (mis. `archived_module_title`, K15) dan menambah migrasi.
 
 ## K6. Hapus soal arsip dan soal terkunci
 
 - **Belum diputuskan:** apakah soal arsip boleh dihapus, dan apa yang terjadi pada soal di snapshot percobaan yang sedang berjalan.
-- **Bawaan yang dipakai:** soal yang belum pernah dikerjakan (aktif maupun arsip) boleh dihapus (lewat `allQuestions()`); soal yang tercatat pada percobaan selesai ditolak (`isUsedInCompletedAttempt` tidak berubah) dan UI menyarankan Arsipkan, tanpa tombol Hapus.
-- **Alasan:** sesuai instruksi 2.5 butir 2.
-- **Risiko yang diketahui dan tidak diubah:** soal yang ada di snapshot percobaan yang **sedang berjalan** (belum selesai) tidak terkunci dan ikut terhapus lewat `ON DELETE CASCADE` pada snapshot, sama seperti aturan lama (`test_in_progress_attempt_does_not_lock_question`). Karena soal arsip lebih sering dihapus, risiko ini naik sedikit. Mengarsipkan (bukan menghapus) tidak punya risiko ini.
-- **Dampak bila diubah:** "hanya Pulihkan lalu Hapus": satu langkah lagi bagi admin; menolak hapus bila ada percobaan berjalan yang memuatnya menuntut kueri tambahan dan mengubah aturan lama.
+- **Bawaan yang dipakai:** soal yang belum pernah dikerjakan (aktif maupun arsip) boleh dihapus (lewat `allQuestions()`); soal yang tercatat pada percobaan selesai ditolak (`isUsedInCompletedAttempt` tidak berubah) dan UI menyarankan Arsipkan, tanpa tombol Hapus. **Tambahan khusus soal arsip (K21):** selama soal arsip masih ada di percobaan yang belum selesai, penghapusan ditolak.
+- **Alasan:** sesuai instruksi 2.5 butir 2; tambahan K21 menutup jalur baru yang dibuka L-10 (Arsipkan lalu Hapus).
+- **Risiko yang diketahui dan tidak diubah:** soal **aktif** di snapshot percobaan yang **sedang berjalan** tidak terkunci dan ikut terhapus lewat `ON DELETE CASCADE` pada snapshot, sama seperti aturan lama (`test_in_progress_attempt_does_not_lock_question` memastikannya dan tidak boleh diubah). Itu jalur lama, bukan jalur arsip. Mengarsipkan (bukan menghapus) tidak punya risiko ini.
+- **Dampak bila diubah:** menolak hapus soal AKTIF yang ada di percobaan berjalan menuntut perubahan aturan lama dan tes lama; satu keputusan pemilik tersendiri.
 
 ## K7. Fallback percobaan tanpa snapshot
 
@@ -84,15 +88,16 @@ Dokumen pendamping `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`. Keputusan p
 ## K9. Cara menampilkan pesan hasil
 
 - **Belum diputuskan:** toast `fixed` atau pesan di dalam kartu modul (kedua bentuk diizinkan instruksi 2.2); dan apakah semua aksi `PostTestManager` dialihkan ke toast.
-- **Bawaan yang dipakai:** satu komponen `<x-admin.toast>` di layout admin, dipicu `$this->dispatch('toast', ...)`, untuk hapus modul, hapus pelajaran, dan aksi arsip/pulihkan. Pesan flash aksi lain tidak diubah. Sukses 6 detik, galat 15 detik dengan tombol tutup. Toast tampil di kanan atas dan menimpa navbar sementara.
-- **Alasan:** terlihat tanpa scroll (terukur di Chromium); pesan di kartu modul terbukti jatuh di bawah tepi layar untuk modul urutan bawah (masalah yang sama dengan laporan); tidak mengubah tes lama.
-- **Dampak bila diubah:** mengalihkan semua aksi `PostTestManager` ke toast lebih konsisten tetapi memperluas diff dan risiko tes lama. Pesan Pre-Test dan halaman admin lain tetap flash.
+- **Bawaan yang dipakai:** satu komponen `<x-admin.toast>` di layout admin, dipicu `$this->dispatch('toast', ...)`, untuk hapus modul, hapus pelajaran, dan **seluruh aksi `PostTestManager`** (simpan pengaturan dan bobot, kuota, pindah, impor, simpan, hapus, arsip, pulihkan). Putaran tindak lanjut tinjauan mengalihkan aksi lama itu juga (semula hanya arsip dan pulihkan) karena halaman yang sama tidak boleh memakai dua mekanisme: pesan flash di atas halaman jatuh di luar layar bila daftar soal sudah di-scroll (terukur: -1148 px dan -3445 px). Pesan flash aksi lain di halaman kurikulum, Pre-Test, dan halaman admin lain tidak diubah. Sukses 6 detik, galat 15 detik dengan tombol tutup; pesan yang sama tidak ditumpuk dan paling banyak tiga toast sekaligus.
+- **Alasan:** terlihat tanpa scroll (terukur di Chromium); pesan di kartu modul terbukti jatuh di bawah tepi layar untuk modul urutan bawah (masalah yang sama dengan laporan); tidak ada tes lama yang membaca teks flash `PostTestManager` (diperiksa dengan `git grep`).
+- **Dampak bila diubah:** kembali ke flash membuat halaman Post-Test memakai dua mekanisme. Pesan Pre-Test dan halaman admin lain tetap flash. Catatan: blok pesan flash di bagian atas view `post-test-manager` dibiarkan (tidak mengirim apa pun lagi dari komponen ini, tetapi tetap menampilkan flash dari redirect bila ada).
 
 ## K10. Klik hapus pada modul yang dipakai soal aktif
 
 - **Belum diputuskan:** instruksi 2.1 menyebut "saat diklik konfirmasinya menjelaskan ... sertakan tautan". `wire:confirm`/`confirm()` bawaan browser tidak bisa memuat tautan.
 - **Bawaan yang dipakai:** tombol hanya mengirim toast `error` dari klien (alasan, jumlah soal, tautan "Buka Post-Test") tanpa permintaan ke server dan tanpa dialog; server tetap menolak bila dipaksa lewat `$wire.deleteModule` dengan toast yang sama.
 - **Alasan:** "OK" pada dialog yang berkata "tidak bisa dihapus" membingungkan dan dialog tidak bisa memuat tautan.
+- **Penyimpangan dari kata "Selesai bila" butir 2:** butir itu menyebut "konfirmasi"; implementasi memakai toast tanpa dialog. Maksudnya (alasan beserta tautan ke Post-Test, modul tidak terhapus) terpenuhi dan terbukti di Chromium, kata "konfirmasi"-nya tidak. **Pemilik cukup mengakui penyimpangan ini sebelum rilis**; bila menginginkan dialog literal, tambahkan `wire:confirm` dan biarkan tautan di toast hasil.
 - **Dampak bila diubah:** `wire:confirm` saja: satu permintaan ke server dan tanpa tautan di dialog (tautan bisa tetap ada di toast hasil). Catatan: tombol yang diblokir mengikuti hitungan saat halaman dimuat; bila admin lain baru mengosongkan modul itu, muat ulang halaman (server tetap menjadi penentu).
 
 ## K11. Kuota manual saat arsip dan pulihkan
@@ -100,6 +105,7 @@ Dokumen pendamping `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`. Keputusan p
 - **Belum diputuskan:** nasib kuota manual per UK yang melebihi pool aktif setelah arsip.
 - **Bawaan yang dipakai:** `pruneStaleQuotas()` dipanggil setelah arsip sehingga kuota yang melebihi pool aktif dihapus (konsisten dengan hapus dan pindah soal); pulihkan tidak mengembalikan kuota yang sudah dihapus.
 - **Alasan:** tampilan "manual/otomatis" tetap jujur; `moduleQuotaPlan()` sudah jatuh ke otomatis untuk kuota yang tidak valid.
+- **Catatan (tinjauan B-5):** akibatnya Arsipkan lalu Pulihkan **tidak** bolak-balik utuh: kuota manual 8 pada UK berisi 14 soal hilang bila 7 soal diarsipkan, dan sesudah 7 soal dipulihkan kuotanya menjadi otomatis (10), bukan 8. Tidak ada riwayat nilai yang berubah. Dibiarkan karena konsisten dengan hapus dan pindah soal dan dengan `docs/SPEK-BANK-SOAL-PER-UK.md` bagian 7 butir 8; `moduleQuotaPlan()` sudah menjatuhkan kuota tak valid ke otomatis, jadi tidak memanggil `pruneStaleQuotas()` saat arsip juga aman dan membuat arsip-lalu-pulihkan tanpa kehilangan (usulan bila pemilik menginginkannya).
 - **Dampak bila diubah:** kuota dipertahankan: baris basi di DB dan input menampilkan angka yang tidak berlaku.
 
 ## K12. Otorisasi `PostTestManager` pada tiap permintaan
@@ -119,7 +125,7 @@ Dokumen pendamping `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`. Keputusan p
 ## K14. Lokasi dokumen dan bukti UI yang dapat diulang
 
 - **Belum diputuskan:** folder dokumen dan apakah harness UI ikut dikomit.
-- **Bawaan yang dipakai:** `docs/paket-e/` (preseden L-8): `L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`, `USULAN-KEPUTUSAN-L10.md`, `L10-LATIHAN-MIGRASI.md`; bagian 7 ditambahkan ke `docs/SPEK-BANK-SOAL-PER-UK.md`; harness Playwright di `docs/paket-e/harness-l10/` (skrip dan data contoh; tanpa tangkapan layar).
+- **Bawaan yang dipakai:** `docs/paket-e/` (preseden L-8): `L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`, `USULAN-KEPUTUSAN-L10.md`, `L10-LATIHAN-MIGRASI.md`; bagian 7 ditambahkan ke `docs/SPEK-BANK-SOAL-PER-UK.md`; harness Playwright di `docs/paket-e/harness-l10/` (skrip dan data contoh; tanpa tangkapan layar). Skrip bernama `ui-l10.cjs`: `package.json` repo bertipe `module`, sehingga berkas `.js` dengan `require` gagal dengan `ReferenceError: require is not defined in ES module scope` (preseden harness lain di `docs/` memakai `.cjs`).
 - **Alasan:** mengikuti struktur dokumen yang ada dan membuat bukti UI dapat diulang.
 - **Dampak bila diubah:** tanpa harness, bukti UI hanya ada di laporan.
 
@@ -157,3 +163,38 @@ Dokumen pendamping `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`. Keputusan p
 - **Bawaan yang dipakai:** tidak diubah. Judul, poin diperoleh, dan total tetap sama persis (dibekukan di snapshot); hanya urutan baris yang bergeser. Tes membandingkan per id UK.
 - **Alasan:** mengurutkan menurut urutan tampil snapshot akan mengacak urutan UK pada Post-Test yang soalnya diacak (`shuffle_questions`); menyimpan urutan UK di snapshot butuh kolom baru. Keduanya di luar cakupan dan tidak mengubah nilai.
 - **Dampak bila diubah:** menambah kolom urutan UK di `post_test_attempt_questions` (migrasi tambahan) dan mengubah `moduleScoresFor()`.
+
+## K20. Percobaan ulang transaksi arsip saat kebuntuan
+
+- **Belum diputuskan:** Arsipkan dan Pulihkan massal berjalan dalam satu transaksi (UPDATE banyak baris soal). Balapan nyata dua sampai tiga proses PHP (tinjauan data) menunjukkan transaksi itu bisa berpapasan dengan peserta yang sedang memulai percobaan (snapshot soal mengunci baris soal yang sama) dan basis data membatalkan salah satunya (SQLSTATE 40001/1213): pada beban jenuh buatan (aksi beruntun tanpa jeda) 12 sampai 62 kegagalan dalam 100 sampai 150 putaran, di MariaDB maupun MySQL 8. Peluang pada aksi admin yang nyata sangat kecil (jendela beberapa milidetik), tetapi gagalnya berarti 500 bagi admin atau peserta.
+- **Bawaan yang dipakai:** `DB::transaction(..., 3)` pada Arsipkan dan Pulihkan. Transaksi yang dibatalkan kebuntuan dibatalkan utuh (diverifikasi: tidak ada percobaan tanpa snapshot, tidak ada soal terarsip separuh), jadi mengulang aman; setelah tiga kali gagal galatnya dilempar apa adanya.
+- **Alasan:** satu parameter, tanpa kode baru, tanpa mengubah urutan kunci.
+- **Tidak dikerjakan:** `PostTestPlayer::startAttempt` (sisi peserta) tidak diberi percobaan ulang yang sama; polanya sudah ada pada kode lama (UPDATE massal lain seperti pindah UK) dan di luar cakupan L-10. Tidak dibandingkan langsung dengan `main` (unverified).
+- **Dampak bila diubah:** tanpa percobaan ulang, kebuntuan langka menjadi galat 500 yang bisa diulang admin dengan menekan tombol lagi.
+
+## K21. Hapus soal arsip selama percobaan berjalan
+
+- **Belum diputuskan:** `isUsedInCompletedAttempt` hanya melihat percobaan SELESAI (aturan lama, tidak boleh berubah), sehingga soal arsip yang hanya ada di snapshot percobaan yang sedang berjalan bisa dihapus dan barisnya hilang dari snapshot itu (cascade): soal dan total poin percobaan berjalan berubah di tengah ujian. Jalur Arsipkan lalu Hapus adalah tambahan L-10.
+- **Bawaan yang dipakai:** `PostTestQuestion::usedInRunningAttempts()` (snapshot atau jawaban pada percobaan yang `completed_at`-nya NULL) menolak `deleteQuestion` untuk soal **arsip** dengan toast, dan tab Arsip menampilkan "Sedang dikerjakan" sebagai ganti tombol Hapus. Soal aktif tidak berubah (K6). `isUsedInCompletedAttempt` tidak disentuh.
+- **Alasan:** percobaan yang sedang berjalan tidak boleh berubah (instruksi 2.5 butir 4) dan penolakan hanya mengenai jalur baru. Soal arsip tidak diundi lagi, jadi tidak ada percobaan baru yang memuatnya antara cek dan hapus.
+- **Batasan:** percobaan yang ditinggalkan peserta tanpa pernah dikirim (tanpa batas waktu) menahan hapus soalnya selamanya; soalnya tetap aman di arsip dan tidak diundi, hanya tidak bisa dihapus.
+- **Dampak bila diubah:** tanpa penolakan, admin bisa tanpa sengaja mengubah ujian yang sedang berjalan lewat Hapus.
+
+## K22. Waktu CI dan jumlah `migrate:fresh` di tes migrasi
+
+- **Belum diputuskan:** `ArsipSoalMigrasiTest` memuat lima tes ber-DDL yang memulihkan skema dengan `migrate:fresh` (sekitar 64 detik di MySQL 8 sandbox di bawah beban). `docs/paket-d/D8-BUKTI-CI.md` mencatat job tes sudah 9m48s dari batas 10 menit pada `c6300d5`.
+- **Bawaan yang dipakai:** jumlah `migrate:fresh` tidak ditambah (skenario baru dilipat ke tes yang sudah ada) dan tidak dikurangi. `origin/main` terbaru sudah menaikkan batas menjadi 20 menit (#58) dan CI PR memakai berkas workflow dari hasil gabungan dengan `main`; aman bila PR dibuat atau digabung terhadap `main` terbaru. `ArsipSoalKebuntuanTest` tidak memakai `migrate:fresh` (membersihkan tabelnya sendiri).
+- **Alasan:** pemulihan skema dengan `migrate:fresh` adalah pola yang sudah ada (tes FMS) dan paling sulit salah; pemulihan yang lebih murah (`up()` ditambah mengosongkan tabel) mudah meninggalkan data basi bagi tes berikutnya.
+- **Dampak bila diubah:** tes migrasi lebih cepat sekitar setengah menit, dengan risiko pencemaran antar-tes.
+
+## K23. Temuan tinjauan yang sengaja tidak diperbaiki
+
+| Temuan | Alasan |
+|---|---|
+| R3 (konfirmasi vs toast) | K10: penyimpangan sudah dicatat dan terbukti berfungsi; menunggu pengakuan pemilik |
+| R8 (`PreTestManager` tanpa `hydrate()`) | pra-ada dan di luar L-10; dicatat di K12 dan K17 sebagai tindak lanjut bersama Arsipkan Pre-Test |
+| R9 (soal aktif di percobaan berjalan ikut terhapus bila dihapus) | aturan lama yang dikunci tes lama (K6) |
+| B-5 (kuota manual tidak kembali) | K11: perilaku sesuai spesifikasi; opsi alternatif dicatat |
+| B-7 (skrip mutasi peninjau lain menimpa salinan kerja) | masalah proses orkestrasi, bukan kode L-10 |
+| UI-8 sebagian (saran Arsipkan pada soal terkunci hanya di atribut `title`; kontras "Terkunci") | tombol Arsipkan tampil di sebelah ikon terkunci dan teks kontras rendah "Terkunci" pra-ada; bagian yang kecil dan jelas (aria-pressed, nama kotak centang, kontras hitungan arsip) sudah diperbaiki |
+| UI-10 (label Inggris tersisa di kartu modul), UI-11 (Sortable dari CDN) | pra-ada, bukan L-10; tindak lanjut terpisah |

@@ -1,11 +1,15 @@
 /*
  * L-10: bukti UI Chromium (Playwright). Jalankan terhadap server uji dengan data dari seed-ui-l10.php:
- *   BASE=http://127.0.0.1:8112 node ui-l10.js
+ *   BASE=http://127.0.0.1:8112 node docs/paket-e/harness-l10/ui-l10.cjs
+ * Ekstensi .cjs wajib: package.json repo bertipe "module", sehingga berkas .js dibaca sebagai ES module dan `require` gagal.
+ * Opsional: EXTRA_CSS=<berkas .css> menyuntikkan CSS tambahan ke tiap halaman, untuk menjalankan harness terhadap public/build yang
+ * BELUM dibangun ulang sesudah L-10 (kelas Tailwind baru left-4 dan sm:left-auto pada toast belum ada di build lama).
  * Memeriksa: konsol (error DAN warning; Alpine memakai level warning), sidebar, kurikulum (lencana, toast fixed terlihat tanpa
  * scroll, wire:confirm batal/terima), dan halaman Post-Test (arsip, pulihkan, filter). Keluar dengan kode 1 bila ada pemeriksaan gagal.
  * Aset CDN luar (sortablejs, font) diganti stub supaya konsol bersih dari galat jaringan sandbox.
  */
 const { chromium } = require('playwright');
+const fs = require('fs');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8112';
 const cek = [];
@@ -20,6 +24,7 @@ const bersih = (t) => t.replace(/\s+/g, ' ').trim();
     ? r.fulfill({ contentType: 'application/javascript', body: 'window.Sortable=function(){return {}};' })
     : r.fulfill({ contentType: /css|fonts/.test(r.request().url()) ? 'text/css' : 'application/javascript', body: '' }));
   const page = await ctx.newPage();
+  if (process.env.EXTRA_CSS) { const css = fs.readFileSync(process.env.EXTRA_CSS, 'utf8'); page.on('domcontentloaded', async () => { await page.addStyleTag({ content: css }).catch(() => {}); }); }
   const konsol = []; let permintaanLivewire = 0;
   page.on('console', m => { if (['error', 'warning'].includes(m.type())) konsol.push(`[${m.type()}] ${m.text().slice(0, 200)}`); });
   page.on('pageerror', e => konsol.push('[pageerror] ' + e.message.slice(0, 200)));
@@ -69,6 +74,28 @@ const bersih = (t) => t.replace(/\s+/g, ' ').trim();
   const tolakServer = page.locator('[data-toast][data-toast-type="error"]').last();
   periksa('dipaksa lewat $wire: server menolak dengan toast + tautan', /dipakai 5 soal Bank Soal Post-Test dan tidak bisa dihapus/.test(await tolakServer.innerText()) && await tolakServer.locator('a').count() === 1 && await kartu.filter({ hasText: 'UK 6 Contoh' }).count() === 1);
 
+  // klik berulang pada tombol hapus yang diblokir: pesan sama tidak ditumpuk (dulu menutupi tombol di kartu), paling banyak 3 toast
+  for (let i = 0; i < 6; i++) await uk6.locator('button[title="Hapus Modul"]').dispatchEvent('click');
+  await page.waitForTimeout(300);
+  periksa('klik berulang tombol hapus yang diblokir: satu toast, tidak menumpuk',
+    await page.locator('[data-toast]', { hasText: 'UK 6 Contoh' }).count() === 1 && await page.locator('[data-toast]').count() <= 3,
+    `toast UK 6=${await page.locator('[data-toast]', { hasText: 'UK 6 Contoh' }).count()} total=${await page.locator('[data-toast]').count()}`);
+
+  // judul panjang tanpa spasi: pesan dibungkus, tautan dan tombol tutup tetap di dalam layar
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: 'Modul "Panjang' + 'A'.repeat(180) + '" dipakai 1 soal.', url: '/admin/courses/1/post-test', urlLabel: 'Buka Post-Test' } })));
+  await page.waitForTimeout(200);
+  const panjang = page.locator('[data-toast]').last();
+  const ukuranPanjang = await panjang.evaluate(e => ({ lebar: e.scrollWidth <= e.clientWidth + 1, tautan: e.querySelector('a').getBoundingClientRect().right <= innerWidth, tutup: e.querySelector('button').getBoundingClientRect().right <= innerWidth }));
+  periksa('toast berjudul panjang tanpa spasi: tidak meluap, tautan dan tombol tutup terlihat', ukuranPanjang.lebar && ukuranPanjang.tautan && ukuranPanjang.tutup, JSON.stringify(ukuranPanjang));
+
+  // layar ponsel: kotak toast utuh di dalam viewport (dulu terpotong 10 px di kiri pada 390 px)
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: 'Pesan di layar ponsel yang cukup panjang untuk membungkus lebih dari satu baris di kotak notifikasi.', url: '/admin/courses/1/post-test', urlLabel: 'Buka Post-Test' } })));
+  await page.waitForTimeout(200);
+  const ponsel = await page.locator('[data-toast]').last().evaluate(e => { const r = e.getBoundingClientRect(); return { kiri: Math.round(r.left), kanan: Math.round(r.right), lebarLayar: innerWidth }; });
+  periksa('toast di layar 390 px: tidak terpotong di tepi mana pun', ponsel.kiri >= 0 && ponsel.kanan <= ponsel.lebarLayar, JSON.stringify(ponsel));
+  await page.setViewportSize({ width: 1366, height: 768 });
+
   // modul tanpa soal di urutan bawah (UK 8): batal = tidak ada permintaan; terima = terhapus + toast terlihat
   const uk8 = kartu.filter({ hasText: 'UK 8 Contoh' }).first();
   await uk8.scrollIntoViewIfNeeded();
@@ -105,6 +132,7 @@ const bersih = (t) => t.replace(/\s+/g, ' ').trim();
   konsol.length = 0;
   await page.goto(BASE + '/admin/courses/1/post-test', { waitUntil: 'networkidle' });
   periksa('Post-Test: filter, kotak centang, tombol Arsipkan', await page.locator('[data-filter-aktif]').count() === 1 && await page.locator('input[type=checkbox][wire\\:model="selectedQuestionIds"]').count() > 0 && await page.locator('button:text-is("Arsipkan")').count() > 0);
+  periksa('Post-Test: kotak "UK tujuan" menampilkan placeholder (nilai kosong), bukan UK pertama', await page.locator('select[aria-label="UK tujuan"]').evaluate(e => e.value === '' && /Pilih UK tujuan/.test(e.options[e.selectedIndex].text)));
   const terkunci = page.locator('[wire\\:key^="q-"]', { hasText: 'Terkunci' }).first();
   periksa('soal terkunci: tanpa tombol Hapus, ada Arsipkan', await terkunci.locator('button:text-is("Hapus")').count() === 0 && await terkunci.locator('button:text-is("Arsipkan")').count() === 1);
   await terkunci.scrollIntoViewIfNeeded();
@@ -129,6 +157,8 @@ const bersih = (t) => t.replace(/\s+/g, ' ').trim();
   page.once('dialog', d => d.accept());
   await page.locator('[data-pulihkan-terpilih]').click(); await page.waitForTimeout(1200);
   periksa('Pulihkan terpilih: toast + arsip berkurang', /dipulihkan/.test(await page.locator('[data-toast]').last().innerText()) && await page.locator('[data-soal-arsip]').count() === arsip - 1, bersih(await page.locator('[data-toast]').last().innerText()));
+  periksa('tab Arsip: kotak "UK tujuan" menampilkan placeholder, bukan UK pertama', await page.locator('select[aria-label="UK tujuan"]').evaluate(e => e.value === '' && /UK tujuan \(untuk soal/.test(e.options[e.selectedIndex].text)));
+  periksa('tab Arsip: tanggal arsip berbahasa Indonesia', /Arsip · \d{2} (Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agt|Sep|Okt|Nov|Des) \d{4}/.test(await page.locator('[data-soal-arsip]').first().innerText()));
   // soal arsip yatim (UK 3 sudah dihapus di atas): memulihkannya WAJIB memilih UK tujuan, kalau tidak ia menjadi soal liar yang ikut di semua percobaan
   const yatim = page.locator('[data-soal-arsip]', { hasText: 'Soal UK3 nomor 1' }).first();
   periksa('arsip yatim tampil di grup "Tanpa UK"', await yatim.count() === 1 && /Tanpa UK/.test(await page.locator('h4:has-text("Tanpa UK")').first().innerText()));
