@@ -14,7 +14,7 @@
 @php($course = $page->course)
 @php($flyer = $page->flyer())
 {{-- Kartu promo dihitung sekali: dipakai batas tinggi flyer (di bawah) dan daftar kartu promo (paling bawah). --}}
-@php($promos = $page->enrolled ? [] : $page->promos())
+@php($promos = ($page->enrolled || $page->contactAdmin()) ? [] : $page->promos())
 
 <aside aria-label="Harga dan pembelian"
     {{ $attributes->merge(['class' => 'relative z-10 bg-white rounded-[22px] lg:rounded-3xl p-3.5 lg:p-5 shadow-[0_14px_32px_rgba(7,13,27,0.16)] flex flex-col gap-3 lg:gap-3.5']) }}>
@@ -46,7 +46,7 @@
         @endif
     </div>
 
-    @unless ($page->enrolled)
+    @unless ($page->enrolled || $page->contactAdmin())
         <x-program.deadline :deadline="$course->next_batch_at" :seats="$course->seats_left" label="Batch berikutnya dimulai dalam" />
         <x-program.deadline :deadline="$page->appliedPromoEndsAt" label="Promo berakhir dalam" />
     @endunless
@@ -64,10 +64,10 @@
         </ul>
     @endif
 
-    <x-program.buy-button :course="$course" :enrolled="$page->enrolled" source="card" :renewal="(bool) $page->accessExpiredAt" :renewable="(bool) $page->accessExpiresAt" :promo="$page->promo['code'] ?? null"
+    <x-program.buy-button :course="$course" :enrolled="$page->enrolled" source="card" :renewal="(bool) $page->accessExpiredAt" :renewable="(bool) $page->accessExpiresAt" :contact-admin="$page->contactAdmin()" :promo="$page->promo['code'] ?? null"
         data-buy-hero class="min-h-[56px] lg:min-h-[58px] text-[20px] lg:text-[21px]" />
 
-    @unless ($page->enrolled)
+    @unless ($page->enrolled || $page->contactAdmin())
         {{-- L-4: aturan masa akses terang-terangan (hanya bila courses.access_duration_days terisi). --}}
         @if ($accessRule = \App\Support\ProgramClaims::accessRule($course))
             <p class="text-[12px] lg:text-[12.5px] text-muted leading-normal text-center font-semibold" data-access-rule>{{ $accessRule }}.</p>

@@ -57,7 +57,9 @@ class Show extends Component
             abort_unless(
                 \App\Models\Enrollment::userHasAccess(auth()->id(), $this->course->id),
                 403,
-                'Masa akses kelas ini sudah berakhir. Muat ulang halaman untuk memperpanjang akses.'
+                $this->course->renewableInLms()
+                    ? 'Masa akses kelas ini sudah berakhir. Muat ulang halaman untuk memperpanjang akses.'
+                    : 'Masa akses kelas ini sudah berakhir. Hubungi admin untuk perpanjangan.'
             );
         }
     }
@@ -65,11 +67,16 @@ class Show extends Component
     /** Tolak akses ke bagian kelas: pesan khusus bila masa akses habis, selain itu pesan umum. Arahkan ke halaman program (tombol beli/perpanjang). */
     private function denyAccess(string $generic)
     {
+        $renewable = $this->course->renewableInLms();
+
         session()->flash('error', $this->accessExpiredAt
-            ? 'Masa akses kelas berakhir pada '.\Illuminate\Support\Carbon::parse($this->accessExpiredAt, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y').'. Perpanjang akses untuk melanjutkan belajar.'
+            ? ($renewable
+                ? 'Masa akses kelas berakhir pada '.\Illuminate\Support\Carbon::parse($this->accessExpiredAt, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y').'. Perpanjang akses untuk melanjutkan belajar.'
+                : \App\Support\AccessRenewal::adminMessage(\Illuminate\Support\Carbon::parse($this->accessExpiredAt, 'UTC')))
             : $generic);
 
-        return redirect()->route('courses.show', $this->course->slug);
+        // L-9: halaman program kursus yang tidak terbit 404; peserta yang aksesnya habis di kursus seperti itu diantar ke dasbor.
+        return redirect()->to($this->accessExpiredAt ? \App\Support\AccessRenewal::landingUrl($this->course) : route('courses.show', $this->course->slug));
     }
 
     public function mount(Course $course, $lesson = null)
