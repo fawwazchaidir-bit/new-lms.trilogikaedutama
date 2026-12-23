@@ -66,7 +66,7 @@ class PreTestManager extends Component
      * dimuat (pola PostTestManager). Snapshot dan properti publik tidak tepercaya: instruktur lain yang memegang snapshot, atau
      * instruktur yang kepemilikannya/perannya dicabut di tengah sesi, tidak boleh lagi mengubah pengaturan atau soal Pre-Test.
      *
-     * Sedikit lebih ketat daripada PostTestManager (usulan L11-U6): pemilik kursus harus MASIH berperan instruktur. Tanpa itu,
+     * Sedikit lebih ketat daripada PostTestManager (usulan L11-U7): pemilik kursus harus MASIH berperan instruktur. Tanpa itu,
      * pengguna yang perannya dicabut (diturunkan menjadi siswa) tetapi masih tercatat sebagai instructor_id lolos dan terus bisa
      * menghapus soal dari snapshot lamanya. Halaman ini hanya dapat dibuka admin/instruktur (middleware rute), sehingga pemilik
      * yang sah tidak terpengaruh.

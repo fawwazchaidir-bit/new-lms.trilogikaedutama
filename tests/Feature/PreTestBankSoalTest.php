@@ -450,7 +450,7 @@ class PreTestBankSoalTest extends TestCase
         $this->pemain($peserta, $pre)->assertSee('6 Soal')->assertDontSee('8 Soal');
         $this->assertCount(6, $this->mulai($peserta, $pre)[1]);
 
-        // Menyimpan pengaturan lain dengan kolom yang masih 8 ditolak sampai admin memperbaikinya (usulan L11-U4).
+        // Menyimpan pengaturan lain dengan kolom yang masih 8 ditolak sampai admin memperbaikinya (usulan L11-U8c).
         $this->actingAs($pemilik);
         $this->simpanJumlah($manager, 8)->assertHasErrors(['random_questions_count'])->assertSee('Tidak boleh lebih dari jumlah soal di bank (6).');
         $this->simpanJumlah($manager, '')->assertHasNoErrors()->assertDontSeeHtml('data-bank-warning');
@@ -537,7 +537,7 @@ class PreTestBankSoalTest extends TestCase
         $post = $this->makeTest($kursus, 'post_test', 0, ['allow_retry' => true]);
         $this->tambahSoal($post, 10, null, 'POST');
 
-        // Usulan L11-U1: Pre-Test hanya satu percobaan, jadi hanya angka yang diisi admin yang berlaku.
+        // L11-U1 (disetujui pemilik): Pre-Test hanya satu percobaan, jadi hanya angka yang diisi admin yang berlaku.
         $this->assertNull($pre->effectiveBankCount());
         $this->assertSame(10, $pre->questionsPerAttempt());
         $this->assertCount(10, $this->mulai($this->peserta($kursus), $pre)[1]);
