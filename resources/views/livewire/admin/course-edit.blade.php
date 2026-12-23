@@ -120,6 +120,7 @@
                         <div wire:loading wire:target="thumbnail" class="text-xs text-indigo-600 mt-2 font-medium">
                             Uploading...</div>
                         <p class="text-xs text-gray-500 mt-2">PNG, JPG, or GIF. Max 2MB.</p>
+                        <p class="text-xs text-gray-500 mt-1.5">Gunakan gambar persegi 1:1, misalnya 1080×1080 px. Gambar ini tampil di katalog, beranda, dan dashboard peserta.</p>
                         @error('thumbnail') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                     </div>
                 </div>
