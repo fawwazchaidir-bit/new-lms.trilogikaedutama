@@ -272,7 +272,18 @@ Berkas BARU atau milik PR ini; tidak ada tes lama dari `origin/main` yang diubah
 | `tests/Feature/TeksMasaAksesPenjagaTest.php` (tahap 1, diperluas) | penjaga kata klaim masa akses (komentar kode PHP tidak dihitung), "selamanya" hilang dari `resources`, penjaga tautan `checkout.show`, halaman berhasil bayar tiga keadaan dan email invoice tanpa klaim akses, petunjuk admin, teks calon pembeli tidak berubah, dokumen L-9 dan usulan |
 | `tests/Feature/TanggalMasaAksesHariWibTest.php` (tahap 1, disesuaikan) | tanggal masa akses di tampilan peserta adalah hari kalender WIB pada batas yang jatuh pada hari UTC berbeda (11 Januari 2027 00.30 WIB = 10 Januari 2027 17.30 UTC); kemurnian `accessLine` |
 
-Hasil suite penuh pohon akhir (MariaDB dan MySQL 8) dicatat pada komit terakhir cabang ini setelah dijalankan dari shell bersih.
+Jumlah tes per berkas (sama di kedua basis data): `KursusDapatDiperpanjangDiLmsTest` 140, `PerpanjanganKursusTakDapatDiperpanjangTest` 111, `PengingatKursusTakDapatDiperpanjangTest` 28, `BundelKursusTakDapatDiperpanjangTest` 23, `EmailPendaftaranMasaAksesTest` 32, `PesertaWebPerpanjanganLmsTest` 21, `TeksMasaAksesPenjagaTest` 14, `TanggalMasaAksesHariWibTest` 10: total **379** (tahap 1 saja: 62).
+
+Hasil suite penuh pohon akhir (`php artisan test` dari shell bersih `env -i`, DB dan storage milik sendiri per suite; kedua suite dijalankan bersamaan; dasar `origin/main` c6300d5 = 3940 tes, 0 gagal, CI GitHub hijau di MySQL 8):
+
+| Basis data | Tes | Lulus | Gagal | Durasi |
+|---|---|---|---|---|
+| MariaDB 10.11 | 4319 | 4319 | 0 | 591 d |
+| MySQL 8.0.46 | 4319 | 4319 | 0 | 805 d |
+
+Selisih lulus terhadap baseline = **+379** = jumlah tes di delapan berkas di atas. Tidak ada tes lama yang gagal di kedua basis data (3940 tes lama, 0 gagal).
+
+Bukti bahwa tes baru benar-benar menangkap kerusakan (uji mutasi pada salinan kerja, lalu dikembalikan): syarat dibuat selalu benar (121 gagal), blok checkout dimatikan (41 gagal), blok bundel dimatikan (14 gagal), email pengingat selalu memakai tombol checkout (10 gagal), dasbor tanpa penjaga tawaran admin (8 gagal), halaman program tanpa cabang admin (12 gagal), email pendaftaran selalu menjanjikan perpanjangan di LMS (3 gagal), dan alihan kelas yang habis kembali ke halaman program (2 gagal). Gerbang bukan-tes: `git diff origin/main` pada berkas terlarang (bagian 4.5) kosong; `git diff --name-status origin/main...HEAD -- tests` hanya `A`; `git merge-tree --write-tree HEAD origin/main` keluar 0 (tanpa konflik).
 
 ## 11. Yang belum diverifikasi
 
