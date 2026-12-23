@@ -112,8 +112,10 @@
                             <article
                                 class="group overflow-hidden rounded-2xl bg-gray-50 transition duration-300 hover:-translate-y-0.5 hover:bg-maroon-50/40">
                                 <div class="grid grid-cols-1 md:grid-cols-[13rem_minmax(0,1fr)]">
+                                    {{-- L-12: thumbnail kursus berbentuk persegi 1:1 (sama dengan katalog dan beranda). Kotak ikut rasio, tidak lagi melar
+                                         mengikuti tinggi kartu; di ponsel kecil dan di kiri atas supaya layar pertama tidak habis. --}}
                                     <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
-                                        class="relative block h-full min-h-[10rem] overflow-hidden">
+                                        class="relative mx-5 mt-4 block aspect-square w-36 self-start overflow-hidden rounded-xl md:mx-0 md:mt-0 md:w-full md:rounded-none">
                                         @if($enrollment->course->thumbnail)
                                             <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
                                                 alt="Thumbnail {{ $enrollment->course->title }}"
@@ -330,7 +332,9 @@
                         @endphp
 
                         <article class="flex h-full flex-col overflow-hidden rounded-2xl bg-gray-50">
-                            <a href="{{ route('classroom.show', $enrollment->course->slug) }}" class="relative block h-36 overflow-hidden">
+                            {{-- L-12: kotak persegi 1:1 (bukan h-36 yang memotong atas-bawah); di ponsel kecil di kiri atas, di layar lebar selebar kartu. --}}
+                            <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
+                                class="relative mx-4 mt-4 block aspect-square w-36 overflow-hidden rounded-xl md:mx-0 md:mt-0 md:w-full md:rounded-none">
                                 @if($enrollment->course->thumbnail)
                                     <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
                                         alt="Thumbnail {{ $enrollment->course->title }}"
