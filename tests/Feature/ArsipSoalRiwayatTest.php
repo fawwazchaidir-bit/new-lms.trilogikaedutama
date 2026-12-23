@@ -179,4 +179,52 @@ class ArsipSoalRiwayatTest extends TestCase
             ->assertSee('UK 1: 2/3 poin')
             ->assertSee('UK 2: 3/3 poin');
     }
+
+    public function test_mulai_percobaan_ditolak_bila_semua_soal_diarsipkan_dan_tanpa_arsip_perilaku_lama_tetap(): void
+    {
+        [$course, $test] = $this->bankArsip([3]);
+        $murid = $this->makeUser('student');
+        $this->enroll($murid, $course);
+        $this->arsipkanLangsung($test->allQuestions()->pluck('id'));
+        $this->assertTrue($test->fresh()->hasOnlyArchivedQuestions());
+
+        // Semua arsip: percobaan kosong (skor 0) akan menghabiskan jatah peserta, jadi tidak dibuat.
+        Livewire::actingAs($murid)->test(PostTestPlayer::class, ['postTest' => $test->fresh()])
+            ->call('startAttempt')
+            ->assertSee('Post-Test ini belum memiliki soal aktif')
+            ->assertSet('currentAttempt', null);
+        $this->assertSame(0, PostTestAttempt::count(), 'Tidak ada percobaan yang dibuat, jatah peserta utuh');
+
+        // Satu soal dipulihkan: percobaan bisa dimulai lagi.
+        PostTestQuestion::whereKey($test->allQuestions()->first()->id)->update(['archived_at' => null]);
+        $this->assertFalse($test->fresh()->hasOnlyArchivedQuestions());
+        Livewire::actingAs($murid)->test(PostTestPlayer::class, ['postTest' => $test->fresh()])->call('startAttempt');
+        $this->assertSame(1, PostTestAttempt::count());
+        $this->assertSame(1, PostTestAttemptQuestion::count());
+
+        // Post-Test yang memang belum punya soal sama sekali (tanpa arsip) berperilaku seperti sebelum L-10: percobaan tetap dibuat.
+        $kosong = $this->makeTest($this->makeCourse(), 'post_test', 0);
+        $this->assertFalse($kosong->hasOnlyArchivedQuestions());
+        $murid2 = $this->makeUser('student');
+        $this->enroll($murid2, $kosong->course);
+        Livewire::actingAs($murid2)->test(PostTestPlayer::class, ['postTest' => $kosong])->call('startAttempt');
+        $this->assertSame(1, PostTestAttempt::where('post_test_id', $kosong->id)->count());
+    }
+
+    public function test_soal_arsip_yang_sudah_dikerjakan_tetap_tidak_bisa_dihapus(): void
+    {
+        [$course, $test] = $this->bankArsip([3]);
+        $murid = $this->makeUser('student');
+        $this->enroll($murid, $course);
+        $percobaan = $this->kerjakanPercobaan($test, $murid);
+        $dikerjakan = PostTestQuestion::findOrFail(PostTestAttemptQuestion::where('attempt_id', $percobaan->id)->value('question_id'));
+        $this->arsipkanLangsung([$dikerjakan]);
+        $this->assertTrue($dikerjakan->fresh()->isUsedInCompletedAttempt(), 'Aturan "terkunci" sama untuk soal aktif dan arsip');
+
+        Livewire::actingAs($this->makeUser('admin'))->test(\App\Livewire\Admin\PostTestManager::class, ['course' => $course])
+            ->call('deleteQuestion', $dikerjakan->id);
+
+        $this->assertNotNull(PostTestQuestion::find($dikerjakan->id), 'Soal arsip yang sudah dikerjakan tidak terhapus');
+        $this->assertSame(1, PostTestAnswer::where('attempt_id', $percobaan->id)->where('question_id', $dikerjakan->id)->count());
+    }
 }

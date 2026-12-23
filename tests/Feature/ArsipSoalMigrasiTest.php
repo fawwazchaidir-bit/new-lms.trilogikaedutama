@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Admin\PostTestManager;
+use App\Livewire\Classroom\PostTestPlayer;
 use App\Models\PostTestQuestion;
 use App\Support\PostTestArchiveSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
 use Tests\Feature\Concerns\BuildsArsipSoalFixtures;
 use Tests\TestCase;
 
@@ -224,6 +227,83 @@ class ArsipSoalMigrasiTest extends TestCase
             // migrate dijalankan: proses yang sama langsung melihat skema baru (tidak ada status basi).
             $this->migrasi()->up();
             $this->assertTrue(PostTestArchiveSchema::ready());
+        } finally {
+            $this->pulihkanSkema();
+        }
+    }
+
+    public function test_kode_baru_sebelum_migrate_tetap_berjalan(): void
+    {
+        // SOP cPanel memasang KODE dulu, menguji manual, baru menjalankan migrate. Selama jendela itu pemutar, halaman kelas, dan
+        // halaman admin tidak boleh 500 karena kolom arsip belum ada: perilaku persis seperti sebelum L-10.
+        [$course, $test] = $this->bankArsip([4]);
+        $this->makeTest($course, 'pre_test', 2);
+        $murid = $this->makeUser('student');
+        $this->enroll($murid, $course);
+        $admin = $this->makeUser('admin');
+        $pemilik = $course->instructor;
+
+        try {
+            $this->migrasi()->down();
+            PostTestArchiveSchema::forget();
+            $this->assertNotContains('archived_at', $this->namaKolom(), 'Prasyarat: kolom arsip belum ada');
+
+            // Relasi: tanpa filter arsip (sama seperti sebelum L-10).
+            $this->assertSame(4, $test->fresh()->questions()->count());
+            $this->assertSame(4, $test->fresh()->allQuestions()->count());
+            $this->assertFalse($test->fresh()->hasOnlyArchivedQuestions());
+            $this->assertSame(3, $test->fresh()->questionsPerAttempt(), 'Pool 4: ceil(4 x 0,7) = 3');
+
+            // Pemutar: mulai, jawab, kirim, ulasan.
+            $pemutar = Livewire::actingAs($murid)->test(PostTestPlayer::class, ['postTest' => $test->fresh()])->call('startAttempt');
+            $this->assertCount(3, $pemutar->get('questions'));
+            foreach (collect($pemutar->get('questions')) as $q) {
+                $pemutar->call('selectOption', $q->id, $this->correctOptionId($q));
+            }
+            $pemutar->call('submitPostTest')->assertSet('submitted', true)->assertSet('passed', true)->assertSee('Review Jawaban');
+
+            // Halaman kelas (sidebar memuat Pre-Test dan Post-Test): tidak galat.
+            $lesson = \App\Models\Lesson::factory()->create([
+                'module_id' => \App\Models\CourseModule::where('course_id', $course->id)->value('id'),
+                'type' => 'text', 'slug' => 'materi-satu', 'content' => 'Isi', 'order' => 1,
+            ]);
+            Livewire::actingAs($pemilik)->test(\App\Livewire\Classroom\Show::class, ['course' => $course, 'lesson' => $lesson->slug])
+                ->assertOk()->assertSee('3 soal • Min:')->assertSee('2 soal • 1x percobaan');
+
+            // Halaman admin: daftar soal tampil, tombol arsip dan filter disembunyikan.
+            Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])
+                ->assertOk()
+                ->assertSee('4 soal aktif')
+                ->assertDontSee('Arsipkan')
+                ->assertDontSeeHtml('data-filter-arsip')
+                ->assertSeeHtml('wire:model="selectedQuestionIds"');
+        } finally {
+            $this->pulihkanSkema();
+        }
+    }
+
+    public function test_aksi_arsip_sebelum_migrate_ditolak_dengan_pesan_jelas_dan_tanpa_efek(): void
+    {
+        [$course, $test] = $this->bankArsip([3]);
+        $admin = $this->makeUser('admin');
+        $soal = $test->allQuestions()->first();
+
+        try {
+            $this->migrasi()->down();
+            PostTestArchiveSchema::forget();
+
+            $c = Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])
+                ->call('archiveQuestion', $soal->id)
+                ->assertDispatched('toast', fn (string $event, array $params) => $params['type'] === 'error' && str_contains($params['message'], 'migrasi database belum dijalankan'));
+
+            $c->set('selectedQuestionIds', [$soal->id])->call('archiveSelected')
+                ->assertDispatched('toast', fn (string $event, array $params) => str_contains($params['message'], 'migrasi database belum dijalankan'));
+            $c->call('restoreQuestion', $soal->id);
+            $c->call('setStatusFilter', 'arsip')->assertSet('statusFilter', 'aktif');
+            $c->set('statusFilter', 'arsip')->assertSet('statusFilter', 'aktif');
+
+            $this->assertSame(3, $test->fresh()->allQuestions()->count(), 'Tidak ada soal yang berubah atau terhapus');
+            $this->assertNotContains('archived_at', $this->namaKolom());
         } finally {
             $this->pulihkanSkema();
         }

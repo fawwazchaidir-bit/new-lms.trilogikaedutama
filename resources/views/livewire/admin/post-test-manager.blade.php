@@ -178,7 +178,15 @@
         <div class="flex items-center justify-between mb-4">
             <div>
                 <h3 class="text-lg font-semibold text-gray-900">Daftar Soal</h3>
-                <p class="text-sm text-gray-500">{{ $questions->count() }} soal</p>
+                <p class="text-sm text-gray-500" data-hitungan-soal>{{ $activeCount }} soal aktif{{ $archiveReady ? ", {$archivedCount} arsip" : '' }}</p>
+                @if($archiveReady && $postTest)
+                    <div class="mt-2 inline-flex gap-1" role="group" aria-label="Filter soal">
+                        <button type="button" wire:click="setStatusFilter('aktif')" data-filter-aktif
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium {{ $showArchive ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-indigo-600 text-white' }}">Aktif ({{ $activeCount }})</button>
+                        <button type="button" wire:click="setStatusFilter('arsip')" data-filter-arsip
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium {{ $showArchive ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Arsip ({{ $archivedCount }})</button>
+                    </div>
+                @endif
             </div>
             <div class="flex gap-2">
                 <button wire:click="openBulkModal" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2">
@@ -197,36 +205,62 @@
                 <p>Simpan pengaturan Post-Test terlebih dahulu untuk menambah soal.</p>
             </div>
         @elseif($questions->count() > 0 || $modules->count() > 0)
-            {{-- Peringatan non-blocking --}}
-            @if(count($emptyModules) > 0 && $moduleBankActive)
-                <div class="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
-                    🔴 UK berikut belum punya soal sehingga tidak diuji: <strong>{{ implode(', ', $emptyModules) }}</strong>.
+            @if($archiveReady && $activeCount === 0 && $archivedCount > 0)
+                <div class="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700" data-semua-arsip>
+                    🔴 Semua soal diarsipkan. Peserta belum bisa memulai Post-Test ini sampai ada soal aktif (tambah soal baru atau pulihkan soal arsip).
                 </div>
             @endif
-            @if($unmappedCount > 0 && $modules->count() > 0)
-                <div class="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
-                    ⚠️ {{ $unmappedCount }} soal belum dipetakan ke Unit Kompetensi.
-                    @if($moduleBankActive) Soal ini selalu ikut semua pada tiap percobaan (tidak diacak). @endif
-                    Pilih soal lalu pindahkan ke UK yang sesuai.
+            @if($showArchive)
+                <div class="mb-3 p-3 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-600" data-keterangan-arsip>
+                    Soal arsip tidak diundi dan tidak dihitung di pool/kuota; nilai dan ulasan percobaan lama tetap utuh. Soal arsip tidak bisa
+                    diubah atau dipindah UK sebelum dipulihkan.
                 </div>
+            @else
+                {{-- Peringatan non-blocking: selalu dari soal AKTIF --}}
+                @if(count($emptyModules) > 0 && $moduleBankActive)
+                    <div class="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
+                        🔴 UK berikut belum punya soal sehingga tidak diuji: <strong>{{ implode(', ', $emptyModules) }}</strong>.
+                    </div>
+                @endif
+                @if($unmappedCount > 0 && $modules->count() > 0)
+                    <div class="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+                        ⚠️ {{ $unmappedCount }} soal belum dipetakan ke Unit Kompetensi.
+                        @if($moduleBankActive) Soal ini selalu ikut semua pada tiap percobaan (tidak diacak). @endif
+                        Pilih soal lalu pindahkan ke UK yang sesuai.
+                    </div>
+                @endif
             @endif
 
-            {{-- Pindahkan soal terpilih ke UK --}}
-            @if($modules->count() > 0)
-                <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
-                    <span class="text-gray-600">{{ count($selectedQuestionIds) }} soal dipilih →</span>
-                    <select wire:model="moveTargetModuleId" class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm">
-                        <option value="" disabled>— Pilih UK tujuan —</option>
-                        <option value="none">Lepas pemetaan (belum dipetakan)</option>
+            {{-- Aksi untuk soal terpilih: pindah UK, arsipkan, atau pulihkan --}}
+            <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+                <span class="text-gray-600">{{ count($selectedQuestionIds) }} soal dipilih →</span>
+                @if($modules->count() > 0)
+                    <select wire:model="moveTargetModuleId" class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm" aria-label="UK tujuan">
+                        <option value="" disabled>— {{ $showArchive ? 'UK tujuan (untuk soal yang UK-nya sudah dihapus)' : 'Pilih UK tujuan' }} —</option>
+                        @if(!$showArchive)
+                            <option value="none">Lepas pemetaan (belum dipetakan)</option>
+                        @endif
                         @foreach($modules as $m)
                             <option value="{{ $m->id }}">{{ $m->title }}</option>
                         @endforeach
                     </select>
-                    <button wire:click="moveSelectedQuestions"
-                        @if(!$moduleBankActive) wire:confirm="Memetakan soal ke UK mengaktifkan Bank Soal per UK: jumlah soal acak manual di Pengaturan tidak dipakai lagi, dan soal yang belum dipetakan akan selalu ikut semua. Lanjutkan?" @endif
-                        class="px-3 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-medium hover:bg-gray-900">Pindahkan ke UK</button>
-                </div>
-            @endif
+                    @if(!$showArchive)
+                        <button wire:click="moveSelectedQuestions"
+                            @if(!$moduleBankActive) wire:confirm="Memetakan soal ke UK mengaktifkan Bank Soal per UK: jumlah soal acak manual di Pengaturan tidak dipakai lagi, dan soal yang belum dipetakan akan selalu ikut semua. Lanjutkan?" @endif
+                            class="px-3 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-medium hover:bg-gray-900">Pindahkan ke UK</button>
+                    @endif
+                @endif
+                @if($archiveReady && !$showArchive)
+                    <button wire:click="archiveSelected" data-arsipkan-terpilih
+                        wire:confirm="Arsipkan soal yang dipilih? Soal arsip tidak diundi lagi pada percobaan baru dan tidak dihitung di pool/kuota. Nilai dan ulasan percobaan lama tetap utuh. Soal bisa dipulihkan kapan saja."
+                        class="px-3 py-1.5 bg-amber-100 text-amber-700 rounded-lg text-xs font-medium hover:bg-amber-200">Arsipkan terpilih</button>
+                @endif
+                @if($archiveReady && $showArchive)
+                    <button wire:click="restoreSelected" data-pulihkan-terpilih
+                        wire:confirm="Pulihkan soal yang dipilih? Soal akan kembali masuk pengundian percobaan baru."
+                        class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700">Pulihkan terpilih</button>
+                @endif
+            </div>
 
             @php $number = 0; @endphp
             <div class="space-y-6">
@@ -234,15 +268,18 @@
                     <div wire:key="uk-{{ $section['module_id'] }}">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-gray-200">
                             <div class="flex items-center gap-2">
-                                @if($section['module_id'] !== 0)
+                                @if($section['module_id'] !== 0 && !$showArchive)
                                     <span title="{{ $section['pool'] === 0 ? 'Belum ada soal' : ($section['pool'] === 1 ? 'Hanya 1 soal: selalu muncul' : 'Cukup untuk diacak') }}">
                                         {{ $section['pool'] === 0 ? '🔴' : ($section['pool'] === 1 ? '🟠' : '🟢') }}
                                     </span>
                                 @endif
                                 <h4 class="font-semibold text-gray-900 text-sm">{{ $section['title'] }}</h4>
                                 <span class="text-xs text-gray-500">{{ $section['pool'] }} soal di bank</span>
+                                @if($showArchive)
+                                    <span class="text-xs text-gray-400">· {{ $section['questions']->count() }} arsip</span>
+                                @endif
                             </div>
-                            @if($section['module_id'] !== 0 && $moduleBankActive)
+                            @if($section['module_id'] !== 0 && $moduleBankActive && !$showArchive)
                                 <div class="flex items-center gap-2 text-xs text-gray-600">
                                     <span>Per percobaan:
                                         <strong>{{ $section['quota'] ?? 0 }}</strong>
@@ -265,17 +302,21 @@
 
                         <div class="space-y-3">
                             @foreach($section['questions'] as $question)
-                                @php $number++; @endphp
-                                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4" wire:key="q-{{ $question->id }}">
+                                @php
+                                    $number++;
+                                    $isArchived = $archiveReady && $question->archived_at !== null;
+                                @endphp
+                                <div class="{{ $isArchived ? 'bg-gray-100 border border-dashed border-gray-300' : 'bg-gray-50 border border-gray-200' }} rounded-lg p-4" wire:key="q-{{ $question->id }}" @if($isArchived) data-soal-arsip @endif>
                                     <div class="flex items-start justify-between">
                                         <div class="flex items-start gap-3 flex-1">
-                                            @if($modules->count() > 0)
-                                                <input type="checkbox" class="mt-1 rounded border-gray-300"
-                                                    wire:model="selectedQuestionIds" value="{{ $question->id }}">
-                                            @endif
+                                            <input type="checkbox" class="mt-1 rounded border-gray-300"
+                                                wire:model="selectedQuestionIds" value="{{ $question->id }}">
                                             <div class="flex-1">
                                                 <div class="flex items-center gap-2 mb-2">
                                                     <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{{ $question->point }} poin</span>
+                                                    @if($isArchived)
+                                                        <span class="text-xs bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full">Arsip · {{ $question->archived_at->format('d M Y') }}</span>
+                                                    @endif
                                                 </div>
                                                 <p class="font-medium text-gray-900">{{ $number }}. {{ $question->question_text }}</p>
                                                 <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
@@ -294,11 +335,28 @@
                                             </div>
                                         </div>
                                         <div class="flex gap-2 ml-4">
-                                            <button wire:click="openQuestionModal({{ $question->id }})" class="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
-                                            @if(in_array($question->id, $lockedQuestionIds))
-                                                <span class="text-gray-400 text-sm cursor-not-allowed" title="Sudah tercatat pada percobaan peserta yang selesai: tidak dapat dihapus">🔒 Terkunci</span>
+                                            @if($isArchived)
+                                                {{-- Soal arsip: tidak bisa diubah atau dipindah UK sebelum dipulihkan --}}
+                                                <button wire:click="restoreQuestion({{ $question->id }})"
+                                                    wire:confirm="Pulihkan soal ini? Soal akan kembali masuk pengundian percobaan baru."
+                                                    class="text-indigo-600 hover:text-indigo-800 text-sm">Pulihkan</button>
+                                                @if(in_array($question->id, $lockedQuestionIds))
+                                                    <span class="text-gray-400 text-sm cursor-not-allowed" title="Sudah tercatat pada percobaan peserta yang selesai: tidak dapat dihapus">🔒 Terkunci</span>
+                                                @else
+                                                    <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal arsip ini secara permanen?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                                @endif
                                             @else
-                                                <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                                <button wire:click="openQuestionModal({{ $question->id }})" class="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
+                                                @if($archiveReady)
+                                                    <button wire:click="archiveQuestion({{ $question->id }})"
+                                                        wire:confirm="Arsipkan soal ini? Soal arsip tidak diundi lagi pada percobaan baru dan tidak dihitung di pool/kuota. Nilai dan ulasan percobaan lama tetap utuh."
+                                                        class="text-amber-700 hover:underline text-sm">Arsipkan</button>
+                                                @endif
+                                                @if(in_array($question->id, $lockedQuestionIds))
+                                                    <span class="text-gray-400 text-sm cursor-not-allowed" title="Sudah tercatat pada percobaan peserta yang selesai: tidak dapat dihapus.{{ $archiveReady ? ' Gunakan Arsipkan agar soal tidak diundi lagi.' : '' }}">🔒 Terkunci</span>
+                                                @else
+                                                    <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                                @endif
                                             @endif
                                         </div>
                                     </div>
@@ -307,6 +365,9 @@
                         </div>
                     </div>
                 @endforeach
+                @if($showArchive && $questions->isEmpty())
+                    <p class="text-sm text-gray-500 text-center py-6" data-arsip-kosong>Tidak ada soal arsip.</p>
+                @endif
             </div>
         @else
             <div class="text-center py-8 text-gray-500">

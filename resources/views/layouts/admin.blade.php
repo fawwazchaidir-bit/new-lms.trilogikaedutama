@@ -155,6 +155,8 @@
         </div>
     </div>
 
+    <x-admin.toast />
+
     @livewireScripts
     <script>
         // Preloader Logic
