@@ -184,14 +184,15 @@
                 <!-- Paket E (E17): masa akses sekali beli -->
                 <div class="border-t border-gray-200 pt-6 mt-6" id="masa-akses">
                     <h3 class="text-lg font-bold text-gray-900 mb-1">Masa Akses</h3>
-                    <p class="text-xs text-gray-500 mb-4">Berlaku untuk pembelian berikutnya (kursus, bundle, dan gratis). Pembelian ulang memperpanjang dari tanggal habisnya; peserta yang sudah terdaftar tidak berubah. Masa akses peserta dari web utama diatur terpisah (aturan web utama, bukan isian ini), tetapi perpanjangan yang mereka beli di LMS memakai isian ini.</p>
+                    <p class="text-xs text-gray-500 mb-4">Berlaku untuk pembelian berikutnya (kursus dan bundle) dan pendaftaran baru ke kursus gratis. Pembelian ulang kursus berbayar memperpanjang dari tanggal habisnya; peserta yang sudah terdaftar tidak berubah. Kursus gratis tidak dijual ulang: peserta berbatas di kursus gratis diperpanjang admin lewat Manual Enrollment (kolom "Akses s.d."). Masa akses peserta dari web utama diatur terpisah (aturan web utama, bukan isian ini), tetapi perpanjangan yang mereka beli di LMS memakai isian ini.</p>
                     <div class="bg-gray-50 rounded-xl p-4">
                         <label for="access_duration_days" class="block text-sm font-semibold text-gray-700 mb-2">Lama akses (hari)</label>
                         <input type="number" wire:model="access_duration_days" id="access_duration_days" min="1" max="3650"
                             class="w-full max-w-xs px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                             placeholder="365">
                         @error('access_duration_days') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
-                        <p class="text-xs text-gray-500 mt-1">Isi 365 untuk kelas e-learning 12 bulan. Kosong = pembelian baru lewat checkout LMS memberi akses tanpa batas waktu, dan peserta berbatas (termasuk dari web utama) tidak bisa memperpanjang lewat checkout: mereka diarahkan menghubungi admin. Perpanjangan di LMS hanya tersedia untuk kursus terbit, berbayar, dan berlama akses. Jangan mengosongkan isian ini untuk kursus yang sedang dijual: transaksi perpanjangan yang sudah dibuat sebelumnya tetap menjadikan peserta tanpa batas bila dilunasi. Halaman program menyebut masa akses dari isian ini.</p>
+                        <p class="text-xs text-gray-500 mt-1">Isi 365 untuk kelas e-learning 12 bulan. Kosong = pembelian baru lewat checkout LMS memberi akses tanpa batas waktu, dan peserta berbatas (termasuk dari web utama) tidak bisa memperpanjang lewat checkout: mereka diarahkan menghubungi admin. Halaman program menyebut masa akses dari isian ini.</p>
+                        <p class="text-xs text-gray-500 mt-1">Perpanjangan di LMS hanya tersedia untuk kursus terbit, berbayar, dan punya lama akses. Jangan mengosongkan isian ini untuk kursus yang sedang dijual: penyimpanan ditolak selama masih ada transaksi menunggu pembayaran dari peserta berbatas pada kursus ini (dibuat paling lama 24 jam lalu), karena begitu dilunasi peserta itu menjadi tanpa batas waktu.</p>
                     </div>
                 </div>
 

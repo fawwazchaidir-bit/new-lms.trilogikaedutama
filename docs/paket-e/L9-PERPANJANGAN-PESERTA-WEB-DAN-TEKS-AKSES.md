@@ -2,7 +2,7 @@
 
 Lanjutan L-8 (`docs/paket-e/L8-AKSES-WEB-2-TAHUN.md`) dan E17 (`docs/paket-e/E17-MASA-AKSES.md`). Setelah L-8 menyala (`WEB_ENROLL_ACCESS_DAYS=730`), peserta dari web utama berbatas waktu. Instruksi resmi (auditor, 22 Des 2026) memutuskan dua hal, dan dokumen ini melaporkan kenyataan akhirnya: (A) peserta web yang aksesnya hampir habis atau sudah habis **memperpanjang di LMS saja**, dan (B) semua teks yang menyebut lama akses benar untuk akses tanpa batas MAUPUN berbatas. Hal yang belum diputuskan ada di `docs/paket-e/USULAN-KEPUTUSAN-L9.md` (L9-U1 sampai L9-U14).
 
-Dokumen ini ditulis dua kali. Tahap 1 mengerjakan L-9 tanpa instruksi resmi dan hanya sebagian sesuai (kalimat email berbatas, tes ujung ke ujung, tanpa perubahan kode perpanjangan). Tahap lanjutan melaksanakan instruksi resmi seutuhnya dan merekonsiliasi tahap 1; bagian 13 menjelaskan apa yang berubah.
+Dokumen ini menggambarkan kode sebagaimana adanya sekarang. Versi awal pekerjaan ini dibuat sebelum instruksi resmi tiba (hanya kalimat email berbatas, tes ujung ke ujung, dan usulan keputusan); sesudah instruksi resmi dilaksanakan seutuhnya dan versi awal disesuaikan. Riwayat singkatnya ada di bagian 13.
 
 ## 1. Ringkasan
 
@@ -10,7 +10,7 @@ Dokumen ini ditulis dua kali. Tahap 1 mengerjakan L-9 tanpa instruksi resmi dan 
 2. **Satu syarat "dapat diperpanjang di LMS"**: `Course::renewableInLms()` = kursus terbit DAN `price` > 0 DAN `access_duration_days` > 0. Tiga syarat itu dulu tersebar atau tidak diperiksa; sekarang satu tempat, dipakai oleh SEMUA tempat yang menampilkan atau memproses perpanjangan (bagian 4): halaman program (kartu beli, bar ponsel, penutup, blok perbandingan, banner), halaman kelas (sidebar, blok pratinjau, penolakan aksi, halaman selesai), dasbor, `CheckoutController::show` dan `showBundle`, dan email pengingat. Pembantu `App\Support\AccessRenewal` menggandengkannya dengan `Enrollment::canRenew()` yang sudah ada (kapan boleh): `Enrollment` tidak disentuh.
 3. **Bila syarat tidak terpenuhi** (kursus draf, gratis, atau tanpa lama akses NULL/0) bagi peserta berbatas yang aksesnya tinggal <= 30 hari atau sudah habis: tidak ada tombol beli atau perpanjangan; gantinya teks "Masa akses Anda berakhir {tanggal}. Hubungi admin untuk perpanjangan." dengan tautan WhatsApp admin (`ProgramContent::whatsappUrl`; tersembunyi bila `ADMIN_WHATSAPP` kosong; pesan terisi hanya memuat judul kursus); checkout lewat URL mengarah kembali ke kelas dengan pesan yang sama (302, **bukan 404**, nol transaksi, `expires_at` tidak berubah, Snap tidak dipanggil, **tidak pernah akses gratis atau tanpa batas**); email pengingat tetap terkirim dengan teks dan tautan admin, bukan tombol checkout; bundel yang akan memperpanjang atau melepas batas kursus seperti itu ditolak dengan pesan yang sama.
 4. **Email pendaftaran dengan kalimat resmi** (melunasi U-6): `expires_at` terisi: "Akses ke semua materi kursus sampai {tanggal, WIB}. Perpanjangan tersedia di LMS menjelang masa akses berakhir."; `expires_at` kosong: "Akses ke semua materi kursus tanpa batas waktu."; kursus yang tidak dapat diperpanjang di LMS: "... sampai {tanggal}. Hubungi admin untuk perpanjangan." (penyesuaian, L9-U10). Kalimat "Akses selamanya" tidak ada lagi di `resources/`. Email invoice dan pembayaran tidak memuat klaim akses; halaman berhasil bayar sudah menulis tanggal nyata (bagian 5).
-5. **Kode uang tidak disentuh:** `CheckoutService`, `Transaction`, `TransactionCode`, `Enrollment`, kode FMS, `EnrollmentApiController`, migrasi, `phpunit.xml`, `.github`, `composer.*`, dan kontrak final tidak berubah (selisih terhadap `origin/main` kosong; bagian 4.5). Satu sisa risiko tidak dapat ditutup tanpa kode uang dan menjadi usulan **L9-U11** (bagian 4.4).
+5. **Kode uang tidak disentuh:** `CheckoutService`, `Transaction`, `TransactionCode`, `Enrollment`, kode FMS, `EnrollmentApiController`, migrasi, `phpunit.xml`, `.github`, `composer.*`, dan kontrak final tidak berubah (selisih terhadap `origin/main` kosong; bagian 4.5). Sisa risiko transaksi perpanjangan yang sudah dibuat ditutup di komponen admin `CourseEdit` (bukan di kode uang): pengosongan "Lama akses" ditolak selama transaksi seperti itu masih hidup (**L9-U11**, bagian 4.4).
 6. Tabel "Selesai bila" (instruksi bagian 5) ke tes ada di bagian 3.4.
 
 Mode bawaan (`WEB_ENROLL_ACCESS_DAYS` kosong) tidak berubah untuk semua enrollment tanpa batas, kecuali kalimat email ("tanpa batas waktu").
@@ -54,8 +54,8 @@ Semua diukur dengan permintaan HTTP nyata di MariaDB dan MySQL 8, waktu dibekuka
 | **Batas jendela** | hari 699: di luar jendela, `checkout.show` ke kelas; hari 700 (tepat 30 hari): di dalam, transaksi dibuat; hari 729: di dalam; hari 730: tidak punya akses tetapi `canRenew()` benar | `test_batas_jendela...` |
 | **Penjualan masuk outbox FMS sebagai `lms-sales` biasa** | perpanjangan hari ke-701: semua baris `kind=sale`, payload `event=sale.paid` dan `source=lms_checkout`, `gross_amount` 299000, bukan `ACCESS_PERIOD_MISSING`; `access_start` = tanggal habis lama, `access_end` = yang baru. Perpanjangan hari ke-731: `access_start` = tanggal bayar, `access_end` = tanggal bayar + 365. `/enroll` dan perpanjangan yang ditolak (gratis) tidak menulis baris outbox. Dibaca per kunci dan dibandingkan sebagai instan (urutan kunci objek json tidak dijamin MySQL 8) | 3 tes FMS |
 | **Bundel** | A di jendela + B baru (180 hari): A +365 dari tanggal habis, B = sekarang + 180; A habis: A = sekarang + 365; A di LUAR jendela (hari 100) + B belum dimiliki: bundel boleh dibeli dan A ikut +365 dari tanggal habis (aturan E17 untuk semua pembeli); semua kursus dimiliki di luar jendela: ditolak | 3 tes bundel |
-| **Kursus gratis** (`price=0`, 365), hari ke-701 dan 731 | **berubah dari tahap 1:** TIDAK diperpanjang gratis; 302 ke kelas dengan "Masa akses Anda berakhir 20 Desember 2028. Hubungi admin untuk perpanjangan."; `expires_at` tetap, nol transaksi, tidak ada panggilan Snap, tidak ada email pendaftaran kedua. Berlaku bagi SEMUA peserta kursus gratis berbatas (L9-U13) | `test_kursus_gratis_peserta_web_tidak_diperpanjang_gratis...` |
-| **Kursus tanpa durasi**, hari ke-701 dan 731 | **berubah dari tahap 1:** peserta web tetap dapat 730 hari, tetapi tanpa tombol; halaman program dan dasbor memuat kalimat resmi + tautan WhatsApp; checkout 302 ke kelas dengan pesan; `expires_at` tetap 730 hari (**tidak pernah NULL**), nol transaksi | `test_kursus_tanpa_durasi_tidak_pernah_menjadikan...` |
+| **Kursus gratis** (`price=0`, 365), hari ke-701 dan 731 | **berubah dari versi awal:** TIDAK diperpanjang gratis; 302 ke kelas dengan "Masa akses Anda berakhir 20 Desember 2028. Hubungi admin untuk perpanjangan."; `expires_at` tetap, nol transaksi, tidak ada panggilan Snap, tidak ada email pendaftaran kedua. Berlaku bagi SEMUA peserta kursus gratis berbatas (L9-U13) | `test_kursus_gratis_peserta_web_tidak_diperpanjang_gratis...` |
+| **Kursus tanpa durasi**, hari ke-701 dan 731 | **berubah dari versi awal:** peserta web tetap dapat 730 hari, tetapi tanpa tombol; halaman program dan dasbor memuat kalimat resmi + tautan WhatsApp; checkout 302 ke kelas dengan pesan; `expires_at` tetap 730 hari (**tidak pernah NULL**), nol transaksi | `test_kursus_tanpa_durasi_tidak_pernah_menjadikan...` |
 
 ### 3.2 Kursus yang tidak dapat diperpanjang (`tests/Feature/PerpanjanganKursusTakDapatDiperpanjangTest.php`)
 
@@ -68,7 +68,7 @@ Matriks: {kursus draf, gratis, durasi NULL, durasi 0} x {hari 701 (jendela), har
 | Dasbor | `data-access-admin` + kalimat resmi; tanpa `data-renew-access`, tanpa "Perpanjang akses", tanpa tautan `/checkout/{slug}`; tautan WhatsApp hanya bila nomor ada (satu tautan; pesan terisi = "Halo Admin, saya ingin memperpanjang akses kelas {judul}", tanpa nama atau email peserta); di jendela "Lanjutkan belajar" tetap ada |
 | Halaman kelas | di jendela: sidebar memuat kalimat + "Hubungi Admin"; sesudah habis: 302 ke halaman program (terbit) atau dasbor (draf) dengan flash kalimat resmi. Pelajaran pratinjau bagi peserta yang habis: paragraf admin menggantikan blok "Beli Full Course". Aksi dari tab yang masih terbuka: 403 "Masa akses kelas ini sudah berakhir. Hubungi admin untuk perpanjangan." (kursus yang dapat diperpanjang tetap "Muat ulang halaman untuk memperpanjang akses.") |
 | Halaman selesai (sertifikat) | peserta yang habis tanpa sertifikat: 302 ke tujuan yang hidup dengan flash kalimat resmi |
-| Halaman program (terbit) | banner `data-access-admin` sekali (blok galat merah ditahan supaya pesan tidak dobel); tanpa tombol beli di kartu, bar ponsel, penutup, dan perbandingan, tanpa kartu promo, tanpa aturan "12 bulan sejak pembelian"; sesudah habis tombol "Hubungi Admin" di tiap posisi (hilang bila nomor kosong); di jendela "Lanjutkan Belajar" tetap. Halaman program kursus draf: 404 (pra-ada, benar) |
+| Halaman program (terbit) | banner `data-access-admin` sekali (blok galat merah ditahan supaya pesan tidak dobel; dikunci juga DENGAN pesan yang di-flash dan lewat rantai checkout, bukan hanya pada halaman tanpa flash); tanpa tombol beli di kartu, bar ponsel, penutup, dan perbandingan, tanpa kartu promo, tanpa aturan "12 bulan sejak pembelian"; sesudah habis tombol "Hubungi Admin" di tiap posisi (hilang bila nomor kosong); di jendela "Lanjutkan Belajar" tetap. Halaman program kursus draf: 404 (pra-ada, benar) |
 | Kontrol | kursus yang dapat diperpanjang pada keadaan peserta yang sama: tombol dan tautan checkout tetap, tanpa teks admin, checkout membuat transaksi; peserta tanpa batas dan peserta di luar jendela: tanpa teks admin, checkout ke kelas tanpa pesan; pembeli baru kursus tanpa durasi tetap bisa membeli, kursus draf 404; pembeli baru dan pendaftar ulang `cancelled` pada kursus gratis bergabung seperti dulu; log: tidak ada log baru (privasi) |
 
 ### 3.3 Pengingat dan bundel
@@ -90,6 +90,18 @@ Matriks: {kursus draf, gratis, durasi NULL, durasi 0} x {hari 701 (jendela), har
 | 5 | Pembeli LMS biasa dan peserta tanpa batas tidak berubah (tes lama hijau tanpa diubah) | seluruh tes lama (`git diff --name-status origin/main...HEAD -- tests` hanya `A`), kontrol di `PerpanjanganKursusTakDapatDiperpanjangTest` |
 | 6 | Suite penuh hijau di MySQL 8 dan MariaDB | bagian 10 |
 
+### 3.5 Pengosongan lama akses dijaga (`tests/Feature/KosongkanLamaAksesKursusTest.php`)
+
+| Skenario | Hasil terukur |
+|---|---|
+| Peserta web hari 701 membuka checkout (transaksi `pending`), admin mengosongkan "Lama akses" | ditolak dengan galat di isian; `courses.access_duration_days` tetap 365; sesudah dilunasi `expires_at` = tanggal habis lama + 365 (bukan NULL). Tidak ada kolom lain yang tersimpan; pesan tanpa nama atau email peserta |
+| Transaksi bundel `pending` yang memuat kursus | menahan pengosongan kursus tempat peserta berbatas; kursus lain dalam bundel yang peserta itu belum punya tidak tertahan |
+| Tetap boleh | tanpa transaksi pending; sesudah lunas; status `cancelled`, `expired`, `failed`; pending lebih dari 24 jam (batas 23 jam 59 menit tertahan, 24 jam 1 menit lolos); pembeli baru, peserta tanpa batas, pendaftar `cancelled`; kursus lain; ganti angka (90) dan simpan judul; kursus yang sudah tanpa durasi; instruktur; isi kosong -> 365 -> kosong seperti tes lama E17 |
+| Bertanda perlu tinjauan | tetap menahan walau lebih dari 24 jam (aturan `discardIfStale`) |
+| Kunci kenyataan | pelunasan pada durasi yang dikosongkan lewat SQL langsung menghasilkan `expires_at` NULL (alasan penjaga ada di penulisnya dan SQL nomor 3 bagian 7 dipertahankan) |
+
+Sembilan mutan pada penjaga (tanpa `enrolled()`, tanpa `expires_at` terisi, tanpa cabang bundel, tanpa status `pending`, tanpa batas 24 jam, tanpa `needs_review_at`, tanpa pemeriksaan admin, tanpa syarat "nilai tersimpan > 0", dan tanpa syarat "isian kosong") semuanya terbunuh tes.
+
 ## 4. Yang diubah di kode
 
 ### 4.1 Berkas
@@ -106,7 +118,8 @@ Matriks: {kursus draf, gratis, durasi NULL, durasi 0} x {hari 701 (jendela), har
 | `resources/views/components/program/buy-button.blade.php`, `buy-card`, `buy-bar`, `compare`, `courses/show.blade.php` | prop `contactAdmin`; "Hubungi Admin" menggantikan tombol beli; kartu promo, tenggat, aturan akses, dan catatan beli disembunyikan bila `contactAdmin()`; banner `data-access-admin` |
 | `resources/views/livewire/classroom/show.blade.php`, `livewire/user/dashboard.blade.php` | teks + tautan admin menggantikan tombol perpanjang (sidebar, blok "Beli Full Course", dasbor) |
 | `resources/views/emails/expiring-access-reminder.blade.php`, `emails/new-enrollment.blade.php` | cabang kursus tidak dapat diperpanjang; baris akses `{{ $accessLine }}` tanpa kalimat cadangan |
-| `resources/views/livewire/admin/course-edit.blade.php` | petunjuk "Masa Akses" diperbarui (kalimat tahap 1 yang menyebut satu pembelian mengubah peserta berbatas menjadi tanpa batas sudah tidak benar) |
+| `app/Livewire/Admin/CourseEdit.php` | `clearsAccessDurationWithLiveRenewals()`: menolak pengosongan "Lama akses" selama ada transaksi perpanjangan yang masih hidup (bagian 4.4); satu-satunya penulis `courses.access_duration_days` |
+| `resources/views/livewire/admin/course-edit.blade.php` | petunjuk "Masa Akses" diperbarui: kalimat versi awal yang menyebut satu pembelian mengubah peserta berbatas menjadi tanpa batas sudah tidak benar; "gratis" tidak lagi disebut sebagai jalur perpanjangan (L9-U13); "berlama akses" diganti "punya lama akses"; peringatan pengosongan (bagian 4.4) |
 
 Kelas Tailwind BARU: **nihil** (setiap kelas pada blok tambahan disalin dari blok yang sudah ada: banner amber halaman program, tautan "Hubungi Admin" FAQ, baris tanggal dasbor, baris akses kelas, dan kelas tombol beli yang sudah ada; email memakai gaya inline). `public/build` tidak perlu dibangun ulang karena tidak ada kelas baru, tetapi pembangunan ulang di akhir (instruksi) tidak merugikan.
 
@@ -132,9 +145,16 @@ Yang TIDAK berubah dan dikunci tes: kapan email dikirim (`wasRecentlyCreated || 
 
 **`CheckoutController::showBundle`.** Pembelian bundel memanggil `grantByPurchase` untuk SETIAP kursus bundel, jadi bahayanya sama (kursus tanpa durasi mengosongkan batas peserta berbatas, di luar jendela pun). Aturan (usulan L9-U12): bundel ditolak (302 ke kelas kursus penghalang + kalimat resmi, 0 transaksi) bila peserta berbatas pada kursus bundel yang tidak dapat diperpanjang akan DIPERPANJANG (di jendela atau habis) atau DILEPAS batasnya (lama akses <= 0, juga di luar jendela). Di luar jendela dengan lama akses > 0 bundel tetap boleh: itu aturan E17 untuk semua pembeli (masa akses yang DIBAYAR lewat harga bundel; dikunci tes lama bundel).
 
-### 4.4 Sisa risiko yang tidak dapat ditutup di controller (L9-U11)
+### 4.4 Transaksi perpanjangan yang sudah dibuat, lalu lama akses dikosongkan (L9-U11)
 
-`/payment/{kode}` dan webhook Midtrans melunasi transaksi yang SUDAH dibuat tanpa memeriksa kursusnya lagi. Terukur: peserta web di jendela, transaksi perpanjangan `pending` dibuat saat kursus masih dapat diperpanjang, admin lalu mengosongkan `access_duration_days`, lalu transaksi dilunasi -> `expires_at` **NULL** (tanpa batas). Bila kursus berubah draf atau gratis, perpanjangan +365 tetap berjalan (wajar, sudah dibayar). Memperbaikinya membutuhkan `CheckoutService` atau `Enrollment::grantByPurchase` (dilarang) -> usulan L9-U11. Peluangnya kecil (mengosongkan durasi kursus yang sedang dijual adalah kesalahan konfigurasi); petunjuk admin di `course-edit` kini menegaskannya dan SQL pemeriksaan ada di bagian 7.
+`/payment/{kode}` dan webhook Midtrans melunasi transaksi yang SUDAH dibuat tanpa memeriksa kursusnya lagi (`CheckoutService`, kode uang: dilarang disentuh), dan `Enrollment::grantByPurchase` membaca `courses.access_duration_days` SAAT pelunasan. Terukur (MariaDB dan MySQL 8; dikunci tes): peserta web di jendela membuka checkout (transaksi `pending`), admin mengosongkan lama akses kursus, transaksi dilunasi -> `expires_at` **NULL** (tanpa batas). Itu satu-satunya jalur yang melanggar "tidak pernah akses tanpa batas".
+
+Versi awal dokumen ini menyatakan risiko itu tidak dapat dijaga di luar kode uang. Itu keliru: yang perlu dijaga bukan pelunasan, melainkan penulisnya. Satu-satunya kode yang menulis `courses.access_duration_days` adalah komponen admin `App\Livewire\Admin\CourseEdit` (bukan kode uang), jadi penjaganya di sana:
+
+- **Ditolak:** menyimpan kursus dengan "Lama akses" dikosongkan (nilai tersimpan > 0 menjadi kosong) selama ada transaksi `pending` yang masih hidup milik **peserta berbatas** pada kursus itu (enrollment `active`/`completed` dengan `expires_at` terisi), langsung (`course_id`) atau lewat bundel yang memuat kursus itu. "Masih hidup" memakai aturan `CheckoutService::discardIfStale`: dibuat paling lama 24 jam lalu, atau bertanda perlu tinjauan (tidak dibuang otomatis). Galat tampil di bawah isian "Lama akses" dan tidak ada kolom kursus yang tersimpan; jalan keluarnya: tunggu transaksi lunas atau kedaluwarsa (24 jam), atau isi angka hari.
+- **Tetap boleh:** mengganti angka (tetap berbatas), mengisi dari kosong, menyimpan kolom lain, kursus yang memang sudah tanpa lama akses, pembeli baru dan peserta tanpa batas (pembelian baru pada isian kosong memang tanpa batas waktu), pendaftar `cancelled` (pelunasan memulainya dari awal sebagai pembeli baru), transaksi yang sudah lunas, dibatalkan, gagal, atau kedaluwarsa, transaksi kursus lain, dan instruktur (tidak melihat isian ini).
+- **Sisa risiko yang tetap ada:** (a) transaksi `expired` yang dilunasi webhook susulan lebih dari 24 jam sesudah dibuat (gateway Midtrans umumnya sudah menutup pembayaran pada saat itu); (b) durasi dikosongkan lewat jalur selain `CourseEdit` (SQL langsung, impor, kode lain). Dua-duanya hanya dapat ditutup di `CheckoutService` atau `Enrollment::grantByPurchase` (dilarang); SQL pemeriksaan nomor 3 di bagian 7 tetap berlaku untuk keduanya. Tes `test_tanpa_penjaga_bahaya_nyata_dikunci...` mengunci kenyataan di balik penjaga itu (pelunasan pada durasi kosong menghasilkan `expires_at` NULL). Bila `grantByPurchase` kelak melindungi baris berbatas (usulan di L9-U11), penjaga ini tetap tidak merugikan.
+- Bukti: `tests/Feature/KosongkanLamaAksesKursusTest.php` (bagian 3.5).
 
 ### 4.5 Gerbang yang tidak boleh berubah
 
@@ -153,8 +173,8 @@ Pencarian: `git grep -n -i 'selamanya\|seumur hidup\|lifetime\|tanpa batas\|akse
 | # | Letak | Teks | Kelas | Tindakan |
 |---|---|---|---|---|
 | K1 | `resources/views/emails/new-enrollment.blade.php` | dulu "Akses selamanya ke semua materi kursus" (setiap penerima) | S | **DIUBAH**: `{{ $accessLine }}` dengan tiga kalimat resmi (bagian 4.2) |
-| K2 | `livewire/admin/course-edit.blade.php` | "Kosong = akses tanpa batas waktu." (tahap 1: "...satu pembelian juga mengubah peserta berbatas menjadi tanpa batas") | S | **DIUBAH**: pembelian baru tanpa batas; peserta berbatas tidak bisa memperpanjang lewat checkout (diarahkan ke admin); jangan kosongkan untuk kursus yang dijual (L9-U11) |
-| K3 | idem, kalimat di atasnya | "peserta yang sudah terdaftar dan peserta dari web utama tidak berubah" | B tetapi tidak lengkap | **DIPERJELAS** (tahap 1) |
+| K2 | `livewire/admin/course-edit.blade.php` | "Kosong = akses tanpa batas waktu." (versi awal: "...satu pembelian juga mengubah peserta berbatas menjadi tanpa batas") | S | **DIUBAH**: pembelian baru tanpa batas; peserta berbatas tidak bisa memperpanjang lewat checkout (diarahkan ke admin); jangan kosongkan untuk kursus yang dijual (L9-U11) |
+| K3 | idem, kalimat di atasnya | "peserta yang sudah terdaftar dan peserta dari web utama tidak berubah" | B tetapi tidak lengkap | **DIPERJELAS** (versi awal) |
 | K4 | `app/Support/ProgramClaims.php` (`accessDuration`, `accessBenefit`) | "tanpa batas waktu" bila durasi NULL/<=0; "Akses materi 12 bulan" | B untuk calon pembeli; kurang tepat bagi peserta web berbatas pada kursus tanpa durasi (sejak hari ke-1 halaman program menulis "Akses tanpa batas waktu" padahal batas mereka 730 hari). Setelah L-9 peserta itu tidak lagi bisa menjadi tanpa batas lewat pembelian, tetapi teks umum halamannya tetap sama | tidak diubah (menyentuh `ProgramPage`, `CourseController`, dan tiga view serta banyak tes tampilan); L9-U5. Mitigasi: SQL nomor 1 (bagian 7) |
 | K5 | `app/Support/ProgramPage.php` (`accessSentence`, FAQ `{akses}` lewat `config/program_pages.php`) | "Masa akses kelas 12 bulan sejak pembelian" / "tanpa batas waktu setelah pembelian" | sama dengan K4 (kalimat tentang PEMBELIAN) | tidak diubah; L9-U5 |
 | K6 | `ProgramClaims::accessRule` dan pemakainya (kartu beli, ringkasan checkout, syarat pembelian, layar pembayaran) | "Akses 12 bulan sejak pembelian" | B bagi pembeli baru dan pembeli sesudah habis. Kurang tepat bagi perpanjangan di dalam jendela (layar pembayaran: hari ke-701 sekitar 13 bulan sejak pembelian; hanya mengurangi janji). Kartu beli kini juga disembunyikan bagi peserta yang hanya melihat tautan admin | tidak diubah (dikunci tes); L9-U5 |
@@ -174,20 +194,20 @@ Pencarian: `git grep -n -i 'selamanya\|seumur hidup\|lifetime\|tanpa batas\|akse
 | T22 | `how-it-works`, `compare`, `about`, `hero-section` | "kapan saja", "tanpa batasan usia" | N (jam belajar, bukan durasi akses) | tidak diubah |
 | T23 | data basis data: `course_faqs.answer`, kolom konten `courses` | isian admin; bisa memuat "selamanya"/"seumur hidup" | **unverified** (tidak terlihat dari repo) | SQL pemeriksaan di bagian 7 |
 
-`tests/Feature/TeksMasaAksesPenjagaTest.php` memindai kata `selamanya|seumur hidup|lifetime` di `app`, `resources`, `config`, `lang`, dan `routes` dan membandingkannya dengan daftar berkas yang sudah ditinjau di atas (new-enrollment sudah tidak ada di daftar itu). Bila kata itu muncul di tempat baru, tes gagal dan pengembang diminta meninjau apakah itu klaim masa akses yang benar untuk peserta berbatas. Penjaga ini hanya **jaring pengaman tiga kata**, bukan bukti bahwa semua klaim durasi benar. Komentar kode PHP di `app`, `config`, dan `routes` tidak dihitung; view, `lang`, dan string kode dihitung utuh. Penjaga kedua (tahap lanjutan) menghitung setiap `route('checkout.show'` di `app` dan `resources` per berkas dan mengharuskan tempat yang menawarkan perpanjangan memeriksa syarat kursus (`renewableInLms()`, `AccessRenewal::offer`, atau cabang `contactAdmin`); tautan baru memaksa peninjauan.
+`tests/Feature/TeksMasaAksesPenjagaTest.php` memindai kata `selamanya|seumur hidup|lifetime` di `app`, `resources`, `config`, `lang`, dan `routes` dan membandingkannya dengan daftar berkas yang sudah ditinjau di atas (new-enrollment sudah tidak ada di daftar itu). Bila kata itu muncul di tempat baru, tes gagal dan pengembang diminta meninjau apakah itu klaim masa akses yang benar untuk peserta berbatas. Penjaga ini hanya **jaring pengaman tiga kata**, bukan bukti bahwa semua klaim durasi benar. Komentar kode PHP di `app`, `config`, dan `routes` tidak dihitung; view, `lang`, dan string kode dihitung utuh. Penjaga kedua (baru) menghitung setiap `route('checkout.show'` di `app` dan `resources` per berkas dan mengharuskan tempat yang menawarkan perpanjangan memeriksa syarat kursus (`renewableInLms()`, `AccessRenewal::offer`, atau cabang `contactAdmin`); tautan baru memaksa peninjauan.
 
 ### 5.2 Dokumen
 
 | # | Berkas, letak | Tindakan |
 |---|---|---|
 | D1 | `docs/KONFIRMASI-LMS-UNTUK-WEB-UTAMA.md` §9.5 butir "Masa akses.", "Email pendaftaran.", "Sudah punya akses.", dan butir BARU "Perpanjangan peserta web." | **diubah**: kalimat resmi untuk web ("perpanjangan peserta web dilakukan di LMS; web tidak menjual perpanjangan; arahkan pertanyaan perpanjangan ke halaman kursus LMS") |
-| D3 | idem §13.1 tabel, jalur B | **diubah** (730 hari bila menyala, selain itu tanpa batas) |
-| D4 | `docs/ops/CRON-CPANEL.md` bagian 11 | **diubah**: peserta web berbatas ikut diingatkan; kursus yang tidak dapat diperpanjang mendapat tautan admin; baris cron yang disarankan (tidak dipasang). Hanya bagian 11 |
-| D5 | `docs/paket-e/E17-MASA-AKSES.md` | **diubah**: email pendaftaran tiga kalimat, jendela perpanjangan memakai `renewableInLms`, baris tabel audit |
-| D6 | `docs/paket-e/L8-AKSES-WEB-2-TAHUN.md` bagian 4, 5, 6, 8 | **diubah**: prasyarat 730 (U-6, U-11) terpenuhi di kode, tinggal rilis |
-| D7 | `docs/paket-e/USULAN-KEPUTUSAN-L8.md` U-6, U-7, U-11 | **diubah**: U-6 selesai, U-7 diputuskan (perpanjang di LMS), U-11 diselesaikan oleh `renewableInLms` |
-| D8 | `docs/integrasi-web-utama/README.md` bagian 4, baris "Masa akses" | **diubah**: kalimat email dan perpanjangan di LMS |
-| D9 | `docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md` | **DILARANG disunting** (final, dikunci dengan hash). Usulan kalimat di bagian 9 |
+| D2 | idem §13.1 tabel, jalur B | **diubah** (730 hari bila menyala, selain itu tanpa batas) |
+| D3 | `docs/ops/CRON-CPANEL.md` bagian 11 | **diubah**: peserta web berbatas ikut diingatkan; kursus yang tidak dapat diperpanjang mendapat tautan admin; baris cron yang disarankan (tidak dipasang). Hanya bagian 11 |
+| D4 | `docs/paket-e/E17-MASA-AKSES.md` | **diubah**: email pendaftaran tiga kalimat, jendela perpanjangan memakai `renewableInLms`, baris tabel audit |
+| D5 | `docs/paket-e/L8-AKSES-WEB-2-TAHUN.md` bagian 4, 5, 6, 8 | **diubah**: prasyarat 730 (U-6, U-11) terpenuhi di kode, tinggal rilis |
+| D6 | `docs/paket-e/USULAN-KEPUTUSAN-L8.md` U-6, U-7, U-11 | **diubah**: U-6 selesai, U-7 diputuskan (perpanjang di LMS), U-11 diselesaikan oleh `renewableInLms` |
+| D7 | `docs/integrasi-web-utama/README.md` bagian 4, baris "Masa akses" | **diubah**: kalimat email dan perpanjangan di LMS |
+| D8 | `docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md` | **DILARANG disunting** (final, dikunci dengan hash). Usulan kalimat di bagian 9 |
 
 ## 6. Pengingat 30 hari dan penjadwalan
 
@@ -214,7 +234,8 @@ WHERE status = 'published' AND (access_duration_days IS NULL OR access_duration_
 SELECT id, title FROM courses WHERE status = 'published' AND (price IS NULL OR price <= 0);
 
 -- 3. Transaksi kursus yang masih menunggu pembayaran padahal kursusnya tanpa durasi: bila dilunasi, peserta berbatas menjadi
---    TANPA BATAS (L9-U11). Batalkan atau pastikan durasi terisi sebelum dilunasi.
+--    TANPA BATAS (L9-U11). Batalkan atau pastikan durasi terisi sebelum dilunasi. Halaman admin kursus kini menolak pengosongan
+--    selama ada transaksi seperti itu; SQL ini tetap perlu untuk durasi yang dikosongkan lewat jalur lain (SQL langsung, impor).
 SELECT t.id, t.code, t.course_id FROM transactions t JOIN courses c ON c.id = t.course_id
 WHERE t.status = 'pending' AND (c.access_duration_days IS NULL OR c.access_duration_days <= 0);
 
@@ -239,9 +260,10 @@ Kata "tanpa batas" di FAQ atau isian bisa sah (mis. batas percobaan kuis); perik
 
 Sebelum mengisi `WEB_ENROLL_ACCESS_DAYS=730` (urutan):
 
-1. Rilis kode L-9 lewat rilis baku (`docs/SOP-RILIS-CPANEL.md`). Dengan itu prasyarat keras U-6 (email "Akses selamanya") dan U-11 (kursus tanpa durasi) terpenuhi di kode. Rilis cPanel tanpa SSH bisa gagal diam-diam (cache bootstrap), jadi buktikan di langkah 4: email pendaftaran uji harus berbunyi "sampai {tanggal}. Perpanjangan tersedia di LMS ...".
+1. Rilis kode L-9 lewat rilis baku (`docs/SOP-RILIS-CPANEL.md`). Dengan itu prasyarat keras U-6 (email "Akses selamanya") dan U-11 (kursus tanpa durasi) terpenuhi di kode, dan pengosongan lama akses kursus dijaga di halaman admin (bagian 4.4). Rilis cPanel tanpa SSH bisa gagal diam-diam (cache bootstrap), jadi buktikan di langkah 4: email pendaftaran uji harus berbunyi "sampai {tanggal}. Perpanjangan tersedia di LMS ...".
 2. Jalankan SQL bagian 7. Pastikan `access_duration_days` = 365 untuk semua kursus terbit yang dijual (instruksi bagian 6; juga prasyarat kontrak FMS L-4). Perbaiki isian FAQ/kursus yang menyebut "selamanya" atau "seumur hidup".
-3. **Isi `ADMIN_WHATSAPP`** (nomor WhatsApp admin) di `.env` produksi. Tanpa nomor, peserta pada kursus yang tidak dapat diperpanjang hanya melihat teks "Hubungi admin untuk perpanjangan" tanpa jalur kontak (L9-U14); email tetap punya alamat dukungan di footer.
+3. **Isi `ADMIN_WHATSAPP`** (nomor WhatsApp admin) di `.env` produksi, **berawalan kode negara** (`62812...`, bukan `0812...`: `wa.me` menolak nomor berawalan 0; `ProgramContent::whatsappUrl` hanya mengambil angka dan tidak menormalkan). Tanpa nomor, peserta pada kursus yang tidak dapat diperpanjang hanya melihat teks "Hubungi admin untuk perpanjangan" tanpa jalur kontak (L9-U14), dan kini tautan itu satu-satunya jalur kontak mereka; email tetap punya alamat dukungan di footer.
+3a. **Jawab L9-U13 sebelum rilis:** kursus GRATIS berbatas tidak lagi bisa memperpanjang atau bergabung ulang sendiri (berlaku untuk semua peserta berbatas, bukan hanya peserta web; sesuai instruksi 2.3 dan 3.2). Bila pemilik ingin kursus gratis tetap memperpanjang sendiri, perubahannya satu cabang di `Course::renewableInLms()` ditambah matriks tes. SQL nomor 2 bagian 7 menunjukkan kursus terbit yang gratis.
 4. Isi 730 mengikuti `docs/paket-e/L8-AKSES-WEB-2-TAHUN.md` bagian 5, termasuk langkah uji: selain kolom "Akses s.d.", buka email pendaftaran uji dan pastikan baris akses berbunyi "Akses ke semua materi kursus sampai {tanggal}. Perpanjangan tersedia di LMS menjelang masa akses berakhir.", bukan "selamanya". Bila masih "selamanya", kosongkan lagi `WEB_ENROLL_ACCESS_DAYS` dan periksa rilisnya.
 
 Setelah itu (tidak menghalangi 730 tetapi tidak boleh terlupa): pasang cron `enrollments:remind-expiring` (bagian 6) paling lambat Nov 2027 dengan `--dry-run` dulu; sampaikan ke tim web utama kalimat di `docs/KONFIRMASI-LMS-UNTUK-WEB-UTAMA.md` §9.5 ("perpanjangan peserta web dilakukan di LMS; web tidak menjual perpanjangan; arahkan pertanyaan perpanjangan ke halaman kursus LMS") dan samakan kalimat masa akses di situs web utama (di luar repo) dengan 730 hari; SOP admin untuk peserta web yang membayar ulang sesudah akses habis (Manual Enrollment, "Akses s.d."; L9-U4); putuskan L9-U5 sampai L9-U14.
@@ -263,25 +285,26 @@ Berkas BARU atau milik PR ini; tidak ada tes lama dari `origin/main` yang diubah
 
 | Berkas | Isi |
 |---|---|
-| `tests/Feature/KursusDapatDiperpanjangDiLmsTest.php` (tahap lanjutan) | matriks `Course::renewableInLms()` (status x harga x durasi), `AccessRenewal::offer()` (tanpa enrollment, cancelled, tanpa batas, di luar jendela, di jendela, tepat batas, habis, completed) untuk kursus yang dapat dan tidak dapat diperpanjang, kalimat resmi menurut hari WIB, tautan WhatsApp (judul saja, tersembunyi bila nomor kosong), tujuan pendaftaran |
-| `tests/Feature/PerpanjanganKursusTakDapatDiperpanjangTest.php` (tahap lanjutan) | bagian 3.2: 16 keadaan x checkout, rantai pengalihan, dasbor, kelas, halaman program; blok pratinjau, tab terbuka, halaman selesai, `completed`, kontrol |
-| `tests/Feature/PengingatKursusTakDapatDiperpanjangTest.php` (tahap lanjutan) | bagian 3.3: pengingat tetap terkirim dan idempoten, isi, `toArray`, kontrol, syarat dihitung saat worker, worker nyata, bahasa |
-| `tests/Feature/BundelKursusTakDapatDiperpanjangTest.php` (tahap lanjutan) | matriks bundel (L9-U12), pembeli baru, peserta tanpa batas, katalog |
-| `tests/Feature/EmailPendaftaranMasaAksesTest.php` (tahap 1, direkonsiliasi) | tiga kalimat resmi persis (blok HTML utuh, view tanpa variabel melempar), tanggal benar untuk berbatas (batas hari WIB, bulan Indonesia, `app.timezone` WIB), kursus draf, gratis, dan tanpa durasi menulis "Hubungi admin", tanpa teks Inggris dan frasa terlarang, jalur penerima nyata, pengiriman tidak berubah, antrean (model dimuat ulang; worker `database` nyata) |
-| `tests/Feature/PesertaWebPerpanjanganLmsTest.php` (tahap 1, direkonsiliasi) | bagian 3.1; tes kursus gratis dan tanpa durasi diganti menurut keputusan pemilik; tes outbox ditambah `kind`, `source`, bukan `ACCESS_PERIOD_MISSING`, dan periode sesudah habis |
-| `tests/Feature/TeksMasaAksesPenjagaTest.php` (tahap 1, diperluas) | penjaga kata klaim masa akses (komentar kode PHP tidak dihitung), "selamanya" hilang dari `resources`, penjaga tautan `checkout.show`, halaman berhasil bayar tiga keadaan dan email invoice tanpa klaim akses, petunjuk admin, teks calon pembeli tidak berubah, dokumen L-9 dan usulan |
-| `tests/Feature/TanggalMasaAksesHariWibTest.php` (tahap 1, disesuaikan) | tanggal masa akses di tampilan peserta adalah hari kalender WIB pada batas yang jatuh pada hari UTC berbeda (11 Januari 2027 00.30 WIB = 10 Januari 2027 17.30 UTC); kemurnian `accessLine` |
+| `tests/Feature/KursusDapatDiperpanjangDiLmsTest.php` (baru) | matriks `Course::renewableInLms()` (status x harga x durasi), `AccessRenewal::offer()` (tanpa enrollment, cancelled, tanpa batas, di luar jendela, di jendela, tepat batas, habis, completed) untuk kursus yang dapat dan tidak dapat diperpanjang, kalimat resmi menurut hari WIB, tautan WhatsApp (judul saja, tersembunyi bila nomor kosong), tujuan pendaftaran |
+| `tests/Feature/PerpanjanganKursusTakDapatDiperpanjangTest.php` (baru) | bagian 3.2: 16 keadaan x checkout, rantai pengalihan, dasbor, kelas, halaman program; blok pratinjau, tab terbuka, halaman selesai, `completed`, kontrol |
+| `tests/Feature/PengingatKursusTakDapatDiperpanjangTest.php` (baru) | bagian 3.3: pengingat tetap terkirim dan idempoten, isi, `toArray`, kontrol, syarat dihitung saat worker, worker nyata, bahasa |
+| `tests/Feature/BundelKursusTakDapatDiperpanjangTest.php` (baru) | matriks bundel (L9-U12), pembeli baru, peserta tanpa batas, katalog |
+| `tests/Feature/KosongkanLamaAksesKursusTest.php` (baru) | bagian 3.5: penjaga pengosongan lama akses di `CourseEdit` (L9-U11): bahaya terbukti dulu, lalu ditolak; bundel; yang tetap boleh; batas 24 jam; bertanda tinjauan; sembilan mutan terbunuh |
+| `tests/Feature/EmailPendaftaranMasaAksesTest.php` (versi awal, disesuaikan) | tiga kalimat resmi persis (blok HTML utuh, view tanpa variabel melempar), tanggal benar untuk berbatas (batas hari WIB, bulan Indonesia, `app.timezone` WIB), kursus draf, gratis, dan tanpa durasi menulis "Hubungi admin", tanpa teks Inggris dan frasa terlarang, jalur penerima nyata, pengiriman tidak berubah, antrean (model dimuat ulang; worker `database` nyata) |
+| `tests/Feature/PesertaWebPerpanjanganLmsTest.php` (versi awal, disesuaikan) | bagian 3.1; tes kursus gratis dan tanpa durasi diganti menurut keputusan pemilik; tes outbox ditambah `kind`, `source`, bukan `ACCESS_PERIOD_MISSING`, dan periode sesudah habis |
+| `tests/Feature/TeksMasaAksesPenjagaTest.php` (versi awal, diperluas) | penjaga kata klaim masa akses (komentar kode PHP tidak dihitung), "selamanya" hilang dari `resources`, penjaga tautan `checkout.show`, halaman berhasil bayar tiga keadaan dan email invoice tanpa klaim akses, petunjuk admin, teks calon pembeli tidak berubah, dokumen L-9 dan usulan |
+| `tests/Feature/TanggalMasaAksesHariWibTest.php` (versi awal, disesuaikan) | tanggal masa akses di tampilan peserta adalah hari kalender WIB pada batas yang jatuh pada hari UTC berbeda (11 Januari 2027 00.30 WIB = 10 Januari 2027 17.30 UTC); kemurnian `accessLine` |
 
-Jumlah tes per berkas (sama di kedua basis data): `KursusDapatDiperpanjangDiLmsTest` 140, `PerpanjanganKursusTakDapatDiperpanjangTest` 111, `PengingatKursusTakDapatDiperpanjangTest` 28, `BundelKursusTakDapatDiperpanjangTest` 23, `EmailPendaftaranMasaAksesTest` 32, `PesertaWebPerpanjanganLmsTest` 21, `TeksMasaAksesPenjagaTest` 14, `TanggalMasaAksesHariWibTest` 10: total **379** (tahap 1 saja: 62).
+Jumlah tes per berkas (sama di kedua basis data): `KursusDapatDiperpanjangDiLmsTest` 140, `PerpanjanganKursusTakDapatDiperpanjangTest` 120, `PengingatKursusTakDapatDiperpanjangTest` 28, `BundelKursusTakDapatDiperpanjangTest` 23, `KosongkanLamaAksesKursusTest` 19, `EmailPendaftaranMasaAksesTest` 32, `PesertaWebPerpanjanganLmsTest` 21, `TeksMasaAksesPenjagaTest` 15, `TanggalMasaAksesHariWibTest` 10: total **408** (versi awal saja: 62).
 
 Hasil suite penuh pohon akhir (`php artisan test` dari shell bersih `env -i`, DB dan storage milik sendiri per suite; kedua suite dijalankan bersamaan; dasar `origin/main` c6300d5 = 3940 tes, 0 gagal, CI GitHub hijau di MySQL 8):
 
 | Basis data | Tes | Lulus | Gagal | Durasi |
 |---|---|---|---|---|
-| MariaDB 10.11 | 4319 | 4319 | 0 | 591 d |
-| MySQL 8.0.46 | 4319 | 4319 | 0 | 805 d |
+| MariaDB 10.11 | 4348 | 4348 | 0 | 572 d |
+| MySQL 8.0.46 | 4348 | 4348 | 0 | 699 d |
 
-Selisih lulus terhadap baseline = **+379** = jumlah tes di delapan berkas di atas. Tidak ada tes lama yang gagal di kedua basis data (3940 tes lama, 0 gagal).
+Selisih lulus terhadap baseline = **+408** = jumlah tes di sembilan berkas di atas. Tidak ada tes lama yang gagal di kedua basis data (3940 tes lama, 0 gagal).
 
 Bukti bahwa tes baru benar-benar menangkap kerusakan (uji mutasi pada salinan kerja, lalu dikembalikan): syarat dibuat selalu benar (121 gagal), blok checkout dimatikan (41 gagal), blok bundel dimatikan (14 gagal), email pengingat selalu memakai tombol checkout (10 gagal), dasbor tanpa penjaga tawaran admin (8 gagal), halaman program tanpa cabang admin (12 gagal), email pendaftaran selalu menjanjikan perpanjangan di LMS (3 gagal), dan alihan kelas yang habis kembali ke halaman program (2 gagal). Gerbang bukan-tes: `git diff origin/main` pada berkas terlarang (bagian 4.5) kosong; `git diff --name-status origin/main...HEAD -- tests` hanya `A`; `git merge-tree --write-tree HEAD origin/main` keluar 0 (tanpa konflik).
 
@@ -295,13 +318,16 @@ Bukti bahwa tes baru benar-benar menangkap kerusakan (uji mutasi pada salinan ke
 - Layar "email sudah terdaftar" pada checkout tamu (milik E1): yang terukur hanya tautan masuk dengan tujuan checkout.
 - Zona waktu aplikasi: tes memakai `app.timezone` UTC kecuali yang sengaja mengubahnya; nilai `.env` produksi tidak diperiksa.
 - Pengingat 30 hari tidak pernah berjalan di produksi; hanya perintah dan notifikasinya yang diuji.
-- Transaksi perpanjangan yang sudah `pending` sebelum durasi kursus dikosongkan masih menjadikan peserta tanpa batas saat dilunasi (L9-U11): terukur, tidak dapat ditutup tanpa kode uang.
+- Transaksi perpanjangan yang sudah `pending` sebelum durasi kursus dikosongkan: dijaga di `CourseEdit` (bagian 4.4). Sisa risiko (transaksi `expired` yang dilunasi webhook susulan; durasi dikosongkan lewat SQL langsung) tetap menjadikan peserta tanpa batas saat dilunasi dan hanya dapat ditutup di kode uang (L9-U11): terukur, tidak dikerjakan.
+- Pesan flash yang sama muncul dua kali di halaman kelas bagi peserta di jendela (toast sementara di layout kelas dan teks sidebar); kosmetik, tidak diubah. Kalimat resmi "Masa akses Anda berakhir {tanggal}" juga dipakai bagi akses yang BELUM berakhir (di jendela 30 hari): redaksi persis dari instruksi, tidak diubah.
 - Satu kursus per skenario; kombinasi dengan sertifikat terbit atau kuis berjalan saat akses habis mengandalkan tes E17 yang sudah ada.
 - `public/build` tidak dibangun ulang oleh pekerjaan ini (tidak ada kelas Tailwind baru; orkestrator membangun di akhir).
 
-## 12. Tindak lanjut tinjauan dan audit mutasi (tahap 1)
+## 12. Tindak lanjut tinjauan dan audit mutasi
 
-Tiga peninjau (kepatuhan, klaim, ketahanan) dan satu audit mutasi (40 mutan; 31 terbunuh, 8 selamat, 1 setara) memeriksa komit tahap 1. Seluruh tindak lanjut berupa tes dan dokumen.
+### 12.1 Versi awal
+
+Tiga peninjau (kepatuhan, klaim, ketahanan) dan satu audit mutasi (40 mutan; 31 terbunuh, 8 selamat, 1 setara) memeriksa versi awal. Seluruh tindak lanjut berupa tes dan dokumen.
 
 | Temuan | Tindakan |
 |---|---|
@@ -314,11 +340,28 @@ Tiga peninjau (kepatuhan, klaim, ketahanan) dan satu audit mutasi (40 mutan; 31 
 | Kalimat email hanya tanggal, akses habis pada instan; 730 hari bukan dua tahun kalender | **Dicatat** (L9-U1) |
 | Pra-ada, di luar L-9: pengingat gagal atau menyesatkan bila enrollment berubah antara klaim cron dan eksekusi worker; log pendaftaran manual admin memuat nama; enrollment dihapus sebelum antrean jalan | **Tidak diubah** (bagian 6; kode E17 dan `ManualEnrollment`) |
 
-## 13. Tahap lanjutan: apa yang berubah dari tahap 1
+### 12.2 Versi akhir (tiga peninjau dan audit mutasi 35 mutan)
 
-Tahap 1 dikerjakan tanpa instruksi resmi dan menyimpulkan "tidak ada cacat di jalur perpanjangan; kursus tanpa durasi dan kursus tidak terbit dicatat, tidak diperbaiki". Instruksi resmi justru meminta keduanya ditutup. Rekonsiliasinya:
+Audit mutasi: 35 mutan pada logika produksi L-9; 34 terbunuh, 1 selamat (M23), 0 setara. Peninjau: kepatuhan, alur, dan ketahanan.
 
-| Hal | Tahap 1 | Tahap lanjutan |
+| Temuan | Tindakan |
+|---|---|
+| M23 (mutan selamat): pesan galat yang di-flash tampil dua kali di halaman program karena tidak ada tes yang memuat halaman DENGAN flash dan banner admin sekaligus | **Dikerjakan:** dua tes baru (sembilan kasus) di `PerpanjanganKursusTakDapatDiperpanjangTest`: flash langsung ke halaman program (tiga kursus x hari 701 dan 731) dan rantai checkout sampai halaman program (tiga kursus); kesembilannya gagal bila `&& ! $page->accessAdminAt` dibuang (terbukti) |
+| RC-1: L9-U11 dinyatakan "tidak dapat ditutup", padahal satu-satunya penulis `courses.access_duration_days` adalah `CourseEdit` (bukan kode uang) | **Dikerjakan:** penjaga pengosongan di `CourseEdit` + `KosongkanLamaAksesKursusTest` (bagian 3.5, 4.4); klaim "tidak dapat ditutup" diturunkan menjadi sisa risiko di jalur lain |
+| RC-2: petunjuk admin masih menyebut "gratis" sebagai jalur perpanjangan; penolakan bundel dan kursus gratis berlaku untuk semua pembeli berbatas | Petunjuk admin **diperbaiki** (bagian 4.1). Kebijakannya (L9-U12 dan L9-U13) **dipertahankan** sesuai bacaan literal instruksi 2.3, 3.1, 3.2, 5.2 dan menjadi tugas pemilik sebelum rilis (bagian 8 butir 3a) |
+| F1 (alur): tabel `USULAN-KEPUTUSAN-L8` dan kalimat pembuka `L8-AKSES-WEB-2-TAHUN` belum mengikuti keputusan | **Dikerjakan** (bagian 5.2, D5 dan D6) |
+| F4 (alur): jargon proses dan penomoran D yang hilang di dokumen ini | **Dikerjakan** (bagian 5.2, 12, 13) |
+| F5 (alur): "berlama akses" di petunjuk admin | **Dikerjakan** (petunjuk dipecah menjadi dua paragraf) |
+| RC-3: `ADMIN_WHATSAPP` berawalan 0 menghasilkan tautan `wa.me` yang tidak valid | Hanya dokumen (bagian 8 butir 3): `ProgramContent::whatsappUrl` pra-ada, sengaja dipakai apa adanya |
+| Kepatuhan F1 dan F2, F3 (bundel di luar jendela pada kursus tanpa durasi memakai kalimat "berakhir" meski akses masih panjang), F4 dan F6 (nomor kosong), F5 (teks layar pembayaran) | Sudah tercatat sebagai L9-U12, U13, U14, U5; tidak ada perubahan kode |
+| Alur F3 dan RC-4: kalimat "berakhir {tanggal}" dipakai juga di jendela; pesan flash ganda di kelas (toast dan sidebar) | Kalimat persis dari instruksi; kosmetik; dicatat di bagian 11 |
+| Kepatuhan F2 (U11 sisa) | Diganti oleh RC-1 di atas |
+
+## 13. Riwayat: apa yang berubah sesudah instruksi resmi tiba
+
+Versi awal dikerjakan tanpa instruksi resmi dan menyimpulkan "tidak ada cacat di jalur perpanjangan; kursus tanpa durasi dan kursus tidak terbit dicatat, tidak diperbaiki". Instruksi resmi justru meminta keduanya ditutup. Rekonsiliasinya:
+
+| Hal | Versi awal | Versi akhir |
 |---|---|---|
 | Kursus tanpa durasi | satu pembelian menjadikan peserta web tanpa batas; dikunci tes; usulan L9-U2 | tidak pernah: tanpa tombol, teks + tautan admin, checkout dialihkan (`renewableInLms`); L9-U2 selesai |
 | Kursus gratis berbatas | checkout memperpanjang +365 gratis; dikunci tes | tidak diperpanjang gratis; teks + tautan admin (instruksi 2.3 dan 3.2); usulan L9-U13 |
@@ -327,5 +370,6 @@ Tahap 1 dikerjakan tanpa instruksi resmi dan menyimpulkan "tidak ada cacat di ja
 | Kalimat email | tanggal saja; "selamanya" untuk NULL (byte-identik dengan view lama) | tiga kalimat resmi; view tanpa kalimat cadangan |
 | Pengingat | selalu tombol checkout | tombol checkout hanya bila dapat diperpanjang; selain itu tautan admin |
 | Bundel | tidak diperiksa | kursus yang tidak dapat diperpanjang tidak diperpanjang atau dilepas batasnya lewat bundel (L9-U12) |
-| Tes tahap 1 | 62 tes, mengunci perilaku lama | 26 tes diubah menurut perilaku baru, ditambah tes baru (bagian 10); tes lama dari `origin/main` tidak diubah |
+| Pengosongan lama akses | tidak dijaga | ditolak selama ada transaksi perpanjangan yang masih hidup (bagian 4.4; L9-U11) |
+| Tes dari versi awal | 62 tes, mengunci perilaku lama | 26 tes diubah menurut perilaku baru, ditambah tes baru (bagian 10); tes lama dari `origin/main` tidak diubah |
 | Dokumen | "tidak ada perubahan kode" | ditulis ulang menurut kenyataan akhir |

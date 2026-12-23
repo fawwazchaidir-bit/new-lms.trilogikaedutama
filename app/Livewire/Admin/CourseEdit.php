@@ -4,11 +4,14 @@ namespace App\Livewire\Admin;
 
 use App\Models\Category;
 use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Transaction;
 use App\Rules\MainSiteUrl;
 use App\Support\ProgramFlyerCopies;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -146,6 +149,14 @@ class CourseEdit extends Component
 
         $this->validate($rules);
 
+        // L-9: mengosongkan "Lama akses" saat ada transaksi perpanjangan yang masih hidup menjadikan peserta berbatas tanpa batas begitu transaksi
+        // itu dilunasi (CheckoutService menghitung durasi saat pelunasan). Ditolak sebelum apa pun disimpan.
+        if (auth()->user()->hasRole('admin') && $this->clearsAccessDurationWithLiveRenewals()) {
+            $this->addError('access_duration_days', 'Lama akses tidak bisa dikosongkan sekarang: masih ada transaksi menunggu pembayaran dari peserta yang aksesnya berbatas pada kursus ini (langsung atau lewat bundel). Bila dilunasi sesudah dikosongkan, peserta itu menjadi tanpa batas waktu. Simpan lagi setelah transaksi itu lunas atau kedaluwarsa (24 jam sejak dibuat), atau isi angka hari.');
+
+            return;
+        }
+
         $data = [
             'title' => $this->title,
             'slug' => Str::slug($this->title),
@@ -224,6 +235,33 @@ class CourseEdit extends Component
         $this->thumbnail = null;
 
         session()->flash('success', 'Course updated successfully.');
+    }
+
+    /**
+     * L-9: apakah penyimpanan ini mengosongkan "Lama akses" (nilai tersimpan > 0 menjadi kosong) sementara ada transaksi pending yang masih
+     * hidup milik peserta berbatas pada kursus ini, langsung atau lewat bundel yang memuatnya? "Masih hidup" memakai aturan
+     * CheckoutService::discardIfStale (dibuat <= 24 jam lalu, atau bertanda perlu tinjauan: tidak dibuang otomatis). Hanya peserta
+     * berbatas yang terancam kehilangan batasnya; pembeli baru dan peserta tanpa batas tidak, jadi transaksi mereka tidak menahan.
+     * Kursus yang memang sudah tanpa lama akses tidak diperiksa (bukan pengosongan), supaya menyimpan kolom lain tidak ikut gagal.
+     */
+    private function clearsAccessDurationWithLiveRenewals(): bool
+    {
+        $stored = array_key_exists('access_duration_days', $this->course->getAttributes()) ? (int) $this->course->access_duration_days : 0;
+
+        if ($stored <= 0 || ! ($this->access_duration_days === '' || $this->access_duration_days === null)) {
+            return false;
+        }
+
+        $courseId = $this->course->id;
+        $limitedBuyers = Enrollment::where('course_id', $courseId)->enrolled()->whereNotNull('expires_at')->select('user_id');
+
+        return Transaction::query()
+            ->where('status', 'pending')
+            ->whereIn('user_id', $limitedBuyers)
+            ->where(fn ($q) => $q->where('course_id', $courseId)
+                ->orWhereIn('bundle_id', DB::table('bundle_course')->where('course_id', $courseId)->select('bundle_id')))
+            ->where(fn ($q) => $q->where('created_at', '>', now()->subHours(24))->orWhereNotNull('needs_review_at'))
+            ->exists();
     }
 
     public function addTakeaway()

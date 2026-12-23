@@ -265,8 +265,13 @@ class TeksMasaAksesPenjagaTest extends TestCase
         $this->assertStringContainsString('Lama akses (hari)', $html, 'Label tidak diubah.');
         $this->assertStringContainsString('Masa akses peserta dari web utama diatur terpisah (aturan web utama, bukan isian ini), tetapi perpanjangan yang mereka beli di LMS memakai isian ini.', $html);
         $this->assertStringContainsString('Kosong = pembelian baru lewat checkout LMS memberi akses tanpa batas waktu, dan peserta berbatas (termasuk dari web utama) tidak bisa memperpanjang lewat checkout: mereka diarahkan menghubungi admin.', $html);
-        $this->assertStringContainsString('Perpanjangan di LMS hanya tersedia untuk kursus terbit, berbayar, dan berlama akses.', $html);
-        $this->assertStringContainsString('Jangan mengosongkan isian ini untuk kursus yang sedang dijual', $html);
+        $this->assertStringContainsString('Perpanjangan di LMS hanya tersedia untuk kursus terbit, berbayar, dan punya lama akses.', $html);
+        $this->assertStringNotContainsString('berlama akses', $html, 'Kata "berlama akses" kurang wajar; dipakai "punya lama akses".');
+        $this->assertStringContainsString('Jangan mengosongkan isian ini untuk kursus yang sedang dijual: penyimpanan ditolak selama masih ada transaksi menunggu pembayaran dari peserta berbatas', $html);
+        $this->assertStringNotContainsString('tetap menjadikan peserta tanpa batas bila dilunasi', $html, 'Sisa risiko itu sudah ditutup penjaga CourseEdit (KosongkanLamaAksesKursusTest).');
+        // Kursus gratis tidak dijual ulang (L9-U13): petunjuk tidak lagi menyebut "gratis" sebagai jalur perpanjangan.
+        $this->assertStringContainsString('Kursus gratis tidak dijual ulang: peserta berbatas di kursus gratis diperpanjang admin lewat Manual Enrollment', $html);
+        $this->assertStringNotContainsString('Berlaku untuk pembelian berikutnya (kursus, bundle, dan gratis)', $html);
         $this->assertStringNotContainsString('Kosong = akses tanpa batas waktu.', $html);
         $this->assertStringNotContainsString('satu pembelian juga mengubah peserta berbatas', $html, 'Kalimat tahap 1 itu tidak benar lagi: pembelian tidak lagi mengubah peserta berbatas menjadi tanpa batas.');
         $this->assertStringNotContainsString('peserta yang sudah terdaftar dan peserta dari web utama tidak berubah', $html);
@@ -414,6 +419,36 @@ class TeksMasaAksesPenjagaTest extends TestCase
 
         // Kontrak final tidak diedit: hash yang dicatat di dokumen sama dengan hash berkasnya.
         $this->assertStringContainsString(hash_file('sha256', base_path('docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md')), $doc, 'Kontrak final dikunci dengan hash; jangan disunting.');
+    }
+
+    public function test_dokumen_l9_mencatat_penjaga_pengosongan_lama_akses_dan_tidak_lagi_menyebut_u11_tidak_dapat_ditutup(): void
+    {
+        $doc = $this->baca('docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md');
+        $usulan = $this->baca('docs/paket-e/USULAN-KEPUTUSAN-L9.md');
+
+        // Penjaganya ada di kode dan di dokumen dengan nama yang sama.
+        $this->assertStringContainsString('function clearsAccessDurationWithLiveRenewals', $this->baca('app/Livewire/Admin/CourseEdit.php'));
+        $this->assertStringContainsString('clearsAccessDurationWithLiveRenewals()', $doc);
+        $this->assertStringContainsString('tests/Feature/KosongkanLamaAksesKursusTest.php', $doc);
+        $this->assertFileExists(base_path('tests/Feature/KosongkanLamaAksesKursusTest.php'));
+
+        // Klaim lama "tidak dapat ditutup tanpa kode uang" tidak boleh kembali; sisa risiko yang nyata tetap disebut.
+        $this->assertStringNotContainsString('tidak dapat ditutup tanpa kode uang', $doc);
+        $this->assertStringNotContainsString('Tidak dapat ditutup tanpa kode uang', $usulan);
+        $this->assertStringNotContainsString('Sisa risiko yang tidak dapat ditutup di controller', $doc);
+        $mulai = strpos($usulan, '## L9-U11. ');
+        $selesai = strpos($usulan, '## L9-U12. ');
+        $this->assertNotFalse($mulai);
+        $this->assertNotFalse($selesai);
+        $u11 = substr($usulan, $mulai, $selesai - $mulai);
+        $this->assertStringContainsString('CourseEdit', $u11);
+        $this->assertStringContainsString('Ditutup sebagian di kode', $u11);
+        $this->assertStringContainsString('webhook susulan', $u11, 'Sisa risiko yang tetap ada disebut.');
+
+        // Tugas pemilik dari tinjauan: nomor admin berawalan kode negara, dan konfirmasi U13 sebelum rilis.
+        $this->assertStringContainsString('62812', $doc);
+        $this->assertStringContainsString('Jawab L9-U13 sebelum rilis', $doc);
+        $this->assertStringContainsString('minta konfirmasi pemilik sebelum rilis', strtolower(substr($usulan, strpos($usulan, '## L9-U13. '))));
     }
 
     public function test_dokumen_konfirmasi_untuk_web_memuat_kalimat_perpanjangan_peserta_web(): void
