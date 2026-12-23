@@ -76,6 +76,18 @@ class ProgramPage
     /** Paket E (E17): kapan akses peserta ini habis bila tinggal <= jendela perpanjangan (masih berlaku); null selain itu. Diisi CourseController. */
     public ?\Illuminate\Support\Carbon $accessExpiresAt = null;
 
+    /**
+     * L-9: batas akses peserta ini bila akses sudah habis atau tinggal <= jendela perpanjangan TETAPI kursus tidak dapat diperpanjang di
+     * LMS (Course::renewableInLms()): tanpa tombol beli/perpanjang; teks "hubungi admin" dan tautan WhatsApp. Diisi CourseController.
+     */
+    public ?\Illuminate\Support\Carbon $accessAdminAt = null;
+
+    /** L-9: peserta yang aksesnya sudah habis pada kursus yang tidak dapat diperpanjang di LMS: tidak ada yang bisa dibeli di halaman ini. */
+    public function contactAdmin(): bool
+    {
+        return $this->accessAdminAt !== null && ! $this->enrolled;
+    }
+
     public function __construct(public readonly Course $course, public readonly bool $enrolled = false, ?string $promoCode = null)
     {
         $this->modules = $course->modules;

@@ -12,7 +12,8 @@ namespace App\Services\Fms;
  *                  dan tidak diulang (jawaban idempoten yang sama), melainkan perlu_ditinjau (FMS_NO_RECEIPT);
  *  - REJECTED : 422 (ditolak karena data) dan 409 LMS_TRANSACTION_CONFLICT (kwitansi sudah ada dengan isi berbeda) -> TIDAK di-retry,
  *               perlu_ditinjau dengan alasan dari reason FMS (409 konflik: alasan LMS_TRANSACTION_CONFLICT, hanya Tutup);
- *  - FAILED   : 400/401/403 dan 4xx/3xx lain yang deterministik (konfigurasi atau permintaan salah) -> gagal, berhenti;
+ *  - FAILED   : 400/401/403 dan 4xx/3xx lain yang deterministik (konfigurasi atau permintaan salah) -> gagal, berhenti; 401/403
+ *               (kredensial salah) dan 404/405/3xx (URL target salah, L-7c) juga MENAHAN target (isAuthProblem, isTargetConfigProblem);
  *  - RETRY    : 409 (selain konflik)/429/5xx/timeout/koneksi gagal (dan 2xx tak terduga), serta 401 TIMESTAMP_SKEW / NONCE_REPLAYED (gangguan
  *               sementara menurut docs/INTEGRATION.md FMS) -> coba lagi dengan jeda bertahap.
  */
@@ -61,6 +62,28 @@ final class FmsSendResult
     public function isAuthProblem(): bool
     {
         return $this->kind === self::FAILED && in_array($this->httpStatus, [401, 403], true);
+    }
+
+    /**
+     * L-7c (U-38, keputusan pemilik 22 Des 2026): jawaban yang menandakan KONFIGURASI TARGET salah, yaitu URL salah: 404 (tidak
+     * ditemukan), 405 (metode tidak diizinkan), dan 3xx (dialihkan; redirect TIDAK diikuti, lihat FmsClient::pending). Diperlakukan sama
+     * dengan kredensial salah: satu baris menjadi penanda, target ditahan, baris lain tetap menunggu (FmsTargetHold), supaya URL yang
+     * salah tidak menghanguskan seluruh batch per eksekusi. Sengaja predikat TERPISAH: isAuthProblem() dan klasifikasi FmsClient tidak
+     * berubah. Hanya untuk jenis FAILED; 2xx, 4xx lain (400, 410, 413, ...), 429, dan 5xx bukan masalah URL (ditangani seperti sebelumnya).
+     */
+    public function isTargetConfigProblem(): bool
+    {
+        if ($this->kind !== self::FAILED || $this->httpStatus === null) {
+            return false;
+        }
+
+        return in_array($this->httpStatus, [404, 405], true) || ($this->httpStatus >= 300 && $this->httpStatus <= 399);
+    }
+
+    /** L-7c: pemicu penahanan target = kredensial salah (isAuthProblem) ATAU URL target salah (isTargetConfigProblem). */
+    public function isHoldTrigger(): bool
+    {
+        return $this->isAuthProblem() || $this->isTargetConfigProblem();
     }
 
     /**

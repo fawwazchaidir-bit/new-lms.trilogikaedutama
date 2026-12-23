@@ -26,7 +26,9 @@ jobs:
   tests:
     name: Tes (PHP ${{ matrix.php }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # L-7c (U-59): 20 menit. Langkah "Jalankan tes" sudah 5m46s sampai 9m06s pada 3.940 tes di main (job total sampai 9m48s dari batas 10),
+    # dan tes baru menambah puluhan detik; batas 10 menit membuat PR yang hanya menambah tes bisa dibatalkan oleh batas waktu, bukan oleh tes.
+    timeout-minutes: 20
     strategy:
       # Produksi memakai PHP 8.2 (composer.json: ^8.2). 8.3 ikut sebagai matriks karena berjalan PARALEL
       # (waktu tunggu tidak bertambah); sandbox pengembang memakai 8.3. fail-fast dimatikan agar kedua hasil terlihat.

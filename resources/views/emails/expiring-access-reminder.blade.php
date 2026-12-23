@@ -28,16 +28,26 @@
                 <p style="color: #475569; font-size: 14px; margin: 0 0 8px; line-height: 1.6;" class="dark-text-secondary">
                     Setelah tanggal itu materi, kuis, dan tugas terkunci. Nilai, progres belajar, dan sertifikat yang sudah terbit tetap tersimpan, dan sertifikat tetap bisa diunduh.
                 </p>
-                <p style="color: #475569; font-size: 14px; margin: 0; line-height: 1.6;" class="dark-text-secondary">
-                    Ingin lanjut belajar lebih lama? Perpanjang akses sebelum tanggal tersebut: masa akses baru dihitung dari tanggal berakhirnya, jadi tidak ada hari yang hilang.
-                </p>
+                @if ($renewable)
+                    <p style="color: #475569; font-size: 14px; margin: 0; line-height: 1.6;" class="dark-text-secondary">
+                        Ingin lanjut belajar lebih lama? Perpanjang akses sebelum tanggal tersebut: masa akses baru dihitung dari tanggal berakhirnya, jadi tidak ada hari yang hilang.
+                    </p>
+                @else
+                    <p style="color: #475569; font-size: 14px; margin: 0; line-height: 1.6;" class="dark-text-secondary" data-access-admin>
+                        {{ $adminMessage }}
+                    </p>
+                @endif
             </div>
         </td>
     </tr>
 
     <tr>
         <td style="background-color: #ffffff; padding: 10px 40px 30px;" class="dark-bg-card">
-            @include('emails.components.button', ['url' => $renewUrl, 'text' => 'Perpanjang Akses', 'icon' => '🔁'])
+            @if ($renewable)
+                @include('emails.components.button', ['url' => $renewUrl, 'text' => 'Perpanjang Akses', 'icon' => '🔁'])
+            @elseif ($adminUrl)
+                @include('emails.components.button', ['url' => $adminUrl, 'text' => 'Hubungi Admin', 'icon' => '💬'])
+            @endif
             <p style="color: #94a3b8; font-size: 12px; margin: 16px 0 0; text-align: center;" class="dark-text-muted">
                 Atau <a href="{{ $continueUrl }}" style="color: #4f46e5;">lanjutkan belajar</a> selagi akses Anda masih berlaku.
             </p>

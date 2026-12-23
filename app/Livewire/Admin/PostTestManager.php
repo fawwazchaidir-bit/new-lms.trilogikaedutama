@@ -7,6 +7,8 @@ use App\Models\PostTest;
 use App\Models\PostTestQuestion;
 use App\Models\PostTestModuleQuota;
 use App\Models\PostTestOption;
+use App\Support\PostTestArchiveSchema;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -59,6 +61,16 @@ class PostTestManager extends Component
     public $selectedQuestionIds = [];
     public $moveTargetModuleId = null; // '' / null = belum dipetakan
 
+    /**
+     * L-10: filter daftar soal, 'aktif' atau 'arsip'. Properti publik (bisa dipalsukan klien): nilai lain dibersihkan di
+     * updatedStatusFilter() dan render() menganggapnya 'aktif'. Hanya menentukan soal yang DITAMPILKAN, tidak pernah apa yang
+     * diubah: semua id dari klien dicocokkan ulang ke soal Post-Test ini di server.
+     */
+    public string $statusFilter = 'aktif';
+
+    /** Jumlah percobaan transaksi arsip/pulihkan bila kena kebuntuan (deadlock) dengan peserta yang sedang memulai percobaan. */
+    protected const TRANSACTION_ATTEMPTS = 3;
+
     public function mount(Course $course)
     {
         $user = auth()->user();
@@ -68,6 +80,17 @@ class PostTestManager extends Component
 
         $this->course = $course;
         $this->loadPostTest();
+    }
+
+    /**
+     * L-10: kepemilikan kursus dibaca ulang di SETIAP permintaan Livewire lanjutan (pola CourseCurriculum), bukan hanya saat
+     * halaman dimuat. Pelajaran PR #49: snapshot dan properti publik tidak tepercaya; instruktur yang kepemilikannya dicabut di
+     * tengah sesi (atau pemegang snapshot orang lain) tidak boleh lagi mengarsipkan, memulihkan, menghapus, atau memindahkan soal.
+     */
+    public function hydrate(): void
+    {
+        $user = auth()->user();
+        abort_unless($user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id), 403, 'Unauthorized action.');
     }
 
     public function loadPostTest()
@@ -147,7 +170,7 @@ class PostTestManager extends Component
 
         $this->max_attempts = $maxAttempts;
 
-        session()->flash('success', 'Post-Test berhasil disimpan.');
+        $this->toast('success', 'Post-Test berhasil disimpan.');
     }
 
     public function saveGradingSettings()
@@ -161,7 +184,7 @@ class PostTestManager extends Component
         // Ensure weights sum to 100
         $total = $this->quiz_weight + $this->post_test_weight;
         if ($total != 100) {
-            session()->flash('error', 'Total bobot Quiz + Post-Test harus = 100%. Saat ini: ' . $total . '%');
+            $this->toast('error', 'Total bobot Quiz + Post-Test harus = 100%. Saat ini: ' . $total . '%');
             return;
         }
 
@@ -171,7 +194,7 @@ class PostTestManager extends Component
             'passing_grade' => $this->passing_grade,
         ]);
 
-        session()->flash('success', 'Pengaturan grading berhasil disimpan.');
+        $this->toast('success', 'Pengaturan grading berhasil disimpan.');
     }
 
     // ---------------------------------------------------------------- Bank Soal per UK
@@ -230,7 +253,7 @@ class PostTestManager extends Component
     public function saveQuota($moduleId)
     {
         if (!$this->postTest || !$this->moduleBelongsToCourse($moduleId)) {
-            session()->flash('error', 'Unit Kompetensi tidak valid.');
+            $this->toast('error', 'Unit Kompetensi tidak valid.');
             return;
         }
 
@@ -239,7 +262,7 @@ class PostTestManager extends Component
 
         if ($raw === '' || $raw === null) {
             $this->postTest->moduleQuotas()->where('course_module_id', $moduleId)->delete();
-            session()->flash('success', 'Kuota UK dikembalikan ke otomatis.');
+            $this->toast('success', 'Kuota UK dikembalikan ke otomatis.');
             return;
         }
 
@@ -255,7 +278,7 @@ class PostTestManager extends Component
             ['questions_count' => (int) $raw]
         );
 
-        session()->flash('success', 'Kuota UK disimpan.');
+        $this->toast('success', 'Kuota UK disimpan.');
     }
 
     /** Hapus kuota manual yang sudah tidak valid (melebihi jumlah soal UK) dan segarkan input. */
@@ -286,36 +309,41 @@ class PostTestManager extends Component
 
         // '' = belum memilih tujuan; 'none' = lepas pemetaan (belum dipetakan)
         if (blank($this->moveTargetModuleId)) {
-            session()->flash('error', 'Pilih Unit Kompetensi tujuan terlebih dahulu.');
+            $this->toast('error', 'Pilih Unit Kompetensi tujuan terlebih dahulu.');
             return;
         }
 
         $target = $this->moveTargetModuleId === 'none' ? null : (int) $this->moveTargetModuleId;
         if ($target !== null && !$this->moduleBelongsToCourse($target)) {
-            session()->flash('error', 'Unit Kompetensi tujuan tidak valid.');
+            $this->toast('error', 'Unit Kompetensi tujuan tidak valid.');
             return;
         }
 
         $ids = collect($this->selectedQuestionIds)->map(fn ($id) => (int) $id)->filter()->unique()->values();
         if ($ids->isEmpty()) {
-            session()->flash('error', 'Pilih soal yang akan dipindahkan.');
+            $this->toast('error', 'Pilih soal yang akan dipindahkan.');
             return;
         }
 
-        // Hanya soal milik Post-Test ini yang boleh dipindahkan
+        // Hanya soal AKTIF milik Post-Test ini yang boleh dipindahkan: soal arsip dikunci sampai dipulihkan
         $moved = $this->postTest->questions()->reorder()->whereIn('id', $ids)
             ->update(['course_module_id' => $target]);
 
+        if ($moved === 0) {
+            $this->toast('error', 'Tidak ada soal aktif yang dipindahkan. Soal arsip tidak bisa dipindah UK; pulihkan dulu.');
+            return;
+        }
+
         $this->selectedQuestionIds = [];
         $this->pruneStaleQuotas();
-        session()->flash('success', "{$moved} soal dipindahkan.");
+        $this->toast('success', "{$moved} soal dipindahkan.");
     }
 
     // Bulk Import Methods
     public function openBulkModal()
     {
         if (!$this->postTest) {
-            session()->flash('error', 'Mohon simpan "Pengaturan Post-Test" (Judul, Durasi, dll) terlebih dahulu sebelum import soal.');
+            $this->toast('error', 'Mohon simpan "Pengaturan Post-Test" (Judul, Durasi, dll) terlebih dahulu sebelum import soal.');
             return;
         }
         $this->resetErrorBag();
@@ -335,12 +363,12 @@ class PostTestManager extends Component
     public function processBulkImport()
     {
         if (!$this->postTest) {
-            session()->flash('error', 'Simpan Post-Test terlebih dahulu.');
+            $this->toast('error', 'Simpan Post-Test terlebih dahulu.');
             return;
         }
 
         if (empty(trim($this->bulkText))) {
-            session()->flash('error', 'Teks tidak boleh kosong.');
+            $this->toast('error', 'Teks tidak boleh kosong.');
             return;
         }
 
@@ -432,12 +460,12 @@ class PostTestManager extends Component
         }
 
         if (empty($questions)) {
-            session()->flash('error', 'Tidak dapat menemukan pertanyaan yang valid. Pastikan format sesuai.');
+            $this->toast('error', 'Tidak dapat menemukan pertanyaan yang valid. Pastikan format sesuai.');
             return;
         }
 
-        // Save all questions
-        $maxOrder = $this->postTest->questions()->max('order') ?? 0;
+        // Save all questions. Nomor urut dihitung dari SEMUA soal (termasuk arsip) supaya tidak bentrok bila soal arsip dipulihkan.
+        $maxOrder = $this->postTest->allQuestions()->max('order') ?? 0;
         $created = 0;
 
         foreach ($questions as $q) {
@@ -472,13 +500,13 @@ class PostTestManager extends Component
         }
 
         $this->closeBulkModal();
-        session()->flash('success', "Berhasil mengimpor {$created} soal.");
+        $this->toast('success', "Berhasil mengimpor {$created} soal.");
     }
 
     public function openQuestionModal($questionId = null)
     {
         if (!$this->postTest && !$questionId) {
-            session()->flash('error', 'Mohon simpan "Pengaturan Post-Test" (Judul, Durasi, dll) terlebih dahulu sebelum menambah soal.');
+            $this->toast('error', 'Mohon simpan "Pengaturan Post-Test" (Judul, Durasi, dll) terlebih dahulu sebelum menambah soal.');
             return;
         }
 
@@ -489,6 +517,10 @@ class PostTestManager extends Component
             $question = $this->postTest
                 ? $this->postTest->questions()->reorder()->with('options')->whereKey($questionId)->first()
                 : null;
+            if (!$question && $this->postTest && $this->isArchivedQuestionOfThisTest($questionId)) {
+                $this->toast('error', 'Soal arsip tidak dapat diubah. Pulihkan dulu bila ingin mengubahnya.');
+                return;
+            }
             if ($question) {
                 $this->editingQuestionId = $question->id;
                 $this->questionText = $question->question_text;
@@ -559,16 +591,16 @@ class PostTestManager extends Component
     public function saveQuestion()
     {
         if (!$this->postTest) {
-            session()->flash('error', 'Simpan Post-Test terlebih dahulu.');
+            $this->toast('error', 'Simpan Post-Test terlebih dahulu.');
             return;
         }
 
-        // Soal yang diedit harus milik Post-Test ini
+        // Soal yang diedit harus milik Post-Test ini dan AKTIF (id soal arsip yang dipalsukan jatuh ke "tidak ditemukan")
         $existing = null;
         if ($this->editingQuestionId) {
             $existing = $this->postTest->questions()->reorder()->whereKey($this->editingQuestionId)->first();
             if (!$existing) {
-                session()->flash('error', 'Soal tidak ditemukan.');
+                $this->toast('error', 'Soal tidak ditemukan.');
                 $this->closeQuestionModal();
                 return;
             }
@@ -607,7 +639,7 @@ class PostTestManager extends Component
             'point' => $optionsLocked ? $existing->point : $this->questionPoint,
             'order' => $existing
                 ? $existing->order
-                : ($this->postTest->questions()->max('order') ?? 0) + 1,
+                : ($this->postTest->allQuestions()->max('order') ?? 0) + 1,
         ])->save();
 
         if (!$optionsLocked) {
@@ -616,27 +648,201 @@ class PostTestManager extends Component
 
         $this->pruneStaleQuotas();
         $this->closeQuestionModal();
-        session()->flash('success', $optionsLocked
+        $this->toast('success', $optionsLocked
             ? 'Soal disimpan. Opsi jawaban tidak diubah karena soal sudah dikerjakan peserta.'
             : 'Soal berhasil disimpan.');
     }
 
     public function deleteQuestion($questionId)
     {
+        // Soal arsip yang belum pernah dikerjakan juga boleh dihapus, sehingga dicari lewat allQuestions().
         $question = $this->postTest
-            ? $this->postTest->questions()->reorder()->whereKey($questionId)->first()
+            ? $this->postTest->allQuestions()->reorder()->whereKey($questionId)->first()
             : null;
         if ($question) {
             if ($question->isUsedInCompletedAttempt()) {
-                session()->flash('error', 'Soal ini sudah tercatat pada percobaan peserta yang selesai, sehingga tidak dapat dihapus (bukti asesmen).');
+                $this->toast('error', 'Soal ini sudah tercatat pada percobaan peserta yang selesai, sehingga tidak dapat dihapus (bukti asesmen).'.(PostTestArchiveSchema::ready() ? ' Gunakan Arsipkan agar soal tidak diundi lagi.' : ''));
+                return;
+            }
+
+            // L-10: soal ARSIP yang masih ada di snapshot percobaan peserta yang belum selesai tidak boleh dihapus: baris snapshot
+            // ikut terhapus (cascade) dan soal serta total poin percobaan itu berubah di tengah ujian. Mengarsipkan aman; hapus
+            // setelah percobaan selesai. Aturan hapus soal AKTIF tidak diubah (tes lama test_in_progress_attempt_does_not_lock_question).
+            if ($question->isArchived() && $question->isUsedInRunningAttempt()) {
+                $this->toast('error', 'Soal arsip ini masih ada di percobaan peserta yang sedang berjalan sehingga belum bisa dihapus. Biarkan tetap diarsipkan; hapus setelah percobaan itu selesai.');
                 return;
             }
 
             $question->delete();
             $this->selectedQuestionIds = array_values(array_diff(array_map('intval', $this->selectedQuestionIds), [(int) $questionId]));
             $this->pruneStaleQuotas();
-            session()->flash('success', 'Soal berhasil dihapus.');
+            $this->toast('success', 'Soal berhasil dihapus.');
         }
+    }
+
+    // ---------------------------------------------------------------- Arsip soal (L-10)
+
+    /** Notifikasi `fixed` di layar (komponen <x-admin.toast> di layout admin): terlihat tanpa scroll, juga pada daftar yang panjang. */
+    protected function toast(string $type, string $message): void
+    {
+        $this->dispatch('toast', type: $type, message: $message, url: null, urlLabel: null);
+    }
+
+    /** Soal arsip milik Post-Test INI (id dari klien dicocokkan ulang ke soal Post-Test ini, bukan dipercaya). */
+    protected function isArchivedQuestionOfThisTest($questionId): bool
+    {
+        return is_scalar($questionId)
+            && PostTestArchiveSchema::ready()
+            && $this->postTest->allQuestions()->reorder()->whereKey((int) $questionId)->whereNotNull('archived_at')->exists();
+    }
+
+    /** @return \Illuminate\Support\Collection<int,int> id bersih dari klien: hanya bilangan bulat positif yang unik. */
+    protected function cleanIds($ids)
+    {
+        $daftar = $ids instanceof \Illuminate\Support\Collection ? $ids->all() : (is_array($ids) ? $ids : [$ids]);
+
+        return collect($daftar)
+            ->filter(fn ($id) => is_scalar($id))
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values();
+    }
+
+    public function setStatusFilter(string $filter): void
+    {
+        $this->statusFilter = ($filter === 'arsip' && PostTestArchiveSchema::ready()) ? 'arsip' : 'aktif';
+        $this->selectedQuestionIds = [];
+    }
+
+    /** Nilai statusFilter yang dipalsukan klien dibersihkan; mengganti filter mengosongkan pilihan (aksi massal tidak mencampur aktif dan arsip). */
+    public function updatedStatusFilter($value): void
+    {
+        $this->setStatusFilter((string) $value);
+    }
+
+    public function archiveQuestion($questionId): void
+    {
+        $this->archiveQuestions($this->cleanIds($questionId));
+    }
+
+    public function archiveSelected(): void
+    {
+        $this->archiveQuestions($this->cleanIds($this->selectedQuestionIds));
+        $this->selectedQuestionIds = [];
+    }
+
+    /**
+     * Arsipkan soal AKTIF Post-Test ini. Soal yang sudah dikerjakan (terkunci) maupun belum boleh diarsipkan; arsip tidak menghapus
+     * apa pun, jadi nilai dan ulasan percobaan lama tetap utuh. Satu UPDATE atomik, lalu kuota manual yang melebihi pool aktif dibuang
+     * (konsisten dengan hapus/pindah soal).
+     */
+    protected function archiveQuestions($ids): void
+    {
+        if (!$this->postTest) {
+            return;
+        }
+        if (!PostTestArchiveSchema::ready()) {
+            $this->toast('error', 'Fitur arsip belum aktif: migrasi database belum dijalankan.');
+            return;
+        }
+
+        $ids = $this->cleanIds($ids);
+        if ($ids->isEmpty()) {
+            $this->toast('error', 'Pilih soal yang akan diarsipkan.');
+            return;
+        }
+
+        // Percobaan ulang bila basis data membatalkan transaksi karena kebuntuan (deadlock, SQLSTATE 40001): UPDATE massal ini bisa
+        // berpapasan dengan peserta yang sedang memulai percobaan (snapshot soal mengunci baris soal yang sama). Transaksi dibatalkan
+        // utuh sehingga mengulang aman; setelah tiga kali gagal galatnya dilempar apa adanya.
+        $archived = DB::transaction(function () use ($ids) {
+            $n = $this->postTest->allQuestions()->reorder()->whereIn('id', $ids)->whereNull('archived_at')
+                ->update(['archived_at' => now(), 'archived_by' => auth()->id()]);
+            $this->pruneStaleQuotas();
+
+            return $n;
+        }, self::TRANSACTION_ATTEMPTS);
+
+        $archived > 0
+            ? $this->toast('success', "{$archived} soal diarsipkan. Soal arsip tidak diundi lagi pada percobaan baru dan tidak dihitung di pool/kuota; nilai dan ulasan percobaan lama tetap utuh.")
+            : $this->toast('error', 'Tidak ada soal aktif yang cocok untuk diarsipkan.');
+    }
+
+    public function restoreQuestion($questionId): void
+    {
+        $this->restoreQuestions($this->cleanIds($questionId));
+    }
+
+    public function restoreSelected(): void
+    {
+        // Soal yang ditolak (arsip tanpa UK dan belum ada UK tujuan) tetap terpilih supaya admin cukup memilih UK tujuan lalu
+        // menekan Pulihkan lagi; soal yang berhasil dipulihkan keluar dari pilihan.
+        $this->selectedQuestionIds = $this->restoreQuestions($this->cleanIds($this->selectedQuestionIds))->all();
+    }
+
+    /**
+     * Pulihkan soal arsip: kembali ke pengundian percobaan baru, di urutan paling akhir (nomor urut baru di atas semua soal, jadi
+     * tidak pernah kembar dengan soal aktif yang sudah diurut ulang selama soal ini diarsipkan).
+     *
+     * Jebakan: soal arsip yang modulnya sudah dihapus punya course_module_id NULL. Pada kursus yang punya UK, soal "belum
+     * dipetakan" SELALU ikut di tiap percobaan, jadi memulihkannya tanpa UK diam-diam menjadikannya soal wajib semua peserta.
+     * Karena itu pemulihan soal tanpa UK wajib memilih UK tujuan (kotak "UK tujuan"); soal dipetakan dan dipulihkan dalam satu
+     * transaksi. Pada pemulihan massal, soal yang UK-nya masih ada tetap dipulihkan dan hanya soal tanpa UK yang ditolak.
+     *
+     * @return \Illuminate\Support\Collection<int,int> id soal yang DITOLAK (tidak dipulihkan karena butuh UK tujuan)
+     */
+    protected function restoreQuestions($ids)
+    {
+        if (!$this->postTest || !PostTestArchiveSchema::ready()) {
+            return collect();
+        }
+
+        $ids = $this->cleanIds($ids);
+        $rows = $this->postTest->allQuestions()->reorder()->whereIn('id', $ids)->whereNotNull('archived_at')->orderBy('order')->orderBy('id')
+            ->get(['id', 'course_module_id']);
+        if ($rows->isEmpty()) {
+            $this->toast('error', 'Pilih soal arsip yang akan dipulihkan.');
+            return collect();
+        }
+
+        $orphans = $rows->whereNull('course_module_id')->pluck('id');
+        $target = null;
+        $ditolak = collect();
+        if ($orphans->isNotEmpty() && $this->courseHasModules()) {
+            if (blank($this->moveTargetModuleId) || $this->moveTargetModuleId === 'none' || !$this->moduleBelongsToCourse($this->moveTargetModuleId)) {
+                // Tanpa UK tujuan yang sah: soal yatim ditolak, soal lain (UK-nya masih ada) tetap dipulihkan.
+                $ditolak = $orphans->values();
+                $rows = $rows->reject(fn ($r) => $ditolak->contains($r->id))->values();
+                if ($rows->isEmpty()) {
+                    $this->toast('error', 'Soal arsip ini tidak lagi terkait UK (modulnya sudah dihapus). Pilih UK tujuan di kotak "UK tujuan" lalu pulihkan lagi.');
+                    return $ditolak;
+                }
+                $orphans = collect();
+            } else {
+                $target = (int) $this->moveTargetModuleId;
+            }
+        }
+
+        DB::transaction(function () use ($rows, $orphans, $target) {
+            if ($target !== null) {
+                $this->postTest->allQuestions()->reorder()->whereIn('id', $orphans)->update(['course_module_id' => $target]);
+            }
+
+            // Nomor urut: di atas SEMUA soal (aktif maupun arsip), mengikuti urutan lama di antara soal yang dipulihkan.
+            $urut = (int) $this->postTest->allQuestions()->reorder()->max('order');
+            foreach ($rows as $row) {
+                $this->postTest->allQuestions()->reorder()->whereKey($row->id)->whereNotNull('archived_at')
+                    ->update(['archived_at' => null, 'archived_by' => null, 'order' => ++$urut]);
+            }
+        }, self::TRANSACTION_ATTEMPTS);
+
+        $this->toast('success', "{$rows->count()} soal dipulihkan dan kembali masuk pengundian percobaan baru.");
+        if ($ditolak->isNotEmpty()) {
+            $this->toast('error', "{$ditolak->count()} soal arsip tidak dipulihkan: UK-nya sudah dihapus. Pilih UK tujuan di kotak \"UK tujuan\" lalu pulihkan lagi.");
+        }
+
+        return $ditolak;
     }
 
     public function updateQuestionOrder($orderedIds)
@@ -653,13 +859,21 @@ class PostTestManager extends Component
     #[Layout('layouts.admin')]
     public function render()
     {
-        $questions = $this->postTest
-            ? $this->postTest->questions()->with('options')->orderBy('order')->get()
+        // Satu kueri untuk SEMUA soal, lalu dipartisi aktif/arsip di PHP supaya keduanya konsisten pada satu potret data.
+        $archiveReady = PostTestArchiveSchema::ready();
+        $everything = $this->postTest
+            ? $this->postTest->allQuestions()->with('options')->orderBy('order')->get()
             : collect();
+        $activeAll = $archiveReady ? $everything->whereNull('archived_at')->values() : $everything;
+        $archivedAll = $archiveReady ? $everything->whereNotNull('archived_at')->values() : collect();
+        $showArchive = $archiveReady && $this->statusFilter === 'arsip';
 
-        $poolSize = $questions->count();
+        // Pool, kuota, dan peringatan SELALU dari soal aktif; daftar yang tampil mengikuti filter.
+        $questions = $showArchive ? $archivedAll : $activeAll;
+
+        $poolSize = $activeAll->count();
         $modules = $this->course->modules()->get(['id', 'title', 'order']);
-        $moduleBankActive = $this->postTest ? $questions->whereNotNull('course_module_id')->isNotEmpty() : false;
+        $moduleBankActive = $this->postTest ? $activeAll->whereNotNull('course_module_id')->isNotEmpty() : false;
 
         $plan = $moduleBankActive
             ? collect($this->postTest->moduleQuotaPlan())->keyBy('module_id')
@@ -667,27 +881,34 @@ class PostTestManager extends Component
 
         // Kelompokkan soal per UK: semua UK kursus (termasuk yang kosong), lalu soal yang belum dipetakan
         $byModule = $questions->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
+        $activeBy = $activeAll->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
         $sections = [];
         foreach ($modules as $module) {
             $group = $byModule->get($module->id, collect());
+            if ($showArchive && $group->isEmpty()) {
+                continue; // tab Arsip: hanya UK yang punya soal arsip
+            }
             $row = $plan->get($module->id);
             $sections[] = [
                 'module_id' => $module->id,
                 'title' => $module->title,
                 'questions' => $group,
-                'pool' => $group->count(),
+                'pool' => $activeBy->get($module->id, collect())->count(),
                 'quota' => $row['quota'] ?? null,
                 'manual' => $row['manual'] ?? false,
             ];
         }
         $unmapped = $byModule->get(0, collect());
+        $unmappedActive = $activeBy->get(0, collect())->count();
         if ($unmapped->isNotEmpty()) {
             $sections[] = [
                 'module_id' => 0,
-                'title' => $modules->count() > 0 ? 'Belum dipetakan ke UK' : 'Semua Soal',
+                'title' => $showArchive
+                    ? 'Tanpa UK (belum dipetakan atau modulnya dihapus)'
+                    : ($modules->count() > 0 ? 'Belum dipetakan ke UK' : 'Semua Soal'),
                 'questions' => $unmapped,
-                'pool' => $unmapped->count(),
-                'quota' => $unmapped->count(),
+                'pool' => $unmappedActive,
+                'quota' => $unmappedActive,
                 'manual' => false,
             ];
         }
@@ -699,9 +920,15 @@ class PostTestManager extends Component
             'sections' => $sections,
             'moduleBankActive' => $moduleBankActive,
             'lockedQuestionIds' => PostTestQuestion::usedInCompletedAttempts($questions->pluck('id')->all()),
+            // Soal arsip yang masih ada di percobaan peserta yang belum selesai: tombol Hapus disembunyikan (hanya tab Arsip).
+            'runningQuestionIds' => $showArchive ? PostTestQuestion::usedInRunningAttempts($questions->pluck('id')->all()) : [],
+            'archiveReady' => $archiveReady,
+            'showArchive' => $showArchive,
+            'activeCount' => $activeAll->count(),
+            'archivedCount' => $archivedAll->count(),
             'questionsPerAttempt' => $this->postTest ? $this->postTest->questionsPerAttempt() : 0,
-            'unmappedCount' => $unmapped->count(),
-            'emptyModules' => collect($sections)->where('pool', 0)->where('module_id', '!=', 0)->pluck('title')->all(),
+            'unmappedCount' => $unmappedActive,
+            'emptyModules' => $modules->filter(fn ($m) => $activeBy->get($m->id, collect())->isEmpty())->pluck('title')->all(),
             'effectiveBankCount' => $this->postTest?->effectiveBankCount(),
             'canEditMaxAttempts' => (bool) auth()->user()?->hasRole('admin'),
         ]);

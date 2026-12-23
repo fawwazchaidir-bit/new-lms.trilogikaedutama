@@ -99,6 +99,18 @@ class Course extends Model
         'access_duration_days' => 'integer',
     ];
 
+    /**
+     * L-9: SATU syarat "dapat diperpanjang di LMS" (tombol Perpanjang Akses, tautan email pengingat, checkout perpanjangan):
+     * kursus terbit, berbayar, dan punya lama akses. Kursus draf tidak bisa dibeli; kursus gratis tidak menjual perpanjangan; kursus tanpa
+     * lama akses membuat pembelian menjadikan akses tanpa batas (grantByPurchase), jadi peserta berbatas tidak boleh diperpanjang lewat sini.
+     */
+    public function renewableInLms(): bool
+    {
+        return $this->status === 'published'
+            && (float) $this->price > 0
+            && (int) $this->access_duration_days > 0;
+    }
+
     public function category()
     {
         return $this->belongsTo(Category::class);

@@ -93,6 +93,14 @@
 
     <!-- Modules List -->
     @forelse($course->modules as $module)
+        @php
+            // Hitungan soal Post-Test per modul datang dari SATU kueri agregat (moduleQuestionCounts), bukan per modul.
+            $qc = $moduleQuestionCounts[$module->id] ?? ['aktif' => 0, 'arsip' => 0];
+            $postTestUrl = route('admin.courses.post-test', $course);
+            $blockedMessage = $qc['aktif'] > 0 ? \App\Livewire\Admin\CourseCurriculum::moduleBlockedMessage($module->title, $qc['aktif']) : null;
+            $deleteModuleConfirm = 'Hapus modul "'.$module->title.'" beserta '.$module->lessons->count().' pelajarannya? Tindakan ini tidak dapat dibatalkan.'
+                .($qc['arsip'] > 0 ? "\n\n{$qc['arsip']} soal arsip dari UK ini tetap tersimpan untuk riwayat nilai." : '');
+        @endphp
         <div wire:key="module-{{ $module->id }}"
             class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <!-- Module Header -->
@@ -105,6 +113,11 @@
                         </div>
                         <div>
                             <h3 class="font-bold text-gray-900 text-lg">{{ $module->title }}</h3>
+                            @if($qc['aktif'] > 0)
+                                <a href="{{ $postTestUrl }}" data-modul-dipakai
+                                    class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100 text-amber-700 hover:underline"
+                                    title="Buka Post-Test kursus ini">Dipakai {{ $qc['aktif'] }} soal Post-Test</a>
+                            @endif
                             <p class="text-sm text-gray-500 mt-0.5 flex items-center">
                                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -126,8 +139,14 @@
                             </svg>
                         </button>
                         <button
-                            onclick="confirm('Hapus modul ini dan semua pelajarannya?') || event.stopImmediatePropagation()"
-                            wire:click="deleteModule({{ $module->id }})"
+                            @if($qc['aktif'] > 0)
+                                {{-- Dipakai soal AKTIF: tidak ada permintaan ke server. Alasan dan tautan ke Post-Test ditampilkan sebagai
+                                     notifikasi fixed (confirm() bawaan browser tidak bisa memuat tautan). Server tetap menolak bila dipaksa. --}}
+                                type="button" data-hapus-modul-diblokir
+                                @click="$dispatch('toast', @js(['type' => 'error', 'message' => $blockedMessage, 'url' => $postTestUrl, 'urlLabel' => 'Buka Post-Test']))"
+                            @else
+                                wire:click="deleteModule({{ $module->id }})" wire:confirm="{{ $deleteModuleConfirm }}"
+                            @endif
                             class="w-10 h-10 flex items-center justify-center rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all"
                             title="Hapus Modul">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -294,8 +313,8 @@
                                     </path>
                                 </svg>
                             </button>
-                            <button onclick="confirm('Delete this lesson?') || event.stopImmediatePropagation()"
-                                wire:click="deleteLesson({{ $lesson->id }})"
+                            <button wire:click="deleteLesson({{ $lesson->id }})"
+                                wire:confirm="{{ 'Hapus pelajaran ini? "'.$lesson->title.'" akan dihapus.' }}"
                                 class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-all opacity-0 group-hover:opacity-100"
                                 title="Delete Lesson">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

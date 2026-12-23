@@ -258,7 +258,8 @@ class FmsAuthHoldTest extends TestCase
             '401 TIMESTAMP_SKEW' => ['http', 401, 'TIMESTAMP_SKEW'],
             '401 NONCE_REPLAYED' => ['http', 401, 'NONCE_REPLAYED'],
             '400 permintaan salah' => ['http', 400, 'IDEMPOTENCY_KEY_INVALID'],
-            '404 tidak ditemukan' => ['http', 404, 'NOT_FOUND'],
+            // L-7c (U-38 = YA): 404 (juga 405 dan 3xx) kini MENAHAN target seperti kredensial salah, jadi bukan lagi kasus "tidak menahan".
+            // Pengganti yang lebih ketat ada di FmsUrlHoldTest (404 NOT_FOUND, 405, 301, 302, 307, 308: satu penanda, target ditahan).
             '413 terlalu besar' => ['http', 413, 'PAYLOAD_TOO_LARGE'],
             '422 ditolak data' => ['http', 422, 'VALIDATION_FAILED'],
             '409 konflik' => ['http', 409, 'LMS_TRANSACTION_CONFLICT'],

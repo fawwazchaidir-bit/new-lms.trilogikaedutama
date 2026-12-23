@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Course;
 use App\Models\CourseSlugRedirect;
 use App\Models\Enrollment;
+use App\Support\AccessRenewal;
 use App\Support\Attribution;
 use App\Support\ProgramPage;
 use Illuminate\Http\RedirectResponse;
@@ -78,10 +79,17 @@ class CourseController extends Controller
             // Akses di samping Lanjutkan Belajar. Tanpa batas: tidak ada tombol perpanjangan.
             $enrollment = Enrollment::where('user_id', auth()->id())->where('course_id', $course->id)->enrolled()->first();
 
-            if ($enrollment?->isExpired()) {
-                $page->accessExpiredAt = $enrollment->expires_at;
-            } elseif ($enrollment?->inRenewalWindow()) {
-                $page->accessExpiresAt = $enrollment->expires_at;
+            $offer = AccessRenewal::offer($enrollment, $course);
+
+            if ($offer === AccessRenewal::OFFER_ADMIN) {
+                // L-9: kursus tidak dapat diperpanjang di LMS: tanpa tombol, hanya teks dan tautan admin.
+                $page->accessAdminAt = $enrollment->expires_at;
+            } elseif ($offer === AccessRenewal::OFFER_RENEW) {
+                if ($enrollment->isExpired()) {
+                    $page->accessExpiredAt = $enrollment->expires_at;
+                } else {
+                    $page->accessExpiresAt = $enrollment->expires_at;
+                }
             }
         }
 
