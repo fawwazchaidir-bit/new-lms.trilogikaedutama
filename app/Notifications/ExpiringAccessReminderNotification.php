@@ -15,6 +15,10 @@ use Illuminate\Notifications\Notification;
  *
  * Isi sengaja jujur: akses materi berakhir pada tanggal tertentu; nilai, progres, dan sertifikat tetap tersimpan, dan
  * perpanjangan lewat pembelian ulang menambah masa akses dari tanggal habisnya (tidak ada hari yang hilang).
+ *
+ * L-9: tombol checkout hanya untuk kursus yang dapat diperpanjang di LMS (Course::renewableInLms()). Untuk kursus draf, gratis, atau
+ * tanpa lama akses email tetap terkirim, tetapi berisi "Masa akses Anda berakhir {tanggal}. Hubungi admin untuk perpanjangan." dan tautan
+ * WhatsApp admin (tanpa tombol bila ADMIN_WHATSAPP kosong). Syarat dihitung saat email dibangun (worker), bukan saat diantrekan.
  */
 class ExpiringAccessReminderNotification extends Notification implements ShouldQueue
 {

@@ -6,8 +6,11 @@ use App\Livewire\Admin\CourseEdit;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Models\Transaction;
+use App\Services\CheckoutService;
 use App\Support\ProgramClaims;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -60,6 +63,7 @@ class TeksMasaAksesPenjagaTest extends TestCase
 
     protected function tearDown(): void
     {
+        Carbon::setTestNow();
         \Illuminate\Pagination\Paginator::defaultView('pagination::tailwind');
         \Illuminate\Pagination\Paginator::defaultSimpleView('pagination::simple-tailwind');
 
@@ -290,21 +294,109 @@ class TeksMasaAksesPenjagaTest extends TestCase
         $this->assertStringNotContainsString('Akses materi 12 bulan', $halamanTanpaDurasi);
     }
 
+    // ---------------------------------------------------------------- email invoice dan halaman berhasil bayar (instruksi 3.3)
+
+    public function test_email_invoice_dan_pembayaran_tidak_memuat_klaim_masa_akses(): void
+    {
+        // Instruksi L-9 3.3: "Periksa juga teks serupa di email lain (invoice, pembayaran berhasil)". Berkas-berkas ini tidak menyebut lama akses,
+        // jadi tidak ada yang perlu disamakan; tes ini menjaga agar klaim akses tidak masuk ke sana diam-diam.
+        foreach ([
+            'resources/views/emails/invoice.blade.php',
+            'resources/views/emails/finance-invoice-request.blade.php',
+            'app/Notifications/PaymentInvoiceNotification.php',
+            'app/Notifications/AdminPaymentReceivedNotification.php',
+            'app/Notifications/FinanceInvoiceRequestNotification.php',
+            'app/Notifications/InstructorNewEnrollmentNotification.php',
+            'app/Notifications/CourseCompletedNotification.php',
+        ] as $path) {
+            $isi = $this->baca($path);
+
+            $this->assertSame(0, preg_match('/selamanya|seumur hidup|lifetime|tanpa batas|masa akses|\b365\b|\b730\b|\d+ bulan|\d+ tahun/i', $isi), "{$path} memuat klaim masa akses.");
+        }
+    }
+
+    /** Transaksi kursus lunas lewat jalur nyata (pelunasan Midtrans), lalu halaman berhasil bayar dibuka oleh pembelinya. */
+    private function halamanSukses(Course $kursus): string
+    {
+        $pembeli = $this->makeUser('student');
+        $transaksi = Transaction::create([
+            'user_id' => $pembeli->id, 'course_id' => $kursus->id, 'code' => Transaction::generateCode('TRX'),
+            'original_amount' => 299000, 'amount' => 299000, 'discount_amount' => 0, 'status' => 'pending', 'snap_token' => 'tok', 'elearning_ack_at' => now(),
+        ]);
+        app(CheckoutService::class)->applyGatewayStatus($transaksi->fresh(), [
+            'transaction_status' => 'settlement', 'fraud_status' => 'accept', 'order_id' => $transaksi->code,
+            'gross_amount' => '299000.00', 'payment_type' => 'qris',
+        ]);
+
+        return preg_replace('/\s+/', ' ', $this->actingAs($pembeli)->get(route('checkout.success', $transaksi->code))->assertOk()->getContent());
+    }
+
+    public function test_halaman_berhasil_bayar_menulis_tanggal_nyata_bila_berbatas_dan_tanpa_batas_waktu_bila_kursus_tanpa_durasi_dan_tidak_pernah_selamanya(): void
+    {
+        Carbon::setTestNow('2026-12-21 10:00:00');
+        $berbatas = $this->kursus(['slug' => 'sukses-berbatas', 'title' => 'Sukses Berbatas']);
+        $tanpaBatas = $this->kursus(['slug' => 'sukses-tanpa-batas', 'title' => 'Sukses Tanpa Batas', 'access_duration_days' => null]);
+        $sembilanPuluh = $this->kursus(['slug' => 'sukses-90', 'title' => 'Sukses 90 Hari', 'access_duration_days' => 90]);
+
+        $htmlBerbatas = $this->halamanSukses($berbatas);
+        $htmlTanpaBatas = $this->halamanSukses($tanpaBatas);
+        $htmlSembilanPuluh = $this->halamanSukses($sembilanPuluh);
+
+        // Berbatas: tanggal habis nyata (dari enrollment, bukan dari kalimat umum) dan aturan 12 bulan.
+        $this->assertStringContainsString('Akses berlaku s.d.', $htmlBerbatas);
+        $this->assertStringContainsString('21 Desember 2027', $htmlBerbatas);
+        $this->assertStringContainsString('dalam masa akses 12 bulan', $htmlBerbatas);
+        // 90 hari: tanggal dan aturan mengikuti durasi kursus.
+        $this->assertStringContainsString('21 Maret 2027', $htmlSembilanPuluh);
+        $this->assertStringContainsString('dalam masa akses 3 bulan', $htmlSembilanPuluh);
+        // Tanpa durasi: tanpa batas waktu, tanpa baris tanggal.
+        $this->assertStringContainsString('dalam masa akses tanpa batas waktu', $htmlTanpaBatas);
+        $this->assertStringNotContainsString('Akses berlaku s.d.', $htmlTanpaBatas);
+
+        foreach ([$htmlBerbatas, $htmlTanpaBatas, $htmlSembilanPuluh] as $html) {
+            $this->assertStringNotContainsStringIgnoringCase('selamanya', $html);
+            $this->assertStringNotContainsStringIgnoringCase('seumur hidup', $html);
+        }
+    }
+
     // ---------------------------------------------------------------- dokumen
 
-    public function test_dokumen_usulan_keputusan_l9_memuat_sembilan_butir_lengkap(): void
+    public function test_dokumen_usulan_keputusan_l9_memuat_empat_belas_butir_lengkap_dengan_status(): void
     {
         $doc = $this->baca('docs/paket-e/USULAN-KEPUTUSAN-L9.md');
 
         preg_match_all('/^## L9-U(\d+)\. /m', $doc, $judul);
-        $this->assertSame(range(1, 9), array_map('intval', $judul[1]), 'Usulan L9-U1 sampai L9-U9, berurutan.');
+        $this->assertSame(range(1, 14), array_map('intval', $judul[1]), 'Usulan L9-U1 sampai L9-U14, berurutan.');
 
-        foreach (['Belum diputuskan:', 'Bawaan yang dipakai:', 'Alasan:', 'Dampak bila diubah:'] as $penanda) {
-            $this->assertSame(9, substr_count($doc, '**'.$penanda.'**'), "Setiap usulan memuat \"{$penanda}\".");
+        foreach (['Status:', 'Belum diputuskan:', 'Bawaan yang dipakai:', 'Alasan:', 'Dampak bila diubah:'] as $penanda) {
+            $this->assertSame(14, substr_count($doc, '**'.$penanda.'**'), "Setiap usulan memuat \"{$penanda}\".");
+        }
+
+        // Butir yang ditutup oleh keputusan pemilik atau instruksi resmi ditandai; yang baru ditandai BARU; sisanya dipertahankan.
+        $bagian = preg_split('/^## (?=L9-U\d+\. )/m', $doc);
+        array_shift($bagian);
+        $status = [];
+        foreach ($bagian as $isi) {
+            preg_match('/^L9-U(\d+)\. .*?\n\n- \*\*Status:\*\* ([^\n]*)/s', $isi, $m);
+            $status[(int) $m[1]] = $m[2];
+        }
+        foreach ([1, 2, 8] as $nomor) {
+            $this->assertStringStartsWith('SELESAI', $status[$nomor], "L9-U{$nomor} selesai.");
+        }
+        $this->assertStringStartsWith('DIPUTUSKAN pemilik', $status[3]);
+        $this->assertStringContainsString('U-7, 22 Des 2026', $status[3]);
+        foreach ([4, 5, 6, 7, 9] as $nomor) {
+            $this->assertStringStartsWith('dipertahankan', $status[$nomor], "L9-U{$nomor} dipertahankan.");
+        }
+        foreach ([10, 11, 12, 13, 14] as $nomor) {
+            $this->assertStringStartsWith('BARU', $status[$nomor], "L9-U{$nomor} baru.");
         }
 
         $this->assertStringContainsString('docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md', $doc);
         $this->assertFileExists(base_path('docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md'));
+        // Penyesuaian atas kalimat resmi dicatat sebagai usulan (instruksi): kalimat kursus tak layak dan alasannya.
+        $this->assertStringContainsString('Hubungi admin untuk perpanjangan.', $doc);
+        $this->assertStringContainsString('Perpanjangan tersedia di LMS menjelang masa akses berakhir.', $doc);
     }
 
     public function test_dokumen_l9_memuat_sql_pemeriksaan_dan_usulan_penyesuaian_kontrak(): void
@@ -313,8 +405,58 @@ class TeksMasaAksesPenjagaTest extends TestCase
 
         $this->assertStringContainsString('access_duration_days IS NULL OR access_duration_days <= 0', $doc);
         $this->assertStringContainsString("REGEXP 'selamanya|seumur hidup|tanpa batas'", $doc);
+        $this->assertStringContainsString("t.status = 'pending'", $doc, 'SQL transaksi menunggu pembayaran pada kursus tanpa durasi (L9-U11).');
+        $this->assertStringContainsString('JOIN bundle_course bc', $doc, 'SQL bundel yang memuat kursus tak layak (L9-U12).');
         $this->assertStringContainsString('Usulan penyesuaian kontrak, butuh keputusan pemilik', $doc);
         $this->assertStringContainsString('docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md', $doc);
+        $this->assertStringContainsString('Course::renewableInLms()', $doc);
+        $this->assertStringContainsString('ADMIN_WHATSAPP', $doc);
+
+        // Kontrak final tidak diedit: hash yang dicatat di dokumen sama dengan hash berkasnya.
+        $this->assertStringContainsString(hash_file('sha256', base_path('docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md')), $doc, 'Kontrak final dikunci dengan hash; jangan disunting.');
+    }
+
+    public function test_dokumen_konfirmasi_untuk_web_memuat_kalimat_perpanjangan_peserta_web(): void
+    {
+        $doc = $this->baca('docs/KONFIRMASI-LMS-UNTUK-WEB-UTAMA.md');
+
+        // Instruksi L-9 3.4: butir untuk web.
+        $this->assertStringContainsString('Perpanjangan peserta web dilakukan di LMS; web tidak menjual perpanjangan; arahkan pertanyaan perpanjangan ke halaman kursus LMS', $doc);
+        $this->assertStringContainsString('Akses ke semua materi kursus sampai {tanggal}. Perpanjangan tersedia di LMS menjelang masa akses berakhir.', $doc);
+        $this->assertStringContainsString('Akses ke semua materi kursus tanpa batas waktu.', $doc);
+        $this->assertStringNotContainsString('hanya dikirim untuk akses tanpa batas', $doc, 'Kalimat tahap 1 tentang "selamanya" sudah tidak benar.');
+    }
+
+    public function test_dokumen_l8_menandai_u6_selesai_u7_diputuskan_u11_diselesaikan_dan_prasyarat_730_terpenuhi(): void
+    {
+        $usulan = $this->baca('docs/paket-e/USULAN-KEPUTUSAN-L8.md');
+        $mulaiU6 = strpos($usulan, '## U-6.');
+        $mulaiU7 = strpos($usulan, '## U-7.');
+        $mulaiU8 = strpos($usulan, '## U-8.');
+        $mulaiU11 = strpos($usulan, '## U-11.');
+        $this->assertNotFalse($mulaiU6);
+        $this->assertNotFalse($mulaiU7);
+        $this->assertNotFalse($mulaiU8);
+        $this->assertNotFalse($mulaiU11);
+
+        $this->assertStringContainsString('SELESAI di kode', substr($usulan, $mulaiU6, $mulaiU7 - $mulaiU6));
+        $this->assertStringContainsString('DIPUTUSKAN pemilik, 22 Des 2026', substr($usulan, $mulaiU7, $mulaiU8 - $mulaiU7));
+        $this->assertStringContainsString('memperpanjang di LMS saja', substr($usulan, $mulaiU7, $mulaiU8 - $mulaiU7));
+        $this->assertStringContainsString('DISELESAIKAN', substr($usulan, $mulaiU11));
+
+        $l8 = $this->baca('docs/paket-e/L8-AKSES-WEB-2-TAHUN.md');
+        $this->assertStringContainsString('prasyarat 730 kini terpenuhi di kode', $l8);
+        $this->assertStringContainsString('Course::renewableInLms()', $l8);
+    }
+
+    public function test_dokumen_e17_dan_readme_integrasi_memuat_aturan_perpanjangan_di_lms(): void
+    {
+        $e17 = $this->baca('docs/paket-e/E17-MASA-AKSES.md');
+        $this->assertStringContainsString('renewableInLms()', $e17);
+        $this->assertStringContainsString('Hubungi admin untuk perpanjangan', $e17);
+
+        $readme = $this->baca('docs/integrasi-web-utama/README.md');
+        $this->assertStringContainsString('Perpanjangan peserta web dilakukan di LMS; web tidak menjual perpanjangan', $readme);
     }
 
     public function test_cron_cpanel_bagian_11_memuat_baris_cron_pengingat_yang_belum_dipasang_dan_tanpa_alamat_email(): void
@@ -330,6 +472,8 @@ class TeksMasaAksesPenjagaTest extends TestCase
         $this->assertStringContainsString('41 3 * * * /usr/local/bin/ea-php82 <APP>/artisan enrollments:remind-expiring', $bagian);
         $this->assertStringContainsString('belum dipasang', $bagian);
         $this->assertStringContainsString('IKUT diingatkan', $bagian, 'Peserta web berbatas ikut diingatkan.');
+        $this->assertStringContainsString('tautan WhatsApp admin', $bagian, 'Kursus yang tidak dapat diperpanjang: tautan admin, bukan tombol checkout (L-9).');
+        $this->assertStringContainsString('Nov 2027', $bagian, 'Tenggat pemasangan cron menurut instruksi L-9 bagian 6.');
         $this->assertSame(0, preg_match('/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/', $bagian), 'Tanpa alamat email di dokumen cron.');
         $this->assertStringNotContainsString('artisan fms:', $bagian);
     }
