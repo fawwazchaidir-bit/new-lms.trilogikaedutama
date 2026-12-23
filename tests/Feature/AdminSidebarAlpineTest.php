@@ -12,7 +12,7 @@ use Tests\TestCase;
  * penanda menu Settings/Bantuan yang aktif tidak pernah berfungsi. Rute dihitung di PHP lalu dicetak sebagai nilai jadi (@js, @class).
  *
  * Bukti konsol Chromium (0 galat dan 0 peringatan) ada di docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md. Nama berkas sengaja
- * AdminSidebarAlpineTest: cabang lama claude/perbaikan-sidebar-admin memuat tes bernama AdminSidebarTest dengan pendekatan lain.
+ * AdminSidebarAlpineTest: cabang lama perbaikan sidebar admin (commit 3d1dac6) memuat tes bernama AdminSidebarTest dengan pendekatan lain.
  */
 class AdminSidebarAlpineTest extends TestCase
 {

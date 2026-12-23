@@ -166,3 +166,30 @@ public function effectiveBankCount(): ?int
 | Gelombang 2–4 | Sesuai rencana (H1–H8) |
 
 Fitur ini **tidak menahan** Gelombang 1.
+
+## 7. Arsip soal (L-10)
+
+**Status:** keputusan Owner, 23 Des 2026; dikerjakan di L-10 (`docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md`). Bagian 1 sampai 6 di atas tetap berlaku; bagian ini hanya menambah aturan untuk **soal arsip**.
+
+**Latar.** Soal yang sudah dikerjakan peserta dikunci dan tidak bisa dihapus (bukti asesmen). "Lepas pemetaan" bukan jalan keluar: soal yang belum dipetakan (`course_module_id` NULL) **selalu ikut di setiap percobaan** (bagian 3.2 dan 3.4). Arsip adalah cara berhenti memakai soal tanpa menghapusnya.
+
+**Skema.** `post_test_questions.archived_at` (timestamp, NULL = aktif) dan `archived_by` (id staf, FK `users` `ON DELETE SET NULL`). Aditif; soal lama otomatis aktif.
+
+**Aturan.**
+
+1. **Soal arsip tidak pernah masuk pool.** `PostTest::questions()` hanya mengembalikan soal **aktif**; `PostTest::allQuestions()` mengembalikan semuanya (daftar admin dan riwayat). Pengundian, jumlah soal per UK (pool), kuota otomatis dan manual, `usesModuleBank()`, `effectiveBankCount()`, `questionsPerAttempt()`, total poin, dan peringatan "belum dipetakan" memakai soal aktif saja. Rumus kuota (bagian 3.2) tidak berubah; yang berubah hanya `n`, yaitu jumlah soal **aktif** di UK itu. UK yang semua soalnya arsip tidak masuk rencana (tidak diuji), sama seperti UK tanpa soal, dan peringatan "UK belum punya soal" muncul.
+2. **Soal arsip yang modulnya dihapus** menjadi `course_module_id` NULL (`nullOnDelete`) tetapi **bukan** "belum dipetakan": ia tetap arsip dan tidak diundi. Memulihkannya di kursus yang punya UK wajib memilih UK tujuan.
+3. **Riwayat utuh.** Nilai, ulasan, dan skor per UK percobaan lama dibaca dari snapshot (bagian 3.5) dan tidak berubah. Percobaan lama tanpa snapshot memakai seluruh soal termasuk arsip, **hanya bila** percobaan itu punya riwayat (selesai atau ada jawaban); percobaan baru yang undiannya kosong tidak membuka soal arsip. Percobaan yang sedang berjalan tetap memakai snapshot-nya dan dinilai utuh.
+4. **Percobaan baru tidak dimulai** bila ada soal arsip tetapi tidak ada satu pun soal aktif ("Post-Test ini belum memiliki soal aktif").
+5. **Hapus modul** (`CourseCurriculum::deleteModule`): hanya soal **aktif** yang menghalangi. Modul yang semua soalnya arsip boleh dihapus; soal arsipnya tetap tersimpan untuk riwayat nilai. Aturan penolakan untuk soal aktif tidak berubah.
+6. **Soal terkunci** (tercatat pada percobaan peserta yang selesai) bisa diarsipkan tetapi tetap tidak bisa dihapus; soal yang belum pernah dikerjakan (aktif maupun arsip) bisa dihapus.
+7. **Panel admin.** Arsipkan (per soal dan massal, `wire:confirm`), Pulihkan, dan filter Aktif/Arsip. Soal arsip ditandai, tidak bisa diubah, dipindah UK, atau diurut sebelum dipulihkan. Hanya admin atau instruktur pemilik kursus, dibaca ulang di server pada setiap aksi.
+8. **Kuota manual** yang melebihi pool aktif dibuang saat soal diarsipkan (konsisten dengan hapus dan pindah soal); Pulihkan tidak mengembalikannya.
+
+**Catatan penting untuk pemakai `questions()`.** Relasi itu kini berarti "soal aktif". Kode yang butuh semua soal harus memakai `allQuestions()` atau membaca snapshot percobaan, dan memilihnya secara sadar. Kontraknya dikunci `tests/Feature/ArsipSoalUndianTest.php`.
+
+**Pre-Test** memakai pola kunci yang sama (`PreTestManager`) tetapi **belum diberi** Arsipkan/Pulihkan; perilakunya tidak berubah (dicatat di `docs/paket-e/L10-HAPUS-MODUL-DAN-ARSIP-SOAL.md` bagian 9).
+
+**Urutan rilis.** Kode boleh terpasang sebelum `php artisan migrate` (SOP cPanel); sampai migrasi dijalankan kode berperilaku seperti sebelum L-10 dan tombol arsip tidak tampil. Perlindungan "soal arsip tidak diundi" baru aktif sesudah `migrate`.
+
+**Uji (tambahan bagian 4).** 9. Soal arsip tidak muncul pada 120 percobaan per UK dengan kuota; 10. pool dan kuota admin tidak menghitung arsip; 11. nilai dan ulasan percobaan lama identik sebelum dan sesudah arsip; 12. modul yang semua soalnya arsip bisa dihapus dan nilai lama utuh; 13. Pulihkan mengembalikan soal ke pengundian. Pemetaan ke tes ada di dokumen L-10 bagian 6.
