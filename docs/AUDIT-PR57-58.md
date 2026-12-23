@@ -60,3 +60,5 @@ Setelah disetujui, kontrak v1.1 harus disalin identik ke repo FMS, sama seperti 
   - tambahkan kedua syarat di atas ke baris §10 "Revisi v1.1" dan §8 butir 12;
   - salin berkas final itu identik ke `docs/` repo FMS.
   - SHA-256 berkas di `main` saat ini diawali `d6f3fb895b019646`; akan berubah setelah tindak lanjut ini.
+
+- **#59** (`6a2cfe8`): status kontrak v1.1 menjadi DISETUJUI dengan dua syarat. SHA-256 kontrak di `main` sekarang diawali `f08e5e988befeaae`; salinan di repo FMS harus sama.
