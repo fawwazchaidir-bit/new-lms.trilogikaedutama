@@ -13,6 +13,6 @@
         <div class="font-extrabold text-ink text-[18px] leading-tight">{{ $page->isFree ? 'Gratis' : \App\Support\ProgramClaims::rupiah($page->finalPrice) }}</div>
         <div class="text-[11px] text-muted truncate">E-learning {{ $page->course->title }}</div>
     </div>
-    <x-program.buy-button :course="$page->course" :enrolled="$page->enrolled" source="bar" :renewal="(bool) $page->accessExpiredAt" :renewable="(bool) $page->accessExpiresAt" :promo="$page->promo['code'] ?? null"
+    <x-program.buy-button :course="$page->course" :enrolled="$page->enrolled" source="bar" :renewal="(bool) $page->accessExpiredAt" :renewable="(bool) $page->accessExpiresAt" :contact-admin="$page->contactAdmin()" :promo="$page->promo['code'] ?? null"
         :label="$page->accessExpiredAt ? null : 'Beli Sekarang'" class="min-h-[48px] px-[18px] rounded-xl text-[16px] shrink-0" />
 </div>

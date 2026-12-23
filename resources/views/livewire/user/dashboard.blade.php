@@ -152,6 +152,18 @@
                                             </p>
                                         @endif
 
+                                        @php
+                                            $renewOffer = \App\Support\AccessRenewal::offer($enrollment, $enrollment->course);
+                                        @endphp
+                                        @if($renewOffer === \App\Support\AccessRenewal::OFFER_ADMIN)
+                                            <p class="mt-1 text-xs font-medium text-slate-blue" data-access-admin>
+                                                {{ \App\Support\AccessRenewal::adminMessage($enrollment->expires_at) }}
+                                                @if($adminUrl = \App\Support\AccessRenewal::adminUrl($enrollment->course))
+                                                    <a href="{{ $adminUrl }}" target="_blank" rel="noopener" data-contact-admin class="font-semibold text-primary underline">Hubungi Admin</a>
+                                                @endif
+                                            </p>
+                                        @endif
+
                                         <p class="mt-3 text-sm text-slate-blue">
                                             {{ $completedLessons }}/{{ $totalLessons }} materi selesai.
                                             {{ $remainingLessons > 0 ? $remainingLessons . ' materi lagi untuk selesai.' : 'Semua materi sudah selesai.' }}
@@ -185,7 +197,9 @@
                                                 {{ $progress >= 100 ? 'Kelas sudah tuntas, cek bagian sertifikat di bawah.' : 'Lanjutkan materi terakhir untuk menambah progres.' }}
                                             </p>
 
-                                            @if($enrollment->isExpired())
+                                            @if($renewOffer === \App\Support\AccessRenewal::OFFER_ADMIN && $enrollment->isExpired())
+                                            {{-- L-9: kursus tidak dapat diperpanjang di LMS: tanpa tombol; teks dan tautan hubungi admin ada di atas. --}}
+                                            @elseif($enrollment->isExpired())
                                             <a href="{{ route('checkout.show', $enrollment->course->slug) }}" data-renew-access
                                                 class="inline-flex items-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px">
                                                 Perpanjang akses
@@ -195,7 +209,7 @@
                                                 class="inline-flex items-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                                                 Lanjutkan belajar
                                             </a>
-                                            @if($enrollment->inRenewalWindow())
+                                            @if($enrollment->inRenewalWindow() && $renewOffer === \App\Support\AccessRenewal::OFFER_RENEW)
                                             <a href="{{ route('checkout.show', $enrollment->course->slug) }}" data-renew-access
                                                 class="ml-2 inline-flex items-center whitespace-nowrap rounded-lg border border-primary px-4 py-2 text-sm font-medium text-primary transition duration-200 hover:bg-maroon-50 active:translate-y-px">
                                                 Perpanjang akses

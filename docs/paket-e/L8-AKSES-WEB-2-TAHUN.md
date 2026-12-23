@@ -1,6 +1,6 @@
 # L-8 — Aturan akses 2 tahun untuk peserta web utama
 
-Lanjutan E17 (`docs/paket-e/E17-MASA-AKSES.md`). Sebelum L-8, `POST /api/v1/enroll` memberi peserta dari web utama akses **tanpa batas** dan juga mereset enrollment berbatas menjadi tanpa batas. L-8 menambahkan aturan akses 2 tahun yang **hanya hidup bila env `WEB_ENROLL_ACCESS_DAYS` diisi**. Keputusan yang belum dijawab pemilik ada di `docs/paket-e/USULAN-KEPUTUSAN-L8.md` (U-1 sampai U-11). **Jangan mengisi 730 di produksi sebelum U-6 (teks email "Akses selamanya") selesai diganti dan dirilis**; U-2 dan U-11 juga sebaiknya dijawab lebih dulu (bagian 5, prasyarat).
+Lanjutan E17 (`docs/paket-e/E17-MASA-AKSES.md`). Sebelum L-8, `POST /api/v1/enroll` memberi peserta dari web utama akses **tanpa batas** dan juga mereset enrollment berbatas menjadi tanpa batas. L-8 menambahkan aturan akses 2 tahun yang **hanya hidup bila env `WEB_ENROLL_ACCESS_DAYS` diisi**. Keputusan yang belum dijawab pemilik ada di `docs/paket-e/USULAN-KEPUTUSAN-L8.md` (U-1 sampai U-11). **Pembaruan L-9 (22 Des 2026):** U-6 (teks email "Akses selamanya"), U-7 (peserta web memperpanjang di LMS saja), dan U-11 (kursus tanpa durasi) sudah ditutup di kode oleh L-9 (`docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md`), jadi **prasyarat 730 kini terpenuhi di kode**; yang tersisa hanya merilis kode L-9 ke produksi, mengisi `ADMIN_WHATSAPP`, dan menjawab U-2 (SOP). Teks lama bagian 3 dan 4 di bawah menggambarkan keadaan saat L-8 dikerjakan, kecuali yang ditandai L-9. Aslinya: jangan mengisi 730 di produksi sebelum U-6 selesai diganti dan dirilis (bagian 5, prasyarat).
 
 ## 1. Keputusan pemilik yang menjadi dasar
 
@@ -66,7 +66,7 @@ Mengapa atomik:
 - Hanya reaktivasi `cancelled` memakai dua pernyataan (UPDATE status oleh `grant()`, lalu `setExpiry`). Keduanya berada dalam transaksi controller yang sama, jadi pembaca lain tidak pernah melihat "aktif dengan batas lama". Bila `setExpiry` gagal, seluruh transaksi dibatalkan dan status kembali `cancelled` (diuji). Bagian ini bergantung pada transaksi di `store()`; jangan melepasnya.
 - Berkas model `Enrollment` TIDAK diubah perilakunya (hanya satu komentar). Jam dinding `expires_at` ditulis dengan zona waktu aplikasi di `Enrollment::grant`, bukan UTC terpaku (dikunci tes dengan `app.timezone` = Asia/Jakarta). Kontrak `grant()` yang dipakai (`expiresAt` hanya untuk baris baru; reaktivasi tidak menyentuh `expires_at`) dikunci oleh tes.
 
-Yang TIDAK berubah: bentuk respons JSON (tidak ada `expires_at`; usulan U-5), isi dan syarat pengiriman email `NewEnrollmentNotification` (usulan U-6 soal teksnya), tautan atur-password, kode status (200/401/422/500), pesan galat, jalur checkout LMS (`grantByPurchase`), pendaftaran manual admin, outbox FMS, dan kode uang D3.
+Yang TIDAK berubah: bentuk respons JSON (tidak ada `expires_at`; usulan U-5), syarat pengiriman email `NewEnrollmentNotification` (kalimat masa aksesnya diubah di L-9, usulan U-6; syarat pengirimannya tidak), tautan atur-password, kode status (200/401/422/500), pesan galat, jalur checkout LMS (`grantByPurchase`), pendaftaran manual admin, outbox FMS, dan kode uang D3.
 
 ## 4. Dampak ke fitur lain (mode aktif)
 
@@ -78,14 +78,14 @@ Tidak ada kode fitur lain yang diubah. Peserta web yang berbatas diperlakukan pe
 | Halaman kelas (`Classroom/Show`) | "Akses berlaku s.d. {tanggal}" tampil untuk peserta web berbatas | dibaca dari kode, tampilan visual tidak dicoba |
 | Dasbor (`User/Dashboard`) | kelas habis tetap tampil di "kelas saya" dengan "Perpanjang akses" | |
 | Sertifikat (`Course/Completion`) | sertifikat yang sudah terbit tetap bisa dibuka; peserta web yang BELUM selesai saat akses habis tidak bisa menerbitkan sertifikat baru | dampak bisnis, lihat U-7 |
-| Jendela perpanjangan (`inRenewalWindow`, `canRenew`, `CheckoutController`, `CourseController`) | peserta web berbatas melihat "Perpanjang Akses" pada 30 hari terakhir dan boleh checkout (harga LMS); perpanjangan dihitung dari tanggal habis | tidak ada kolom asal enrollment, jadi tidak bisa dibedakan dari pembeli LMS (U-7) |
-| Pengingat 30 hari (`enrollments:remind-expiring`) | peserta web berbatas ikut diingatkan 30 hari sebelum habis (untuk yang mendaftar Des 2026: sekitar **20 Nov 2028**); yang tanpa batas tidak diingatkan | **perintah ini belum dijadwalkan** (`docs/ops/CRON-CPANEL.md` bagian 11): jadwalkan atau jalankan manual sebelum tanggal itu |
+| Jendela perpanjangan (`inRenewalWindow`, `canRenew`, `CheckoutController`, `CourseController`) | peserta web berbatas melihat "Perpanjang Akses" pada 30 hari terakhir dan boleh checkout (harga LMS); perpanjangan dihitung dari tanggal habis | **U-7 DIPUTUSKAN pemilik (22 Des 2026):** peserta web memperpanjang di LMS saja, dengan harga LMS dan aturan masa akses LMS; web tidak menjual perpanjangan. Hanya untuk kursus yang `Course::renewableInLms()` (terbit, berbayar, punya lama akses); selain itu teks "hubungi admin" + tautan WhatsApp (L-9, `docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md`) |
+| Pengingat 30 hari (`enrollments:remind-expiring`) | peserta web berbatas ikut diingatkan 30 hari sebelum habis (untuk yang mendaftar Des 2026: sekitar **20 Nov 2028**); yang tanpa batas tidak diingatkan | **perintah ini belum dijadwalkan** (`docs/ops/CRON-CPANEL.md` bagian 11, yang kini memuat baris cron yang disarankan; belum dipasang): jadwalkan atau jalankan manual sebelum tanggal itu. L-9 membuktikan isi dan tautan pengingat benar untuk peserta web |
 | Pengingat belajar dan tugas akhir (D1, `SendReminderNotifications`) | peserta web yang akses habis berhenti diingatkan belajar | |
 | Pendaftaran manual admin (`ManualEnrollment`) | tetap menolak "sudah terdaftar" untuk baris aktif dan menunjuk kolom "Akses s.d."; admin memulihkan lewat mengubah "Akses s.d." (diuji) | ini jalur pemulihan U-2 |
 | FMS (`AccessPeriodCalculator`, kode FMS tidak disentuh) | enrollment lama NULL tetap `ENROLLMENT_TANPA_BATAS`; peserta web baru yang kelak membeli di LMS kini punya periode yang bisa dihitung | efek samping baik; tidak diubah |
 | Halaman program (`ProgramClaims`, `config/program_pages.php`) | membaca `courses.access_duration_days` untuk PEMBELIAN LMS, bukan enrollment web: tidak terpengaruh | kalimat masa akses di situs web utama (di luar repo) harus disamakan dengan 730 hari. Untuk kursus TANPA `access_duration_days` halaman program menulis "tanpa batas waktu" (`ProgramPage::accessSentence`); kalimat itu menyangkut pembelian LMS dan **tidak benar bagi peserta web berbatas 730 hari** yang sedang login. Pastikan semua kursus yang dijual lewat web punya `access_duration_days` (prasyarat A5 kontrak: 365) |
-| Email pendaftaran (`resources/views/emails/new-enrollment.blade.php`) | menulis "Akses selamanya ke semua materi kursus" kepada setiap penerima, termasuk peserta berbatas | **tidak diubah** (aturan isi email tetap). **PRASYARAT KERAS menyalakan 730 (U-6):** sebelum angka 730 diisi, kalimat ini harus diganti lewat PR kecil terpisah (kalimat netral atau tampilkan `expires_at` bila terisi, beserta `EmailBahasaIndonesiaTest`); selama belum, setiap peserta web baru menerima klaim "selamanya" yang tidak benar |
-| Kursus tanpa durasi (`access_duration_days` NULL atau 0) | peserta web tetap dibatasi 730 hari (L-8 tidak membaca durasi kursus). Pada 30 hari terakhir mereka boleh checkout perpanjangan, dan `Enrollment::grantByPurchase` mengembalikan `expires_at` menjadi **NULL** (tanpa batas) karena durasi kursus <= 0: peserta web mendapat LEBIH SEDIKIT daripada pembeli LMS, lalu satu pembelian mengembalikannya ke tanpa batas (dibuktikan probe peninjauan) | tidak diubah (aturan pemilik: 730 untuk web); keputusan U-11 |
+| Email pendaftaran (`resources/views/emails/new-enrollment.blade.php`) | menulis "Akses selamanya ke semua materi kursus" kepada setiap penerima, termasuk peserta berbatas | **DIKERJAKAN di L-9 (U-6 selesai):** bila `expires_at` terisi, "Akses ke semua materi kursus sampai {tanggal}. Perpanjangan tersedia di LMS menjelang masa akses berakhir." (WIB); bila tanpa batas, "Akses ke semua materi kursus tanpa batas waktu."; untuk kursus yang tidak dapat diperpanjang di LMS "... sampai {tanggal}. Hubungi admin untuk perpanjangan." (`docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md`, L9-U10). Prasyarat keras U-6 terpenuhi di kode; tinggal dirilis sebelum 730 diisi. Teks asli L-8: "tidak diubah (aturan isi email tetap)" |
+| Kursus tanpa durasi (`access_duration_days` NULL atau 0) | peserta web tetap dibatasi 730 hari (L-8 tidak membaca durasi kursus). Pada 30 hari terakhir mereka boleh checkout perpanjangan, dan `Enrollment::grantByPurchase` mengembalikan `expires_at` menjadi **NULL** (tanpa batas) karena durasi kursus <= 0: peserta web mendapat LEBIH SEDIKIT daripada pembeli LMS, lalu satu pembelian mengembalikannya ke tanpa batas (dibuktikan probe peninjauan) | tidak diubah di L-8 (aturan pemilik: 730 untuk web); keputusan U-11. **DISELESAIKAN di L-9** (L9-U2, `docs/paket-e/USULAN-KEPUTUSAN-L9.md`): peserta web tetap 730 hari, tetapi kursus tanpa durasi tidak dapat diperpanjang di LMS (`Course::renewableInLms()`): tanpa tombol, teks + tautan admin, checkout dialihkan ke kelas, jadi satu pembelian TIDAK PERNAH lagi menjadikan peserta berbatas tanpa batas. Syarat operasional yang tersisa: `access_duration_days` = 365 untuk semua kursus yang dijual (SQL pemeriksaan di dokumen L-9 bagian 7) |
 | Admin edit kursus (`course-edit.blade.php`) | "peserta dari web utama tidak berubah" tetap benar (durasi kursus tidak memengaruhi baris web) | |
 
 ## 5. Langkah menyalakan dan mematikan (cPanel Terminal, tanpa SSH)
@@ -95,8 +95,8 @@ Mengikuti SOP baku: `docs/SOP-RILIS-CPANEL.md` (bagian 3 untuk cek, bagian 7 blo
 **Prasyarat KERAS (jangan isi 730 sebelum ketiganya terpenuhi):**
 
 1. Kode L-8 sudah di produksi lewat rilis baku (`deploy-lms.sh` menghapus `bootstrap/cache/*.php` dan menjalankan `optimize:clear`).
-2. **U-6 selesai:** kalimat "Akses selamanya ke semua materi kursus" di `resources/views/emails/new-enrollment.blade.php` sudah diganti dan dirilis. Kalimat itu dikirim ke SETIAP peserta web baru; begitu 730 diisi, ia salah untuk semuanya. L-8 sengaja tidak mengubah email (aturan isi email tetap), jadi ini PR kecil terpisah yang harus lebih dulu.
-3. Pemilik sudah menjawab **U-2** (SOP pembeli web yang membeli ulang setelah habis) dan **U-11** (kursus tanpa durasi).
+2. **U-6 terpenuhi di kode L-9 dan tinggal DIRILIS ke produksi (kodenya sudah ada di repo, tetapi belum dirilis saat dokumen ini ditulis):** kalimat "Akses selamanya ke semua materi kursus" di `resources/views/emails/new-enrollment.blade.php` harus sudah diganti di server produksi, bukan hanya di repo. Kalimat itu dikirim ke SETIAP peserta web baru; begitu 730 diisi, ia salah untuk semuanya. L-8 sengaja tidak mengubah email (aturan isi email tetap), jadi ini PR kecil terpisah yang harus lebih dulu.
+3. **U-11 terpenuhi di kode L-9** (kursus tanpa durasi tidak dapat diperpanjang di LMS, jadi tidak pernah menjadi tanpa batas lewat pembelian; tinggal dirilis) dan pemilik sudah menjawab **U-2** (SOP pembeli web yang membeli ulang setelah habis: Manual Enrollment, "Akses s.d.", atau checkout LMS; L9-U4). Isi juga `ADMIN_WHATSAPP` (L9-U14) supaya peserta pada kursus yang tidak dapat diperpanjang punya jalur kontak. Dengan itu **prasyarat 730 kini terpenuhi di kode** (instruksi resmi L-9 bagian 6): tinggal rilis, lalu ikuti langkah di bawah.
 
 **Menyalakan**
 
@@ -123,7 +123,7 @@ Mengikuti SOP baku: `docs/SOP-RILIS-CPANEL.md` (bagian 3 untuk cek, bagian 7 blo
    ```
 
    Hasil yang benar: `services.lms.web_enroll_access_days ........ 730`. Nilai `null` atau kosong berarti aturan MATI (cache lama, salah ketik, atau `.env` belum tertimpa). **JANGAN** menjalankan `config:show services.lms` (tanpa kunci): perintah itu mencetak `LMS_API_KEY`.
-5. **Uji dengan data baru.** Minta satu `/enroll` untuk email uji dan kursus uji yang BELUM pernah terdaftar (baris yang sudah ada tidak berubah sama sekali, jadi uji pada peserta lama tidak membuktikan apa pun). Lalu buka Admin, Manual Enrollment, dan baca kolom "Akses s.d.": harus terisi sekitar 730 hari dari sekarang. Hapus enrollment ujinya sesudahnya.
+5. **Uji dengan data baru.** Minta satu `/enroll` untuk email uji dan kursus uji yang BELUM pernah terdaftar (baris yang sudah ada tidak berubah sama sekali, jadi uji pada peserta lama tidak membuktikan apa pun). Lalu buka Admin, Manual Enrollment, dan baca kolom "Akses s.d.": harus terisi sekitar 730 hari dari sekarang. Buka juga email pendaftaran uji itu dan pastikan baris akses berbunyi "Akses ke semua materi kursus sampai {tanggal}. Perpanjangan tersedia di LMS menjelang masa akses berakhir." (bukan "selamanya"): itu satu-satunya bukti bahwa kode L-9 benar-benar aktif di server (rilis cPanel tanpa SSH bisa gagal diam-diam karena cache bootstrap). Bila masih "selamanya", kosongkan lagi `WEB_ENROLL_ACCESS_DAYS` (bagian "Mematikan kembali") dan periksa rilisnya sebelum ada pendaftaran sungguhan. Hapus enrollment ujinya sesudahnya.
 6. **Cari peringatan** (seharusnya kosong): `grep -h "WEB_ENROLL_ACCESS_DAYS terisi" storage/logs/laravel*.log`. Pola `laravel*.log` cocok untuk `laravel.log` (`LOG_STACK=single`) maupun `laravel-YYYY-MM-DD.log` (`LOG_STACK=daily`). Setelah berjalan, periksa juga jejak U-2: `grep -h "masa aksesnya sudah habis" storage/logs/laravel*.log` (hanya berisi id enrollment dan kursus).
 
 **Mematikan kembali**
@@ -137,7 +137,7 @@ Mengikuti SOP baku: `docs/SOP-RILIS-CPANEL.md` (bagian 3 untuk cek, bagian 7 blo
 
 ## 6. Tugas pemilik
 
-1. Pastikan **U-6** (teks email "Akses selamanya") sudah diganti dan dirilis, dan jawab **U-2** (pembeli web yang membeli ulang setelah habis) serta **U-11** (kursus tanpa durasi), sebelum mengisi 730. U-6 adalah prasyarat keras, bukan saran.
+1. Pastikan **U-6** (teks email "Akses selamanya"; diganti di kode oleh L-9, tinggal dirilis) dan **U-11** (kursus tanpa durasi; diselesaikan di kode oleh L-9) sudah dirilis, dan jawab **U-2** (pembeli web yang membeli ulang setelah habis; SOP admin) sebelum mengisi 730. U-6 adalah prasyarat keras, bukan saran. Periksa juga bahwa semua kursus yang dijual punya `access_duration_days` = 365 dan `ADMIN_WHATSAPP` terisi.
 2. Isi `WEB_ENROLL_ACCESS_DAYS=730` di `.env` produksi mengikuti bagian 5 (rahasia tidak terlibat; nilai ini bukan rahasia).
 3. Jadwalkan `enrollments:remind-expiring` atau jalankan manual sebelum sekitar 20 Nov 2028 (untuk pendaftaran Des 2026).
 4. Samakan kalimat masa akses di situs web utama (di luar repo ini) dengan 730 hari, dan beri tahu developer web utama bahwa `/enroll` ulang tidak lagi memperpanjang dan tidak lagi memulihkan akses yang sudah habis.
@@ -160,6 +160,18 @@ Penjaga suite: bila env proses tes memuat `WEB_ENROLL_ACCESS_DAYS` terisi (mis. 
 ## 8. Penyesuaian setelah #51 dan #52 merge (dan #50 untuk `CRON-CPANEL.md`)
 
 Berkas berikut berada di PR terbuka saat L-8 dikerjakan, jadi **tidak disunting** di sini supaya tidak konflik. Setelah PR-nya merge, sesuaikan kalimat berikut. Letak ditulis dengan **nomor bagian dan awal kalimat**, bukan nomor baris, karena #51 dan #52 masih berubah (nomor baris pada cabangnya sudah bergeser sekali). Logika masa akses di `EnrollmentApiController` kini ada di fungsi `grantAccess()`; rujukan "baris 80-84" ke berkas itu sudah usang.
+
+**Status setelah #50, #51, #52 merge (dikerjakan di L-9, `docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md`):**
+
+| Baris di tabel | Status |
+|---|---|
+| `docs/KONFIRMASI-LMS-UNTUK-WEB-UTAMA.md` §9.5 "Masa akses." | **DIKERJAKAN di L-9** (kalimat penggantinya dipakai; ditambah butir "Email pendaftaran.") |
+| `docs/KONFIRMASI-LMS-UNTUK-WEB-UTAMA.md` §9.5 "Sudah punya akses." | **DIKERJAKAN di L-9** (kalimat tambahan dipakai) |
+| `docs/KONFIRMASI-LMS-UNTUK-WEB-UTAMA.md` §13.1 jalur B | **DIKERJAKAN di L-9** |
+| `docs/ops/CRON-CPANEL.md` §11 "Yang tidak diingatkan:" | **DIKERJAKAN di L-9** (ditambah butir "belum dijadwalkan" dan baris cron yang disarankan, tidak dipasang) |
+| `docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md` empat baris (§2, §5, §7, §8) | **TIDAK dikerjakan**: kontrak final dikunci dengan hash. Kalimat penggantinya (diperbarui untuk keadaan setelah L-9, termasuk keputusan perpanjangan di LMS) ada di dokumen L-9 bagian 9 dan menunggu keputusan pemilik (L9-U7) |
+
+Tabel di bawah dipertahankan apa adanya sebagai catatan asal.
 
 | Berkas (PR) | Letak (bagian, awal kalimat) | Kalimat sekarang | Usulan penggantinya |
 |---|---|---|---|

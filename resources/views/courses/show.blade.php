@@ -46,7 +46,7 @@
     {{-- Galat checkout (mis. "Pembayaran sedang tidak tersedia, hubungi admin."): CheckoutController mengembalikan
          pembeli ke halaman ini dengan ->with('error'); tanpa blok ini pesannya tidak terlihat. --}}
     {{-- (Pesan masa akses habis sudah ada di banner di bawah; jangan tampil dua kali.) --}}
-    @if (session('error') && ! $page->accessExpiredAt)
+    @if (session('error') && ! $page->accessExpiredAt && ! $page->accessAdminAt)
         <div class="max-w-[1200px] mx-auto px-4 lg:px-6 mt-3">
             <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 text-[15px]" role="alert" data-checkout-error>
                 {{ session('error') }}
@@ -60,6 +60,21 @@
             <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-4 text-[15px]" role="status" data-access-expired>
                 Masa akses kelas Anda berakhir pada <strong>{{ $page->accessExpiredAt->copy()->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}</strong>.
                 Nilai, progres, dan sertifikat Anda tetap tersimpan dan kembali bisa dibuka setelah akses diperpanjang.
+            </div>
+        </div>
+    @endif
+
+    {{-- L-9: akses habis atau tinggal <= jendela perpanjangan, tetapi kursus ini tidak dapat diperpanjang di LMS: teks dan tautan admin, tanpa tombol. --}}
+    @if ($page->accessAdminAt)
+        <div class="max-w-[1200px] mx-auto px-4 lg:px-6 mt-3">
+            <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-4 text-[15px]" role="status" data-access-admin>
+                {{ \App\Support\AccessRenewal::adminMessage($page->accessAdminAt) }}
+                @unless ($page->enrolled)
+                    Nilai, progres, dan sertifikat Anda tetap tersimpan.
+                @endunless
+                @if ($renewAdminUrl = \App\Support\AccessRenewal::adminUrl($course))
+                    <a href="{{ $renewAdminUrl }}" target="_blank" rel="noopener" data-contact-admin class="font-bold text-primary underline">Hubungi Admin ↗</a>
+                @endif
             </div>
         </div>
     @endif
@@ -378,7 +393,7 @@
             </div>
             <div class="lg:flex lg:items-center lg:gap-6">
                 <div class="text-[34px] lg:text-[44px] font-extrabold mb-3 lg:mb-0" data-closing-price>{{ $page->isFree ? 'Gratis' : \App\Support\ProgramClaims::rupiah($page->finalPrice) }}</div>
-                <x-program.buy-button :course="$course" :enrolled="$page->enrolled" source="closing" :renewal="(bool) $page->accessExpiredAt" :renewable="(bool) $page->accessExpiresAt" :promo="$promoCode"
+                <x-program.buy-button :course="$course" :enrolled="$page->enrolled" source="closing" :renewal="(bool) $page->accessExpiredAt" :renewable="(bool) $page->accessExpiresAt" :contact-admin="$page->contactAdmin()" :promo="$promoCode"
                     class="min-h-[56px] lg:min-h-[58px] lg:px-7 text-[20px] lg:text-[21px]" />
             </div>
         </div>

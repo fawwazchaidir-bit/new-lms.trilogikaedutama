@@ -236,7 +236,7 @@ Status "Email invoice terkirim ke finance" di ekspor CSV berarti email sudah dia
 
 ## 11. Pengingat masa akses 30 hari (`enrollments:remind-expiring`)
 
-Kursus yang `courses.access_duration_days`-nya terisi (365 = 12 bulan) memberi peserta `enrollments.expires_at`. Perintah ini mengantrekan satu email + satu notifikasi
+Kursus yang `courses.access_duration_days`-nya terisi (365 = 12 bulan) memberi peserta `enrollments.expires_at`; peserta baru dari web utama juga berbatas (730 hari) bila `WEB_ENROLL_ACCESS_DAYS` diisi (L-8). Perintah ini mengantrekan satu email + satu notifikasi
 "Masa akses kelas Anda segera berakhir" untuk peserta yang aksesnya berakhir dalam 30 hari ke depan. **Belum dijadwalkan di kode**: `schedule:run` LMS belum dipasang di produksi,
 jadi jalankan manual (bagian 7 menjelaskan syarat memasang scheduler). Pola sama dengan `notifications:send-reminders`.
 
@@ -246,9 +246,16 @@ jadi jalankan manual (bagian 7 menjelaskan syarat memasang scheduler). Pola sama
 ```
 
 - Idempoten per enrollment per masa akses (`enrollments.expiry_reminded_for`): perintah boleh dijalankan berulang; perpanjangan mengubah `expires_at`, jadi masa akses berikutnya diingatkan lagi.
-- Yang tidak diingatkan: akses tanpa batas (`expires_at` kosong, termasuk semua enrollment lama dan peserta dari web utama), yang sudah habis, dan yang dibatalkan.
+- Yang tidak diingatkan: akses tanpa batas (`expires_at` kosong, termasuk semua enrollment lama dan peserta dari web utama selama `WEB_ENROLL_ACCESS_DAYS` kosong), yang sudah habis, dan yang dibatalkan. Peserta web BARU yang berbatas (`WEB_ENROLL_ACCESS_DAYS=730`) IKUT diingatkan 30 hari sebelum habis; isinya (tanggal habis, tombol ke checkout LMS) sudah dicek benar untuk mereka (L-9, `docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md`). Untuk kursus yang tidak dapat diperpanjang di LMS (draf, gratis, atau tanpa lama akses) email tetap terkirim tetapi berisi teks dan tautan WhatsApp admin, bukan tombol checkout.
+- **Baris cron yang disarankan (belum dipasang).** Perintah ini tidak ada di `routes/console.php`, jadi `schedule:run` pun tidak menjalankannya: tanpa tindakan pemilik tidak ada pengingat yang pernah terkirim. Jalankan `--dry-run` dulu; tanpa `flock` karena perintah punya pengaman sendiri (dilewati bila job pengingat sebelumnya masih di antrean, dan klaim atomik per enrollment):
+
+  ```
+  41 3 * * * /usr/local/bin/ea-php82 <APP>/artisan enrollments:remind-expiring >> ~/remind-expiring.log 2>&1
+  ```
+
+  Pasang paling lambat Nov 2027 (pembeli LMS sejak Jan 2027 mulai habis sekitar Des 2027; perkiraan dari aturan, bukan data produksi) dan pasti sebelum 20 Nov 2028 (peserta web yang mendaftar Des 2026). Tidak ada pengingat "akses sudah habis" (`docs/paket-e/USULAN-KEPUTUSAN-L9.md`, L9-U6).
 - Bila masih ada job pengingat akses di antrean, eksekusi nyata dilewati (antrean tidak menumpuk). Opsi: `--limit=N`, `--days=N` (bawaan = `RENEWAL_WINDOW_DAYS`, 30).
-- Hari pertama setelah `access_duration_days` diisi, hanya pembeli BARU yang punya `expires_at`; pengingat pertama baru ada 11 bulan kemudian. Tidak ada lonjakan email saat deploy.
+- Hari pertama setelah `access_duration_days` diisi (atau `WEB_ENROLL_ACCESS_DAYS` diisi), hanya pembeli atau peserta web BARU yang punya `expires_at`; pengingat pertama baru ada 11 bulan kemudian (pembeli LMS 365 hari) atau 23 bulan kemudian (peserta web 730 hari). Tidak ada lonjakan email saat deploy.
 
 ## 12. Ringkasan larangan
 

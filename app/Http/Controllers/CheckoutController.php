@@ -9,6 +9,7 @@ use App\Models\Enrollment;
 use App\Models\Transaction;
 use App\Services\CheckoutService;
 use App\Services\Tracking\ConversionTracker;
+use App\Support\AccessRenewal;
 use App\Support\Attribution;
 use App\Support\Consent;
 use Illuminate\Http\Request;
@@ -47,10 +48,17 @@ class CheckoutController extends Controller
         // tetap diarahkan ke kelas. Kursus yang tidak terbit tidak bisa dibeli, jadi pemiliknya tetap diarahkan ke kelas.
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $course->id)
-            ->grantsAccess()
+            ->enrolled()
             ->first();
 
-        if ($enrollment && ! ($enrollment->inRenewalWindow() && $course->status === 'published')) {
+        // L-9: peserta berbatas (di jendela perpanjangan atau sudah habis) pada kursus yang TIDAK dapat diperpanjang di LMS (draf, gratis,
+        // atau tanpa lama akses) tidak membeli dan tidak diperpanjang di sini: kembali ke kelas dengan pesan hubungi admin. Bukan 404,
+        // dan tidak pernah memberi akses (pembelian pada kursus tanpa lama akses akan menjadikan akses tanpa batas).
+        if (AccessRenewal::offer($enrollment, $course) === AccessRenewal::OFFER_ADMIN) {
+            return redirect()->route('classroom.show', $course->slug)->with('error', AccessRenewal::adminMessage($enrollment->expires_at));
+        }
+
+        if ($enrollment?->hasAccess() && ! ($enrollment->inRenewalWindow() && $course->status === 'published')) {
             return redirect()->route('classroom.show', $course->slug);
         }
 
@@ -177,6 +185,24 @@ class CheckoutController extends Controller
         }
 
         $bundleCourseIds = $bundle->courses->pluck('id')->toArray();
+
+        // L-9: bundel tidak boleh memperpanjang kursus yang tidak dapat diperpanjang di LMS (draf, gratis, tanpa lama akses): pembelian
+        // kursus tanpa lama akses menjadikan peserta berbatas tanpa batas. Berlaku bagi peserta berbatas yang masuk jendela perpanjangan
+        // atau sudah habis, dan bagi peserta berbatas pada kursus tanpa lama akses di luar jendela (bundel akan menghapus batasnya).
+        $blocked = Enrollment::where('user_id', $user->id)->whereIn('course_id', $bundleCourseIds)->enrolled()->get()
+            ->first(function (Enrollment $enrollment) use ($bundle) {
+                $course = $bundle->courses->firstWhere('id', $enrollment->course_id);
+
+                return $course && $enrollment->expires_at !== null && ! $course->renewableInLms()
+                    && ($enrollment->canRenew() || (int) $course->access_duration_days <= 0);
+            });
+
+        if ($blocked) {
+            // Ke kelas kursus yang menghalangi (layout kelas menampilkan pesan; bila akses sudah habis, kelas meneruskan ke halaman program
+            // atau dasbor): bukan 404 dan bukan ke daftar kursus, yang tidak menampilkan pesan.
+            return redirect()->route('classroom.show', $bundle->courses->firstWhere('id', $blocked->course_id)->slug)
+                ->with('error', AccessRenewal::adminMessage($blocked->expires_at));
+        }
         // E17: kursus yang aksesnya tinggal <= jendela perpanjangan tidak dihitung "sudah terdaftar" (bundle boleh dibeli untuk memperpanjang).
         $enrolledCount = Enrollment::where('user_id', $user->id)
             ->whereIn('course_id', $bundleCourseIds)

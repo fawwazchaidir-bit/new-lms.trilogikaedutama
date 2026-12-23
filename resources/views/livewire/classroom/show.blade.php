@@ -45,10 +45,18 @@
                     @if($accessUntil)
                         <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400" data-access-until>
                             Akses berlaku s.d. {{ \Illuminate\Support\Carbon::parse($accessUntil, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}
-                            @if($canRenew)
+                            @if($canRenew && $course->renewableInLms())
                                 <a href="{{ route('checkout.show', $course->slug) }}" data-renew-access class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Perpanjang Akses</a>
                             @endif
                         </p>
+                        @if($canRenew && ! $course->renewableInLms())
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-access-admin>
+                                {{ \App\Support\AccessRenewal::adminMessage(\Illuminate\Support\Carbon::parse($accessUntil, 'UTC')) }}
+                                @if($adminUrl = \App\Support\AccessRenewal::adminUrl($course))
+                                    <a href="{{ $adminUrl }}" target="_blank" rel="noopener" data-contact-admin class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Hubungi Admin</a>
+                                @endif
+                            </p>
+                        @endif
                     @endif
                     <div class="mt-3 w-full bg-gray-200 rounded-full h-1.5 dark:bg-gray-700">
                         @php
@@ -1026,6 +1034,14 @@
                                                 </button>
                                             </div>
                                         @endif
+                                    @elseif($accessExpiredAt && ! $course->renewableInLms())
+                                        {{-- L-9: akses habis pada kursus yang tidak dapat diperpanjang di LMS: bukan tombol beli, melainkan teks dan tautan admin. --}}
+                                        <p class="max-w-xs text-sm text-gray-600 dark:text-gray-300" data-access-admin>
+                                            {{ \App\Support\AccessRenewal::adminMessage(\Illuminate\Support\Carbon::parse($accessExpiredAt, 'UTC')) }}
+                                            @if($adminUrl = \App\Support\AccessRenewal::adminUrl($course))
+                                                <a href="{{ $adminUrl }}" target="_blank" rel="noopener" data-contact-admin class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Hubungi Admin</a>
+                                            @endif
+                                        </p>
                                     @else
                                         <a href="{{ route('checkout.show', $course->slug) }}"
                                             class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/30 animate-pulse">

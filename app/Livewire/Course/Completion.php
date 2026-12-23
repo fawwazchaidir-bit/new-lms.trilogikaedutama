@@ -70,8 +70,10 @@ class Completion extends Component
             $this->certificate = Certificate::where('user_id', $userId)->where('course_id', $this->course->id)->first();
 
             if (!$this->certificate) {
-                session()->flash('error', 'Masa akses kelas berakhir pada '.$enrollment->expires_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d F Y').'. Perpanjang akses untuk melanjutkan belajar.');
-                return redirect()->route('courses.show', $this->course->slug);
+                session()->flash('error', $this->course->renewableInLms()
+                    ? 'Masa akses kelas berakhir pada '.$enrollment->expires_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d F Y').'. Perpanjang akses untuk melanjutkan belajar.'
+                    : \App\Support\AccessRenewal::adminMessage($enrollment->expires_at));
+                return redirect()->to(\App\Support\AccessRenewal::landingUrl($this->course));
             }
         }
 
