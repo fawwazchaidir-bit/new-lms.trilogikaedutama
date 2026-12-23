@@ -181,9 +181,9 @@
                 <p class="text-sm text-gray-500" data-hitungan-soal>{{ $activeCount }} soal aktif{{ $archiveReady ? ", {$archivedCount} arsip" : '' }}</p>
                 @if($archiveReady && $postTest)
                     <div class="mt-2 inline-flex gap-1" role="group" aria-label="Filter soal">
-                        <button type="button" wire:click="setStatusFilter('aktif')" data-filter-aktif
+                        <button type="button" wire:click="setStatusFilter('aktif')" data-filter-aktif aria-pressed="{{ $showArchive ? 'false' : 'true' }}"
                             class="px-3 py-1.5 rounded-lg text-xs font-medium {{ $showArchive ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-indigo-600 text-white' }}">Aktif ({{ $activeCount }})</button>
-                        <button type="button" wire:click="setStatusFilter('arsip')" data-filter-arsip
+                        <button type="button" wire:click="setStatusFilter('arsip')" data-filter-arsip aria-pressed="{{ $showArchive ? 'true' : 'false' }}"
                             class="px-3 py-1.5 rounded-lg text-xs font-medium {{ $showArchive ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Arsip ({{ $archivedCount }})</button>
                     </div>
                 @endif
@@ -199,17 +199,19 @@
             </div>
         </div>
 
+        {{-- Di luar rantai @if di bawah: kursus TANPA UK yang semua soalnya diarsipkan (tab Aktif kosong) juga harus diberi tahu. --}}
+        @if($postTest && $archiveReady && $activeCount === 0 && $archivedCount > 0)
+            <div class="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700" data-semua-arsip>
+                🔴 Semua soal diarsipkan. Peserta belum bisa memulai Post-Test ini sampai ada soal aktif (tambah soal baru atau pulihkan soal arsip).
+            </div>
+        @endif
+
         @if(!$postTest)
             <div class="text-center py-8 text-gray-500">
                 <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                 <p>Simpan pengaturan Post-Test terlebih dahulu untuk menambah soal.</p>
             </div>
         @elseif($questions->count() > 0 || $modules->count() > 0)
-            @if($archiveReady && $activeCount === 0 && $archivedCount > 0)
-                <div class="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700" data-semua-arsip>
-                    🔴 Semua soal diarsipkan. Peserta belum bisa memulai Post-Test ini sampai ada soal aktif (tambah soal baru atau pulihkan soal arsip).
-                </div>
-            @endif
             @if($showArchive)
                 <div class="mb-3 p-3 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-600" data-keterangan-arsip>
                     Soal arsip tidak diundi dan tidak dihitung di pool/kuota; nilai dan ulasan percobaan lama tetap utuh. Soal arsip tidak bisa
@@ -236,7 +238,8 @@
                 <span class="text-gray-600">{{ count($selectedQuestionIds) }} soal dipilih →</span>
                 @if($modules->count() > 0)
                     <select wire:model="moveTargetModuleId" class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm" aria-label="UK tujuan">
-                        <option value="" disabled>— {{ $showArchive ? 'UK tujuan (untuk soal yang UK-nya sudah dihapus)' : 'Pilih UK tujuan' }} —</option>
+                        {{-- Placeholder TIDAK disabled: nilai server kosong (null) harus tampil sebagai placeholder, bukan UK pertama (opsi non-disabled pertama dipilih browser bila tak ada yang cocok). --}}
+                        <option value="">— {{ $showArchive ? 'UK tujuan (untuk soal yang UK-nya sudah dihapus)' : 'Pilih UK tujuan' }} —</option>
                         @if(!$showArchive)
                             <option value="none">Lepas pemetaan (belum dipetakan)</option>
                         @endif
@@ -276,7 +279,7 @@
                                 <h4 class="font-semibold text-gray-900 text-sm">{{ $section['title'] }}</h4>
                                 <span class="text-xs text-gray-500">{{ $section['pool'] }} soal di bank</span>
                                 @if($showArchive)
-                                    <span class="text-xs text-gray-400">· {{ $section['questions']->count() }} arsip</span>
+                                    <span class="text-xs text-gray-500">· {{ $section['questions']->count() }} arsip</span>
                                 @endif
                             </div>
                             @if($section['module_id'] !== 0 && $moduleBankActive && !$showArchive)
@@ -310,12 +313,12 @@
                                     <div class="flex items-start justify-between">
                                         <div class="flex items-start gap-3 flex-1">
                                             <input type="checkbox" class="mt-1 rounded border-gray-300"
-                                                wire:model="selectedQuestionIds" value="{{ $question->id }}">
+                                                wire:model="selectedQuestionIds" value="{{ $question->id }}" aria-label="Pilih soal {{ $number }}">
                                             <div class="flex-1">
                                                 <div class="flex items-center gap-2 mb-2">
                                                     <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{{ $question->point }} poin</span>
                                                     @if($isArchived)
-                                                        <span class="text-xs bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full">Arsip · {{ $question->archived_at->format('d M Y') }}</span>
+                                                        <span class="text-xs bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full whitespace-nowrap">Arsip · {{ $question->archived_at->translatedFormat('d M Y') }}</span>
                                                     @endif
                                                 </div>
                                                 <p class="font-medium text-gray-900">{{ $number }}. {{ $question->question_text }}</p>
@@ -342,6 +345,8 @@
                                                     class="text-indigo-600 hover:text-indigo-800 text-sm">Pulihkan</button>
                                                 @if(in_array($question->id, $lockedQuestionIds))
                                                     <span class="text-gray-400 text-sm cursor-not-allowed" title="Sudah tercatat pada percobaan peserta yang selesai: tidak dapat dihapus">🔒 Terkunci</span>
+                                                @elseif(in_array($question->id, $runningQuestionIds))
+                                                    <span class="text-gray-500 text-sm cursor-not-allowed" data-soal-sedang-dikerjakan title="Masih ada di percobaan peserta yang sedang berjalan: hapus setelah percobaan itu selesai">⏳ Sedang dikerjakan</span>
                                                 @else
                                                     <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal arsip ini secara permanen?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
                                                 @endif

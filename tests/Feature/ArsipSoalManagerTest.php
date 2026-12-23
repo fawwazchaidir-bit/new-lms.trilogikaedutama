@@ -293,7 +293,7 @@ class ArsipSoalManagerTest extends TestCase
         // Pindah UK massal: soal arsip tidak ikut dipindah.
         $c->set('selectedQuestionIds', [$arsip->id])->set('moveTargetModuleId', (string) $uk[1]->id)->call('moveSelectedQuestions');
         $this->assertSame($uk[0]->id, (int) PostTestQuestion::findOrFail($arsip->id)->course_module_id);
-        $c->assertSee('Tidak ada soal aktif yang dipindahkan');
+        $this->terbitkanToast($c, 'error', 'Tidak ada soal aktif yang dipindahkan');
 
         // Urut ulang: soal arsip tidak ikut diurut.
         $aktif = $test->allQuestions()->whereNull('archived_at')->pluck('id')->all();

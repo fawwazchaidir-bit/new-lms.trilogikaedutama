@@ -276,8 +276,19 @@ class ArsipSoalMigrasiTest extends TestCase
                 ->assertOk()
                 ->assertSee('Dipakai 4 soal Post-Test')
                 ->call('deleteModule', $uk[0]->id)
-                ->assertDispatched('toast', fn (string $event, array $params) => $params['type'] === 'error');
+                ->assertDispatched('toast', fn (string $event, array $params) => $params['type'] === 'error'
+                    && str_contains($params['message'], 'Pindahkan atau hapus soalnya')
+                    && !str_contains($params['message'], 'arsipkan'));   // tombol Arsipkan belum ada: pesan tidak menyarankannya (UI-9)
             $this->assertNotNull(\App\Models\CourseModule::find($uk[0]->id));
+            $this->assertStringNotContainsString('arsipkan', CourseCurriculum::moduleBlockedMessage('UK 1', 4), 'Teks yang sama dipakai tombol di sisi klien');
+
+            // Post-Test yang belum punya soal sama sekali: percobaan tetap bisa dimulai (hasOnlyArchivedQuestions tidak boleh menyentuh
+            // kolom arsip yang belum ada; hubungan pendek pada Post-Test berisi soal tidak menguji ini).
+            $kosong = $this->makeTest($this->makeCourse(), 'post_test', 0);
+            $this->enroll($murid, $kosong->course);
+            $this->assertFalse($kosong->fresh()->hasOnlyArchivedQuestions());
+            Livewire::actingAs($murid)->test(PostTestPlayer::class, ['postTest' => $kosong->fresh()])->call('startAttempt');
+            $this->assertSame(1, \App\Models\PostTestAttempt::where('post_test_id', $kosong->id)->count(), 'Percobaan tercipta tanpa galat kolom');
 
             // Halaman admin: daftar soal tampil, tombol arsip dan filter disembunyikan.
             Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])

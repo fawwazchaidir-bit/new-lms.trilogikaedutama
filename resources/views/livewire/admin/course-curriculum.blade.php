@@ -97,7 +97,7 @@
             // Hitungan soal Post-Test per modul datang dari SATU kueri agregat (moduleQuestionCounts), bukan per modul.
             $qc = $moduleQuestionCounts[$module->id] ?? ['aktif' => 0, 'arsip' => 0];
             $postTestUrl = route('admin.courses.post-test', $course);
-            $blockedMessage = 'Modul "'.$module->title.'" dipakai '.$qc['aktif'].' soal Bank Soal Post-Test dan tidak bisa dihapus. Pindahkan, arsipkan, atau hapus soalnya di menu Post-Test dulu.';
+            $blockedMessage = $qc['aktif'] > 0 ? \App\Livewire\Admin\CourseCurriculum::moduleBlockedMessage($module->title, $qc['aktif']) : null;
             $deleteModuleConfirm = 'Hapus modul "'.$module->title.'" beserta '.$module->lessons->count().' pelajarannya? Tindakan ini tidak dapat dibatalkan.'
                 .($qc['arsip'] > 0 ? "\n\n{$qc['arsip']} soal arsip dari UK ini tetap tersimpan untuk riwayat nilai." : '');
         @endphp

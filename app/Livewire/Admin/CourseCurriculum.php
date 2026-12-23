@@ -143,7 +143,7 @@ class CourseCurriculum extends Component
         // "belum dipetakan" dan ikut di setiap percobaan, dan kuota per UK hilang). Soal ARSIP tidak menghalangi: ia tidak pernah
         // diundi dan tetap tersimpan untuk riwayat nilai (course_module_id menjadi NULL lewat nullOnDelete).
         if ($counts['aktif'] > 0) {
-            $this->toast('error', "Modul \"{$module->title}\" dipakai {$counts['aktif']} soal Bank Soal Post-Test dan tidak bisa dihapus. Pindahkan, arsipkan, atau hapus soalnya di menu Post-Test dulu.",
+            $this->toast('error', self::moduleBlockedMessage($module->title, $counts['aktif']),
                 route('admin.courses.post-test', $this->course), 'Buka Post-Test');
             return;
         }
@@ -153,6 +153,18 @@ class CourseCurriculum extends Component
         $this->course->refresh();
         $this->toast('success', "Modul \"{$module->title}\" dan {$lessons} pelajarannya dihapus."
             .($counts['arsip'] > 0 ? " {$counts['arsip']} soal arsip dari UK ini tetap tersimpan untuk riwayat nilai." : ''));
+    }
+
+    /**
+     * Alasan modul tidak bisa dihapus (dipakai soal AKTIF). Kata "arsipkan" hanya disebut bila fitur arsip sudah aktif: sebelum
+     * migrasi kolom arsip dijalankan (kode terpasang lebih dulu) menyarankannya menyesatkan karena tombol Arsipkan belum ada.
+     * Dipakai juga oleh view (tombol hapus yang diblokir di sisi klien), supaya teksnya satu sumber.
+     */
+    public static function moduleBlockedMessage(string $title, int $aktif): string
+    {
+        $saran = PostTestArchiveSchema::ready() ? 'Pindahkan, arsipkan, atau hapus' : 'Pindahkan atau hapus';
+
+        return "Modul \"{$title}\" dipakai {$aktif} soal Bank Soal Post-Test dan tidak bisa dihapus. {$saran} soalnya di menu Post-Test dulu.";
     }
 
     /**

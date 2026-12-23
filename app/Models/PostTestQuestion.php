@@ -70,6 +70,35 @@ class PostTestQuestion extends Model
     }
 
     /**
+     * L-10: dari $questionIds, id soal yang tercatat pada percobaan peserta yang BELUM selesai (snapshot atau jawaban). Menghapus
+     * soal seperti ini menghapus barisnya dari snapshot percobaan berjalan (FK cascade) sehingga soal dan total poin berubah di
+     * tengah ujian. Hanya dipakai untuk menolak penghapusan soal ARSIP; aturan hapus soal aktif tidak berubah
+     * (isUsedInCompletedAttempt dan usedInCompletedAttempts tetap seperti sebelum L-10).
+     *
+     * @param  array<int,int>  $questionIds
+     * @return array<int,int>
+     */
+    public static function usedInRunningAttempts(array $questionIds): array
+    {
+        $questionIds = array_values(array_unique(array_map('intval', $questionIds)));
+        if (!$questionIds) {
+            return [];
+        }
+
+        $fromSnapshot = PostTestAttemptQuestion::whereIn('question_id', $questionIds)
+            ->whereIn('attempt_id', PostTestAttempt::whereNull('completed_at')->select('id'))->pluck('question_id');
+        $fromAnswers = PostTestAnswer::whereIn('question_id', $questionIds)
+            ->whereIn('attempt_id', PostTestAttempt::whereNull('completed_at')->select('id'))->pluck('question_id');
+
+        return $fromSnapshot->merge($fromAnswers)->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    public function isUsedInRunningAttempt(): bool
+    {
+        return in_array((int) $this->id, self::usedInRunningAttempts([$this->id]), true);
+    }
+
+    /**
      * Ganti seluruh opsi soal (transaksional). Ditolak bila soal sudah tercatat pada percobaan peserta
      * yang selesai: menghapus/membuat ulang opsi akan memutus riwayat jawaban (selected_option_id) dan
      * mengubah arti jawaban benar/salah yang sudah dinilai.
