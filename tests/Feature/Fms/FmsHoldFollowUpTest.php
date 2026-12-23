@@ -213,7 +213,10 @@ class FmsHoldFollowUpTest extends TestCase
         $this->assertNull($sent->alasan_catatan, 'catatan penolakan lama tidak tertinggal pada baris terkirim');
         $this->assertSame('lms-tx:'.$rows[0]->transaction_id, $this->fmsKeysSentTo('staging')[1], 'penanda dikirim dengan kunci Idempotency yang sama');
         $this->assertStringContainsString('fms.stale_markers_requeued', $this->logText());
-        $this->assertSame(0, FmsTindakanAdmin::count(), 'pemulihan otomatis bukan tindakan admin');
+        // L-7c (catatan audit #55): pelepasan otomatis kini meninggalkan jejak aktor SISTEM (user_id NULL, aksi lepas_otomatis), tetap bukan
+        // tindakan admin: tidak ada riwayat aksi admin (AKSI) dan tepat satu jejak sistem untuk penanda yang dikembalikan.
+        $this->assertSame(0, FmsTindakanAdmin::whereIn('aksi', FmsTindakanAdmin::AKSI)->count(), 'pemulihan otomatis bukan tindakan admin');
+        $this->assertSame(1, FmsTindakanAdmin::where('aksi', 'lepas_otomatis')->whereNull('user_id')->count(), 'satu jejak sistem untuk penanda yang dikembalikan');
     }
 
     public function test_penanda_basi_dengan_kredensial_baru_yang_juga_salah_menghanguskan_baris_yang_sama_bukan_baris_baru(): void

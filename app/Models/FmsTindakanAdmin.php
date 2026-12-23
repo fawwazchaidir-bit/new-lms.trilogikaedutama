@@ -22,6 +22,12 @@ class FmsTindakanAdmin extends Model
 
     public const AKSI_KIRIM_ULANG = 'kirim_ulang';
 
+    /**
+     * L-7c: pelepasan OTOMATIS baris 'gagal' ke antrean oleh pengirim (aktor sistem: user_id NULL). SENGAJA di luar AKSI: AKSI adalah
+     * daftar tindakan yang dapat ditekan admin (tombol, actionsFor, layanan perform); aksi sistem bukan tombol.
+     */
+    public const AKSI_LEPAS_OTOMATIS = 'lepas_otomatis';
+
     public const AKSI = [
         self::AKSI_LEPAS,
         self::AKSI_TUTUP,
@@ -36,6 +42,12 @@ class FmsTindakanAdmin extends Model
         self::AKSI_COBA_LAGI => 'Coba lagi',
         self::AKSI_KIRIM_ULANG => 'Kirim ulang manual',
     ];
+
+    /** L-7c: nama pelaku untuk baris riwayat aksi sistem (user_id NULL); admin yang dihapus tetap "(admin dihapus)". */
+    public const LABEL_SISTEM = 'Sistem (otomatis)';
+
+    /** L-7c: nama aksi pelepasan otomatis untuk tampilan riwayat (tidak ada di LABEL: bukan tombol). */
+    public const LABEL_LEPAS_OTOMATIS = 'Dilepas otomatis';
 
     protected $table = 'fms_tindakan_admin';
 

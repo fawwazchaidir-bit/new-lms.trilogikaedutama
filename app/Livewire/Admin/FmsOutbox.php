@@ -31,6 +31,9 @@ use Livewire\WithPagination;
  * L-7b (L7-1): target yang DITAHAN karena FMS menolak kredensialnya (FmsTargetHold) tampil sebagai status "Ditahan" per target dan
  * banner merah dengan tautan biasa ke baris penanda (tanpa tombol; tindakan tetap di halaman Rincian). Penahanan tidak dihitung
  * sebagai "cron mati" pada banner keterlambatan. Hanya metode privat yang ditambahkan: daftar metode publik komponen ini dikunci tes.
+ *
+ * L-7c (U-38): penahanan karena URL target salah (FMS menjawab 404, 405, atau 3xx) tampil dengan sebabnya (data-hold-cause) dan teks tetap
+ * buatan LMS, terpisah dari sebab kredensial; tetap tanpa tombol dan tanpa metode publik baru.
  */
 class FmsOutbox extends Component
 {
@@ -100,10 +103,18 @@ class FmsOutbox extends Component
     {
         $since = $hold->since === null ? 'waktu tidak tercatat' : $hold->since->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB';
 
-        return sprintf(
-            'Ditahan: FMS menolak kredensial (%s), penolakan terakhir %s. %s baris menunggu tidak dikirim. Lepas otomatis saat URL, Key ID, atau rahasia di .env berubah; atau buka baris penanda dan pilih Coba lagi.',
-            $hold->describe(), $since, number_format($hold->pending, 0, ',', '.')
-        );
+        // L-7c: teks per sebab, buatan LMS sendiri. Kalimat sebab kredensial tidak berubah satu byte dari L-7b.
+        $text = $hold->cause === FmsTargetHold::CAUSE_URL
+            ? sprintf(
+                'Ditahan: URL target tidak ditemukan atau ditolak FMS (%s), penolakan terakhir %s. %s baris menunggu tidak dikirim. Periksa URL target di .env: lepas otomatis saat URL, Key ID, atau rahasia di .env berubah; atau buka baris penanda dan pilih Coba lagi.',
+                $hold->describe(), $since, number_format($hold->pending, 0, ',', '.')
+            )
+            : sprintf(
+                'Ditahan: FMS menolak kredensial (%s), penolakan terakhir %s. %s baris menunggu tidak dikirim. Lepas otomatis saat URL, Key ID, atau rahasia di .env berubah; atau buka baris penanda dan pilih Coba lagi.',
+                $hold->describe(), $since, number_format($hold->pending, 0, ',', '.')
+            );
+
+        return $hold->mixedCauses() ? $text.' '.$hold->mixedNote() : $text;
     }
 
     /**

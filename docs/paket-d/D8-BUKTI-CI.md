@@ -13,7 +13,7 @@ pekerjaan ini tidak di-push.
 
 Pengaman: `permissions: contents: read`; tanpa `secrets`; pemicu `pull_request` (bukan `pull_request_target`), jadi aman untuk PR dari fork;
 tidak ada perintah yang memakai judul PR, nama cabang, atau input lain dari luar; `persist-credentials: false` pada checkout;
-`concurrency` membatalkan run lama pada PR yang sama (run pada `main` tidak dibatalkan); `timeout-minutes: 10` per pekerjaan; versi action
+`concurrency` membatalkan run lama pada PR yang sama (run pada `main` tidak dibatalkan); `timeout-minutes` per pekerjaan (10 untuk `build-check`; 20 untuk `tests` sejak L-7c, U-59: pekerjaan itu sudah mencapai 9m48s dari batas 10); versi action
 dipin ke tag mayor (`actions/checkout@v4`, `shivammathur/setup-php@v2`, `actions/cache@v4`, `actions/setup-node@v4`); image
 `mysql:8.0` (bukan tag mengambang `8`). Kredensial MySQL (`root`/`root`, `lms`/`lms`) hanya untuk kontainer sementara di runner.
 
