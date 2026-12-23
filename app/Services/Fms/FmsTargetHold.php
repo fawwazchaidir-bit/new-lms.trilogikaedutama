@@ -99,6 +99,26 @@ final class FmsTargetHold
     }
 
     /**
+     * L-7c (tinjauan F2/R-3): kode reason dari FMS yang BOLEH disimpan untuk penolakan kredensial. Kode FMS yang sah berbentuk
+     * AUTH_FAILED atau FORBIDDEN (tanpa titik); token berbentuk host ("api.lain.example", yang lolos penyaring [A-Za-z0-9_.:-] di
+     * FmsClient) paling mungkin berasal dari server lain di balik URL yang salah, bukan dari FMS, jadi tidak disimpan, tidak
+     * ditampilkan, tidak dicatat di log, dan tidak disalin ke riwayat permanen. Sama dengan sebab URL, yang tidak menyimpan kode sama sekali.
+     */
+    public static function safeReason(?string $reason): ?string
+    {
+        return $reason !== null && str_contains($reason, '.') ? null : $reason;
+    }
+
+    /**
+     * L-7c (tinjauan F2/R-3): buang kode berbentuk host dari kalimat catatan penolakan yang SUDAH tersimpan ("(HTTP 403, api.lain.example;
+     * kredensial ditolak)" menjadi "(HTTP 403; kredensial ditolak)") sebelum disalin ke riwayat permanen. Kode FMS yang sah tidak disentuh.
+     */
+    public static function withoutHostLikeCode(string $note): string
+    {
+        return (string) preg_replace('/(\(HTTP \d{3}), [A-Za-z0-9_:-]*\.[A-Za-z0-9_.:-]*(?=[;)])/', '$1', $note);
+    }
+
+    /**
      * L-7c: alasan_catatan sebuah baris yang BARU menjadi penanda (atau gagal biasa bila $marker false), per sebab. Catatan gagal biasa
      * (bukan penanda) tidak berubah dari L-7b. Catatan penanda sebab kredensial hanya menambah keterangan "kredensial ditolak" supaya
      * dapat dibedakan dari sebab URL; sebab URL tidak memuat kode reason dari FMS, URL, atau host.

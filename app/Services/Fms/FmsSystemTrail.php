@@ -123,6 +123,7 @@ final class FmsSystemTrail
             return '';
         }
 
-        return ' Catatan penolakan sebelumnya: '.Str::limit(FmsNoteSanitizer::clean($previous), self::PREVIOUS_LIMIT, '').'';
+        // Kode reason berbentuk host (penanda yang tersimpan sebelum tinjauan F2/R-3) tidak ikut disalin ke catatan permanen.
+        return ' Catatan penolakan sebelumnya: '.Str::limit(FmsTargetHold::withoutHostLikeCode(FmsNoteSanitizer::clean($previous)), self::PREVIOUS_LIMIT, '');
     }
 }

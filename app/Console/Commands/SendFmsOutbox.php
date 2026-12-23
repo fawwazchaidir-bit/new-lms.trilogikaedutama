@@ -143,7 +143,7 @@ class SendFmsOutbox extends Command
 
         // L-7b (tinjauan RT-KEP-2 dan R1): hanya hitungan, tanpa id baris, sidik, atau data pembeli.
         if ($report->staleRequeued > 0) {
-            $this->line(($dry ? 'Akan dikembalikan ke antrean' : 'Dikembalikan ke antrean otomatis').": {$report->staleRequeued} baris penanda basi (kredensial target berubah sejak ditolak FMS).");
+            $this->line(($dry ? 'Akan dikembalikan ke antrean' : 'Dikembalikan ke antrean otomatis').": {$report->staleRequeued} baris penanda basi (URL, Key ID, atau rahasia target berubah sejak ditolak FMS).");
         }
 
         if ($report->probed > 0) {

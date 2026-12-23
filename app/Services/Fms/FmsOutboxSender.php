@@ -527,8 +527,13 @@ class FmsOutboxSender
         }
 
         // L-7c (U-51): jawaban dari URL target yang salah paling mungkin bukan dari FMS, jadi kode galat di dalamnya tidak disimpan dan tidak
-        // dicatat (status HTTP saja; token tersaring pun dapat berbentuk host). Penolakan lain tetap menyimpan kode yang sudah disaring.
-        $reason = $result->isTargetConfigProblem() ? null : $result->reason;
+        // dicatat (status HTTP saja; token tersaring pun dapat berbentuk host). Penolakan kredensial (401/403) menyimpan kode FMS yang sah
+        // (AUTH_FAILED, FORBIDDEN) tetapi tidak token berbentuk host (tinjauan F2/R-3). Penolakan lain tetap menyimpan kode yang sudah disaring.
+        $reason = match (true) {
+            $result->isTargetConfigProblem() => null,
+            $result->isAuthProblem() => FmsTargetHold::safeReason($result->reason),
+            default => $result->reason,
+        };
         $values = $released + ['last_reason' => $reason, 'last_error' => $result->error];
 
         if ($result->isRetry()) {
