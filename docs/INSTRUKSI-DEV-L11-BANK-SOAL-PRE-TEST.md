@@ -169,3 +169,15 @@ Hasil pemeriksaan auditor di `main`:
 - **L11-U5:** dalam mode total, **kuota manual per UK diabaikan** (tidak bisa dicampur). Bila suatu saat perlu bobot berbeda per UK, kosongkan N dan atur kuota per UK seperti sekarang.
 - **L11-U6:** Post-Test yang **sudah** mengisi kolom jumlah dan memakai pemetaan UK akan **berubah jumlah soalnya** begitu rilis (contoh 95 menjadi 40). Daftar kursusnya diambil dengan kueri §2.4 sebelum deploy.
 - **L11-U2:** Pre-Test dan Post-Test tetap memakai **bank terpisah**. Bila pemilik ingin Pre-Test mengambil dari bank Post-Test, itu tugas terpisah.
+
+## 7. Keputusan pemilik (23 Des 2026)
+
+Pemilik **menyetujui** semua butir §6 sesuai saran auditor:
+- **L11-U1:** Pre-Test tanpa jumlah otomatis.
+- **L11-U2:** bank Pre-Test dan Post-Test tetap terpisah.
+- **L11-U3:** soal yang belum dipetakan ikut semua dan dihitung di dalam N.
+- **L11-U4:** sisa pembagian ke UK dengan bank terbesar lebih dulu, lalu urutan modul.
+- **L11-U5:** kuota manual per UK diabaikan (tidak dihapus) selama N terisi.
+- **L11-U6:** perubahan jumlah soal pada Post-Test yang sudah ada diterima; daftarnya diperiksa dengan kueri §2.4 sebelum deploy.
+
+Developer **tidak perlu** menulis `USULAN-KEPUTUSAN-L11.md` untuk butir-butir ini. File itu hanya untuk penyimpangan baru.
