@@ -23,6 +23,12 @@ class PreTestManager extends Component
     public $shuffle_questions = true;
     public $shuffle_options = true;
     public $is_active = true;
+
+    /**
+     * L-11: jumlah soal yang diterima tiap peserta dari bank Pre-Test ini. Kosong (null) = semua soal. Properti publik (bisa
+     * dipalsukan klien): selalu divalidasi ulang di savePreTest(). Pre-Test tidak punya jumlah otomatis ±70% (hanya satu percobaan).
+     */
+    public $random_questions_count = null;
     
     // Question form
     public $showQuestionModal = false;
@@ -63,6 +69,7 @@ class PreTestManager extends Component
             $this->shuffle_questions = $this->preTest->shuffle_questions;
             $this->shuffle_options = $this->preTest->shuffle_options;
             $this->is_active = $this->preTest->is_active;
+            $this->random_questions_count = $this->preTest->random_questions_count;
         } else {
             $this->title = 'Pre-Test ' . $this->course->title;
         }
@@ -78,7 +85,21 @@ class PreTestManager extends Component
             'shuffle_questions' => 'boolean',
             'shuffle_options' => 'boolean',
             'is_active' => 'boolean',
-        ]);
+            // Plafon 65535 hanya pagar teknis kolom (unsigned integer) bila bank masih kosong; batas yang bermakna adalah jumlah bank.
+            'random_questions_count' => 'nullable|integer|min:1|max:65535',
+        ], [], ['random_questions_count' => 'Jumlah soal per peserta']);
+
+        // L-11: kolom kosong = semua soal (null). "0"/negatif/desimal/bukan angka sudah ditolak aturan di atas.
+        $jumlahPerPeserta = filled($this->random_questions_count) ? (int) $this->random_questions_count : null;
+
+        // Bank = soal AKTIF (questions(); soal arsip L-10 tidak diundi), yaitu hitungan yang sama dengan effectiveBankCount().
+        // Dibaca ulang dari DB (bukan dari $this->preTest yang bisa basi bila Pre-Test baru dibuat di tab/admin lain).
+        // Bank kosong: nilai boleh disimpan tanpa pembandingan. Nilai sama dengan bank boleh (artinya semua soal).
+        $bank = $this->course->preTest()->first()?->questions()->count() ?? 0;
+        if ($jumlahPerPeserta !== null && $bank > 0 && $jumlahPerPeserta > $bank) {
+            $this->addError('random_questions_count', "Tidak boleh lebih dari jumlah soal di bank ({$bank}).");
+            return;
+        }
         
         $this->preTest = PostTest::updateOrCreate(
             [
@@ -94,8 +115,12 @@ class PreTestManager extends Component
                 'shuffle_questions' => $this->shuffle_questions,
                 'shuffle_options' => $this->shuffle_options,
                 'is_active' => $this->is_active,
+                'random_questions_count' => $jumlahPerPeserta,
             ]
         );
+
+        // Cerminkan nilai yang benar-benar tersimpan (string kosong -> null, "4" -> 4) ke kolom form.
+        $this->random_questions_count = $this->preTest->random_questions_count;
         
         session()->flash('success', 'Pre-Test berhasil disimpan.');
     }
@@ -412,6 +437,9 @@ class PreTestManager extends Component
             
         return view('livewire.admin.pre-test-manager', [
             'questions' => $questions,
+            // L-11: jumlah bank (soal aktif, sama dengan daftar di atas) dan jumlah per peserta yang berlaku, untuk status di form.
+            'poolSize' => $questions->count(),
+            'effectiveBankCount' => $this->preTest?->effectiveBankCount(),
         ]);
     }
 }

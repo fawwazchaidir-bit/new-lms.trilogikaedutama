@@ -117,7 +117,8 @@
                                             @if($hasCompletedPreTest)
                                                 ✅ Selesai
                                             @else
-                                                {{ $coursePreTest->questions()->count() }} soal • 1x percobaan
+                                                {{-- L-11: jumlah soal PER PESERTA (bank Soal), bukan jumlah bank; sama dengan sidebar Post-Test. --}}
+                                                {{ $coursePreTest->questionsPerAttempt() }} soal • 1x percobaan
                                             @endif
                                         </p>
                                     </div>
