@@ -68,6 +68,42 @@
                     <span class="text-sm text-gray-700">Aktif</span>
                 </label>
             </div>
+
+            {{-- L-11: Bank Soal Pre-Test. Peserta hanya menerima sejumlah soal acak dari bank, tidak melihat seluruh bank. --}}
+            <div class="md:col-span-2 bg-amber-50 border border-amber-200 rounded-lg p-4" data-bank-soal>
+                <label for="random_questions_count" class="block text-sm font-medium text-amber-800 mb-1">Jumlah soal per peserta</label>
+                <input id="random_questions_count" type="number" wire:model="random_questions_count" min="1"
+                    class="w-full md:w-48 border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
+                    placeholder="Kosongkan = semua soal">
+                @error('random_questions_count') <span class="text-red-500 text-xs block mt-1" data-bank-error>{{ $message }}</span> @enderror
+                <p class="text-xs text-amber-700 mt-1">
+                    Kosongkan untuk menampilkan semua soal. Isi lebih kecil dari jumlah soal di bank agar tiap peserta mendapat soal acak dari bank.
+                    Total soal di bank saat ini: <strong>{{ $poolSize }}</strong>.
+                </p>
+
+                @if($preTest)
+                    @if($poolSize === 0)
+                        <p class="text-xs text-amber-700 mt-2 font-medium" data-bank-status>
+                            Bank masih kosong. Jumlah soal per peserta berlaku setelah soal ditambahkan.
+                        </p>
+                    @elseif($effectiveBankCount)
+                        <p class="text-xs text-emerald-700 mt-2 font-medium" data-bank-status>
+                            Bank Soal aktif: tiap peserta mendapat {{ $effectiveBankCount }} dari {{ $poolSize }} soal.
+                        </p>
+                    @else
+                        <p class="text-xs text-emerald-700 mt-2 font-medium" data-bank-status>
+                            Semua {{ $poolSize }} soal ditampilkan.
+                        </p>
+                    @endif
+
+                    {{-- Nilai TERSIMPAN (bukan isi kolom) tidak lebih kecil dari bank, mis. karena soal dihapus sesudahnya. Bank kosong tidak diperingatkan. --}}
+                    @if($poolSize > 0 && $preTest->random_questions_count && (int) $preTest->random_questions_count >= $poolSize)
+                        <p class="text-xs text-red-700 mt-2 font-medium" data-bank-warning>
+                            Jumlah soal per peserta ({{ $preTest->random_questions_count }}) tidak lebih kecil dari jumlah soal di bank ({{ $poolSize }}); semua soal akan ditampilkan.
+                        </p>
+                    @endif
+                @endif
+            </div>
         </div>
         
         <div class="mt-4 pt-4 border-t flex justify-end">
