@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Admin\CourseCurriculum;
 use App\Livewire\Admin\PostTestManager;
 use App\Livewire\Classroom\PostTestPlayer;
 use App\Models\PostTestQuestion;
@@ -236,7 +237,7 @@ class ArsipSoalMigrasiTest extends TestCase
     {
         // SOP cPanel memasang KODE dulu, menguji manual, baru menjalankan migrate. Selama jendela itu pemutar, halaman kelas, dan
         // halaman admin tidak boleh 500 karena kolom arsip belum ada: perilaku persis seperti sebelum L-10.
-        [$course, $test] = $this->bankArsip([4]);
+        [$course, $test, $uk] = $this->bankArsip([4]);
         $this->makeTest($course, 'pre_test', 2);
         $murid = $this->makeUser('student');
         $this->enroll($murid, $course);
@@ -269,6 +270,14 @@ class ArsipSoalMigrasiTest extends TestCase
             ]);
             Livewire::actingAs($pemilik)->test(\App\Livewire\Classroom\Show::class, ['course' => $course, 'lesson' => $lesson->slug])
                 ->assertOk()->assertSee('3 soal • Min:')->assertSee('2 soal • 1x percobaan');
+
+            // Kurikulum: lencana menghitung semua soal (aturan lama) dan hapus modul yang dipakai soal tetap ditolak.
+            Livewire::actingAs($admin)->test(CourseCurriculum::class, ['course' => $course])
+                ->assertOk()
+                ->assertSee('Dipakai 4 soal Post-Test')
+                ->call('deleteModule', $uk[0]->id)
+                ->assertDispatched('toast', fn (string $event, array $params) => $params['type'] === 'error');
+            $this->assertNotNull(\App\Models\CourseModule::find($uk[0]->id));
 
             // Halaman admin: daftar soal tampil, tombol arsip dan filter disembunyikan.
             Livewire::actingAs($admin)->test(PostTestManager::class, ['course' => $course])

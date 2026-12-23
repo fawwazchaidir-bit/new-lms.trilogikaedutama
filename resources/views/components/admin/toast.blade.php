@@ -25,11 +25,11 @@
         remove(id) { this.items = this.items.filter(i => i.id !== id); }
     }"
     @toast.window="add($event.detail)"
-    class="fixed top-4 right-4 z-50 w-full max-w-sm space-y-2 pointer-events-none" data-toast-host aria-live="polite">
+    class="fixed top-4 right-4 z-50 w-full max-w-sm space-y-2" data-toast-host aria-live="polite">
     <template x-for="item in items" :key="item.id">
         <div data-toast :data-toast-type="item.type" :role="item.type === 'error' ? 'alert' : 'status'"
             :class="item.type === 'error' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'"
-            class="pointer-events-auto border px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-start gap-3">
+            class="border px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-start gap-3">
             <div class="flex-1">
                 <span x-text="item.message"></span>
                 <a x-show="item.url" :href="item.url" x-text="item.urlLabel || 'Buka'" class="underline font-semibold whitespace-nowrap ml-1"></a>
