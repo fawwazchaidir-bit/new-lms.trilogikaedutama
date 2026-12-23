@@ -443,6 +443,60 @@ class PerpanjanganKursusTakDapatDiperpanjangTest extends TestCase
         }
     }
 
+    /**
+     * Pesan yang di-flash ke halaman program tidak digandakan oleh banner admin (survivor audit mutasi M23): tes di atas memuat halaman
+     * TANPA flash, jadi "tampil sekali" di sana benar walau blok galat merah tidak ditahan. Di sini flash-nya ada.
+     *
+     * @return array<string, array{0: array<string, mixed>, 1: int}>
+     */
+    public static function kursusTerbitTakLayakDanHari(): array
+    {
+        $kursus = ['gratis' => ['price' => 0], 'tanpa durasi (NULL)' => ['access_duration_days' => null], 'durasi 0' => ['access_duration_days' => 0]];
+        $kasus = [];
+
+        foreach ($kursus as $namaKursus => $atribut) {
+            $kasus["{$namaKursus}, di jendela (hari 701)"] = [$atribut, 701];
+            $kasus["{$namaKursus}, sudah habis (hari 731)"] = [$atribut, 731];
+        }
+
+        return $kasus;
+    }
+
+    #[DataProvider('kursusTerbitTakLayakDanHari')]
+    public function test_pesan_galat_yang_di_flash_tidak_digandakan_oleh_banner_admin_di_halaman_program(array $atribut, int $hari): void
+    {
+        $kursus = $this->kursus($atribut);
+        $user = $this->daftarWeb($kursus);
+        $this->atDay($hari);
+
+        $program = $this->teks($this->sebagai($user)->withSession(['error' => self::KALIMAT])->get(route('courses.show', $kursus->slug))->assertOk());
+
+        $this->assertSame(1, substr_count($program, self::KALIMAT), 'Kalimat tampil sekali: di banner, bukan juga di blok galat merah.');
+        $this->assertSame(1, substr_count($program, 'data-access-admin'));
+        $this->assertStringNotContainsString('data-checkout-error', $program, 'Blok galat checkout ditahan bila banner admin yang membawa pesannya.');
+    }
+
+    /** @return array<string, array{0: array<string, mixed>}> */
+    public static function kursusTerbitTakLayak(): array
+    {
+        return ['gratis' => [['price' => 0]], 'tanpa durasi (NULL)' => [['access_duration_days' => null]], 'durasi 0' => [['access_duration_days' => 0]]];
+    }
+
+    #[DataProvider('kursusTerbitTakLayak')]
+    public function test_rantai_pengalihan_dari_checkout_menampilkan_kalimat_resmi_tepat_sekali_di_halaman_program_peserta_yang_habis(array $atribut): void
+    {
+        $kursus = $this->kursus($atribut);
+        $user = $this->daftarWeb($kursus);
+        $this->atDay(731);
+
+        // checkout -> kelas -> halaman program (flash dibawa sepanjang rantai): satu kalimat di banner, tanpa blok galat merah.
+        $akhir = $this->teks($this->sebagai($user)->followingRedirects()->get(route('checkout.show', $kursus->slug))->assertOk());
+
+        $this->assertSame(1, substr_count($akhir, self::KALIMAT), 'Pesan tampil sekali di ujung rantai.');
+        $this->assertStringNotContainsString('data-checkout-error', $akhir);
+        $this->assertStringContainsString('data-access-admin', $akhir);
+    }
+
     // ---------------------------------------------------------------- kontrol: kursus yang dapat diperpanjang tidak berubah
 
     /** @return array<string, array{0: int}> */

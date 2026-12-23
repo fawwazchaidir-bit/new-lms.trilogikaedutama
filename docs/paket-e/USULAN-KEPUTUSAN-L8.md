@@ -9,12 +9,12 @@ Dokumen pendamping `docs/paket-e/L8-AKSES-WEB-2-TAHUN.md`. Empat keputusan pemil
 | U-3 | Nilai env tidak valid | tidak |
 | U-4 | Batas atas dan bawah nilai hari | tidak |
 | U-5 | Apakah respons `/enroll` memuat `expires_at` | tidak |
-| U-6 | Email pendaftaran menulis "Akses selamanya ke semua materi kursus" | **ya, prasyarat keras** |
-| U-7 | Peserta web ikut jendela perpanjangan, pengingat, dan tombol "Perpanjang Akses" | disarankan |
+| U-6 | Email pendaftaran menulis "Akses selamanya ke semua materi kursus" | **SELESAI di kode L-9** (tinggal dirilis; dulu prasyarat keras) |
+| U-7 | Peserta web ikut jendela perpanjangan, pengingat, dan tombol "Perpanjang Akses" | **DIPUTUSKAN pemilik, 22 Des 2026** (memperpanjang di LMS saja; L-9) |
 | U-8 | Menyematkan `WEB_ENROLL_ACCESS_DAYS` kosong di `phpunit.xml` | tidak |
 | U-9 | Konvensi hitungan tanggal | tidak |
 | U-10 | Berkas yang ikut PR terbuka (#50, #51, #52) | tidak |
-| U-11 | Kursus tanpa durasi (`access_duration_days` NULL atau 0) dan batas 730 hari peserta web | disarankan |
+| U-11 | Kursus tanpa durasi (`access_duration_days` NULL atau 0) dan batas 730 hari peserta web | **DISELESAIKAN di kode L-9** (`Course::renewableInLms()`) |
 
 ## U-1. Enrollment `cancelled` yang didaftarkan lagi lewat `/enroll`
 
@@ -97,7 +97,7 @@ Dokumen pendamping `docs/paket-e/L8-AKSES-WEB-2-TAHUN.md`. Empat keputusan pemil
 
 ## U-11. Kursus tanpa durasi (`access_duration_days` NULL atau 0) dan batas 730 hari peserta web
 
-- **Status (L-9): DISELESAIKAN** oleh syarat `Course::renewableInLms()` (L9-U2, `docs/paket-e/USULAN-KEPUTUSAN-L9.md`): peserta web tetap dibatasi 730 hari pada kursus tanpa durasi, tetapi kursus seperti itu tidak dapat diperpanjang di LMS (tanpa tombol, teks + tautan admin, checkout dialihkan), sehingga satu pembelian tidak pernah lagi menjadikan peserta berbatas tanpa batas. Syarat operasional dan SQL pemeriksaan ada di `docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md` bagian 7; sisa risikonya (transaksi yang sudah menunggu pembayaran) adalah L9-U11.
+- **Status (L-9): DISELESAIKAN** oleh syarat `Course::renewableInLms()` (L9-U2, `docs/paket-e/USULAN-KEPUTUSAN-L9.md`): peserta web tetap dibatasi 730 hari pada kursus tanpa durasi, tetapi kursus seperti itu tidak dapat diperpanjang di LMS (tanpa tombol, teks + tautan admin, checkout dialihkan), sehingga satu pembelian tidak pernah lagi menjadikan peserta berbatas tanpa batas. Syarat operasional dan SQL pemeriksaan ada di `docs/paket-e/L9-PERPANJANGAN-PESERTA-WEB-DAN-TEKS-AKSES.md` bagian 7; sisa risikonya (transaksi perpanjangan yang sudah menunggu pembayaran saat durasi dikosongkan) dijaga di halaman admin kursus dan dicatat sebagai L9-U11.
 - **Belum diputuskan:** apakah peserta web pada kursus yang oleh LMS dianggap tanpa batas (`access_duration_days` kosong atau 0) tetap dibatasi 730 hari.
 - **Bawaan yang dipakai:** semua peserta web baru dibatasi 730 hari tanpa melihat durasi kursus (keputusan pemilik 1 tidak membedakan kursus). `EnrollmentApiController` tidak membaca `Course`.
 - **Alasan:** konsisten dengan keputusan pemilik dan menjaga L-8 kecil; kursus yang dijual lewat web seharusnya punya `access_duration_days` 365 (prasyarat A5 kontrak), jadi kasusnya sebagian besar teoretis.
