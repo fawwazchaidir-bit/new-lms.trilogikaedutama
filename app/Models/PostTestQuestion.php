@@ -17,9 +17,27 @@ class PostTestQuestion extends Model
         'point',
     ];
 
+    // archived_at / archived_by (L-10) sengaja TIDAK ada di $fillable: hanya diisi PostTestManager lewat update() kueri,
+    // tidak bisa terisi dari formulir atau fill() massal.
+    protected $casts = [
+        'archived_at' => 'datetime',
+    ];
+
+    /** Soal diarsipkan: tidak diundi dan tidak dihitung di pool/kuota, tetapi tetap ada untuk riwayat nilai. */
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
     public function postTest()
     {
         return $this->belongsTo(PostTest::class);
+    }
+
+    /** Staf yang mengarsipkan soal (NULL bila belum diarsipkan atau akunnya sudah dihapus). */
+    public function archivedBy()
+    {
+        return $this->belongsTo(User::class, 'archived_by');
     }
 
     /**
