@@ -18,9 +18,10 @@ use Illuminate\Support\Facades\Mail;
  * email, tidak ada penanda yang ditulis).
  *
  * Dijalankan HANYA oleh perintah terjadwal fms:notify-review (cron tersendiri tiap jam), tidak pernah dari observer atau dari
- * dalam transaksi database pelunasan: pelunasan tidak boleh menunggu SMTP dan tidak boleh gagal karena email. Tidak memakai Http
- * dan tidak membaca kredensial FMS, jadi tidak ada permintaan ke FMS; tidak bergantung pada FMS_SYNC_ENABLED (yang dilaporkan
- * adalah keadaan antrean internal, yang terisi walau pengiriman mati).
+ * dalam transaksi database pelunasan: pelunasan tidak boleh menunggu SMTP dan tidak boleh gagal karena email. Tidak memakai Http,
+ * jadi tidak ada permintaan ke FMS; baris perlu_ditinjau tidak bergantung pada FMS_SYNC_ENABLED (yang dilaporkan adalah keadaan antrean
+ * internal, yang terisi walau pengiriman mati). Kredensial FMS dibaca HANYA untuk menghitung sidik konfigurasi (HMAC, L-7c) saat saklar
+ * menyala, tidak pernah dicetak atau disimpan.
  *
  * "Baru" = status perlu_ditinjau dan finance_notified_at kosong (termasuk entri tinjauan internal kind=review). Penanda dikosongkan
  * oleh hold() (baris ditahan lagi) dan oleh tindakan admin Lepas, Coba lagi, dan Kirim ulang (baris keluar dari perlu_ditinjau),
@@ -37,6 +38,17 @@ use Illuminate\Support\Facades\Mail;
  *
  * Isi email hanya hitungan per alasan dan target, tanggal baris tertua, dan tautan ke halaman admin: tidak ada kode transaksi,
  * order_id, nominal, catatan, nama, email, atau NPWP pembeli.
+ *
+ * L-7c (U-39 sebagian): email juga menyebut TARGET YANG SEDANG DITAHAN (FmsTargetHold: kredensial ditolak atau URL target salah), hanya
+ * nama target dan kode sebab (KREDENSIAL_DITOLAK atau URL_TARGET_SALAH). Penahanan karena URL salah tidak menghasilkan satu pun baris
+ * perlu_ditinjau, jadi tanpa ini email tidak pernah menyebutnya. Tanpa saluran atau kunci .env baru; tetap mati bila alamat kosong.
+ *  - Penahanan dihitung HANYA bila FMS_SYNC_ENABLED menyala dan kolom L-7b ada (saklar mati = nol kueri penahanan; perilaku email lama
+ *    untuk baris perlu_ditinjau tidak berubah dan tetap tidak bergantung pada saklar).
+ *  - Tanda "sudah diumumkan" = finance_notified_at pada baris PENANDA itu sendiri (kolom L-7 yang sudah ada; Coba lagi sudah
+ *    mengosongkannya). Pengirim mengosongkannya hanya saat penanda BARU terbentuk (sidik atau sebab berbeda), bukan pada ulangan probe,
+ *    jadi satu kejadian penahanan diumumkan sekali: tanpa pengingat berulang tiap jam. Klaim memakai cap waktu yang sama dengan baris
+ *    perlu_ditinjau (satu eksekusi, satu cap, satu email); email gagal melepas keduanya lewat release().
+ *  - Penahanan dan baris perlu_ditinjau berbagi jeda anti-banjir yang sama (MAX(finance_notified_at)).
  */
 class FmsReviewNotifier
 {
@@ -71,7 +83,17 @@ class FmsReviewNotifier
 
         $report->pending = $this->fresh()->count();
 
-        if ($report->pending === 0) {
+        // L-7c: target yang sedang ditahan. Kosong bila saklar mati atau migrasi L-7b belum jalan (nol kueri penahanan).
+        $fingerprints = [];
+        $holds = $this->activeHolds($fingerprints);
+
+        foreach ($holds as $target => $hold) {
+            $report->holds[$target] = FmsTargetHold::codeFor($hold->cause);
+        }
+
+        $report->heldNew = $holds === [] ? 0 : $this->freshMarkers($fingerprints)->count();
+
+        if ($report->pending === 0 && $report->heldNew === 0) {
             return $report;
         }
 
@@ -93,9 +115,10 @@ class FmsReviewNotifier
         // Cap waktu SATU eksekusi: pengenal klaim ini (dilepas lagi berdasarkan cap yang sama bila email gagal).
         $stamp = now()->format('Y-m-d H:i:s');
         $report->notified = $this->claim($stamp, $chunk, $max);
+        $report->heldNotified = $holds === [] ? 0 : $this->claimMarkers($stamp, $fingerprints);
         $report->limitReached = $report->notified >= $max && $this->fresh()->exists();
 
-        if ($report->notified === 0) {
+        if ($report->notified === 0 && $report->heldNotified === 0) {
             // Proses lain sudah mengambil semuanya (atau baris berpindah status sejak dihitung): tidak ada yang dikirim.
             return $report;
         }
@@ -110,6 +133,7 @@ class FmsReviewNotifier
                 total: array_sum($report->byReason) + $report->internalReviews,
                 oldest: $report->oldest,
                 url: route('admin.fms-outbox.index'),
+                holds: $report->holds,
             ));
             $report->mailSent = true;
         } catch (\Throwable $e) {
@@ -120,6 +144,87 @@ class FmsReviewNotifier
         }
 
         return $report;
+    }
+
+    /**
+     * L-7c: target yang sedang ditahan di antara target kirim yang siap (kredensial lengkap dan sah). Kosong, TANPA kueri penahanan, bila
+     * saklar FMS_SYNC_ENABLED mati atau kolom sidik L-7b belum ada. Mengisi $fingerprints (target => sidik konfigurasi sekarang).
+     *
+     * @param  array<string, string|null>  $fingerprints
+     * @return array<string, FmsTargetHoldInfo>
+     */
+    private function activeHolds(array &$fingerprints): array
+    {
+        if (! FmsConfig::syncEnabled() || ! FmsOutboxSchema::hasL7b()) {
+            return [];
+        }
+
+        // Hanya target kirim yang kredensialnya lengkap (sidik non-null); nilai kredensial tidak pernah dibaca di sini, hanya sidik HMAC-nya.
+        $targets = [];
+
+        foreach (FmsConfig::sendTargets() as $target) {
+            $fingerprint = FmsConfig::credentialFingerprint($target);
+
+            if ($fingerprint !== null && $fingerprint !== '') {
+                $targets[] = $target;
+                $fingerprints[$target] = $fingerprint;
+            }
+        }
+
+        return $targets === [] ? [] : FmsTargetHold::activeFor($targets, $fingerprints);
+    }
+
+    /**
+     * L-7c: baris penanda penahanan AKTIF (gagal, sidik sama dengan konfigurasi target sekarang) yang belum diumumkan. Hanya target yang
+     * ditahan (kunci $fingerprints sudah dibatasi pemanggil ke target yang punya penanda).
+     *
+     * @param  array<string, string|null>  $fingerprints
+     */
+    private function freshMarkers(array $fingerprints): Builder
+    {
+        $wanted = array_filter($fingerprints, fn ($fingerprint) => $fingerprint !== null && $fingerprint !== '');
+
+        $query = FmsOutbox::sales()
+            ->withStatus(FmsOutbox::STATUS_FAILED)
+            ->whereNull('finance_notified_at');
+
+        // Tanpa sidik yang sah tidak ada penanda untuk dicocokkan (jangan sampai kelompok OR kosong mencocokkan semua baris gagal).
+        if ($wanted === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $group) use ($wanted) {
+            foreach ($wanted as $target => $fingerprint) {
+                $group->orWhere(fn (Builder $one) => $one->where('target', $target)->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint));
+            }
+        });
+    }
+
+    /**
+     * L-7c: klaim penanda yang belum diumumkan dengan cap yang sama dengan baris perlu_ditinjau (UPDATE bersyarat: status gagal, sidik
+     * masih cocok, penanda kosong). Query builder polos: updated_at baris tidak ikut berubah.
+     *
+     * @param  array<string, string|null>  $fingerprints
+     */
+    private function claimMarkers(string $stamp, array $fingerprints): int
+    {
+        $claimed = 0;
+
+        foreach ($fingerprints as $target => $fingerprint) {
+            if ($fingerprint === null || $fingerprint === '') {
+                continue;
+            }
+
+            $claimed += DB::table('fms_outbox')
+                ->where('kind', FmsOutbox::KIND_SALE)
+                ->where('status', FmsOutbox::STATUS_FAILED)
+                ->where('target', $target)
+                ->where(FmsOutboxSchema::FINGERPRINT_COLUMN, $fingerprint)
+                ->whereNull('finance_notified_at')
+                ->update(['finance_notified_at' => $stamp]);
+        }
+
+        return $claimed;
     }
 
     /** Baris perlu_ditinjau yang belum diberi tahu (penjualan dan entri tinjauan internal). */

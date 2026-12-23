@@ -240,21 +240,39 @@
 
             {{-- L-7b: baris ini penanda penahanan target (FMS menolak kredensial). Tanpa URL, Key ID, rahasia, atau sidik jari. --}}
             @if ($holdState === 'aktif')
-                <div class="mb-3 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs" data-hold-notice="aktif">
-                    <strong>Baris ini penanda penahanan target {{ $row->target }}.</strong> FMS menolak kredensial target ini; selama URL, Key ID, dan rahasia target di <code>.env</code> tidak berubah, baris lain target ini tetap menunggu dan tidak dikirim. Perbaikan di <code>.env</code> melepas penahanan otomatis. Bila perbaikan ada di sisi FMS, pilih Coba lagi: baris ini dikirim sebagai percobaan (diterima = penahanan lepas dan antrean mengalir; ditolak lagi = target tetap ditahan). Tutup tanpa kwitansi juga melepas penahanan, tetapi hanya bila penjualan ini memang tidak akan dikirim.
+                <div class="mb-3 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs" data-hold-notice="aktif" data-hold-cause="{{ $holdCause }}">
+                    @if ($holdCause === \App\Services\Fms\FmsTargetHold::CAUSE_URL)
+                        <strong>Baris ini penanda penahanan target {{ $row->target }}.</strong> URL target tidak ditemukan atau ditolak FMS (HTTP {{ $row->last_http_status }}); selama URL, Key ID, dan rahasia target di <code>.env</code> tidak berubah, baris lain target ini tetap menunggu dan tidak dikirim. Perbaiki URL target di <code>.env</code>: penahanan lepas otomatis. Bila URL sudah benar dan perbaikan ada di sisi FMS, pilih Coba lagi: baris ini dikirim sebagai percobaan (diterima = penahanan lepas dan antrean mengalir; ditolak lagi = target tetap ditahan). Tutup tanpa kwitansi juga melepas penahanan, tetapi hanya bila penjualan ini memang tidak akan dikirim.
+                    @else
+                        <strong>Baris ini penanda penahanan target {{ $row->target }}.</strong> FMS menolak kredensial target ini; selama URL, Key ID, dan rahasia target di <code>.env</code> tidak berubah, baris lain target ini tetap menunggu dan tidak dikirim. Perbaikan di <code>.env</code> melepas penahanan otomatis. Bila perbaikan ada di sisi FMS, pilih Coba lagi: baris ini dikirim sebagai percobaan (diterima = penahanan lepas dan antrean mengalir; ditolak lagi = target tetap ditahan). Tutup tanpa kwitansi juga melepas penahanan, tetapi hanya bila penjualan ini memang tidak akan dikirim.
+                    @endif
+                    @if ($holdMixedNote !== '')
+                        <span class="block mt-1" data-hold-mixed>{{ $holdMixedNote }}</span>
+                    @endif
                     @if ($otherMarkers > 0)
                         <span class="block mt-1" data-hold-others="{{ $otherMarkers }}">Ada {{ $otherMarkers }} baris penanda lain pada target ini (dua eksekusi yang tumpang tindih sama-sama ditolak FMS). Coba lagi mengembalikan semuanya sekaligus; Tutup hanya menutup baris ini, jadi target tetap ditahan oleh penanda yang lain.</span>
                     @endif
                 </div>
             @elseif ($holdState === 'basi')
-                <div class="mb-3 p-3 bg-gray-50 border border-gray-200 text-gray-700 rounded-xl text-xs" data-hold-notice="basi">
-                    Kredensial target {{ $row->target }} sudah berubah sejak baris ini gagal, jadi baris ini tidak lagi menahan target. Aman dicoba lagi; bila pengiriman menyala, pengirim mengembalikannya ke antrean otomatis pada eksekusi berikutnya (isi dan kunci Idempotency sama).
+                <div class="mb-3 p-3 bg-gray-50 border border-gray-200 text-gray-700 rounded-xl text-xs" data-hold-notice="basi" data-hold-cause="{{ $holdCause }}">
+                    @if ($holdCause === \App\Services\Fms\FmsTargetHold::CAUSE_URL)
+                        URL, Key ID, atau rahasia target {{ $row->target }} sudah berubah sejak baris ini gagal (URL target tidak ditemukan atau ditolak FMS), jadi baris ini tidak lagi menahan target. Aman dicoba lagi; bila pengiriman menyala, pengirim mengembalikannya ke antrean otomatis pada eksekusi berikutnya (isi dan kunci Idempotency sama).
+                    @else
+                        Kredensial target {{ $row->target }} sudah berubah sejak baris ini gagal, jadi baris ini tidak lagi menahan target. Aman dicoba lagi; bila pengiriman menyala, pengirim mengembalikannya ke antrean otomatis pada eksekusi berikutnya (isi dan kunci Idempotency sama).
+                    @endif
                 </div>
             @elseif ($targetHold !== null)
-                <div class="mb-3 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs" data-hold-notice="target">
-                    <strong>Target {{ $row->target }} sedang ditahan.</strong> FMS menolak kredensial target ini ({{ $targetHold->describe() }}); baris ini tidak dikirim sampai penahanan lepas, juga bila dikembalikan ke antrean. Lepaskan lewat baris penanda
+                <div class="mb-3 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs" data-hold-notice="target" data-hold-cause="{{ $targetHold->cause }}">
+                    @if ($targetHold->cause === \App\Services\Fms\FmsTargetHold::CAUSE_URL)
+                        <strong>Target {{ $row->target }} sedang ditahan.</strong> URL target tidak ditemukan atau ditolak FMS ({{ $targetHold->describe() }}); baris ini tidak dikirim sampai penahanan lepas, juga bila dikembalikan ke antrean. Lepaskan lewat baris penanda
+                    @else
+                        <strong>Target {{ $row->target }} sedang ditahan.</strong> FMS menolak kredensial target ini ({{ $targetHold->describe() }}); baris ini tidak dikirim sampai penahanan lepas, juga bila dikembalikan ke antrean. Lepaskan lewat baris penanda
+                    @endif
                     <a href="{{ route('admin.fms-outbox.show', $targetHold->outboxId) }}" data-hold-link class="font-semibold underline">#{{ $targetHold->outboxId }}</a>
                     (Coba lagi atau Tutup), atau perbaiki URL, Key ID, atau rahasia target di <code>.env</code>.
+                    @if ($targetHold->mixedCauses())
+                        <span class="block mt-1" data-hold-mixed>{{ $targetHold->mixedNote() }}</span>
+                    @endif
                 </div>
             @endif
 
@@ -278,6 +296,13 @@
                     </label>
                 @endif
 
+                {{-- L-7c (catatan audit #55): Tutup dari 'gagal' yang sudah dicoba lebih dari sekali. Tanpa data pembeli: hanya jumlah percobaan dan kunci/ID transaksi. --}}
+                @if ($closeWarning && in_array('tutup', $actions, true))
+                    <div class="mt-3 p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs" data-close-warning>
+                        <strong>Periksa Admin FMS dulu sebelum menutup.</strong> Baris ini sudah dicoba {{ number_format($row->attempts) }} kali. Bila salah satu percobaan sebelumnya timeout atau dijawab 5xx, FMS mungkin sudah membuat kwitansi walau LMS tidak menerima jawabannya. Cari kunci Idempotency <span class="font-mono">{{ $idempotencyKey }}</span> (atau ID transaksi LMS {{ $row->transaction_id }}) di Admin FMS. Bila kwitansinya ada, jangan Tutup: pakai Coba lagi (kunci sama; FMS memutar ulang jawaban dan nomor kwitansi tercatat).
+                    </div>
+                @endif
+
                 <div class="mt-4 flex flex-wrap gap-2">
                     @if (in_array('lepas', $actions, true))
                         <button type="button" wire:click="lepas" wire:loading.attr="disabled" wire:target="lepas,tutup,cobaLagi,kirimUlang" data-action="lepas"
@@ -296,7 +321,7 @@
                     @endif
                     @if (in_array('tutup', $actions, true))
                         <button type="button" wire:click="tutup" wire:loading.attr="disabled" wire:target="lepas,tutup,cobaLagi,kirimUlang" data-action="tutup"
-                            wire:confirm="Tutup baris ini tanpa kwitansi? Tindakan ini final dan tidak dapat dibuka lagi."
+                            wire:confirm="{{ $closeWarning ? 'Periksa Admin FMS dulu: baris ini sudah dicoba '.(int) $row->attempts.' kali dan kwitansi mungkin sudah terbit. Tutup baris ini tanpa kwitansi? Tindakan ini final dan tidak dapat dibuka lagi.' : 'Tutup baris ini tanpa kwitansi? Tindakan ini final dan tidak dapat dibuka lagi.' }}"
                             class="px-4 py-2 text-sm font-semibold rounded-lg bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 disabled:opacity-50">{{ $labels['tutup'] }}</button>
                     @endif
                 </div>
@@ -354,9 +379,9 @@
                                 @foreach ($history as $entry)
                                     <tr class="align-top" data-history-item data-history-action="{{ $entry->aksi }}">
                                         <td class="px-3 py-2 whitespace-nowrap">{{ $wib($entry->created_at) ?? '-' }}</td>
-                                        <td class="px-3 py-2">{{ $entry->admin_name ?? '(admin dihapus)' }}</td>
+                                        <td class="px-3 py-2">{{ $entry->admin_name ?? ($entry->aksi === \App\Models\FmsTindakanAdmin::AKSI_LEPAS_OTOMATIS ? \App\Models\FmsTindakanAdmin::LABEL_SISTEM : '(admin dihapus)') }}</td>
                                         <td class="px-3 py-2">
-                                            {{ $labels[$entry->aksi] ?? $entry->aksi }}
+                                            {{ $labels[$entry->aksi] ?? ($entry->aksi === \App\Models\FmsTindakanAdmin::AKSI_LEPAS_OTOMATIS ? \App\Models\FmsTindakanAdmin::LABEL_LEPAS_OTOMATIS : $entry->aksi) }}
                                             @if ($entry->kunci_idempotensi)
                                                 <span class="block font-mono text-[11px] text-gray-500">{{ $entry->kunci_idempotensi }}</span>
                                             @endif

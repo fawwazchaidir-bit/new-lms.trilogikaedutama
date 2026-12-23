@@ -56,4 +56,19 @@ final class FmsNotifyReport
 
     /** Waktu baris tertua dalam ringkasan dibuat. */
     public ?CarbonInterface $oldest = null;
+
+    /**
+     * L-7c (U-39 sebagian): SEMUA target yang sedang ditahan (FmsTargetHold) beserta kode sebabnya (KREDENSIAL_DITOLAK atau URL_TARGET_SALAH),
+     * target => kode. Hanya nama target dan kode tetap: tanpa status HTTP, jumlah baris, URL, atau data pembeli. Kosong bila saklar
+     * FMS_SYNC_ENABLED mati atau migrasi L-7b belum dijalankan (tidak ada kueri penahanan).
+     *
+     * @var array<string, string>
+     */
+    public array $holds = [];
+
+    /** L-7c: berapa baris penanda penahanan yang BELUM diumumkan (dry-run: yang AKAN diumumkan). */
+    public int $heldNew = 0;
+
+    /** L-7c: baris penanda yang diklaim dan masuk email (nol bila tidak ada pekerjaan, ditunda, atau dry-run). */
+    public int $heldNotified = 0;
 }
