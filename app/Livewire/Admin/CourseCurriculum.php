@@ -5,7 +5,9 @@ namespace App\Livewire\Admin;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Models\PostTestQuestion;
 use App\Rules\YoutubeUrl;
+use App\Support\PostTestArchiveSchema;
 use App\Support\RichText;
 use App\Support\YouTube;
 use Illuminate\Validation\ValidationException;
@@ -131,21 +133,67 @@ class CourseCurriculum extends Component
         // Hanya modul milik kursus ini
         $module = $this->course->modules()->whereKey($id)->first();
         if (!$module) {
-            session()->flash('error', 'Module tidak ditemukan.');
+            $this->toast('error', 'Modul tidak ditemukan.');
             return;
         }
 
-        // Modul = Unit Kompetensi: jangan hapus bila masih dipakai Bank Soal Post-Test (soal akan
-        // diam-diam menjadi "belum dipetakan" dan kuota per UK hilang).
-        $questionCount = \App\Models\PostTestQuestion::where('course_module_id', $module->id)->count();
-        if ($questionCount > 0) {
-            session()->flash('error', "Module \"{$module->title}\" masih dipakai {$questionCount} soal Bank Soal Post-Test. Pindahkan atau hapus soalnya di menu Post-Test terlebih dahulu.");
+        $counts = $this->moduleQuestionCounts([$module->id])[$module->id] ?? ['aktif' => 0, 'arsip' => 0];
+
+        // Modul = Unit Kompetensi: jangan hapus bila masih dipakai SOAL AKTIF Bank Soal Post-Test (soal akan diam-diam menjadi
+        // "belum dipetakan" dan ikut di setiap percobaan, dan kuota per UK hilang). Soal ARSIP tidak menghalangi: ia tidak pernah
+        // diundi dan tetap tersimpan untuk riwayat nilai (course_module_id menjadi NULL lewat nullOnDelete).
+        if ($counts['aktif'] > 0) {
+            $this->toast('error', self::moduleBlockedMessage($module->title, $counts['aktif']),
+                route('admin.courses.post-test', $this->course), 'Buka Post-Test');
             return;
         }
 
+        $lessons = $module->lessons()->count();
         $module->delete();
         $this->course->refresh();
-        session()->flash('success', 'Module deleted successfully.');
+        $this->toast('success', "Modul \"{$module->title}\" dan {$lessons} pelajarannya dihapus."
+            .($counts['arsip'] > 0 ? " {$counts['arsip']} soal arsip dari UK ini tetap tersimpan untuk riwayat nilai." : ''));
+    }
+
+    /**
+     * Alasan modul tidak bisa dihapus (dipakai soal AKTIF). Kata "arsipkan" hanya disebut bila fitur arsip sudah aktif: sebelum
+     * migrasi kolom arsip dijalankan (kode terpasang lebih dulu) menyarankannya menyesatkan karena tombol Arsipkan belum ada.
+     * Dipakai juga oleh view (tombol hapus yang diblokir di sisi klien), supaya teksnya satu sumber.
+     */
+    public static function moduleBlockedMessage(string $title, int $aktif): string
+    {
+        $saran = PostTestArchiveSchema::ready() ? 'Pindahkan, arsipkan, atau hapus' : 'Pindahkan atau hapus';
+
+        return "Modul \"{$title}\" dipakai {$aktif} soal Bank Soal Post-Test dan tidak bisa dihapus. {$saran} soalnya di menu Post-Test dulu.";
+    }
+
+    /**
+     * Soal Post-Test per modul dalam SATU kueri agregat (tanpa kueri per modul): ['aktif' => n, 'arsip' => m] per id modul.
+     * Hanya soal AKTIF yang menghalangi hapus modul dan yang tampil di lencana "Dipakai N soal Post-Test".
+     *
+     * @param  array<int,int>  $moduleIds
+     * @return array<int, array{aktif:int,arsip:int}>
+     */
+    protected function moduleQuestionCounts(array $moduleIds): array
+    {
+        if ($moduleIds === []) {
+            return [];
+        }
+
+        $query = PostTestQuestion::whereIn('course_module_id', $moduleIds)->groupBy('course_module_id');
+
+        // Kode terpasang sebelum migrasi kolom arsip: semua soal dihitung aktif (aturan lama).
+        $rows = PostTestArchiveSchema::ready()
+            ? $query->selectRaw('course_module_id, COUNT(CASE WHEN archived_at IS NULL THEN 1 END) AS aktif, COUNT(CASE WHEN archived_at IS NOT NULL THEN 1 END) AS arsip')->get()
+            : $query->selectRaw('course_module_id, COUNT(*) AS aktif, 0 AS arsip')->get();
+
+        return $rows->mapWithKeys(fn ($r) => [(int) $r->course_module_id => ['aktif' => (int) $r->aktif, 'arsip' => (int) $r->arsip]])->all();
+    }
+
+    /** Notifikasi `fixed` di layar (komponen <x-admin.toast> di layout admin): terlihat tanpa scroll, juga untuk modul di urutan bawah. */
+    protected function toast(string $type, string $message, ?string $url = null, ?string $urlLabel = null): void
+    {
+        $this->dispatch('toast', type: $type, message: $message, url: $url, urlLabel: $urlLabel);
     }
 
     // Lesson Reordering
@@ -569,7 +617,7 @@ class CourseCurriculum extends Component
     {
         $lesson = $this->courseLesson($id);
         if (!$lesson) {
-            session()->flash('error', 'Lesson tidak ditemukan.');
+            $this->toast('error', 'Pelajaran tidak ditemukan.');
             return;
         }
 
@@ -581,7 +629,7 @@ class CourseCurriculum extends Component
 
         $lesson->delete();
         $this->course->refresh();
-        session()->flash('success', 'Lesson deleted successfully.');
+        $this->toast('success', "Pelajaran \"{$lesson->title}\" dihapus.");
     }
 
     public function render()
@@ -591,7 +639,9 @@ class CourseCurriculum extends Component
             ? $this->course->modules->flatMap->lessons->firstWhere('id', $this->lessonId)
             : null;
 
-        return view('livewire.admin.course-curriculum', ['quizBankSize' => $editingLesson?->questions_count ?? 0])
-            ->layout('layouts.admin');
+        return view('livewire.admin.course-curriculum', [
+            'quizBankSize' => $editingLesson?->questions_count ?? 0,
+            'moduleQuestionCounts' => $this->moduleQuestionCounts($this->course->modules->pluck('id')->all()),
+        ])->layout('layouts.admin');
     }
 }

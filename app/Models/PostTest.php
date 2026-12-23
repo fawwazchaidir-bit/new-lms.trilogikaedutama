@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PostTestArchiveSchema;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -62,9 +63,44 @@ class PostTest extends Model
         return $this->belongsTo(Course::class);
     }
 
+    /**
+     * Soal AKTIF (belum diarsipkan), berurutan. Inilah satu-satunya relasi yang dipakai pengundian: pool, kuota, jumlah soal per
+     * percobaan, total poin, peringatan "belum dipetakan", dan pratinjau sebelum mulai. Soal arsip TIDAK ada di sini.
+     *
+     * L-10: relasi ini sengaja aman-secara-bawaan. Kegagalan terburuk adalah soal arsip ikut diundi atau terhitung (merusak
+     * asesmen), bukan soal arsip yang tidak terlihat. Kode yang butuh SEMUA soal (daftar admin, riwayat nilai) memakai
+     * allQuestions() atau membaca snapshot percobaan, dan harus memilihnya secara sadar.
+     *
+     * Sebelum migrasi kolom arsip dijalankan (kode terpasang lebih dulu) relasi ini tanpa filter, sama seperti sebelum L-10.
+     * Kolom dikualifikasi dengan nama tabel supaya aman bila relasi ini di-join.
+     */
     public function questions()
     {
+        $relation = $this->hasMany(PostTestQuestion::class)->orderBy('order');
+
+        return PostTestArchiveSchema::ready()
+            ? $relation->whereNull('post_test_questions.archived_at')
+            : $relation;
+    }
+
+    /**
+     * SEMUA soal Post-Test ini, termasuk yang diarsipkan. Hanya untuk daftar admin dan riwayat (ulasan dan nilai percobaan lama);
+     * JANGAN dipakai untuk pengundian atau penghitungan pool.
+     */
+    public function allQuestions()
+    {
         return $this->hasMany(PostTestQuestion::class)->orderBy('order');
+    }
+
+    /**
+     * Ada soal arsip tetapi TIDAK ada satu pun soal aktif. Percobaan baru tidak boleh dimulai (undian kosong = percobaan skor 0 yang
+     * menghabiskan jatah peserta). Post-Test tanpa soal sama sekali sengaja TIDAK termasuk: perilakunya tidak berubah dari sebelum L-10.
+     */
+    public function hasOnlyArchivedQuestions(): bool
+    {
+        return PostTestArchiveSchema::ready()
+            && ! $this->questions()->exists()
+            && $this->allQuestions()->whereNotNull('archived_at')->exists();
     }
 
     public function attempts()
@@ -78,7 +114,7 @@ class PostTest extends Model
     }
 
     /**
-     * Get total points from all questions
+     * Total poin soal AKTIF (bank saat ini). Nilai percobaan lama tidak bergantung padanya: skor tersimpan dan dihitung dari snapshot.
      */
     public function getTotalPointsAttribute()
     {
@@ -442,8 +478,13 @@ class PostTest extends Model
             ->pluck('question_id');
 
         if ($snapshotIds->isEmpty()) {
-            // Legacy fallback: no snapshot exists (old attempts), load all
-            return $this->questions()->with('options')->get();
+            // Fallback lama: percobaan tanpa snapshot (sebelum fitur snapshot) memakai seluruh soal, TERMASUK arsip, supaya ulasan dan
+            // nilai lama tetap utuh. Hanya bila percobaan itu punya riwayat (selesai atau sudah ada jawaban): percobaan BARU yang
+            // undiannya kosong (semua soal diarsipkan) tidak boleh membuka soal arsip lewat jalur ini.
+            $hasHistory = $attempt->completed_at !== null
+                || PostTestAnswer::where('attempt_id', $attempt->id)->exists();
+
+            return ($hasHistory ? $this->allQuestions() : $this->questions())->with('options')->get();
         }
 
         // Load questions in the locked display order

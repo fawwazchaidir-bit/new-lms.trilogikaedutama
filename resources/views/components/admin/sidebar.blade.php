@@ -185,20 +185,28 @@
 
             <!-- Settings Group -->
             @role('admin')
-            <div x-data="{ open: {{ request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'true' : 'false' }} }"
+            @php
+                // L-10: rute dicocokkan di PHP lalu dicetak sebagai nilai jadi. Atribut Alpine (x-data, :class) dijalankan browser sebagai
+                // JavaScript, jadi kode PHP seperti request()->routeIs(...) tidak boleh ada di dalamnya ("Alpine Expression Error").
+                $helpActive = request()->routeIs('admin.help.*');
+                $settingsActive = request()->routeIs('admin.settings.*') || $helpActive;
+            @endphp
+            <div x-data="{ open: @js($settingsActive) }"
                 class="space-y-1">
                 <button @click="open = !open"
-                    class="flex items-center w-full space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 focus:outline-none"
-                    :class="request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'">
-                    <svg class="w-5 h-5 flex-shrink-0 text-gray-600"
-                        :class="request()->routeIs('admin.settings.*') || request()->routeIs('admin.help.*') ? 'text-white' : 'text-gray-500'"
+                    @class([
+                        'flex items-center w-full space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 focus:outline-none',
+                        'bg-secondary text-white shadow-md' => $settingsActive,
+                        'text-gray-600 hover:bg-gray-100 hover:text-gray-900' => ! $settingsActive,
+                    ])>
+                    <svg @class(['w-5 h-5 flex-shrink-0', 'text-white' => $settingsActive, 'text-gray-500' => ! $settingsActive])
                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    <span class="mx-8 text-gray-600 text-sm flex-1 text-left">Settings</span>
+                    <span @class(['mx-8 text-sm flex-1 text-left', 'text-gray-600' => ! $settingsActive])>Settings</span>
                     <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'transform rotate-180' : ''"
                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -208,18 +216,20 @@
                 <div x-show="open" class="space-y-1" style="display: none;">
 
                     <!-- Help Center (Nested Dropdown) -->
-                    <div x-data="{ openHelp: {{ request()->routeIs('admin.help.*') ? 'true' : 'false' }} }"
+                    <div x-data="{ openHelp: @js($helpActive) }"
                         class="space-y-1">
                         <button @click="openHelp = !openHelp"
-                            class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200 pl-14 hover:bg-gray-100 focus:outline-none"
-                            :class="request()->routeIs('admin.help.*') ? 'text-indigo-600 font-semibold' : 'text-gray-600'">
-                            <svg class="w-5 h-5 flex-shrink-0 text-gray-600"
-                                :class="request()->routeIs('admin.help.*') ? 'text-indigo-600' : 'text-gray-500'"
+                            @class([
+                                'flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200 pl-14 hover:bg-gray-100 focus:outline-none',
+                                'text-indigo-600 font-semibold' => $helpActive,
+                                'text-gray-600' => ! $helpActive,
+                            ])>
+                            <svg @class(['w-5 h-5 flex-shrink-0', 'text-indigo-600' => $helpActive, 'text-gray-500' => ! $helpActive])
                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span class="ml-3 text-sm flex-1 text-left text-gray-600">Help Center</span>
+                            <span @class(['ml-3 text-sm flex-1 text-left', 'text-gray-600' => ! $helpActive])>Help Center</span>
                             <svg class="w-4 h-4 transition-transform duration-200"
                                 :class="openHelp ? 'transform rotate-180' : ''" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor">
