@@ -207,7 +207,7 @@ class FmsOutboxActions
     /**
      * L-7b (tinjauan R-02 dan R3): keterangan tambahan pada pesan hasil bila target baris ini MASIH ditahan sesudah tindakan. Baris yang
      * dikembalikan ke antrean tidak dikirim sampai penahanan lepas ($closed = false); Tutup satu penanda tidak melepas bila ada penanda
-     * lain ($closed = true). Hanya nama target dan id baris penanda: tanpa URL, Key ID, rahasia, sidik, atau data pembeli.
+     * lain ($closed = true). Hanya nama target, sebab (kata tetap), dan id baris penanda: tanpa URL, Key ID, rahasia, sidik, atau data pembeli.
      */
     private function holdRemark(FmsOutbox $row, bool $closed = false): string
     {
@@ -225,9 +225,12 @@ class FmsOutboxActions
             return sprintf(' Target %s masih ditahan oleh baris penanda #%d; Coba lagi atau Tutup baris itu juga untuk melepas penahanan.', $row->target, $hold->outboxId);
         }
 
+        // L-7c: sebab penahanan (teks tetap buatan LMS); kalimat sebab kredensial tidak berubah satu byte dari L-7b.
+        $why = $hold->cause === FmsTargetHold::CAUSE_URL ? 'URL target tidak ditemukan atau ditolak FMS' : 'FMS menolak kredensial';
+
         return sprintf(
-            ' Target %s masih ditahan (FMS menolak kredensial; baris penanda #%d): baris ini tidak dikirim sampai penahanan lepas. Lepaskan dengan Coba lagi atau Tutup pada baris penanda, atau perbaiki URL, Key ID, atau rahasia di .env.',
-            $row->target, $hold->outboxId
+            ' Target %s masih ditahan (%s; baris penanda #%d): baris ini tidak dikirim sampai penahanan lepas. Lepaskan dengan Coba lagi atau Tutup pada baris penanda, atau perbaiki URL, Key ID, atau rahasia di .env.',
+            $row->target, $why, $hold->outboxId
         );
     }
 

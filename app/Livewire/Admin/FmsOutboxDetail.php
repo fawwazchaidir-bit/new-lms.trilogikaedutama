@@ -46,6 +46,10 @@ use Livewire\Component;
  * L-7b: baris 'gagal' yang menjadi PENANDA penahanan target (FMS menolak kredensial; FmsTargetHold) menampilkan penjelasan dan, seperti
  * baris 'gagal' lain, tombol Coba lagi dan Tutup (Tutup dari 'gagal' sah sejak L-7b, keputusan pemilik 22 Des 2026). Keduanya melepas
  * penahanan; tidak ada metode publik baru (status penanda dibaca di render()).
+ *
+ * L-7c: sebab penahanan (kredensial ditolak atau URL target salah) tampil per sebab; Tutup dari 'gagal' yang sudah dicoba lebih dari sekali
+ * menampilkan peringatan "periksa Admin FMS dulu"; riwayat memuat baris pelepasan otomatis (aktor "Sistem (otomatis)"). Semuanya variabel
+ * render(): tidak ada metode atau properti publik baru.
  */
 class FmsOutboxDetail extends Component
 {
@@ -250,9 +254,26 @@ class FmsOutboxDetail extends Component
             'targetHold' => $holdState === null ? $this->targetHoldFor($row, $hasL7b) : null,
             // L-7b: jumlah penanda aktif LAIN pada target dan sidik yang sama (Coba lagi mengembalikan semuanya sekaligus).
             'otherMarkers' => $holdState === 'aktif' ? $this->otherMarkers($row) : 0,
+            // L-7c: sebab penahanan baris penanda ('kredensial' atau 'url', dari last_http_status); null bila baris ini bukan penanda.
+            'holdCause' => $holdState === null ? null : FmsTargetHold::causeOf($row),
+            // L-7c: kalimat tetap bila target punya penanda aktif dengan sebab berbeda (kredensial dan URL); kosong selain itu.
+            'holdMixedNote' => $holdState === 'aktif' ? ((FmsTargetHold::activeFor([(string) $row->target])[(string) $row->target] ?? null)?->mixedNote() ?? '') : '',
+            // L-7c (catatan audit #55): peringatan "periksa Admin FMS dulu" pada Tutup dari 'gagal' bila sudah dicoba lebih dari sekali: salah satu
+            // percobaan sebelumnya mungkin timeout atau 5xx padahal FMS sudah membuat kwitansi. Hanya tampilan; layanan tidak menuntut konfirmasi.
+            'closeWarning' => $this->closeWarning($row),
             // Umur retensi yang BERLAKU (bukan angka 90 yang dikunci): nilai pengaturan yang sah, atau bawaan.
             'retentionDays' => FmsConfig::retentionDays(),
         ]);
+    }
+
+    /**
+     * L-7c: perlu peringatan "periksa Admin FMS dulu, kwitansi mungkin sudah terbit" sebelum Tutup? Ya untuk baris penjualan 'gagal' yang
+     * attempts-nya lebih dari 1. Status HTTP, kode, dan galat percobaan sebelumnya tertimpa tiap percobaan, jadi satu-satunya jejak yang
+     * tersisa adalah jumlah percobaan; peringatan yang kelewat sering tidak berbahaya, yang kurang berbahaya (U-55).
+     */
+    private function closeWarning(OutboxRow $row): bool
+    {
+        return $row->isSale() && $row->status === OutboxRow::STATUS_FAILED && (int) $row->attempts > 1;
     }
 
     /** L-7b (R-02): keadaan penahanan target sebuah baris penjualan yang masih bisa dikirim (menunggu atau gagal) tetapi bukan penanda aktif. */

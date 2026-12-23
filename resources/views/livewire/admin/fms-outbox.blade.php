@@ -40,11 +40,19 @@
             </div>
         @endunless
 
-        {{-- L-7b: target ditahan karena FMS menolak kredensialnya. Tautan biasa ke baris penanda (tanpa tombol: daftar ini hanya baca). --}}
+        {{-- L-7b: target ditahan karena FMS menolak kredensialnya. L-7c: atau karena URL target salah (404, 405, 3xx); sebabnya ditandai data-hold-cause
+             dan teksnya tetap buatan LMS. Tautan biasa ke baris penanda (tanpa tombol: daftar ini hanya baca). --}}
         @foreach ($holds as $hold)
-            <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm" data-hold="{{ $hold->target }}" @if ($hold->markers > 1) data-hold-markers="{{ $hold->markers }}" @endif>
-                <strong>Target {{ $hold->target }} ditahan.</strong> FMS menolak kredensial ({{ $hold->describe() }}); {{ number_format($hold->pending, 0, ',', '.') }} baris menunggu tidak dikirim sampai URL, Key ID, atau rahasia target di <code>.env</code> berubah (lepas otomatis), atau baris penanda dicoba lagi.
+            <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm" data-hold="{{ $hold->target }}" data-hold-cause="{{ $hold->cause }}" @if ($hold->mixedCauses()) data-hold-causes="{{ implode(',', $hold->allCauses()) }}" @endif @if ($hold->markers > 1) data-hold-markers="{{ $hold->markers }}" @endif>
+                @if ($hold->cause === \App\Services\Fms\FmsTargetHold::CAUSE_URL)
+                    <strong>Target {{ $hold->target }} ditahan.</strong> URL target tidak ditemukan atau ditolak FMS ({{ $hold->describe() }}); {{ number_format($hold->pending, 0, ',', '.') }} baris menunggu tidak dikirim. Periksa URL target di <code>.env</code>: penahanan lepas otomatis begitu URL, Key ID, atau rahasia target berubah, atau baris penanda dicoba lagi.
+                @else
+                    <strong>Target {{ $hold->target }} ditahan.</strong> FMS menolak kredensial ({{ $hold->describe() }}); {{ number_format($hold->pending, 0, ',', '.') }} baris menunggu tidak dikirim sampai URL, Key ID, atau rahasia target di <code>.env</code> berubah (lepas otomatis), atau baris penanda dicoba lagi.
+                @endif
                 <a href="{{ route('admin.fms-outbox.show', $hold->outboxId) }}" data-hold-link class="font-semibold underline hover:underline">Buka baris penanda</a>
+                @if ($hold->mixedCauses())
+                    <span class="block mt-1 text-xs" data-hold-mixed>{{ $hold->mixedNote() }}</span>
+                @endif
                 @if ($hold->markers > 1)
                     <span class="block mt-1 text-xs">Ada {{ $hold->markers }} baris penanda aktif pada target ini (dua eksekusi yang tumpang tindih sama-sama ditolak FMS); tautan menuju yang tertua. Coba lagi pada salah satunya mengembalikan semuanya sekaligus.</span>
                 @endif

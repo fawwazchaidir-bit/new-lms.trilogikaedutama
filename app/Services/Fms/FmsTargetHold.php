@@ -20,10 +20,34 @@ use App\Support\FmsConfig;
  * (3) penanda dipindah D3 ke perlu_ditinjau: lepas. Tahan hanya per target: target lain tidak terpengaruh. Tidak memakai cache (produksi
  * CACHE_STORE=database dan langkah deploy optimize:clear menghapusnya) dan tidak memakai jaringan.
  *
+ * L-7c (U-38 = YA, keputusan pemilik 22 Des 2026): URL target yang salah (FMS menjawab 404, 405, atau 3xx; FmsSendResult::
+ * isTargetConfigProblem) menahan target PERSIS seperti kredensial salah: baris penanda, sidik konfigurasi yang sama, lepas otomatis,
+ * Coba lagi/Tutup, probe. Yang berbeda hanya SEBAB-nya, yang diturunkan dari last_http_status baris penanda (tanpa kolom baru): 404, 405,
+ * dan 3xx = 'url'; selain itu (401, 403, kosong) = 'kredensial', sehingga penanda L-7b yang sudah ada tetap dibaca kredensial.
+ * Semua teks sebab buatan LMS sendiri (bukan teks dari FMS) dan tidak memuat URL, host, Location, Key ID, rahasia, atau sidik.
+ *
  * Kueri hanya memilih kolom eksplisit tanpa payload_json (payload memuat data pembeli).
  */
 final class FmsTargetHold
 {
+    /** L-7c: sebab penahanan karena FMS menolak kredensial (401 AUTH_FAILED, 403). */
+    public const CAUSE_CREDENTIAL = 'kredensial';
+
+    /** L-7c: sebab penahanan karena URL target salah (404, 405, 3xx; redirect tidak diikuti). */
+    public const CAUSE_URL = 'url';
+
+    /** L-7c: kode sebab tetap untuk email ringkasan dan keluaran perintah (hanya kode ini yang keluar, bukan status atau teks FMS). */
+    public const CODES = [
+        self::CAUSE_CREDENTIAL => 'KREDENSIAL_DITOLAK',
+        self::CAUSE_URL => 'URL_TARGET_SALAH',
+    ];
+
+    /** L-7c: label tetap per sebab (email dan keluaran). */
+    public const LABELS = [
+        self::CAUSE_CREDENTIAL => 'Kredensial ditolak FMS',
+        self::CAUSE_URL => 'URL target tidak ditemukan atau ditolak FMS',
+    ];
+
     /**
      * Kalimat keterangan penahanan yang ditambahkan pengirim ke alasan_catatan baris penanda. Satu sumber, supaya tindakan admin dan
      * pemulihan otomatis dapat MEMBUANGNYA lagi begitu baris itu tidak menahan apa pun (catatan permanen tidak boleh mengklaim
@@ -41,6 +65,90 @@ final class FmsTargetHold
         $clean = str_replace(self::NOTE_SENTENCE, '', $note);
 
         return trim($clean) === '' ? null : $clean;
+    }
+
+    /**
+     * L-7c: sebab penahanan dari status HTTP baris penanda: 404, 405, dan 3xx = 'url'; selain itu (401, 403, kosong, apa pun) =
+     * 'kredensial'. Status kosong dan penanda L-7b lama (semuanya lahir dari 401/403) dibaca 'kredensial' tanpa backfill.
+     */
+    public static function causeFor(?int $httpStatus): string
+    {
+        return $httpStatus !== null && ($httpStatus === 404 || $httpStatus === 405 || ($httpStatus >= 300 && $httpStatus <= 399))
+            ? self::CAUSE_URL
+            : self::CAUSE_CREDENTIAL;
+    }
+
+    /** L-7c: sebab sebuah baris penanda (dari last_http_status; kolom itu harus dimuat, tanpa itu hasilnya 'kredensial'). */
+    public static function causeOf(FmsOutbox $row): string
+    {
+        $status = $row->getAttribute('last_http_status');
+
+        return self::causeFor($status === null ? null : (int) $status);
+    }
+
+    /** L-7c: kode sebab tetap (KREDENSIAL_DITOLAK atau URL_TARGET_SALAH). */
+    public static function codeFor(string $cause): string
+    {
+        return self::CODES[$cause] ?? self::CODES[self::CAUSE_CREDENTIAL];
+    }
+
+    /** L-7c: label tetap sebab. */
+    public static function labelFor(string $cause): string
+    {
+        return self::LABELS[$cause] ?? self::LABELS[self::CAUSE_CREDENTIAL];
+    }
+
+    /**
+     * L-7c (tinjauan F2/R-3): kode reason dari FMS yang BOLEH disimpan untuk penolakan kredensial. Kode FMS yang sah berbentuk
+     * AUTH_FAILED atau FORBIDDEN (tanpa titik); token berbentuk host ("api.lain.example", yang lolos penyaring [A-Za-z0-9_.:-] di
+     * FmsClient) paling mungkin berasal dari server lain di balik URL yang salah, bukan dari FMS, jadi tidak disimpan, tidak
+     * ditampilkan, tidak dicatat di log, dan tidak disalin ke riwayat permanen. Sama dengan sebab URL, yang tidak menyimpan kode sama sekali.
+     */
+    public static function safeReason(?string $reason): ?string
+    {
+        return $reason !== null && str_contains($reason, '.') ? null : $reason;
+    }
+
+    /**
+     * L-7c (tinjauan F2/R-3): buang kode berbentuk host dari kalimat catatan penolakan yang SUDAH tersimpan ("(HTTP 403, api.lain.example;
+     * kredensial ditolak)" menjadi "(HTTP 403; kredensial ditolak)") sebelum disalin ke riwayat permanen. Kode FMS yang sah tidak disentuh.
+     */
+    public static function withoutHostLikeCode(string $note): string
+    {
+        return (string) preg_replace('/(\(HTTP \d{3}), [A-Za-z0-9_:-]*\.[A-Za-z0-9_.:-]*(?=[;)])/', '$1', $note);
+    }
+
+    /**
+     * L-7c: alasan_catatan sebuah baris yang BARU menjadi penanda (atau gagal biasa bila $marker false), per sebab. Catatan gagal biasa
+     * (bukan penanda) tidak berubah dari L-7b. Catatan penanda sebab kredensial hanya menambah keterangan "kredensial ditolak" supaya
+     * dapat dibedakan dari sebab URL; sebab URL tidak memuat kode reason dari FMS, URL, atau host.
+     */
+    public static function failureNote(string $cause, ?int $httpStatus, ?string $reason, bool $marker): string
+    {
+        if ($cause === self::CAUSE_URL) {
+            $redirect = $httpStatus !== null && $httpStatus >= 300 && $httpStatus <= 399 ? '; redirect tidak diikuti' : '';
+
+            return 'URL target tidak ditemukan atau ditolak FMS (HTTP '.$httpStatus.$redirect.'). Berhenti sampai diperbaiki: periksa URL target di .env.'
+                .($marker ? self::NOTE_SENTENCE : '');
+        }
+
+        return 'FMS menolak permintaan (HTTP '.$httpStatus.($reason !== null ? ', '.$reason : '').($marker ? '; kredensial ditolak' : '').'). Berhenti sampai diperbaiki: periksa URL, Key ID, dan rahasia target di .env.'
+            .($marker ? self::NOTE_SENTENCE : '');
+    }
+
+    /**
+     * L-7c: teks "target dihentikan" pada eksekusi ini (FmsSendReport::halted). Awalan sebab kredensial dikunci tes lama dan keluaran
+     * perintah. $held = kolom sidik ada (target ditahan lintas eksekusi); tanpa itu hanya sisa baris eksekusi ini yang tidak dikirim.
+     */
+    public static function haltedText(string $cause, ?int $httpStatus, bool $held): string
+    {
+        $head = $cause === self::CAUSE_URL
+            ? 'URL target tidak ditemukan atau ditolak FMS (HTTP '.$httpStatus.')'
+            : 'kredensial ditolak FMS (HTTP '.$httpStatus.')';
+
+        return $head.($held
+            ? ': target ditahan sampai URL, Key ID, atau rahasia berubah atau baris penanda dicoba lagi; sisa baris tidak dikirim'
+            : ': sisa baris target ini tidak dikirim pada eksekusi ini');
     }
 
     /**
@@ -79,11 +187,16 @@ final class FmsTargetHold
 
         $first = [];
         $count = [];
+        $causes = [];
 
         foreach ($markers as $marker) {
             // Penanda tertua dulu: alasan penahanan yang paling lama berlaku.
             $first[(string) $marker->target] ??= $marker;
             $count[(string) $marker->target] = ($count[(string) $marker->target] ?? 0) + 1;
+
+            // L-7c: himpunan sebab seluruh penanda aktif target (biasanya satu; dua bila kredensial dan URL sama-sama ditolak).
+            $cause = self::causeOf($marker);
+            $causes[(string) $marker->target] = array_values(array_unique(array_merge($causes[(string) $marker->target] ?? [], [$cause])));
         }
 
         if ($first === []) {
@@ -114,6 +227,8 @@ final class FmsTargetHold
                 $marker->last_attempt_at,
                 (int) ($pending[$target] ?? 0),
                 $count[$target] ?? 1,
+                self::causeOf($marker),
+                $causes[$target] ?? [self::causeOf($marker)],
             );
         }
 

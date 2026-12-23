@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Services\Fms\FmsOutboxSender;
 use App\Services\Fms\FmsSendReport;
+use App\Services\Fms\FmsTargetHold;
 use App\Support\FmsConfig;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\Log;
  * "DITAHAN" dan tidak dikirimi apa pun. Cron berjalan tiap menit, jadi eksekusi yang HANYA berisi penahanan mencetaknya sekali tiap
  * HOLD_LOG_EVERY_MINUTES menit (atau selalu dengan -v dan --dry-run) supaya ~/fms-outbox.log tidak memuat 1.440 baris per hari.
  * Tindak lanjut tinjauan: penanda basi yang dikembalikan ke antrean dan probe penahanan (opsional) dilaporkan sebagai hitungan.
+ *
+ * L-7c (U-38): URL target yang salah (FMS menjawab 404, 405, atau 3xx) menahan target seperti kredensial salah; baris "DITAHAN" dan
+ * "dihentikan" menyebut SEBAB (kredensial atau URL) dengan teks tetap buatan LMS, tanpa URL, host, atau teks dari FMS.
  */
 class SendFmsOutbox extends Command
 {
@@ -118,10 +122,19 @@ class SendFmsOutbox extends Command
 
         foreach ($report->suspended as $target => $hold) {
             $since = $hold->since === null ? 'waktu tidak tercatat' : $hold->since->copy()->timezone('Asia/Jakarta')->format('Y-m-d H:i').' WIB';
-            $this->warn(sprintf(
-                'Target %s DITAHAN: FMS menolak kredensial (%s), penolakan terakhir %s; %d baris menunggu tidak dikirim. Lepas otomatis bila URL, Key ID, atau rahasia target berubah; atau pilih "Coba lagi" pada baris penanda di Admin > Outbox FMS.',
-                $target, $hold->describe(), $since, $hold->pending
-            ));
+
+            // L-7c: teks per sebab, semuanya buatan LMS (bukan teks dari FMS). Kalimat sebab kredensial tidak berubah satu byte dari L-7b.
+            $line = $hold->cause === FmsTargetHold::CAUSE_URL
+                ? sprintf(
+                    'Target %s DITAHAN: URL target tidak ditemukan atau ditolak FMS (%s), penolakan terakhir %s; %d baris menunggu tidak dikirim. Periksa URL target di .env: lepas otomatis bila URL, Key ID, atau rahasia target berubah; atau pilih "Coba lagi" pada baris penanda di Admin > Outbox FMS.',
+                    $target, $hold->describe(), $since, $hold->pending
+                )
+                : sprintf(
+                    'Target %s DITAHAN: FMS menolak kredensial (%s), penolakan terakhir %s; %d baris menunggu tidak dikirim. Lepas otomatis bila URL, Key ID, atau rahasia target berubah; atau pilih "Coba lagi" pada baris penanda di Admin > Outbox FMS.',
+                    $target, $hold->describe(), $since, $hold->pending
+                );
+
+            $this->warn($hold->mixedCauses() ? $line.' '.$hold->mixedNote() : $line);
         }
 
         foreach ($report->ignoredTargets as $target) {
@@ -130,7 +143,7 @@ class SendFmsOutbox extends Command
 
         // L-7b (tinjauan RT-KEP-2 dan R1): hanya hitungan, tanpa id baris, sidik, atau data pembeli.
         if ($report->staleRequeued > 0) {
-            $this->line(($dry ? 'Akan dikembalikan ke antrean' : 'Dikembalikan ke antrean otomatis').": {$report->staleRequeued} baris penanda basi (kredensial target berubah sejak ditolak FMS).");
+            $this->line(($dry ? 'Akan dikembalikan ke antrean' : 'Dikembalikan ke antrean otomatis').": {$report->staleRequeued} baris penanda basi (URL, Key ID, atau rahasia target berubah sejak ditolak FMS).");
         }
 
         if ($report->probed > 0) {
