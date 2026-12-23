@@ -77,7 +77,7 @@ Aturan L-9: tidak ada kode uang (`CheckoutService`, `Transaction`, `TransactionC
 
 - **Status:** dipertahankan.
 - **Belum diputuskan:** apakah empat kalimat usang di `docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md` diganti lewat versi kontrak baru.
-- **Bawaan yang dipakai:** kontrak TIDAK diedit (final, dikunci dengan hash). Empat kalimat (baris 29 "akses tanpa batas", 177 "tugas terpisah", 207 "tidak dikerjakan sebelum ...", 236 "Masih terbuka butir 4") dan kalimat penggantinya ditulis di dokumen L-9 bagian 9; usulan kalimat baris 29 dan 177 sudah memuat keputusan perpanjangan di LMS.
+- **Bawaan yang dipakai:** kontrak TIDAK diedit (final, dikunci dengan hash). Empat kalimat (kontrak v1.1: baris 31 "akses tanpa batas", 179 "tugas terpisah", 208 "tidak dikerjakan sebelum ...", 240 "Masih terbuka butir 4") dan kalimat penggantinya ditulis di dokumen L-9 bagian 9; usulan kalimat baris 31 dan 179 sudah memuat keputusan perpanjangan di LMS.
 - **Alasan:** larangan keras. Dampak praktis bagi feed `lms-sales` nol (peserta web tidak masuk feed lewat `/enroll`; perpanjangannya masuk seperti penjualan LMS lain).
 - **Dampak bila diubah:** bila pemilik setuju, terbitkan versi kontrak baru dengan hash baru; kalimatnya siap pakai.
 

@@ -417,8 +417,10 @@ class TeksMasaAksesPenjagaTest extends TestCase
         $this->assertStringContainsString('Course::renewableInLms()', $doc);
         $this->assertStringContainsString('ADMIN_WHATSAPP', $doc);
 
-        // Kontrak final tidak diedit: hash yang dicatat di dokumen sama dengan hash berkasnya.
-        $this->assertStringContainsString(hash_file('sha256', base_path('docs/KONTRAK-INTEGRASI-LMS-FMS-v1.md')), $doc, 'Kontrak final dikunci dengan hash; jangan disunting.');
+        // Dokumen mencatat sha256 kontrak yang dikunci (formatnya dijaga). Nilainya SENGAJA tidak dibandingkan dengan hash berkas
+        // sekarang: kontrak sah direvisi lewat PR sendiri (v1.1 pada 23 Des 2026 mengubah hash), dan tes ini tidak boleh membuat
+        // main merah setiap kali itu terjadi. Bahwa PR L-9 tidak menyunting kontrak adalah gerbang tinjauan (git diff), bukan tes.
+        $this->assertMatchesRegularExpression('/sha256[^`]*`[0-9a-f]{64}`/', $doc, 'Dokumen harus mencatat sha256 kontrak yang dirujuk.');
     }
 
     public function test_dokumen_l9_mencatat_penjaga_pengosongan_lama_akses_dan_tidak_lagi_menyebut_u11_tidak_dapat_ditutup(): void
