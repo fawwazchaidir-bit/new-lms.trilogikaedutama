@@ -55,3 +55,12 @@ Dengan #60 di-merge dan dirilis, prasyarat U-6 (teks "Akses selamanya") **terpen
 - semua kursus yang dijual memiliki "Lama akses" 365;
 - kursus gratis "Lama akses"-nya dikosongkan;
 - kueri pemeriksaan #3 L-9 §7 sudah dijalankan.
+
+## 5. Keputusan pemilik dan merge (23 Des 2026)
+
+- Pemilik **menyetujui** L9-U13, U12, U10, U11 (sebagai risiko kecil dengan aturan admin), dan U14, sesuai saran auditor di bagian 3.
+- Kebijakan yang berlaku:
+  - kursus gratis tidak diberi masa akses ("Lama akses" dikosongkan);
+  - "Lama akses" kursus yang sedang dijual tidak boleh dikosongkan;
+  - `ADMIN_WHATSAPP` diisi berformat 62… sebelum 730.
+- #60 di-merge (`3a4ce20`). Tree `main` sama dengan head yang diuji (MySQL 8: 4.608 lulus).
