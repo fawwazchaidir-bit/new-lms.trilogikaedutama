@@ -56,3 +56,8 @@ Tanggal: 23 Des 2026 · Head: `6919aef` · Sudah memuat `main` @ `5c2bf71`
 ## 4. Sebelum rilis
 
 Jalankan kueri dampak U6 di produksi (baca saja) dan tunjukkan daftarnya ke pemilik. Kursus yang tidak ingin berubah: kosongkan kolom jumlah setelah deploy.
+
+## 5. Keputusan pemilik dan merge (23 Des 2026)
+
+- Pemilik **menyetujui** U7, U8a–d, U9, U10, U11, dan U12, sesuai saran auditor.
+- #63 di-merge (`3df8451`). Tree `main` identik dengan head yang diuji (MySQL 8: 4.756 lulus).
