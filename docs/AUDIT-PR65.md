@@ -65,3 +65,9 @@ Bahaya §1 instruksi L-13 **masih terbuka sebagian** sampai L-13b. Developer sen
 | **N8** | Jangan rilis L-13a sendirian | **Setujui** (§2) |
 | N9 | Beda 403/404 hanya membocorkan ada-tidaknya id kursus draf | Setujui |
 | N10 | Halaman 403 berbahasa Indonesia belum ada | Setujui, nanti |
+
+## 5. Keputusan pemilik dan merge (24 Des 2026)
+
+- Pemilik **menyetujui** semua butir §4 sesuai saran auditor. N5 dan N6 ditambahkan ke L-13b (instruksi L-13 §9, commit `f73db4a` di branch `claude/kerangka-l13-peran-kewenangan`).
+- #65 di-merge (`3b9b455`). Tree `main` identik dengan head yang diuji (MySQL 8: 5.170 lulus).
+- **Paket rilis berikutnya menunggu L-13b** (N8).
