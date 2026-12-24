@@ -168,6 +168,36 @@ class HapusPermanenDihilangkanTest extends TestCase
         $this->assertFileDoesNotExist(resource_path('views/profile/partials/delete-user-form.blade.php'));
     }
 
+    public function test_tidak_ada_rute_http_yang_menghapus_baris_users(): void
+    {
+        // (a) Rute DELETE yang menyangkut pengguna/profil/akun hanya `profile` (penolak 403, N12). Rute baru yang bisa menghapus akun
+        // (mis. closure di routes/web.php) harus lolos tinjauan U4 lebih dulu, jadi tes ini sengaja pecah.
+        $deleteTerkait = [];
+        foreach (Route::getRoutes() as $rute) {
+            if (in_array('DELETE', $rute->methods(), true) && preg_match('#(^|/)(\{?users?\}?|profile|akun|pengguna|account)(/|$)#i', $rute->uri()) === 1) {
+                $deleteTerkait[] = $rute->uri();
+            }
+        }
+        $this->assertSame(['profile'], $deleteTerkait, 'satu-satunya rute DELETE terkait akun adalah /profile');
+
+        // (b) Perilaku: apa pun metodenya, rute pengguna lama tidak menghapus baris untuk peran mana pun.
+        $this->beriData();
+        $sebelum = $this->hitungBaris();
+
+        foreach ([$this->admin, $this->superadmin, $this->peserta, $this->pemilik] as $pelaku) {
+            foreach ([$this->peserta, $this->pemilik, $this->adminLain, $this->superadminLain, $pelaku] as $target) {
+                foreach (["/admin/users/{$target->id}", '/admin/users', "/admin/users/{$target->id}/edit"] as $alamat) {
+                    foreach (['delete', 'post', 'put', 'patch'] as $metode) {
+                        $this->bertindakSebagai($pelaku)->{$metode}($alamat);
+                        $this->assertTrue(User::whereKey($target->id)->exists(), "{$metode} {$alamat} oleh #{$pelaku->id} tidak boleh menghapus baris users");
+                    }
+                }
+            }
+        }
+
+        $this->assertSame($sebelum, $this->hitungBaris());
+    }
+
     public function test_tidak_ada_kode_aplikasi_yang_menghapus_baris_users_selain_pangkas_akun_tamu_konsol(): void
     {
         // Daftar putih TUNGGAL dengan alasan: users:prune-guest (konsol, dry-run bawaan, butuh --force dan konfirmasi) hanya menghapus akun
@@ -183,7 +213,15 @@ class HapusPermanenDihilangkanTest extends TestCase
 
         $ditemukan = [];
 
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path('app'), \FilesystemIterator::SKIP_DOTS)) as $berkas) {
+        // app/ dan routes/ (closure rute yang memanggil ->delete() pada pengguna sama berbahayanya dengan kontroler).
+        $berkasKode = [];
+        foreach (['app', 'routes'] as $folder) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path($folder), \FilesystemIterator::SKIP_DOTS)) as $berkas) {
+                $berkasKode[] = $berkas;
+            }
+        }
+
+        foreach ($berkasKode as $berkas) {
             if ($berkas->getExtension() !== 'php') {
                 continue;
             }
@@ -203,7 +241,7 @@ class HapusPermanenDihilangkanTest extends TestCase
             }
         }
 
-        $this->assertSame([], $ditemukan, 'penghapus baris users tak terdaftar di app/');
+        $this->assertSame([], $ditemukan, 'penghapus baris users tak terdaftar di app/ atau routes/');
         $this->assertStringContainsString('->delete()', (string) file_get_contents(base_path($putih[0])), 'daftar putih masih relevan (bukan entri basi)');
     }
 
