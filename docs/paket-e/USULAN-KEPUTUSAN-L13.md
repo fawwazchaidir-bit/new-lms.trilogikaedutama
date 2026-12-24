@@ -13,6 +13,9 @@ Dokumen utama: `docs/paket-e/L13A-GATE-KURSUS-KATEGORI-SIDEBAR.md`.
 | N5 | Pratinjau kelas oleh instruktur untuk kursus orang lain, termasuk draf | **Tidak diubah** | tambah Gate `kursus.pratinjau` dan ganti empat pemeriksaan |
 | N6 | Menghapus kategori yang masih dipakai kursus | **Tetap boleh** bagi admin | tambah penghalang di `CategoryManager::delete` |
 | N7 | Hapus kursus juga membersihkan `program/{id}/` | **Ya**, usaha terbaik sesudah commit | hapus satu panggilan di `HapusKursusAman::bersihkanBerkas` |
+| N8 | Rilis L-13a tanpa L-13b: hapus akun instruktur oleh admin masih menghapus kursusnya | **Jangan rilis sendirian** | tambah penjaga sementara di `UserManager::delete` (lihat N8) |
+| N9 | Beda 403 dan 404 pada rute kursus untuk id yang tidak ada | **Diterima**, hanya di rute (aksi Livewire sudah ditutup) | pengikatan rute khusus yang mengubah 404 menjadi 403 bagi non-admin |
+| N10 | Halaman 403 berbahasa Indonesia dengan tautan kembali | **Tidak ditambah** | tambah `resources/views/errors/403.blade.php` |
 
 ## N1. "Aman" untuk hapus kursus lebih dari tiga tabel
 
@@ -40,6 +43,8 @@ Matriks instruksi menandai "halaman program" sebagai terbatas pada kursus sendir
 
 `Classroom\Show`, `LessonDocumentController`, `LessonTaskDownloadController`, dan `EnforceCourseAccess` meloloskan admin atau instruktur **mana pun** untuk semua kursus, termasuk draf instruktur lain. Itu pratinjau, bukan "mengelola" isi kursus (yang dibatasi matriks), dan mengubahnya mengubah perilaku pratinjau staf serta menyentuh jalur belajar di luar lingkup L-13a. **Bawaan:** tidak diubah, dicatat sebagai sisa `hasRole`. **Keputusan pemilik bila ingin dibatasi:** Gate `kursus.pratinjau` (admin, pemilik).
 
+**Ditegaskan sesudah tinjauan (terukur, HTTP 200):** celah ini lebih dari pratinjau layar. Instruktur LAIN dapat membuka kelas kursus DRAF milik instruktur lain dan mengunduh dokumen pelajaran (`/lesson-document/{lesson}`) dan berkas tugas (`/lesson-task-download/{lesson}`) kursus itu dari disk privat. Matriks memberi instruktur hak atas kurikulum dan isi hanya untuk kursus **miliknya**, jadi ini celah baca lintas instruktur atas isi komersial. Yang sudah tertutup: jawaban peserta (`/submissions/{id}/download`) 403 bagi instruktur lain, dan semua sisi **mengelola** (kurikulum, ubah, nilai, soal) 403. Perbaikan menyentuh jalur belajar (`Classroom\Show`, `EnforceCourseAccess`, dua controller unduhan) dan tes pratinjau staf, di luar lingkup L-13a; **disarankan diputuskan pemilik sebelum rilis** dan dikerjakan di L-13b atau paket tersendiri.
+
 ## N6. Kategori yang masih dipakai kursus tetap boleh dihapus admin
 
 Di luar permintaan instruksi. Data tidak hilang (terukur): FK `courses.category_id` `SET NULL`, kursus tetap ada, dan tampilan memakai `category->name ?? '-'`. **Bawaan:** tidak ditambah penjagaan; perilakunya didokumentasikan dan dikunci tes (`KategoriAdminSajaTest`). Pemilik dapat memutuskan penjagaan terpisah (tolak hapus bila dipakai).
@@ -47,3 +52,15 @@ Di luar permintaan instruksi. Data tidak hilang (terukur): FK `courses.category_
 ## N7. Pembersihan berkas `program/{id}/` saat kursus dihapus
 
 Kode lama hanya menghapus thumbnail, dan sebelum baris terhapus (bila hapus gagal, berkas sudah hilang), dan meninggalkan flyer WebP serta gambar konten di `program/{id}/`. **Bawaan:** sesudah commit, usaha terbaik: thumbnail (jalur dari baris DB) dan `program/{id}/` (jalur dibentuk dari id bilangan bulat, bukan input klien); galat pembersihan dicatat di log dan tidak menggagalkan hapus. Risiko rendah karena id kursus tidak dipakai ulang.
+
+## N8. Rilis bertahap: hapus akun instruktur oleh admin masih menghapus kursus beserta transaksinya
+
+L-13a tidak menyentuh `UserManager` (milik L-13b). Terukur di salinan HEAD (MariaDB dan MySQL 8): admin memanggil `UserManager::delete` atas instruktur yang punya kursus dengan 1 enrollment dan 1 transaksi `paid`; kursus hilang dan transaksi tersisa 0 (cascade `courses.instructor_id`), tanpa melewati `HapusKursusAman`. Itu persis "BAHAYA" butir 2 instruksi bagian 1. **Bawaan:** tidak ada perubahan kode; dokumen rilis menyatakan terang-terangan **jangan merilis L-13a sendirian**. **Bila pemilik tetap menghendaki rilis bertahap:** tambahkan penjaga sementara di `UserManager::delete` yang menolak akun yang memiliki kursus, transaksi, enrollment, atau sertifikat (pesan resmi, tanpa efek samping), dibuang saat L-13b mengganti hapus dengan Nonaktifkan. Hapus akun mandiri peserta (`DELETE /profile`) dan hapus akun peserta oleh admin tetap permanen berantai sampai L-13b.
+
+## N9. Beda 403 dan 404 pada rute kursus
+
+Pengikatan model rute (`{course}`) berjalan sebelum middleware `can:`: instruktur mendapat 404 untuk id kursus yang tidak ada dan 403 untuk kursus orang lain yang ada, pada rute edit, kurikulum, Pre/Post-Test, nilai, dan tugas. Id kursus berurutan dan kursus terbit memang publik; yang terbuka hanya keberadaan id kursus draf (bukan isinya). **Bawaan:** diterima untuk rute; aksi Livewire (`edit`, `delete`, `toggleStatus`, `viewStudents`) sudah ditutup (id tak ada = 403 bagi non-admin). **Cara menutup:** pengikatan rute khusus untuk grup kursus admin yang mengubah 404 menjadi 403 bagi pengguna yang tidak berwenang atas semua kursus.
+
+## N10. Halaman 403 polos
+
+Rute dan aksi yang ditolak memakai halaman 403 bawaan framework (berbahasa Inggris, tanpa tautan kembali). Instruktur yang menyimpan penanda `/admin/categories` kini mendarat di sana. **Bawaan:** tidak ditambah, karena `resources/views/errors/403.blade.php` berlaku untuk **semua** respons 403 aplikasi (bukan hanya panel) dan akan menimpa pesan khusus yang sudah ada. Perlu keputusan tampilan tersendiri.
