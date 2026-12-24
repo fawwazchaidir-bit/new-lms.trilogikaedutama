@@ -191,6 +191,10 @@
                 </form>
             </div>
 
+            {{-- L-13a (usulan N4): hapus akun mandiri ditolak server (403) bagi admin, instruktur, dan pemilik kursus, jadi bagian ini
+                 tidak dirender bagi mereka (Gate akun.hapus-sendiri yang sama dengan ProfileController::destroy). Tampilan bukan
+                 pengganti pemeriksaan server. --}}
+            @can('akun.hapus-sendiri')
             <!-- Danger Zone -->
             <div x-data="{ showDeleteModal: {{ $errors->userDeletion->isNotEmpty() ? 'true' : 'false' }} }" class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-red-200 dark:border-red-900">
                 <div class="flex items-center gap-2 mb-2">
@@ -334,6 +338,12 @@
                     </div>
                 </div>
             </div>
+            @else
+            <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700" data-profil-akun-staf>
+                <h3 class="font-bold text-slate-blue dark:text-white text-sm mb-2">Penghapusan Akun</h3>
+                <p class="text-slate-blue dark:text-white/60 text-sm">Akun ini tidak dapat dihapus sendiri. Hubungi admin bila akun perlu ditutup.</p>
+            </div>
+            @endcan
         </div>
     </div>
 </div>

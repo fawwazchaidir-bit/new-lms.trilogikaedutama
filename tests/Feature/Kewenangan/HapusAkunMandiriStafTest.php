@@ -91,4 +91,32 @@ class HapusAkunMandiriStafTest extends TestCase
         $this->hapusAkun($this->peserta)->assertRedirect('/');
         $this->assertTrue(Course::whereKey($this->kursus->id)->exists(), 'kursus tidak ikut terhapus');
     }
+
+    public function test_halaman_profil_staf_dan_pemilik_kursus_tidak_menampilkan_tombol_hapus_akun(): void
+    {
+        // Tampilan mengikuti Gate yang sama dengan server: tombol dan modal "Hapus Akun" yang pasti berakhir 403 tidak dirender.
+        // Pemeriksaan server (tes di atas) tetap yang menentukan.
+        $mantanPemilik = $this->makeUser('student');
+        $this->kursus->forceFill(['instructor_id' => $mantanPemilik->id])->save();
+
+        foreach ([$this->admin, $this->pemilik, $this->lain, $mantanPemilik] as $pengguna) {
+            $this->bertindakSebagai($pengguna)->get('/profile')->assertOk()
+                ->assertDontSee('Hapus Akun Saya')
+                ->assertDontSee('Hapus Akun Permanen')
+                ->assertDontSee('HAPUS AKUN')
+                ->assertDontSeeHtml('showDeleteModal')
+                ->assertSeeHtml('data-profil-akun-staf')
+                ->assertSee('Akun ini tidak dapat dihapus sendiri. Hubungi admin');
+        }
+    }
+
+    public function test_halaman_profil_peserta_dan_pengguna_tanpa_peran_tetap_menampilkan_tombol_hapus_akun(): void
+    {
+        foreach ([$this->peserta, User::factory()->create()] as $pengguna) {
+            $this->bertindakSebagai($pengguna)->get('/profile')->assertOk()
+                ->assertSee('Hapus Akun Saya')
+                ->assertSee('Hapus Akun Permanen')
+                ->assertDontSeeHtml('data-profil-akun-staf');
+        }
+    }
 }
