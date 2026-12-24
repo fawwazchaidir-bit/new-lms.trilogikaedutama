@@ -1,21 +1,32 @@
 # Usulan keputusan L-13 (hal BARU saja)
 
-Keputusan pemilik U1 sampai U8 (instruksi L-13 bagian 7 dan 8) sudah disetujui dan **tidak diulang** di sini. Dokumen ini hanya memuat hal baru yang ditemukan saat mengerjakan **L-13a** dan belum diputuskan. Untuk tiap butir, pelaksana memakai **pilihan bawaan yang paling konservatif**, melanjutkan pekerjaan, dan menuliskannya di sini supaya pemilik bisa membalik keputusan dengan perubahan kecil. Butir untuk L-13b ditambahkan pada paket itu.
+Keputusan pemilik U1 sampai U8 (instruksi L-13 bagian 7 dan 8) sudah disetujui dan **tidak diulang** di sini. Dokumen ini hanya memuat hal baru yang ditemukan saat mengerjakan **L-13a** dan belum diputuskan. Untuk tiap butir, pelaksana memakai **pilihan bawaan yang paling konservatif**, melanjutkan pekerjaan, dan menuliskannya di sini supaya pemilik bisa membalik keputusan dengan perubahan kecil. Butir untuk L-13b (N11 dan seterusnya) ditambahkan oleh paket itu di bawah; N4 dan N8 dari L-13a **ditutup** oleh L-13b (lihat catatan di barisnya) dan teks aslinya dibiarkan sebagai sejarah.
 
-Dokumen utama: `docs/paket-e/L13A-GATE-KURSUS-KATEGORI-SIDEBAR.md`.
+Dokumen utama: `docs/paket-e/L13A-GATE-KURSUS-KATEGORI-SIDEBAR.md` (L-13a) dan `docs/paket-e/L13B-SUPERADMIN-NONAKTIFKAN-AKUN.md` (L-13b).
 
 | ID | Judul | Bawaan yang diterapkan | Cara membalik |
 |---|---|---|---|
 | N1 | Definisi "aman" hapus kursus diperluas | **Diperluas** dari tiga tabel instruksi ke sepuluh | hapus nama tabel dari `HapusKursusAman::PENGHALANG_TERHUBUNG` |
 | N2 | Pemilik kursus wajib masih berperan instruktur di semua komponen kelola-isi | **Ya** | ubah `Kewenangan::pemilikKursus()` (satu baris) |
 | N3 | Konten halaman program tetap khusus admin | **Tetap admin** | ganti Gate `kursus.ubah-halaman-program` dan penjaga empat komponen |
-| N4 | Hapus akun mandiri (`DELETE /profile`) menembus penjagaan kursus | **Ditolak** bagi admin, instruktur, dan pemilik kursus | hapus pemeriksaan di `ProfileController::destroy` dan Gate `akun.hapus-sendiri` |
+| N4 | Hapus akun mandiri (`DELETE /profile`) menembus penjagaan kursus | **Ditolak** bagi admin, instruktur, dan pemilik kursus. **DITUTUP di L-13b**: digantikan N12 (403 untuk semua peran; Gate `akun.hapus-sendiri` sudah dihapus) | lihat N12 |
 | N5 | Pratinjau kelas oleh instruktur untuk kursus orang lain, termasuk draf | **Tidak diubah** | tambah Gate `kursus.pratinjau` dan ganti empat pemeriksaan |
 | N6 | Menghapus kategori yang masih dipakai kursus | **Tetap boleh** bagi admin | tambah penghalang di `CategoryManager::delete` |
 | N7 | Hapus kursus juga membersihkan `program/{id}/` | **Ya**, usaha terbaik sesudah commit | hapus satu panggilan di `HapusKursusAman::bersihkanBerkas` |
-| N8 | Rilis L-13a tanpa L-13b: hapus akun instruktur oleh admin masih menghapus kursusnya | **Jangan rilis sendirian** | tambah penjaga sementara di `UserManager::delete` (lihat N8) |
+| N8 | Rilis L-13a tanpa L-13b: hapus akun instruktur oleh admin masih menghapus kursusnya | **Jangan rilis sendirian**. **DITUTUP di L-13b**: hapus permanen akun hilang di server (`UserManager::delete` menjadi penolak, N20); branch L-13b memuat seluruh L-13a, jadi merilis L-13b adalah merilis keduanya | tidak perlu lagi (penjaga sementara tidak dibuat) |
 | N9 | Beda 403 dan 404 pada rute kursus untuk id yang tidak ada | **Diterima**, hanya di rute (aksi Livewire sudah ditutup) | pengikatan rute khusus yang mengubah 404 menjadi 403 bagi non-admin |
 | N10 | Halaman 403 berbahasa Indonesia dengan tautan kembali | **Tidak ditambah** | tambah `resources/views/errors/403.blade.php` |
+| N11 | Superadmin = dua peran tersimpan (`admin` + `superadmin`), bukan implisit | `admin` dan `superadmin` selalu terpasang bersama; `Kewenangan::superadmin()` mensyaratkan keduanya (gagal-tutup); hanya `PengelolaAkun` menulis peran | lihat N11 |
+| N12 | `DELETE /profile` menjadi penolak 403 untuk semua peran (menggantikan N4) | rute dipertahankan, 403 sebelum validasi kata sandi; bagian profil diganti penjelasan + tautan Pusat Bantuan | hapus rute (405) atau tambah alur "ajukan penutupan akun" |
+| N13 | Akun sendiri tidak dikelola lewat UserManager | aksi atas diri sendiri ditolak dengan pesan; nama, email, kata sandi lewat halaman Profil | izinkan ubah data diri di `PengelolaAkun::perbarui` |
+| N14 | Superadmin dua langkah; data superadmin lain tidak diubah lewat UserManager | jadikan superadmin hanya atas akun **admin aktif**; perintah artisan boleh akun aktif apa pun dan MENAMBAH peran | longgarkan `UserPolicy::grantSuperadmin` dan `bolehMengubahData` |
+| N15 | Migrasi peran superadmin bersyarat; `RoleMigrationSeeder` tidak diubah | peran dibuat migrasi hanya bila tabel `roles` sudah berisi; instalasi baru: `DatabaseSeeder`, layanan, atau perintah artisan | migrasi tanpa syarat + ubah dua asersi tes seeding |
+| N16 | Kode toleran skema (rilis kode sebelum migrasi) | login tidak pernah 500; fitur nonaktif ditolak dengan pesan sampai migrasi; hapus permanen sudah tertutup | hapus penjaga skema dan wajibkan migrasi dulu di SOP |
+| N17 | Jejak audit hanya di log harian + kolom `deactivated_*` | log `user.*` (id saja), retensi `LOG_DAILY_DAYS` = 14 hari | naikkan `LOG_DAILY_DAYS` atau tugas terpisah: tabel audit |
+| N18 | Pesan login khusus nonaktif hanya bila kata sandi benar; reset kata sandi tidak diblokir; permintaan Livewire sesi nonaktif dijawab efek redirect | tautan masuk dan API tetap generik | pesan khusus selalu, atau blok reset kata sandi |
+| N19 | Notifikasi aplikasi ke instruktur nonaktif ditahan; pengingat konsol, API enroll, dan checkout untuk akun nonaktif tidak diubah | `via()` kosong di dua kelas notifikasi instruktur | saring akun nonaktif di perintah pengingat dan API enroll (menyentuh kode terlarang) |
+| N20 | `UserManager::delete` dipertahankan sebagai penolak; `UserController` dan view yatim dihapus; `users:prune-guest` tidak diubah | tab lama mendapat toast, bukan HTTP 500 | hapus metode `delete`, atau ubah `PruneGuestUsers` menjadi menonaktifkan |
+| N21 | Pilihan instruktur kursus: aktif + instruktur saat ini bila nonaktif | `instructor_id` nonaktif ditolak kecuali tidak berubah | tolak simpan selama instrukturnya nonaktif, atau tambah penanda peran |
 
 ## N1. "Aman" untuk hapus kursus lebih dari tiga tabel
 
@@ -64,3 +75,56 @@ Pengikatan model rute (`{course}`) berjalan sebelum middleware `can:`: instruktu
 ## N10. Halaman 403 polos
 
 Rute dan aksi yang ditolak memakai halaman 403 bawaan framework (berbahasa Inggris, tanpa tautan kembali). Instruktur yang menyimpan penanda `/admin/categories` kini mendarat di sana. **Bawaan:** tidak ditambah, karena `resources/views/errors/403.blade.php` berlaku untuk **semua** respons 403 aplikasi (bukan hanya panel) dan akan menimpa pesan khusus yang sudah ada. Perlu keputusan tampilan tersendiri.
+
+---
+
+# Usulan baru dari L-13b (N11 sampai N21)
+
+Pelaksana L-13b menerapkan **pilihan bawaan paling konservatif** di bawah ini dan melanjutkan. Keputusan pemilik U1 sampai U8 tidak diulang. Dokumen utama: `docs/paket-e/L13B-SUPERADMIN-NONAKTIFKAN-AKUN.md`.
+
+## N11. Superadmin = dua peran tersimpan (`admin` + `superadmin`), bukan implisit
+
+Catatan penyerahan L-13a (butir 1a) menyarankan `superadmin` memenuhi pemeriksaan `admin` secara **implisit** di `Kewenangan::punyaPeran()`. Terukur: lebih dari 30 pemeriksaan admin berdiri sendiri (`role:admin` Spatie di rute, `hasRole('admin')`, `User::role('admin')`), termasuk yang **tidak boleh disentuh** paket ini: `CheckoutService` (`User::role('admin')`, daftar admin penerima notifikasi pembayaran), `FmsOutboxActions`, `FmsOutboxDetail`, dan `TransactionPolicy`. Pendekatan implisit hanya mencakup yang lewat `Kewenangan`, sehingga superadmin lolos Gate tetapi 403 di rute `role:admin` dan tidak menerima notifikasi admin. Instruksi 3.2 sendiri meminta pemasangan ganda ("Saat menjadikan superadmin, beri kedua peran"). **Bawaan:** dua peran tersimpan; jaminan "superadmin selalu juga admin" dipegang SATU penulis peran (`PengelolaAkun`, dijaga tes struktur dengan daftar putih penulis peran); `Kewenangan::superadmin()` mensyaratkan keduanya (data menyimpang tidak membuat siapa pun menjadi superadmin; perintah artisan memperbaikinya). **Cara membalik:** tambahkan `superadmin` ke `punyaPeran('admin')` (satu fungsi) **dan** ubah setiap pemakai langsung (rute `role:admin`, `hasRole`, `User::role('admin')`), termasuk berkas uang/FMS yang dilarang.
+
+## N12. `DELETE /profile` menjadi penolak 403 untuk semua peran (menggantikan N4)
+
+Keputusan U4 dan U5: tidak seorang pun menghapus permanen akun di aplikasi; penghapusan data pribadi adalah prosedur terpisah oleh superadmin/ops. **Bawaan paling konservatif, tanpa alur baru:** rute `DELETE /profile` dipertahankan (halaman profil yang dibuka sebelum rilis mendapat 403 yang jelas, bukan 405) dan menjawab 403 untuk semua peran, **sebelum** validasi kata sandi dan tanpa efek samping; bagian "Zona Bahaya/Hapus Akun" di halaman profil diganti satu kartu penjelasan (penanda `data-profil-akun-staf` dan kalimat L-13a dipertahankan) dengan tautan ke Pusat Bantuan; Gate `akun.hapus-sendiri` dihapus. **Cara membalik:** hapus rute (jawaban 405), atau tambah alur "ajukan penutupan akun" (keputusan terpisah, U5).
+
+## N13. Akun sendiri tidak dikelola lewat UserManager
+
+Terukur sebelum L-13b: admin bisa menurunkan perannya sendiri dan menghapus dirinya (penjaga lama `$id === auth()->id()` membandingkan teks dengan int, jadi id berupa teks lolos). Instruksi 3.3: tidak ada yang menonaktifkan atau mencabut dirinya. **Bawaan:** baris sendiri di daftar berlabel "Anda" tanpa tombol; semua aksi atas diri sendiri ditolak (403 sejak kebijakan bagi admin, pesan Indonesia dari layanan bagi superadmin: "Akun Anda sendiri tidak dapat dinonaktifkan", "Anda tidak dapat mencabut peran superadmin Anda sendiri"); nama, email, dan kata sandi sendiri lewat halaman Profil. Aturan diri sendiri dan superadmin terakhir dihitung di `PengelolaAkun`, bukan di `UserPolicy` (aturan keras 4: pesan jelas, tanpa efek samping). **Cara membalik:** izinkan ubah nama/email/kata sandi diri di `PengelolaAkun::perbarui`.
+
+## N14. Superadmin dua langkah; data superadmin lain tidak diubah lewat UserManager
+
+Matriks instruksi 2 hanya memberi superadmin "jadikan/cabut" pada akun superadmin; mengganti kata sandi atau email superadmin lain adalah jalur pengambilalihan. **Bawaan:** menjadikan superadmin hanya atas akun **admin aktif** lewat tombol terpisah dengan konfirmasi (bukan dropdown peran; peserta/instruktur dijadikan admin dulu); nama, email, kata sandi, dan peran superadmin lain tidak diubah lewat UserManager (hanya dinonaktifkan atau dicabut); peran `superadmin` tidak pernah bisa dipilih di formulir. Perintah artisan (saluran tepercaya ops) boleh atas akun aktif apa pun dan **menambah** peran `admin` dan `superadmin` tanpa melepas peran lain; ringkasan dan peringatan ditampilkan bila akunnya bukan admin. **Cara membalik:** longgarkan `UserPolicy::grantSuperadmin` (tingkat target) dan `bolehMengubahData`.
+
+## N15. Migrasi peran superadmin bersyarat; `RoleMigrationSeeder` tidak diubah
+
+Instruksi 3.2 meminta peran `superadmin` lewat migrasi data idempoten (`firstOrCreate`) supaya ada di produksi, dan permintaan paket ini juga menyebut seeder peran ikut mengenalnya. Terukur: migrasi **tanpa syarat** membuat `Role::count()` = 1 pada basis data tes dan mematahkan tes lama `PenjagaSeedProduksiTest::test_role_migration_seeder_dikecualikan_eksplisit_dan_tetap_jalan_di_produksi` (mengunci nol peran sebelum seeder dan tepat tiga peran sesudahnya). Aturan 2 melarang mengubah tes lama selain yang mengunci perilaku yang sengaja diubah. **Bawaan:** migrasi membuat peran **hanya bila tabel `roles` sudah berisi** (instalasi yang berjalan seperti produksi); instalasi baru memperoleh peran dari `DatabaseSeeder` (ditambah `superadmin`, tanpa akun), atau dari `PengelolaAkun` dan perintah artisan yang memakai `findOrCreate`. `RoleMigrationSeeder` dan `users.json` tidak diubah. **Cara membalik:** migrasi tanpa syarat, tambahkan `superadmin` ke `RoleMigrationSeeder`, dan ubah dua asersi tes itu (nol peran, daftar peran).
+
+## N16. Kode toleran skema (rilis kode-sebelum-migrasi)
+
+`SOP-RILIS-CPANEL` memasang kode (langkah 4) sebelum migrasi (langkah 6), sedangkan instruksi 6 menyebut migrasi dulu. **Bawaan:** keduanya aman. Kode yang terpasang sebelum migrasi: login tetap berjalan (penolakan akun nonaktif membaca atribut model, tanpa SQL ke kolom baru), fitur nonaktifkan/aktifkan/penyaring status ditolak atau disembunyikan dengan pesan "migrasi basis data belum dijalankan" (`AkunNonaktif::skemaSiap()`, pola `PostTestArchiveSchema`), dan hapus permanen **sudah tertutup sejak kode terpasang**. Urutan resmi instruksi 6 (migrasi dulu) tetap yang dianjurkan. **Cara membalik:** hapus penjaga skema dan wajibkan migrasi lebih dulu di SOP.
+
+## N17. Jejak audit hanya di log harian dan kolom `deactivated_*`
+
+Instruksi membatasi migrasi pada dua kolom dan data peran, tanpa tabel audit. **Bawaan:** peristiwa `user.created`, `user.role_changed`, `user.superadmin_granted`, `user.superadmin_revoked`, `user.deactivated`, `user.reactivated` (dan `admin.user_email_changed` yang lama) ditulis ke log dengan konteks **id saja** (pelaku, target, peran lama, peran baru; tidak pernah email, nama, atau token). Retensi log harian bawaan `LOG_DAILY_DAYS` = 14 hari, jadi perubahan peran lebih dari 14 hari lalu tidak lagi terlacak selain kolom `deactivated_at/by`. **Cara membalik:** naikkan `LOG_DAILY_DAYS` di `.env` produksi, atau tugas terpisah: tabel audit.
+
+## N18. Pesan login nonaktif hanya bila kata sandi benar; reset kata sandi tidak diblokir; sesi nonaktif di Livewire dijawab efek redirect
+
+- Pesan khusus "Akun Anda dinonaktifkan" hanya bila kata sandi **benar** (selalu tepat satu pemeriksaan kata sandi supaya waktu respons seragam); selain itu pesan umum yang sama dengan kata sandi salah. Tautan masuk dan API tetap satu respons generik. Alasan: yang tidak punya kata sandi tidak boleh tahu status akun.
+- Reset kata sandi dan verifikasi email **tidak diblokir** (tidak memberi sesi; login tetap tertolak sampai akun diaktifkan).
+- Permintaan Livewire dari sesi yang baru dinonaktifkan dijawab jawaban Livewire berisi efek `redirect` ke halaman masuk (bukan 302): terukur di Chromium, 302 diikuti `fetch` sehingga pesan sekali-baca habis terbaca dan `livewire.js` membaca halaman masuk sebagai JSON (galat konsol). Permintaan web biasa dialihkan, klien JSON lain dan unggahan mendapat 401.
+**Cara membalik:** pesan khusus selalu (membocorkan status akun), atau blok reset kata sandi.
+
+## N19. Notifikasi aplikasi ke instruktur nonaktif ditahan; pengingat konsol, API enroll, dan checkout untuk akun nonaktif tidak diubah
+
+`InstructorNewEnrollmentNotification` dan `InstructorNewSubmissionNotification` mengembalikan `via()` kosong bagi akun nonaktif (kursusnya tetap tayang dan peserta tetap mengumpulkan tugas; pemberitahuan ke akun yang tak bisa masuk tidak berguna, dan yang berkirim email tidak boleh terus bocor). `CheckoutService`, `GuestAccountService`, API enroll web utama, dan perintah pengingat massal (`RemindExpiringEnrollments`, `SendReminderNotifications`, `RemindAbandonedCheckouts`) **tidak disentuh** (kode uang/FMS dilarang, perintah massal di luar cakupan): pembelian atas email akun nonaktif membuat enrollment yang tak bisa dibuka sampai diaktifkan, dan akun peserta nonaktif masih bisa menerima email pengingat. Notifikasi pembayaran ke admin (`CheckoutService` memakai `User::role('admin')`) tetap tersimpan di basis data untuk admin nonaktif (hanya kanal `database`, tak terlihat sampai diaktifkan). **Cara membalik:** saring akun nonaktif di perintah pengingat dan API enroll (menyentuh kode yang dilarang/FMS: keputusan terpisah).
+
+## N20. `UserManager::delete` dipertahankan sebagai penolak; `UserController` dan view yatim dihapus; `users:prune-guest` tidak diubah
+
+Instruksi 3.3 membolehkan `UserManager::delete` dihapus atau dinonaktifkan di server. Terukur: metode Livewire yang dihapus menjawab HTTP 500 (`MethodNotFoundException`) pada tab lama yang masih memanggilnya. **Bawaan:** `delete()` tetap ada hanya sebagai penolak (toast "Akun tidak dapat dihapus. Gunakan Nonaktifkan...", tidak menyentuh baris apa pun, dikunci tes). `Admin\UserController` (kode mati, tanpa rute), tiga view `admin/users/*`, dan partial `delete-user-form` dihapus. Satu-satunya hapus permanen akun yang tersisa adalah perintah konsol `users:prune-guest` (akun tamu yang tak pernah dipakai; dry-run bawaan, butuh `--force` dan konfirmasi), dijaga tes pemindai dengan daftar putih satu berkas. **Cara membalik:** hapus metode `delete` (tab lama mendapat HTTP 500), atau ubah `PruneGuestUsers` menjadi menonaktifkan.
+
+## N21. Pilihan instruktur kursus: aktif + instruktur saat ini bila nonaktif
+
+Instruksi 3.7 menghendaki admin bisa memindahkan kursus lewat kolom instruktur yang sudah ada, dan form tidak rusak. **Bawaan:** pilihan = admin/instruktur **aktif**, ditambah instruktur kursus yang sedang diedit bila ia nonaktif (dilabeli "- nonaktif"); validasi `instructor_id` menolak akun nonaktif sebagai instruktur **baru** tetapi menerima nilai yang tidak berubah (kursus milik instruktur nonaktif tetap bisa disunting tanpa dipaksa pindah); penanda "Instruktur nonaktif" di daftar kursus bagi yang berhak `kursus.atur-harga`; tanpa penanda "bukan instruktur lagi" untuk mantan instruktur yang diturunkan perannya (catatan N2 L-13a). **Cara membalik:** tolak simpan selama instrukturnya nonaktif, atau tambah penanda peran.

@@ -10,6 +10,8 @@ Instruksi: `docs/INSTRUKSI-DEV-L13-PERAN-DAN-KEWENANGAN.md` (di cabang kerangka 
 >
 > Klaim "instruktur dan admin tidak bisa menghapus kursus" baru utuh sesudah L-13b. Bila pemilik tetap ingin rilis bertahap, lihat usulan N8 (penjaga sementara di `UserManager::delete`).
 
+> **Status (diperbarui oleh L-13b): ketiga jalur di atas SUDAH DITUTUP di branch L-13b.** `UserManager::delete` menjadi penolak tanpa efek (usulan N20), `DELETE /profile` menjawab 403 untuk semua peran (N12), dan `Admin\UserController` beserta view yatimnya dihapus; hapus akun diganti Nonaktifkan (U4). Branch L-13b dibuat dari ujung branch L-13a dan memuat seluruh isinya, jadi **merilis L-13b adalah merilis L-13a dan L-13b bersama**; penjaga sementara usulan N8 tidak perlu dibuat (N8 ditutup). Tiga butir di atas dan usulan N8 dipertahankan sebagai sejarah L-13a. Lihat `docs/paket-e/L13B-SUPERADMIN-NONAKTIFKAN-AKUN.md`.
+
 ## 1. Ringkasan
 
 1. **Satu sumber kewenangan.** `App\Support\Kewenangan` (nama Gate, helper peran, pendaftaran) dan `App\Policies\CoursePolicy` (logika per kursus). Didaftarkan satu baris di `AppServiceProvider::boot()`. `hasRole` hanya dipanggil di satu fungsi (`Kewenangan::punyaPeran`).
@@ -58,9 +60,9 @@ Ya = boleh. Pemilik = instruktur yang masih berperan instruktur dan tercatat seb
 | Pendapatan di dasbor | ya | tidak | tidak | tidak | `keuangan.lihat` |
 | Konten halaman program (FAQ, testimoni, profil fasilitator, flyer) | ya | tidak | tidak | tidak | `kursus.ubah-halaman-program` (usulan N3) |
 | Menu pengguna (rute dan logika akun: L-13b) | ya | tidak | tidak | tidak | `pengguna.kelola` |
-| Hapus akun mandiri | tidak (403) | tidak (403) | tidak (403) | ya sampai L-13b | `akun.hapus-sendiri` (usulan N4) |
+| Hapus akun mandiri | tidak (403) | tidak (403) | tidak (403) | ya sampai L-13b **[L-13b: tidak (403) untuk semua peran; Gate `akun.hapus-sendiri` dihapus, usulan N12]** | `akun.hapus-sendiri` (usulan N4) **[dihapus di L-13b]** |
 
-Baris akun (buat/ubah/nonaktifkan akun peserta, instruktur, admin, superadmin; hapus permanen) adalah L-13b.
+Baris akun (buat/ubah/nonaktifkan akun peserta, instruktur, admin, superadmin; hapus permanen) adalah L-13b **[diterapkan di L-13b; lihat L13B-SUPERADMIN-NONAKTIFKAN-AKUN.md bagian 3, dan kolom Superadmin dibuktikan lewat tujuh kelas tes L-13a yang dijalankan ulang dengan aktor admin = superadmin]**.
 
 ## 4. Nama Gate dan Policy
 
@@ -70,7 +72,7 @@ Konvensi: Bahasa Indonesia, huruf kecil, `{objek}.{kata-kerja}` dengan tanda hub
 |---|---|---|
 | `panel.masuk`, `kursus.lihat-daftar` | admin, instruktur | tanpa model |
 | `kursus.lihat-semua`, `kursus.buat`, `kategori.kelola`, `keuangan.lihat`, `promo.kelola`, `enrollment.kelola`, `kode-alumni.lihat`, `inhouse.kelola`, `pusat-bantuan.kelola`, `pengguna.kelola`, `kursus.ubah-halaman-program` | admin | tanpa model, satu baris per Gate di `Kewenangan::GATE_KHUSUS_ADMIN` (`kursus.buat` di `CoursePolicy::GATE`) |
-| `akun.hapus-sendiri` | bukan staf panel dan bukan pemilik kursus | usulan N4; dihapus atau diubah di L-13b |
+| `akun.hapus-sendiri` | bukan staf panel dan bukan pemilik kursus | usulan N4; **DIHAPUS di L-13b** (DELETE /profile 403 untuk semua peran, usulan N12). Gate akun L-13b: `akun.*`, `admin.kelola`, `superadmin.kelola` |
 | `kursus.ubah-info` (`update`), `kursus.kelola-isi` (`manageContent`), `kursus.nilai-peserta` (`grade`) | admin, pemilik | berargumen `Course` |
 | `kursus.usul-harga` (`proposePrice`) | admin; pemilik selama kursus belum terbit | berargumen `Course` |
 | `kursus.atur-harga` (`setPricing`), `kursus.hapus` (`delete`) | admin | argumen `Course` opsional |
@@ -244,11 +246,13 @@ Aturan penutup: tidak ada pemeriksaan peran baru di berkas yang diubah L-13a (di
 | `Livewire/HelpCenter/Index.php` (4 tempat) | admin melihat konten tidak aktif | sisa |
 | `components/admin/queue-alert.blade.php:7`, `midtrans-config-alert.blade.php:7` | banner khusus admin | sisa |
 | `components/frontend/navbar`, `mobile-menu`, `layouts/classroom` (2), `layouts/program`, `profile/edit`, `AuthenticatedSessionController:32`, `livewire/classroom/show.blade.php:260` | tautan "ke panel" dan kunci Post-Test untuk staf | sisa |
-| `MagicLinkService.php:27`, `Api/AuthController.php:38` | tautan masuk tidak untuk staf; API hanya admin | **L-13b** (login akun nonaktif) |
-| `Admin/UserManager.php`, `views/admin/users/*`, `livewire/admin/user-manager.blade.php`, `Admin/UserController.php` (mati) | akun | **L-13b** |
+| `MagicLinkService.php:27`, `Api/AuthController.php:38` | tautan masuk tidak untuk staf; API hanya admin | **L-13b** (login akun nonaktif) **[selesai di L-13b: `Kewenangan::tingkatAkun/admin`]** |
+| `Admin/UserManager.php`, `views/admin/users/*`, `livewire/admin/user-manager.blade.php`, `Admin/UserController.php` (mati) | akun | **L-13b** **[selesai: UserManager dan tampilannya memakai Gate; `UserController` dan view yatim dihapus]** |
 | `sidebar.blade.php` (blok Notifikasi dalam komentar Blade) | `@role('admin')` di dalam `{{-- --}}` | komentar mati ("belum diminta atasan") |
 
 ## 13. Catatan penyerahan untuk L-13b
+
+> **Status pelaksanaan L-13b** (rincian di `L13B-SUPERADMIN-NONAKTIFKAN-AKUN.md`): butir 1 sampai 12 diterapkan. Penyimpangan yang disengaja dan dicatat sebagai usulan: butir 1(a) **superadmin tidak implisit** melainkan dua peran tersimpan (N11, karena lebih dari 30 pemeriksaan `admin` berdiri sendiri, sebagian di berkas uang/FMS yang dilarang); butir 2/3 aturan "bukan diri sendiri" dan "bukan superadmin terakhir" dihitung di layanan `PengelolaAkun` dengan pesan Indonesia, bukan di `UserPolicy` (N13); butir 4 `UserManager` memakai `MewajibkanGate('pengguna.kelola')` (bukan `RequiresAdmin`) supaya rute, menu, dan komponen memakai satu nama Gate; butir 5 `DELETE /profile` menjadi 403 untuk semua peran (N12); butir 11 rute pengguna sudah `can:pengguna.kelola`.
 
 1. **Peran.** Tambah `Kewenangan::PERAN_SUPERADMIN = 'superadmin'`. Ubah **satu** fungsi, `Kewenangan::punyaPeran()`: (a) `superadmin` memenuhi pemeriksaan `admin` (jangan bergantung pada pemasangan ganda), (b) kembalikan false bila akun nonaktif (`deactivated_at`) sebagai pertahanan berlapis untuk sesi yang sudah hidup. Seluruh kode L-13a (Gate, policy, trait, sidebar, tes) ikut tanpa diubah.
 2. **Gate baru** lewat metode terpisah `daftarkanAkun()` yang dipanggil dari `Kewenangan::daftarkan()`: `admin.kelola` (superadmin), `superadmin.kelola` (superadmin; bukan diri sendiri dan bukan superadmin terakhir dihitung di `UserPolicy`, bukan di Gate). `pengguna.kelola` sudah ada untuk menu dan rute; tidak diubah.
@@ -264,6 +268,8 @@ Aturan penutup: tidak ada pemeriksaan peran baru di berkas yang diubah L-13a (di
 12. **Hapus akun oleh admin (`UserManager::delete`)** masih menghapus berantai, termasuk kursus milik instruktur (bagian Rilis). Penggantinya (Nonaktifkan, U4) adalah penutup bahaya yang tersisa dan wajib terpasang sebelum rilis.
 
 ## 14. Langkah rilis dan rollback (cPanel tanpa SSH)
+
+> **[Berlaku untuk L-13a berdiri sendiri. L-13b menambah DUA migrasi dan perintah artisan; langkah rilis gabungan L-13a + L-13b ada di `L13B-SUPERADMIN-NONAKTIFKAN-AKUN.md` bagian 14 dan itulah yang dipakai.]**
 
 - **Tanpa migrasi, tanpa data peran.** Deploy kode, lalu kosongkan cache tampilan (`storage/framework/views`, prosedur `SOP-RILIS-CPANEL.md`) karena Blade sidebar, dasbor, dan kursus berubah. `public/build` tidak perlu dibangun ulang (tanpa kelas Tailwind baru).
 - Cache izin Spatie tidak berubah (tidak ada peran atau izin baru); `php artisan permission:cache-reset` tidak diperlukan oleh L-13a.
@@ -290,9 +296,9 @@ Riwayat: suite penuh pertama (sebelum perbaikan tinjauan) 5146 lulus di kedua DB
 - **Balapan hapus kursus vs pembelian bersamaan** hanya dirancang (kunci baris + FK) dan diuji lewat pernyataan `FOR UPDATE` dan rollback; perilaku di bawah beban konkuren sungguhan tidak diukur.
 - **Bundel produksi Tailwind:** diperiksa terhadap `public/build/assets/*.css` di repo, bukan terhadap bundel yang sedang berjalan di produksi.
 - **Replay snapshot dan `can:` persisten** bergantung pada Livewire 3.7.3; versi lain dapat berbeda (lapis komponen tetap menjaga).
-- **Kolom Superadmin:** belum ada peran superadmin di L-13a; bila L-13b menyimpang dari "superadmin selalu memegang admin", tes L-13a tidak akan menangkapnya.
+- **Kolom Superadmin:** belum ada peran superadmin di L-13a; bila L-13b menyimpang dari "superadmin selalu memegang admin", tes L-13a tidak akan menangkapnya. **[L-13b: ditutup. Tujuh kelas tes L-13a dijalankan ulang tanpa disalin dengan aktor `admin` = superadmin (dua peran tersimpan), 350 tes, lulus di MariaDB dan MySQL 8.]**
 - **Peran dicabut di tengah sesi pada HTTP nyata:** diuji pada komponen Livewire uji dan replay snapshot, bukan pada dua sesi peramban sungguhan.
-- **Hapus akun berantai tetap terbuka sampai L-13b** (bagian Rilis dan usulan N8): `UserManager::delete` (instruktur dan peserta) dan `DELETE /profile` peserta masih menghapus kursus, transaksi, enrollment, dan sertifikat lewat cascade. Diukur, tidak diperbaiki di paket ini.
+- **Hapus akun berantai tetap terbuka sampai L-13b** (bagian Rilis dan usulan N8): `UserManager::delete` (instruktur dan peserta) dan `DELETE /profile` peserta masih menghapus kursus, transaksi, enrollment, dan sertifikat lewat cascade. Diukur, tidak diperbaiki di paket ini. **[L-13b: ditutup; hapus permanen akun tidak ada lagi di aplikasi.]**
 - **Beda 403/404 pada rute kursus** (usulan N9) tidak ditutup; hanya aksi Livewire yang ditutup.
 - **Pembacaan lintas instruktur** (kelas draf, unduhan dokumen dan tugas pelajaran kursus orang lain, usulan N5) tidak diubah; terukur HTTP 200.
 - **Tampilan profil dan daftar kursus** diperiksa di Chromium 1366x768 saja (tidak di 390 px dan tidak dalam mode gelap).
