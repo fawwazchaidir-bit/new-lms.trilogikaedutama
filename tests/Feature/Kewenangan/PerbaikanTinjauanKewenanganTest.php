@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Course;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -42,7 +43,7 @@ class PerbaikanTinjauanKewenanganTest extends TestCase
         ];
     }
 
-    /** @dataProvider aksiBerid */
+    #[DataProvider('aksiBerid')]
     public function test_non_admin_mendapat_403_untuk_id_ada_orang_lain_maupun_tidak_ada(string $aksi): void
     {
         $milikLain = $this->makeCourse($this->lain, ['title' => 'Milik Instruktur Lain', 'slug' => 'milik-instruktur-lain']);
@@ -69,7 +70,7 @@ class PerbaikanTinjauanKewenanganTest extends TestCase
         $this->assertTrue(Course::whereKey($milikLain->id)->exists());
     }
 
-    /** @dataProvider aksiBerid */
+    #[DataProvider('aksiBerid')]
     public function test_admin_pada_id_tak_ada_mendapat_toast_tanpa_galat_dan_tanpa_efek_samping(string $aksi): void
     {
         $sebelum = $this->hitungBaris();

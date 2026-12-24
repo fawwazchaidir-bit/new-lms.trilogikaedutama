@@ -26,7 +26,7 @@ class CourseEdit extends Component
 
     // Tidak #[Locked]: tes lama (AdminThumbnailTamperCourseEditTest) mengunci pesan "Can't set model properties directly" untuk
     // penulisan atribut model dari klien. Livewire sudah menolak penulisan atribut itu (tanpa aturan validasi) dan id model tidak
-    // bisa dialihkan (probe P8b desain L-13a); kewenangan dibaca ulang di setiap permintaan oleh MengotorisasiKursus.
+    // bisa dialihkan dari klien (diukur saat desain L-13a); kewenangan dibaca ulang di setiap permintaan oleh MengotorisasiKursus.
     public Course $course;
 
     // Form state
