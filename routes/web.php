@@ -119,13 +119,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     });
 
+    // L-13b: pengelolaan akun lewat Gate `pengguna.kelola` (satu nama Gate dengan menu dan komponen UserManager), bukan role:admin.
+    // Superadmin lolos karena Gate itu = admin, dan superadmin selalu juga memegang peran admin. Kewenangan per akun (target,
+    // tingkat, diri sendiri, superadmin terakhir) ada di UserPolicy dan App\Services\PengelolaAkun, dan diperiksa lagi di setiap
+    // permintaan Livewire (middleware rute tidak berjalan di /livewire/update).
+    Route::prefix('admin')->name('admin.')->middleware(['can:pengguna.kelola'])->group(function () {
+        Route::get('users', \App\Livewire\Admin\UserManager::class)->name('users.index');
+
+        // Pengalih lama: pembuatan dan pengubahan akun dilakukan lewat modal di halaman daftar.
+        Route::get('users/create', function () {
+            return redirect()->route('admin.users.index');
+        })->name('users.create');
+        Route::get('users/{user}/edit', function () {
+            return redirect()->route('admin.users.index');
+        })->name('users.edit');
+    });
+
     // Routes only accessible by Admin
     Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
         // Categories Management (Livewire). L-13a: khusus admin (sebelumnya di grup admin|instruktur); instruktur 403.
         Route::get('categories', \App\Livewire\Admin\CategoryManager::class)->name('categories.index')->middleware('can:kategori.kelola');
-
-        // User Management (Admin only)
-        Route::get('users', \App\Livewire\Admin\UserManager::class)->name('users.index');
 
         // Manual Enrollment (Admin only)
         Route::get('enrollments', \App\Livewire\Admin\ManualEnrollment::class)->name('enrollments.index');
@@ -154,13 +167,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Paket E (E8): daftar permintaan penawaran In-House + ekspor CSV. Hanya admin (berisi data pribadi).
         Route::get('inhouse-requests', \App\Livewire\Admin\InhouseRequestManager::class)->name('inhouse-requests.index');
         Route::get('inhouse-requests/export', [\App\Http\Controllers\Admin\InhouseRequestExportController::class, 'export'])->name('inhouse-requests.export');
-
-        Route::get('users/create', function () {
-            return redirect()->route('admin.users.index');
-        })->name('users.create');
-        Route::get('users/{user}/edit', function () {
-            return redirect()->route('admin.users.index');
-        })->name('users.edit');
 
         // Notification Settings (disabled - belum diminta atasan)
         // Route::get('notification-settings', function () {
