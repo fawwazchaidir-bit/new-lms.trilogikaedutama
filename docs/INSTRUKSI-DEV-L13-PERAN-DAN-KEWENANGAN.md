@@ -58,11 +58,10 @@ Keterangan: ✅ boleh · 🔸 boleh, terbatas pada kursus yang `instructor_id`-n
 | Kategori (buat, ubah, hapus) | ✅ | ✅ | ❌ | ❌ |
 | Transaksi, ekspor, outbox FMS, promo, enrollment manual, kode alumni, In-House, pusat bantuan | ✅ | ✅ | ❌ | ❌ |
 | Pendapatan di dashboard | ✅ | ✅ | ❌ (sudah) | ❌ |
-| **Akun peserta dan instruktur**: buat, ubah, arsipkan | ✅ | ✅ | ❌ | ❌ |
+| **Akun peserta dan instruktur**: buat, ubah, nonaktifkan | ✅ | ✅ | ❌ | ❌ |
 | Mengubah peran peserta ⇄ instruktur | ✅ | ✅ | ❌ | ❌ |
-| **Akun admin**: buat, ubah, arsipkan, jadikan/cabut admin | ✅ | ❌ | ❌ | ❌ |
+| **Akun admin**: buat, ubah, nonaktifkan, jadikan/cabut admin | ✅ | ❌ | ❌ | ❌ |
 | Akun superadmin: jadikan/cabut superadmin | ✅ (bukan diri sendiri, bukan superadmin terakhir) | ❌ | ❌ | ❌ |
-| **Arsipkan akun** (pengganti hapus) | ✅ semua kecuali diri sendiri & superadmin terakhir | ✅ peserta & instruktur | ❌ | ❌ |
 | **Hapus permanen akun** | ❌ di aplikasi (§3.3) | ❌ | ❌ | ❌ |
 
 ## 3. Yang harus dibuat
@@ -88,38 +87,27 @@ Keterangan: ✅ boleh · 🔸 boleh, terbatas pada kursus yang `instructor_id`-n
   - mencatat log `user.superadmin_granted` (id pelaku = `console`, id target).
 - **Penjaga:**
   - superadmin tidak bisa mencabut peran superadmin miliknya sendiri;
-  - superadmin terakhir tidak bisa dicabut atau diarsipkan;
+  - superadmin terakhir tidak bisa dicabut atau dinonaktifkan;
   - semua perubahan peran admin/superadmin dicatat di log (id pelaku, id target, peran lama → baru).
 
-### 3.3 Akun: arsipkan, bukan hapus (keputusan pemilik U4)
+### 3.3 Akun: nonaktifkan, bukan hapus
 
-Istilah di aplikasi: **"Arsipkan akun"** dan **"Pulihkan akun"**. Pemilik menetapkan: akun tidak pernah dihapus permanen; akun **diarsipkan** = **tidak bisa login dan tidak tampil di publik**, sementara datanya tetap utuh.
-
-- **Tombol "Hapus" di `UserManager` diganti "Arsipkan" / "Pulihkan".**
-  - Migrasi aditif: `users.archived_at` (nullable timestamp) dan `users.archived_by` (nullable FK ke users, `nullOnDelete`).
-  - Sediakan scope `User::active()` / `User::archived()`.
-- **Akun yang diarsipkan tidak bisa masuk:**
-  - login kata sandi, magic link, dan API token ditolak dengan pesan umum ("Akun tidak aktif. Hubungi admin.");
-  - sesi aktif dan token diputus saat diarsipkan (pola `revokeAccessAfterEmailChange` sudah ada di `UserManager`).
-- **Akun yang diarsipkan tidak tampil di publik:**
-  - **Profil instruktur di halaman program** (`ProgramPage`, sekitar baris 458, blok profil instruktur) **disembunyikan** bila instrukturnya diarsipkan. Kursusnya tetap tayang (§3.7).
-  - Tidak muncul di daftar atau pencarian publik mana pun yang menampilkan nama pengguna, bila ada (developer memeriksa semua view publik dan mencatatnya di PR).
-  - **Di panel admin:** daftar pengguna menyembunyikan akun arsip secara bawaan, dengan filter **"Arsip"** untuk melihatnya. Akun arsip juga tidak muncul di pilihan instruktur kursus dan enrollment manual.
-- **Yang TETAP berlaku untuk akun arsip** (bukti dan riwayat, bukan tampilan profil):
-  - transaksi, kwitansi, enrollment, nilai, tugas, sertifikat, dan kursus miliknya tidak tersentuh;
-  - **verifikasi sertifikat publik** (`/certificate/validate`) tetap menyatakan sertifikat sah dengan nama tersamar seperti sekarang (`MaskName`), karena sertifikat adalah bukti kompetensi milik peserta;
-  - laporan keuangan, ekspor transaksi, dan outbox FMS tetap memuat transaksinya.
-- **Siapa mengarsipkan siapa:**
-  - Admin hanya akun peserta dan instruktur;
-  - Superadmin semua akun kecuali dirinya sendiri dan superadmin terakhir;
-  - tidak ada yang bisa mengarsipkan dirinya sendiri.
-  - Pulihkan mengikuti aturan yang sama.
-  - Setiap arsip/pulihkan dicatat di log (id pelaku, id target, peran target).
-- **Hapus permanen dihilangkan dari aplikasi.** `UserManager::delete` dihapus atau ditolak di server, bukan hanya disembunyikan di tampilan. Penghapusan data pribadi atas permintaan pengguna menjadi prosedur terpisah (U5).
+- **Tombol "Hapus" di `UserManager` diganti "Nonaktifkan" / "Aktifkan kembali".**
+  - Migrasi aditif: `users.deactivated_at` (nullable timestamp) dan `users.deactivated_by` (nullable FK ke users, `nullOnDelete`).
+- **Akun nonaktif:**
+  - tidak bisa login, baik kata sandi, magic link, maupun API token;
+  - sesi aktifnya diputus (pola `revokeAccessAfterEmailChange` sudah ada di `UserManager`);
+  - tidak muncul di pilihan instruktur kursus.
+  - **Data tetap utuh:** transaksi, enrollment, sertifikat, nilai, dan kursus miliknya tidak tersentuh, dan sertifikat tetap bisa diverifikasi.
+- **Siapa menonaktifkan siapa:**
+  - Admin hanya untuk akun peserta dan instruktur;
+  - Superadmin untuk semua akun kecuali dirinya sendiri dan superadmin terakhir;
+  - tidak ada yang bisa menonaktifkan dirinya sendiri.
+- **Hapus permanen dihilangkan dari aplikasi.** `UserManager::delete` dihapus atau dinonaktifkan di server, bukan hanya disembunyikan di tampilan. Penghapusan data pribadi atas permintaan pengguna (bila suatu saat diperlukan) menjadi prosedur terpisah (U5).
 - **Validasi peran di `UserManager`:**
   - Admin hanya bisa memilih `student` atau `instructor`;
   - Superadmin bisa memilih `student`, `instructor`, `admin`, dan menjadikan/cabut superadmin;
-  - Admin tidak bisa membuka, mengubah, atau mengarsipkan akun admin/superadmin. Tombolnya tidak tampil, dan **server menolak (403)** bila dipaksa.
+  - Admin tidak bisa membuka, mengubah, atau menonaktifkan akun admin/superadmin. Tombolnya tidak tampil, dan **server menolak (403)** bila dipaksa.
 - `app/Http/Controllers/Admin/UserController.php` (kode lama, tidak punya rute) **dihapus**, atau diberi komentar bahwa ia mati, supaya tidak dipakai ulang tanpa penjaga.
 
 ### 3.4 Kursus: instruktur tidak bisa menghapus; admin hanya bila aman
@@ -141,20 +129,19 @@ Istilah di aplikasi: **"Arsipkan akun"** dan **"Pulihkan akun"**. Pemilik meneta
 
 - Tidak ada perubahan perilaku. Pastikan lewat test bahwa peserta mendapat **403** di setiap rute `/admin/*` dan setiap komponen Livewire admin, termasuk lewat panggilan `/livewire/update` langsung.
 
-### 3.7 Akun instruktur yang diarsipkan
+### 3.7 Akun instruktur yang dinonaktifkan
 
 - Kursus miliknya **tetap tayang**, dan peserta tetap belajar.
-- Profil instrukturnya tidak tampil di halaman program (§3.3).
-- Admin melihat penanda "instruktur diarsipkan" di daftar kursus, dan bisa memindahkan kursus ke instruktur lain lewat kolom instruktur yang sudah ada.
+- Admin melihat penanda "instruktur nonaktif" di daftar kursus, dan bisa memindahkan kursus ke instruktur lain lewat kolom instruktur yang sudah ada.
 
 ## 4. Batasan
 
 - **Tidak menyentuh kode uang D3** (`CheckoutService::applyGatewayStatus`, `applyOldCodePayment`, `flagDuplicatePayment`, `Transaction::booted`, dan lain-lain), `Enrollment.php`, maupun pengiriman FMS.
-- Migrasi hanya **aditif**: kolom `archived_at`/`archived_by` di `users`, plus data peran `superadmin`. **Jangan mengubah FK cascade yang ada** di rilis ini (U6).
-- **Jangan mengubah test lama**, kecuali test yang memang mengunci perilaku yang sengaja diubah: hapus akun menjadi arsipkan, instruktur menghapus/membuat kursus, instruktur mengelola kategori. Sebutkan satu per satu di PR beserta alasannya.
+- Migrasi hanya **aditif**: kolom `deactivated_*`, plus data peran `superadmin`. **Jangan mengubah FK cascade yang ada** di rilis ini (U6).
+- **Jangan mengubah test lama**, kecuali test yang memang mengunci perilaku yang sengaja diubah: hapus akun menjadi nonaktifkan, instruktur menghapus/membuat kursus, instruktur mengelola kategori. Sebutkan satu per satu di PR beserta alasannya.
 - Bila pekerjaan terlalu besar untuk satu PR, pecah menjadi:
   - **L-13a:** Gate/Policy, kursus, kategori, sidebar;
-  - **L-13b:** superadmin dan arsip akun.
+  - **L-13b:** superadmin dan nonaktifkan akun.
   - Keduanya harus menutup "BAHAYA" §1 sebelum dirilis.
 
 ## 5. Test minimum
@@ -169,29 +156,25 @@ Istilah di aplikasi: **"Arsipkan akun"** dan **"Pulihkan akun"**. Pemilik meneta
    - admin menghapus kursus kosong: berhasil.
 3. **Kategori:** instruktur memanggil `CategoryManager::delete` lewat Livewire: 403.
 4. **Akun:**
-   - admin mencoba mengarsipkan/mengubah admin lain: 403;
+   - admin mencoba menonaktifkan/mengubah admin lain: 403;
    - admin memberi peran `admin` lewat payload palsu: ditolak validasi;
-   - superadmin mengarsipkan admin: berhasil;
-   - akun arsip tidak bisa login (kata sandi, magic link, API), dan sesinya terputus;
-   - transaksi, enrollment, dan sertifikat akun itu tetap ada;
-   - verifikasi sertifikat akun arsip tetap sah;
-   - **instruktur yang diarsipkan:** blok profilnya tidak tampil di halaman program, dan kursusnya tetap tayang;
-   - akun arsip tidak muncul di daftar pengguna bawaan maupun di pilihan instruktur, tetapi muncul di filter "Arsip";
-   - pulihkan akun mengembalikan login dan tampilan profil.
+   - superadmin menonaktifkan admin: berhasil;
+   - akun nonaktif tidak bisa login (kata sandi, magic link, API);
+   - transaksi, enrollment, dan sertifikat akun itu tetap ada.
 5. **Superadmin:**
    - perintah artisan menjadikan superadmin, dengan peran admin ikut terpasang;
-   - superadmin terakhir tidak bisa dicabut atau diarsipkan;
+   - superadmin terakhir tidak bisa dicabut atau dinonaktifkan;
    - superadmin tidak bisa mencabut dirinya sendiri.
 6. **Tidak ada hapus permanen:** memanggil aksi hapus akun lama lewat Livewire tidak menghapus baris `users`.
-7. **Instruktur diarsipkan:** kursusnya tetap tayang, dan peserta tetap bisa membuka kelas.
+7. **Instruktur nonaktif:** kursusnya tetap tayang, dan peserta tetap bisa membuka kelas.
 8. Seluruh suite lulus di MySQL 8, dan GitHub CI hijau.
 
 ## 6. Langkah rilis (untuk checklist)
 
 - **Sebelum deploy:** tentukan email superadmin pertama, yaitu akun pemilik.
-- **Urutan:** migrasi (kolom arsip + peran superadmin) → kode → `php artisan pengguna:jadikan-superadmin <email pemilik>` → `php artisan permission:cache-reset`.
+- **Urutan:** migrasi (kolom nonaktif + peran superadmin) → kode → `php artisan pengguna:jadikan-superadmin <email pemilik>` → `php artisan permission:cache-reset`.
 - **Sesudah deploy:**
-  - cek daftar akun admin yang ada; admin yang tidak lagi aktif diarsipkan oleh superadmin;
+  - cek daftar akun admin yang ada; admin yang tidak lagi aktif dinonaktifkan oleh superadmin;
   - cek instruktur yang ada; kursus yang dulu mereka buat tetap milik mereka.
 
 ## 7. Untuk dikonfirmasi pemilik (default = saran auditor)
@@ -201,7 +184,7 @@ Istilah di aplikasi: **"Arsipkan akun"** dan **"Pulihkan akun"**. Pemilik meneta
 | **U1** | Kewenangan ditulis di kode (Gate/Policy), bukan diatur lewat tabel permission di halaman admin | **Ya**: lebih aman dan teruji; mengubah kewenangan = PR kecil |
 | **U2** | Instruktur **tidak bisa membuat kursus baru**; admin yang membuat dan menetapkan instruktur | **Ya**: katalog, harga, dan kode FMS tetap di tangan admin |
 | **U3** | Instruktur tetap boleh menghapus modul, pelajaran, dan soal di kursus miliknya (aturan riwayat/arsip yang ada tetap berlaku) | **Ya** |
-| **U4** | Akun tidak pernah dihapus permanen dari aplikasi; diganti **Arsipkan** (tidak bisa login, tidak tampil di publik) | **Ya**: hapus permanen sekarang ikut menghapus transaksi dan sertifikat |
+| **U4** | Akun tidak pernah dihapus permanen dari aplikasi; diganti **Nonaktifkan** | **Ya**: hapus permanen sekarang ikut menghapus transaksi dan sertifikat |
 | **U5** | Permintaan penghapusan data pribadi (bila ada) ditangani lewat prosedur terpisah oleh superadmin/ops | Ya, di luar L-13 |
 | **U6** | FK cascade lama (transaksi, enrollment ikut terhapus) tidak diubah di L-13; cukup ditutup jalurnya di aplikasi | Ya; perubahan skema FK menjadi tugas terpisah bila perlu |
 | **U7** | Admin boleh mengubah peserta ⇄ instruktur; hanya superadmin yang bisa menjadikan atau mencabut admin | **Ya** |
@@ -209,8 +192,9 @@ Istilah di aplikasi: **"Arsipkan akun"** dan **"Pulihkan akun"**. Pemilik meneta
 
 ## 8. Keputusan pemilik (24 Des 2026)
 
-Pemilik **menyetujui U1–U8**, dengan penegasan berikut:
-- **U4:** "dinonaktifkan" = **diarsipkan**: akun tidak bisa login dan **tidak tampil di publik**, datanya tetap utuh. Rincian di §3.3, termasuk yang tetap berlaku (transaksi, sertifikat, verifikasi sertifikat).
+Pemilik **menyetujui U1–U8** sesuai default di §7:
+- **U4:** akun tidak pernah dihapus permanen, diganti **Nonaktifkan akun** sesuai §3.3. Akun nonaktif tidak bisa login, sesinya diputus, dan tidak muncul di pilihan instruktur. Semua data (transaksi, enrollment, sertifikat, nilai, kursus) tetap utuh. Bisa diaktifkan kembali.
+  - Pemilik sempat menimbang istilah "arsipkan" (termasuk menyembunyikan profil dari publik), lalu **kembali ke "Nonaktifkan"**. **Jangan** menambah aturan sembunyi-dari-publik di L-13.
 - **U8:** superadmin pertama = **akun pemilik (Fawwaz)**. Emailnya diberikan pemilik langsung ke ops saat deploy, tidak ditulis di repo.
 
 Developer **tidak perlu** menulis `USULAN-KEPUTUSAN-L13.md` untuk butir-butir ini. File itu hanya untuk penyimpangan baru.
