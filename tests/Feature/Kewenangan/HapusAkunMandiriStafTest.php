@@ -10,9 +10,12 @@ use Tests\TestCase;
 /**
  * L-13a (usulan N4): hapus akun mandiri (DELETE /profile) adalah hapus permanen berantai. Terukur sebelum L-13a: instruktur yang
  * menghapus akunnya membuat semua kursus miliknya ikut terhapus (courses.instructor_id cascade), sehingga jalan ini menembus
- * larangan "instruktur tidak bisa menghapus kursus". Admin, instruktur, dan pemilik kursus kini ditolak (403) SEBELUM validasi kata
- * sandi dan tanpa efek samping. Peserta tidak berubah sampai L-13b mengganti hapus permanen dengan Nonaktifkan (keputusan U4);
- * ProfileTest lama (pengguna tanpa peran) tetap lulus tanpa diubah.
+ * larangan "instruktur tidak bisa menghapus kursus". Admin, instruktur, dan pemilik kursus ditolak (403) SEBELUM validasi kata
+ * sandi dan tanpa efek samping.
+ *
+ * L-13b (keputusan U4, usulan N12): hapus permanen tidak ada lagi untuk SIAPA PUN. Empat tes untuk peserta dan pengguna tanpa peran
+ * di bawah SENGAJA diubah (sebelumnya mengunci "peserta tetap bisa menghapus akunnya sampai L-13b"): kini 403 untuk semua peran,
+ * dan baris users, transaksi, enrollment, serta sertifikat tetap. Empat tes untuk staf dan pemilik kursus tidak berubah.
  */
 class HapusAkunMandiriStafTest extends TestCase
 {
@@ -65,31 +68,41 @@ class HapusAkunMandiriStafTest extends TestCase
         $this->hapusAkun($this->pemilik, '')->assertForbidden();
     }
 
-    public function test_peserta_tetap_bisa_menghapus_akunnya_sendiri_sampai_l13b(): void
+    public function test_peserta_ditolak_menghapus_akunnya_sendiri(): void
     {
-        $this->hapusAkun($this->peserta)->assertRedirect('/');
+        $this->enroll($this->peserta, $this->kursus);
+        $this->tambahTransaksi($this->kursus, $this->peserta, 'paid');
+        $this->tambahSertifikat($this->kursus, $this->peserta);
+        $sebelum = $this->hitungBaris();
 
-        $this->assertFalse(User::whereKey($this->peserta->id)->exists());
+        $this->hapusAkun($this->peserta)->assertForbidden();
+
+        $this->assertTrue(User::whereKey($this->peserta->id)->exists());
+        $this->assertSame($sebelum, $this->hitungBaris(), 'transaksi, enrollment, dan sertifikat peserta tidak ikut terhapus');
     }
 
-    public function test_pengguna_tanpa_peran_tetap_bisa_dan_kata_sandi_salah_tetap_galat_validasi(): void
+    public function test_pengguna_tanpa_peran_ditolak_untuk_kata_sandi_salah_maupun_benar(): void
     {
         $tanpaPeran = User::factory()->create();
 
-        $this->hapusAkun($tanpaPeran, 'salah')->assertSessionHasErrorsIn('userDeletion', 'password');
+        // Kata sandi salah: 403 (bukan galat validasi); kata sandi benar: 403 juga. Akunnya tetap ada.
+        $this->hapusAkun($tanpaPeran, 'salah')->assertForbidden();
         $this->assertTrue(User::whereKey($tanpaPeran->id)->exists());
 
-        $this->hapusAkun($tanpaPeran)->assertRedirect('/');
-        $this->assertFalse(User::whereKey($tanpaPeran->id)->exists());
+        $this->hapusAkun($tanpaPeran)->assertForbidden();
+        $this->assertTrue(User::whereKey($tanpaPeran->id)->exists());
     }
 
-    public function test_peserta_bukan_pemilik_kursus_dan_peserta_yang_pernah_membeli_tidak_terpengaruh(): void
+    public function test_peserta_bukan_pemilik_kursus_dan_peserta_yang_pernah_membeli_juga_ditolak(): void
     {
-        // Peserta dengan enrollment tidak memiliki kursus mana pun: jalur N4 hanya menyentuh staf dan pemilik kursus.
+        // Peserta dengan enrollment tidak memiliki kursus mana pun; tetap ditolak (hapus permanen tidak ada untuk siapa pun).
         $this->enroll($this->peserta, $this->kursus);
 
-        $this->hapusAkun($this->peserta)->assertRedirect('/');
+        $this->hapusAkun($this->peserta)->assertForbidden();
+
+        $this->assertTrue(User::whereKey($this->peserta->id)->exists());
         $this->assertTrue(Course::whereKey($this->kursus->id)->exists(), 'kursus tidak ikut terhapus');
+        $this->assertSame(1, $this->kursus->enrollments()->count(), 'enrollment tetap');
     }
 
     public function test_halaman_profil_staf_dan_pemilik_kursus_tidak_menampilkan_tombol_hapus_akun(): void
@@ -110,13 +123,18 @@ class HapusAkunMandiriStafTest extends TestCase
         }
     }
 
-    public function test_halaman_profil_peserta_dan_pengguna_tanpa_peran_tetap_menampilkan_tombol_hapus_akun(): void
+    public function test_halaman_profil_peserta_dan_pengguna_tanpa_peran_tidak_menampilkan_tombol_hapus_akun(): void
     {
+        // L-13b: tombol dan modal hapus akun hilang untuk semua peran; yang tampil kartu penjelasan dan tautan Pusat Bantuan.
         foreach ([$this->peserta, User::factory()->create()] as $pengguna) {
             $this->bertindakSebagai($pengguna)->get('/profile')->assertOk()
-                ->assertSee('Hapus Akun Saya')
-                ->assertSee('Hapus Akun Permanen')
-                ->assertDontSeeHtml('data-profil-akun-staf');
+                ->assertDontSee('Hapus Akun Saya')
+                ->assertDontSee('Hapus Akun Permanen')
+                ->assertDontSee('HAPUS AKUN')
+                ->assertDontSeeHtml('showDeleteModal')
+                ->assertSeeHtml('data-profil-akun-staf')
+                ->assertSee('Akun ini tidak dapat dihapus sendiri. Hubungi admin')
+                ->assertSee(route('help-center.index'));
         }
     }
 }
