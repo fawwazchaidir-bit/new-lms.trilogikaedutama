@@ -9,7 +9,7 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-{{ $isInstructor ? '3' : '4' }} gap-6 mb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-{{ Gate::allows('keuangan.lihat') ? '4' : '3' }} gap-6 mb-8">
         <!-- Total Courses -->
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <div class="flex items-center justify-between mb-4">
@@ -68,8 +68,8 @@
             <p class="text-gray-500 text-sm mt-1">Total Pendaftaran</p>
         </div>
 
-        <!-- Revenue (Admin only) -->
-        @if(!$isInstructor)
+        <!-- Pendapatan: hanya pemegang Gate keuangan.lihat (admin) -->
+        @can('keuangan.lihat')
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                 <div class="flex items-center justify-between mb-4">
                     <div class="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
@@ -88,7 +88,7 @@
                 </h3>
                 <p class="text-gray-500 text-sm mt-1">Total Pemasukan</p>
             </div>
-        @endif
+        @endcan
     </div>
 
     <!-- Main Content - Responsive layout -->
@@ -198,6 +198,8 @@
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                 <h2 class="text-sm font-bold text-gray-800 mb-4">Aksi Cepat</h2>
                 <div class="flex flex-col gap-2">
+                    {{-- L-13a: instruktur tidak membuat kursus (U2) dan tidak mengelola kategori; mereka mendapat tautan ke kursus miliknya. --}}
+                    @can('kursus.buat')
                     <a href="{{ route('admin.courses.index') }}"
                         class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors group">
                         <div
@@ -209,6 +211,20 @@
                         </div>
                         <span class="font-medium text-gray-700">Tambah Kursus Baru</span>
                     </a>
+                    @else
+                    <a href="{{ route('admin.courses.index') }}"
+                        class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors group">
+                        <div
+                            class="w-10 h-10 bg-indigo-50 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 transition-colors">
+                            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+                            </svg>
+                        </div>
+                        <span class="font-medium text-gray-700">Kelola Kursus Saya</span>
+                    </a>
+                    @endcan
+                    @can('kategori.kelola')
                     <a href="{{ route('admin.categories.index') }}"
                         class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors group">
                         <div
@@ -221,7 +237,8 @@
                         </div>
                         <span class="font-medium text-gray-700">Kelola Kategori</span>
                     </a>
-                    @if(!$isInstructor)
+                    @endcan
+                    @can('pengguna.kelola')
                         <a href="{{ route('admin.users.index') }}"
                             class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors group">
                             <div
@@ -234,7 +251,7 @@
                             </div>
                             <span class="font-medium text-gray-700">Kelola Pengguna</span>
                         </a>
-                    @endif
+                    @endcan
                 </div>
             </div>
 

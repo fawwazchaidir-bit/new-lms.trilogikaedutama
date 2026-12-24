@@ -14,13 +14,19 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use App\Support\PublicDiskCleanup;
+use App\Livewire\Admin\Concerns\MengotorisasiKursus;
 
 class CourseEdit extends Component
 {
     use WithFileUploads;
+    use MengotorisasiKursus;
 
+    // Tidak #[Locked]: tes lama (AdminThumbnailTamperCourseEditTest) mengunci pesan "Can't set model properties directly" untuk
+    // penulisan atribut model dari klien. Livewire sudah menolak penulisan atribut itu (tanpa aturan validasi) dan id model tidak
+    // bisa dialihkan dari klien (diukur saat desain L-13a); kewenangan dibaca ulang di setiap permintaan oleh MengotorisasiKursus.
     public Course $course;
 
     // Form state
@@ -85,9 +91,19 @@ class CourseEdit extends Component
         'material_basis' => 'nullable|string|max:1000',
     ];
 
+    /** L-13a: mengubah info kursus = Gate `kursus.ubah-info` (admin, atau instruktur pemilik yang masih berperan instruktur). */
+    protected function gateKursus(): string
+    {
+        return 'kursus.ubah-info';
+    }
+
     public function mount(Course $course)
     {
         $this->course = $course;
+
+        // Muat awal juga diperiksa (rute dan controller sudah menjaga, tetapi komponen bisa dimuat tanpa rute).
+        $this->otorisasiKursus();
+
         $this->title = $course->title;
         $this->category_id = $course->category_id;
         $this->description = $course->description;
@@ -115,20 +131,17 @@ class CourseEdit extends Component
         $this->material_basis = (string) $course->material_basis;
     }
 
-    /**
-     * Kepemilikan dicek ulang di setiap permintaan lanjutan (pola yang sama dengan CourseCurriculum): rute hanya dijaga
-     * saat halaman dimuat, dan snapshot Livewire tidak kedaluwarsa serta tidak terikat pengguna. Tanpa ini pemilik lama
-     * (kursus sudah dipindah ke instruktur lain) atau pengguna lain yang memegang snapshot masih bisa menyimpan unggahan
-     * baru dan menghapus thumbnail lama kursus itu. $this->course dimuat ulang dari database di tiap permintaan.
-     */
-    public function hydrate(): void
-    {
-        $user = auth()->user();
-        abort_unless($user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id), 403, 'Unauthorized action.');
-    }
+    // Kepemilikan dicek ulang di setiap permintaan lanjutan oleh trait MengotorisasiKursus (hydrateMengotorisasiKursus):
+    // rute hanya dijaga saat halaman dimuat, dan snapshot Livewire tidak kedaluwarsa serta tidak terikat pengguna. Tanpa itu
+    // pemilik lama (kursus sudah dipindah) atau pemegang snapshot masih bisa menyimpan unggahan baru dan menghapus thumbnail
+    // lama kursus itu. $this->course dimuat ulang dari database di tiap permintaan.
 
     public function update()
     {
+        // Kolom keputusan admin (harga final, status tayang, lama akses, kode FMS, blok sertifikasi, e-learning mandiri)
+        // = Gate `kursus.atur-harga`. Instruktur tidak melihatnya dan permintaan yang dipalsukan diabaikan.
+        $aturKomersial = Gate::allows('kursus.atur-harga', $this->course);
+
         // Unique title validation rule (ignoring current course)
         $rules = $this->rules;
         $rules['title'] = 'required|min:3|max:255|unique:courses,title,' . $this->course->id;
@@ -143,7 +156,7 @@ class CourseEdit extends Component
         $rules['related_certification_url'] = ['nullable', 'string', 'max:500', new MainSiteUrl];
 
         // Isian ini hanya milik admin: instruktur tidak melihatnya, jadi nilainya tidak ikut divalidasi.
-        if (!auth()->user()->hasRole('admin')) {
+        if (! $aturKomersial) {
             unset($rules['related_certification_url'], $rules['certification_price_label'], $rules['certification_requirements'], $rules['alumni_discount_percent'], $rules['access_duration_days'], $rules['fms_product_code'], $rules['is_self_paced'], $rules['material_basis']);
         }
 
@@ -151,7 +164,7 @@ class CourseEdit extends Component
 
         // L-9: mengosongkan "Lama akses" saat ada transaksi perpanjangan yang masih hidup menjadikan peserta berbatas tanpa batas begitu transaksi
         // itu dilunasi (CheckoutService menghitung durasi saat pelunasan). Ditolak sebelum apa pun disimpan.
-        if (auth()->user()->hasRole('admin') && $this->clearsAccessDurationWithLiveRenewals()) {
+        if ($aturKomersial && $this->clearsAccessDurationWithLiveRenewals()) {
             $this->addError('access_duration_days', 'Lama akses tidak bisa dikosongkan sekarang: masih ada transaksi menunggu pembayaran dari peserta yang aksesnya berbatas pada kursus ini (langsung atau lewat bundel). Bila dilunasi sesudah dikosongkan, peserta itu menjadi tanpa batas waktu. Simpan lagi setelah transaksi itu lunas atau kedaluwarsa (24 jam sejak dibuat), atau isi angka hari.');
 
             return;
@@ -175,16 +188,16 @@ class CourseEdit extends Component
 
         // Aturan sama dengan CourseManager: status tayang hanya diputuskan admin, dan harga kursus yang sudah
         // terbit juga hanya admin (instruktur hanya mengusulkan harga selama kursus masih draf).
-        if (!auth()->user()->hasRole('admin')) {
+        if (! $aturKomersial) {
             $data['status'] = $this->course->status;
-            if ($this->course->status === 'published') {
+            if (! Gate::allows('kursus.usul-harga', $this->course)) {
                 $data['price'] = $this->course->price;
             }
         }
 
         // Paket E (E11): isi blok perbandingan program BNSP hanya diubah admin (instruktur tidak melihat isiannya dan
         // permintaan yang dipalsukan diabaikan): ini klaim penjualan dan harga, bukan materi kelas.
-        if (auth()->user()->hasRole('admin')) {
+        if ($aturKomersial) {
             $data['related_certification_url'] = trim((string) $this->related_certification_url) ?: null;
             $data['certification_price_label'] = trim((string) $this->certification_price_label) ?: null;
             $data['certification_requirements'] = trim((string) $this->certification_requirements) ?: null;

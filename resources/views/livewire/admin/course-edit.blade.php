@@ -55,7 +55,7 @@
                 </div>
                 <div>
                     <label for="status" class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
-                    @if(auth()->user()->hasRole('admin'))
+                    @can('kursus.atur-harga', $course)
                         <select wire:model="status" id="status"
                             class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
                             <option value="draft">📝 Draft</option>
@@ -65,7 +65,7 @@
                         <p class="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-600">
                             {{ $course->status === 'published' ? '✅ Published' : '📝 Draf (Menunggu Persetujuan Admin)' }}
                         </p>
-                    @endif
+                    @endcan
                     @error('status') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                 </div>
             </div>
@@ -73,10 +73,10 @@
             <!-- Price -->
             <div class="max-w-xs">
                 <label for="price" class="block text-sm font-semibold text-gray-700 mb-2">
-                    {{ auth()->user()->hasRole('admin') ? 'Price (Rp)' : 'Usulan Harga (Rp)' }} <span class="text-red-500">*</span>
+                    {{ Gate::allows('kursus.atur-harga', $course) ? 'Price (Rp)' : 'Usulan Harga (Rp)' }} <span class="text-red-500">*</span>
                 </label>
                 <input type="number" wire:model="price" id="price"
-                    @disabled(!auth()->user()->hasRole('admin') && $course->status === 'published')
+                    @disabled(Gate::denies('kursus.usul-harga', $course))
                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none">
                 @error('price') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>
@@ -181,7 +181,7 @@
                 @error('key_takeaways') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
             </div>
 
-            @if(auth()->user()->hasRole('admin'))
+            @can('kursus.atur-harga', $course)
                 <!-- Paket E (E17): masa akses sekali beli -->
                 <div class="border-t border-gray-200 pt-6 mt-6" id="masa-akses">
                     <h3 class="text-lg font-bold text-gray-900 mb-1">Masa Akses</h3>
@@ -276,7 +276,7 @@
                         </div>
                     </div>
                 </div>
-            @endif
+            @endcan
 
             <!-- Final Assignment Settings -->
             <div class="border-t border-gray-200 pt-6 mt-6">
@@ -381,13 +381,13 @@
         </div>
     </form>
 
-    {{-- Paket E (E5): konten halaman program. Hanya admin (instruktur tidak melihatnya; komponen juga menolak 403 sendiri). --}}
-    @role('admin')
+    {{-- Paket E (E5): konten halaman program. Hanya admin (instruktur tidak melihatnya; komponen juga menolak 403 sendiri, usulan N3). --}}
+    @can('kursus.ubah-halaman-program', $course)
         <div class="px-6 pb-6">
             @livewire('admin.course-program-content', ['course' => $course], key('program-content-'.$course->id))
             @livewire('admin.course-faq-manager', ['course' => $course], key('program-faq-'.$course->id))
             @livewire('admin.course-testimonial-manager', ['course' => $course], key('program-testimonials-'.$course->id))
             @livewire('admin.course-instructor-profile', ['course' => $course], key('program-instructor-'.$course->id))
         </div>
-    @endrole
+    @endcan
 </div>

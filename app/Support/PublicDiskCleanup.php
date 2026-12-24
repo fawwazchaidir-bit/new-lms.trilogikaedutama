@@ -64,6 +64,19 @@ final class PublicDiskCleanup
     }
 
     /**
+     * Hapus berkas milik baris yang baru saja dihapus (mis. thumbnail kursus). Panggil SESUDAH baris dikomit, dengan $path
+     * dibaca dari baris database sebelum dihapus. Usaha terbaik, jalur non-lokal (URL penuh dari data lama) dibiarkan.
+     */
+    public static function deleteRemoved(?string $path): void
+    {
+        if (! self::isLocalRelative($path)) {
+            return;
+        }
+
+        self::deleteQuietly($path);
+    }
+
+    /**
      * Penyimpanan gagal: buang unggahan baru supaya tidak menjadi berkas yatim, kecuali bila ternyata sudah ada baris
      * yang menunjuknya (galat muncul sesudah UPDATE, mis. dari pendengar event atau sync relasi). Berkas yatim lebih
      * murah daripada tautan yang putus, jadi bila pengecekan itu sendiri gagal, berkas dibiarkan.

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\MengotorisasiKursus;
 use App\Models\Course;
 use App\Models\PostTest;
 use App\Models\PostTestQuestion;
@@ -9,12 +10,15 @@ use App\Models\PostTestModuleQuota;
 use App\Models\PostTestOption;
 use App\Support\PostTestArchiveSchema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 
 class PostTestManager extends Component
 {
+    use MengotorisasiKursus;
+
     #[Locked]
     public Course $course;
 
@@ -73,24 +77,14 @@ class PostTestManager extends Component
 
     public function mount(Course $course)
     {
-        $user = auth()->user();
-        if (!$user || (!$user->hasRole('admin') && $course->instructor_id !== $user->id)) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $this->course = $course;
-        $this->loadPostTest();
-    }
 
-    /**
-     * L-10: kepemilikan kursus dibaca ulang di SETIAP permintaan Livewire lanjutan (pola CourseCurriculum), bukan hanya saat
-     * halaman dimuat. Pelajaran PR #49: snapshot dan properti publik tidak tepercaya; instruktur yang kepemilikannya dicabut di
-     * tengah sesi (atau pemegang snapshot orang lain) tidak boleh lagi mengarsipkan, memulihkan, menghapus, atau memindahkan soal.
-     */
-    public function hydrate(): void
-    {
-        $user = auth()->user();
-        abort_unless($user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id), 403, 'Unauthorized action.');
+        // L-13a: Gate `kursus.kelola-isi` (admin, atau instruktur pemilik yang masih berperan instruktur). Dibaca ulang di
+        // SETIAP permintaan Livewire lanjutan oleh trait MengotorisasiKursus (sebelumnya hydrate() buatan tangan, L-10):
+        // snapshot dan properti publik tidak tepercaya; instruktur yang kepemilikannya dicabut di tengah sesi (atau pemegang
+        // snapshot orang lain) tidak boleh lagi mengarsipkan, memulihkan, menghapus, atau memindahkan soal.
+        $this->otorisasiKursus();
+        $this->loadPostTest();
     }
 
     public function loadPostTest()
@@ -137,7 +131,7 @@ class PostTestManager extends Component
 
         // Kebijakan BNSP: batas percobaan hanya boleh diubah admin. Instruktur selalu
         // memakai nilai yang sudah ada (default 2x).
-        $isAdmin = (bool) auth()->user()?->hasRole('admin');
+        $isAdmin = Gate::allows('kursus.atur-harga', $this->course);
         $maxAttempts = $isAdmin
             ? (int) $this->max_attempts
             : (int) ($this->postTest?->max_attempts ?: PostTest::DEFAULT_MAX_ATTEMPTS);
@@ -953,7 +947,7 @@ class PostTestManager extends Component
             'unmappedCount' => $unmappedActive,
             'emptyModules' => $modules->filter(fn ($m) => $activeBy->get($m->id, collect())->isEmpty())->pluck('title')->all(),
             'effectiveBankCount' => $this->postTest?->effectiveBankCount(),
-            'canEditMaxAttempts' => (bool) auth()->user()?->hasRole('admin'),
+            'canEditMaxAttempts' => Gate::allows('kursus.atur-harga', $this->course),
         ]);
     }
 }

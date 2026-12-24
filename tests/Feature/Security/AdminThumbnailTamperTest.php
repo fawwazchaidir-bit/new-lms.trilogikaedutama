@@ -244,11 +244,14 @@ class AdminThumbnailTamperTest extends TestCase
     #[DataProvider('komponen')]
     public function test_membuat_kursus_baru_dengan_existing_thumbnail_yang_dimanipulasi_tidak_menghapus_apa_pun(string $kelas): void
     {
+        // L-13a (U2): hanya admin yang membuat kursus, jadi aktornya admin (dulu instruktur A) dan instruktur A dipilih lewat
+        // instructor_id. Manipulasi existingThumbnail dan semua asersi berkas tidak berubah.
         [$instrukturA] = $this->adegan();
 
-        $komponen = Livewire::actingAs($instrukturA)->test($kelas)->call('create');
+        $komponen = Livewire::actingAs($this->makeUser('admin'))->test($kelas)->call('create');
         $this->tamper($komponen, 'existingThumbnail', 'thumbnails/milik-b.jpg');
         $komponen->set('title', 'Kursus Baru Instruktur')->set('category_id', Category::factory()->create()->id)
+            ->set('instructor_id', $instrukturA->id)
             ->set('description', 'Deskripsi yang cukup panjang')->set('price', 0)
             ->set('thumbnail', $this->gambar())->call('store')->assertHasNoErrors();
 
@@ -306,9 +309,11 @@ class AdminThumbnailTamperTest extends TestCase
 
     public function test_pembuatan_gagal_membuang_unggahan_baru(): void
     {
+        // L-13a (U2): aktor admin (dulu instruktur A); asersi QueryException slug kembar, dua berkas, dan dua baris tidak berubah.
         [$instrukturA] = $this->adegan();
-        $komponen = Livewire::actingAs($instrukturA)->test(CourseManager::class)->call('create')
+        $komponen = Livewire::actingAs($this->makeUser('admin'))->test(CourseManager::class)->call('create')
             ->set('title', 'Kursus-Milik-B')->set('category_id', Category::factory()->create()->id)
+            ->set('instructor_id', $instrukturA->id)
             ->set('description', 'Deskripsi yang cukup panjang')->set('price', 0)->set('thumbnail', $this->gambar());
 
         try {

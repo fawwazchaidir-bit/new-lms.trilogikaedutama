@@ -29,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // L-13a: satu sumber kewenangan (Gate bernama + CoursePolicy). Lihat App\Support\Kewenangan.
+        \App\Support\Kewenangan::daftarkan();
+
         $this->configureCertificateRateLimiters();
         $this->configureCheckoutRateLimiters();
         $this->forceCanonicalUrl();
