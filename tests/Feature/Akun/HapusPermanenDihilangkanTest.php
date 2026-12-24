@@ -75,10 +75,13 @@ class HapusPermanenDihilangkanTest extends TestCase
             }
         }
 
-        foreach ([$this->peserta, $this->lain, $this->pemilik, $this->adminNonaktif] as $pelaku) {
-            $status = $this->kirimLivewire($pelaku, $snapshot, 'delete', [$this->peserta->id])->getStatusCode();
-            $this->assertContains($status, [401, 403]);
+        foreach ([$this->peserta, $this->lain, $this->pemilik] as $pelaku) {
+            $this->kirimLivewire($pelaku, $snapshot, 'delete', [$this->peserta->id])->assertForbidden();
         }
+
+        // Admin nonaktif: sesinya diputus (jawaban Livewire berisi efek redirect ke halaman masuk), aksinya tidak berjalan.
+        $this->kirimLivewire($this->adminNonaktif, $snapshot, 'delete', [$this->peserta->id])->assertOk()
+            ->assertJsonPath('components.0.effects.redirect', route('login'));
 
         $this->assertSame($sebelum, $this->hitungBaris());
     }

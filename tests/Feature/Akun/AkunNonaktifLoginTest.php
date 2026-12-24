@@ -238,23 +238,40 @@ class AkunNonaktifLoginTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_permintaan_livewire_dari_sesi_nonaktif_dialihkan_untuk_peramban_dan_401_untuk_klien_json(): void
+    public function test_permintaan_livewire_dari_sesi_nonaktif_dijawab_efek_redirect_ke_halaman_masuk_dengan_pesan(): void
     {
         $snapshot = $this->snapshotDariHalaman($this->superadmin, 'admin.users.index', [], 'admin.user-manager');
         $this->nonaktifkanLangsung($this->admin);
         $badan = ['_token' => 'x', 'components' => [['snapshot' => $snapshot, 'updates' => (object) [], 'calls' => [['path' => '', 'method' => '$refresh', 'params' => []]]]]];
 
-        // Peramban (livewire.js mengirim Accept text/html): dialihkan ke halaman masuk, Livewire memuatnya (bukan dialog galat).
-        $this->bertindakSebagai($this->segarkan($this->admin))
-            ->post('/livewire/update', $badan, ['X-Livewire' => 'true', 'Accept' => 'text/html'])
-            ->assertRedirect(route('login'));
+        // livewire.js (Accept text/html) maupun klien JSON: jawaban Livewire yang sah berisi efek redirect, snapshot dikembalikan apa adanya
+        // dan tidak ada data server lain. Tidak ada 302 (fetch akan menghabiskan pesan sekali-baca dan livewire.js membaca HTML sebagai JSON).
+        foreach ([['Accept' => 'text/html'], ['Accept' => 'application/json']] as $header) {
+            $this->flushSession();
+            $respons = $this->bertindakSebagai($this->segarkan($this->admin))
+                ->post('/livewire/update', $badan, ['X-Livewire' => 'true'] + $header)->assertOk();
 
-        // Klien JSON: 401.
-        $this->bertindakSebagai($this->segarkan($this->admin))
-            ->postJson('/livewire/update', $badan, ['X-Livewire' => 'true'])
-            ->assertUnauthorized();
+            $this->assertSame(
+                ['components' => [['snapshot' => $snapshot, 'effects' => ['redirect' => route('login')]]], 'assets' => []],
+                $respons->json(),
+            );
+            $respons->assertSessionHasErrors(['email' => trans('auth.nonaktif')]);
+            $this->assertGuest();
+        }
+
+        // Tanpa header Livewire (permintaan web biasa ke alamat yang sama): peramban dialihkan, klien JSON 401.
+        $this->bertindakSebagai($this->segarkan($this->admin))->post('/livewire/update', $badan, ['Accept' => 'text/html'])->assertRedirect(route('login'));
+        $this->bertindakSebagai($this->segarkan($this->admin))->postJson('/livewire/update', $badan)->assertUnauthorized();
+
+        // Muatan tanpa komponen yang sah: tidak ada yang dijawab sebagai Livewire (jatuh ke 401 untuk klien JSON).
+        $this->bertindakSebagai($this->segarkan($this->admin))->postJson('/livewire/update', ['components' => 'bukan-larik'], ['X-Livewire' => 'true'])->assertUnauthorized();
 
         $this->assertNotNull($this->segarkan($this->admin)->deactivated_at);
+    }
+
+    public function test_unggahan_livewire_dari_sesi_nonaktif_ditolak(): void
+    {
+        $this->bertindakSebagai($this->segarkan($this->adminNonaktif))->postJson('/livewire/upload-file', [])->assertUnauthorized();
     }
 
     public function test_cookie_ingat_saya_lama_ditolak_dengan_atau_tanpa_rotasi_token(): void

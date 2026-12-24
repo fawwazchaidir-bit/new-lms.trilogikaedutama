@@ -111,7 +111,7 @@
                                             {{-- L-13b (3.7): kursus instruktur nonaktif tetap tayang; admin diberi penanda untuk memindahkannya. --}}
                                             @can('kursus.atur-harga')
                                                 @if(\App\Support\AkunNonaktif::nonaktif($course->instructor))
-                                                    <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-500" data-instruktur-nonaktif>Instruktur nonaktif</span>
+                                                    <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-500 whitespace-nowrap" data-instruktur-nonaktif>Instruktur nonaktif</span>
                                                 @endif
                                             @endcan
                                         </p>

@@ -241,9 +241,16 @@ class MatriksAkunLivewireTest extends TestCase
                 $respons = $this->kirimLivewire($pengguna, $snapshot, $metode, $parameter);
 
                 // Tamu: middleware persisten `auth` Livewire menjawab 401 (belum masuk). Akun NONAKTIF: middleware TolakAkunNonaktif memutus
-                // sesinya dan menjawab 401 untuk klien JSON (peramban dialihkan: AkunNonaktifLoginTest). Yang masuk tetapi tak berwenang: 403.
-                $belumSah = $pengguna === null || $pengguna->deactivated_at !== null;
-                $belumSah ? $respons->assertUnauthorized() : $respons->assertForbidden();
+                // sesinya dan menjawab jawaban Livewire berisi efek redirect ke halaman masuk (AkunNonaktifLoginTest); tidak ada aksi berjalan.
+                // Yang masuk tetapi tak berwenang: 403.
+                if ($pengguna === null) {
+                    $respons->assertUnauthorized();
+                } elseif ($pengguna->deactivated_at !== null) {
+                    $respons->assertOk();
+                    $this->assertSame(route('login'), $respons->json('components.0.effects.redirect'));
+                } else {
+                    $respons->assertForbidden();
+                }
             }
         }
 
