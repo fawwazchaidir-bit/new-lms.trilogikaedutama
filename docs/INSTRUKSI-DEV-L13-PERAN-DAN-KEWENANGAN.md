@@ -203,3 +203,21 @@ Pemilik **menyetujui U1–U8** sesuai default di §7:
 - **U8:** superadmin pertama = **akun pemilik (Fawwaz)**. Emailnya diberikan pemilik langsung ke ops saat deploy, tidak ditulis di repo.
 
 Developer **tidak perlu** menulis `USULAN-KEPUTUSAN-L13.md` untuk butir-butir ini. File itu hanya untuk penyimpangan baru.
+
+## 9. Tambahan untuk L-13b (keputusan pemilik atas audit #65 L-13a, 24 Des 2026)
+
+L-13a (#65) sudah di-merge ke `main` @ `3b9b455`. **L-13a tidak boleh dirilis sebelum L-13b masuk** (N8). L-13b wajib memuat semua butir berikut:
+
+1. **§3.2 Superadmin** dan **§3.3 Nonaktifkan akun**, termasuk menutup hapus permanen di `UserManager` **dan** hapus akun mandiri dari halaman profil untuk semua peran (`DELETE /profile`).
+2. **N5: instruktur hanya melihat kelas kursus miliknya, atau kursus yang sudah tayang.**
+   - Saat ini `EnforceCourseAccess`, `Classroom\Show`, `LessonDocumentController`, `LessonTaskDownloadController`, dan tempat lain yang memakai `hasRole(['admin','instructor'])` meloloskan **semua** instruktur ke kelas **draf** milik instruktur lain, termasuk mengunduh dokumen dan berkas tugasnya.
+   - Ganti dengan Gate/Policy dari L-13a:
+     - admin: semua kursus;
+     - instruktur: kursus miliknya (status apa pun) atau kursus `published`;
+     - peserta: aturan enrollment yang sudah ada.
+   - Test: instruktur B membuka kelas draf dan mengunduh dokumen kursus draf milik instruktur A, hasilnya 403.
+3. **N6: kategori yang masih dipakai kursus tidak bisa dihapus.**
+   - `CategoryManager::delete` ditolak bila ada kursus (status apa pun) dengan kategori itu, dengan pesan: "Kategori ini masih dipakai {n} kursus. Pindahkan kursusnya ke kategori lain dulu."
+   - Test: hapus kategori yang dipakai ditolak dan kursus tetap berkategori; hapus kategori kosong berhasil.
+
+Keputusan N1–N4, N7, N9, dan N10 disetujui sesuai saran auditor (`docs/AUDIT-PR65.md` di branch `claude/brave-fermi-b9gfdv`).
