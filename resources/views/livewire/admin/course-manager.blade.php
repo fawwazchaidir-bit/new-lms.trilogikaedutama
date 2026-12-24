@@ -102,7 +102,7 @@
                                             class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] block transition-colors duration-150 cursor-pointer text-left">
                                             {{ $course->title }}
                                         </button>
-                                        <p class="text-xs text-gray-500 mt-0.5 flex items-center">
+                                        <p class="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center">
                                             <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z">
