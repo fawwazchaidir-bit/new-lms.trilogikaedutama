@@ -108,6 +108,11 @@ Keterangan: ✅ boleh · 🔸 boleh, terbatas pada kursus yang `instructor_id`-n
   - Admin hanya bisa memilih `student` atau `instructor`;
   - Superadmin bisa memilih `student`, `instructor`, `admin`, dan menjadikan/cabut superadmin;
   - Admin tidak bisa membuka, mengubah, atau menonaktifkan akun admin/superadmin. Tombolnya tidak tampil, dan **server menolak (403)** bila dipaksa.
+- **Hapus akun mandiri dari halaman profil (`ProfileController::destroy`, `DELETE /profile`) juga ditutup untuk SEMUA peran, termasuk peserta** (temuan audit #65; masih bagian dari keputusan U4 "akun tidak pernah dihapus permanen").
+  - Peserta saat ini masih bisa menghapus akunnya sendiri, dan itu ikut menghapus transaksi, enrollment, sertifikat, dan nilainya.
+  - Ganti blok "Danger Zone" dengan teks "Untuk menutup akun, hubungi admin."
+  - Server menolak `DELETE /profile` untuk semua peran (403 atau rute dihapus).
+  - Test: peserta memanggil `DELETE /profile` dengan kata sandi benar, dan baris `users`, `transactions`, serta `certificates` tetap ada.
 - `app/Http/Controllers/Admin/UserController.php` (kode lama, tidak punya rute) **dihapus**, atau diberi komentar bahwa ia mati, supaya tidak dipakai ulang tanpa penjaga.
 
 ### 3.4 Kursus: instruktur tidak bisa menghapus; admin hanya bila aman
