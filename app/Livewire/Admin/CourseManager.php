@@ -4,6 +4,8 @@ namespace App\Livewire\Admin;
 
 use App\Models\Category;
 use App\Models\Course;
+use App\Models\User;
+use App\Support\AkunNonaktif;
 use App\Support\ProgramFlyerCopies;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -206,7 +208,7 @@ class CourseManager extends Component
         }
 
         if (Gate::allows('kursus.atur-harga', $course)) {
-            $rules['instructor_id'] = 'required|exists:users,id';
+            $rules['instructor_id'] = ['required', 'exists:users,id', $this->aturanInstrukturAktif($course)];
         }
 
         $this->validate($rules);
@@ -225,6 +227,28 @@ class CourseManager extends Component
 
         // Baris sudah menunjuk berkas baru: berkas lama (dari baris database sebelum diperbarui) aman dihapus.
         PublicDiskCleanup::deleteReplaced($oldThumbnail, $newThumbnail);
+    }
+
+    /**
+     * L-13b (instruksi 3.7, usulan N21): instruktur kursus tidak boleh akun nonaktif, KECUALI tidak berubah. Kursus milik instruktur
+     * yang dinonaktifkan tetap tayang dan tetap bisa disunting admin (judul, harga, dan seterusnya) tanpa memaksa memindahkannya;
+     * memindahkannya cukup memilih instruktur aktif lain. Yang ditolak: memilih akun nonaktif sebagai instruktur BARU.
+     */
+    private function aturanInstrukturAktif(?Course $course): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($course) {
+            if (! is_scalar($value)) {
+                return;
+            }
+
+            if ($course !== null && (int) $value === (int) $course->instructor_id) {
+                return;
+            }
+
+            if (AkunNonaktif::nonaktif(User::find($value))) {
+                $fail('Instruktur ini tidak aktif. Pilih instruktur lain.');
+            }
+        };
     }
 
     /**
@@ -420,6 +444,26 @@ class CourseManager extends Component
         }
     }
 
+    /**
+     * Pilihan instruktur di modal kursus: akun admin/instruktur yang AKTIF (akun nonaktif tidak muncul di pilihan; instruksi 3.3),
+     * ditambah instruktur kursus yang sedang diedit bila ia nonaktif, supaya pilihan form tidak kosong atau rusak (dilabeli di tampilan).
+     */
+    private function pilihanInstruktur()
+    {
+        $pilihan = User::role(['admin', 'instructor'])->aktif()->get();
+
+        if ($this->courseId) {
+            $idSaatIni = Course::whereKey($this->courseId)->value('instructor_id');
+            $saatIni = $idSaatIni !== null && ! $pilihan->contains('id', $idSaatIni) ? User::find($idSaatIni) : null;
+
+            if ($saatIni !== null) {
+                $pilihan->push($saatIni);
+            }
+        }
+
+        return $pilihan;
+    }
+
     public function render()
     {
         $query = Course::with('category', 'instructor')->withCount('enrollments');
@@ -443,7 +487,7 @@ class CourseManager extends Component
 
         $courses = $query->latest()->paginate(10);
         $categories = Cache::remember('categories', 3600, fn() => Category::all());
-        $instructors = $lihatSemua ? \App\Models\User::role(['admin', 'instructor'])->get() : collect();
+        $instructors = $lihatSemua ? $this->pilihanInstruktur() : collect();
 
         return view('livewire.admin.course-manager', [
             'courses' => $courses,
