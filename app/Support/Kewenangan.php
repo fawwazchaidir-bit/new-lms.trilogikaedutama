@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Gate;
  * Konvensi:
  *  - Nama Gate Bahasa Indonesia, huruf kecil, `{objek}.{kata-kerja}` dipisah tanda hubung bila perlu (`kursus.hapus`,
  *    `kategori.kelola`, `kursus.kelola-isi`). Gate yang berargumen Course didelegasikan ke CoursePolicy::GATE.
- *  - Semua pemeriksaan di rute (`can:`), komponen Livewire (Gate::authorize), controller, dan tampilan (@can) memakai nama
- *    Gate ini. `hasRole` dipanggil HANYA di punyaPeran() di bawah; hal lain meminta helper peran (admin(), instruktur(), ...).
+ *  - Komponen Livewire (Gate::authorize), controller, dan tampilan (@can) memakai nama Gate ini; rute kursus, kategori, dan
+ *    panel memakai `can:`. SISA: rute admin-saja (pengguna, enrollment, kode alumni, promo, pusat bantuan, transaksi, outbox FMS,
+ *    In-House) masih `role:admin` di routes/web.php, sementara menu dan dasbornya memakai Gate (dua sumber untuk hasil yang sama
+ *    hari ini). Bila sebuah Gate admin-saja diubah (mis. `pengguna.kelola` di L-13b), ganti juga `role:admin` pada rute terkait
+ *    menjadi `can:<gate>`; komponennya sendiri (`RequiresAdmin`) juga harus ikut. `hasRole` dipanggil HANYA di punyaPeran()
+ *    di bawah; hal lain meminta helper peran (admin(), instruktur(), ...).
  *  - Semua helper menerima null (tamu) dan mengembalikan false, jadi Gate aman dipakai tanpa login.
  *
  * Jangan membuat Permission Spatie bernama sama dengan Gate: spatie/laravel-permission memasang Gate::before yang

@@ -163,10 +163,11 @@ class PenjagaStrukturKewenanganTest extends TestCase
         $this->assertSame(0, Permission::count(), 'kewenangan ditulis di kode (U1), bukan tabel permission');
     }
 
-    public function test_gate_before_spatie_tidak_mengalahkan_gate_kita_walau_permission_dibuat(): void
+    public function test_permission_spatie_bernama_sama_mengalahkan_gate_makanya_dilarang(): void
     {
-        // Pengaman: andai seseorang membuat Permission bernama sama, hasilnya HARUS tetap aman. Peserta yang diberi Permission
-        // `kursus.hapus` lolos karena Gate::before Spatie, sehingga ini memperlihatkan mengapa larangan di atas ada.
+        // Bukti bahaya, bukan pertahanan: Gate::before Spatie MENANG atas Gate kita. Peserta yang diberi Permission bernama
+        // `kursus.hapus` lolos, sehingga ini memperlihatkan mengapa larangan membuat Permission bernama sama ada. Tes
+        // test_tidak_ada_permission_spatie_bernama_sama_dengan_gate (di atas) menjaga agar Permission itu tidak pernah ada.
         Permission::create(['name' => 'kursus.hapus', 'guard_name' => 'web']);
         $this->peserta->givePermissionTo('kursus.hapus');
 
