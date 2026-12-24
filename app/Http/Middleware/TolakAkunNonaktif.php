@@ -16,7 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
  * memakai grup `web` tetapi tidak melewati middleware rute halaman.
  *
  * Mencabut baris `sessions` (PengelolaAkun::putusAkses) hanya efektif untuk driver sesi `database`; middleware ini berlaku untuk
- * driver apa pun (file, cookie, redis), termasuk cookie "ingat saya" yang sudah beredar.
+ * driver apa pun (file, cookie, redis), termasuk cookie "ingat saya" yang sudah beredar, tetapi baru pada permintaan PERTAMA dari
+ * sesi itu sesudah dinonaktifkan: akun yang diaktifkan kembali sebelum permintaan itu menghidupkan sesi lama pada driver selain
+ * `database` (usulan N22; produksi dianjurkan `SESSION_DRIVER=database`).
  *
  * Tanpa kueri tambahan: pengguna sudah dimuat penjaga sesi untuk permintaan ini, dan tamu tidak memicu apa pun. Penolakan membaca
  * ATRIBUT model (AkunNonaktif::nonaktif), jadi kode yang terpasang sebelum migrasi kolom nonaktif tidak pernah 500.

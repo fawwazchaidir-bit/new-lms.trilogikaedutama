@@ -164,8 +164,9 @@ class PengelolaAkun
 
     /**
      * Menjadikan akun superadmin: memasang `superadmin` dan memastikan `admin` ikut terpasang, TANPA melepas peran lain. Pelaku
-     * null = konsol (perintah artisan: akun aktif apa pun, usulan N14); pelaku bukan null wajib superadmin dan target wajib akun
-     * ADMIN (Gate `akun.jadikan-superadmin`). Akun nonaktif ditolak. Mengembalikan true bila ada yang berubah; sudah superadmin dan
+     * null = konsol (perintah artisan; perintah itu sendiri menolak akun bukan admin kecuali --izinkan-bukan-admin, sedangkan
+     * layanan tidak membatasi, usulan N14); pelaku bukan null wajib superadmin dan target wajib akun ADMIN (Gate
+     * `akun.jadikan-superadmin`). Akun nonaktif ditolak. Mengembalikan true bila ada yang berubah; sudah superadmin dan
      * admin = false tanpa log. Peran `superadmin` dibuat bila belum ada (instalasi baru; migrasi peran bersyarat, usulan N15).
      */
     public function jadikanSuperadmin(?User $pelaku, User $target): bool
@@ -309,7 +310,8 @@ class PengelolaAkun
 
     /**
      * Memutus semua jalur masuk akun: tautan masuk yang belum dipakai, token atur kata sandi untuk email lama (bila diberikan), semua
-     * sesi (hanya efektif untuk driver sesi `database`; middleware TolakAkunNonaktif menutup driver lain), token ingat-saya, dan
+     * sesi (hanya efektif untuk driver sesi `database`; untuk driver lain middleware TolakAkunNonaktif memutus sesi pada permintaan
+     * pertama sesudah dinonaktifkan, usulan N22), token ingat-saya, dan
      * (bila diminta) token API. Pola revokeAccessAfterEmailChange lama milik UserManager.
      */
     public function putusAkses(User $user, ?string $emailLama = null, bool $termasukTokenApi = false): void
