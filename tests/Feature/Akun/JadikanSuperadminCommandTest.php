@@ -3,11 +3,13 @@
 namespace Tests\Feature\Akun;
 
 use App\Models\User;
+use App\Services\PengelolaAkun;
 use App\Support\Kewenangan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
+use Mockery\MockInterface;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -116,20 +118,91 @@ class JadikanSuperadminCommandTest extends TestCase
         $this->assertSame(['admin', 'superadmin'], $this->peranTersimpan($this->calon));
     }
 
-    public function test_peserta_diizinkan_tetapi_diperingatkan_dan_peran_lain_tidak_dilepas(): void
+    public function test_peserta_instruktur_dan_akun_tanpa_peran_ditolak_secara_bawaan_walau_dengan_force(): void
+    {
+        // Salah ketik email yang kebetulan milik peserta tidak boleh memberi superadmin (usulan N14, bawaan konservatif).
+        $peserta = $this->makeUser('student');
+        $instruktur = $this->makeUser('instructor');
+        $tanpaPeran = User::factory()->create();
+        $sebelum = $this->hitungBaris();
+
+        foreach ([$peserta, $instruktur, $tanpaPeran] as $akun) {
+            $peranSebelum = $this->peranTersimpan($akun);
+
+            $this->assertSame(1, Artisan::call('pengguna:jadikan-superadmin', ['email' => $akun->email, '--force' => true, '--no-interaction' => true]));
+            $keluaran = Artisan::output();
+            $this->assertStringContainsString('bukan admin', $keluaran);
+            $this->assertStringContainsString('--izinkan-bukan-admin', $keluaran, 'pesan menunjuk jalan keluarnya');
+
+            $this->assertSame($peranSebelum, $this->peranTersimpan($akun), 'peran tidak berubah');
+            $this->assertFalse(Kewenangan::superadmin($this->segarkan($akun)));
+        }
+
+        $this->assertSame($sebelum, $this->hitungBaris());
+    }
+
+    public function test_penolakan_akun_bukan_admin_terjadi_sebelum_konfirmasi_dan_tanpa_log(): void
+    {
+        $peserta = $this->makeUser('student');
+
+        $log = $this->tangkapLog(function () use ($peserta) {
+            // Tidak ada pertanyaan konfirmasi: ditolak lebih dulu (expectsConfirmation yang tak terpakai akan gagal).
+            $this->artisan('pengguna:jadikan-superadmin', ['email' => $peserta->email])->assertExitCode(1);
+        });
+
+        $this->assertSame(['student'], $this->peranTersimpan($peserta));
+        $this->assertCount(0, collect($log)->where(0, 'user.superadmin_granted'));
+    }
+
+    public function test_opsi_izinkan_bukan_admin_menambah_admin_dan_superadmin_dengan_peringatan_dan_tanpa_melepas_peran_lain(): void
     {
         $peserta = $this->makeUser('student');
         $instruktur = $this->makeUser('instructor');
 
-        $this->artisan('pengguna:jadikan-superadmin', ['email' => $peserta->email, '--force' => true])
+        $this->artisan('pengguna:jadikan-superadmin', ['email' => $peserta->email, '--force' => true, '--izinkan-bukan-admin' => true])
             ->expectsOutputToContain('bukan admin')
             ->assertExitCode(0);
         $this->assertSame(['admin', 'student', 'superadmin'], $this->peranTersimpan($peserta), 'peran lama tidak dilepas; admin dan superadmin ditambahkan');
 
-        $this->artisan('pengguna:jadikan-superadmin', ['email' => $instruktur->email, '--force' => true])->assertExitCode(0);
+        // Tanpa --force opsi ini tetap meminta konfirmasi.
+        $this->artisan('pengguna:jadikan-superadmin', ['email' => $instruktur->email, '--izinkan-bukan-admin' => true])
+            ->expectsConfirmation(self::KONFIRMASI, 'no')
+            ->assertExitCode(1);
+        $this->assertSame(['instructor'], $this->peranTersimpan($instruktur));
+
+        $this->artisan('pengguna:jadikan-superadmin', ['email' => $instruktur->email, '--izinkan-bukan-admin' => true])
+            ->expectsConfirmation(self::KONFIRMASI, 'yes')
+            ->assertExitCode(0);
         $this->assertSame(['admin', 'instructor', 'superadmin'], $this->peranTersimpan($instruktur));
 
         $this->assertTrue(Kewenangan::superadmin($this->segarkan($peserta)));
+    }
+
+    public function test_opsi_izinkan_bukan_admin_tidak_melonggarkan_penolakan_akun_nonaktif_dan_email_tak_ada(): void
+    {
+        $nonaktif = $this->nonaktifkanLangsung($this->makeUser('student'));
+
+        $this->artisan('pengguna:jadikan-superadmin', ['email' => $nonaktif->email, '--force' => true, '--izinkan-bukan-admin' => true])
+            ->expectsOutputToContain('dinonaktifkan')
+            ->assertExitCode(1);
+        $this->artisan('pengguna:jadikan-superadmin', ['email' => 'tidak.ada@example.test', '--force' => true, '--izinkan-bukan-admin' => true])
+            ->expectsOutputToContain('Tidak ada akun dengan email itu')
+            ->assertExitCode(1);
+
+        $this->assertSame(['student'], $this->peranTersimpan($nonaktif));
+    }
+
+    public function test_nilai_kembali_false_dari_layanan_tidak_dicetak_sebagai_selesai(): void
+    {
+        // Balapan dua proses: proses yang kalah mendapat false (akun sudah dijadikan superadmin proses lain). Pesannya jujur.
+        $this->mock(PengelolaAkun::class, function (MockInterface $m) {
+            $m->shouldReceive('jadikanSuperadmin')->once()->andReturn(false);
+        });
+
+        $this->artisan('pengguna:jadikan-superadmin', ['email' => $this->calon->email, '--force' => true])
+            ->doesntExpectOutputToContain('Selesai')
+            ->expectsOutputToContain('Tidak ada yang diubah')
+            ->assertExitCode(0);
     }
 
     public function test_idempoten_kedua_kali_tanpa_perubahan_dan_tanpa_log_kedua(): void
@@ -178,5 +251,6 @@ class JadikanSuperadminCommandTest extends TestCase
         $this->assertNotNull($perintah);
         $this->assertTrue($perintah->getDefinition()->hasArgument('email'));
         $this->assertTrue($perintah->getDefinition()->hasOption('force'));
+        $this->assertTrue($perintah->getDefinition()->hasOption('izinkan-bukan-admin'));
     }
 }
