@@ -61,19 +61,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/courses/{course:slug}/completed', \App\Livewire\Course\Completion::class)->name('course.completed');
 
     // Admin & Instructor Dashboard
-    Route::get('/admin/dashboard', \App\Livewire\Admin\Dashboard::class)->name('admin.dashboard')->middleware(['role:admin|instructor']);
+    // L-13a: kewenangan lewat Gate (App\Support\Kewenangan), bukan role:. Middleware `can:` ikut diterapkan ulang Livewire di
+    // /livewire/update (daftar middleware persisten bawaan memuat Authorize), tetapi `role:` tidak; komponen tetap memeriksa
+    // sendiri di setiap permintaan.
+    Route::get('/admin/dashboard', \App\Livewire\Admin\Dashboard::class)->name('admin.dashboard')->middleware(['can:panel.masuk']);
 
-    // Routes accessible by both Admin and Instructor
-    Route::prefix('admin')->name('admin.')->middleware(['role:admin|instructor'])->group(function () {
-        // Categories Management (Livewire)
-        Route::get('categories', \App\Livewire\Admin\CategoryManager::class)->name('categories.index');
-
+    // Routes accessible by both Admin and Instructor (instruktur hanya untuk kursus miliknya: `can:` per kursus di tiap rute
+    // berparameter {course}; kewenangan per aksi diperiksa lagi di komponen)
+    Route::prefix('admin')->name('admin.')->middleware(['can:panel.masuk'])->group(function () {
         // Courses Management
         Route::get('courses', \App\Livewire\Admin\CourseManager::class)->name('courses.index');
-        Route::get('courses/{course}/curriculum', \App\Livewire\Admin\CourseCurriculum::class)->name('courses.curriculum');
+        Route::get('courses/{course}/curriculum', \App\Livewire\Admin\CourseCurriculum::class)->name('courses.curriculum')->middleware('can:kursus.kelola-isi,course');
         // Courses Management (Legacy Controllers - Replaced by Livewire)
         // Route::get('courses', \App\Livewire\Admin\CourseManager::class)->name('courses.index'); // Already Defined above
-        Route::get('courses/{course}/edit', [App\Http\Controllers\Admin\CourseController::class, 'edit'])->name('courses.edit');
+        Route::get('courses/{course}/edit', [App\Http\Controllers\Admin\CourseController::class, 'edit'])->name('courses.edit')->middleware('can:kursus.ubah-info,course');
         /*
         Route::get('courses/create', [App\Http\Controllers\Admin\CourseController::class, 'create'])->name('courses.create');
         Route::post('courses', [App\Http\Controllers\Admin\CourseController::class, 'store'])->name('courses.store');
@@ -101,17 +102,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('lessons/{lesson}/questions', \App\Livewire\Admin\QuestionManager::class)->name('lessons.questions');
 
         // Course Submissions Management
-        Route::get('courses/{course}/submissions', \App\Livewire\Admin\SubmissionManager::class)->name('courses.submissions');
+        Route::get('courses/{course}/submissions', \App\Livewire\Admin\SubmissionManager::class)->name('courses.submissions')->middleware('can:kursus.nilai-peserta,course');
 
         // Post-Test Management
-        Route::get('courses/{course}/post-test', \App\Livewire\Admin\PostTestManager::class)->name('courses.post-test');
+        Route::get('courses/{course}/post-test', \App\Livewire\Admin\PostTestManager::class)->name('courses.post-test')->middleware('can:kursus.kelola-isi,course');
 
         // Pre-Test Management
-        Route::get('courses/{course}/pre-test', \App\Livewire\Admin\PreTestManager::class)->name('courses.pre-test');
+        Route::get('courses/{course}/pre-test', \App\Livewire\Admin\PreTestManager::class)->name('courses.pre-test')->middleware('can:kursus.kelola-isi,course');
 
         // Course Grades Viewer
         // Course Grades Viewer
-        Route::get('courses/{course}/grades', \App\Livewire\Admin\CourseGradeViewer::class)->name('courses.grades');
+        Route::get('courses/{course}/grades', \App\Livewire\Admin\CourseGradeViewer::class)->name('courses.grades')->middleware('can:kursus.nilai-peserta,course');
 
         // Bundle Management (disabled - belum diminta atasan)
         // Route::get('bundles', \App\Livewire\Admin\BundleManager::class)->name('bundles.index');
@@ -120,6 +121,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Routes only accessible by Admin
     Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
+        // Categories Management (Livewire). L-13a: khusus admin (sebelumnya di grup admin|instruktur); instruktur 403.
+        Route::get('categories', \App\Livewire\Admin\CategoryManager::class)->name('categories.index')->middleware('can:kategori.kelola');
+
         // User Management (Admin only)
         Route::get('users', \App\Livewire\Admin\UserManager::class)->name('users.index');
 

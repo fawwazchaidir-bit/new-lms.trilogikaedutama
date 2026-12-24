@@ -2,11 +2,16 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\RequiresAdmin;
 use App\Models\NotificationSetting;
 use Livewire\Component;
 
 class NotificationSettings extends Component
 {
+    // L-13a: komponen ini tidak dirutekan (menu "belum diminta atasan"), tetapi setiap komponen admin wajib punya penjaga
+    // supaya tidak aktif tanpa pemeriksaan bila suatu saat dirutekan (dikunci PenjagaStrukturKewenanganTest).
+    use RequiresAdmin;
+
     public $settings = [];
 
     public function mount()
