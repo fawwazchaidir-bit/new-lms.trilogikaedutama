@@ -13,6 +13,8 @@ return [
     */
 
     'failed' => 'Email atau kata sandi tidak sesuai.',
+    // L-13b: dipakai hanya bila kata sandi benar tetapi akun dinonaktifkan (tidak membocorkan status akun kepada yang tak punya kata sandi).
+    'nonaktif' => 'Akun Anda dinonaktifkan. Hubungi admin untuk mengaktifkannya kembali.',
     'password' => 'Kata sandi yang Anda masukkan salah.',
     'throttle' => 'Terlalu banyak percobaan masuk. Silakan coba lagi dalam :seconds detik.',
 
