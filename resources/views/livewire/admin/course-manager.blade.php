@@ -185,7 +185,7 @@
                                         style="display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #6b7280; cursor: pointer; transition: all 0.2s; text-decoration: none;"
                                         onmouseover="this.style.color='#d97706'; this.style.background='#fef3c7';"
                                         onmouseout="this.style.color='#6b7280'; this.style.background='transparent';"
-                                        title="Pengaturan lengkap (masa akses, e-learning, sertifikasi, konten program)"
+                                        title="{{ Gate::allows('kursus.atur-harga', $course) ? 'Pengaturan lengkap (masa akses, e-learning, sertifikasi, konten program)' : 'Pengaturan lengkap (deskripsi, thumbnail, usulan harga, dan tugas)' }}"
                                         aria-label="Pengaturan lengkap {{ $course->title }}"
                                         data-testid="course-full-settings">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -209,7 +209,7 @@
                                     {{-- L-13a: hanya admin (kursus.hapus); server menolak instruktur dengan 403 dan hanya menghapus kursus tanpa peserta/transaksi. --}}
                                     @can('kursus.hapus', $course)
                                     <button
-                                        onclick="confirm('Hapus course ini secara permanen? Hanya kursus tanpa peserta dan transaksi yang dapat dihapus.') || event.stopImmediatePropagation()"
+                                        onclick="confirm('Hapus kursus ini secara permanen? Hanya kursus tanpa peserta dan transaksi yang dapat dihapus.') || event.stopImmediatePropagation()"
                                         wire:click="delete({{ $course->id }})"
                                         style="display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #6b7280; cursor: pointer; transition: all 0.2s;"
                                         onmouseover="this.style.color='#dc2626'; this.style.background='#fee2e2';"
@@ -293,7 +293,12 @@
                                 </svg>
                                 Pengaturan lengkap
                             </a>
-                            <p style="margin-top: 0.375rem; font-size: 0.75rem; color: #6b7280;">Masa akses, e-learning mandiri, sertifikasi BNSP, dan konten program. Simpan dulu perubahan di popup ini sebelum pindah halaman.</p>
+                            {{-- L-13a: masa akses, e-learning, sertifikasi, dan konten program hanya milik admin (kursus.atur-harga, kursus.ubah-halaman-program); instruktur tidak dijanjikan isian yang tidak ada baginya. --}}
+                            @can('kursus.atur-harga')
+                                <p style="margin-top: 0.375rem; font-size: 0.75rem; color: #6b7280;">Masa akses, e-learning mandiri, sertifikasi BNSP, dan konten program. Simpan dulu perubahan di popup ini sebelum pindah halaman.</p>
+                            @else
+                                <p style="margin-top: 0.375rem; font-size: 0.75rem; color: #6b7280;">Deskripsi lengkap, thumbnail, usulan harga, dan tugas. Simpan dulu perubahan di popup ini sebelum pindah halaman.</p>
+                            @endcan
                         @endif
                     </div>
 

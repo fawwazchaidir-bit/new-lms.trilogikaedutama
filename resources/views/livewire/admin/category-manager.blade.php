@@ -100,7 +100,7 @@
                                             </path>
                                         </svg>
                                     </button>
-                                    <button onclick="confirm('Delete this category?') || event.stopImmediatePropagation()"
+                                    <button onclick="confirm('Hapus kategori ini?') || event.stopImmediatePropagation()"
                                         wire:click="delete({{ $category->id }})"
                                         class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all"
                                         title="Delete">

@@ -174,11 +174,13 @@ class HapusKursusAmanTest extends TestCase
         Storage::disk('public')->assertExists('thumbnails/lain.jpg');
     }
 
-    public function test_id_kursus_yang_tidak_ada_404_dan_hapus_aman_pada_id_hilang_tidak_melakukan_apa_pun(): void
+    public function test_id_kursus_yang_tidak_ada_hanya_toast_bagi_admin_dan_hapus_aman_pada_id_hilang_tidak_melakukan_apa_pun(): void
     {
+        // Dulu 404 (modal galat Livewire pada klik ganda); kini toast. Non-admin tetap 403 (PerbaikanTinjauanKewenanganTest).
         $komponen = Livewire::actingAs($this->admin)->test(CourseManager::class);
 
-        $this->assertSame(404, $this->statusOf(fn () => $komponen->call('delete', 987654)));
+        $this->assertSame(200, $this->statusOf(fn () => $komponen->call('delete', 987654)));
+        $komponen->assertDispatched('toast', type: 'error');
         $this->assertNull(HapusKursusAman::hapus(987654));
     }
 

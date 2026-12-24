@@ -98,12 +98,15 @@ class CourseManager extends Component
     // Students Modal
     public function viewStudents($courseId)
     {
-        $course = Course::with(['enrollments.user', 'modules.lessons'])->find($courseId);
-        
-        if (!$course) return;
+        // Authorization: daftar peserta = melihat nilai dan peserta kursus (admin, atau instruktur pemilik). Kursus dicari dan
+        // diotorisasi SEBELUM data peserta dimuat; id tak ada = 403 bagi instruktur, toast bagi admin (lihat kursusDariId()).
+        $course = $this->kursusDariId($courseId, 'kursus.nilai-peserta');
 
-        // Authorization: daftar peserta = melihat nilai dan peserta kursus (admin, atau instruktur pemilik)
-        Gate::authorize('kursus.nilai-peserta', $course);
+        if ($course === null) {
+            return;
+        }
+
+        $course->load(['enrollments.user', 'modules.lessons']);
 
         $this->selectedCourseTitle = $course->title;
         $totalLessons = $course->lessons()->count();
@@ -225,6 +228,33 @@ class CourseManager extends Component
     }
 
     /**
+     * Kursus dari id yang dikirim klien untuk aksi di daftar kursus (edit, hapus, ganti status, lihat peserta), sudah diotorisasi
+     * dengan $gate. Id hanya kunci pencarian (larik, teks yang bukan id, atau angka di luar tabel dianggap tidak ada).
+     *
+     * Id yang tidak ada: pengguna yang tidak berwenang atas SEMUA kursus (instruktur, kursus.lihat-semua) mendapat 403, SAMA
+     * dengan kursus milik orang lain, supaya id kursus (termasuk draf) tidak bisa ditebak lewat beda 403 dan 404. Admin
+     * diberi toast dan null (daftar sudah usang: klik ganda atau admin lain sudah menghapusnya), bukan galat 404 Livewire.
+     */
+    private function kursusDariId(mixed $id, string $gate): ?Course
+    {
+        // Larik (find() akan mengembalikan koleksi) dianggap tidak ada; nilai skalar dicari seperti semula, lalu semua keputusan
+        // memakai baris yang ditemukan, bukan nilai mentah klien.
+        $course = is_scalar($id) ? Course::find($id) : null;
+
+        if ($course === null) {
+            Gate::authorize('kursus.lihat-semua');
+
+            $this->dispatch('toast', type: 'error', message: 'Kursus tidak ditemukan. Mungkin sudah dihapus; muat ulang halaman.');
+
+            return null;
+        }
+
+        Gate::authorize($gate, $course);
+
+        return $course;
+    }
+
+    /**
      * Kursus yang sedang diedit, dari baris database dan sudah diotorisasi (kursus.ubah-info: admin atau pemilik); null untuk kursus baru.
      * Nilai $courseId hanya dipakai sebagai kunci pencarian dan harus bilangan bulat: setelah ini semua keputusan
      * (otorisasi, aturan unique, berkas yang dihapus) memakai baris yang ditemukan, bukan nilai mentahnya.
@@ -300,9 +330,11 @@ class CourseManager extends Component
 
     public function edit($id)
     {
-        $course = Course::findOrFail($id);
+        $course = $this->kursusDariId($id, 'kursus.ubah-info');
 
-        Gate::authorize('kursus.ubah-info', $course);
+        if ($course === null) {
+            return;
+        }
 
         $this->courseId = $course->id;
         $this->title = $course->title;
@@ -327,14 +359,17 @@ class CourseManager extends Component
     public function delete($id)
     {
         // L-13a (instruksi 3.4): hanya admin (kursus.hapus), dan hanya bila aman. Id dari klien hanya kunci pencarian: id tak
-        // ada = 404, instruktur (termasuk pemilik) = 403 tanpa efek samping. Syarat data diperiksa di server, di dalam
-        // transaksi DB, tepat sebelum hapus (HapusKursusAman); berkas baru dihapus sesudah baris benar-benar terhapus.
-        // Peran diperiksa dulu, sebelum mencari baris, supaya non-admin tidak bisa menebak id kursus lewat beda 403 dan 404.
+        // ada = toast bagi admin (klik ganda atau admin lain sudah menghapus), instruktur (termasuk pemilik) = 403 tanpa efek
+        // samping. Syarat data diperiksa di server, di dalam transaksi DB, tepat sebelum hapus (HapusKursusAman); berkas baru
+        // dihapus sesudah baris benar-benar terhapus. Peran diperiksa dulu, sebelum mencari baris, supaya non-admin tidak bisa
+        // menebak id kursus lewat beda respons (kursusDariId() juga menjawab 403 bagi non-admin untuk id tak ada).
         Gate::authorize('kursus.hapus');
 
-        $course = Course::findOrFail($id);
+        $course = $this->kursusDariId($id, 'kursus.hapus');
 
-        Gate::authorize('kursus.hapus', $course);
+        if ($course === null) {
+            return;
+        }
 
         $pesan = HapusKursusAman::hapus($course->id);
 
@@ -344,7 +379,7 @@ class CourseManager extends Component
             return;
         }
 
-        session()->flash('success', 'Course Deleted Successfully.');
+        session()->flash('success', 'Kursus berhasil dihapus.');
     }
 
     public function toggleStatus($id)
@@ -352,9 +387,11 @@ class CourseManager extends Component
         // Status tayang adalah keputusan admin (kursus.atur-harga). Peran diperiksa dulu, sebelum mencari baris.
         Gate::authorize('kursus.atur-harga');
 
-        $course = Course::findOrFail($id);
+        $course = $this->kursusDariId($id, 'kursus.atur-harga');
 
-        Gate::authorize('kursus.atur-harga', $course);
+        if ($course === null) {
+            return;
+        }
 
         $course->status = $course->status === 'published' ? 'draft' : 'published';
         $course->save();
