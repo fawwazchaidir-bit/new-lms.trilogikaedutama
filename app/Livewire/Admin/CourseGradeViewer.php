@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\MengotorisasiKursus;
 use App\Models\Course;
 use App\Models\CourseGrade;
 use App\Models\PostTestAttempt;
@@ -14,6 +15,7 @@ use Livewire\Attributes\Locked;
 class CourseGradeViewer extends Component
 {
     use WithPagination;
+    use MengotorisasiKursus;
     
     #[Locked]
     public Course $course;
@@ -27,15 +29,20 @@ class CourseGradeViewer extends Component
         $this->gradingService = $gradingService;
     }
     
+    /**
+     * L-13a: nilai + skor per UK peserta adalah data asesmen: Gate `kursus.nilai-peserta` (admin, atau instruktur pemilik yang
+     * masih berperan instruktur). Sebelumnya hanya dicek di mount(), sehingga pemegang snapshot orang lain atau pemilik lama
+     * masih bisa memanggil recalculateAll()/recalculateOne() lewat /livewire/update. Kini dicek di setiap permintaan.
+     */
+    protected function gateKursus(): string
+    {
+        return 'kursus.nilai-peserta';
+    }
+
     public function mount(Course $course)
     {
-        // Hanya admin atau instruktur pemilik kursus (nilai + skor per UK peserta adalah data asesmen)
-        $user = auth()->user();
-        if (!$user || (!$user->hasRole('admin') && $course->instructor_id !== $user->id)) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $this->course = $course;
+        $this->otorisasiKursus();
     }
     
     public function updatingSearch()

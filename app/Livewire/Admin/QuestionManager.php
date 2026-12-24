@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\MengotorisasiKursus;
+use App\Models\Course;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use App\Models\Lesson;
@@ -10,6 +12,8 @@ use App\Models\QuestionOption;
 
 class QuestionManager extends Component
 {
+    use MengotorisasiKursus;
+
     #[Locked]
     public Lesson $lesson;
     public $questions = [];
@@ -43,25 +47,17 @@ class QuestionManager extends Component
     public function mount(Lesson $lesson)
     {
         $this->lesson = $lesson;
-        $this->authorizeLesson();
+
+        // L-13a: Gate `kursus.kelola-isi` atas kursus pelajaran ini (admin, atau instruktur pemilik yang masih berperan
+        // instruktur). Dicek ulang di SETIAP request lanjutan oleh trait MengotorisasiKursus, bukan hanya saat halaman dimuat.
+        $this->otorisasiKursus();
         $this->loadQuestions();
     }
 
-    // Dipanggil juga di setiap request lanjutan, bukan hanya saat halaman dimuat.
-    public function hydrate(): void
+    /** Kursus pemilik pelajaran ini; dibaca dari DB (relasi dimuat ulang di tiap permintaan), bukan dari payload klien. */
+    protected function kursusDiotorisasi(): Course
     {
-        $this->authorizeLesson();
-    }
-
-    private function authorizeLesson(): void
-    {
-        $user = auth()->user();
-        $course = $this->lesson->module->course;
-
-        abort_unless(
-            $user && ($user->hasRole('admin') || $course->instructor_id === $user->id),
-            403
-        );
+        return $this->lesson->module->course;
     }
 
     public function loadQuestions()

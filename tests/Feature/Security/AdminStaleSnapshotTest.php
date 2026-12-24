@@ -69,12 +69,14 @@ class AdminStaleSnapshotTest extends TestCase
         $this->assertSame(['thumbnails/milik-a.jpg'], Storage::disk('public')->allFiles());
     }
 
-    public function test_course_manager_siswa_tanpa_peran_dengan_snapshot_instruktur_tidak_bisa_membuat_kursus(): void
+    public function test_course_manager_siswa_tanpa_peran_dengan_snapshot_admin_tidak_bisa_membuat_kursus(): void
     {
+        // L-13a (U2): tidak ada lagi snapshot "buat kursus" milik instruktur (create() instruktur = 403), jadi snapshot dibuat admin.
+        // Makna tes tetap: pengguna tanpa peran yang memegang snapshot itu tidak bisa membuat kursus (403, tanpa baris dan tanpa berkas).
         [$a] = $this->adegan();
         $kategori = Category::factory()->create();
-        $komponen = Livewire::actingAs($a)->test(CourseManager::class)->call('create')
-            ->set('title', 'Kursus Buatan Siswa')->set('category_id', $kategori->id)
+        $komponen = Livewire::actingAs($this->makeUser('admin'))->test(CourseManager::class)->call('create')
+            ->set('title', 'Kursus Buatan Siswa')->set('category_id', $kategori->id)->set('instructor_id', $a->id)
             ->set('description', 'Deskripsi yang cukup panjang')->set('price', 0)->set('thumbnail', $this->gambar());
         // Snapshot tidak terikat pengguna: pengguna lain yang memegangnya mengirim permintaan lanjutan atas namanya sendiri.
         $this->actingAs($this->makeUser('student'));

@@ -10,14 +10,16 @@ use Livewire\WithPagination;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use App\Support\PublicDiskCleanup;
+use App\Support\HapusKursusAman;
+use App\Livewire\Admin\Concerns\MewajibkanGate;
+use Illuminate\Support\Facades\Gate;
 
 class CourseManager extends Component
 {
-    use WithPagination, WithFileUploads;
+    use WithPagination, WithFileUploads, MewajibkanGate;
 
     // Search & Filter
     public $search = '';
@@ -73,13 +75,14 @@ class CourseManager extends Component
     ];
 
     /**
-     * Middleware role: pada rute hanya berjalan saat halaman dimuat, bukan di /livewire/update, dan snapshot Livewire
-     * tidak kedaluwarsa serta tidak terikat pengguna. Peran dicek ulang di setiap permintaan lanjutan supaya mantan
-     * instruktur atau pengguna lain yang memegang snapshot tidak bisa menyimpan (atau membuat) kursus.
+     * Middleware rute hanya berjalan saat halaman dimuat, bukan di /livewire/update, dan snapshot Livewire tidak
+     * kedaluwarsa serta tidak terikat pengguna. L-13a: Gate `kursus.lihat-daftar` (admin atau instruktur) diperiksa di
+     * SETIAP permintaan, termasuk muat awal tanpa rute, supaya mantan instruktur, peserta, atau pemegang snapshot tidak
+     * bisa menyimpan, membuat, atau menghapus kursus. Kewenangan per aksi (buat, ubah, hapus, status) diperiksa di tiap aksi.
      */
-    public function hydrate(): void
+    protected function gateWajib(): string
     {
-        abort_unless(Auth::user()?->hasAnyRole(['admin', 'instructor']), 403, 'Unauthorized action.');
+        return 'kursus.lihat-daftar';
     }
 
     public function updatedSearch()
@@ -99,10 +102,8 @@ class CourseManager extends Component
         
         if (!$course) return;
 
-        // Authorization
-        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
-            abort(403, 'Unauthorized action.');
-        }
+        // Authorization: daftar peserta = melihat nilai dan peserta kursus (admin, atau instruktur pemilik)
+        Gate::authorize('kursus.nilai-peserta', $course);
 
         $this->selectedCourseTitle = $course->title;
         $totalLessons = $course->lessons()->count();
@@ -141,6 +142,9 @@ class CourseManager extends Component
 
     public function create()
     {
+        // L-13a (U2): hanya admin yang membuat kursus; admin menetapkan instrukturnya. Ditolak sebelum modal atau data apa pun disiapkan.
+        Gate::authorize('kursus.buat');
+
         $this->resetInputFields();
         $this->openModal();
     }
@@ -161,7 +165,7 @@ class CourseManager extends Component
         $this->courseId = null;
         $this->title = '';
         $this->category_id = '';
-        $this->instructor_id = Auth::user()->hasRole('admin') ? '' : Auth::id();
+        $this->instructor_id = '';
         $this->description = '';
         $this->long_description = '';
         $this->key_takeaways = [];
@@ -184,6 +188,12 @@ class CourseManager extends Component
         // samping (tulis berkas, hapus berkas, ubah data) sebelum otorisasi lolos.
         $course = $this->courseUnderEdit();
 
+        // L-13a (U2): tanpa kursus yang sedang diedit ini adalah PEMBUATAN kursus baru, hanya untuk admin. Ditolak sebelum
+        // validasi dan sebelum berkas apa pun ditulis.
+        if ($course === null) {
+            Gate::authorize('kursus.buat');
+        }
+
         // Custom validation for unique title
         $rules = $this->rules;
         if ($course) {
@@ -192,7 +202,7 @@ class CourseManager extends Component
             $rules['title'] = 'required|min:3|max:255|unique:courses,title';
         }
 
-        if (Auth::user()->hasRole('admin')) {
+        if (Gate::allows('kursus.atur-harga', $course)) {
             $rules['instructor_id'] = 'required|exists:users,id';
         }
 
@@ -215,7 +225,7 @@ class CourseManager extends Component
     }
 
     /**
-     * Kursus yang sedang diedit, dari baris database dan sudah diotorisasi (admin atau pemilik); null untuk kursus baru.
+     * Kursus yang sedang diedit, dari baris database dan sudah diotorisasi (kursus.ubah-info: admin atau pemilik); null untuk kursus baru.
      * Nilai $courseId hanya dipakai sebagai kunci pencarian dan harus bilangan bulat: setelah ini semua keputusan
      * (otorisasi, aturan unique, berkas yang dihapus) memakai baris yang ditemukan, bukan nilai mentahnya.
      */
@@ -230,10 +240,7 @@ class CourseManager extends Component
 
         $course = Course::findOrFail($id);
 
-        // Authorization Check
-        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
-            abort(403, 'Unauthorized action.');
-        }
+        Gate::authorize('kursus.ubah-info', $course);
 
         return $course;
     }
@@ -256,21 +263,19 @@ class CourseManager extends Component
             'bnsp_certification_link' => $this->bnsp_certification_link ?: null,
         ];
 
-        if (!Auth::user()->hasRole('admin')) {
-            if ($course) {
-                // Pertahankan status asli jika instructor sedang update course
-                $data['status'] = $course->status;
-                // Harga kursus yang sudah terbit hanya boleh diubah admin; selama draf instruktur hanya mengusulkan.
-                if ($course->status === 'published') {
-                    $data['price'] = $course->price;
-                }
-            } else {
-                // Paksa draft untuk course baru buatan instructor
-                $data['status'] = 'draft';
-            }
-            $data['instructor_id'] = Auth::id();
-        } else {
+        if (Gate::allows('kursus.atur-harga', $course)) {
+            // Admin (kursus.atur-harga): status tayang, instruktur kursus, dan harga final diputuskan admin.
             $data['instructor_id'] = $this->instructor_id;
+        } else {
+            // Pemilik (bukan admin) hanya sampai di sini bagi kursus yang SUDAH ada: pembuatan kursus ditolak di store().
+            abort_if($course === null, 403);
+
+            // Status dan instruktur kursus tidak disentuh; harga kursus yang sudah terbit hanya boleh diubah admin,
+            // selama draf instruktur hanya mengusulkan (kursus.usul-harga).
+            $data['status'] = $course->status;
+            if (! Gate::allows('kursus.usul-harga', $course)) {
+                $data['price'] = $course->price;
+            }
         }
 
         // Thumbnail: unggahan sudah disimpan di store(); berkas lama dihapus di sana, sesudah baris diperbarui.
@@ -296,11 +301,8 @@ class CourseManager extends Component
     public function edit($id)
     {
         $course = Course::findOrFail($id);
-        
-        // Authorization Check
-        if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
-            abort(403, 'Unauthorized action.');
-        }
+
+        Gate::authorize('kursus.ubah-info', $course);
 
         $this->courseId = $course->id;
         $this->title = $course->title;
@@ -324,41 +326,45 @@ class CourseManager extends Component
 
     public function delete($id)
     {
-        $course = Course::find($id);
-        
-        if ($course) {
-            // Authorization Check
-            if (!Auth::user()->hasRole('admin') && $course->instructor_id !== Auth::id()) {
-                abort(403, 'Unauthorized action.');
-            }
+        // L-13a (instruksi 3.4): hanya admin (kursus.hapus), dan hanya bila aman. Id dari klien hanya kunci pencarian: id tak
+        // ada = 404, instruktur (termasuk pemilik) = 403 tanpa efek samping. Syarat data diperiksa di server, di dalam
+        // transaksi DB, tepat sebelum hapus (HapusKursusAman); berkas baru dihapus sesudah baris benar-benar terhapus.
+        // Peran diperiksa dulu, sebelum mencari baris, supaya non-admin tidak bisa menebak id kursus lewat beda 403 dan 404.
+        Gate::authorize('kursus.hapus');
 
-            if ($course->thumbnail) {
-                Storage::disk('public')->delete($course->thumbnail);
-            }
-            $course->delete();
-            session()->flash('success', 'Course Deleted Successfully.');
+        $course = Course::findOrFail($id);
+
+        Gate::authorize('kursus.hapus', $course);
+
+        $pesan = HapusKursusAman::hapus($course->id);
+
+        if ($pesan !== null) {
+            $this->dispatch('toast', type: 'error', message: $pesan);
+
+            return;
         }
+
+        session()->flash('success', 'Course Deleted Successfully.');
     }
 
     public function toggleStatus($id)
     {
-        if (!Auth::user()->hasRole('admin')) {
-            abort(403, 'Hanya Admin yang dapat mengubah status tayang kursus.');
+        // Status tayang adalah keputusan admin (kursus.atur-harga). Peran diperiksa dulu, sebelum mencari baris.
+        Gate::authorize('kursus.atur-harga');
+
+        $course = Course::findOrFail($id);
+
+        Gate::authorize('kursus.atur-harga', $course);
+
+        $course->status = $course->status === 'published' ? 'draft' : 'published';
+        $course->save();
+
+        // Paket E (E20): kursus yang baru terbit mendapat salinan WebP thumbnail (kursus draf tidak diproses). Tidak pernah melempar.
+        if ($course->status === 'published') {
+            ProgramFlyerCopies::refresh($course);
         }
 
-        $course = Course::find($id);
-        
-        if ($course) {
-            $course->status = $course->status === 'published' ? 'draft' : 'published';
-            $course->save();
-
-            // Paket E (E20): kursus yang baru terbit mendapat salinan WebP thumbnail (kursus draf tidak diproses). Tidak pernah melempar.
-            if ($course->status === 'published') {
-                ProgramFlyerCopies::refresh($course);
-            }
-
-            session()->flash('success', 'Course status updated to ' . ucfirst($course->status) . '.');
-        }
+        session()->flash('success', 'Course status updated to ' . ucfirst($course->status) . '.');
     }
 
     public function addTakeaway()
@@ -381,8 +387,10 @@ class CourseManager extends Component
     {
         $query = Course::with('category', 'instructor')->withCount('enrollments');
 
-        // Role-based filtering
-        if (!Auth::user()->hasRole('admin')) {
+        // Cakupan daftar: admin melihat semua kursus, instruktur hanya miliknya
+        $lihatSemua = Gate::allows('kursus.lihat-semua');
+
+        if (! $lihatSemua) {
             $query->where('instructor_id', Auth::id());
         }
 
@@ -398,7 +406,7 @@ class CourseManager extends Component
 
         $courses = $query->latest()->paginate(10);
         $categories = Cache::remember('categories', 3600, fn() => Category::all());
-        $instructors = Auth::user()->hasRole('admin') ? \App\Models\User::role(['admin', 'instructor'])->get() : collect();
+        $instructors = $lihatSemua ? \App\Models\User::role(['admin', 'instructor'])->get() : collect();
 
         return view('livewire.admin.course-manager', [
             'courses' => $courses,

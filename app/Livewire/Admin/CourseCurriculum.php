@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\MengotorisasiKursus;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
@@ -20,7 +21,10 @@ use Illuminate\Support\Facades\Storage;
 class CourseCurriculum extends Component
 {
     use WithFileUploads;
+    use MengotorisasiKursus;
 
+    /** L-13a: dikunci; kursus yang dikelola ditetapkan server (mount), bukan payload klien. */
+    #[Locked]
     public Course $course;
     
     // Module form state
@@ -60,19 +64,11 @@ class CourseCurriculum extends Component
 
     public function mount(Course $course)
     {
-        // Authorization Check
-        if (!\Illuminate\Support\Facades\Auth::user()->hasRole('admin') && $course->instructor_id !== \Illuminate\Support\Facades\Auth::id()) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $this->course = $course;
-    }
 
-    // Kepemilikan dicek ulang di setiap request lanjutan, bukan hanya saat halaman dimuat.
-    public function hydrate(): void
-    {
-        $user = \Illuminate\Support\Facades\Auth::user();
-        abort_unless($user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id), 403, 'Unauthorized action.');
+        // L-13a: Gate `kursus.kelola-isi` (admin, atau instruktur pemilik yang masih berperan instruktur). Dicek ulang di
+        // SETIAP permintaan lanjutan oleh trait MengotorisasiKursus, bukan hanya saat halaman dimuat.
+        $this->otorisasiKursus();
     }
 
     /** Modul/lesson hanya dari kursus ini: ID mentah dari browser tidak dipercaya (IDOR lintas kursus). */
