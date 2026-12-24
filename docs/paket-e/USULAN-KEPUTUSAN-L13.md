@@ -79,7 +79,7 @@ Rute dan aksi yang ditolak memakai halaman 403 bawaan framework (berbahasa Inggr
 
 ---
 
-# Usulan baru dari L-13b (N11 sampai N21)
+# Usulan baru dari L-13b (N11 sampai N22)
 
 Pelaksana L-13b menerapkan **pilihan bawaan paling konservatif** di bawah ini dan melanjutkan. Keputusan pemilik U1 sampai U8 tidak diulang. Dokumen utama: `docs/paket-e/L13B-SUPERADMIN-NONAKTIFKAN-AKUN.md`.
 
