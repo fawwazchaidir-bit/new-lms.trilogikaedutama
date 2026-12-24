@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Kewenangan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -34,8 +35,9 @@ class AuthController extends Controller
         $dummyHash = '$2y$12$j0ZUS1GSKbBf11TgxIEMoe167t.DTJtJpbmsKC.gRlCPneJ1MC6/a';
         $passwordOk = Hash::check($credentials['password'], $user?->password ?? $dummyHash);
 
-        // Satu pesan generik untuk SEMUA kegagalan: email tak terdaftar, password salah, bukan admin.
-        if (!$user || !$passwordOk || !$user->hasRole('admin')) {
+        // Satu pesan generik untuk SEMUA kegagalan: email tak terdaftar, password salah, bukan admin, akun nonaktif.
+        // L-13b: Kewenangan::admin() false bagi akun nonaktif; superadmin memegang peran admin sehingga tetap lolos.
+        if (!$user || !$passwordOk || !Kewenangan::admin($user)) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Invalid credentials',
