@@ -142,7 +142,7 @@ Percobaan Post-Test, percobaan kuis, dan progres atas nama **staf** (pratinjau) 
 
 ## 8. Kategori
 
-`CategoryManager` memakai `MewajibkanGate` (`kategori.kelola`) sehingga `create`, `store`, `edit`, `delete`, dan `render` ditolak 403 bagi instruktur, peserta, tamu, dan pemegang snapshot. Instruksi 3.5 menyebut `use RequiresAdmin`; hasilnya identik (peran admin), tetapi `MewajibkanGate` memakai nama Gate yang sama dengan rute dan sidebar. Menghapus kategori yang masih dipakai kursus tidak ditolak (usulan N6): kursus tetap ada dengan `category_id` NULL. Instruktur tetap bisa **memilih** kategori di form kursus (daftar kategori dibaca di komponen kursus, bukan lewat `CategoryManager`).
+`CategoryManager` memakai `MewajibkanGate` (`kategori.kelola`) sehingga `create`, `store`, `edit`, `delete`, dan `render` ditolak 403 bagi instruktur, peserta, tamu, dan pemegang snapshot. Instruksi 3.5 menyebut `use RequiresAdmin`; hasilnya identik (peran admin), tetapi `MewajibkanGate` memakai nama Gate yang sama dengan rute dan sidebar. Menghapus kategori yang masih dipakai kursus tidak ditolak (usulan N6): kursus tetap ada dengan `category_id` NULL. **[Usang, DITUTUP di L-13b: pemilik memutuskan N6; kategori yang masih dipakai kursus berstatus apa pun kini DITOLAK dengan toast "Kategori ini masih dipakai {n} kursus. Pindahkan kursusnya ke kategori lain dulu." lewat `App\Support\HapusKategoriAman`; lihat `docs/paket-e/L13B-SUPERADMIN-NONAKTIFKAN-AKUN.md` bagian 19. Teks di atas dibiarkan sebagai sejarah L-13a.]** Instruktur tetap bisa **memilih** kategori di form kursus (daftar kategori dibaca di komponen kursus, bukan lewat `CategoryManager`).
 
 ## 9. Sidebar, dasbor, dan daftar kursus
 
@@ -238,7 +238,7 @@ Aturan penutup: tidak ada pemeriksaan peran baru di berkas yang diubah L-13a (di
 | Tempat | Pemeriksaan | Disposisi |
 |---|---|---|
 | `routes/web.php` grup `role:admin` | users, enrollments, alumni, promo, help, transaksi, outbox FMS, In-House | sisa; superadmin memegang `admin` sehingga tetap lolos |
-| `Livewire/Classroom/Show.php:89,164`, `Hooks/EnforceCourseAccess.php:37`, `LessonDocumentController.php:17`, `LessonTaskDownloadController.php:17` | admin atau instruktur mana pun = pratinjau kelas semua kursus | sisa, usulan N5 (bukan "mengelola"; mengubahnya mengubah pratinjau staf) |
+| `Livewire/Classroom/Show.php:89,164`, `Hooks/EnforceCourseAccess.php:37`, `LessonDocumentController.php:17`, `LessonTaskDownloadController.php:17` | admin atau instruktur mana pun = pratinjau kelas semua kursus | sisa, usulan N5 (bukan "mengelola"; mengubahnya mengubah pratinjau staf). **[DITUTUP di L-13b: keempat tempat ini kini memakai Gate `kursus.lihat-kelas` lewat `App\Support\AksesKelas`; instruktur lain pada kursus draf mendapat 403; lihat dokumen L13B bagian 19]** |
 | `SubmissionDownloadController.php:16-17` | peserta pemilik, admin, atau instruktur pemilik | sisa, sesuai matriks |
 | `TransactionExportController.php:28`, `InhouseRequestExportController.php:25` | `abort_unless(admin)` (selain rute) | sisa, sesuai matriks |
 | `Admin/FmsOutboxDetail.php:164`, `Services/Fms/FmsOutboxActions.php:63` | admin | sisa (kode FMS tidak disunting) |
@@ -300,7 +300,7 @@ Riwayat: suite penuh pertama (sebelum perbaikan tinjauan) 5146 lulus di kedua DB
 - **Peran dicabut di tengah sesi pada HTTP nyata:** diuji pada komponen Livewire uji dan replay snapshot, bukan pada dua sesi peramban sungguhan.
 - **Hapus akun berantai tetap terbuka sampai L-13b** (bagian Rilis dan usulan N8): `UserManager::delete` (instruktur dan peserta) dan `DELETE /profile` peserta masih menghapus kursus, transaksi, enrollment, dan sertifikat lewat cascade. Diukur, tidak diperbaiki di paket ini. **[L-13b: ditutup; hapus permanen akun tidak ada lagi di aplikasi.]**
 - **Beda 403/404 pada rute kursus** (usulan N9) tidak ditutup; hanya aksi Livewire yang ditutup.
-- **Pembacaan lintas instruktur** (kelas draf, unduhan dokumen dan tugas pelajaran kursus orang lain, usulan N5) tidak diubah; terukur HTTP 200.
+- **Pembacaan lintas instruktur** (kelas draf, unduhan dokumen dan tugas pelajaran kursus orang lain, usulan N5) tidak diubah; terukur HTTP 200. **[DITUTUP di L-13b: sekarang 403 bagi instruktur lain pada kursus draf; lihat dokumen L13B bagian 19.]**
 - **Tampilan profil dan daftar kursus** diperiksa di Chromium 1366x768 saja (tidak di 390 px dan tidak dalam mode gelap).
 
 ## 17. Perbaikan atas temuan tinjauan dan audit mutasi
@@ -326,7 +326,7 @@ Tinjauan tiga lensa (matriks, bypass, tampilan) dan audit mutasi (45 mutan pada 
 
 | Temuan | Alasan |
 |---|---|
-| Instruktur lain membuka kelas draf dan mengunduh dokumen/tugas pelajaran kursus orang lain | pra-ada, usulan N5 (kini ditegaskan terukur); menyentuh jalur belajar dan tes pratinjau staf, butuh keputusan pemilik |
+| Instruktur lain membuka kelas draf dan mengunduh dokumen/tugas pelajaran kursus orang lain | pra-ada, usulan N5 (kini ditegaskan terukur); menyentuh jalur belajar dan tes pratinjau staf, butuh keputusan pemilik. **[DITUTUP di L-13b: pemilik memutuskan, dikerjakan di PR #66; lihat dokumen L13B bagian 19]** |
 | Hapus akun (instruktur/peserta) berantai lewat `UserManager` dan `DELETE /profile` peserta | L-13b; usulan N8; bagian Rilis |
 | Beda 403/404 pada rute kursus | usulan N9, diterima |
 | Halaman 403 polos berbahasa Inggris tanpa tautan | usulan N10; berlaku global |

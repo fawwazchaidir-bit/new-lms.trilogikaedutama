@@ -1,8 +1,10 @@
 # L-13b: superadmin, nonaktifkan akun, dan instruktur nonaktif
 
-Instruksi resmi: berkas `INSTRUKSI-DEV-L13-PERAN-DAN-KEWENANGAN.md` disimpan di cabang kerangka L-13 dan **belum ada di branch ini** (jangan mencarinya di `docs/`); keputusan pemilik U1 sampai U8 sudah disetujui dan tidak diulang di sini. Paket ini adalah **bagian kedua** dari L-13: peran Superadmin (3.2), akun dinonaktifkan bukan dihapus (3.3), dan instruktur nonaktif (3.7), beserta test minimal butir 5 dan langkah rilis butir 6. Bagian pertama (Gate/Policy, kursus, kategori, sidebar) ada di `docs/paket-e/L13A-GATE-KURSUS-KATEGORI-SIDEBAR.md`. Hal baru yang belum diputuskan ada di `docs/paket-e/USULAN-KEPUTUSAN-L13.md` (N11 sampai N22).
+Instruksi resmi: berkas `INSTRUKSI-DEV-L13-PERAN-DAN-KEWENANGAN.md` disimpan di cabang kerangka L-13 dan **belum ada di branch ini** (jangan mencarinya di `docs/`); keputusan pemilik U1 sampai U8 sudah disetujui dan tidak diulang di sini. Paket ini adalah **bagian kedua** dari L-13: peran Superadmin (3.2), akun dinonaktifkan bukan dihapus (3.3), dan instruktur nonaktif (3.7), beserta test minimal butir 5 dan langkah rilis butir 6. Bagian pertama (Gate/Policy, kursus, kategori, sidebar) ada di `docs/paket-e/L13A-GATE-KURSUS-KATEGORI-SIDEBAR.md`. Hal baru yang belum diputuskan ada di `docs/paket-e/USULAN-KEPUTUSAN-L13.md` (N11 sampai N22; N23 sampai N27 untuk tambahan PR #66 di bagian 19).
 
 > **Rilis bersama L-13a.** Branch L-13b dibuat dari ujung branch L-13a (`7cc1558`). L-13a sudah digabung ke `main` (merge PR #65, `3b9b455`), jadi PR ini hanya memuat komit L-13b. Namun `main` kini memuat L-13a **tanpa** L-13b: ketiga jalur hapus permanen berantai (admin menghapus instruktur, admin menghapus peserta, peserta menghapus akunnya sendiri) baru tertutup di server setelah L-13b digabung. **Jangan men-deploy `main` ke produksi sebelum L-13b ikut digabung**; instruksi bagian 4 mewajibkan keduanya menutup "BAHAYA" bagian 1 sebelum dirilis. Usulan N8 (penjaga sementara) ditutup tanpa perlu dibuat. **Rilis ini membawa dua migrasi dan satu perintah artisan: ikuti bagian 14, jangan memakai langkah rilis L-13a.**
+
+> **Tambahan atas permintaan pemilik sesudah audit PR #66** (di PR dan branch yang sama, supaya L-13a dan L-13b dirilis satu paket): **N5** (instruktur hanya melihat kelas kursus miliknya atau yang sudah tayang), **N6** (kategori yang masih dipakai kursus tidak bisa dihapus), dan batas waktu CI job tes 40 menit. Ketiganya ada di **bagian 19**. Langkah rilis (bagian 14) **tidak berubah**: tanpa migrasi, tanpa variabel env baru, tanpa perintah baru, tanpa kelas Tailwind baru.
 
 ## 1. Ringkasan
 
@@ -15,6 +17,7 @@ Instruksi resmi: berkas `INSTRUKSI-DEV-L13-PERAN-DAN-KEWENANGAN.md` disimpan di 
 7. **Instruktur nonaktif**: kursus tetap tayang, peserta tetap belajar; admin melihat penanda dan memindahkan kursus lewat kolom instruktur yang sudah ada.
 8. **Migrasi hanya aditif** (dua kolom, satu FK `ON DELETE SET NULL`, satu baris data peran), dilatih naik/turun/idempoten di MariaDB 10.11.14 dan MySQL 8.0.46 dengan data contoh. FK cascade lama tidak diubah (U6).
 9. **Tes**: 912 tes baru (semua berkas baru di `tests/Feature/Akun`), 6 tes lama diubah sesuai aturan 2 (bagian 12), seluruh suite lulus di MariaDB dan MySQL 8 (bagian 16).
+10. **Tambahan PR #66 (bagian 19)**: Gate `kursus.lihat-kelas` + `App\Support\AksesKelas` menutup kelas draf lintas instruktur di semua jalur isi kelas (N5; 403 bagi instruktur lain, peserta dan admin tidak berubah); `App\Support\HapusKategoriAman` menolak hapus kategori yang masih dipakai kursus (N6); `timeout-minutes` job tes CI 20 menjadi 40. 181 tes baru, 2 tes lama lagi diubah (bagian 19.5).
 
 ## 2. Masalah terukur sebelum perubahan (ujung L-13a, MariaDB dan MySQL 8 identik)
 
@@ -203,7 +206,7 @@ Hanya **2 berkas, 6 tes**; semuanya mengunci perilaku "hapus akun mandiri" yang 
 | `HapusAkunMandiriStafTest::test_peserta_bukan_pemilik_kursus_dan_peserta_yang_pernah_membeli_tidak_terpengaruh` | idem untuk peserta ber-enrollment | 403; kursus dan enrollment utuh; menjadi `test_peserta_bukan_pemilik_kursus_dan_peserta_yang_pernah_membeli_juga_ditolak` |
 | `HapusAkunMandiriStafTest::test_halaman_profil_peserta_dan_pengguna_tanpa_peran_tetap_menampilkan_tombol_hapus_akun` | mengunci tombol/modal "Hapus Akun Saya" di profil peserta | asersi dibalik: **tidak ada** tombol, modal, "Zona Bahaya", atau `showDeleteModal`; penanda `data-profil-akun-staf`, kalimat penjelasan, dan tautan Pusat Bantuan **ada**; menjadi `test_halaman_profil_peserta_dan_pengguna_tanpa_peran_tidak_menampilkan_tombol_hapus_akun` (+ docblock berkas diperbarui) |
 
-Empat tes lain di `HapusAkunMandiriStafTest` (instruktur pemilik, instruktur tanpa kursus dan admin, mantan instruktur, penolakan sebelum validasi) dan tes profil staf **lulus tanpa diubah**. `git diff --name-status 7cc1558...HEAD -- tests` hanya memuat `A` kecuali kedua berkas itu (`M`).
+Empat tes lain di `HapusAkunMandiriStafTest` (instruktur pemilik, instruktur tanpa kursus dan admin, mantan instruktur, penolakan sebelum validasi) dan tes profil staf **lulus tanpa diubah**. `git diff --name-status 7cc1558...HEAD -- tests` hanya memuat `A` kecuali kedua berkas itu (`M`). **Tambahan PR #66 (bagian 19.5) mengubah dua tes lama lagi** (`KategoriAdminSajaTest`, `FmsL7cDocsTest`), masing-masing satu metode, dengan alasan dan asersi pengganti di sana.
 
 **Tes lama yang berisiko tetapi dirancang tidak berubah (terbukti lulus di suite penuh)**: `PenjagaSeedProduksiTest` (migrasi peran bersyarat; terukur patah bila tanpa syarat), `GuestCheckoutTest`/`GuestCheckoutAuditFixesTest` (`UserManager` atas pengguna tanpa peran: log `admin.user_email_changed` dan pencabutan sesi/tautan/token/remember dipertahankan persis), `InstructorAuthorizationTest`/`PesertaTanpaAksesAdminTest`/`PeranBerubahDiTengahSesiTest` (penjaga kelas `UserManager` kini `MewajibkanGate`, sama-sama berjalan per permintaan), `ApiAuthLoginTest`/`ApiAuthGetDeprecationTest`, tes tautan masuk, `tests/Feature/Auth/*`, `LocaleIndonesiaTest`. Catatan: `LocaleIndonesiaTest::test_pagination_navigation_is_indonesian` bergantung urutan bila subset dijalankan dengan urutan tertentu (pra-ada di HEAD murni, bukan regresi L-13b); jangan memakai subset berurutan sebagai bukti hijau, pakai suite penuh.
 
@@ -268,16 +271,21 @@ SELECT id FROM users WHERE deactivated_at IS NOT NULL;
 | Tempat | Pemeriksaan | Catatan |
 |---|---|---|
 | `routes/web.php` grup `role:admin` | enrollment, kode alumni, promo, pusat bantuan, transaksi, outbox FMS, In-House (rute pengguna sudah `can:pengguna.kelola`) | sisa |
-| `Livewire/Classroom/Show.php:89,164`, `Hooks/EnforceCourseAccess.php:37`, `LessonDocumentController.php:17`, `LessonTaskDownloadController.php:17` | admin atau instruktur mana pun = pratinjau | sisa, usulan N5 |
-| `SubmissionDownloadController.php`, `TransactionExportController.php:28`, `InhouseRequestExportController.php:25` | admin / instruktur pemilik | sisa |
+| ~~`Livewire/Classroom/Show.php:89,164`, `Hooks/EnforceCourseAccess.php:37`, `LessonDocumentController.php:17`, `LessonTaskDownloadController.php:17`~~ | admin atau instruktur mana pun = pratinjau | **SELESAI di PR #66 (N5)**: Gate `kursus.lihat-kelas` lewat `AksesKelas` (bagian 19) |
+| ~~`SubmissionDownloadController.php`~~; `TransactionExportController.php:28`, `InhouseRequestExportController.php:25` | admin / instruktur pemilik | `SubmissionDownloadController` **selesai** (Gate `kursus.nilai-peserta`, N26); dua ekspor admin-saja sisa |
 | `Admin/FmsOutboxDetail.php:164`, `Services/Fms/FmsOutboxActions.php:63`, `Policies/TransactionPolicy.php:17`, `Services/CheckoutService.php:1188` (`User::role('admin')`) | admin | sisa; **kode uang/FMS tidak disunting** |
 | `Livewire/HelpCenter/Index.php` (4 tempat), `Livewire/Admin/Dashboard.php:61` (`User::role('student')->count()`, angka agregat) | admin / hitungan | sisa |
-| `components/admin/queue-alert`, `midtrans-config-alert`, `components/frontend/navbar`, `mobile-menu`, `layouts/classroom` (2), `layouts/program`, `livewire/classroom/show.blade.php:260`, `AuthenticatedSessionController:32` | tautan "ke panel", banner admin, kunci Post-Test untuk staf | sisa |
+| `components/admin/queue-alert`, `midtrans-config-alert` | banner admin | sisa |
+| ~~`components/frontend/navbar`, `mobile-menu`, `layouts/classroom` (2), `layouts/program`, `livewire/classroom/show.blade.php:260`, `AuthenticatedSessionController:32`~~ | tautan "ke panel", kunci Post-Test untuk staf | **SELESAI di PR #66 (N5, N26)**: Gate `panel.masuk`, `Kewenangan::stafPanel`, dan `$isPreviewMode` |
 | `sidebar.blade.php:183` (`@role('admin')` di dalam komentar Blade) | komentar mati | sisa |
 
 Selesai di L-13b dan keluar dari daftar sisa L-13a: `MagicLinkService`, `Api\AuthController`, `UserManager` dan tampilannya, `profile/edit.blade.php`, `Admin\UserController` (dihapus).
 
+**Sesudah tambahan PR #66:** `hasRole`/`hasAnyRole` di `app`, `resources`, dan `routes` turun dari 25 menjadi **11** pemanggilan (pusat bantuan 4, `FmsOutboxDetail`, `FmsOutboxActions`, `TransactionExportController`, `InhouseRequestExportController`, `TransactionPolicy`, `queue-alert`, `midtrans-config-alert`; semuanya admin-saja di domain lain, dan dua di antaranya di kode FMS yang tidak boleh disentuh), dan pasangan `['admin', 'instructor']` turun dari **12 menjadi 0**. Nol itu dijaga tes struktur secara global (`PenjagaStrukturKelasTest`, tanpa daftar pengecualian).
+
 ## 16. Hasil verifikasi
+
+> Angka bagian ini adalah untuk ujung `795199f` (sebelum tambahan PR #66). Hasil sesudah tambahan ada di bagian 19.8.
 
 Basis: ujung L-13a `7cc1558`, 5170 tes, 0 gagal di MariaDB dan MySQL 8. Hasil sah: 0 gagal di kedua DB; lulus = 5170 + 912 tes baru = **6082** (enam tes lama yang diubah tidak mengubah jumlah). 890 tes baru berasal dari tahap implementasi dan 22 dari tahap perbaikan sesudah tinjauan (bagian 18). `git diff --name-status 7cc1558...HEAD -- tests` hanya memuat `A` kecuali dua berkas tes lama yang sengaja berubah (bagian 12); diff kode uang D3, `Enrollment.php`, FMS, `config`, `phpunit.xml`, `.github`, dan `composer.*` terhadap `7cc1558` kosong (0 byte).
 
@@ -329,3 +337,97 @@ Tinjauan independen (matriks, eskalasi hak, migrasi dan tampilan) melaporkan 15 
 | **RT-4** (nit, di luar lingkup) | Rujukan ke `docs/INSTRUKSI-DEV-L13-PERAN-DAN-KEWENANGAN.md` yang tidak ada di repo | Rujukan **di dokumen ini** diperjelas (berkas ada di cabang kerangka L-13, bukan di branch ini); dokumen L13A milik L-13a tidak disentuh |
 | **E-4** (nit) | Menimpa properti `#[Locked]` `userId` dijawab HTTP 500, bukan 403 | **Tidak diubah**: perilaku bawaan Livewire (`CannotUpdateLockedPropertyException`), tanpa perubahan data; hanya menambah derau log. Perlu diketahui bila kelak ada pemantauan galat 500 |
 | **RT-5, R6** (nit, di luar lingkup) | `git archive` membuang `.github` (`export-ignore`) sehingga `FmsL7cDocsTest` gagal palsu di salinan arsip | **Artefak alat, bukan cacat repo**; tidak ada perubahan. Salin `.github` atau pakai `git worktree` bila membangun salinan peninjau |
+
+## 19. Tambahan PR #66 sesudah audit: N5, N6, dan batas waktu CI
+
+### 19.1 Latar
+
+Audit PR #66 (`docs/AUDIT-PR66.md` di cabang `claude/brave-fermi-b9gfdv`) menyatakan kode L-13b aman dan lulus 6.082 tes di MySQL 8, tetapi PR belum bisa digabung: instruksi L-13 bagian 9 ("Tambahan untuk L-13b") menambahkan N5 dan N6 sesudah pengembang mulai, dan CI GitHub dibatalkan di menit ke-20 oleh batas waktu. Pemilik meminta tiga butir ditambahkan **ke PR dan branch yang sama** supaya L-13a dan L-13b dirilis satu paket: (A) N5, (B) N6, (C) `timeout-minutes` job tes menjadi 40. Keputusan N1 sampai N4, N7, N9, dan N10 disetujui sesuai saran auditor. Hal baru yang belum diputuskan ada di `docs/paket-e/USULAN-KEPUTUSAN-L13.md` (N23 sampai N27), dengan pilihan bawaan paling konservatif.
+
+### 19.2 N5: instruktur hanya melihat kelas kursus miliknya atau yang sudah tayang
+
+**Terukur sebelum perubahan** (probe sekali pakai di luar repo, HTTP dan `/livewire/update` nyata, MariaDB 10.11): instruktur B (bukan pemilik) membuka SEMUA bagian kelas DRAF milik A (beranda, pelajaran, kuis, tugas, Pre-Test, Post-Test, tugas akhir), mengunduh dokumen dan berkas tugasnya, dan lewat `/livewire/update` memulai kuis, Pre-Test, dan Post-Test (baris percobaan terbentuk). Selain empat lokasi yang disebut audit, dua jalur lain ternyata tertinggal: `Show::hydrate` tidak memeriksa ulang pratinjau staf, dan `SubmissionForm` tidak tercakup hook `EnforceCourseAccess`.
+
+**Aturan sesudah perubahan:**
+
+| Aktor | Kursus draf milik A | Kursus published milik A |
+|---|---|---|
+| Tamu, akun nonaktif | alih ke halaman masuk | idem |
+| Peserta tak terdaftar, kedaluwarsa, mantan pemilik (peran dicabut) | aturan peserta lama, tidak berubah (alih ke halaman program atau dasbor; dokumen 403; pelajaran pratinjau terbuka, usulan N23) | idem |
+| Peserta terdaftar | belajar seperti biasa, tidak berubah | idem |
+| Instruktur pemilik | pratinjau staf (tanpa progres), tidak berubah | idem |
+| **Instruktur LAIN** | **403 di semua jalur isi kelas** (halaman kelas, replay `/livewire/update`, dokumen, berkas tugas); tanpa efek samping | pratinjau staf tanpa progres, tidak berubah |
+| Instruktur lain yang TERDAFTAR sebagai peserta | belajar sebagai peserta (usulan N24) | pratinjau staf, tidak berubah |
+| Admin (juga superadmin) | semua, tidak berubah | semua, tidak berubah |
+
+**Yang dibangun** (rincian dan alasan di usulan N5, N23 sampai N26):
+
+- Gate `kursus.lihat-kelas` (`CoursePolicy::viewClassroom`): admin, pemilik yang MASIH berperan instruktur (N2), atau instruktur untuk kursus `published`; perbandingan ketat, jadi status lain apa pun menutup. Terdaftar di `GATE` dan `BARIS_MATRIKS`, jadi lolos tes struktur Gate L-13a tanpa mengubahnya. Tanpa Permission Spatie senama. Gate ini BUKAN izin belajar.
+- `App\Support\AksesKelas::untuk()` menjawab `STAF`, `PESERTA`, atau `DITOLAK`. Satu kueri `exists` hanya untuk staf yang ditolak Gate; nol kueri tambahan bagi peserta dan staf yang lolos (diukur).
+- Dipakai: `Classroom\Show::mount`, `Show::hydrate` (pratinjau diperiksa ulang di SETIAP permintaan), `EnforceCourseAccess` (kuis, Pre-Test, Post-Test, dan kini `SubmissionForm` untuk cabang staf), `LessonDocumentController`, dan `LessonTaskDownloadController` (403 sebelum tipe dan jalur berkas diperiksa, supaya tidak ada beda 403 dan 404 yang memetakan isi kursus draf).
+- N26: `SubmissionDownloadController` memakai Gate `kursus.nilai-peserta`; tautan layout, navbar, menu seluler, dan alihan login memakai `panel.masuk` atau `Kewenangan::stafPanel`; `$canAccessPostTest` memakai `$isPreviewMode`.
+- Id dari klien: kursus dan pelajaran dicari lewat slug yang diikat ke kursus (`$this->course->lessons()->where('slug', ...)->firstOrFail()`), `{lesson}` pada controller dipakai hanya sebagai kunci dan kursusnya diturunkan dari barisnya, dan properti `Show` yang menentukan mode (`course`, `isPreviewMode`, `isEnrolled`) berstatus `#[Locked]` (sudah demikian).
+
+**Jalur isi kelas yang disapu** (hasil sapuan `route:list`, seluruh `app/Livewire`, `app/Http/Controllers`, dan `grep` peran): halaman kelas (`classroom.show`, termasuk 7 bentuk URL: beranda, pelajaran biasa, pelajaran pratinjau, kuis, tugas, Pre-Test, Post-Test, tugas akhir); komponen `QuizPlayer`, `PreTestPlayer`, `PostTestPlayer`, `SubmissionForm`; `lesson.document`; `lesson.task.download`; `submission.download` (sudah membatasi instruktur lain, kini lewat Gate). Tidak diubah karena tidak membuka isi kelas bagi staf: `course.completed` (hanya enrollment), halaman program publik dan `/api/v1/courses*` (hanya `published`), sertifikat (UUID publik), dan rute admin (`can:` per kursus + penjaga komponen L-13a; terukur 403 bagi instruktur lain). Tidak ada rute penyaji `storage/`; berkas lama di disk `public` yang dapat dijangkau lewat tautan simbolik di luar kendali aplikasi tidak diukur (di luar lingkup).
+
+### 19.3 N6: kategori yang masih dipakai kursus tidak bisa dihapus
+
+`CategoryManager::delete` kini lewat `App\Support\HapusKategoriAman`: transaksi, baris kategori dikunci (`FOR UPDATE`), lalu kursus berstatus APA PUN dihitung. Bila ada, ditolak dengan toast galat berpesan persis **"Kategori ini masih dipakai {n} kursus. Pindahkan kursusnya ke kategori lain dulu."** dan tanpa efek samping (kategori, kursus, dan cache utuh). Kategori kosong terhapus; id tak ada tetap 404; id klien yang bukan bilangan bulat positif juga 404. Non-admin tetap 403 SEBELUM apa pun dihitung (penjaga `MewajibkanGate`), jadi jumlah kursus tidak bocor lewat pesan galat. Balapan dengan kursus yang baru masuk diukur dengan dua proses di MariaDB 10.11 dan MySQL 8.0.46 (hasil identik): tanpa kunci, kursus di sela menjadi tanpa kategori diam-diam; dengan kunci, sisi yang kalah mendapat galat FK atau penghapusan ditolak. Tes PHPUnit hanya dapat mengunci urutan kueri (kunci sebelum hitung, di dalam transaksi) karena `RefreshDatabase` membungkus satu transaksi.
+
+### 19.4 Batas waktu CI
+
+`.github/workflows/tests.yml`: `timeout-minutes` job `tests` 20 menjadi **40** (komentar penjelasnya ditambah); job `build-check` tetap 10. Satu-satunya perubahan di `.github`. `docs/paket-d/D8-BUKTI-CI.md` mencatat "40 sejak L-13b". Durasi sesungguhnya di runner GitHub tidak dapat diukur dari sini (bagian 19.8).
+
+### 19.5 Tes lama yang SENGAJA berubah (aturan 2), satu per satu
+
+Hanya dua metode di dua berkas, masing-masing mengunci perilaku yang sengaja diubah; perubahan minimal, asersi pengganti setara atau lebih ketat, tanpa tes yang dilewati atau dihapus. Selebihnya `git diff --name-status 795199f...HEAD -- tests` hanya memuat `A`.
+
+| Berkas::tes | Alasan | Perubahan |
+|---|---|---|
+| `tests/Feature/Kewenangan/KategoriAdminSajaTest::test_kursus_yang_kategorinya_dihapus_tetap_ada_dengan_kategori_kosong` (diwarisi `Akun\KategoriSuperadminTest`, jadi berjalan dua kali) | mengunci perilaku L-13a (usulan N6 lama): hapus kategori yang dipakai BERHASIL dan kursus menjadi tanpa kategori. N6 sengaja membalikkannya. Terukur gagal pada `assertNull(category_id)` | menjadi `test_kursus_yang_kategorinya_dipakai_menolak_hapus_dan_kursus_tetap_berkategori`. Asersi pengganti LEBIH KETAT: toast galat dengan pesan persis berisi jumlah, tanpa pesan sukses, kursus tetap ada **dan** `category_id` tidak berubah, kategori utuh, `hitungBaris()` sebelum = sesudah |
+| `tests/Feature/Fms/FmsL7cDocsTest::test_batas_waktu_job_tes_ci_dua_puluh_menit_dan_job_build_check_tetap_sepuluh` | mengunci `timeout-minutes` job tests = 20. Terukur gagal (`Failed asserting that 40 is identical to 20`) bila workflow 40 | menjadi `..._empat_puluh_menit_dan_job_build_check_tetap_sepuluh`; `assertSame(40, ...)` dengan pesan baru; asersi build-check = 10 dan regex kedua job tidak diubah. Asersi bagian U-59 dokumen usulan L-7 (baris 112) bersifat sejarah dan TIDAK diubah |
+
+Tes lama yang diukur berisiko tetapi lulus tanpa diubah: seluruh `tests/Feature/Kewenangan`, `tests/Feature/Akun`, dan `tests/Feature/Security`, tes kelas, kuis, Pre/Post-Test, unduhan dokumen dan berkas tugas, `BladeViewsCompileTest`, dan pemindai teks lain (110 berkas kandidat, 3.063 tes pada prototipe; semua tes lama memakai kursus `published` atau pemilik/admin, jadi tidak satu pun mengunci "instruktur lain membuka kelas DRAF").
+
+### 19.6 Tes baru (181)
+
+| Berkas | Tes | Isi |
+|---|---|---|
+| `Kewenangan/BangunDataKelas` (trait pembantu) | - | dunia 11 aktor dan 4 kursus lengkap isi; `resetKeadaanLivewire()` (abort di tengah mount Livewire meninggalkan keadaan statis yang membuat permintaan berikutnya DALAM PROSES TES YANG SAMA 500; artefak tes, bukan produksi) |
+| `Kewenangan/KelasLintasInstrukturTest` | 27 | peta HTTP nyata jalur (13) x aktor x status kursus; instruktur B membuka kelas draf dan mengunduh dokumen kursus draf milik A = 403 (tes eksplisit); 403 sebelum tipe berkas; isi berkas yang diunduh pemilik dan admin; instruktur lain pada kursus tayang tetap pratinjau tanpa progres; pemilik; instruktur lain terdaftar; nonaktif; nol baris berubah |
+| `Kewenangan/KelasLivewireStafTest` | 24 | replay `/livewire/update` nyata (Show, QuizPlayer, PreTestPlayer, PostTestPlayer, SubmissionForm) x aktor x status; percobaan +0 bagi yang ditolak; tengah sesi: tayang menjadi draf lalu tayang lagi, kepemilikan pindah, peran dicabut, akun dinonaktifkan, kursus dihapus (404); peserta memutar snapshot staf = 403 |
+| `Kewenangan/CoursePolicyLihatKelasTest` | 34 | tabel kebenaran Gate, metode policy, dan metode Inggris; status `archived`, `NULL`, kosong, huruf besar; `instructor_id` NULL; peran dicabut dan dipulihkan; Gate terdaftar tanpa Permission senama |
+| `Kewenangan/AksesKelasTest` | 33 | tiga arah untuk semua aktor; enrollment `cancelled` tidak menyelamatkan, `completed` dan kedaluwarsa jatuh ke jalur peserta; enrollment di kursus lain; biaya kueri enrollment |
+| `Kewenangan/PenjagaStrukturKelasTest` | 11 | jalur kelas bebas `hasRole` (token PHP, Blade tanpa komentar); GLOBAL tidak ada pasangan admin dan instruktur di `app` dan `resources` (pemindai dibuktikan menangkap idiom lama); setiap komponen `Classroom` tercakup; rute menunjuk ke penangan yang memeriksa akses |
+| `Kewenangan/TautanPanelGateTest` | 3 | alihan login staf dan peserta; tautan Dasbor di layout kelas, program, dan navbar |
+| `Kewenangan/HapusKategoriDipakaiTest` | 24 | N6: satu, dua, tiga campuran, dua belas kursus; kategori kosong dan cache; penolakan tidak menyentuh cache; kursus yang sudah dipindah; hitungan di server saat tampilan usang; 404; id klien yang bukan bilangan bulat; non-admin 403 sebelum menghitung; replay snapshot nyata; urutan kunci sebelum hitung; cache dilupakan sesudah commit; skema (satu-satunya FK ke `categories`, `Course` tanpa `SoftDeletes`) |
+| `Akun/HapusKategoriDipakaiSuperadminTest` | 25 | seluruh tes di atas dengan aktor admin = superadmin (trait `AdminSebagaiSuperadmin`) |
+
+Semua lulus di MariaDB dan MySQL 8 (tanpa kolom JSON, jadi urutan kunci MySQL 8 tidak berpengaruh; tanpa pembekuan waktu; tanpa HTTP luar). Tes diuji dengan **mutasi**: tanpa perubahan kode N5 (`git stash`), tes peta HTTP gagal 6 dari 27 dan peta Livewire 12 dari 24; idiom `hasRole` lama yang disisipkan kembali di navbar memutus 3 tes struktur; pada layanan kategori, mutan tanpa `lockForUpdate`, hanya kursus published dihitung, cache tidak dilupakan sesudah commit, tanpa validasi id, dan pesan berbeda semuanya dibunuh.
+
+### 19.7 Yang tidak diubah
+
+Kode uang D3 (`CheckoutService`, `Transaction`, `TransactionCode`), `Enrollment.php`, kode FMS (`app/Services/Fms`, `app/Observers`), migrasi (tidak ada yang baru), `phpunit.xml`, `composer.*`, `config`, dan `routes/web.php`: diff nol byte. Di `.github` hanya nilai `timeout-minutes` job `tests` dan komentarnya. Tanpa gambar baru dan tanpa kelas Tailwind baru (`npm run build` tidak diperlukan).
+
+### 19.8 Hasil verifikasi dan yang belum terverifikasi
+
+Basis: ujung `795199f`, 6.082 tes, 0 gagal di MariaDB dan MySQL 8. Hasil sah: 0 gagal di kedua DB; lulus = 6.082 + 181 tes baru = **6.263** (dua tes lama yang diubah tidak mengubah jumlah). Tahap ini menjalankan seluruh 285 berkas tes dalam DUA proses terpisah per DB (berkas kandidat yang menyentuh kelas, unduhan, kategori, kewenangan, akun, dan keamanan; lalu sisa berkas), dengan `env -i` dan DB serta storage sendiri; satu proses `php artisan test` penuh dilakukan di tahap verifikasi akhir.
+
+| DB | Kandidat (118 berkas) | Sisa (168 berkas) | Jumlah lulus | Gagal |
+|---|---|---|---|---|
+| MariaDB 10.11 | 3.244 lulus, 36.499 asersi (318 dtk) | 3.019 lulus, 26.453 asersi (197 dtk) | **6.263** | **0** |
+| MySQL 8.0.46 (port 3307) | 3.244 lulus, 36.499 asersi (372 dtk) | 3.019 lulus, 26.453 asersi (299 dtk) | **6.263** | **0** |
+
+`git diff --name-status 795199f...HEAD -- tests` hanya memuat `A` kecuali dua berkas tes lama yang sengaja berubah (bagian 19.5). Diff terhadap `795199f` untuk kode uang D3, `Enrollment.php`, FMS, migrasi, `config`, `phpunit.xml`, `composer.*`, dan `routes` kosong; di `.github` hanya `tests.yml`.
+
+**Belum terverifikasi (jujur):**
+
+- **PHP 8.2 sungguhan** tidak tersedia di sandbox (8.3.6); kode dan tes tidak memakai fitur 8.3.
+- **CI GitHub**: durasi sesungguhnya di runner (dan apakah 40 menit cukup) tidak dapat diukur dari sini; 22 menit adalah angka lokal MySQL 8 pada ujung `795199f`; 181 tes baru menambah kira-kira setengah menit (jumlah durasi berkas barunya sekitar 25 detik).
+- **Balapan hapus kategori lewat aplikasi nyata** (dua proses HTTP) tidak diukur; yang diukur dua proses PDO pada tabel mini di kedua DB, dan tes PHPUnit hanya mengunci urutan kueri.
+- **Tampilan Chromium** (halaman 403 bagi instruktur lain, banner "Mode Preview", toast penolakan kategori) belum diukur pada tahap ini.
+- **Berkas lama di disk `public`** (cadangan kedua controller unduhan) yang dapat dijangkau lewat tautan simbolik `public/storage` di luar kendali aplikasi tidak diukur.
+- **N23** (membatasi pelajaran pratinjau kursus draf bagi non-staf) tidak dikerjakan; dampaknya pada tes lama belum diukur.
+- **Replay snapshot peserta lain** (N25) pra-ada dan tidak diperbaiki di PR ini.
+
+**Langkah rilis tidak berubah** (bagian 14). Catatan untuk ops dan admin setelah deploy: instruktur tidak lagi melihat kelas DRAF milik instruktur lain (403), kecuali ia pemilik, admin, atau terdaftar sebagai peserta; admin tidak bisa menghapus kategori yang masih dipakai kursus (pindahkan kursusnya dulu); periksa run CI pertama sesudah merge (batas 40 menit).
