@@ -1,7 +1,7 @@
 # Instruksi Developer L-16 — LMS nyaman di HP (Android dan iOS)
 
 Tanggal: 25 Des 2026 · Basis: `main` @ `826df75` · Pemberi tugas: pemilik (Fawwaz)
-Ukuran: ±34 jam, 4 PR wajib + 1 opsional. **Tanpa migrasi, tanpa perubahan aturan nilai, akses, harga, atau pembayaran.**
+Ukuran: ±34 jam, 4 PR wajib + 1 opsional. **Tanpa migrasi, tanpa perubahan aturan nilai, akses, harga, atau pembayaran.** Satu-satunya aturan yang berubah: jenis dan ukuran berkas tugas harian (U1, bagian 4.3).
 
 ## 1. Ringkasan
 
@@ -55,7 +55,7 @@ Purwarupa hanya membuktikan arah. Jangan disalin; pakai kelas Tailwind di Blade.
 
 1. **Desktop (≥ 1024 px) tidak berubah.** Bandingkan tangkapan layar 1440 px sebelum dan sesudah untuk tiap halaman yang disentuh.
 2. **Tidak ada fitur yang hilang.** Bagian 8 adalah daftar yang harus dicentang di tiap PR. Kontrol yang disembunyikan di HP wajib punya pengganti yang setara.
-3. **Jangan mengubah logika:** penilaian, timer server, simpan otomatis, gate, webhook, checkout, pelacakan.
+3. **Jangan mengubah logika:** penilaian, timer server, simpan otomatis, gate, webhook, checkout, pelacakan. Pengecualian: aturan unggah tugas harian di 4.3.
 4. Jangan mengubah tes lama. Teks `Mark Complete` dan `Watch to Complete` dijaga tes, jadi jangan diterjemahkan di sini. Bila tes lama terpaksa berubah, jelaskan alasannya di PR.
 5. **Jangan memindahkan atau merender ulang iframe video** saat layar diputar; video akan mulai dari awal. Cukup CSS.
 6. Jangan memakai `user-scalable=no` atau `maximum-scale=1`. Pengguna harus tetap bisa memperbesar halaman.
@@ -116,7 +116,15 @@ Dampak terbesar: setiap peserta memakai halaman ini setiap kali belajar.
 ### 4.3 Tugas
 - Area unggah ≥ 48 px, nama dan ukuran berkas tampil sebelum dikirim, dan **bilah kemajuan** unggah memakai event Livewire `livewire-upload-progress`. Koneksi HP lambat; tanpa ini peserta mengira macet.
 - Batas ukuran diperiksa di browser sebelum unggah, dengan pesan jelas. Validasi server tetap.
-- Tugas Akhir sudah menerima JPG/PNG (10 MB). Tugas harian **tidak** (`Livewire/Classroom/Show.php:367`, 5 MB). Lihat keputusan U1.
+- **Tugas harian menerima foto (U1, disetujui pemilik 25 Des 2026).** Sekarang hanya dokumen dan ZIP/RAR, 5 MB (`app/Livewire/Classroom/Show.php:367`). Samakan dengan Tugas Akhir:
+  - Validasi server: tambah `jpg,jpeg,png` dan `max:10240`. Batas 10 MB berlaku untuk semua jenis berkas agar aturannya satu. PPT/PPTX **tidak** ikut ditambahkan.
+  - `accept` di **dua** tempat (`show.blade.php:861` dan `:899`) dan teks bantunya (`:867`, `:905`): "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)". Jangan memakai atribut `capture`, supaya peserta bisa memilih kamera **atau** galeri.
+  - Tampilkan pratinjau kecil foto sebelum dikirim. Pesan galat berbahasa Indonesia untuk jenis dan ukuran yang ditolak.
+  - Tetap satu berkas per pengumpulan. Tulis di teks bantu: "Lebih dari satu halaman? Gabungkan menjadi PDF atau ZIP."
+  - Penyimpanan tetap di disk privat `local`, folder `lesson_submissions`, dan jalur unduh serta pemeriksaan izinnya tidak diubah. SVG, GIF, dan HTML tetap ditolak.
+  - Foto iPhone berformat HEIC: uji di iPhone nyata bahwa Safari mengirim JPG. Bila yang terkirim HEIC, tampilkan pesan jelas; jangan membuka HEIC tanpa persetujuan pemilik.
+  - Pemilik memastikan `upload_max_filesize` ≥ 12M dan `post_max_size` ≥ 16M di cPanel (MultiPHP INI Editor) sebelum rilis.
+  - Tes: JPG dan PNG diterima dan tersimpan di disk privat; 10 MB lolos, di atasnya ditolak; SVG dan berkas PHP berganti nama `.jpg` ditolak; PDF tetap diterima; tugas yang sudah dinilai tetap tidak bisa diganti; instruktur bisa mengunduh fotonya.
 
 **Selesai bila:** bar kontrol PDF terlihat tanpa menggulir; PDF 30 halaman bisa dibaca tanpa tombol; tidak ada materi teks yang membuat halaman bergeser ke samping di 320 px.
 
@@ -193,7 +201,7 @@ Developer memakai nilai bawaan bila belum dijawab, sehingga pekerjaan tidak tert
 
 | # | Pertanyaan | Bawaan |
 |---|---|---|
-| U1 | Tugas harian boleh berupa foto (JPG/PNG, 10 MB) seperti Tugas Akhir? Banyak peserta HP mengerjakan di kertas lalu memotret | **Tidak diubah** sampai disetujui; ini mengubah aturan unggah |
+| U1 | Tugas harian boleh berupa foto (JPG/PNG, 10 MB) seperti Tugas Akhir? | **DISETUJUI pemilik, 25 Des 2026.** Rincian di 4.3 |
 | U2 | Tambah "Pasang di layar utama" (L-16e)? | Tidak dikerjakan dulu |
 | U3 | Tabel admin mana yang jadi kartu? | Transaksi, Pengguna, Pendaftaran Manual, Tugas Masuk |
 | U4 | Seragamkan teks kelas ke bahasa Indonesia ("Next Lesson", "lessons completed", "Log Out")? | Tidak di paket ini; perlu mengubah tes lama, jadi PR tersendiri |
