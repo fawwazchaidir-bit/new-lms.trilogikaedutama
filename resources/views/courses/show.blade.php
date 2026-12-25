@@ -93,7 +93,10 @@
     <section class="relative p-0">
         <div class="max-w-[1200px] mx-auto lg:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:gap-x-12">
 
-            {{-- Hero marun. Di desktop pita marun membentang penuh lebar layar (box-shadow + clip-path) selama tinggi hero. --}}
+            {{-- Hero marun. Di desktop pita marun membentang penuh lebar layar (box-shadow + clip-path) selama tinggi hero.
+                 L-14: bila kursus punya video pratinjau, pemutarnya (facade; iframe baru dibuat saat diklik) ada di kolom kiri ini,
+                 di bawah subjudul dan di atas baris alumni; tinggi hero mengikuti isinya (min-h hanya batas bawah). Ponsel memakai
+                 salinan pemutar di kartu beli (lihat components/program/buy-card). Tanpa video, tidak ada yang dirender. --}}
             <div class="bg-primary text-white px-4 pt-6 pb-14 lg:px-0 lg:pt-[52px] lg:pb-12 lg:col-start-1 lg:row-start-1 lg:min-h-[440px]
                         lg:shadow-[0_0_0_100vmax_#8C1C1C] lg:[clip-path:inset(0_-100vmax)]">
                 <div class="flex flex-wrap items-center gap-1.5 lg:gap-2 mb-3 lg:mb-[18px]">
@@ -108,6 +111,9 @@
                 @if ($subtitle = $page->subtitle())
                     <p class="text-[16px] lg:text-[20px] leading-6 lg:leading-[30px] font-medium text-[#F6DCDC] mb-4 lg:mb-[22px] lg:max-w-[560px]">{{ $subtitle }}</p>
                 @endif
+
+                {{-- L-14: pemutar pratinjau (desktop, lg ke atas). Di ponsel salinan ini tersembunyi dan tidak memuat gambar apa pun. --}}
+                <x-program.preview-player :preview="$page->preview" variant="hero" />
 
                 @if ($alumni)
                     <div class="flex items-center gap-2.5 lg:gap-3.5 font-bold text-[14px] lg:text-[16px]" data-alumni-network>
