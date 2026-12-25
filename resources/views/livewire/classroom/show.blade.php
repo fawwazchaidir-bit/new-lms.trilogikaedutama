@@ -257,7 +257,7 @@
                             $totalLessonsCount = $allLessons->count();
                             $completedLessonsCount = count($progress);
                             $allLessonsCompleted = $totalLessonsCount > 0 && $completedLessonsCount >= $totalLessonsCount;
-                            $canAccessPostTest = $allLessonsCompleted || auth()->user()?->hasRole(['admin', 'instructor']);
+                            $canAccessPostTest = $allLessonsCompleted || $isPreviewMode;
                         @endphp
                         @if($coursePostTest && $coursePostTest->is_active && $isEnrolled)
                                 <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
