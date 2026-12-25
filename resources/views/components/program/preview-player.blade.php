@@ -14,6 +14,16 @@
     tempat iframe), data-preview-open + data-video-id (tombol). data-track="preview_play" memicu pelacakan lewat tracking.js
     (pengubah klik tunggal; program-page.js tidak memancarkan event apa pun).
 
+    Aksesibilitas (tinjauan F2, F3, F5): (a) judul video hero BUKAN isi tombol, tetapi saudaranya di kotak 16:9 (z-10 di dalam kotak ber-isolate, pointer-events-none,
+    mendahului tombol di DOM), supaya teks terlihat di dalam tombol sama persis dengan aria-label "Putar pratinjau kelas" (WCAG 2.5.3,
+    label dalam nama; axe label-content-name-mismatch) sementara judul tetap tampil dan klik pada judul tembus ke tombol; (b) fokus
+    keyboard: cincin putih + lapis gelap (kontras pada sampul putih) dan, untuk mode warna paksa (Windows High Contrast, yang
+    menghapus box-shadow), outline transparan di DALAM tepi pada elemen cincin (outline pada <button> sendiri tertutup <img>, dan di luar
+    tepi terpotong overflow-hidden) di atas pita Canvas; (c) segitiga putar memakai currentColor (putih lewat text-white; mengikuti warna sistem pada warna paksa).
+
+    URL sampul di srcset: spasi dan koma dikodekan (%20, %2C) karena srcset memisahkan kandidat dengan koma dan deskriptor dengan spasi
+    (jalur config yang diketik developer boleh memuat keduanya); {{ }} mengurus escape HTML (tanda kutip di nama berkas).
+
     Sampul tanpa loading="lazy" di kedua salinan: pemutar hero ada di layar pertama desktop, dan sampul kartu ponsel sudah sebagian
     terlihat di layar pertama. Salinan yang tersembunyi tetap tidak memuat apa pun karena <source>-nya tidak cocok.
     Hanya ID video yang sampai ke halaman (ProgramPage::preview()); tidak ada tautan atau isi pelajaran lain.
@@ -28,41 +38,45 @@
         $hero = $variant === 'hero';
         $blank = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
         $media = $hero ? '(min-width: 1024px)' : 'not all and (min-width: 1024px)';
+        $poster = preg_replace_callback('/[\s,]/', fn (array $m) => rawurlencode($m[0]), (string) $preview['poster']);
     @endphp
     <div @class(['hidden lg:block mt-7 mb-[22px] max-w-[680px]' => $hero, 'lg:hidden' => ! $hero]) @if ($hero) data-preview-hero @else data-preview-card @endif>
         <div @class([
-            'relative aspect-video overflow-hidden bg-[#1A0D0E]',
+            'relative isolate aspect-video overflow-hidden bg-[#1A0D0E]',
             'rounded-[18px] shadow-[0_18px_40px_rgba(0,0,0,0.35)]' => $hero,
             'rounded-[14px] shadow-[0_10px_28px_rgba(7,13,27,0.22)]' => ! $hero,
         ]) data-preview-box>
+            @if ($hero)
+                <span class="pointer-events-none absolute z-10 left-5 top-4 right-24 line-clamp-2 text-[22px] leading-[1.2] font-extrabold text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">{{ $preview['title'] }}</span>
+            @endif
             <button type="button" data-preview-open data-video-id="{{ $preview['video_id'] }}" aria-label="Putar pratinjau kelas"
                 data-track="preview_play" data-track-source="{{ $variant }}" data-track-title="{{ $preview['title'] }}"
                 class="group absolute inset-0 block w-full h-full rounded-[inherit] text-left cursor-pointer">
                 <picture>
-                    <source media="{{ $media }}" srcset="{{ $preview['poster'] }}">
+                    <source media="{{ $media }}" srcset="{{ $poster }}">
                     <img src="{{ $blank }}" alt="" width="640" height="360" decoding="async" class="absolute inset-0 w-full h-full object-cover">
                 </picture>
                 <span class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/55" aria-hidden="true"></span>
-                @if ($hero)
-                    <span class="absolute left-5 top-4 right-24 line-clamp-2 text-[22px] leading-[1.2] font-extrabold text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">{{ $preview['title'] }}</span>
-                @endif
                 <span @class([
-                    'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full bg-[#C80F2E] shadow-[0_6px_20px_rgba(0,0,0,0.45)] transition-transform group-hover:scale-105',
+                    'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full text-white bg-[#C80F2E] shadow-[0_6px_20px_rgba(0,0,0,0.45)] transition-transform group-hover:scale-105',
                     'w-[84px] h-[84px]' => $hero,
                     'w-16 h-16' => ! $hero,
                 ]) aria-hidden="true">
-                    <svg @class(['ml-1', 'w-9 h-9' => $hero, 'w-7 h-7' => ! $hero]) viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4l14 8-14 8z"/></svg>
+                    <svg @class(['ml-1', 'w-9 h-9' => $hero, 'w-7 h-7' => ! $hero]) viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg>
                 </span>
                 <span @class([
                     'absolute inline-flex items-center gap-2 min-h-[44px] rounded-full bg-black/55 px-3.5 font-bold text-white',
                     'left-4 bottom-4 text-[15px]' => $hero,
                     'left-3 bottom-3 text-[13px]' => ! $hero,
                 ]) aria-hidden="true">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4l14 8-14 8z"/></svg>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg>
                     Putar pratinjau kelas
                 </span>
-                {{-- Cincin fokus: DI ATAS gambar (ring pada <button> sendiri tertutup <img>) dan di dalam tepi (overflow-hidden memotong ring luar). --}}
-                <span class="pointer-events-none absolute inset-0 rounded-[inherit] ring-4 ring-inset ring-white opacity-0 group-focus-visible:opacity-100" aria-hidden="true"></span>
+                {{-- Cincin fokus: DI ATAS gambar (ring dan outline pada <button> sendiri tertutup <img>, anak absolut) dan di dalam tepi
+                     (overflow-hidden memotong ring luar). Lapis gelap 7 px di bawah cincin putih 4 px: tetap terlihat pada sampul putih (F5).
+                     Mode warna paksa (F2): box-shadow dihapus, jadi elemen ini memakai outline transparan 2 px di dalam tepi (menjadi warna
+                     sistem pada mode itu; tidak terlihat pada tampilan biasa) di atas pita Canvas 6 px, supaya kontras pada sampul apa pun. --}}
+                <span class="pointer-events-none absolute inset-0 rounded-[inherit] ring-4 ring-inset ring-white shadow-[inset_0_0_0_7px_rgba(0,0,0,0.45)] opacity-0 group-focus-visible:opacity-100 group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:-outline-offset-4 group-focus-visible:outline-transparent group-focus-visible:forced-colors:border-[6px] group-focus-visible:forced-colors:border-[color:Canvas]" aria-hidden="true"></span>
             </button>
         </div>
     </div>

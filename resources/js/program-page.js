@@ -61,7 +61,7 @@ function initPreview() {
             frame.title = 'Pratinjau kelas';
             frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
             frame.allowFullscreen = true;
-            frame.className = 'absolute inset-0 w-full h-full border-0';
+            frame.className = 'absolute inset-0 w-full h-full'; // tanpa kelas border: Tailwind tidak memindai resources/js, dan preflight sudah menyetel border-width 0
 
             facades.set(box, [...box.childNodes]);
             box.replaceChildren(frame); // tombol ikut dibuang: klik ganda tidak mungkin, dan hanya satu event per pemutaran

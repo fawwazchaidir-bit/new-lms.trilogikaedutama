@@ -42,6 +42,12 @@ class ProgramPreviewPlayerTest extends TestCase
 
     private const BLANK_PREFIX = 'data:image/gif;base64,';
 
+    /** @var array<string, string|null> berkas di public/ yang dibuat tes ini => isi aslinya (null = belum ada) */
+    private array $publicFiles = [];
+
+    /** @var list<string> direktori di public/ yang dibuat tes ini (dari induk ke anak) */
+    private array $publicDirs = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -59,7 +65,36 @@ class ProgramPreviewPlayerTest extends TestCase
     {
         Carbon::setTestNow();
 
+        // Kembalikan public/ ke keadaan semula (tinjauan R-H5): berkas asli developer dipulihkan, berkas uji dihapus, dan direktori yang
+        // dibuat tes ini dibuang dari anak ke induk bila sudah kosong. Dijalankan juga saat tes gagal.
+        foreach ($this->publicFiles as $path => $asli) {
+            $asli === null ? File::delete($path) : File::put($path, $asli);
+        }
+        foreach (array_reverse($this->publicDirs) as $dir) {
+            if (File::isDirectory($dir) && count(File::allFiles($dir)) === 0 && count(File::directories($dir)) === 0) {
+                File::deleteDirectory($dir);
+            }
+        }
+
         parent::tearDown();
+    }
+
+    /** Buat berkas di public/ (sampul uji) dengan jejak yang dibersihkan tearDown(). */
+    private function putPublicFile(string $relative, string $content): void
+    {
+        $path = public_path($relative);
+        $dir = dirname($path);
+        $baru = [];
+        while (! File::isDirectory($dir) && $dir !== dirname($dir)) {
+            array_unshift($baru, $dir);
+            $dir = dirname($dir);
+        }
+        File::ensureDirectoryExists(dirname($path));
+        $this->publicDirs = array_merge($this->publicDirs, $baru);
+        if (! array_key_exists($path, $this->publicFiles)) {
+            $this->publicFiles[$path] = File::exists($path) ? File::get($path) : null;
+        }
+        File::put($path, $content);
     }
 
     // ------------------------------------------------------------ pembantu
@@ -551,17 +586,13 @@ class ProgramPreviewPlayerTest extends TestCase
 
         $this->assertCount(2, $this->nodes($this->html($course), '//source[@srcset="'.self::POSTER.'"]'));
 
-        $berkas = public_path('images/program/professional-trainer/poster.webp');
-        File::ensureDirectoryExists(dirname($berkas));
-        File::put($berkas, 'RIFFxxxxWEBP');
-        try {
-            $html = $this->html($course);
-            $this->assertCount(2, $this->nodes($html, '//source[@srcset="'.asset('images/program/professional-trainer/poster.webp').'"]'));
-            $this->assertStringNotContainsString('ytimg.com', $html, 'sampul milik sendiri: tidak ada permintaan atau tautan ke i.ytimg.com');
-            $this->assertCount(0, $this->nodes($html, '//img[@src="'.asset('images/program/professional-trainer/poster.webp').'"]'));
-        } finally {
-            File::delete($berkas);
-        }
+        // Tinjauan R-H5: putPublicFile() + tearDown() memulihkan poster.webp asli milik developer (bila ada) dan tidak meninggalkan direktori kosong.
+        $this->putPublicFile('images/program/professional-trainer/poster.webp', 'RIFFxxxxWEBP');
+
+        $html = $this->html($course);
+        $this->assertCount(2, $this->nodes($html, '//source[@srcset="'.asset('images/program/professional-trainer/poster.webp').'"]'));
+        $this->assertStringNotContainsString('ytimg.com', $html, 'sampul milik sendiri: tidak ada permintaan atau tautan ke i.ytimg.com');
+        $this->assertCount(0, $this->nodes($html, '//img[@src="'.asset('images/program/professional-trainer/poster.webp').'"]'));
     }
 
     // ------------------------------------------------------------ 14b. URL sampul di-escape (audit mutasi M21)
@@ -573,26 +604,125 @@ class ProgramPreviewPlayerTest extends TestCase
 
         // Admin boleh mengisi jalur sampul bebas selama berkasnya ada di public/; nama berkas bisa memuat tanda kutip.
         $path = 'images/program-uji-l14/poster"onerror="alert(1)" x.webp';
-        $dir = public_path('images/program-uji-l14');
-        File::ensureDirectoryExists($dir);
-        File::put(public_path($path), 'RIFFxxxxWEBP');
+        $this->putPublicFile($path, 'RIFFxxxxWEBP');
         $course->update(['page_content' => ['preview_poster' => $path]]);
-        try {
-            $html = $this->html($course);
 
-            $sources = $this->nodes($html, '//*[@data-preview-open]//picture/source');
-            $this->assertCount(2, $sources);
-            foreach ($sources as $source) {
-                // Tepat dua atribut (media, srcset) dan srcset utuh: tanda kutip di nama berkas tidak memutus atribut.
-                $this->assertSame(2, $source->attributes->length, 'atribut tersuntik lewat nama berkas sampul');
-                $this->assertSame(asset($path), $source->getAttribute('srcset'));
-            }
-            $this->assertStringNotContainsString('onerror="alert(1)"', $html);
-            $this->assertStringContainsString('poster&quot;onerror=&quot;alert(1)&quot; x.webp', $html);
-        } finally {
-            File::delete(public_path($path));
-            File::deleteDirectory($dir);
+        $html = $this->html($course);
+
+        $sources = $this->nodes($html, '//*[@data-preview-open]//picture/source');
+        $this->assertCount(2, $sources);
+        foreach ($sources as $source) {
+            // Tepat dua atribut (media, srcset) dan srcset utuh: tanda kutip di nama berkas tidak memutus atribut.
+            $this->assertSame(2, $source->attributes->length, 'atribut tersuntik lewat nama berkas sampul');
+            $this->assertSame(str_replace(' ', '%20', asset($path)), $source->getAttribute('srcset'));
         }
+        $this->assertStringNotContainsString('onerror="alert(1)"', $html);
+        $this->assertStringContainsString('poster&quot;onerror=&quot;alert(1)&quot;%20x.webp', $html);
+    }
+
+    public function test_url_sampul_dengan_spasi_dan_koma_dikodekan_agar_srcset_tidak_terpotong(): void
+    {
+        // Tinjauan R-H2: srcset memisahkan kandidat dengan koma dan deskriptor dengan spasi; jalur config yang diketik developer
+        // (public/images/program/...) boleh memuat keduanya. Tanpa pengodean peramban memakai potongan sebelum koma/spasi dan sampul hilang.
+        $course = $this->course();
+        $this->withPreview($course);
+
+        $path = 'images/program-uji-l14/poster dengan spasi, koma.webp';
+        $this->putPublicFile($path, 'RIFFxxxxWEBP');
+        $course->update(['page_content' => ['preview_poster' => $path]]);
+
+        $html = $this->html($course);
+
+        $diharapkan = asset('images/program-uji-l14/poster%20dengan%20spasi%2C%20koma.webp');
+        $sources = $this->nodes($html, '//*[@data-preview-open]//picture/source');
+        $this->assertCount(2, $sources);
+        foreach ($sources as $source) {
+            $srcset = $source->getAttribute('srcset');
+            $this->assertSame($diharapkan, $srcset);
+            $this->assertDoesNotMatchRegularExpression('/[\s,]/', $srcset, 'srcset satu kandidat tanpa spasi atau koma');
+        }
+        $this->assertStringNotContainsString('poster dengan spasi', $html);
+    }
+
+    // ------------------------------------------------------------ 14c. aksesibilitas tambahan (tinjauan F2, F3, F5)
+
+    public function test_teks_terlihat_di_dalam_tombol_sama_dengan_aria_label_dan_judul_ada_di_luar_tombol(): void
+    {
+        // F3 (WCAG 2.5.3, label dalam nama): aria-label wajib persis "Putar pratinjau kelas" dan judul video wajib tampil di hero. Keduanya
+        // cocok bila judul BUKAN bagian isi tombol: teks terlihat di dalam tombol = aria-label, dan judul menjadi saudara tombol di kotak 16:9.
+        $course = $this->course();
+        $this->withPreview($course, title: 'Cuplikan Kelas Trainer');
+
+        $html = $this->html($course);
+
+        foreach (['hero', 'card'] as $varian) {
+            $button = $this->nodes($html, '//*[@data-preview-'.$varian.']//*[@data-preview-open]')[0];
+            $this->assertSame('Putar pratinjau kelas', $button->getAttribute('aria-label'));
+            $this->assertSame('Putar pratinjau kelas', trim((string) preg_replace('/\s+/', ' ', $button->textContent)), $varian.': teks terlihat di dalam tombol harus persis aria-label');
+            $this->assertCount(0, $this->nodes($html, '//*[@data-preview-'.$varian.']//button//span[contains(@class,"line-clamp-2")]'), $varian.': judul tidak boleh di dalam tombol');
+        }
+
+        // Hero: judul tetap tampil, sebagai saudara tombol di kotak 16:9, di atas tombol (z-10) dan tembus klik (pointer-events-none).
+        $judul = $this->nodes($html, '//*[@data-preview-hero]//*[@data-preview-box]/span[contains(@class,"line-clamp-2")]');
+        $this->assertCount(1, $judul);
+        $this->assertSame('Cuplikan Kelas Trainer', trim($judul[0]->textContent));
+        $kelas = explode(' ', $judul[0]->getAttribute('class'));
+        foreach (['pointer-events-none', 'z-10', 'absolute'] as $perlu) {
+            $this->assertContains($perlu, $kelas);
+        }
+        // z-10 hanya berlaku di dalam kotak (isolate): tidak ikut berebut tumpukan dengan elemen halaman lain.
+        $this->assertContains('isolate', explode(' ', $this->nodes($html, '//*[@data-preview-hero]//*[@data-preview-box]')[0]->getAttribute('class')));
+        $this->assertNotSame('true', $judul[0]->getAttribute('aria-hidden'), 'judul adalah teks halaman biasa, dibaca pembaca layar');
+        // Judul mendahului tombol di DOM: pembaca layar membaca judul, lalu tombol "Putar pratinjau kelas".
+        $this->assertLessThan($this->pos($html, 'data-preview-open data-video-id'), $this->pos($html, 'line-clamp-2'));
+    }
+
+    public function test_fokus_keyboard_terlihat_juga_pada_mode_warna_paksa_dan_pada_sampul_terang(): void
+    {
+        // F2: pada mode warna paksa (Windows High Contrast) box-shadow dihapus, jadi cincin fokus (ring) hilang. Outline pada <button> sendiri
+        // tidak menolong: di luar tepi ia terpotong overflow-hidden, di dalam tepi ia tertutup <img> (anak absolut). Maka outline transparan
+        // (menjadi warna sistem pada mode itu) dipasang pada elemen cincin di atas gambar, 2 px di dalam tepi, di atas pita Canvas 6 px
+        // supaya kontras pada sampul apa pun. Pada tampilan biasa outline transparan tidak terlihat.
+        // F5: cincin putih saja nyaris tak terlihat pada sampul putih; lapis gelap di bawahnya menjaga kontras.
+        $course = $this->course();
+        $this->withPreview($course);
+
+        $html = $this->html($course);
+
+        foreach (['hero', 'card'] as $varian) {
+            $ring = $this->nodes($html, '//*[@data-preview-'.$varian.']//button/span[contains(@class,"group-focus-visible:opacity-100")]');
+            $this->assertCount(1, $ring);
+            $kelasRing = explode(' ', $ring[0]->getAttribute('class'));
+            foreach ([
+                'ring-4', 'ring-inset', 'ring-white', 'shadow-[inset_0_0_0_7px_rgba(0,0,0,0.45)]',
+                'group-focus-visible:outline', 'group-focus-visible:outline-2', 'group-focus-visible:-outline-offset-4', 'group-focus-visible:outline-transparent',
+                'group-focus-visible:forced-colors:border-[6px]', 'group-focus-visible:forced-colors:border-[color:Canvas]',
+            ] as $perlu) {
+                $this->assertContains($perlu, $kelasRing, $varian.': cincin fokus dua lapis dengan outline untuk mode warna paksa');
+            }
+            // Cincin ada SESUDAH <picture> di DOM (dan absolut): tampil di atas gambar, tidak tertutup.
+            $this->assertCount(1, $this->nodes($html, '//*[@data-preview-'.$varian.']//button/picture/following-sibling::span[contains(@class,"group-focus-visible:opacity-100")]'));
+        }
+    }
+
+    public function test_segitiga_putar_mengikuti_warna_teks_agar_terbaca_pada_mode_warna_paksa(): void
+    {
+        // F2 (kosmetik): fill putih literal menjadi putih di atas lingkaran yang dipaksa putih pada mode warna paksa; currentColor ikut warna
+        // teks yang dipaksa sistem. Pada tampilan biasa tetap putih (kelas text-white pada lingkaran dan kapsul).
+        $course = $this->course();
+        $this->withPreview($course);
+
+        $html = $this->html($course);
+
+        foreach (['hero', 'card'] as $varian) {
+            $svgs = $this->nodes($html, '//*[@data-preview-'.$varian.']//button//svg');
+            $this->assertCount(2, $svgs, 'lingkaran play dan kapsul label');
+            foreach ($svgs as $svg) {
+                $this->assertSame('currentColor', $svg->getAttribute('fill'));
+                $this->assertContains('text-white', explode(' ', $svg->parentNode->getAttribute('class')), 'induk svg memberi warna putih pada tampilan biasa');
+            }
+        }
+        $this->assertStringNotContainsString('fill="#FFFFFF"', (string) file_get_contents(resource_path('views/components/program/preview-player.blade.php')));
     }
 
     // ------------------------------------------------------------ 15. komponen modal lama sudah tiada
