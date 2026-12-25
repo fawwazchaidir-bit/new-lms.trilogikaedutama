@@ -7,7 +7,7 @@ YouTube, Google, dan Meta tidak dihubungi: semua host luar dipalsukan atau diblo
 | Berkas | Fungsi |
 |---|---|
 | `seed.php` | mengisi DB uji: kursus `professional-trainer` (video pratinjau `AbCdEfGhIjK` + flyer dari thumbnail) dan `kelas-tanpa-video`. Menolak jalan bila `APP_ENV=production` atau nama DB tidak memuat `l14`/`test` |
-| `e2e.cjs` | 91 asersi Playwright (95 bila `AXE_JS` diisi; 82 bila server tanpa pelacakan, kelompok event dilewati, atau 86 dengan axe). Keluar kode 0 bila semua lulus, 1 bila ada yang gagal, 2 bila skrip crash; mencetak `RINGKASAN: N lulus, M gagal` |
+| `e2e.cjs` | 91 asersi Playwright (95 bila `AXE_JS` diisi; 82 bila server tanpa pelacakan, kelompok event dilewati, atau 86 dengan axe; +2 bila argumen kedua `BASE_PLAIN` diberikan: 97 dengan pelacakan, `BASE_PLAIN`, dan axe). Keluar kode 0 bila semua lulus, 1 bila ada yang gagal, 2 bila skrip crash; mencetak `RINGKASAN: N lulus, M gagal` |
 
 ## Menjalankan (dari root repo; DB uji lokal, BUKAN produksi)
 
@@ -46,7 +46,7 @@ Prasyarat: Node dengan paket `playwright` dan Chromium terpasang (`require('play
 - **F** event (U4): belum memilih dan ditolak = 0 event; disetujui = `PreviewPlay` {content_ids} dan `video_start` {video_title, course_id} tepat sekali tanpa `currency/value/items`; banner Setuju lalu putar; pixel nyata; klik ganda; ID video tidak sah; judul 150 karakter dipotong 100; **persetujuan ditarik di halaman yang sama (Cookie, Tolak) = 0 event** dan Tolak lalu Setuju lagi = event sekali (tinjauan F1); tanpa konfigurasi pelacakan.
 - **G** ubah ukuran jendela setelah diputar: satu pemutar aktif, tanpa unduh ulang sampul; G5/G6: batas `lg` tepat 1024 px (900 <-> 1100 tanpa melewati 768; audit mutasi M31).
 - **I** enam bentuk ID video salah (11 karakter sah di dalamnya, terlalu panjang/pendek, `../`, `&x=1`): ditolak JS tanpa iframe, tanpa permintaan YouTube, tanpa event (audit mutasi M25).
-- **J** aksesibilitas tambahan (tinjauan F2, F3, F5, R-H4), pada hero 1440x900 dan kartu 390x844: teks terlihat di dalam tombol = `aria-label` (WCAG 2.5.3) dan judul hero di luar tombol, tembus klik, klik pada judul memutar; mode warna paksa (`forcedColors: 'active'`): fokus keyboard mengubah piksel di keempat sisi (outline di atas gambar, diukur lewat tangkapan, bukan hanya gaya terhitung) dan segitiga putar tidak sewarna latarnya; cincin fokus putih + lapis gelap; iframe tanpa border dan seukuran kotak 16:9; axe-core (opsional, `AXE_JS`).
+- **J** aksesibilitas tambahan (tinjauan F2, F3, F5, R-H4), pada hero 1440x900 dan kartu 390x844: teks terlihat di dalam tombol = `aria-label` (WCAG 2.5.3) dan judul hero di luar tombol, tembus klik, klik pada judul memutar; mode warna paksa (`forcedColors: 'active'`): fokus keyboard mengubah piksel di keempat sisi (outline di atas gambar, diukur lewat tangkapan, bukan hanya gaya terhitung; tiap sisi dinilai dari selisih terbesar pada piksel ke-1, ke-3, dan ke-5 dari tepi, karena satu titik bisa kebetulan bernada sama dengan warna kontur pada sampul yang sangat gelap) dan segitiga putar tidak sewarna latarnya; cincin fokus putih + lapis gelap; iframe tanpa border dan seukuran kotak 16:9; axe-core (opsional, `AXE_JS`).
 - **H** kursus tanpa video: tanpa pemutar/`<picture>`/iframe/`<dialog>`, blok flyer hanya berisi tautan flyer, tanpa permintaan ke ytimg/YouTube/Google/Meta.
 
 Permintaan ke `fonts.googleapis.com` (layout program, sudah ada sebelum L-14) sengaja tidak dihitung sebagai permintaan Google di harness; lihat usulan S10 di dokumen L-14.

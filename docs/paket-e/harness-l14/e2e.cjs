@@ -403,13 +403,20 @@ const SRC = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?au
                 sampai = await page.evaluate((s) => document.activeElement && document.activeElement.matches(s), sel);
             }
             const sesudah = await page.locator(kotak).screenshot();
-            // Terlihat NYATA: piksel 3 px di dalam tepi kiri, kanan, atas, dan bawah (tengah sisi) berubah jelas saat fokus. Outline pada <button>
+            // Terlihat NYATA: piksel di dalam tepi kiri, kanan, atas, dan bawah (tengah sisi) berubah jelas saat fokus. Outline pada <button>
             // sendiri tertutup <img> (anak absolut), jadi hanya outline pada elemen di atas gambar yang tampak (cincin fokus).
             const k = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; }, kotak);
-            const titik = [[3, Math.round(k.h / 2)], [k.w - 4, Math.round(k.h / 2)], [Math.round(k.w / 2), 3], [Math.round(k.w / 2), k.h - 4]];
+            // Tiga kedalaman per sisi (piksel ke-1, ke-3, ke-5 dari tepi): pita Canvas 6 px (kedalaman 1 dan 5) dan garis kontur 2 px (kedalaman 3).
+            // Satu titik saja (kedalaman 3) bisa kebetulan bernada sama dengan warna kontur pada sampul yang sangat gelap (diukur pada sampul
+            // fixture 198 KB: selisih 35 di sisi bawah, padahal pita Canvas di sebelahnya jelas terlihat). Tiap sisi dinilai dari selisih TERBESAR
+            // di ketiga kedalaman: tanpa kontur dan pita (mutan), ketiganya 0 dan asersi tetap gagal.
+            const kedalaman = [1, 3, 5];
+            const mx = Math.round(k.w / 2); const my = Math.round(k.h / 2);
+            const titik = kedalaman.flatMap((d) => [[d, my], [k.w - 1 - d, my], [mx, d], [mx, k.h - 1 - d]]);
             const p0 = await pikselDari(page, sebelum, titik);
             const p1 = await pikselDari(page, sesudah, titik);
-            const beda = p0.map((a, i) => Math.abs(a[0] - p1[i][0]) + Math.abs(a[1] - p1[i][1]) + Math.abs(a[2] - p1[i][2]));
+            const selisih = p0.map((a, i) => Math.abs(a[0] - p1[i][0]) + Math.abs(a[1] - p1[i][1]) + Math.abs(a[2] - p1[i][2]));
+            const beda = [0, 1, 2, 3].map((sisi) => Math.max(...kedalaman.map((_, di) => selisih[di * 4 + sisi])));
             const o = await page.evaluate((s) => { const b = document.querySelector(s); const r = b.querySelector('span.ring-4'); const c = getComputedStyle(r); return { fv: b.matches(':focus-visible'), gaya: c.outlineStyle, lebar: c.outlineWidth, offset: c.outlineOffset, border: c.borderTopWidth }; }, sel);
             check(`J2 ${salinan}: mode warna paksa, fokus keyboard: keempat sisi berubah jelas di dalam tepi (outline di atas gambar)`, sampai && o.fv && o.gaya === 'solid' && parseFloat(o.offset) < 0 && beda.every((d) => d >= 150), JSON.stringify({ o, beda }));
             const g = await page.evaluate((s) => {
