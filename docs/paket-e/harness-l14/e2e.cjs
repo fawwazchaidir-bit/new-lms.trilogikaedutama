@@ -57,6 +57,8 @@ async function buka(browser, { base = BASE, slug = SLUG, w = 1440, h = 900, cons
 }
 
 const luar = (reqs) => reqs.filter((u) => EXTERNAL_PLAYER.test(new URL(u).hostname));
+// Hanya permintaan ke YouTube (bukan Google Tag/Meta, yang sah dimuat sesudah persetujuan cookie).
+const youtube = (reqs) => reqs.filter((u) => /(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|googlevideo\.com)$/i.test(new URL(u).hostname));
 const luarDanSampul = (reqs) => reqs.filter((u) => EXTERNAL_PLAYER.test(new URL(u).hostname) || /ytimg/.test(new URL(u).hostname));
 const terlihat = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent !== null).length, sel);
 const rect = (page, sel) => page.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.offsetParent !== null); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, b: r.bottom }; }, sel);
@@ -203,9 +205,9 @@ const SRC = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?au
             await page.waitForTimeout(400);
             const t = await rekam(page);
             if (harusKirim) {
-                const fb = t.fbq[0]; const gt = t.gtag[0];
+                const fb = t.fbq[0] || [null, null, {}]; const gt = t.gtag[0] || [null, null, {}];
                 check(`F ${label}: PreviewPlay tepat sekali dengan content_ids = [id kursus] saja`, t.fbq.length === 1 && fb[1] === 'PreviewPlay' && Array.isArray(fb[2].content_ids) && fb[2].content_ids.length === 1 && Object.keys(fb[2]).join() === 'content_ids', JSON.stringify(t.fbq));
-                check(`F ${label}: video_start tepat sekali (video_title, course_id) tanpa currency/value/items`, t.gtag.length === 1 && gt[2].video_title === judul.slice(0, 100) && gt[2].course_id === fb[2].content_ids[0] && Object.keys(gt[2]).sort().join() === 'course_id,video_title', JSON.stringify(t.gtag));
+                check(`F ${label}: video_start tepat sekali (video_title, course_id) tanpa currency/value/items`, t.gtag.length === 1 && gt[2].video_title === judul.slice(0, 100) && gt[2].course_id === (fb[2].content_ids || [])[0] && Object.keys(gt[2]).sort().join() === 'course_id,video_title', JSON.stringify(t.gtag));
             } else {
                 check(`F ${label}: nol event PreviewPlay dan nol video_start`, t.fbq.length === 0 && t.gtag.length === 0, JSON.stringify(t));
             }
@@ -248,6 +250,16 @@ const SRC = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?au
             check('F ID video tidak sah: tanpa iframe dan tanpa event', (await page.locator('iframe').count()) === 0 && t.fbq.length === 0 && t.gtag.length === 0, JSON.stringify(t));
             await ctx.close();
         }
+        {
+            // Judul video panjang: GA4 membatasi nilai parameter 100 karakter, tracking.js memotongnya (audit mutasi M35).
+            const { ctx, page } = await buka(browser, { consent: 'granted' });
+            await page.evaluate(() => document.querySelectorAll('[data-preview-open]').forEach((b) => b.setAttribute('data-track-title', 'A'.repeat(100) + 'B'.repeat(50))));
+            await page.locator('[data-preview-hero] [data-preview-open]').click();
+            await page.waitForTimeout(300);
+            const t = await rekam(page);
+            check('F judul video 150 karakter: video_title dipotong tepat 100 karakter', t.gtag.length === 1 && t.gtag[0][2].video_title === 'A'.repeat(100), JSON.stringify(t.gtag));
+            await ctx.close();
+        }
     } else {
         console.log('LEWAT  F event pelacakan (BASE tanpa konfigurasi pelacakan)');
     }
@@ -281,6 +293,37 @@ const SRC = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?au
         check('G3 putar ulang sesudah reset berhasil (satu iframe)', (await page.locator('iframe').count()) === 1);
         const poster = await page.evaluate(() => new URL(document.querySelector('[data-preview-hero] source').getAttribute('srcset'), location.href).href);
         check('G4 melewati batas lg tidak mengunduh ulang sampul (tetap satu permintaan)', reqs.filter((u) => u === poster).length === 1, `permintaan=${reqs.filter((u) => u === poster).length}`);
+        await ctx.close();
+    }
+
+    // ------------------------------------------------------------------ G5-G6. batas lg tepat 1024 px, bukan sembarang lebar (audit mutasi M31)
+    {
+        const { ctx, page } = await buka(browser, { w: 900, h: 800 });
+        await page.locator('[data-preview-card] [data-preview-open]').click();
+        await page.waitForTimeout(300);
+        await page.setViewportSize({ width: 1100, height: 800 });
+        await page.waitForTimeout(400);
+        const a = await page.evaluate(() => ({ iframe: document.querySelectorAll('iframe').length, tombol: [...document.querySelectorAll('[data-preview-open]')].filter((x) => x.offsetParent !== null).length, hero: !!document.querySelector('[data-preview-hero] [data-preview-open]') }));
+        check('G5 900 -> 1100 (tanpa melewati 768) setelah diputar: iframe tersembunyi dibuang, sampul hero tampil', a.iframe === 0 && a.tombol === 1 && a.hero, JSON.stringify(a));
+        await page.locator('[data-preview-hero] [data-preview-open]').click();
+        await page.waitForTimeout(300);
+        await page.setViewportSize({ width: 900, height: 800 });
+        await page.waitForTimeout(400);
+        const b = await page.evaluate(() => ({ iframe: document.querySelectorAll('iframe').length, tombol: [...document.querySelectorAll('[data-preview-open]')].filter((x) => x.offsetParent !== null).length }));
+        check('G6 1100 -> 900 setelah diputar di hero: iframe dibuang, sampul kartu tampil', b.iframe === 0 && b.tombol === 1, JSON.stringify(b));
+        await ctx.close();
+    }
+
+    // ------------------------------------------------------------------ I. bentuk ID yang salah ditolak JS (audit mutasi M25)
+    // 'bukan-id!' (di F) pendek dan berisi karakter terlarang, jadi regex tanpa jangkar ^/$ tetap menolaknya. Bentuk di bawah memuat 11
+    // karakter sah di dalamnya atau terlalu panjang/pendek: hanya regex berjangkar dan tepat 11 karakter yang menolak semuanya.
+    for (const salah of ['AbCdEfGhIjK!!', 'AbCdEfGhIjKX', 'AbCdEfGhIj', 'AbCdEfGhIjK&x=1', '../AbCdEfGhIjK', 'AbCdEfGhIjK/../x']) {
+        const { ctx, page, reqs } = await buka(browser, { consent: 'granted' });
+        await page.evaluate((id) => document.querySelectorAll('[data-preview-open]').forEach((b) => b.setAttribute('data-video-id', id)), salah);
+        await page.locator('[data-preview-hero] [data-preview-open]').click();
+        await page.waitForTimeout(250);
+        const t = await rekam(page);
+        check(`I ID "${salah}" tidak sah: tanpa iframe, tanpa permintaan YouTube, tanpa event`, (await page.locator('iframe').count()) === 0 && youtube(reqs).length === 0 && t.fbq.length === 0 && t.gtag.length === 0, JSON.stringify({ youtube: youtube(reqs), t }));
         await ctx.close();
     }
 

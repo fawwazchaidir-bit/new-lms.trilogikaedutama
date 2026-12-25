@@ -564,6 +564,37 @@ class ProgramPreviewPlayerTest extends TestCase
         }
     }
 
+    // ------------------------------------------------------------ 14b. URL sampul di-escape (audit mutasi M21)
+
+    public function test_url_sampul_unggahan_berisi_tanda_kutip_di_escape_di_srcset_dan_tidak_menyuntik_atribut(): void
+    {
+        $course = $this->course();
+        $this->withPreview($course);
+
+        // Admin boleh mengisi jalur sampul bebas selama berkasnya ada di public/; nama berkas bisa memuat tanda kutip.
+        $path = 'images/program-uji-l14/poster"onerror="alert(1)" x.webp';
+        $dir = public_path('images/program-uji-l14');
+        File::ensureDirectoryExists($dir);
+        File::put(public_path($path), 'RIFFxxxxWEBP');
+        $course->update(['page_content' => ['preview_poster' => $path]]);
+        try {
+            $html = $this->html($course);
+
+            $sources = $this->nodes($html, '//*[@data-preview-open]//picture/source');
+            $this->assertCount(2, $sources);
+            foreach ($sources as $source) {
+                // Tepat dua atribut (media, srcset) dan srcset utuh: tanda kutip di nama berkas tidak memutus atribut.
+                $this->assertSame(2, $source->attributes->length, 'atribut tersuntik lewat nama berkas sampul');
+                $this->assertSame(asset($path), $source->getAttribute('srcset'));
+            }
+            $this->assertStringNotContainsString('onerror="alert(1)"', $html);
+            $this->assertStringContainsString('poster&quot;onerror=&quot;alert(1)&quot; x.webp', $html);
+        } finally {
+            File::delete(public_path($path));
+            File::deleteDirectory($dir);
+        }
+    }
+
     // ------------------------------------------------------------ 15. komponen modal lama sudah tiada
 
     public function test_komponen_modal_lama_dihapus_dan_tidak_dipakai_lagi(): void
