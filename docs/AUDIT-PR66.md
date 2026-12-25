@@ -99,3 +99,9 @@ Developer menambahkan N5, N6, dan batas waktu CI ke PR yang sama (8 commit sesud
 **Butir baru N23–N31** (saran auditor: setujui semua sebagai bawaan "tidak diubah / diterima"). Dua celah lama dicatat untuk tugas keamanan terpisah setelah rilis:
 - **N25:** snapshot Livewire tidak terikat pengguna. Peserta yang memegang HTML halaman peserta lain di kursus yang sama bisa mengunduh berkas tugas orang itu. Butuh snapshot korban, jadi tidak bisa dari jarak jauh.
 - **N30:** video unggahan (`lesson_videos`) dilayani langsung dari `public/storage` tanpa login, dengan nama berkas acak 40 karakter. Belum diverifikasi di produksi.
+
+## 6. Keputusan pemilik dan merge (25 Des 2026)
+
+- Pemilik **menyetujui N11–N31** sesuai saran auditor. N25 dan N30 menjadi tugas keamanan terpisah setelah rilis.
+- #66 di-merge (`c7a1515`). Tree `main` identik dengan gabungan yang diuji (MySQL 8: 6.273 lulus).
+- L-13a + L-13b siap dirilis bersama. Langkah rilis tambahan: `php artisan pengguna:jadikan-superadmin <email pemilik>`, `php artisan permission:cache-reset`, dan cek `SESSION_DRIVER` produksi.
