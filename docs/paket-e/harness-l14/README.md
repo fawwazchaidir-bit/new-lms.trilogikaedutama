@@ -7,7 +7,7 @@ YouTube, Google, dan Meta tidak dihubungi: semua host luar dipalsukan atau diblo
 | Berkas | Fungsi |
 |---|---|
 | `seed.php` | mengisi DB uji: kursus `professional-trainer` (video pratinjau `AbCdEfGhIjK` + flyer dari thumbnail) dan `kelas-tanpa-video`. Menolak jalan bila `APP_ENV=production` atau nama DB tidak memuat `l14`/`test` |
-| `e2e.cjs` | 68 asersi Playwright (62 bila server tanpa pelacakan; kelompok event dilewati). Keluar kode 0 bila semua lulus, 1 bila ada yang gagal, 2 bila skrip crash; mencetak `RINGKASAN: N lulus, M gagal` |
+| `e2e.cjs` | 91 asersi Playwright (95 bila `AXE_JS` diisi; 82 bila server tanpa pelacakan, kelompok event dilewati, atau 86 dengan axe). Keluar kode 0 bila semua lulus, 1 bila ada yang gagal, 2 bila skrip crash; mencetak `RINGKASAN: N lulus, M gagal` |
 
 ## Menjalankan (dari root repo; DB uji lokal, BUKAN produksi)
 
@@ -32,6 +32,8 @@ node e2e.cjs http://127.0.0.1:8000 http://127.0.0.1:8001     # argumen kedua (BA
 
 Bila `BASE` sendiri tidak punya konfigurasi pelacakan (tanpa `META_PIXEL_ID` dan `GA4_MEASUREMENT_ID`), harness mendeteksinya, melewati kelompok F (event), dan hanya menguji bahwa pemutar tetap jalan tanpa `tracking.js`.
 
+Opsional, aksesibilitas otomatis: `AXE_JS=/jalur/ke/axe-core/axe.min.js node e2e.cjs http://127.0.0.1:8000` menjalankan axe-core (wcag2a/aa, 2.1, best-practice) pada kedua salinan pemutar sebelum dan sesudah klik (kelompok J5); tanpa `AXE_JS` kelompok itu dilewati. axe-core bukan dependensi repo.
+
 Prasyarat: Node dengan paket `playwright` dan Chromium terpasang (`require('playwright')` harus bisa dimuat dari direktori ini, mis. lewat `NODE_PATH`). Harness tidak menulis ke repo; `seed.php` menulis ke DB uji dan ke `storage/app/public/thumbnails`.
 
 ## Cakupan (kelompok asersi)
@@ -41,8 +43,10 @@ Prasyarat: Node dengan paket `playwright` dan Chromium terpasang (`require('play
 - **C** klik, Enter, dan Spasi: iframe `youtube-nocookie` dengan URL persis, `title`/`allow`/`allowfullscreen`, di kotak hero yang sama dengan ukuran sama, tanpa modal, fokus pindah ke iframe, permintaan YouTube baru hanya SETELAH aksi.
 - **D** fokus keyboard: Tab mencapai tombol dan cincin fokus tampil (hanya saat fokus).
 - **E** ponsel 390x844: layar pertama (judul, harga, Beli terlihat), urutan Beli -> pemutar -> flyer, klik ganda = satu iframe di salinan kartu.
-- **F** event (U4): belum memilih dan ditolak = 0 event; disetujui = `PreviewPlay` {content_ids} dan `video_start` {video_title, course_id} tepat sekali tanpa `currency/value/items`; banner Setuju lalu putar; pixel nyata; klik ganda; ID video tidak sah; tanpa konfigurasi pelacakan.
-- **G** ubah ukuran jendela setelah diputar: satu pemutar aktif, tanpa unduh ulang sampul.
+- **F** event (U4): belum memilih dan ditolak = 0 event; disetujui = `PreviewPlay` {content_ids} dan `video_start` {video_title, course_id} tepat sekali tanpa `currency/value/items`; banner Setuju lalu putar; pixel nyata; klik ganda; ID video tidak sah; judul 150 karakter dipotong 100; **persetujuan ditarik di halaman yang sama (Cookie, Tolak) = 0 event** dan Tolak lalu Setuju lagi = event sekali (tinjauan F1); tanpa konfigurasi pelacakan.
+- **G** ubah ukuran jendela setelah diputar: satu pemutar aktif, tanpa unduh ulang sampul; G5/G6: batas `lg` tepat 1024 px (900 <-> 1100 tanpa melewati 768; audit mutasi M31).
+- **I** enam bentuk ID video salah (11 karakter sah di dalamnya, terlalu panjang/pendek, `../`, `&x=1`): ditolak JS tanpa iframe, tanpa permintaan YouTube, tanpa event (audit mutasi M25).
+- **J** aksesibilitas tambahan (tinjauan F2, F3, F5, R-H4), pada hero 1440x900 dan kartu 390x844: teks terlihat di dalam tombol = `aria-label` (WCAG 2.5.3) dan judul hero di luar tombol, tembus klik, klik pada judul memutar; mode warna paksa (`forcedColors: 'active'`): fokus keyboard mengubah piksel di keempat sisi (outline di atas gambar, diukur lewat tangkapan, bukan hanya gaya terhitung) dan segitiga putar tidak sewarna latarnya; cincin fokus putih + lapis gelap; iframe tanpa border dan seukuran kotak 16:9; axe-core (opsional, `AXE_JS`).
 - **H** kursus tanpa video: tanpa pemutar/`<picture>`/iframe/`<dialog>`, blok flyer hanya berisi tautan flyer, tanpa permintaan ke ytimg/YouTube/Google/Meta.
 
 Permintaan ke `fonts.googleapis.com` (layout program, sudah ada sebelum L-14) sengaja tidak dihitung sebagai permintaan Google di harness; lihat usulan S10 di dokumen L-14.

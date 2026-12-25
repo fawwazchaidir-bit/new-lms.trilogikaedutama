@@ -7,13 +7,16 @@
 //               Bila BASE tidak punya konfigurasi pelacakan, kelompok F (event) dilewati dan hanya diuji bahwa pemutar tetap jalan tanpa tracking.js.
 //   BASE_PLAIN  (opsional) server TANPA konfigurasi pelacakan: uji bahwa pemutar tetap jalan tanpa tracking.js, berdampingan dengan BASE
 //   SLUG, SLUG_NOVIDEO   kursus dengan video pratinjau dan kursus tanpa video (bawaan: professional-trainer, kelas-tanpa-video)
+//   AXE_JS      (opsional) jalur berkas axe-core (axe.min.js); bila diisi, kelompok J menjalankan axe pada kedua salinan pemutar
 // Keluar dengan kode 0 bila semua asersi lulus, 1 bila ada yang gagal. Mencetak "RINGKASAN: N lulus, M gagal".
 const { chromium } = require('playwright');
+const fs = require('fs');
 
 const BASE = (process.argv[2] || process.env.BASE || 'http://127.0.0.1:8000').replace(/\/$/, '');
 const BASE_PLAIN = (process.argv[3] || process.env.BASE_PLAIN || '').replace(/\/$/, '');
 const SLUG = process.env.SLUG || 'professional-trainer';
 const SLUG_NOVIDEO = process.env.SLUG_NOVIDEO || 'kelas-tanpa-video';
+const AXE_JS = process.env.AXE_JS || '';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 // Host YouTube, Google (pemutar/pengukuran), dan Meta. Font Google (fonts.googleapis.com, fonts.gstatic.com) SENGAJA tidak termasuk:
@@ -78,6 +81,17 @@ const iframeInfo = (page) => page.evaluate(() => {
         tombolSisa: f.closest('[data-preview-box]') ? f.closest('[data-preview-box]').querySelectorAll('[data-preview-open]').length : -1,
     };
 });
+/** Warna RGB piksel pada titik-titik ([x, y]) dari tangkapan PNG (didekode lewat canvas di halaman; tanpa pustaka tambahan). */
+const pikselDari = (page, png, titik) => page.evaluate(async ({ b64, titik }) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    return titik.map(([x, y]) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3));
+}, { b64: png.toString('base64'), titik });
 const SRC = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?autoplay=1&rel=0&playsinline=1$/;
 
 (async () => {
@@ -260,6 +274,30 @@ const SRC = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?au
             check('F judul video 150 karakter: video_title dipotong tepat 100 karakter', t.gtag.length === 1 && t.gtag[0][2].video_title === 'A'.repeat(100), JSON.stringify(t.gtag));
             await ctx.close();
         }
+        {
+            // Tinjauan F1: pengunjung menarik persetujuan di halaman yang sama (tautan "Cookie" di footer, lalu "Tolak"). Skrip Meta/Google yang
+            // sudah dimuat tidak dibongkar, tetapi event BARU (PreviewPlay, video_start) tidak boleh terkirim lagi sesudah penarikan.
+            const { ctx, page } = await buka(browser, { consent: 'granted' });
+            await page.locator('[data-consent-open]').first().click();
+            await page.locator('#consent-banner [data-consent="denied"]').click();
+            const cookie = (await ctx.cookies()).find((c) => c.name === 'te_consent');
+            await page.locator('[data-preview-hero] [data-preview-open]').click();
+            await page.waitForTimeout(300);
+            const t = await rekam(page);
+            check('F persetujuan ditarik di halaman yang sama (Cookie, Tolak): pemutar tetap jalan, nol PreviewPlay dan nol video_start', cookie && cookie.value === 'denied' && (await page.locator('iframe').count()) === 1 && t.fbq.length === 0 && t.gtag.length === 0, JSON.stringify({ cookie: cookie && cookie.value, t }));
+            await ctx.close();
+        }
+        {
+            // Pasangan positif: Tolak lalu Setuju lagi di halaman yang sama = event terkirim sekali (guard memakai persetujuan SAAT INI).
+            const { ctx, page } = await buka(browser, { consent: 'denied' });
+            await page.locator('[data-consent-open]').first().click();
+            await page.locator('#consent-banner [data-consent="granted"]').click();
+            await page.locator('[data-preview-hero] [data-preview-open]').click();
+            await page.waitForTimeout(300);
+            const t = await rekam(page);
+            check('F ditolak lalu disetujui di halaman yang sama (Cookie, Setuju): kedua event terkirim sekali', t.fbq.length === 1 && t.gtag.length === 1, JSON.stringify(t));
+            await ctx.close();
+        }
     } else {
         console.log('LEWAT  F event pelacakan (BASE tanpa konfigurasi pelacakan)');
     }
@@ -325,6 +363,102 @@ const SRC = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?au
         const t = await rekam(page);
         check(`I ID "${salah}" tidak sah: tanpa iframe, tanpa permintaan YouTube, tanpa event`, (await page.locator('iframe').count()) === 0 && youtube(reqs).length === 0 && t.fbq.length === 0 && t.gtag.length === 0, JSON.stringify({ youtube: youtube(reqs), t }));
         await ctx.close();
+    }
+
+    // ------------------------------------------------------------------ J. aksesibilitas tambahan (tinjauan F2, F3, F5, R-H4)
+    for (const [w, h, salinan] of [[1440, 900, 'hero'], [390, 844, 'card']]) {
+        const sel = `[data-preview-${salinan}] [data-preview-open]`;
+        const kotak = `[data-preview-${salinan}] [data-preview-box]`;
+        // J1 (F3): WCAG 2.5.3, label dalam nama. Teks yang tampil DI DALAM tombol = persis aria-label; judul video (hero) ada di luar tombol.
+        {
+            const { ctx, page } = await buka(browser, { w, h });
+            const n = await page.evaluate((s) => { const b = document.querySelector(s); return { nama: b.getAttribute('aria-label'), teks: b.textContent.replace(/\s+/g, ' ').trim() }; }, sel);
+            check(`J1 ${salinan}: teks terlihat di dalam tombol sama dengan aria-label (WCAG 2.5.3)`, n.teks === n.nama && n.nama === 'Putar pratinjau kelas', JSON.stringify(n));
+            if (salinan === 'hero') {
+                const j = await page.evaluate(() => {
+                    const t = document.querySelector('[data-preview-hero] [data-preview-box] > span.line-clamp-2');
+                    if (!t) return null;
+                    const r = t.getBoundingClientRect(); const b = document.querySelector('[data-preview-hero] [data-preview-open]');
+                    const atas = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                    return { teks: t.textContent.trim(), tampil: r.width > 0 && r.height > 0, dalamTombol: b.contains(t), pointer: getComputedStyle(t).pointerEvents, atasTombol: !!atas && b.contains(atas), z: getComputedStyle(t).zIndex };
+                });
+                check('J1 hero: judul video tampil di atas sampul, di luar tombol, tembus klik (pointer-events none)', j && j.teks.length > 0 && j.tampil && !j.dalamTombol && j.pointer === 'none' && j.atasTombol, JSON.stringify(j));
+                const titik = await page.evaluate(() => { const t = document.querySelector('[data-preview-hero] [data-preview-box] > span.line-clamp-2'); if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+                if (titik) await page.mouse.click(titik[0], titik[1]);
+                await page.waitForTimeout(300);
+                check('J1 hero: klik tepat pada judul tetap memutar (satu iframe)', (await page.locator('iframe').count()) === 1);
+            }
+            await ctx.close();
+        }
+        // J2 (F2, F5): fokus keyboard pada mode warna paksa (Windows High Contrast): box-shadow dihapus, jadi harus ada outline DI DALAM tepi.
+        // consent 'denied': tanpa banner persetujuan (fixed di bawah layar) yang menutupi sisi kotak pada tangkapan ponsel.
+        {
+            const { ctx, page } = await buka(browser, { w, h, consent: 'denied' });
+            await page.emulateMedia({ forcedColors: 'active' });
+            await page.waitForTimeout(400); // biarkan gaya warna paksa selesai dicat sebelum tangkapan pembanding
+            const sebelum = await page.locator(kotak).screenshot();
+            let sampai = false;
+            for (let i = 0; i < 120 && !sampai; i++) {
+                await page.keyboard.press('Tab');
+                sampai = await page.evaluate((s) => document.activeElement && document.activeElement.matches(s), sel);
+            }
+            const sesudah = await page.locator(kotak).screenshot();
+            // Terlihat NYATA: piksel 3 px di dalam tepi kiri, kanan, atas, dan bawah (tengah sisi) berubah jelas saat fokus. Outline pada <button>
+            // sendiri tertutup <img> (anak absolut), jadi hanya outline pada elemen di atas gambar yang tampak (cincin fokus).
+            const k = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; }, kotak);
+            const titik = [[3, Math.round(k.h / 2)], [k.w - 4, Math.round(k.h / 2)], [Math.round(k.w / 2), 3], [Math.round(k.w / 2), k.h - 4]];
+            const p0 = await pikselDari(page, sebelum, titik);
+            const p1 = await pikselDari(page, sesudah, titik);
+            const beda = p0.map((a, i) => Math.abs(a[0] - p1[i][0]) + Math.abs(a[1] - p1[i][1]) + Math.abs(a[2] - p1[i][2]));
+            const o = await page.evaluate((s) => { const b = document.querySelector(s); const r = b.querySelector('span.ring-4'); const c = getComputedStyle(r); return { fv: b.matches(':focus-visible'), gaya: c.outlineStyle, lebar: c.outlineWidth, offset: c.outlineOffset, border: c.borderTopWidth }; }, sel);
+            check(`J2 ${salinan}: mode warna paksa, fokus keyboard: keempat sisi berubah jelas di dalam tepi (outline di atas gambar)`, sampai && o.fv && o.gaya === 'solid' && parseFloat(o.offset) < 0 && beda.every((d) => d >= 150), JSON.stringify({ o, beda }));
+            const g = await page.evaluate((s) => {
+                const b = document.querySelector(s); const pil = [...b.querySelectorAll('svg')];
+                return pil.map((v) => ({ fill: getComputedStyle(v.querySelector('path')).fill, latar: getComputedStyle(v.parentElement).backgroundColor }));
+            }, sel);
+            const rgb = (c) => (String(c).match(/\d+(\.\d+)?/g) || []).slice(0, 3).join(','); // abaikan alfa: putih di atas putih transparan tetap tak terbaca
+            check(`J2 ${salinan}: mode warna paksa: segitiga putar tidak sewarna latarnya (lingkaran dan kapsul)`, g.length === 2 && g.every((x) => rgb(x.fill) !== rgb(x.latar)), JSON.stringify(g));
+            await ctx.close();
+        }
+        // J3 (F5): cincin fokus punya lapis gelap di bawah cincin putih, supaya tetap terlihat pada sampul putih/terang.
+        {
+            const { ctx, page } = await buka(browser, { w, h });
+            let sampai = false;
+            for (let i = 0; i < 120 && !sampai; i++) {
+                await page.keyboard.press('Tab');
+                sampai = await page.evaluate((s) => document.activeElement && document.activeElement.matches(s), sel);
+            }
+            const s = await page.evaluate((q) => { const e = document.querySelector(q).querySelector('span.ring-4'); const c = getComputedStyle(e); return { opacity: c.opacity, shadow: c.boxShadow }; }, sel);
+            check(`J3 ${salinan}: cincin fokus putih dengan lapis gelap di dalamnya (terlihat pada sampul terang)`, sampai && s.opacity === '1' && /rgb\(255, 255, 255\)/.test(s.shadow) && /rgba\(0, 0, 0, 0\.45\)/.test(s.shadow), JSON.stringify(s));
+            await ctx.close();
+        }
+        // J4 (R-H4): iframe tanpa border (preflight Tailwind; kelas border-0 di JS tidak dibangun ke CSS) dan persis seukuran kotak 16:9.
+        {
+            const { ctx, page } = await buka(browser, { w, h });
+            await page.locator(sel).scrollIntoViewIfNeeded();
+            const k0 = await rect(page, kotak);
+            await page.locator(sel).click();
+            await page.waitForTimeout(300);
+            const b = await page.evaluate(() => { const f = document.querySelector('iframe'); const c = getComputedStyle(f); const r = f.getBoundingClientRect(); return { sisi: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth], kelas: f.className, w: r.width, h: r.height }; });
+            check(`J4 ${salinan}: iframe tanpa border dan seukuran kotak 16:9`, b.sisi.every((x) => x === '0px') && Math.abs(b.w - k0.w) < 1 && Math.abs(b.h - k0.h) < 1 && !/border-0/.test(b.kelas), JSON.stringify(b));
+            await ctx.close();
+        }
+        // J5 (F3, opsional): axe-core pada salinan ini sebelum dan sesudah klik: nol pelanggaran (wcag2a/aa, 2.1, best-practice).
+        if (AXE_JS && fs.existsSync(AXE_JS)) {
+            const axe = fs.readFileSync(AXE_JS, 'utf8');
+            const { ctx, page } = await buka(browser, { w, h });
+            await page.evaluate(axe);
+            const jalan = () => page.evaluate(async (c) => (await window.axe.run(`[data-preview-${c}]`, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] } })).violations.map((v) => v.id), salinan);
+            const v1 = await jalan();
+            check(`J5 ${salinan}: axe sebelum klik: nol pelanggaran`, v1.length === 0, v1.join());
+            await page.locator(sel).click();
+            await page.waitForTimeout(300);
+            const v2 = await jalan();
+            check(`J5 ${salinan}: axe sesudah klik: nol pelanggaran`, v2.length === 0, v2.join());
+            await ctx.close();
+        } else if (salinan === 'hero') {
+            console.log('LEWAT  J5 axe-core (AXE_JS tidak diisi)');
+        }
     }
 
     // ------------------------------------------------------------------ H. kursus tanpa video: tidak berubah
