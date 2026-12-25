@@ -4,8 +4,12 @@
 
     E20: flyer kursus (ProgramPage::flyer()) = SATU <img> di dalam kartu. Ponsel: sesudah tombol beli dan catatannya (urutan DOM =
     urutan tampil; bukan di atas harga, supaya layar pertama tetap memuat label, judul, harga, dan tombol beli). Desktop (lg): naik
-    ke paling atas kartu lewat `lg:order-first`. Tombol "Pratinjau Kelas" ada di bawah flyer, bukan menimpanya; tanpa flyer,
-    pratinjau tetap berupa poster + tombol di paling atas seperti E6.
+    ke paling atas kartu lewat `lg:order-first`.
+
+    L-14: video pratinjau tidak lagi ada di kartu pada desktop; pemutarnya di kolom kiri hero (courses/show). Tombol "Pratinjau Kelas"
+    di bawah flyer dan poster di atas harga (tanpa flyer) DIHAPUS, jadi tanpa flyer kartu langsung mulai dari harga. Di ponsel,
+    pemutar (x-program.preview-player variant="card", `lg:hidden`) ada sesudah tombol beli dan catatannya, sebelum flyer dan kartu
+    promo; layar pertama tidak berubah. Tanpa video pratinjau, komponen itu tidak merender apa pun (kartu sama dengan sebelum L-14).
 
     Props: page = App\Support\ProgramPage
 --}}
@@ -18,10 +22,6 @@
 
 <aside aria-label="Harga dan pembelian"
     {{ $attributes->merge(['class' => 'relative z-10 bg-white rounded-[22px] lg:rounded-3xl p-3.5 lg:p-5 shadow-[0_14px_32px_rgba(7,13,27,0.16)] flex flex-col gap-3 lg:gap-3.5']) }}>
-
-    @unless ($flyer)
-        <x-program.preview :preview="$page->preview" />
-    @endunless
 
     <div>
         <div class="text-[13px] lg:text-[14px] text-muted font-semibold">Harga kelas e-learning</div>
@@ -87,22 +87,27 @@
         </p>
     @endunless
 
+    {{-- L-14: ponsel: pemutar pratinjau sesudah tombol beli dan catatannya, sebelum flyer dan kartu promo. Desktop: salinan ini
+         tersembunyi (display:none, tidak ikut flex/gap kartu); pemutarnya ada di hero. --}}
+    <x-program.preview-player :preview="$page->preview" variant="card" />
+
     @if ($flyer)
         <div class="flex flex-col gap-3 lg:order-first" data-flyer-block>
             {{-- Satu <img>, tanpa loading="lazy": di desktop flyer ada di layar pertama (kandidat LCP). width/height asli mencegah CLS.
                  Klik membuka berkas asli di tab baru; yang dirender salinan WebP bila ada (url), tautannya ke berkas asli (full_url).
                  Desktop: tinggi dibatasi supaya kartu sticky muat di layar. Batasnya = tinggi layar dikurangi perkiraan isi kartu selain
                  flyer (ProgramPage::flyerReserve + 43 px ruang napas), antara 160 dan 420 px: kartu standar 500 px (400 px pada layar 900),
-                 kartu dengan batch, promo, atau pratinjau memberi flyer lebih pendek. Tombol beli tetap di atas lipatan; kartu yang
+                 kartu dengan batch atau promo memberi flyer lebih pendek. Tombol beli tetap di atas lipatan; kartu yang
                  sangat penuh tetap bisa lebih tinggi dari layar (flyer sudah di batas bawah). object-contain menjaga flyer tidak
-                 terpotong atau meregang. --}}
+                 terpotong atau meregang. L-14: flyerReserve masih menghitung +58 untuk tombol pratinjau yang kini tidak ada di kartu
+                 desktop, jadi pada kursus bervideo batas ini konservatif (flyer paling banyak 58 px lebih pendek dari yang muat):
+                 aman, tidak ada yang meluap; konstanta sengaja tidak diubah (usulan S1 di docs/paket-e/L14-VIDEO-PRATINJAU-HERO.md). --}}
             <a href="{{ $flyer['full_url'] }}" target="_blank" rel="noopener" data-flyer-link
                 class="block rounded-[14px] lg:rounded-2xl overflow-hidden bg-soft-rose-2">
                 <img src="{{ $flyer['url'] }}" alt="{{ $flyer['alt'] }}" width="{{ $flyer['width'] }}" height="{{ $flyer['height'] }}" decoding="async"
                     style="--flyer-reserve: {{ $page->flyerReserve(count($promos)) + 43 }}px"
                     class="block h-auto w-full object-contain lg:max-h-[clamp(160px,calc(100vh_-_var(--flyer-reserve,500px)),420px)]" data-flyer>
             </a>
-            <x-program.preview :preview="$page->preview" :compact="true" />
         </div>
     @endif
 
