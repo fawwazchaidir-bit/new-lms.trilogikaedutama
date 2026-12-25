@@ -9,12 +9,34 @@ use Tests\TestCase;
  * (iframe baru dibuat saat klik, ID divalidasi ulang, tanpa modal), pelacakan lewat pengubah klik TUNGGAL di tracking.js (program-page.js
  * tidak memancarkan event), event hanya lewat guard persetujuan (metaLoaded/googleLoaded), tanpa data e-commerce dan tanpa CAPI.
  * Perilaku di peramban dibuktikan harness docs/paket-e/harness-l14/e2e.cjs.
+ *
+ * Hosting produksi (cPanel) tidak punya Node dan memakai public/build yang di-commit, jadi bundel hasil build ikut dijaga: lupa
+ * `npm run build` berarti pemutar tampil tanpa gaya atau tanpa skrip di produksi walau tes lain hijau.
  */
 class ProgramPreviewScriptTest extends TestCase
 {
     private function js(string $name): string
     {
         return (string) file_get_contents(base_path('resources/js/'.$name));
+    }
+
+    /** @return array<string, array{file: string}> */
+    private function manifest(): array
+    {
+        $path = public_path('build/manifest.json');
+        $this->assertFileExists($path);
+
+        return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private function bundle(string $entry): string
+    {
+        $manifest = $this->manifest();
+        $this->assertArrayHasKey($entry, $manifest);
+        $path = public_path('build/'.$manifest[$entry]['file']);
+        $this->assertFileExists($path);
+
+        return (string) file_get_contents($path);
     }
 
     // ------------------------------------------------------------ program-page.js (facade)
@@ -107,6 +129,54 @@ class ProgramPreviewScriptTest extends TestCase
         }
         $this->assertSame(1, substr_count($js, 'googletagmanager.com'));
         $this->assertSame(1, substr_count($js, 'connect.facebook.net'));
+    }
+
+    // ------------------------------------------------------------ bundel hasil build (public/build di-commit)
+
+    public function test_bundel_hasil_build_memuat_facade_dan_pelacakan_pratinjau_tanpa_sisa_modal(): void
+    {
+        $tracking = $this->bundle('resources/js/tracking.js');
+        foreach (['PreviewPlay', 'video_start', 'trackCustom', 'video_title', 'course_id', 'data-track-title', 'preview_play'] as $perlu) {
+            $this->assertStringContainsString($perlu, $tracking, 'bundel tracking tidak memuat '.$perlu.': jalankan npm run build dan commit public/build');
+        }
+        $this->assertStringNotContainsString('showModal', $tracking);
+
+        $program = $this->bundle('resources/js/program-page.js');
+        foreach (['youtube-nocookie.com/embed/', 'autoplay=1&rel=0&playsinline=1', 'data-preview-box', 'data-preview-open', '(min-width: 1024px)', 'allowFullscreen'] as $perlu) {
+            $this->assertStringContainsString($perlu, $program, 'bundel program-page tidak memuat '.$perlu.': jalankan npm run build dan commit public/build');
+        }
+        foreach (['showModal', 'data-preview-dialog', 'data-preview-stage'] as $modal) {
+            $this->assertStringNotContainsString($modal, $program, 'sisa modal di bundel: '.$modal);
+        }
+    }
+
+    public function test_bundel_css_memuat_kelas_pemutar_yang_baru(): void
+    {
+        $css = $this->bundle('resources/css/app.css');
+
+        // Kelas yang hanya dipakai pemutar (bukan kelas bawaan halaman lain): bila hilang, pemutar tampil tanpa gaya di produksi.
+        foreach ([
+            '.max-w-\\[680px\\]{max-width:680px}', '.mb-\\[22px\\]{margin-bottom:22px}', '.h-\\[84px\\]{height:84px}', '.w-\\[84px\\]{width:84px}',
+            '.rounded-\\[inherit\\]{border-radius:inherit}', '.ring-inset{', '.ring-4{', '.group:focus-visible .group-focus-visible\\:opacity-100{opacity:1}',
+            '.aspect-video{aspect-ratio:16 / 9}', '.line-clamp-2{',
+        ] as $kelas) {
+            $this->assertStringContainsString($kelas, $css, 'CSS build tidak memuat '.$kelas.': jalankan npm run build (setelah mengosongkan storage/framework/views) dan commit public/build');
+        }
+    }
+
+    public function test_manifest_menunjuk_berkas_yang_ada_dan_tidak_ada_berkas_berhash_yatim(): void
+    {
+        $manifest = $this->manifest();
+        $dirReferenced = [];
+        foreach ($manifest as $entry) {
+            $this->assertFileExists(public_path('build/'.$entry['file']));
+            $dirReferenced[] = basename($entry['file']);
+        }
+
+        $onDisk = array_map('basename', glob(public_path('build/assets/*')) ?: []);
+        sort($dirReferenced);
+        sort($onDisk);
+        $this->assertSame($dirReferenced, $onDisk, 'berkas di public/build/assets harus sama persis dengan yang ada di manifest (tanpa berkas berhash lama)');
     }
 
     public function test_server_tidak_mengirim_previewplay_atau_video_start_tanpa_capi(): void

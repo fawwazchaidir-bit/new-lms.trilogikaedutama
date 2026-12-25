@@ -4,7 +4,7 @@
     "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BGFfTOuf.css",
+    "file": "assets/app-_tCiXosV.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -30,13 +30,13 @@
     ]
   },
   "resources/js/program-page.js": {
-    "file": "assets/program-page-B14JSYRy.js",
+    "file": "assets/program-page-DiX5CyA7.js",
     "name": "program-page",
     "src": "resources/js/program-page.js",
     "isEntry": true
   },
   "resources/js/tracking.js": {
-    "file": "assets/tracking-CQO8Vtr1.js",
+    "file": "assets/tracking-BRwk6G0D.js",
     "name": "tracking",
     "src": "resources/js/tracking.js",
     "isEntry": true
