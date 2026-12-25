@@ -5,8 +5,10 @@ namespace App\Livewire\Hooks;
 use App\Livewire\Classroom\PostTestPlayer;
 use App\Livewire\Classroom\PreTestPlayer;
 use App\Livewire\Classroom\QuizPlayer;
+use App\Livewire\Classroom\SubmissionForm;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Support\AksesKelas;
 use Livewire\ComponentHook;
 
 /**
@@ -16,9 +18,14 @@ use Livewire\ComponentHook;
  * Dipasang sebagai hook, bukan method di komponen, supaya permukaan method publik komponen (yang dikunci tes keamanan) tidak berubah.
  *
  * Yang ditolak (403): pengguna yang PUNYA enrollment untuk kursus itu tetapi sudah tidak berlaku. Pengguna tanpa enrollment tidak
- * diubah perilakunya (pintu masuknya Classroom\Show, termasuk pelajaran pratinjau). Admin dan instruktur tetap boleh (mode preview).
+ * diubah perilakunya (pintu masuknya Classroom\Show, termasuk pelajaran pratinjau).
  *
- * Classroom\Show dan SubmissionForm memeriksa dirinya sendiri (Show::hydrate, SubmissionForm::submit).
+ * N5 (L-13b): STAF dinilai oleh App\Support\AksesKelas (Gate `kursus.lihat-kelas`), bukan hasRole: admin boleh semua kursus, instruktur
+ * hanya kursus miliknya atau yang sudah tayang. Staf yang ditolak Gate dan tidak punya enrollment mendapat 403 di SETIAP permintaan
+ * Livewire, termasuk di tengah sesi (kursus kembali draf, kepemilikan pindah, peran dicabut). Hook ini juga mencakup SubmissionForm,
+ * tetapi hanya untuk cabang staf; peserta SubmissionForm tetap memakai pemeriksaannya sendiri di submit() (tidak diubah).
+ *
+ * Classroom\Show memeriksa dirinya sendiri (Show::hydrate).
  */
 class EnforceCourseAccess extends ComponentHook
 {
@@ -32,11 +39,15 @@ class EnforceCourseAccess extends ComponentHook
 
         $user = auth()->user();
 
-        abort_unless($user, 403);
+        $akses = AksesKelas::untuk($user, $course);
 
-        if ($user->hasRole(['admin', 'instructor'])) {
+        abort_if($akses === AksesKelas::DITOLAK, 403);
+
+        if ($akses === AksesKelas::STAF || $this->component instanceof SubmissionForm) {
             return;
         }
+
+        abort_unless($user, 403);
 
         $enrollment = Enrollment::where('user_id', $user->id)->where('course_id', $course->id)->first();
 
@@ -49,6 +60,7 @@ class EnforceCourseAccess extends ComponentHook
             $this->component instanceof QuizPlayer => $this->component->lesson->loadMissing('module.course')->module?->course,
             $this->component instanceof PostTestPlayer => $this->component->postTest->course,
             $this->component instanceof PreTestPlayer => $this->component->preTest->course,
+            $this->component instanceof SubmissionForm => $this->component->course,
             default => null,
         };
     }

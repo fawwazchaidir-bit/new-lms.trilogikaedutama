@@ -29,6 +29,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // L-13a: satu sumber kewenangan (Gate bernama + CoursePolicy). Lihat App\Support\Kewenangan.
+        \App\Support\Kewenangan::daftarkan();
+
+        // L-13b: token API (Sanctum) milik akun nonaktif tidak berlaku, apa pun statusnya di tabel token (token juga dicabut saat
+        // akun dinonaktifkan; ini pertahanan berlapis bagi token yang dibuat sesudahnya atau lolos pencabutan).
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
+            fn ($token, bool $sah) => $sah && ! \App\Support\AkunNonaktif::nonaktif($token->tokenable)
+        );
+
         $this->configureCertificateRateLimiters();
         $this->configureCheckoutRateLimiters();
         $this->forceCanonicalUrl();

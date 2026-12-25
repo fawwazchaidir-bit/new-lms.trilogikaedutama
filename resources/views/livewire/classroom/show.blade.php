@@ -117,7 +117,8 @@
                                             @if($hasCompletedPreTest)
                                                 ✅ Selesai
                                             @else
-                                                {{ $coursePreTest->questions()->count() }} soal • 1x percobaan
+                                                {{-- L-11: jumlah soal PER PESERTA (bank Soal), bukan jumlah bank; sama dengan sidebar Post-Test. --}}
+                                                {{ $coursePreTest->questionsPerAttempt() }} soal • 1x percobaan
                                             @endif
                                         </p>
                                     </div>
@@ -256,7 +257,7 @@
                             $totalLessonsCount = $allLessons->count();
                             $completedLessonsCount = count($progress);
                             $allLessonsCompleted = $totalLessonsCount > 0 && $completedLessonsCount >= $totalLessonsCount;
-                            $canAccessPostTest = $allLessonsCompleted || auth()->user()?->hasRole(['admin', 'instructor']);
+                            $canAccessPostTest = $allLessonsCompleted || $isPreviewMode;
                         @endphp
                         @if($coursePostTest && $coursePostTest->is_active && $isEnrolled)
                                 <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">

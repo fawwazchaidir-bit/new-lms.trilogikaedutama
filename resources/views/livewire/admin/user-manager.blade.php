@@ -21,52 +21,39 @@
             </div>
 
             <!-- Role Filter -->
-            <select wire:model.live="roleFilter"
+            <select wire:model.live="roleFilter" aria-label="Filter peran"
                 class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none cursor-pointer">
                 <option value="">Semua Peran</option>
-                <option value="student">Siswa</option>
+                <option value="student">Peserta</option>
                 <option value="instructor">Instruktur</option>
                 <option value="admin">Admin</option>
+                <option value="superadmin">Superadmin</option>
             </select>
 
+            <!-- Status Filter (kolom nonaktif ada setelah migrasi L-13b) -->
+            @if($skemaSiap)
+                <select wire:model.live="statusFilter" aria-label="Filter status"
+                    class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none cursor-pointer">
+                    <option value="">Semua Status</option>
+                    <option value="aktif">Aktif</option>
+                    <option value="nonaktif">Nonaktif</option>
+                </select>
+            @endif
+
             <!-- Add Button -->
-            <button wire:click="create"
-                class="inline-flex items-center justify-center px-5 py-2 bg-secondary text-white font-semibold rounded-lg hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/20">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                </svg>
-                Tambah User
-            </button>
+            @can('akun.buat', 'student')
+                <button wire:click="create"
+                    class="inline-flex items-center justify-center px-5 py-2 bg-secondary text-white font-semibold rounded-lg hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/20">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Tambah User
+                </button>
+            @endcan
         </div>
     </div>
 
-    <!-- Success Alert -->
-    @if(session('success'))
-        <div
-            class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl mb-6 flex items-center gap-3 animate-fade-in-down">
-            <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                </svg>
-            </div>
-            <p class="font-medium">{{ session('success') }}</p>
-        </div>
-    @endif
-
-    <!-- Error Alert -->
-    @if(session('error'))
-        <div
-            class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl mb-6 flex items-center gap-3 animate-fade-in-down">
-            <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
-                    </path>
-                </svg>
-            </div>
-            <p class="font-medium">{{ session('error') }}</p>
-        </div>
-    @endif
+    {{-- Notifikasi (berhasil/galat/aturan) lewat toast `fixed` di layout admin (<x-admin.toast />), bukan banner di atas halaman. --}}
 
     <!-- Table Card -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -76,21 +63,26 @@
                     <tr class="bg-gray-50 border-b border-gray-100">
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider w-20">ID
                         </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Name
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Email
                         </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Role
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Peran
                         </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Joined
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Bergabung
                         </th>
-                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider w-32">
-                            Actions</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider w-40">
+                            Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-50">
                     @forelse($users as $user)
-                        <tr class="hover:bg-gray-50 transition-colors">
+                        @php
+                            $peranAkun = \App\Support\Kewenangan::namaPeran($user);
+                            $nonaktif = \App\Support\AkunNonaktif::nonaktif($user);
+                            $diriSendiri = $user->id === auth()->id();
+                        @endphp
+                        <tr class="hover:bg-gray-50 transition-colors {{ $nonaktif ? 'opacity-60' : '' }}" data-akun-baris="{{ $user->id }}">
                             <td class="px-6 py-4">
                                 <span class="text-sm font-medium text-gray-900">{{ $user->id }}</span>
                             </td>
@@ -107,9 +99,19 @@
                                 <span class="text-sm text-gray-600">{{ $user->email }}</span>
                             </td>
                             <td class="px-6 py-4">
-                                @if($user->hasRole('admin'))
+                                @if($peranAkun === 'superadmin')
                                     <span
-                                        class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-100 text-purple-700">
+                                        class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-100 text-indigo-700" data-peran="superadmin">
+                                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                                            </path>
+                                        </svg>
+                                        Superadmin
+                                    </span>
+                                @elseif($peranAkun === 'admin')
+                                    <span
+                                        class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-100 text-purple-700" data-peran="admin">
                                         <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
@@ -117,19 +119,19 @@
                                         </svg>
                                         Admin
                                     </span>
-                                @elseif($user->hasRole('instructor'))
+                                @elseif($peranAkun === 'instructor')
                                     <span
-                                        class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-100 text-blue-700">
+                                        class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-100 text-blue-700" data-peran="instructor">
                                         <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z">
                                             </path>
                                         </svg>
-                                        Instructor
+                                        Instruktur
                                     </span>
                                 @else
                                     <span
-                                        class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-700">
+                                        class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-700" data-peran="student">
                                         <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M12 14l9-5-9-5-9 5 9 5z"></path>
@@ -140,37 +142,86 @@
                                                 d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222">
                                             </path>
                                         </svg>
-                                        Student
+                                        Peserta
                                     </span>
+                                @endif
+                                @if($nonaktif)
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-500 ml-1" data-status-akun="nonaktif">Nonaktif</span>
                                 @endif
                             </td>
                             <td class="px-6 py-4">
                                 <span class="text-sm text-gray-600">{{ $user->created_at->format('d M Y') }}</span>
                             </td>
                             <td class="px-6 py-4 text-center">
+                                @if($diriSendiri)
+                                    {{-- Akun sendiri tidak dikelola di sini (usulan N13): nama, email, dan kata sandi lewat halaman Profil. --}}
+                                    <span class="text-xs text-gray-400" data-akun-anda>Anda</span>
+                                @else
                                 <div class="inline-flex items-center gap-2">
-                                    <button wire:click="edit({{ $user->id }})"
-                                        class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                                        title="Edit">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z">
-                                            </path>
-                                        </svg>
-                                    </button>
-                                    @if($user->id !== auth()->id())
-                                        <button wire:click="delete({{ $user->id }})"
-                                            wire:confirm="Are you sure you want to delete this user?"
-                                            class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                            title="Delete">
+                                    @can('akun.lihat', $user)
+                                        <button wire:click="edit({{ $user->id }})"
+                                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                            title="Ubah" aria-label="Ubah akun {{ $user->name }}">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                                                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z">
                                                 </path>
                                             </svg>
                                         </button>
+                                    @endcan
+                                    @if($skemaSiap && ! $nonaktif)
+                                        @can('akun.nonaktifkan', $user)
+                                            <button wire:click="nonaktifkan({{ $user->id }})"
+                                                wire:confirm="Nonaktifkan akun {{ $user->name }}? Akun tidak bisa masuk lagi dan sesinya diputus. Data, transaksi, sertifikat{{ $user->courses_count > 0 ? ', dan '.$user->courses_count.' kursus miliknya (tetap tayang; pindahkan instrukturnya di menu Kursus)' : '' }} tetap utuh dan akun bisa diaktifkan kembali."
+                                                class="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                                                title="Nonaktifkan" aria-label="Nonaktifkan akun {{ $user->name }}">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636">
+                                                    </path>
+                                                </svg>
+                                            </button>
+                                        @endcan
                                     @endif
+                                    @if($skemaSiap && $nonaktif)
+                                        @can('akun.aktifkan', $user)
+                                            <button wire:click="aktifkan({{ $user->id }})"
+                                                wire:confirm="Aktifkan kembali akun {{ $user->name }}? Akun bisa masuk lagi."
+                                                class="p-2 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                                                title="Aktifkan kembali" aria-label="Aktifkan kembali akun {{ $user->name }}">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M5 13l4 4L19 7"></path>
+                                                </svg>
+                                            </button>
+                                        @endcan
+                                    @endif
+                                    @if(! $nonaktif)
+                                        @can('akun.jadikan-superadmin', $user)
+                                            <button wire:click="jadikanSuperadmin({{ $user->id }})"
+                                                wire:confirm="Jadikan {{ $user->name }} superadmin? Superadmin mengelola akun admin dan superadmin lain. Akun tetap berperan admin."
+                                                class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                                title="Jadikan superadmin" aria-label="Jadikan {{ $user->name }} superadmin">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M5 15l7-7 7 7"></path>
+                                                </svg>
+                                            </button>
+                                        @endcan
+                                    @endif
+                                    @can('akun.cabut-superadmin', $user)
+                                        <button wire:click="cabutSuperadmin({{ $user->id }})"
+                                            wire:confirm="Cabut peran superadmin dari {{ $user->name }}? Akun tetap berperan admin."
+                                            class="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                                            title="Cabut superadmin" aria-label="Cabut superadmin dari {{ $user->name }}">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M19 9l-7 7-7-7"></path>
+                                            </svg>
+                                        </button>
+                                    @endcan
                                 </div>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -183,8 +234,8 @@
                                             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
                                         </path>
                                     </svg>
-                                    <p class="text-base font-medium">No users found</p>
-                                    <p class="text-sm mt-1">Try adjusting your search or filters</p>
+                                    <p class="text-base font-medium">Tidak ada pengguna</p>
+                                    <p class="text-sm mt-1">Ubah kata pencarian atau filter</p>
                                 </div>
                             </td>
                         </tr>
@@ -215,7 +266,7 @@
                     <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                         <div class="mb-4">
                             <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
-                                {{ $userId ? 'Edit User' : 'Tambah User' }}
+                                {{ $userId ? 'Ubah Akun' : 'Tambah User' }}
                             </h3>
                         </div>
 
@@ -238,12 +289,13 @@
 
                             <!-- Role -->
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Peran</label>
                                 <select wire:model="role"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">
-                                    <option value="student">Student</option>
-                                    <option value="instructor">Instructor</option>
-                                    <option value="admin">Admin</option>
+                                    {{-- Pilihan dihitung server dari kewenangan pelaku (Gate akun.buat); admin tidak melihat Admin. --}}
+                                    @foreach($peranBolehDipilih as $opsiPeran)
+                                        <option value="{{ $opsiPeran }}">{{ ['student' => 'Peserta', 'instructor' => 'Instruktur', 'admin' => 'Admin'][$opsiPeran] }}</option>
+                                    @endforeach
                                 </select>
                                 @error('role') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                             </div>
@@ -252,9 +304,7 @@
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">
                                     Password
-                                    @if($userId) <span class="text-gray-400 text-xs font-normal">(Biarkan kosong untuk
-                                        tetap
-                                    sama)</span> @endif
+                                    @if($userId) <span class="text-gray-400 text-xs font-normal">(Biarkan kosong untuk tetap sama)</span> @endif
                                 </label>
                                 <input type="password" wire:model="password"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">

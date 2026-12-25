@@ -8,6 +8,8 @@ use App\Models\LessonProgress;
 use App\Models\QuizAttempt;
 use App\Models\PostTest;
 use App\Models\LessonTaskSubmission;
+use App\Support\AksesKelas;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\Attributes\Layout;
@@ -53,6 +55,13 @@ class Show extends Component
      */
     public function hydrate(): void
     {
+        // N5: pratinjau staf juga diperiksa ulang di SETIAP permintaan. Snapshot milik staf yang dipakai ulang (replay), kursus yang
+        // kembali menjadi draf di tengah sesi, kepemilikan yang berpindah, atau peran yang dicabut tidak boleh terus membuka kelas.
+        // Model kursus dimuat ulang dari basis data oleh Livewire, jadi status dan instructor_id yang dibaca adalah yang terbaru.
+        if ($this->isPreviewMode) {
+            abort_unless(Gate::allows('kursus.lihat-kelas', $this->course), 403);
+        }
+
         if ($this->isEnrolled && ! $this->isPreviewMode) {
             abort_unless(
                 \App\Models\Enrollment::userHasAccess(auth()->id(), $this->course->id),
@@ -85,8 +94,13 @@ class Show extends Component
         $userId = auth()->id();
         $user = auth()->user();
 
-        // Admin/Instructor can preview any lesson without enrollment
-        if ($user && $user->hasRole(['admin', 'instructor'])) {
+        // N5: staf membuka kelas lewat Gate `kursus.lihat-kelas` (admin: semua kursus; instruktur: kursus miliknya atau yang sudah tayang).
+        // Staf yang ditolak dan tidak punya enrollment mendapat 403 (tanpa membaca apa pun dari kursus); yang punya enrollment
+        // belajar sebagai peserta (progres dicatat). Peserta memakai aturan enrollment yang sudah ada.
+        $akses = AksesKelas::untuk($user, $course);
+        abort_if($akses === AksesKelas::DITOLAK, 403, 'Anda tidak berwenang membuka kelas ini.');
+
+        if ($akses === AksesKelas::STAF) {
             $this->isPreviewMode = true;
             $this->isEnrolled = true; // Treat as enrolled for UI purposes
         } else {
@@ -160,8 +174,8 @@ class Show extends Component
                 return redirect()->route('classroom.show', $this->course->slug);
             }
 
-            // Check if all lessons are completed (except for admin/instructor)
-            if ($userId && !$user->hasRole(['admin', 'instructor'])) {
+            // Check if all lessons are completed (kecuali staf dalam mode pratinjau)
+            if ($userId && ! $this->isPreviewMode) {
                 $totalLessons = $this->orderedLessons->count();
                 $this->progress = LessonProgress::where('user_id', $userId)
                     ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))

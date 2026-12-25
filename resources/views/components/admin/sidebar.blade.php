@@ -34,6 +34,8 @@
     </div> -->
 
     <!-- Navigation -->
+    {{-- L-13a: setiap item mengikuti Gate yang sama dengan rutenya (App\Support\Kewenangan), bukan pemeriksaan peran. Instruktur hanya melihat
+         Dashboard, Kursus Saya, dan Pengaturan Profil; item lain tidak dirender DAN rutenya 403. Penanda data-nav-* dipertahankan. --}}
     <div class="px-4 mt-8 flex-1">
         <h4 class="text-xs text-gray-900 mb-4 px-4 uppercase tracking-wider">Menu</h4>
         <nav class="space-y-2">
@@ -49,7 +51,8 @@
                 <span class="mx-8 text-sm">Dashboard</span>
             </a>
 
-            <!-- Courses -->
+            <!-- Courses (instruktur: Kursus Saya, hanya kursus miliknya) -->
+            @can('kursus.lihat-daftar')
             <a href="{{ route('admin.courses.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.courses.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.courses.*') ? 'text-white' : 'text-gray-500' }}"
@@ -57,10 +60,12 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                 </svg>
-                <span class="mx-8 text-sm">Courses</span>
+                <span class="mx-8 text-sm">{{ Gate::allows('kursus.lihat-semua') ? 'Courses' : 'Kursus Saya' }}</span>
             </a>
+            @endcan
 
             <!-- Categories -->
+            @can('kategori.kelola')
             <a href="{{ route('admin.categories.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.categories.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.categories.*') ? 'text-white' : 'text-gray-500' }}"
@@ -70,6 +75,7 @@
                 </svg>
                 <span class="mx-8 text-sm">Categories</span>
             </a>
+            @endcan
 
             {{-- Bundles (disabled - belum diminta atasan)
             <a href="{{ route('admin.bundles.index') }}"
@@ -83,7 +89,7 @@
             </a>
             --}}
 
-            @role('admin')
+            @can('promo.kelola')
             <a href="{{ route('admin.promo-codes.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.promo-codes.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.promo-codes.*') ? 'text-white' : 'text-gray-500' }}"
@@ -93,10 +99,10 @@
                 </svg>
                 <span class="mx-8 text-sm">Promo Codes</span>
             </a>
-            @endrole
+            @endcan
 
             <!-- Pembayaran -->
-            @role('admin')
+            @can('keuangan.lihat')
             <a href="{{ route('admin.transactions.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.transactions.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.transactions.*') ? 'text-white' : 'text-gray-500' }}"
@@ -106,8 +112,10 @@
                 </svg>
                 <span class="mx-8 text-sm">Pembayaran</span>
             </a>
+            @endcan
 
             <!-- Paket E (E8): permintaan penawaran In-House -->
+            @can('inhouse.kelola')
             <a href="{{ route('admin.inhouse-requests.index') }}" data-nav-inhouse
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.inhouse-requests.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.inhouse-requests.*') ? 'text-white' : 'text-gray-500' }}"
@@ -117,8 +125,10 @@
                 </svg>
                 <span class="mx-8 text-sm">Permintaan In-House</span>
             </a>
+            @endcan
 
             <!-- L-1: outbox penjualan ke FMS -->
+            @can('keuangan.lihat')
             <a href="{{ route('admin.fms-outbox.index') }}" data-nav-fms-outbox
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.fms-outbox.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.fms-outbox.*') ? 'text-white' : 'text-gray-500' }}"
@@ -128,10 +138,10 @@
                 </svg>
                 <span class="mx-8 text-sm">Outbox FMS</span>
             </a>
-            @endrole
+            @endcan
 
             <!-- Enrollment -->
-            @role('admin')
+            @can('enrollment.kelola')
             <a href="{{ route('admin.enrollments.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.enrollments.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.enrollments.*') ? 'text-white' : 'text-gray-500' }}"
@@ -141,10 +151,10 @@
                 </svg>
                 <span class="mx-8 text-sm">Enrollment</span>
             </a>
-            @endrole
+            @endcan
 
             <!-- Paket E (E13): Cek kode alumni -->
-            @role('admin')
+            @can('kode-alumni.lihat')
             <a href="{{ route('admin.alumni-codes.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.alumni-codes.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.alumni-codes.*') ? 'text-white' : 'text-gray-500' }}"
@@ -154,10 +164,10 @@
                 </svg>
                 <span class="mx-8 text-sm">Kode Alumni</span>
             </a>
-            @endrole
+            @endcan
 
             <!-- Users -->
-            @role('admin')
+            @can('pengguna.kelola')
             <a href="{{ route('admin.users.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.users.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('admin.users.*') ? 'text-white' : 'text-gray-500' }}"
@@ -167,7 +177,7 @@
                 </svg>
                 <span class="mx-8 text-sm">Users</span>
             </a>
-            @endrole
+            @endcan
 
             {{-- Notification Settings (disabled - belum diminta atasan)
             @role('admin')
@@ -183,8 +193,8 @@
             @endrole
             --}}
 
+            @can('pusat-bantuan.kelola')
             <!-- Settings Group -->
-            @role('admin')
             @php
                 // L-10: rute dicocokkan di PHP lalu dicetak sebagai nilai jadi. Atribut Alpine (x-data, :class) dijalankan browser sebagai
                 // JavaScript, jadi kode PHP seperti request()->routeIs(...) tidak boleh ada di dalamnya ("Alpine Expression Error").
@@ -257,7 +267,18 @@
 
                 </div>
             </div>
-            @endrole
+            @endcan
+
+            <!-- Pengaturan Profil: semua peran panel (instruktur hanya punya Dashboard, Kursus Saya, dan ini) -->
+            <a href="{{ route('profile.edit') }}" data-nav-profil
+                class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('profile.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                <svg class="w-5 h-5 {{ request()->routeIs('profile.*') ? 'text-white' : 'text-gray-500' }}"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span class="mx-8 text-sm">Pengaturan Profil</span>
+            </a>
 
         </nav>
     </div>

@@ -5,12 +5,15 @@
             <h1 class="text-base font-bold text-gray-900">Manajemen Kursus</h1>
             <p class="text-gray-500 text-sm mt-1">Kelola kursus, konten, dan kurikulum Anda</p>
         </div>
+        {{-- L-13a (U2): hanya admin yang membuat kursus; instruktur mengelola kursus yang ditugaskan kepadanya. --}}
+        @can('kursus.buat')
         <button wire:click="create()" style="display: inline-flex;"
             class="items-center px-5 py-2.5 bg-secondary hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-lg transition-all duration-200">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
             </svg> Tambah Kursus
         </button>
+        @endcan
     </div>
 
     <!-- Alert -->
@@ -99,12 +102,18 @@
                                             class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] block transition-colors duration-150 cursor-pointer text-left">
                                             {{ $course->title }}
                                         </button>
-                                        <p class="text-xs text-gray-500 mt-0.5 flex items-center">
+                                        <p class="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center">
                                             <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z">
                                                 </path>
                                             </svg> {{ $course->instructor->name ?? 'Unknown' }}
+                                            {{-- L-13b (3.7): kursus instruktur nonaktif tetap tayang; admin diberi penanda untuk memindahkannya. --}}
+                                            @can('kursus.atur-harga')
+                                                @if(\App\Support\AkunNonaktif::nonaktif($course->instructor))
+                                                    <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-500 whitespace-nowrap" data-instruktur-nonaktif>Instruktur nonaktif</span>
+                                                @endif
+                                            @endcan
                                         </p>
                                     </div>
                                 </div>
@@ -141,7 +150,7 @@
                             </td>
                             <!-- Status -->
                             <td class="px-6 py-4 text-center">
-                                @if(auth()->user()->hasRole('admin'))
+                                @can('kursus.atur-harga', $course)
                                     <button wire:click="toggleStatus({{ $course->id }})"
                                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 {{ $course->status == 'published' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200' }}">
                                         @if($course->status == 'published')
@@ -161,7 +170,7 @@
                                         @endif
                                         {{ $course->status == 'published' ? 'Terbit' : 'Menunggu Approval' }}
                                     </span>
-                                @endif
+                                @endcan
                             </td>
                             <!-- Actions -->
                             <td class="px-6 py-4">
@@ -182,7 +191,7 @@
                                         style="display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #6b7280; cursor: pointer; transition: all 0.2s; text-decoration: none;"
                                         onmouseover="this.style.color='#d97706'; this.style.background='#fef3c7';"
                                         onmouseout="this.style.color='#6b7280'; this.style.background='transparent';"
-                                        title="Pengaturan lengkap (masa akses, e-learning, sertifikasi, konten program)"
+                                        title="{{ Gate::allows('kursus.atur-harga', $course) ? 'Pengaturan lengkap (masa akses, e-learning, sertifikasi, konten program)' : 'Pengaturan lengkap (deskripsi, thumbnail, usulan harga, dan tugas)' }}"
                                         aria-label="Pengaturan lengkap {{ $course->title }}"
                                         data-testid="course-full-settings">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -203,8 +212,10 @@
                                             </path>
                                         </svg>
                                     </button>
+                                    {{-- L-13a: hanya admin (kursus.hapus); server menolak instruktur dengan 403 dan hanya menghapus kursus tanpa peserta/transaksi. --}}
+                                    @can('kursus.hapus', $course)
                                     <button
-                                        onclick="confirm('Hapus course ini secara permanen?') || event.stopImmediatePropagation()"
+                                        onclick="confirm('Hapus kursus ini secara permanen? Hanya kursus tanpa peserta dan transaksi yang dapat dihapus.') || event.stopImmediatePropagation()"
                                         wire:click="delete({{ $course->id }})"
                                         style="display: flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #6b7280; cursor: pointer; transition: all 0.2s;"
                                         onmouseover="this.style.color='#dc2626'; this.style.background='#fee2e2';"
@@ -216,6 +227,7 @@
                                             </path>
                                         </svg>
                                     </button>
+                                    @endcan
                                 </div>
                             </td>
                         </tr>
@@ -233,7 +245,13 @@
                                         </svg>
                                     </div>
                                     <p class="text-gray-500 font-medium mb-1">Tidak ada kursus</p>
-                                    <p class="text-gray-400 text-sm">Mulai dengan membuat kursus pertama Anda</p>
+                                    <p class="text-gray-400 text-sm">
+                                        @can('kursus.buat')
+                                            Mulai dengan membuat kursus pertama Anda
+                                        @else
+                                            Belum ada kursus yang ditugaskan kepada Anda. Hubungi admin.
+                                        @endcan
+                                    </p>
                                 </div>
                             </td>
                         </tr>
@@ -281,7 +299,12 @@
                                 </svg>
                                 Pengaturan lengkap
                             </a>
-                            <p style="margin-top: 0.375rem; font-size: 0.75rem; color: #6b7280;">Masa akses, e-learning mandiri, sertifikasi BNSP, dan konten program. Simpan dulu perubahan di popup ini sebelum pindah halaman.</p>
+                            {{-- L-13a: masa akses, e-learning, sertifikasi, dan konten program hanya milik admin (kursus.atur-harga, kursus.ubah-halaman-program); instruktur tidak dijanjikan isian yang tidak ada baginya. --}}
+                            @can('kursus.atur-harga')
+                                <p style="margin-top: 0.375rem; font-size: 0.75rem; color: #6b7280;">Masa akses, e-learning mandiri, sertifikasi BNSP, dan konten program. Simpan dulu perubahan di popup ini sebelum pindah halaman.</p>
+                            @else
+                                <p style="margin-top: 0.375rem; font-size: 0.75rem; color: #6b7280;">Deskripsi lengkap, thumbnail, usulan harga, dan tugas. Simpan dulu perubahan di popup ini sebelum pindah halaman.</p>
+                            @endcan
                         @endif
                     </div>
 
@@ -316,22 +339,22 @@
                                 </div>
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                        {{ auth()->user()->hasRole('admin') ? 'Harga Final (Rp)' : 'Usulan Harga (Rp)' }}
+                                        {{ Gate::allows('kursus.atur-harga') ? 'Harga Final (Rp)' : 'Usulan Harga (Rp)' }}
                                         <span class="text-red-500">*</span>
                                     </label>
                                     <input type="number" wire:model="price"
                                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                         placeholder="0">
-                                    @if(!auth()->user()->hasRole('admin'))
+                                    @cannot('kursus.atur-harga')
                                         <p class="text-xs text-gray-400 mt-1">Harga final akan ditentukan oleh Admin.</p>
-                                    @endif
+                                    @endcannot
                                     @error('price') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                                 </div>
                             </div>
 
                             <!-- Instructor & Validity Days -->
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                @if(auth()->user()->hasRole('admin'))
+                                @can('kursus.atur-harga')
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                                         Instruktur <span class="text-red-500">*</span>
@@ -340,12 +363,12 @@
                                         class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none cursor-pointer">
                                         <option value="">Pilih Instruktur</option>
                                         @foreach($instructors as $instructor)
-                                            <option value="{{ $instructor->id }}">{{ $instructor->name }} ({{ $instructor->email }})</option>
+                                            <option value="{{ $instructor->id }}">{{ $instructor->name }} ({{ $instructor->email }}){{ \App\Support\AkunNonaktif::nonaktif($instructor) ? ' - nonaktif' : '' }}</option>
                                         @endforeach
                                     </select>
                                     @error('instructor_id') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
                                 </div>
-                                @endif
+                                @endcan
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                                         Masa Berlaku Tugas (Hari)
@@ -360,7 +383,7 @@
 
                             <!-- Status & Thumbnail -->
                             <div class="grid grid-cols-2 gap-4">
-                                @if(auth()->user()->hasRole('admin'))
+                                @can('kursus.atur-harga')
                                     <div>
                                         <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
                                         <select wire:model="status"
@@ -377,7 +400,7 @@
                                             {{ $status == 'published' ? 'Terbit' : 'Draf (Menunggu Persetujuan Admin)' }}
                                         </div>
                                     </div>
-                                @endif
+                                @endcan
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">Thumbnail</label>
                                     <div class="flex items-center gap-3">

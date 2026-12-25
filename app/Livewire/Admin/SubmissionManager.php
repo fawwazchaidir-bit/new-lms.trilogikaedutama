@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\MengotorisasiKursus;
 use App\Models\Course;
 use App\Models\Submission;
 use Livewire\Component;
@@ -12,6 +13,7 @@ use Livewire\Attributes\Locked;
 class SubmissionManager extends Component
 {
     use WithPagination;
+    use MengotorisasiKursus;
 
     #[Locked] public Course $course;
     public string $statusFilter = 'all';
@@ -24,26 +26,18 @@ class SubmissionManager extends Component
     public string $gradingFeedback = '';
     public string $gradingStatus = 'graded';
 
+    /** L-13a: menilai tugas akhir = Gate `kursus.nilai-peserta` (admin, atau instruktur pemilik yang masih berperan instruktur). */
+    protected function gateKursus(): string
+    {
+        return 'kursus.nilai-peserta';
+    }
+
     public function mount(Course $course)
     {
         $this->course = $course;
-        $this->authorizeCourse();
-    }
 
-    // Dipanggil juga di setiap request lanjutan, bukan hanya saat halaman dimuat.
-    public function hydrate(): void
-    {
-        $this->authorizeCourse();
-    }
-
-    private function authorizeCourse(): void
-    {
-        $user = auth()->user();
-
-        abort_unless(
-            $user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id),
-            403
-        );
+        // Dicek ulang di setiap request lanjutan oleh trait MengotorisasiKursus, bukan hanya saat halaman dimuat.
+        $this->otorisasiKursus();
     }
 
     public function updatingSearch()

@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\MewajibkanGate;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use App\Models\Course;
 use App\Models\User;
@@ -11,11 +13,24 @@ use App\Models\Transaction;
 
 class Dashboard extends Component
 {
+    use MewajibkanGate;
+
+    /**
+     * L-13a: Gate `panel.masuk` (admin atau instruktur) di SETIAP permintaan. Sebelumnya hanya middleware rute, yang tidak berlaku
+     * di /livewire/update: peserta yang memegang snapshot dasbor admin mendapat tampilan admin, termasuk angka pendapatan.
+     */
+    protected function gateWajib(): string
+    {
+        return 'panel.masuk';
+    }
+
     public function render()
     {
         $user = auth()->user();
-        $isInstructor = $user->hasRole('instructor') && !$user->hasRole('admin');
-        
+        // Cakupan data: admin melihat semua kursus, instruktur hanya miliknya. Pendapatan hanya bagi pemegang `keuangan.lihat`.
+        $isInstructor = ! Gate::allows('kursus.lihat-semua');
+        $lihatKeuangan = Gate::allows('keuangan.lihat');
+
         // Base query for courses
         $coursesQuery = Course::query();
         if ($isInstructor) {
@@ -45,7 +60,7 @@ class Dashboard extends Component
                 'courses' => Course::count(),
                 'students' => User::role('student')->count(),
                 'enrollments' => Enrollment::count(),
-                'revenue' => Transaction::whereIn('status', Transaction::PAID_STATUSES)->sum('amount'),
+                'revenue' => $lihatKeuangan ? Transaction::whereIn('status', Transaction::PAID_STATUSES)->sum('amount') : null,
                 'published_courses' => Course::where('status', 'published')->count(),
                 'draft_courses' => Course::where('status', 'draft')->count(),
             ];

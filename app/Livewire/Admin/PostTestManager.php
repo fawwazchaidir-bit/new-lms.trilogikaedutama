@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\MengotorisasiKursus;
 use App\Models\Course;
 use App\Models\PostTest;
 use App\Models\PostTestQuestion;
@@ -9,12 +10,15 @@ use App\Models\PostTestModuleQuota;
 use App\Models\PostTestOption;
 use App\Support\PostTestArchiveSchema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 
 class PostTestManager extends Component
 {
+    use MengotorisasiKursus;
+
     #[Locked]
     public Course $course;
 
@@ -73,24 +77,14 @@ class PostTestManager extends Component
 
     public function mount(Course $course)
     {
-        $user = auth()->user();
-        if (!$user || (!$user->hasRole('admin') && $course->instructor_id !== $user->id)) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $this->course = $course;
-        $this->loadPostTest();
-    }
 
-    /**
-     * L-10: kepemilikan kursus dibaca ulang di SETIAP permintaan Livewire lanjutan (pola CourseCurriculum), bukan hanya saat
-     * halaman dimuat. Pelajaran PR #49: snapshot dan properti publik tidak tepercaya; instruktur yang kepemilikannya dicabut di
-     * tengah sesi (atau pemegang snapshot orang lain) tidak boleh lagi mengarsipkan, memulihkan, menghapus, atau memindahkan soal.
-     */
-    public function hydrate(): void
-    {
-        $user = auth()->user();
-        abort_unless($user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id), 403, 'Unauthorized action.');
+        // L-13a: Gate `kursus.kelola-isi` (admin, atau instruktur pemilik yang masih berperan instruktur). Dibaca ulang di
+        // SETIAP permintaan Livewire lanjutan oleh trait MengotorisasiKursus (sebelumnya hydrate() buatan tangan, L-10):
+        // snapshot dan properti publik tidak tepercaya; instruktur yang kepemilikannya dicabut di tengah sesi (atau pemegang
+        // snapshot orang lain) tidak boleh lagi mengarsipkan, memulihkan, menghapus, atau memindahkan soal.
+        $this->otorisasiKursus();
+        $this->loadPostTest();
     }
 
     public function loadPostTest()
@@ -137,14 +131,32 @@ class PostTestManager extends Component
 
         // Kebijakan BNSP: batas percobaan hanya boleh diubah admin. Instruktur selalu
         // memakai nilai yang sudah ada (default 2x).
-        $isAdmin = (bool) auth()->user()?->hasRole('admin');
+        $isAdmin = Gate::allows('kursus.atur-harga', $this->course);
         $maxAttempts = $isAdmin
             ? (int) $this->max_attempts
             : (int) ($this->postTest?->max_attempts ?: PostTest::DEFAULT_MAX_ATTEMPTS);
 
         // Bank Soal: jumlah soal per percobaan harus lebih kecil dari bank agar tiap percobaan berbeda
         $pool = $this->postTest ? $this->postTest->questions()->count() : 0;
-        if (!($this->postTest?->usesModuleBank()) && $this->allow_retry && $this->random_questions_count && $pool > 0 && (int) $this->random_questions_count >= $pool) {
+        $jumlah = filled($this->random_questions_count) ? (int) $this->random_questions_count : 0;
+        $bank = ($jumlah >= 1 && $this->postTest) ? $this->postTest->bankBreakdown() : null;
+
+        if ($bank && $bank['modules'] > 0) {
+            // L-11: ada soal AKTIF yang dipetakan ke UK, jadi angka ini adalah jumlah TOTAL soal yang diterima peserta, dibagi rata ke
+            // semua UK (PostTest::moduleQuotaPlan). Bank dibaca dari database di sini, bukan dari properti publik yang bisa dipalsukan.
+            // Mengulang dengan semua soal terambil (tanpa variasi) hanya diperingatkan di blok Bank Soal (totalSummary), tidak ditolak.
+            $minimum = $bank['modules'] + $bank['unmapped'];
+
+            if ($jumlah > $bank['bank']) {
+                $this->addError('random_questions_count', "Tidak boleh lebih dari jumlah soal di bank ({$bank['bank']}).");
+                return;
+            }
+
+            if ($jumlah < $minimum) {
+                $this->addError('random_questions_count', "Minimal {$minimum}: {$bank['modules']} UK masing-masing 1 soal, ditambah {$bank['unmapped']} soal yang belum dipetakan.");
+                return;
+            }
+        } elseif (!($this->postTest?->usesModuleBank()) && $this->allow_retry && $this->random_questions_count && $pool > 0 && (int) $this->random_questions_count >= $pool) {
             $this->addError('random_questions_count', "Harus lebih kecil dari jumlah soal di bank ({$pool}) agar tiap percobaan mendapat soal berbeda.");
             return;
         }
@@ -879,6 +891,10 @@ class PostTestManager extends Component
             ? collect($this->postTest->moduleQuotaPlan())->keyBy('module_id')
             : collect();
 
+        // L-11: ringkasan mode "total dibagi rata" (jumlah per percobaan terisi + ada soal terpetakan) dari rencana yang SAMA dengan
+        // pengundian, jadi angka di layar = jumlah soal di snapshot peserta. null bila mode itu tidak berlaku.
+        $totalSummary = $moduleBankActive ? $this->postTest->totalQuotaSummary($plan->values()->all()) : null;
+
         // Kelompokkan soal per UK: semua UK kursus (termasuk yang kosong), lalu soal yang belum dipetakan
         $byModule = $questions->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
         $activeBy = $activeAll->groupBy(fn ($q) => (int) ($q->course_module_id ?? 0));
@@ -919,6 +935,7 @@ class PostTestManager extends Component
             'modules' => $modules,
             'sections' => $sections,
             'moduleBankActive' => $moduleBankActive,
+            'totalSummary' => $totalSummary,
             'lockedQuestionIds' => PostTestQuestion::usedInCompletedAttempts($questions->pluck('id')->all()),
             // Soal arsip yang masih ada di percobaan peserta yang belum selesai: tombol Hapus disembunyikan (hanya tab Arsip).
             'runningQuestionIds' => $showArchive ? PostTestQuestion::usedInRunningAttempts($questions->pluck('id')->all()) : [],
@@ -930,7 +947,7 @@ class PostTestManager extends Component
             'unmappedCount' => $unmappedActive,
             'emptyModules' => $modules->filter(fn ($m) => $activeBy->get($m->id, collect())->isEmpty())->pluck('title')->all(),
             'effectiveBankCount' => $this->postTest?->effectiveBankCount(),
-            'canEditMaxAttempts' => (bool) auth()->user()?->hasRole('admin'),
+            'canEditMaxAttempts' => Gate::allows('kursus.atur-harga', $this->course),
         ]);
     }
 }

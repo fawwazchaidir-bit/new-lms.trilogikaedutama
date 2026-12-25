@@ -63,6 +63,7 @@ Untuk tiap UK dengan pool `n` soal:
 - Kuota `n-1` menjamin percobaan 1 dan 2 tidak identik.
 - **Setiap UK minimal 1 soal per percobaan.** Ini aturan inti dan tidak boleh dilanggar oleh kode.
 - `random_questions_count` (total) yang lama **tidak dipakai lagi** begitu Post-Test punya soal ber-UK. Kolom itu dipertahankan hanya untuk Post-Test lama yang belum dipetakan.
+  - **Diperbarui oleh L-11 (23 Des 2026):** ketentuan di atas tidak berlaku lagi. Bila kolom itu terisi dan ada soal aktif yang dipetakan ke UK, angkanya adalah jumlah TOTAL soal per percobaan dan dibagi rata ke semua UK (soal belum dipetakan ikut semua dan dihitung di dalam angka itu; kuota manual per UK diabaikan tetapi tidak dihapus). Bila kolom kosong, tabel kuota di atas tetap berlaku. Rinciannya: `docs/paket-e/L11-JUMLAH-TOTAL-POST-TEST-BAGI-RATA.md`.
 
 ### 3.3 Pembuatan Soal per Percobaan
 

@@ -3,7 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Support\AkunNonaktif;
+use App\Support\Kewenangan;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -14,6 +17,10 @@ use Illuminate\Support\Facades\Schema;
  *  - dibuat lewat checkout tamu (users.created_via = 'guest_checkout');
  *  - berumur lebih dari 30 hari (--days);
  *  - tanpa transaksi `paid`, tanpa enrollment;
+ *  - L-13b (U4/U6): hanya akun yang MURNI peserta. Akun yang memegang peran selain `student` (instruktur, admin, superadmin),
+ *    yang memegang kursus (courses.instructor_id; FK cascade menghapus kursus beserta enrollment dan transaksinya), atau yang
+ *    sudah dinonaktifkan TIDAK dihapus. Perubahan peran lewat panel Users tidak mengubah users.updated_at, jadi filter
+ *    "tidak pernah diubah" saja tidak melindungi akun tamu yang kemudian dijadikan staf;
  *  - tidak ada jejak pemakaian sejak dibuat: tidak ada sesi di tabel `sessions` (bila ada), tidak ada tautan masuk yang
  *    dipakai, dan baris pengguna tidak pernah diubah (updated_at = created_at: kata sandi tidak pernah diatur dan profil
  *    tidak pernah disunting). LMS tidak menyimpan waktu login terakhir, jadi ini perkiraan yang sengaja konservatif:
@@ -40,30 +47,13 @@ class PruneGuestUsers extends Command
         $days = max(1, (int) $this->option('days'));
         // Bawaan: hanya melaporkan. --dry-run menang bila diberikan bersama --force.
         $dry = ! $this->option('force') || (bool) $this->option('dry-run');
-        $hasSessions = Schema::hasTable('sessions');
 
         $candidates = 0;
         $deleted = 0;
         $skipped = 0;
         $ids = [];
 
-        $query = User::query()
-            ->where('created_via', 'guest_checkout')
-            ->where('created_at', '<', now()->subDays($days))
-            ->whereColumn('updated_at', 'created_at')
-            ->whereDoesntHave('enrollments')
-            // Transaksi yang bernilai sebagai bukti uang tidak ikut terhapus (cascade): paid, atau status lain yang bukan
-            // pending/expired/cancelled/failed, atau bertanda tinjauan, atau sudah punya metode pembayaran.
-            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('transactions')->whereColumn('transactions.user_id', 'users.id')->where(function ($w) {
-                $w->whereNotIn('transactions.status', ['pending', 'expired', 'cancelled', 'failed'])
-                    ->orWhereNotNull('transactions.needs_review_at')
-                    ->orWhereNotNull('transactions.payment_type');
-            }))
-            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('login_links')->whereColumn('login_links.user_id', 'users.id')->whereNotNull('login_links.used_at'))
-            ->when($hasSessions, fn ($q) => $q->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('sessions')->whereColumn('sessions.user_id', 'users.id')))
-            ->orderBy('id');
-
-        $query->get(['id', 'created_at'])->each(function (User $user) use (&$candidates, &$ids, $dry) {
+        $this->kandidat($days)->orderBy('id')->get(['id', 'created_at'])->each(function (User $user) use (&$candidates, &$ids, $dry) {
             $candidates++;
             $ids[] = $user->id;
             $this->line(($dry ? '[dry-run] ' : '')."hapus akun #{$user->id} (dibuat {$user->created_at->toDateString()})");
@@ -89,7 +79,9 @@ class PruneGuestUsers extends Command
         }
 
         foreach (array_chunk($ids, 200) as $chunk) {
-            User::whereIn('id', $chunk)->get()->each(function (User $user) use (&$deleted, &$skipped) {
+            // Semua syarat dievaluasi ULANG saat menghapus: akun yang di antara laporan dan konfirmasi dijadikan staf, diberi kursus,
+            // atau dinonaktifkan tidak lagi memenuhi syarat dan dilewati diam-diam (tidak dihapus).
+            $this->kandidat($days)->whereIn('id', $chunk)->get()->each(function (User $user) use (&$deleted, &$skipped) {
                 try {
                     DB::transaction(function () use ($user) {
                         // Transaksi belum dibayar (pending/kedaluwarsa/dibatalkan) ikut terhapus lewat FK cascade.
@@ -106,5 +98,30 @@ class PruneGuestUsers extends Command
         $this->info("Selesai: {$deleted} akun dihapus, {$skipped} dilewati.");
 
         return self::SUCCESS;
+    }
+
+    /** Akun yang memenuhi SEMUA syarat penghapusan (lihat docblock kelas). Dipakai untuk laporan dan, ulang, saat menghapus. */
+    private function kandidat(int $days): Builder
+    {
+        $hasSessions = Schema::hasTable('sessions');
+
+        return User::query()
+            ->where('created_via', 'guest_checkout')
+            ->where('created_at', '<', now()->subDays($days))
+            ->whereColumn('updated_at', 'created_at')
+            ->whereDoesntHave('enrollments')
+            // L-13b: hanya akun yang murni peserta (tanpa peran, atau hanya `student`), tanpa kursus, dan belum dinonaktifkan.
+            ->whereDoesntHave('roles', fn ($r) => $r->where('roles.name', '!=', Kewenangan::PERAN_PESERTA))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('courses')->whereColumn('courses.instructor_id', 'users.id'))
+            ->when(AkunNonaktif::skemaSiap(), fn ($q) => $q->whereNull('users.deactivated_at'))
+            // Transaksi yang bernilai sebagai bukti uang tidak ikut terhapus (cascade): paid, atau status lain yang bukan
+            // pending/expired/cancelled/failed, atau bertanda tinjauan, atau sudah punya metode pembayaran.
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('transactions')->whereColumn('transactions.user_id', 'users.id')->where(function ($w) {
+                $w->whereNotIn('transactions.status', ['pending', 'expired', 'cancelled', 'failed'])
+                    ->orWhereNotNull('transactions.needs_review_at')
+                    ->orWhereNotNull('transactions.payment_type');
+            }))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('login_links')->whereColumn('login_links.user_id', 'users.id')->whereNotNull('login_links.used_at'))
+            ->when($hasSessions, fn ($q) => $q->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('sessions')->whereColumn('sessions.user_id', 'users.id')));
     }
 }

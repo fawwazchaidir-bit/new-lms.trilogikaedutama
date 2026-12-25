@@ -39,6 +39,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Audit E3-1: `_ga_<ID-STREAM>` (session GA4) juga tidak terenkripsi; wildcard ditangani middleware turunan.
         $middleware->replaceInGroup('web', \Illuminate\Cookie\Middleware\EncryptCookies::class, \App\Http\Middleware\EncryptCookies::class);
 
+        // L-13b: akun yang dinonaktifkan diputus pada permintaan web berikutnya (termasuk /livewire/update), apa pun driver sesinya.
+        $middleware->web(append: [\App\Http\Middleware\TolakAkunNonaktif::class]);
+
         $middleware->validateCsrfTokens(except: [
             'api/*',
             'api/midtrans/callback',

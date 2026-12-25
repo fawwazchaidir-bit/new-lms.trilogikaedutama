@@ -205,19 +205,29 @@ class AdminUploadGuardsTest extends TestCase
         $this->assertSame('draft', $kursus->fresh()->status);
     }
 
-    public function test_kursus_baru_instruktur_dipaksa_draf_dan_milik_sendiri(): void
+    /**
+     * L-13a (instruksi L-13 butir 3.4, keputusan U2): tes ini dulu mengunci "instruktur membuat kursus, dipaksa draf dan milik
+     * sendiri". Perilaku itu SENGAJA diubah: instruktur tidak lagi bisa membuat kursus. Diganti asersi yang lebih ketat (403 di
+     * create() dan store(), tidak ada baris, tidak ada berkas baru di disk). Varian admin membuat kursus dengan instruktur pilihan
+     * dicakup AdminThumbnailTamperTest::test_admin_membuat_kursus_dengan_thumbnail dan tes di tests/Feature/Kewenangan.
+     */
+    public function test_instruktur_tidak_bisa_membuat_kursus_baru(): void
     {
         [$a] = $this->kursusA();
         $lain = $this->makeUser('instructor');
+        $jumlahSebelum = Course::count();
 
-        Livewire::actingAs($a)->test(CourseManager::class)->call('create')
+        Livewire::actingAs($a)->test(CourseManager::class)->call('create')->assertForbidden();
+
+        // store() tanpa kursus yang sedang diedit = pembuatan kursus: ditolak sebelum validasi dan sebelum berkas apa pun ditulis.
+        Livewire::actingAs($a)->test(CourseManager::class)
             ->set('title', 'Kursus Baru')->set('category_id', Category::factory()->create()->id)
-            ->set('description', 'Deskripsi yang cukup panjang')->set('price', 0)
-            ->set('status', 'published')->set('instructor_id', $lain->id)->call('store')->assertHasNoErrors();
+            ->set('description', 'Deskripsi yang cukup panjang')->set('price', 0)->set('thumbnail', $this->gambar())
+            ->set('status', 'published')->set('instructor_id', $lain->id)->call('store')->assertForbidden();
 
-        $baru = Course::where('title', 'Kursus Baru')->firstOrFail();
-        $this->assertSame('draft', $baru->status);
-        $this->assertSame($a->id, $baru->instructor_id);
+        $this->assertSame($jumlahSebelum, Course::count());
+        $this->assertNull(Course::where('title', 'Kursus Baru')->first());
+        $this->assertSame(['thumbnails/milik-a.jpg'], Storage::disk('public')->allFiles());
     }
 
     public function test_instruktur_tidak_bisa_menyerahkan_kursus_ke_instruktur_lain_lewat_edit(): void
@@ -235,10 +245,13 @@ class AdminUploadGuardsTest extends TestCase
 
     public function test_course_manager_create_sesudah_edit_membuat_baris_baru_bukan_menimpa(): void
     {
+        // L-13a (U2): hanya admin yang membuat kursus, jadi aktornya admin (dulu instruktur A); instruktur kursus baru dipilih admin.
         [$a, $kursus] = $this->kursusA();
+        $admin = $this->makeUser('admin');
 
-        Livewire::actingAs($a)->test(CourseManager::class)->call('edit', $kursus->id)->call('create')
+        Livewire::actingAs($admin)->test(CourseManager::class)->call('edit', $kursus->id)->call('create')
             ->set('title', 'Kursus Dua')->set('category_id', Category::factory()->create()->id)
+            ->set('instructor_id', $a->id)
             ->set('description', 'Deskripsi yang cukup panjang')->set('price', 0)->call('store')->assertHasNoErrors();
 
         $this->assertSame('Kursus Milik A', $kursus->fresh()->title);
@@ -273,10 +286,12 @@ class AdminUploadGuardsTest extends TestCase
 
     public function test_course_manager_edit_mengisi_pratinjau_dan_id_kanonik_lalu_dikosongkan(): void
     {
-        [$a, $kursus] = $this->kursusA();
+        // L-13a (U2): alur edit lalu create() hanya mungkin bagi admin (dulu aktornya instruktur A).
+        [, $kursus] = $this->kursusA();
+        $admin = $this->makeUser('admin');
 
         // Id mentah dari klien tidak disimpan apa adanya: yang disimpan id baris hasil pencarian.
-        $komponen = Livewire::actingAs($a)->test(CourseManager::class)->call('edit', "{$kursus->id},id,status,draft")
+        $komponen = Livewire::actingAs($admin)->test(CourseManager::class)->call('edit', "{$kursus->id},id,status,draft")
             ->assertSet('existingThumbnail', 'thumbnails/milik-a.jpg')
             ->assertSet('courseId', $kursus->id)
             ->assertSeeHtml(Storage::disk('public')->url('thumbnails/milik-a.jpg'));
