@@ -13,7 +13,7 @@ pekerjaan ini tidak di-push.
 
 Pengaman: `permissions: contents: read`; tanpa `secrets`; pemicu `pull_request` (bukan `pull_request_target`), jadi aman untuk PR dari fork;
 tidak ada perintah yang memakai judul PR, nama cabang, atau input lain dari luar; `persist-credentials: false` pada checkout;
-`concurrency` membatalkan run lama pada PR yang sama (run pada `main` tidak dibatalkan); `timeout-minutes` per pekerjaan (10 untuk `build-check`; 20 untuk `tests` sejak L-7c, U-59: pekerjaan itu sudah mencapai 9m48s dari batas 10); versi action
+`concurrency` membatalkan run lama pada PR yang sama (run pada `main` tidak dibatalkan); `timeout-minutes` per pekerjaan (10 untuk `build-check`; 20 untuk `tests` sejak L-7c, U-59: pekerjaan itu sudah mencapai 9m48s dari batas 10; **40 sejak L-13b**: audit PR #66 mengukur suite ±22 menit di MySQL 8 lokal dan CI PR #66 dibatalkan di menit ke-20, jadi `build-check` tetap 10 dan hanya `tests` yang naik); versi action
 dipin ke tag mayor (`actions/checkout@v4`, `shivammathur/setup-php@v2`, `actions/cache@v4`, `actions/setup-node@v4`); image
 `mysql:8.0` (bukan tag mengambang `8`). Kredensial MySQL (`root`/`root`, `lms`/`lms`) hanya untuk kontainer sementara di runner.
 
@@ -65,5 +65,5 @@ langsung pada `vendor/bin/phpunit`. Di CI, `ini-values: memory_limit=1G` dari `s
   peringatan "Bundel tidak sinkron" mungkin muncul dan itu memang yang dicari (nama berkas di `public/build/assets` memuat hash isi;
   perbedaan versi alat atau `package-lock.json` mengubahnya). Risiko lain yang tidak teruji: `npm ci` gagal bila `package-lock.json` tidak
   sinkron dengan `package.json`; karena pekerjaan ini `continue-on-error`, itu hanya terlihat sebagai langkah merah, tidak menggagalkan PR.
-- **Waktu total ≤ 10 menit**: perkiraan (tes ±50 detik lokal ditambah pemasangan PHP, MySQL, dan Composer), tidak diukur di runner.
+- **Waktu total ≤ 10 menit**: perkiraan (tes ±50 detik lokal ditambah pemasangan PHP, MySQL, dan Composer), tidak diukur di runner. *Catatan sejarah (L-13b): perkiraan ini sudah lama usang; suite kini 6.000-an tes dan ±22 menit di MySQL 8 lokal, sehingga batas job `tests` menjadi 40 menit (lihat bagian pengaman di atas). Teks perkiraan awal dibiarkan apa adanya.*
 - **Pin ke tag mayor, bukan SHA commit**: lebih mudah dirawat, tetapi lebih longgar; pin SHA plus Dependabot adalah usulan lanjutan.

@@ -114,12 +114,14 @@ class FmsL7cDocsTest extends TestCase
         $this->assertStringContainsString('FmsL7cFollowUpTest', $this->read(self::SUMMARY));
     }
 
-    public function test_batas_waktu_job_tes_ci_dua_puluh_menit_dan_job_build_check_tetap_sepuluh(): void
+    public function test_batas_waktu_job_tes_ci_empat_puluh_menit_dan_job_build_check_tetap_sepuluh(): void
     {
         $workflow = $this->read('.github/workflows/tests.yml');
 
         $this->assertSame(1, preg_match('/^  tests:\n(?:(?!^  \S).*\n)*?    timeout-minutes: (\d+)$/m', $workflow, $tests), 'job tests punya timeout-minutes');
-        $this->assertSame(20, (int) $tests[1], 'U-59: job tes sudah 9m48s dari batas 10 menit di main');
+        // L-13b (audit #66): dinaikkan dari 20 (U-59, L-7c) ke 40 karena suite sekitar 22 menit di MySQL 8 lokal dan CI PR #66 dibatalkan
+        // di menit ke-20. Asersi bagian U-59 dokumen usulan L-7 (baris 112) bersifat sejarah dan sengaja tidak diubah.
+        $this->assertSame(40, (int) $tests[1], 'L-13b (audit #66): suite ±22 menit di MySQL 8; batas 20 menit membatalkan CI oleh batas waktu');
         $this->assertSame(1, preg_match('/^  build-check:\n(?:(?!^  \S).*\n)*?    timeout-minutes: (\d+)$/m', $workflow, $build));
         $this->assertSame(10, (int) $build[1]);
     }
