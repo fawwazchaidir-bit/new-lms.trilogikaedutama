@@ -73,3 +73,29 @@ Keduanya ditambahkan **ke PR #66 yang sama**, supaya L-13a dan L-13b dirilis dal
 | N22 | Perilaku sesi bergantung pada driver sesi | Setujui; cek di rilis |
 | N17 | Jejak audit di log 14 hari | Setujui untuk sekarang |
 | N11–N13, N15, N16, N21 | Pilihan konservatif | Setujui |
+
+## 5. Audit ulang (25 Des 2026), head `4fd0d8b`
+
+Developer menambahkan N5, N6, dan batas waktu CI ke PR yang sama (8 commit sesudah `795199f`).
+
+| Uji | Hasil |
+|---|---|
+| CI lokal **MySQL 8**, gabungan `main` + #66 | **6.273 lulus, 0 gagal** (24 menit) |
+| CI GitHub PHP 8.2/8.3, bundel Vite | **hijau** (job test ±15–22 menit, batas kini 40) |
+| Test lama diubah (tambahan) | `KategoriAdminSajaTest` (perilaku N6 sengaja dibalik, asersi lebih ketat), `FmsL7cDocsTest` (batas CI 20 → 40). Sah. |
+
+**Yang terbukti:**
+- **N5:**
+  - `App\Support\AksesKelas` (STAF / PESERTA / DITOLAK) + Gate `kursus.lihat-kelas`: admin semua kursus; instruktur kursus miliknya atau yang `published` (perbandingan ketat, gagal-tutup).
+  - Dipakai di `Classroom\Show`, `EnforceCourseAccess` (kuis, Pre/Post-Test, tugas akhir), unduhan dokumen, dan unduhan berkas tugas.
+  - Instruktur lain pada kursus draf mendapat 403 sebelum berkas dibaca.
+  - Staf yang punya enrollment tetap belajar sebagai peserta (N24).
+  - Sisa `hasRole(['admin','instructor'])` di navbar, layout, alihan login, dan unduhan pengumpulan diganti Gate, dan dikunci test struktur.
+- **N6:** `HapusKategoriAman`, di dalam transaksi DB dengan `lockForUpdate`, menolak bila kategori dipakai kursus, dengan pesan persis dari pemilik. Id dari klien divalidasi ketat (temuan F1: id berakhiran newline).
+- **CI:** `timeout-minutes` job test 20 → 40.
+
+**Putusan akhir: LAYAK MERGE.** L-13a + L-13b siap dirilis bersama.
+
+**Butir baru N23–N31** (saran auditor: setujui semua sebagai bawaan "tidak diubah / diterima"). Dua celah lama dicatat untuk tugas keamanan terpisah setelah rilis:
+- **N25:** snapshot Livewire tidak terikat pengguna. Peserta yang memegang HTML halaman peserta lain di kursus yang sama bisa mengunduh berkas tugas orang itu. Butuh snapshot korban, jadi tidak bisa dari jarak jauh.
+- **N30:** video unggahan (`lesson_videos`) dilayani langsung dari `public/storage` tanpa login, dengan nama berkas acak 40 karakter. Belum diverifikasi di produksi.
