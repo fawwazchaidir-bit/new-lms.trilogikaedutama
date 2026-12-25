@@ -41,8 +41,10 @@ final class HapusKategoriAman
     public static function hapus(mixed $id): ?string
     {
         // Id datang dari klien: hanya bilangan bulat positif (int, atau teks yang seluruhnya angka) yang dianggap id. Larik (whereKey
-        // akan menjadi whereIn dan menghapus baris pertama yang cocok), bool, desimal, dan teks lain dianggap tidak ada (404).
-        if (! (is_int($id) && $id > 0) && ! (is_string($id) && preg_match('/^[1-9][0-9]*$/', $id) === 1)) {
+        // akan menjadi whereIn dan menghapus baris pertama yang cocok), bool, desimal, dan teks lain dianggap tidak ada (404). `\z`, bukan
+        // `$`: di PCRE `$` juga cocok sebelum newline terakhir, sehingga "<id>\n" lolos dan (MariaDB dan MySQL 8 mengoersi teks itu ke
+        // angka) menghapus kategori; temuan tinjauan F1.
+        if (! (is_int($id) && $id > 0) && ! (is_string($id) && preg_match('/^[1-9][0-9]*\z/', $id) === 1)) {
             throw (new ModelNotFoundException)->setModel(Category::class);
         }
 

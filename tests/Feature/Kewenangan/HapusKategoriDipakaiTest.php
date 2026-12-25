@@ -203,6 +203,38 @@ class HapusKategoriDipakaiTest extends TestCase
         $this->assertTrue(Category::whereKey($kedua->id)->exists());
     }
 
+    /**
+     * Temuan tinjauan F1 (nit): `$` tanpa penanda D di PCRE juga cocok SEBELUM newline terakhir, sehingga "<id>\n" lolos validasi dan
+     * (karena MariaDB dan MySQL 8 mengoersi teks itu ke angka saat membandingkan kunci) menghapus kategori. Klaim validasinya "teks yang
+     * SELURUHNYA angka", jadi akhiran newline harus 404 dan tidak menghapus apa pun.
+     */
+    public function test_id_teks_berakhiran_newline_dijawab_404_dan_tidak_menghapus_kategori(): void
+    {
+        $sebelum = $this->hitungBaris();
+
+        foreach ([$this->kategori->id."\n", $this->kategori->id."\n\n", $this->kategori->id."\r\n", "\n".$this->kategori->id, $this->kategori->id." \n"] as $id) {
+            $komponen = Livewire::actingAs($this->admin)->test(CategoryManager::class);
+
+            $this->assertSame(404, $this->statusOf(fn () => $komponen->call('delete', $id)), 'id '.json_encode($id));
+        }
+
+        $this->assertTrue(Category::whereKey($this->kategori->id)->exists(), 'kategori kosong tidak boleh terhapus oleh id berakhiran newline');
+        $this->assertSame($sebelum, $this->hitungBaris());
+
+        // Pemanggilan langsung ke layanan: sama, dan tanpa efek samping pada cache.
+        Cache::put('categories', 'daftar-lama', 3600);
+
+        try {
+            HapusKategoriAman::hapus($this->kategori->id."\n");
+            $this->fail('id berakhiran newline harus ditolak sebagai tidak ada');
+        } catch (ModelNotFoundException) {
+            // seperti yang diminta
+        }
+
+        $this->assertSame('daftar-lama', Cache::get('categories'));
+        $this->assertTrue(Category::whereKey($this->kategori->id)->exists());
+    }
+
     public function test_id_berupa_teks_angka_tetap_dikenali(): void
     {
         Livewire::actingAs($this->admin)->test(CategoryManager::class)->call('delete', (string) $this->kategori->id);
