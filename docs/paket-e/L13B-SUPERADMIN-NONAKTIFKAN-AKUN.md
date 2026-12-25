@@ -17,7 +17,7 @@ Instruksi resmi: berkas `INSTRUKSI-DEV-L13-PERAN-DAN-KEWENANGAN.md` disimpan di 
 7. **Instruktur nonaktif**: kursus tetap tayang, peserta tetap belajar; admin melihat penanda dan memindahkan kursus lewat kolom instruktur yang sudah ada.
 8. **Migrasi hanya aditif** (dua kolom, satu FK `ON DELETE SET NULL`, satu baris data peran), dilatih naik/turun/idempoten di MariaDB 10.11.14 dan MySQL 8.0.46 dengan data contoh. FK cascade lama tidak diubah (U6).
 9. **Tes**: 912 tes baru (semua berkas baru di `tests/Feature/Akun`), 6 tes lama diubah sesuai aturan 2 (bagian 12), seluruh suite lulus di MariaDB dan MySQL 8 (bagian 16).
-10. **Tambahan PR #66 (bagian 19)**: Gate `kursus.lihat-kelas` + `App\Support\AksesKelas` menutup kelas draf lintas instruktur di semua jalur isi kelas (N5; 403 bagi instruktur lain, peserta dan admin tidak berubah); `App\Support\HapusKategoriAman` menolak hapus kategori yang masih dipakai kursus (N6); `timeout-minutes` job tes CI 20 menjadi 40. 181 tes baru, 2 tes lama lagi diubah (bagian 19.5).
+10. **Tambahan PR #66 (bagian 19)**: Gate `kursus.lihat-kelas` + `App\Support\AksesKelas` menutup kelas draf lintas instruktur di semua jalur isi kelas (N5; 403 bagi instruktur lain, peserta dan admin tidak berubah); `App\Support\HapusKategoriAman` menolak hapus kategori yang masih dipakai kursus (N6); `timeout-minutes` job tes CI 20 menjadi 40. 191 tes baru (181 dari tambahan itu, 10 dari tindak lanjut tinjauan di bagian 19.9), 2 tes lama lagi diubah (bagian 19.5).
 
 ## 2. Masalah terukur sebelum perubahan (ujung L-13a, MariaDB dan MySQL 8 identik)
 
@@ -342,7 +342,7 @@ Tinjauan independen (matriks, eskalasi hak, migrasi dan tampilan) melaporkan 15 
 
 ### 19.1 Latar
 
-Audit PR #66 (`docs/AUDIT-PR66.md` di cabang `claude/brave-fermi-b9gfdv`) menyatakan kode L-13b aman dan lulus 6.082 tes di MySQL 8, tetapi PR belum bisa digabung: instruksi L-13 bagian 9 ("Tambahan untuk L-13b") menambahkan N5 dan N6 sesudah pengembang mulai, dan CI GitHub dibatalkan di menit ke-20 oleh batas waktu. Pemilik meminta tiga butir ditambahkan **ke PR dan branch yang sama** supaya L-13a dan L-13b dirilis satu paket: (A) N5, (B) N6, (C) `timeout-minutes` job tes menjadi 40. Keputusan N1 sampai N4, N7, N9, dan N10 disetujui sesuai saran auditor. Hal baru yang belum diputuskan ada di `docs/paket-e/USULAN-KEPUTUSAN-L13.md` (N23 sampai N27), dengan pilihan bawaan paling konservatif.
+Audit PR #66 (`docs/AUDIT-PR66.md` di cabang `claude/brave-fermi-b9gfdv`) menyatakan kode L-13b aman dan lulus 6.082 tes di MySQL 8, tetapi PR belum bisa digabung: instruksi L-13 bagian 9 ("Tambahan untuk L-13b") menambahkan N5 dan N6 sesudah pengembang mulai, dan CI GitHub dibatalkan di menit ke-20 oleh batas waktu. Pemilik meminta tiga butir ditambahkan **ke PR dan branch yang sama** supaya L-13a dan L-13b dirilis satu paket: (A) N5, (B) N6, (C) `timeout-minutes` job tes menjadi 40. Keputusan N1 sampai N4, N7, N9, dan N10 disetujui sesuai saran auditor. Hal baru yang belum diputuskan ada di `docs/paket-e/USULAN-KEPUTUSAN-L13.md` (N23 sampai N31), dengan pilihan bawaan paling konservatif.
 
 ### 19.2 N5: instruktur hanya melihat kelas kursus miliknya atau yang sudah tayang
 
@@ -389,7 +389,7 @@ Hanya dua metode di dua berkas, masing-masing mengunci perilaku yang sengaja diu
 
 Tes lama yang diukur berisiko tetapi lulus tanpa diubah: seluruh `tests/Feature/Kewenangan`, `tests/Feature/Akun`, dan `tests/Feature/Security`, tes kelas, kuis, Pre/Post-Test, unduhan dokumen dan berkas tugas, `BladeViewsCompileTest`, dan pemindai teks lain (110 berkas kandidat, 3.063 tes pada prototipe; semua tes lama memakai kursus `published` atau pemilik/admin, jadi tidak satu pun mengunci "instruktur lain membuka kelas DRAF").
 
-### 19.6 Tes baru (181)
+### 19.6 Tes baru (191)
 
 | Berkas | Tes | Isi |
 |---|---|---|
@@ -400,8 +400,9 @@ Tes lama yang diukur berisiko tetapi lulus tanpa diubah: seluruh `tests/Feature/
 | `Kewenangan/AksesKelasTest` | 33 | tiga arah untuk semua aktor; enrollment `cancelled` tidak menyelamatkan, `completed` dan kedaluwarsa jatuh ke jalur peserta; enrollment di kursus lain; biaya kueri enrollment |
 | `Kewenangan/PenjagaStrukturKelasTest` | 11 | jalur kelas bebas `hasRole` (token PHP, Blade tanpa komentar); GLOBAL tidak ada pasangan admin dan instruktur di `app` dan `resources` (pemindai dibuktikan menangkap idiom lama); setiap komponen `Classroom` tercakup; rute menunjuk ke penangan yang memeriksa akses |
 | `Kewenangan/TautanPanelGateTest` | 3 | alihan login staf dan peserta; tautan Dasbor di layout kelas, program, dan navbar |
-| `Kewenangan/HapusKategoriDipakaiTest` | 24 | N6: satu, dua, tiga campuran, dua belas kursus; kategori kosong dan cache; penolakan tidak menyentuh cache; kursus yang sudah dipindah; hitungan di server saat tampilan usang; 404; id klien yang bukan bilangan bulat; non-admin 403 sebelum menghitung; replay snapshot nyata; urutan kunci sebelum hitung; cache dilupakan sesudah commit; skema (satu-satunya FK ke `categories`, `Course` tanpa `SoftDeletes`) |
-| `Akun/HapusKategoriDipakaiSuperadminTest` | 25 | seluruh tes di atas dengan aktor admin = superadmin (trait `AdminSebagaiSuperadmin`) |
+| `Kewenangan/HapusKategoriDipakaiTest` | 25 | N6: satu, dua, tiga campuran, dua belas kursus; kategori kosong dan cache; penolakan tidak menyentuh cache; kursus yang sudah dipindah; hitungan di server saat tampilan usang; 404; id klien yang bukan bilangan bulat; id berakhiran newline (bagian 19.9); non-admin 403 sebelum menghitung; replay snapshot nyata; urutan kunci sebelum hitung; cache dilupakan sesudah commit; skema (satu-satunya FK ke `categories`, `Course` tanpa `SoftDeletes`) |
+| `Akun/HapusKategoriDipakaiSuperadminTest` | 26 | seluruh tes di atas dengan aktor admin = superadmin (trait `AdminSebagaiSuperadmin`) |
+| `Kewenangan/PenguatanMutasiKelasTest` | 8 | penguat dari audit mutasi (bagian 19.9): staf pratinjau yang juga terdaftar tidak mencatat progres, tidak mengunggah tugas, dan tidak memicu sertifikat; slug pelajaran kursus lain 404; peserta satu kursus tidak mengunduh dokumen dan berkas tugas kursus lain; admin berenrollment dibatalkan tetap lolos hook; 403 sebelum tipe pelajaran; tautan Post-Test di sidebar |
 
 Semua lulus di MariaDB dan MySQL 8 (tanpa kolom JSON, jadi urutan kunci MySQL 8 tidak berpengaruh; tanpa pembekuan waktu; tanpa HTTP luar). Tes diuji dengan **mutasi**: tanpa perubahan kode N5 (`git stash`), tes peta HTTP gagal 6 dari 27 dan peta Livewire 12 dari 24; idiom `hasRole` lama yang disisipkan kembali di navbar memutus 3 tes struktur; pada layanan kategori, mutan tanpa `lockForUpdate`, hanya kursus published dihitung, cache tidak dilupakan sesudah commit, tanpa validasi id, dan pesan berbeda semuanya dibunuh.
 
@@ -425,9 +426,55 @@ Basis: ujung `795199f`, 6.082 tes, 0 gagal di MariaDB dan MySQL 8. Hasil sah: 0 
 - **PHP 8.2 sungguhan** tidak tersedia di sandbox (8.3.6); kode dan tes tidak memakai fitur 8.3.
 - **CI GitHub**: durasi sesungguhnya di runner (dan apakah 40 menit cukup) tidak dapat diukur dari sini; 22 menit adalah angka lokal MySQL 8 pada ujung `795199f`; 181 tes baru menambah kira-kira setengah menit (jumlah durasi berkas barunya sekitar 25 detik).
 - **Balapan hapus kategori lewat aplikasi nyata** (dua proses HTTP) tidak diukur; yang diukur dua proses PDO pada tabel mini di kedua DB, dan tes PHPUnit hanya mengunci urutan kueri.
-- **Tampilan Chromium** (halaman 403 bagi instruktur lain, banner "Mode Preview", toast penolakan kategori) belum diukur pada tahap ini.
+- **Tampilan Chromium** (halaman 403 bagi instruktur lain, banner "Mode Preview", toast penolakan kategori) tidak diukur oleh pelaksana; peninjau Chromium mengukurnya sesudahnya (bagian 19.9): halaman 403 tampil, toast penolakan tampil di 1366 dan 390 px, banner "Mode Preview" tampil. Temuan tampilannya dicatat di N31, bukan diperbaiki.
 - **Berkas lama di disk `public`** (cadangan kedua controller unduhan) yang dapat dijangkau lewat tautan simbolik `public/storage` di luar kendali aplikasi tidak diukur.
-- **N23** (membatasi pelajaran pratinjau kursus draf bagi non-staf) tidak dikerjakan; dampaknya pada tes lama belum diukur.
+- **N23** (membatasi pelajaran pratinjau kursus draf bagi non-staf) tidak dikerjakan; dampaknya pada tes lama belum diukur. Peninjau menegaskan lewat akun peserta kedua bahwa N5 hanya menutup jalur STAF (bagian 19.9 dan N23).
 - **Replay snapshot peserta lain** (N25) pra-ada dan tidak diperbaiki di PR ini.
 
 **Langkah rilis tidak berubah** (bagian 14). Catatan untuk ops dan admin setelah deploy: instruktur tidak lagi melihat kelas DRAF milik instruktur lain (403), kecuali ia pemilik, admin, atau terdaftar sebagai peserta; admin tidak bisa menghapus kategori yang masih dipakai kursus (pindahkan kursusnya dulu); periksa run CI pertama sesudah merge (batas 40 menit).
+
+### 19.9 Tindak lanjut tinjauan, audit mutasi, dan peninjau Chromium atas butir A sampai C
+
+Tiga lensa tinjauan (celah N5, disiplin N6 dan CI, peramban Chromium) menghasilkan 14 temuan, dan audit mutasi merusak penjaga N5 dan N6 satu per satu (49 mutan: 35 formal dan 14 probe; hasil identik di MariaDB 10.11 dan MySQL 8.0). Kode N5 dan N6 dinyatakan aman: tidak ada mutan yang melonggarkan hak instruktur lain pada kursus draf yang bertahan, dan seluruh N6 (ambang, status, pesan, kunci, transaksi, cache, validasi id, Gate) terbunuh oleh tes perilaku.
+
+**Disposisi temuan tinjauan** (terbukti, dikerjakan atau dicatat; tanpa perubahan di luar tiga butir):
+
+| Temuan | Tingkat | Disposisi |
+|---|---|---|
+| F1 (lensa N6/CI): id `"<id>\n"` lolos validasi `HapusKategoriAman` (`$` tanpa D cocok sebelum newline terakhir) sehingga kategori kosong terhapus | nit | **DIPERBAIKI**: `\z` menggantikan `$`; tes baru `test_id_teks_berakhiran_newline_dijawab_404_dan_tidak_menghapus_kategori` (juga diwarisi varian superadmin) gagal sebelum perbaikan (`Failed asserting that 200 is identical to 404`) dan lulus sesudahnya; lima bentuk id diuji (`\n`, `\n\n`, `\r\n`, awalan newline, spasi lalu newline) plus pemanggilan layanan langsung |
+| F2 (lensa N6/CI): dua baris L13A bagian 12 (`SubmissionDownloadController`, tautan navbar dan sejenisnya) masih menyebut `hasRole` sebagai sisa tanpa anotasi | nit | **DIPERBAIKI** (dokumen): kedua baris dan satu baris daftar tes L13A (`KategoriAdminSajaTest`) dianotasi "DITUTUP di L-13b"; teks aslinya dipertahankan sebagai sejarah |
+| RT-N5-03 dan F1 (peninjau Chromium): `/courses/{slug}/completed` dan halaman kelas mantan pemilik dialihkan (lalu 404), bukan 403 | nit dan minor | **Dicatat, tidak diubah**: usulan N28 (bawaan: tidak diubah, tanpa kebocoran isi; cara membalik ditulis) |
+| RT-N5-05 (instruktur terdaftar di kursus draf orang lain kini belajar sebagai peserta) dan F2 (modal 403 mentah pada tab pratinjau lama) | nit | **Dicatat**: tambahan terukur di N24 dan butir 5 N31; tidak ada tindakan |
+| RT-N5-01 (di luar lingkup): pelajaran dan dokumen `is_preview` kursus draf tetap terbuka bagi akun peserta biasa; bila KUIS bertanda pratinjau, akun peserta kedua memulai kuis dan membaca soal draf | minor | **Dicatat, tidak diubah**: bukti diperluas di N23 (bawaan: tidak diubah karena perilaku peserta tidak boleh berubah di PR ini). **Penting bagi pemilik:** N5 menutup jalur STAF, bukan membuat kelas draf tertutup bagi semua orang; keputusan N23 menentukan itu |
+| RT-N5-02 (di luar lingkup): pengguna tanpa enrollment yang memegang snapshot staf masih dapat memulai kuis, Pre-Test, dan Post-Test | minor | **Dicatat**: bukti diperluas di N25 (pra-ada, tugas terpisah, tidak memblokir merge) |
+| RT-N5-04 (di luar lingkup): 403 pada slug kursus draf menjadi penanda keberadaan kursus draf | nit | **Dicatat**: N29 (keluarga N9; akibat langsung permintaan "403, bukan 404") |
+| RT-N5-06 (di luar lingkup): video unggahan dan cadangan berkas lama di disk `public` dilayani tanpa Gate | minor | **Dicatat**: N30 (pembacaan kode; tidak terverifikasi di produksi) |
+| F3 sampai F6 (peninjau Chromium, di luar lingkup): halaman 403 Inggris dan kontras rendah, banner sukses hapus kategori Inggris, "Mark Complete" pratinjau tanpa umpan balik, laci sidebar 390 px sesaat terbuka | nit | **Dicatat**: N31 (butir 1 sampai 4), tidak diubah |
+
+**Audit mutasi**: 49 mutan dieksekusi; delapan bertahan dan non-setara (M17, M18, M23, PR04, PR07, PR12, PR13, PR14; PR05 hanya terbunuh rapuh oleh asersi teks), dua setara (M21 dan PR06: setelah `abort_if($akses === DITOLAK, 403)` nilai `$akses` hanya STAF atau PESERTA, jadi `=== PESERTA` dan `!== STAF` selalu sama). Semuanya celah TES, bukan celah kode (kode produksi sudah benar); keterbatasannya: aktor uji staf hanya yang tanpa enrollment (cek enrollment di bawahnya menutupi penjaga `isPreviewMode`), dunia uji memberi peserta terdaftar enrollment di SEMUA kursus, tidak ada slug pelajaran lintas kursus, dan tidak ada admin dengan enrollment dibatalkan di hook.
+
+**Tes penguat** `tests/Feature/Kewenangan/PenguatanMutasiKelasTest.php` (8 tes, file baru; tidak ada tes lama yang diubah):
+
+| Tes | Mutan yang dibunuh |
+|---|---|
+| `test_pratinjau_staf_yang_juga_terdaftar_tidak_mencatat_progres` | M17 (penjaga `isPreviewMode` di `toggleComplete`) |
+| `test_slug_pelajaran_milik_kursus_lain_dijawab_404_dan_isinya_tidak_bocor` | M18 (pencarian pelajaran tanpa cakupan kursus dari URL) |
+| `test_peserta_terdaftar_di_satu_kursus_tidak_mengunduh_berkas_dan_dokumen_kursus_lain` | M23 dan PR12 (enrollment tanpa `course_id` di dua controller unduhan) |
+| `test_staf_pratinjau_yang_juga_terdaftar_tidak_dapat_mengunggah_tugas_pelajaran` | PR13 (penjaga di `submitTask`) |
+| `test_staf_pratinjau_yang_juga_terdaftar_tidak_memicu_penerbitan_sertifikat` | PR14 (penjaga di `checkCourseCompletion`) |
+| `test_admin_dengan_enrollment_dibatalkan_tetap_lolos_hook_pemain_kuis` | PR04 (jalan pintas STAF di hook `EnforceCourseAccess`) |
+| `test_403_untuk_instruktur_lain_dijawab_sebelum_tipe_pelajaran_diperiksa` | PR07 (urutan 403 sebelum tipe; dokumen dan berkas tugas) |
+| `test_tautan_post_test_di_sidebar_terkunci_bagi_peserta_yang_belum_selesai_dan_terbuka_bagi_staf` | PR05 dan M19 (kunci Post-Test di tampilan) |
+
+Pembuktian: sepuluh mutan (M17, M18, M23, PR04, PR05, PR07 untuk dokumen dan untuk berkas tugas, PR12, PR13, PR14) diterapkan satu per satu di salinan di luar repo dan subset tes dijalankan: **semuanya terbunuh di MariaDB dan MySQL 8**, masing-masing oleh `PenguatanMutasiKelasTest`; M21 tetap bertahan karena setara. Tes lulus pada kode asli di kedua DB (8 tes, 39 asersi). Tes baru tidak mengubah perilaku apa pun.
+
+**Tidak berubah**: kode N5 dan N6 selain satu regex di `HapusKategoriAman`; tidak ada tes lama yang diubah (`git diff --name-status 795199f...HEAD -- tests` tetap hanya `A` kecuali dua berkas di bagian 19.5); `.github`, kode uang D3, `Enrollment.php`, FMS, migrasi, `config`, `phpunit.xml`, dan `composer.*` tetap nol byte.
+
+**Hasil verifikasi tahap ini** (satu proses `php artisan test` penuh per DB, `env -i`, DB dan storage sendiri; dijalankan satu per satu): basis 6.082 tes + 191 tes baru = **6.273**.
+
+| DB | Lulus | Asersi | Gagal | Durasi |
+|---|---|---|---|---|
+| MariaDB 10.11 | **6.273** | 63.009 | **0** | 664 dtk |
+| MySQL 8.0.46 (port 3307) | **6.273** | 63.009 | **0** | 803 dtk |
+
+Durasi di atas diukur pada mesin sandbox saat ini dan tidak sebanding langsung dengan angka bagian 19.8 maupun dengan runner GitHub (yang tidak dapat diukur dari sini: **unverified**); batas 40 menit dari butir C tidak diubah. PHP 8.2 sungguhan tetap tidak tersedia (sandbox 8.3.6).

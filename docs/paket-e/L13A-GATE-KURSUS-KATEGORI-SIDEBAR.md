@@ -220,7 +220,7 @@ Catatan menulis tes bagi pengganti: setelah satu panggilan Livewire ditolak (403
 | `MatriksKewenanganTest` | matriks berdata: 21 rute x 5 aktor, 17 aksi Livewire x 4 aktor (diizinkan atau 403 tanpa efek samping), kolom admin `CourseEdit` (dipalsukan instruktur diabaikan), batas percobaan hanya admin |
 | `CoursePolicyTest` | 7 kemampuan x 6 pelaku (termasuk mantan instruktur) x draf/terbit; Gate Indonesia = metode policy |
 | `HapusKursusAmanTest` | kosong berhasil (baris, thumbnail, `program/{id}/`, cache), 17 penghalang ditolak dengan data utuh, pesan resmi, rollback, kunci baris, penjaga `information_schema` |
-| `KategoriAdminSajaTest` | rute, komponen, aksi pemegang snapshot, replay `/livewire/update` nyata, `categoryId` terkunci, 404, kursus tetap ada saat kategori dihapus |
+| `KategoriAdminSajaTest` | rute, komponen, aksi pemegang snapshot, replay `/livewire/update` nyata, `categoryId` terkunci, 404, kursus tetap ada saat kategori dihapus **[L-13b, N6: metode terakhir ini sengaja diubah; kini kategori yang dipakai MENOLAK hapus dan kursus tetap berkategori; lihat dokumen L13B bagian 19.5]** |
 | `SidebarPerPeranTest` | HTML sidebar nyata per peran, setiap tautan 200 dan setiap rute admin di luar sidebar instruktur 403, dasbor dan daftar kursus per peran |
 | `PesertaTanpaAksesAdminTest` | `Route::getRoutes()` dan `app/Livewire/Admin` ditemukan dinamis; peserta 403, tamu dialihkan; replay snapshot admin oleh peserta 403 |
 | `PeranBerubahDiTengahSesiTest` | 9 komponen kursus: kepemilikan dipindah, peran instruktur dicabut (N2), peran admin dicabut |
@@ -239,13 +239,13 @@ Aturan penutup: tidak ada pemeriksaan peran baru di berkas yang diubah L-13a (di
 |---|---|---|
 | `routes/web.php` grup `role:admin` | users, enrollments, alumni, promo, help, transaksi, outbox FMS, In-House | sisa; superadmin memegang `admin` sehingga tetap lolos |
 | `Livewire/Classroom/Show.php:89,164`, `Hooks/EnforceCourseAccess.php:37`, `LessonDocumentController.php:17`, `LessonTaskDownloadController.php:17` | admin atau instruktur mana pun = pratinjau kelas semua kursus | sisa, usulan N5 (bukan "mengelola"; mengubahnya mengubah pratinjau staf). **[DITUTUP di L-13b: keempat tempat ini kini memakai Gate `kursus.lihat-kelas` lewat `App\Support\AksesKelas`; instruktur lain pada kursus draf mendapat 403; lihat dokumen L13B bagian 19]** |
-| `SubmissionDownloadController.php:16-17` | peserta pemilik, admin, atau instruktur pemilik | sisa, sesuai matriks |
+| `SubmissionDownloadController.php:16-17` | peserta pemilik, admin, atau instruktur pemilik | sisa, sesuai matriks **[DITUTUP di L-13b: PR #66, N26: kini Gate `kursus.nilai-peserta`; lihat dokumen L13B bagian 15 dan 19]** |
 | `TransactionExportController.php:28`, `InhouseRequestExportController.php:25` | `abort_unless(admin)` (selain rute) | sisa, sesuai matriks |
 | `Admin/FmsOutboxDetail.php:164`, `Services/Fms/FmsOutboxActions.php:63` | admin | sisa (kode FMS tidak disunting) |
 | `Policies/TransactionPolicy.php:17` | pemilik atau admin | sisa (dekat kode uang) |
 | `Livewire/HelpCenter/Index.php` (4 tempat) | admin melihat konten tidak aktif | sisa |
 | `components/admin/queue-alert.blade.php:7`, `midtrans-config-alert.blade.php:7` | banner khusus admin | sisa |
-| `components/frontend/navbar`, `mobile-menu`, `layouts/classroom` (2), `layouts/program`, `profile/edit`, `AuthenticatedSessionController:32`, `livewire/classroom/show.blade.php:260` | tautan "ke panel" dan kunci Post-Test untuk staf | sisa |
+| `components/frontend/navbar`, `mobile-menu`, `layouts/classroom` (2), `layouts/program`, `profile/edit`, `AuthenticatedSessionController:32`, `livewire/classroom/show.blade.php:260` | tautan "ke panel" dan kunci Post-Test untuk staf | sisa **[DITUTUP di L-13b: `profile/edit` lebih dulu (Gate `panel.masuk`); lalu di PR #66 (N26 dan N5) navbar, menu seluler, `layouts/classroom`, `layouts/program`, dan `AuthenticatedSessionController` (Gate `panel.masuk` atau `Kewenangan::stafPanel`) serta kunci Post-Test di `show.blade.php` (`$isPreviewMode`); lihat dokumen L13B bagian 15 dan 19]** |
 | `MagicLinkService.php:27`, `Api/AuthController.php:38` | tautan masuk tidak untuk staf; API hanya admin | **L-13b** (login akun nonaktif) **[selesai di L-13b: `Kewenangan::tingkatAkun/admin`]** |
 | `Admin/UserManager.php`, `views/admin/users/*`, `livewire/admin/user-manager.blade.php`, `Admin/UserController.php` (mati) | akun | **L-13b** **[selesai: UserManager dan tampilannya memakai Gate; `UserController` dan view yatim dihapus]** |
 | `sidebar.blade.php` (blok Notifikasi dalam komentar Blade) | `@role('admin')` di dalam `{{-- --}}` | komentar mati ("belum diminta atasan") |
