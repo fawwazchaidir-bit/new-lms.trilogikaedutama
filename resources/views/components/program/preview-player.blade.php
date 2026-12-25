@@ -18,7 +18,7 @@
     mendahului tombol di DOM), supaya teks terlihat di dalam tombol sama persis dengan aria-label "Putar pratinjau kelas" (WCAG 2.5.3,
     label dalam nama; axe label-content-name-mismatch) sementara judul tetap tampil dan klik pada judul tembus ke tombol; (b) fokus
     keyboard: cincin putih + lapis gelap (kontras pada sampul putih) dan, untuk mode warna paksa (Windows High Contrast, yang
-    menghapus box-shadow), outline transparan di DALAM tepi pada elemen cincin (outline pada <button> sendiri tertutup <img>, dan di luar
+    menghapus box-shadow), kontur transparan di DALAM tepi pada elemen cincin (kontur pada <button> sendiri tertutup <img>, dan di luar
     tepi terpotong overflow-hidden) di atas pita Canvas; (c) segitiga putar memakai currentColor (putih lewat text-white; mengikuti warna sistem pada warna paksa).
 
     URL sampul di srcset: spasi dan koma dikodekan (%20, %2C) karena srcset memisahkan kandidat dengan koma dan deskriptor dengan spasi
@@ -72,9 +72,9 @@
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg>
                     Putar pratinjau kelas
                 </span>
-                {{-- Cincin fokus: DI ATAS gambar (ring dan outline pada <button> sendiri tertutup <img>, anak absolut) dan di dalam tepi
+                {{-- Cincin fokus: DI ATAS gambar (ring dan kontur pada <button> sendiri tertutup <img>, anak absolut) dan di dalam tepi
                      (overflow-hidden memotong ring luar). Lapis gelap 7 px di bawah cincin putih 4 px: tetap terlihat pada sampul putih (F5).
-                     Mode warna paksa (F2): box-shadow dihapus, jadi elemen ini memakai outline transparan 2 px di dalam tepi (menjadi warna
+                     Mode warna paksa (F2): box-shadow dihapus, jadi elemen ini memakai kontur CSS transparan 2 px di dalam tepi (menjadi warna
                      sistem pada mode itu; tidak terlihat pada tampilan biasa) di atas pita Canvas 6 px, supaya kontras pada sampul apa pun. --}}
                 <span class="pointer-events-none absolute inset-0 rounded-[inherit] ring-4 ring-inset ring-white shadow-[inset_0_0_0_7px_rgba(0,0,0,0.45)] opacity-0 group-focus-visible:opacity-100 group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:-outline-offset-4 group-focus-visible:outline-transparent group-focus-visible:forced-colors:border-[6px] group-focus-visible:forced-colors:border-[color:Canvas]" aria-hidden="true"></span>
             </button>
