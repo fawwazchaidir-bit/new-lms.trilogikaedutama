@@ -412,7 +412,7 @@ Kode uang D3 (`CheckoutService`, `Transaction`, `TransactionCode`), `Enrollment.
 
 ### 19.8 Hasil verifikasi dan yang belum terverifikasi
 
-Basis: ujung `795199f`, 6.082 tes, 0 gagal di MariaDB dan MySQL 8. Hasil sah: 0 gagal di kedua DB; lulus = 6.082 + 181 tes baru = **6.263** (dua tes lama yang diubah tidak mengubah jumlah). Tahap ini menjalankan seluruh 285 berkas tes dalam DUA proses terpisah per DB (berkas kandidat yang menyentuh kelas, unduhan, kategori, kewenangan, akun, dan keamanan; lalu sisa berkas), dengan `env -i` dan DB serta storage sendiri; satu proses `php artisan test` penuh dilakukan di tahap verifikasi akhir.
+Basis: ujung `795199f`, 6.082 tes, 0 gagal di MariaDB dan MySQL 8. Hasil sah: 0 gagal di kedua DB; lulus = 6.082 + 181 tes baru = **6.263** (dua tes lama yang diubah tidak mengubah jumlah). Itu angka tahap ini; angka akhir sesudah tindak lanjut tinjauan (191 tes baru, **6.273**) ada di bagian 19.9. Tahap ini menjalankan seluruh 285 berkas tes dalam DUA proses terpisah per DB (berkas kandidat yang menyentuh kelas, unduhan, kategori, kewenangan, akun, dan keamanan; lalu sisa berkas), dengan `env -i` dan DB serta storage sendiri; satu proses `php artisan test` penuh dilakukan di tahap verifikasi akhir.
 
 | DB | Kandidat (118 berkas) | Sisa (168 berkas) | Jumlah lulus | Gagal |
 |---|---|---|---|---|
@@ -476,5 +476,7 @@ Pembuktian: sepuluh mutan (M17, M18, M23, PR04, PR05, PR07 untuk dokumen dan unt
 |---|---|---|---|---|
 | MariaDB 10.11 | **6.273** | 63.009 | **0** | 664 dtk |
 | MySQL 8.0.46 (port 3307) | **6.273** | 63.009 | **0** | 803 dtk |
+
+Diukur ulang SENDIRI oleh pengawas pada ujung `b0b1409` (shell bersih `env -i`, DB dan storage baru, kedua DB bersamaan, satu proses penuh per DB): MariaDB 10.11 **6.273 lulus, 63.009 asersi, 0 gagal, 675,56 dtk**; MySQL 8.0.46 **6.273 lulus, 63.009 asersi, 0 gagal, 819,30 dtk**; tanpa skipped, risky, atau peringatan.
 
 Durasi di atas diukur pada mesin sandbox saat ini dan tidak sebanding langsung dengan angka bagian 19.8 maupun dengan runner GitHub (yang tidak dapat diukur dari sini: **unverified**); batas 40 menit dari butir C tidak diubah. PHP 8.2 sungguhan tetap tidak tersedia (sandbox 8.3.6).
