@@ -54,6 +54,10 @@ class ProgramPreviewScriptTest extends TestCase
         $this->assertStringContainsString("frame.title = 'Pratinjau kelas'", $js);
         $this->assertStringContainsString("frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'", $js);
         $this->assertStringContainsString('frame.allowFullscreen = true', $js);
+        // Tanpa kelas border-0: Tailwind hanya memindai view, bukan resources/js, jadi kelas itu tidak ada di CSS hasil build (preflight
+        // sudah menyetel border-width 0 pada iframe). Tinjauan R-H4.
+        $this->assertStringContainsString("frame.className = 'absolute inset-0 w-full h-full';", $js);
+        $this->assertStringNotContainsString('border-0', $js);
         // Di tempat: iframe menggantikan isi kotak 16:9 yang sama; fokus pindah ke pemutar.
         $this->assertStringContainsString("closest('[data-preview-box]')", $js);
         $this->assertStringContainsString('box.replaceChildren(frame)', $js);
@@ -108,8 +112,13 @@ class ProgramPreviewScriptTest extends TestCase
 
         // Pemetaan hidup DI DALAM blok yang hanya jalan bila ada konfigurasi pelacakan, dan memakai guard persetujuan.
         $this->assertGreaterThan(strpos($js, 'if (cfg && (metaId || ga4Id || adsId)) {'), strpos($js, "kind === 'preview_play'"));
-        $this->assertSame(1, preg_match("/const metaTrackCustom = \\(name, params = \\{\\}\\) => \\{\\s*if \\(!metaLoaded \\|\\| typeof window\\.fbq !== 'function'\\) return;\\s*window\\.fbq\\('trackCustom', name, params\\);\\s*\\};/", $js), 'metaTrackCustom harus berguard metaLoaded');
-        $this->assertSame(1, preg_match("/const gtagPlain = \\(name, params = \\{\\}\\) => \\{\\s*if \\(!googleLoaded \\|\\| typeof window\\.gtag !== 'function'\\) return;\\s*window\\.gtag\\('event', name, params\\);\\s*\\};/", $js), 'gtagPlain harus berguard googleLoaded');
+        // Guard: skrip sudah dimuat (metaLoaded/googleLoaded) DAN persetujuan SAAT INI masih 'granted' (tinjauan F1: pengunjung yang
+        // menarik persetujuan di halaman yang sama tidak boleh tetap terlacak oleh event baru; skrip yang sudah dimuat tidak dibongkar).
+        $this->assertSame(1, preg_match("/const metaTrackCustom = \\(name, params = \\{\\}\\) => \\{\\s*if \\(!metaLoaded \\|\\| readConsent\\(\\) !== 'granted' \\|\\| typeof window\\.fbq !== 'function'\\) return;\\s*window\\.fbq\\('trackCustom', name, params\\);\\s*\\};/", $js), 'metaTrackCustom harus berguard metaLoaded dan persetujuan saat ini');
+        $this->assertSame(1, preg_match("/const gtagPlain = \\(name, params = \\{\\}\\) => \\{\\s*if \\(!googleLoaded \\|\\| readConsent\\(\\) !== 'granted' \\|\\| typeof window\\.gtag !== 'function'\\) return;\\s*window\\.gtag\\('event', name, params\\);\\s*\\};/", $js), 'gtagPlain harus berguard googleLoaded dan persetujuan saat ini');
+        // readConsent didefinisikan sebelum dipakai kedua pembantu itu (const: tanpa itu ReferenceError saat klik).
+        $this->assertLessThan(strpos($js, 'const metaTrackCustom'), strpos($js, 'const readConsent'));
+        $this->assertLessThan(strpos($js, 'const gtagPlain'), strpos($js, 'const readConsent'));
         // trackCustom dan gtag('event') polos hanya di dua pembantu itu.
         $this->assertSame(1, substr_count($js, 'trackCustom'));
         $this->assertSame(1, substr_count($js, "window.gtag('event', name, params)"));
@@ -140,6 +149,9 @@ class ProgramPreviewScriptTest extends TestCase
             $this->assertStringContainsString($perlu, $tracking, 'bundel tracking tidak memuat '.$perlu.': jalankan npm run build dan commit public/build');
         }
         $this->assertStringNotContainsString('showModal', $tracking);
+        // Tinjauan F1: event baru memeriksa persetujuan SAAT INI di bundel yang di-commit (hosting tanpa Node memakai bundel ini apa adanya).
+        $this->assertMatchesRegularExpression('/\w+\(\)!==?"granted"\|\|typeof window\.fbq!=?"function"\|\|window\.fbq\("trackCustom"/', $tracking, 'bundel tracking belum memuat guard persetujuan untuk PreviewPlay: jalankan npm run build dan commit public/build');
+        $this->assertMatchesRegularExpression('/\w+\(\)!==?"granted"\|\|typeof window\.gtag!=?"function"\|\|window\.gtag\("event",\w+,\w+\)\}/', $tracking, 'bundel tracking belum memuat guard persetujuan untuk video_start');
 
         $program = $this->bundle('resources/js/program-page.js');
         foreach (['youtube-nocookie.com/embed/', 'autoplay=1&rel=0&playsinline=1', 'data-preview-box', 'data-preview-open', '(min-width: 1024px)', 'allowFullscreen'] as $perlu) {
@@ -148,6 +160,7 @@ class ProgramPreviewScriptTest extends TestCase
         foreach (['showModal', 'data-preview-dialog', 'data-preview-stage'] as $modal) {
             $this->assertStringNotContainsString($modal, $program, 'sisa modal di bundel: '.$modal);
         }
+        $this->assertStringNotContainsString('border-0', $program, 'kelas border-0 tidak ada di CSS build (Tailwind tidak memindai resources/js)');
     }
 
     public function test_bundel_css_memuat_kelas_pemutar_yang_baru(): void
@@ -159,6 +172,10 @@ class ProgramPreviewScriptTest extends TestCase
             '.max-w-\\[680px\\]{max-width:680px}', '.mb-\\[22px\\]{margin-bottom:22px}', '.h-\\[84px\\]{height:84px}', '.w-\\[84px\\]{width:84px}',
             '.rounded-\\[inherit\\]{border-radius:inherit}', '.ring-inset{', '.ring-4{', '.group:focus-visible .group-focus-visible\\:opacity-100{opacity:1}',
             '.aspect-video{aspect-ratio:16 / 9}', '.line-clamp-2{',
+            // Tinjauan F2/F3/F5: judul di atas tombol (z-10), outline fokus di dalam tepi + pita Canvas pada mode warna paksa, lapis gelap pada cincin.
+            '.z-10{z-index:10}', '.isolate{isolation:isolate}', '.group:focus-visible .group-focus-visible\\:-outline-offset-4{outline-offset:-4px}',
+            '.group:focus-visible .group-focus-visible\\:outline-transparent{outline-color:transparent}',
+            'group-focus-visible\\:forced-colors\\:border-\\[color\\:Canvas\\]{border-color:Canvas}', 'inset 0 0 0 7px rgba(0,0,0,.45)',
         ] as $kelas) {
             $this->assertStringContainsString($kelas, $css, 'CSS build tidak memuat '.$kelas.': jalankan npm run build (setelah mengosongkan storage/framework/views) dan commit public/build');
         }

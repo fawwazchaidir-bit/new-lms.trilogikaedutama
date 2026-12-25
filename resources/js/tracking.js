@@ -71,9 +71,11 @@ if (cfg && (metaId || ga4Id || adsId)) {
         eventId ? window.fbq('track', name, params, { eventID: eventId }) : window.fbq('track', name, params);
     };
 
-    // Event kustom (bukan e-commerce standar), mis. PreviewPlay. Guard yang sama: tanpa persetujuan tidak ada panggilan sama sekali.
+    // Event kustom (bukan e-commerce standar), mis. PreviewPlay. Tanpa persetujuan tidak ada panggilan sama sekali: skrip sudah dimuat
+    // (metaLoaded) DAN persetujuan SAAT INI masih 'granted'. Syarat kedua menutup pengunjung yang menarik persetujuan di halaman yang
+    // sama (tautan "Cookie", lalu "Tolak"): skrip yang sudah dimuat tidak dibongkar, tetapi event baru tidak lagi terkirim (tinjauan F1).
     const metaTrackCustom = (name, params = {}) => {
-        if (!metaLoaded || typeof window.fbq !== 'function') return;
+        if (!metaLoaded || readConsent() !== 'granted' || typeof window.fbq !== 'function') return;
         window.fbq('trackCustom', name, params);
     };
 
@@ -100,9 +102,10 @@ if (cfg && (metaId || ga4Id || adsId)) {
         window.gtag('event', name, { currency: 'IDR', value: cfg.product ? cfg.product.value : 0, items: items(), ...extra });
     };
 
-    // Event GA4 polos: tanpa currency/value/items karena bukan e-commerce (mis. video_start). Guard yang sama dengan gtagEvent.
+    // Event GA4 polos: tanpa currency/value/items karena bukan e-commerce (mis. video_start). Guard sama dengan metaTrackCustom:
+    // skrip sudah dimuat (googleLoaded) DAN persetujuan saat ini 'granted' (tinjauan F1).
     const gtagPlain = (name, params = {}) => {
-        if (!googleLoaded || typeof window.gtag !== 'function') return;
+        if (!googleLoaded || readConsent() !== 'granted' || typeof window.gtag !== 'function') return;
         window.gtag('event', name, params);
     };
 
@@ -143,7 +146,7 @@ if (cfg && (metaId || ga4Id || adsId)) {
         else if (kind === 'add_payment_info') { metaTrack('AddPaymentInfo', productParams()); gtagEvent('add_payment_info'); }
         else if (kind === 'preview_play') {
             // L-14 (U4): video pratinjau diputar. Hanya id kursus dan judul video; tanpa data pribadi, nilai, atau mata uang, dan tanpa
-            // CAPI (tidak ada panggilan server). metaTrackCustom/gtagPlain diam bila persetujuan belum diberikan (metaLoaded/googleLoaded).
+            // CAPI (tidak ada panggilan server). metaTrackCustom/gtagPlain diam bila persetujuan belum diberikan atau sudah ditarik.
             const ids = cfg.product ? cfg.product.ids : [];
             metaTrackCustom('PreviewPlay', { content_ids: ids });
             gtagPlain('video_start', { video_title: String(event.detail.title || '').slice(0, 100), course_id: ids[0] || '' });
