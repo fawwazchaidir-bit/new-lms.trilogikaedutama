@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Certificate;
+use App\Models\CourseGrade;
+use App\Support\CertificateSnapshot;
 use App\Models\User;
 use App\Models\Course;
 use App\Models\LessonProgress;
@@ -55,6 +57,11 @@ class CertificateService
             return false;
         }
 
+        // E12: di bawah batas terendah tidak ada predikat kelulusan, jadi tidak ada sertifikat walau passing_grade kursus diatur lebih rendah.
+        if ((float) $grade->final_score < CourseGrade::MIN_CERTIFICATE_SCORE) {
+            return false;
+        }
+
         return true;
     }
 
@@ -100,7 +107,7 @@ class CertificateService
 
         // Check grade
         $grade = $course->getGradeForUser($userId);
-        $gradePassed = $grade && $grade->passed;
+        $gradePassed = $grade && $grade->passed && (float) $grade->final_score >= CourseGrade::MIN_CERTIFICATE_SCORE;
         $finalScore = $grade ? $grade->final_score : 0;
 
         // Determine what's missing
@@ -117,7 +124,7 @@ class CertificateService
             }
         }
         if (!$gradePassed) {
-            $passingGrade = $course->passing_grade ?? 60;
+            $passingGrade = max((int) ($course->passing_grade ?? 60), CourseGrade::MIN_CERTIFICATE_SCORE);
             $missingRequirements[] = "Capai nilai akhir minimum (nilai Anda: {$finalScore}%, minimum: {$passingGrade}%)";
         }
 
@@ -136,10 +143,41 @@ class CertificateService
     }
 
     /**
+     * Hitung ulang nilai akhir peserta yang SUDAH menyelesaikan semua materi tetapi BELUM punya sertifikat (audit E12-1).
+     *
+     * Nilai akhir sebelumnya hanya dihitung saat Post-Test dikumpulkan. Peserta yang lulus Post-Test tetapi rata-rata kuisnya rendah lalu
+     * memperbaiki kuis tidak pernah mendapat nilai baru, jadi sertifikat tidak terbit sampai admin menekan "Hitung ulang". Cukup memanggil
+     * ini sebelum memeriksa kelayakan. Pemegang sertifikat dilewati: baris nilai dan predikat sertifikat yang sudah terbit tidak disentuh.
+     * Yang materinya belum selesai juga dilewati (tidak ada yang dihitung; tidak membuat baris nilai kosong).
+     */
+    public function refreshGradeBeforeIssue(int $userId, int $courseId): void
+    {
+        if (Certificate::where('user_id', $userId)->where('course_id', $courseId)->exists()) {
+            return;
+        }
+
+        $lessonIds = Course::findOrFail($courseId)->lessons()->pluck('lessons.id');
+
+        if ($lessonIds->isEmpty()) {
+            return;
+        }
+
+        $completed = LessonProgress::where('user_id', $userId)->whereIn('lesson_id', $lessonIds)->where('is_completed', true)->count();
+        if ($completed < $lessonIds->count()) {
+            return;
+        }
+
+        app(GradingService::class)->updateCourseGrade($userId, $courseId);
+    }
+
+    /**
      * Issue certificate if user has completed the course
      */
     public function issueCertificateIfCompleted(int $userId, int $courseId): ?Certificate
     {
+        // E12-1: nilai akhir peserta yang belum bersertifikat dihitung ulang dulu, supaya kuis yang sudah diperbaiki terhitung.
+        $this->refreshGradeBeforeIssue($userId, $courseId);
+
         if (!$this->hasCompletedCourse($userId, $courseId)) {
             return null;
         }
@@ -177,7 +215,7 @@ class CertificateService
             $gradeData = $gradingService->updateCourseGrade($userId, $courseId);
 
             $finalScore = $gradeData['final_score'] ?? 0;
-            $grade = $gradeData['grade'] ?? 'Tidak Kompeten';
+            $grade = $gradeData['grade'] ?? CourseGrade::GRADE_NOT_MET;
 
             $certificate = Certificate::create([
                 'user_id' => $userId,
@@ -188,6 +226,8 @@ class CertificateService
                 'issued_at' => Carbon::now(),
                 'final_score' => $finalScore,
                 'grade' => $grade,
+                // E12: daftar modul dibekukan saat terbit (halaman 2 "Course Content" dan halaman validasi).
+                'content_snapshot' => CertificateSnapshot::forCourse($course),
             ]);
 
             Log::info('Certificate generated', [

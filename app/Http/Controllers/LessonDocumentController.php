@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Lesson;
 use App\Models\Enrollment;
+use App\Support\AksesKelas;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -13,8 +14,13 @@ class LessonDocumentController extends Controller
     {
         $user = auth()->user();
 
-        // Admin/Instructor can always view
-        if (!$user->hasRole(['admin', 'instructor'])) {
+        // N5: staf lewat Gate `kursus.lihat-kelas` (admin: semua; instruktur: kursus miliknya atau yang sudah tayang). Staf yang ditolak
+        // dan tidak punya enrollment mendapat 403 SEBELUM tipe dan jalur berkas diperiksa, supaya tidak ada beda 403/404 yang memetakan
+        // isi kursus draf. Peserta memakai aturan pratinjau/enrollment yang sudah ada.
+        $akses = AksesKelas::untuk($user, $lesson->module->course);
+        abort_if($akses === AksesKelas::DITOLAK, 403, 'Anda tidak memiliki akses ke dokumen ini.');
+
+        if ($akses === AksesKelas::PESERTA) {
             // Check if lesson is a preview lesson
             if (!$lesson->is_preview) {
                 // Must be enrolled in the course
@@ -53,6 +59,9 @@ class LessonDocumentController extends Controller
                 // proxy/CDN bersama tidak menyimpan materi berbayar.
                 $response->setPrivate();
                 $response->setMaxAge(3600);
+
+                // Revalidasi: bila browser sudah punya versi terbaru (If-Modified-Since), jawab 304 tanpa isi berkas.
+                $response->isNotModified(request());
 
                 return $response;
             }

@@ -2,10 +2,13 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\MengotorisasiKursus;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Models\PostTestQuestion;
 use App\Rules\YoutubeUrl;
+use App\Support\PostTestArchiveSchema;
 use App\Support\RichText;
 use App\Support\YouTube;
 use Illuminate\Validation\ValidationException;
@@ -18,11 +21,16 @@ use Illuminate\Support\Facades\Storage;
 class CourseCurriculum extends Component
 {
     use WithFileUploads;
+    use MengotorisasiKursus;
 
+    /** L-13a: dikunci; kursus yang dikelola ditetapkan server (mount), bukan payload klien. */
+    #[Locked]
     public Course $course;
     
     // Module form state
     public $moduleTitle;
+    /** Paket E (E12): judul modul bahasa Inggris untuk halaman 2 sertifikat; kosong = baris keduanya tidak dicetak. */
+    public $moduleTitleEn = '';
 
     // ID dipilih server (openModuleModal/openLessonModal); tidak boleh diubah dari browser.
     #[Locked]
@@ -33,7 +41,7 @@ class CourseCurriculum extends Component
     #[Locked]
     public $lessonId;
 
-    public $lessonTitle, $lessonType = 'video', $lessonContent, $lessonDuration, $lessonIsPreview = false;
+    public $lessonTitle, $lessonType = 'video', $lessonContent, $lessonDuration, $lessonIsPreview = false, $lessonIsBonus = false;
     // New fields for enhanced content
     public $lessonVideoSource = 'url'; // 'url' or 'upload'
     public $lessonFile; // For PDF or Video upload
@@ -44,6 +52,7 @@ class CourseCurriculum extends Component
     public $quizRetryPolicy = 'unlimited';
     public $quizMaxAttempts = 3;
     public $quizTimeLimit = null;
+    public $quizQuestionsPerAttempt = null;
     public $quizCompleteOn = 'pass';
     public $quizShuffleQuestions = true;
     public $quizShowAnswers = 'hide_until_pass';
@@ -55,19 +64,11 @@ class CourseCurriculum extends Component
 
     public function mount(Course $course)
     {
-        // Authorization Check
-        if (!\Illuminate\Support\Facades\Auth::user()->hasRole('admin') && $course->instructor_id !== \Illuminate\Support\Facades\Auth::id()) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $this->course = $course;
-    }
 
-    // Kepemilikan dicek ulang di setiap request lanjutan, bukan hanya saat halaman dimuat.
-    public function hydrate(): void
-    {
-        $user = \Illuminate\Support\Facades\Auth::user();
-        abort_unless($user && ($user->hasRole('admin') || $this->course->instructor_id === $user->id), 403, 'Unauthorized action.');
+        // L-13a: Gate `kursus.kelola-isi` (admin, atau instruktur pemilik yang masih berperan instruktur). Dicek ulang di
+        // SETIAP permintaan lanjutan oleh trait MengotorisasiKursus, bukan hanya saat halaman dimuat.
+        $this->otorisasiKursus();
     }
 
     /** Modul/lesson hanya dari kursus ini: ID mentah dari browser tidak dipercaya (IDOR lintas kursus). */
@@ -84,6 +85,7 @@ class CourseCurriculum extends Component
             $module = $this->course->modules()->findOrFail($id);
             $this->moduleId = $module->id;
             $this->moduleTitle = $module->title;
+            $this->moduleTitleEn = (string) $module->title_en;
         }
         $this->isModuleModalOpen = true;
     }
@@ -97,18 +99,22 @@ class CourseCurriculum extends Component
     {
         $this->moduleId = null;
         $this->moduleTitle = '';
+        $this->moduleTitleEn = '';
     }
 
     public function saveModule()
     {
-        $this->validate(['moduleTitle' => 'required|min:3|max:255']);
+        $this->validate(['moduleTitle' => 'required|min:3|max:255', 'moduleTitleEn' => 'nullable|string|max:255']);
+
+        $titleEn = trim((string) $this->moduleTitleEn) ?: null;
 
         if ($this->moduleId) {
-            $this->course->modules()->whereKey($this->moduleId)->firstOrFail()->update(['title' => $this->moduleTitle]);
+            $this->course->modules()->whereKey($this->moduleId)->firstOrFail()->update(['title' => $this->moduleTitle, 'title_en' => $titleEn]);
         } else {
             $maxOrder = $this->course->modules()->max('order') ?? 0;
             $this->course->modules()->create([
                 'title' => $this->moduleTitle,
+                'title_en' => $titleEn,
                 'order' => $maxOrder + 1
             ]);
         }
@@ -123,21 +129,67 @@ class CourseCurriculum extends Component
         // Hanya modul milik kursus ini
         $module = $this->course->modules()->whereKey($id)->first();
         if (!$module) {
-            session()->flash('error', 'Module tidak ditemukan.');
+            $this->toast('error', 'Modul tidak ditemukan.');
             return;
         }
 
-        // Modul = Unit Kompetensi: jangan hapus bila masih dipakai Bank Soal Post-Test (soal akan
-        // diam-diam menjadi "belum dipetakan" dan kuota per UK hilang).
-        $questionCount = \App\Models\PostTestQuestion::where('course_module_id', $module->id)->count();
-        if ($questionCount > 0) {
-            session()->flash('error', "Module \"{$module->title}\" masih dipakai {$questionCount} soal Bank Soal Post-Test. Pindahkan atau hapus soalnya di menu Post-Test terlebih dahulu.");
+        $counts = $this->moduleQuestionCounts([$module->id])[$module->id] ?? ['aktif' => 0, 'arsip' => 0];
+
+        // Modul = Unit Kompetensi: jangan hapus bila masih dipakai SOAL AKTIF Bank Soal Post-Test (soal akan diam-diam menjadi
+        // "belum dipetakan" dan ikut di setiap percobaan, dan kuota per UK hilang). Soal ARSIP tidak menghalangi: ia tidak pernah
+        // diundi dan tetap tersimpan untuk riwayat nilai (course_module_id menjadi NULL lewat nullOnDelete).
+        if ($counts['aktif'] > 0) {
+            $this->toast('error', self::moduleBlockedMessage($module->title, $counts['aktif']),
+                route('admin.courses.post-test', $this->course), 'Buka Post-Test');
             return;
         }
 
+        $lessons = $module->lessons()->count();
         $module->delete();
         $this->course->refresh();
-        session()->flash('success', 'Module deleted successfully.');
+        $this->toast('success', "Modul \"{$module->title}\" dan {$lessons} pelajarannya dihapus."
+            .($counts['arsip'] > 0 ? " {$counts['arsip']} soal arsip dari UK ini tetap tersimpan untuk riwayat nilai." : ''));
+    }
+
+    /**
+     * Alasan modul tidak bisa dihapus (dipakai soal AKTIF). Kata "arsipkan" hanya disebut bila fitur arsip sudah aktif: sebelum
+     * migrasi kolom arsip dijalankan (kode terpasang lebih dulu) menyarankannya menyesatkan karena tombol Arsipkan belum ada.
+     * Dipakai juga oleh view (tombol hapus yang diblokir di sisi klien), supaya teksnya satu sumber.
+     */
+    public static function moduleBlockedMessage(string $title, int $aktif): string
+    {
+        $saran = PostTestArchiveSchema::ready() ? 'Pindahkan, arsipkan, atau hapus' : 'Pindahkan atau hapus';
+
+        return "Modul \"{$title}\" dipakai {$aktif} soal Bank Soal Post-Test dan tidak bisa dihapus. {$saran} soalnya di menu Post-Test dulu.";
+    }
+
+    /**
+     * Soal Post-Test per modul dalam SATU kueri agregat (tanpa kueri per modul): ['aktif' => n, 'arsip' => m] per id modul.
+     * Hanya soal AKTIF yang menghalangi hapus modul dan yang tampil di lencana "Dipakai N soal Post-Test".
+     *
+     * @param  array<int,int>  $moduleIds
+     * @return array<int, array{aktif:int,arsip:int}>
+     */
+    protected function moduleQuestionCounts(array $moduleIds): array
+    {
+        if ($moduleIds === []) {
+            return [];
+        }
+
+        $query = PostTestQuestion::whereIn('course_module_id', $moduleIds)->groupBy('course_module_id');
+
+        // Kode terpasang sebelum migrasi kolom arsip: semua soal dihitung aktif (aturan lama).
+        $rows = PostTestArchiveSchema::ready()
+            ? $query->selectRaw('course_module_id, COUNT(CASE WHEN archived_at IS NULL THEN 1 END) AS aktif, COUNT(CASE WHEN archived_at IS NOT NULL THEN 1 END) AS arsip')->get()
+            : $query->selectRaw('course_module_id, COUNT(*) AS aktif, 0 AS arsip')->get();
+
+        return $rows->mapWithKeys(fn ($r) => [(int) $r->course_module_id => ['aktif' => (int) $r->aktif, 'arsip' => (int) $r->arsip]])->all();
+    }
+
+    /** Notifikasi `fixed` di layar (komponen <x-admin.toast> di layout admin): terlihat tanpa scroll, juga untuk modul di urutan bawah. */
+    protected function toast(string $type, string $message, ?string $url = null, ?string $urlLabel = null): void
+    {
+        $this->dispatch('toast', type: $type, message: $message, url: $url, urlLabel: $urlLabel);
     }
 
     // Lesson Reordering
@@ -208,6 +260,7 @@ class CourseCurriculum extends Component
             $this->lessonContent = $lesson->content;
             $this->lessonDuration = $lesson->duration;
             $this->lessonIsPreview = $lesson->is_preview;
+            $this->lessonIsBonus = (bool) $lesson->is_bonus;
             
             // Determine video source based on content (simple check if it's a file path or URL)
             // Ideally we'd store 'source_type' in DB, but for now we infer:
@@ -224,6 +277,7 @@ class CourseCurriculum extends Component
                 $this->quizRetryPolicy = $lesson->quiz_retry_policy ?? 'unlimited';
                 $this->quizMaxAttempts = $lesson->quiz_max_attempts ?? 3;
                 $this->quizTimeLimit = $lesson->quiz_time_limit;
+                $this->quizQuestionsPerAttempt = $lesson->quiz_questions_per_attempt;
                 $this->quizCompleteOn = $lesson->quiz_complete_on ?? 'pass';
                 $this->quizShuffleQuestions = $lesson->quiz_shuffle_questions ?? true;
                 $this->quizShowAnswers = $lesson->quiz_show_answers ?? 'hide_until_pass';
@@ -266,15 +320,11 @@ class CourseCurriculum extends Component
             $this->lessonContent
         );
 
-        // Optionally delete the physical file if it's in our storage
-        if (str_contains($imageUrl, '/storage/article-images/')) {
-            $filename = basename($imageUrl);
-            $filePath = 'article-images/' . $filename;
-            if (Storage::disk('public')->exists($filePath)) {
-                Storage::disk('public')->delete($filePath);
-            }
-        }
-
+        // Keamanan: berkas fisik TIDAK dihapus dari sini. $imageUrl dikirim browser, dan article-images/ dipakai bersama
+        // semua instruktur serta Help Center: menghapus berdasarkan URL kiriman klien membuat instruktur mana pun bisa
+        // menghapus gambar lesson instruktur lain atau gambar halaman publik. Memeriksa bahwa URL itu ada di isi lesson
+        // sendiri pun tidak cukup (isi lesson adalah HTML bebas). Gambar dibuang dari isi editor saja; berkas yatim lebih
+        // murah daripada tautan putus, dan bisa dibersihkan lewat perintah terjadwal yang membandingkan isi lessons.content.
         session()->flash('success_upload', 'Image removed successfully!');
     }
 
@@ -384,6 +434,7 @@ class CourseCurriculum extends Component
         $this->lessonContent = '';
         $this->lessonDuration = null;
         $this->lessonIsPreview = false;
+        $this->lessonIsBonus = false;
         $this->lessonVideoSource = 'url';
         $this->lessonFile = null;
         $this->articleImage = null;
@@ -393,6 +444,7 @@ class CourseCurriculum extends Component
         $this->quizRetryPolicy = 'unlimited';
         $this->quizMaxAttempts = 3;
         $this->quizTimeLimit = null;
+        $this->quizQuestionsPerAttempt = null;
         $this->quizCompleteOn = 'pass';
         $this->quizShuffleQuestions = true;
         $this->quizShowAnswers = 'hide_until_pass';
@@ -418,6 +470,10 @@ class CourseCurriculum extends Component
             'lessonType' => 'required|in:video,text,quiz,document,task',
         ];
 
+        if ($this->lessonType === 'quiz') {
+            $rules['quizQuestionsPerAttempt'] = 'nullable|integer|min:1|max:4294967295';
+        }
+
         // Lesson tipe berkas menyimpan path di `content`. Path itu tidak boleh berasal dari properti
         // publik (bisa diubah dari browser): tanpa unggahan baru, pakai nilai lama dari database.
         $isFileType = in_array($this->lessonType, ['document', 'task'], true)
@@ -431,7 +487,12 @@ class CourseCurriculum extends Component
             || ($this->lessonType === 'video' && Str::startsWith((string) $oldLesson->content, 'http'));
 
         // Pesan validasi berkas dalam bahasa Indonesia (bawaan Laravel berbahasa Inggris dan memakai KB).
-        $messages = ['lessonFile.required' => 'Pilih berkas yang akan diunggah.'];
+        $messages = [
+            'lessonFile.required' => 'Pilih berkas yang akan diunggah.',
+            'quizQuestionsPerAttempt.integer' => 'Jumlah soal harus berupa bilangan bulat.',
+            'quizQuestionsPerAttempt.min' => 'Jumlah soal minimal 1.',
+            'quizQuestionsPerAttempt.max' => 'Jumlah soal melebihi batas penyimpanan.',
+        ];
 
         // Conditional validation
         if ($this->lessonType === 'video') {
@@ -508,8 +569,14 @@ class CourseCurriculum extends Component
             'content' => $content,
             'duration' => $this->lessonDuration ?? 0,
             'is_preview' => $this->lessonIsPreview,
+            // Paket E (E6): penanda bonus untuk klaim "Bonus paket template dokumen" di halaman program.
+            'is_bonus' => (bool) $this->lessonIsBonus,
         ];
         
+        $data['quiz_questions_per_attempt'] = $this->lessonType === 'quiz' && filled($this->quizQuestionsPerAttempt)
+            ? (int) $this->quizQuestionsPerAttempt
+            : null;
+
         // Add quiz-specific settings
         if ($this->lessonType === 'quiz') {
             $data['passing_score'] = $this->quizPassingScore;
@@ -546,7 +613,7 @@ class CourseCurriculum extends Component
     {
         $lesson = $this->courseLesson($id);
         if (!$lesson) {
-            session()->flash('error', 'Lesson tidak ditemukan.');
+            $this->toast('error', 'Pelajaran tidak ditemukan.');
             return;
         }
 
@@ -558,12 +625,19 @@ class CourseCurriculum extends Component
 
         $lesson->delete();
         $this->course->refresh();
-        session()->flash('success', 'Lesson deleted successfully.');
+        $this->toast('success', "Pelajaran \"{$lesson->title}\" dihapus.");
     }
 
     public function render()
     {
-        return view('livewire.admin.course-curriculum')
-            ->layout('layouts.admin');
+        $this->course->load(['modules.lessons' => fn ($lessons) => $lessons->withCount('questions')->orderBy('order')]);
+        $editingLesson = $this->lessonId
+            ? $this->course->modules->flatMap->lessons->firstWhere('id', $this->lessonId)
+            : null;
+
+        return view('livewire.admin.course-curriculum', [
+            'quizBankSize' => $editingLesson?->questions_count ?? 0,
+            'moduleQuestionCounts' => $this->moduleQuestionCounts($this->course->modules->pluck('id')->all()),
+        ])->layout('layouts.admin');
     }
 }

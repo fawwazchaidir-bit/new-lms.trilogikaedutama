@@ -172,6 +172,13 @@ class PostTestPlayer extends Component
                 return;
             }
 
+            // L-10: semua soal diarsipkan = undian kosong. Percobaan kosong bernilai 0 dan menghabiskan jatah peserta, jadi tidak dibuat.
+            // Hanya berlaku bila ada soal arsip; Post-Test yang memang belum punya soal berperilaku seperti sebelumnya.
+            if ($this->postTest->hasOnlyArchivedQuestions()) {
+                session()->flash('error', 'Post-Test ini belum memiliki soal aktif. Silakan hubungi instruktur atau admin.');
+                return;
+            }
+
             // Generate a deterministic seed for option shuffling
             $seed = random_int(100000, 999999);
 

@@ -19,3 +19,10 @@ try {
 }
 
 Schedule::command('notifications:send-reminders')->dailyAt($sendTime);
+
+// E20: entri ini TIDAK DIANDALKAN. Produksi sengaja belum memasang `schedule:run` untuk LMS (docs/ops/CRON-CPANEL.md bagian 1): menyalakannya
+// ikut menjalankan `notifications:send-reminders` untuk PERTAMA KALI, dan itu keputusan terpisah, bukan bagian E20. JANGAN menyalakan
+// `schedule:run` demi fitur ini. Salinan WebP flyer dibuat otomatis saat thumbnail disimpan lewat admin, dan selebihnya dengan
+// `php artisan program:flyers` yang dijalankan MANUAL (sekali setelah deploy, dan setiap kali thumbnail diganti di luar admin).
+// Entri dibiarkan supaya, bila pemilik kelak memutuskan memasang scheduler, perintah idempoten ini ikut berjalan.
+Schedule::command('program:flyers')->dailyAt('03:30')->withoutOverlapping();

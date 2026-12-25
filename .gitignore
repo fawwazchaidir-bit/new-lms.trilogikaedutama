@@ -33,3 +33,6 @@ yarn-error.log
 
 # Log error PHP yang dibuat cPanel di folder mana pun
 error_log
+
+# Keluaran scripts/build-release.sh (zip rilis; dapat dibangun ulang dari commit)
+/build-rilis/

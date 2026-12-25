@@ -181,6 +181,65 @@ class LessonDocumentTest extends TestCase
         $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
     }
 
+    /** Ambil nilai `v` dari URL dokumen yang dicetak halaman kelas (atribut data-src viewer PDF). */
+    private function versionOnClassroomPage(Lesson $lesson, $student): string
+    {
+        $html = $this->actingAs($student)
+            ->get(route('classroom.show', ['course' => $lesson->module->course->slug, 'lesson' => $lesson->slug]))
+            ->assertOk()
+            ->getContent();
+
+        $base = preg_quote(route('lesson.document', $lesson), '#');
+        $this->assertMatchesRegularExpression('#data-src="'.$base.'\?v=([0-9a-f]{10})"#', $html);
+        preg_match('#data-src="'.$base.'\?v=([0-9a-f]{10})"#', $html, $m);
+
+        return $m[1];
+    }
+
+    public function test_classroom_page_prints_a_short_hex_version_in_the_document_url(): void
+    {
+        $course = $this->makeCourse();
+        $lesson = $this->documentLesson($course);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        $v = $this->versionOnClassroomPage($lesson, $student);
+
+        $this->assertSame(substr(md5('lesson_documents/materi.pdf'), 0, 10), $v);
+    }
+
+    public function test_version_changes_when_the_document_is_replaced(): void
+    {
+        $course = $this->makeCourse();
+        $lesson = $this->documentLesson($course);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        $before = $this->versionOnClassroomPage($lesson, $student);
+        $this->assertSame($before, $this->versionOnClassroomPage($lesson->fresh(), $student), 'Tanpa penggantian berkas, versi harus stabil');
+
+        // store() selalu memberi nama acak baru saat instruktur mengganti berkas.
+        Storage::disk('local')->put('lesson_documents/pengganti-acak.pdf', '%PDF-1.4 baru');
+        $lesson->update(['content' => 'lesson_documents/pengganti-acak.pdf']);
+
+        $this->assertNotSame($before, $this->versionOnClassroomPage($lesson->fresh(), $student));
+    }
+
+    public function test_endpoint_ignores_the_version_query_string(): void
+    {
+        $course = $this->makeCourse();
+        $lesson = $this->documentLesson($course);
+        $student = $this->makeUser('student');
+        $this->enroll($student, $course);
+
+        $response = $this->actingAs($student)
+            ->get(route('lesson.document', ['lesson' => $lesson, 'v' => 'a1b2c3d4e5']))
+            ->assertOk();
+
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+    }
+
     public function test_missing_file_is_404(): void
     {
         $course = $this->makeCourse();

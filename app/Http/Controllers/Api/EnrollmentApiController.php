@@ -7,7 +7,8 @@ use App\Models\User;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Notifications\NewEnrollmentNotification;
-use App\Notifications\QueuedResetPassword;
+use App\Services\GuestAccountService;
+use App\Support\WebEnrollAccess;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -33,6 +34,10 @@ use Spatie\Permission\Models\Role;
  *  - Idempoten untuk email + kursus yang sama: satu enrollment, satu email pendaftaran, satu tautan atur-password.
  *  - Pesan galat berbahasa Indonesia.
  *  - Email dikirim SETELAH respons terkirim (lihat deliver()), jadi respons tidak menunggu SMTP.
+ *
+ * Masa akses peserta dari web utama (E17, diubah L-8; lihat docs/paket-e/L8-AKSES-WEB-2-TAHUN.md):
+ *  - WEB_ENROLL_ACCESS_DAYS kosong/tidak valid (bawaan): tanpa batas waktu, juga mereset enrollment berbatas menjadi tanpa batas.
+ *  - WEB_ENROLL_ACCESS_DAYS = N (mis. 730): enrollment BARU berlaku sekarang + N hari; enrollment yang sudah ada tidak diubah.
  */
 class EnrollmentApiController extends Controller
 {
@@ -70,43 +75,17 @@ class EnrollmentApiController extends Controller
             $course = Course::findOrFail($request->course_id);
             $isNewUser = false;
 
-            // 1. Find or Create User
-            $user = User::where('email', $request->email)->first();
+            // 1. Find or Create User (logika bersama dengan checkout tamu: App\Services\GuestAccountService)
+            [$user, $isNewUser] = app(GuestAccountService::class)->findOrCreateStudent((string) $request->name, (string) $request->email);
 
-            if (!$user) {
-                // Password acak yang tidak pernah dikirim ke siapa pun; pembeli baru mengatur
-                // password sendiri lewat tautan yang dikirim setelah commit.
-                $isNewUser = true;
-
-                try {
-                    $user = User::create([
-                        'name' => $request->name,
-                        'email' => $request->email,
-                        'password' => Hash::make(Str::random(40)),
-                    ]);
-                } catch (UniqueConstraintViolationException) {
-                    // Request lain membuat user yang sama sepersekian detik lebih dulu (retry / klik ganda).
-                    // Pembacaan terkunci WAJIB: SELECT biasa di dalam transaksi membaca snapshot lama
-                    // (REPEATABLE READ) dan tidak akan melihat baris yang baru di-commit request lain.
-                    // sharedLock, bukan lockForUpdate: duplicate-key sudah menahan S-lock pada indeks email,
-                    // dan beberapa request yang sama-sama meminta X-lock di atasnya saling menunggu (deadlock).
-                    $user = User::where('email', $request->email)->sharedLock()->firstOrFail();
-                    $isNewUser = false;
-                }
-
-                if ($isNewUser) {
-                    $user->assignRole(Role::firstOrCreate(['name' => 'student']));
-                }
-            }
-
-            // 2. Beri akses (idempoten; mengaktifkan kembali enrollment 'cancelled')
-            $enrollment = Enrollment::grant($user->id, $course->id);
+            // 2. Beri akses (idempoten; mengaktifkan kembali enrollment 'cancelled') dan tentukan masa aksesnya (lihat grantAccess)
+            $enrollment = $this->grantAccess($user, $course);
             $accessChanged = $enrollment->wasRecentlyCreated || $enrollment->wasChanged('status');
 
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
-            Log::error('Enrollment API failed', ['exception' => $e::class, 'error' => self::loggable($e)]);
+            Log::error('Enrollment API failed', ['exception' => $e::class, 'error' => GuestAccountService::loggable($e)]);
 
             return response()->json([
                 'success' => false,
@@ -118,14 +97,14 @@ class EnrollmentApiController extends Controller
         // bila akses benar-benar berubah, tautan atur-password hanya untuk pengguna yang baru dibuat: panggilan
         // ulang yang sama (retry web utama) tidak mengirim apa pun lagi.
         if ($accessChanged) {
-            $this->deliver($user, new NewEnrollmentNotification($enrollment), 'email pendaftaran');
+            app(GuestAccountService::class)->deliver($user, new NewEnrollmentNotification($enrollment), 'email pendaftaran');
         }
 
         if ($isNewUser) {
             try {
-                $this->sendResetLinkQueued($user->email);
+                app(GuestAccountService::class)->sendSetPasswordLink($user->email, newAccount: true);
             } catch (\Throwable $e) {
-                Log::error('Gagal kirim tautan atur-password (API enroll)', ['exception' => $e::class, 'error' => self::loggable($e)]);
+                Log::error('Gagal kirim tautan atur-password (API enroll)', ['exception' => $e::class, 'error' => GuestAccountService::loggable($e)]);
             }
         }
 
@@ -150,6 +129,56 @@ class EnrollmentApiController extends Controller
     }
 
     /**
+     * Beri akses lalu tentukan masa aksesnya. Dipanggil di dalam transaksi store(). Hanya SATU keputusan yang bercabang: apakah aturan
+     * masa akses web utama (L-8, WEB_ENROLL_ACCESS_DAYS) menyala. Pemanggil memutuskan email dari
+     * `wasRecentlyCreated || wasChanged('status')`; tidak ada cabang yang mengubah kedua penanda itu.
+     */
+    private function grantAccess(User $user, Course $course): Enrollment
+    {
+        $days = WebEnrollAccess::days();
+
+        if ($days === null) {
+            // MODE MATI (bawaan): perilaku E17 persis seperti sebelum L-8.
+            // Idempoten (mengaktifkan kembali enrollment 'cancelled').
+            $enrollment = Enrollment::grant($user->id, $course->id);
+
+            // E17: peserta dari web utama dikecualikan dari masa akses: tanpa batas waktu (juga bila sebelumnya terbatas atau
+            // diaktifkan kembali dari enrollment lama yang sudah habis). Idempoten: panggilan ulang tidak mengubah apa pun.
+            if ($enrollment->expires_at !== null) {
+                $enrollment->setExpiry(null);
+            }
+
+            return $enrollment;
+        }
+
+        // MODE AKTIF (L-8): baris BARU lahir membawa expires_at-nya sendiri dalam INSERT yang sama dengan pembuatannya, jadi tidak ada
+        // jendela "tanpa batas" dan dua permintaan serentak menghasilkan satu baris dengan satu expires_at (milik pemenang).
+        // Konvensi hitungan sama dengan Enrollment::grantByPurchase: sekarang + N hari kalender (Carbon addDays), disimpan dalam
+        // zona waktu aplikasi.
+        $expiresAt = now()->copy()->addDays($days);
+        $enrollment = Enrollment::grant($user->id, $course->id, $expiresAt);
+
+        // Hanya enrollment 'cancelled' yang diaktifkan kembali OLEH PANGGILAN INI yang butuh masa akses baru: grant() hanya mengubah
+        // statusnya dan membiarkan expires_at lama. Penjualan baru memberi akses lagi (seperti restart di grantByPurchase), dan
+        // setExpiry berjalan dalam transaksi yang sama dengan perubahan status. Yang kalah balapan reaktivasi tidak menulis apa pun.
+        // Baris aktif/completed yang sudah ada TIDAK disentuh sama sekali: tanpa batas tetap tanpa batas, yang berbatas tidak direset
+        // dan tidak diperpanjang, yang sudah lewat tetap lewat.
+        if (! $enrollment->wasRecentlyCreated && $enrollment->wasChanged('status')) {
+            $enrollment->setExpiry($expiresAt);
+        } elseif (! $enrollment->wasRecentlyCreated && $enrollment->isExpired()) {
+            // Usulan keputusan U-2: panggilan ulang untuk baris yang sudah HABIS tidak memulihkan akses (keputusan pemilik 2) dan
+            // responsnya tetap sukses, jadi satu-satunya jejak bagi operator adalah catatan ini (hanya id enrollment dan kursus,
+            // tanpa nama, email, atau nilai env). Tidak menulis apa pun ke database dan tidak mengubah respons maupun email.
+            WebEnrollAccess::catat('notice', 'Pendaftaran ulang dari web utama untuk enrollment yang masa aksesnya sudah habis: akses tidak dipulihkan.', [
+                'enrollment_id' => $enrollment->id,
+                'course_id' => $course->id,
+            ]);
+        }
+
+        return $enrollment;
+    }
+
+    /**
      * Kirim tautan reset password ke pengguna. Tidak pernah mengubah password secara langsung.
      */
     public function resetPassword(Request $request)
@@ -159,9 +188,9 @@ class EnrollmentApiController extends Controller
         ]);
 
         try {
-            $status = $this->sendResetLinkQueued($request->email);
+            $status = app(GuestAccountService::class)->sendSetPasswordLink($request->email);
         } catch (\Throwable $e) {
-            Log::error('Reset password API failed', ['exception' => $e::class, 'error' => self::loggable($e)]);
+            Log::error('Reset password API failed', ['exception' => $e::class, 'error' => GuestAccountService::loggable($e)]);
 
             return response()->json([
                 'success' => false,
@@ -222,56 +251,4 @@ class EnrollmentApiController extends Controller
         return max(1, Carbon::parse($createdAt)->getTimestamp() + $throttle - now()->getTimestamp());
     }
 
-    /**
-     * Buat token reset dan kirim email tautannya TANPA menahan respons API (lihat deliver()).
-     * Pembatasan 60 detik per pengguna dan token tetap diurus PasswordBroker. Alur "lupa password" Breeze di
-     * web LMS tidak ikut berubah.
-     */
-    private function sendResetLinkQueued(string $email): string
-    {
-        return Password::sendResetLink(['email' => $email], function ($user, $token) {
-            $this->deliver($user, new QueuedResetPassword($token), 'tautan atur password');
-
-            return Password::RESET_LINK_SENT;
-        });
-    }
-
-    /**
-     * Kirim notifikasi email tanpa menahan respons API: website utama menunggu maksimal 15 detik, dan SMTP yang
-     * lambat tidak boleh membuat enroll/reset terlihat gagal. Mode (config services.api_reset_mail.mode):
-     *  - after_response (bawaan): dikirim setelah respons terkirim, di proses yang sama (defer(), Laravel 11),
-     *    tanpa antrean. Tidak butuh worker, jadi tidak ada email hilang bila `queue:work` belum dijalankan di server.
-     *  - queue: diantrekan (tabel jobs). Hanya aman bila `queue:work` berjalan.
-     * Kegagalan kirim tidak menjadi galat API (respons sudah terkirim); dicatat di log tanpa isi email/token.
-     */
-    private function deliver(User $user, Notification $notification, string $label): void
-    {
-        if (config('services.api_reset_mail.mode') === 'queue') {
-            try {
-                $user->notify($notification);
-            } catch (\Throwable $e) {
-                Log::error("API: {$label} gagal diantrekan", ['user_id' => $user->id, 'exception' => $e::class, 'error' => self::loggable($e)]);
-            }
-
-            return;
-        }
-
-        // always: true: tetap dikirim walau respons akhirnya >= 400, seperti pengiriman sinkron sebelumnya.
-        defer(function () use ($user, $notification, $label) {
-            try {
-                $user->notifyNow($notification);
-            } catch (\Throwable $e) {
-                Log::error("API: {$label} gagal dikirim", ['user_id' => $user->id, 'exception' => $e::class, 'error' => self::loggable($e)]);
-            }
-        }, always: true);
-    }
-
-    /**
-     * Teks galat yang aman dicatat. Pesan QueryException memuat SQL beserta nilai binding (email, hash password);
-     * yang dicatat hanya pesan driver di bawahnya.
-     */
-    private static function loggable(\Throwable $e): string
-    {
-        return $e instanceof QueryException ? ($e->getPrevious()?->getMessage() ?? $e::class) : $e->getMessage();
-    }
 }

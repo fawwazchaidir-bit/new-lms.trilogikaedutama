@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\AkunNonaktif;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -41,11 +42,15 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // L-13b: akun nonaktif tidak bisa masuk (attemptWhen menolak SEBELUM sesi dibuat, tanpa menyentuh baris pengguna). Pesan khusus
+        // "dinonaktifkan" hanya bila kata sandinya benar (usulan N18); selain itu pesan umum yang sama dengan kata sandi salah.
+        $kredensial = $this->only('email', 'password');
+
+        if (! Auth::attemptWhen($kredensial, fn ($user) => ! AkunNonaktif::nonaktif($user), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => AkunNonaktif::pesanLogin($kredensial),
             ]);
         }
 

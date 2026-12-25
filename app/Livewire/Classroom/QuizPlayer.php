@@ -13,6 +13,8 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
+use function Livewire\store;
+
 class QuizPlayer extends Component
 {
     // Semua state dikunci: tidak bisa diubah dari console browser ($wire.set).
@@ -37,6 +39,25 @@ class QuizPlayer extends Component
 
     /** Toleransi latensi jaringan (detik) untuk jawaban/submit terakhir. */
     protected const GRACE_SECONDS = 15;
+
+    /**
+     * Request ini WAJIB dirender (penilaian atau resync dari DB terjadi). Hanya hidup selama satu request
+     * (properti protected tidak ikut snapshot Livewire).
+     */
+    protected bool $wajibRender = false;
+
+    /**
+     * Pastikan hasil request ini sampai ke layar, apa pun urutan call di dalamnya. Livewire memakai SATU flag
+     * skipRender per request: call Renderless (selectOption) yang ada di request yang sama, sebelum ataupun
+     * sesudah penilaian, akan menelan render hasil. Klien Livewire menggabungkan call ke satu request bila sudah ada
+     * request berjalan, jadi [selectOption, submitQuiz] / [submitQuiz, selectOption] bisa terjadi. Tanpa render,
+     * penilaian di server sudah terjadi tetapi layar peserta tetap di kuis.
+     */
+    protected function pastikanRender(): void
+    {
+        $this->wajibRender = true;
+        store($this)->set('skipRender', false); // mencabut skipRender dari call Renderless yang datang lebih dulu
+    }
 
     /** Attempt milik user yang masih terbuka, diambil ulang dari DB. */
     protected function openAttempt(bool $lock = false): ?QuizAttempt
@@ -116,6 +137,10 @@ class QuizPlayer extends Component
     /** Tab/request usang: attempt sudah selesai di tempat lain -> tampilkan keadaan sebenarnya dari DB. */
     protected function resyncFromDb(): void
     {
+        $this->pastikanRender();
+
+        $sedangMengerjakan = $this->currentAttempt !== null; // tab ini memang sedang mengerjakan sebuah attempt
+
         $this->quizStarted = false;
         $this->submitted = false;
         $this->currentAttempt = null;
@@ -124,6 +149,28 @@ class QuizPlayer extends Component
         $this->score = 0;
         $this->passed = false;
         $this->bootState();
+
+        // Attempt yang sedang dikerjakan tab ini sudah dinilai (mis. balasan submit hilang di jaringan) dan tidak ada attempt
+        // terbuka lain: tampilkan hasil percobaan terakhir, jangan layar "Siap Mengerjakan Quiz?" (satu percobaan sudah terpakai).
+        if ($sedangMengerjakan && !$this->quizStarted && !$this->submitted && $this->lastAttempt) {
+            $this->tampilkanHasil($this->lastAttempt);
+        }
+    }
+
+    /** Tampilkan layar hasil (skor, lulus/tidak, jawaban) dari attempt yang sudah selesai. */
+    protected function tampilkanHasil(QuizAttempt $attempt): void
+    {
+        $this->submitted = true;
+        $this->score = $attempt->score;
+        $this->passed = (bool) $attempt->passed;
+        $this->showAnswers = $this->lesson->shouldShowAnswers($this->passed);
+
+        // Soal dengan urutan yang tersimpan di attempt, jawaban dari attempt itu untuk review
+        $this->loadQuestions($attempt->question_order);
+        $attemptAnswers = QuizAnswer::where('attempt_id', $attempt->id)->get();
+        foreach ($attemptAnswers as $answer) {
+            $this->answers[$answer->question_id] = $answer->selected_option_id;
+        }
     }
 
     protected function loadCanRetry()
@@ -171,6 +218,33 @@ class QuizPlayer extends Component
         }
     }
 
+    /** @return list<int> */
+    protected function drawQuestionOrder(): array
+    {
+        $bank = $this->lesson->questions()->orderBy('id')->pluck('id');
+        $limit = $this->lesson->quizQuestionCount($bank->count());
+        $selected = $bank;
+
+        if ($limit < $bank->count()) {
+            $seen = $this->lesson->quizAttempts()
+                ->where('user_id', Auth::id())
+                ->whereNotNull('question_order')
+                ->get(['question_order'])
+                ->flatMap(fn (QuizAttempt $attempt) => (array) $attempt->question_order)
+                ->map(fn ($id) => (int) $id)
+                ->countBy();
+
+            // Equally familiar questions start in random order; unseen questions sort first.
+            $selected = $bank->shuffle()->sortBy(fn ($id) => $seen[$id] ?? 0)->take($limit);
+
+            if (! $this->lesson->shouldShuffleQuestions()) {
+                return $bank->intersect($selected)->values()->all();
+            }
+        }
+
+        return ($this->lesson->shouldShuffleQuestions() ? $selected->shuffle() : $selected)->values()->all();
+    }
+
     protected function loadSavedAnswers()
     {
         if ($this->currentAttempt) {
@@ -191,36 +265,19 @@ class QuizPlayer extends Component
 
         // If user has a passing attempt, show results instead of questions
         if ($this->lastAttempt && $this->lastAttempt->passed) {
-            $this->submitted = true;
-            $this->score = $this->lastAttempt->score;
-            $this->passed = true;
-            $this->showAnswers = $this->lesson->shouldShowAnswers(true);
-
-            // Load questions with saved order if available
-            $this->loadQuestions($this->lastAttempt->question_order);
-
-            // Load the answers from that attempt for review
-            $attemptAnswers = QuizAnswer::where('attempt_id', $this->lastAttempt->id)->get();
-            foreach ($attemptAnswers as $answer) {
-                $this->answers[$answer->question_id] = $answer->selected_option_id;
-            }
+            $this->tampilkanHasil($this->lastAttempt);
         } elseif ($this->lastAttempt && !$this->canRetry) {
             // Show last attempt even if failed but no more retries
-            $this->submitted = true;
-            $this->score = $this->lastAttempt->score;
-            $this->passed = false;
-            $this->showAnswers = $this->lesson->shouldShowAnswers(false);
-
-            $this->loadQuestions($this->lastAttempt->question_order);
-            $attemptAnswers = QuizAnswer::where('attempt_id', $this->lastAttempt->id)->get();
-            foreach ($attemptAnswers as $answer) {
-                $this->answers[$answer->question_id] = $answer->selected_option_id;
-            }
+            $this->tampilkanHasil($this->lastAttempt);
         }
     }
 
     public function startQuiz()
     {
+        // startQuiz mengubah layar (attempt dibuat / pesan batas percobaan): wajib dirender walau di request yang sama
+        // ada call Renderless (selectOption) sebelum maupun sesudahnya.
+        $this->pastikanRender();
+
         // Selalu hitung ulang dari DB, jangan percaya properti $canRetry dari client
         $this->loadCanRetry();
 
@@ -242,14 +299,11 @@ class QuizPlayer extends Component
                 return null;
             }
 
-            // Load and optionally shuffle questions
-            $this->loadQuestions();
-
             return QuizAttempt::create([
                 'user_id' => Auth::id(),
                 'lesson_id' => $this->lesson->id,
                 'started_at' => now(),
-                'question_order' => $this->questions->pluck('id')->toArray(),
+                'question_order' => $this->drawQuestionOrder(),
             ]);
         });
 
@@ -294,29 +348,45 @@ class QuizPlayer extends Component
     #[Renderless]
     public function selectOption($questionId, $optionId)
     {
-        $attempt = $this->submitted ? null : $this->openAttempt();
-        if (!$attempt || $this->isTimeUp($attempt)) {
+        // #[Renderless] menyalakan skipRender SEBELUM method ini berjalan. Bila di request yang sama penilaian/resync
+        // sudah terjadi (call [submitQuiz, selectOption]), hasilnya tetap wajib dirender.
+        if ($this->wajibRender) {
+            store($this)->set('skipRender', false);
+        }
+
+        if ($this->submitted) {
             return;
         }
 
-        $question = collect($this->questions)->firstWhere('id', (int) $questionId);
-        if (!$question || !$question->options->contains('id', (int) $optionId)) {
-            return; // soal/opsi bukan bagian dari kuis ini
-        }
+        // Seluruh pengecekan + penulisan berlangsung dalam SATU transaksi dengan baris attempt terkunci (FOR UPDATE), sama
+        // seperti gradeAttempt(). Tanpa itu, selectOption paralel yang lolos cek "attempt belum selesai" sebelum penilaian
+        // commit bisa menulis SESUDAH penilaian: jawaban berubah setelah dinilai (is_correct/skor basi) atau terbentuk baris
+        // ganda untuk soal yang sama. Dengan kunci, penulisan per attempt berurutan dan menunggu penilaian yang sedang berjalan.
+        DB::transaction(function () use ($questionId, $optionId) {
+            $attempt = $this->openAttempt(true);
+            if (!$attempt || $this->isTimeUp($attempt)) {
+                return;
+            }
 
-        $this->answers[$question->id] = (int) $optionId;
+            $question = collect($this->questions)->firstWhere('id', (int) $questionId);
+            if (!$question || !$question->options->contains('id', (int) $optionId)) {
+                return; // soal/opsi bukan bagian dari kuis ini
+            }
 
-        // Save answer immediately (for page refresh persistence)
-        QuizAnswer::updateOrCreate(
-            [
-                'attempt_id' => $attempt->id,
-                'question_id' => $question->id,
-            ],
-            [
-                'selected_option_id' => (int) $optionId,
-                'is_correct' => false, // Will be calculated on submit
-            ]
-        );
+            $this->answers[$question->id] = (int) $optionId;
+
+            // Save answer immediately (for page refresh persistence)
+            QuizAnswer::updateOrCreate(
+                [
+                    'attempt_id' => $attempt->id,
+                    'question_id' => $question->id,
+                ],
+                [
+                    'selected_option_id' => (int) $optionId,
+                    'is_correct' => false, // Will be calculated on submit
+                ]
+            );
+        });
     }
 
     public function timeExpired()
@@ -365,11 +435,18 @@ class QuizPlayer extends Component
             $answers = QuizAnswer::where('attempt_id', $attempt->id)
                 ->pluck('selected_option_id', 'question_id')->toArray();
 
-            foreach ($this->lockedQuestionsFor($attempt) as $question) {
-                if (empty($answers[$question->id])) {
-                    session()->flash('error', 'Mohon jawab semua pertanyaan sebelum submit.');
-                    return;
+            $missing = $this->lockedQuestionsFor($attempt)
+                ->filter(fn ($q) => empty($answers[$q->id]))
+                ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+            if ($missing) {
+                // Tanpa render ulang (render ulang me-reset navigasi Alpine). Browser diberi tahu soal mana
+                // yang belum tersimpan di server, lalu menandai dan membuka soal tersebut.
+                if (!$this->wajibRender) {
+                    $this->skipRender();
                 }
+                $this->dispatch('quiz-answers-missing', ids: $missing);
+                return;
             }
         }
 
@@ -458,6 +535,8 @@ class QuizPlayer extends Component
             return;
         }
 
+        $this->pastikanRender();
+
         $this->submitted = true;
         $this->lastAttempt = $this->currentAttempt;
         $this->showAnswers = $this->lesson->shouldShowAnswers($this->passed);
@@ -476,6 +555,8 @@ class QuizPlayer extends Component
 
     public function retryQuiz()
     {
+        $this->pastikanRender(); // sama seperti startQuiz(): layar berubah (kuis baru / pesan batas percobaan)
+
         // Selalu hitung ulang dari DB, jangan percaya properti $canRetry dari client
         if (!$this->lesson->userCanRetry(Auth::id())) {
             session()->flash('error', 'Anda telah mencapai batas maksimal percobaan.');

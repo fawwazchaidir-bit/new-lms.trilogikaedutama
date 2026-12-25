@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Concerns\MengotorisasiKursus;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonTaskSubmission;
@@ -14,7 +15,10 @@ use Illuminate\Support\Facades\Storage;
 class LessonSubmissionManager extends Component
 {
     use WithPagination;
+    use MengotorisasiKursus;
 
+    /** L-13a: dikunci; kursus yang dikelola ditetapkan server (mount), bukan payload klien. */
+    #[Locked]
     public Course $course;
     public $lessons = [];
     public $selectedLessonId = null;
@@ -34,10 +38,18 @@ class LessonSubmissionManager extends Component
         'search' => ['except' => ''],
     ];
 
+    /** L-13a: menilai tugas pelajaran = Gate `kursus.nilai-peserta` (admin, atau instruktur pemilik yang masih berperan instruktur). */
+    protected function gateKursus(): string
+    {
+        return 'kursus.nilai-peserta';
+    }
+
     public function mount(Course $course)
     {
-        $this->authorizeCourse($course);
         $this->course = $course;
+
+        // Dicek ulang di setiap request lanjutan oleh trait MengotorisasiKursus, bukan hanya saat halaman dimuat.
+        $this->otorisasiKursus();
 
         $moduleIds = CourseModule::where('course_id', $this->course->id)->pluck('id');
         $this->lessons = Lesson::whereIn('module_id', $moduleIds)
@@ -49,18 +61,6 @@ class LessonSubmissionManager extends Component
         $this->selectedLessonId = $this->lessons->contains('id', (int) $requested)
             ? (int) $requested
             : $this->lessons->first()?->id;
-    }
-
-    // Kepemilikan dicek ulang di setiap request lanjutan, bukan hanya saat halaman dimuat.
-    public function hydrate(): void
-    {
-        $this->authorizeCourse($this->course);
-    }
-
-    private function authorizeCourse(Course $course): void
-    {
-        $user = auth()->user();
-        abort_unless($user && ($user->hasRole('admin') || $course->instructor_id === $user->id), 403, 'Unauthorized action.');
     }
 
     /** Kiriman tugas hanya dari lesson tugas milik kursus ini. */

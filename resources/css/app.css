@@ -317,3 +317,34 @@ section {
 .dark .course-card-title {
     color: white;
 }
+
+/* Paket E (E4): bar beli ponsel. Disembunyikan sampai tombol beli hero keluar layar (resources/js/program-page.js).
+   `visibility` ikut dianimasikan supaya tautan di dalamnya tidak bisa difokus saat bar tidak terlihat. */
+@layer components {
+    .buy-bar {
+        transform: translateY(100%);
+        visibility: hidden;
+        transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    }
+
+    .buy-bar[data-visible="true"] {
+        transform: none;
+        visibility: visible;
+        transition-delay: 0s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .buy-bar {
+            transition: none;
+        }
+    }
+}
+
+/* Paket E (E2): banner persetujuan duduk DI ATAS bar tombol utama yang menempel di bawah layar (bar beli program, Lanjut,
+   Bayar): tracking.js mengukur elemen [data-sticky-cta] di semua halaman dan mengisi --buy-bar-offset dengan tingginya
+   (0 bila tidak ada/tersembunyi), jadi keduanya tidak bertumpuk. */
+@layer components {
+    .consent-banner {
+        bottom: var(--buy-bar-offset, 0px);
+    }
+}

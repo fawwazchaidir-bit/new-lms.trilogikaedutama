@@ -32,15 +32,43 @@ class AssignmentGradedNotification extends Notification implements ShouldQueue
     }
 
     /**
+     * Nilai dalam teks Indonesia ("87,5", "90"), atau null bila instruktur belum mengisi nilai (mis. hanya meminta revisi).
+     */
+    private function scoreLabel(): ?string
+    {
+        $score = $this->submission->score;
+
+        if ($score === null || $score === '') {
+            return null;
+        }
+
+        return rtrim(rtrim(number_format((float) $score, 2, ',', ''), '0'), ',');
+    }
+
+    private function needsRevision(): bool
+    {
+        return $this->submission->status === 'revision';
+    }
+
+    /**
      * Get the mail representation of the notification.
+     *
+     * Tugas di LMS ini adalah tugas akhir per kursus: Submission hanya punya course_id dan kolom score (tidak ada
+     * lesson atau grade). Versi sebelumnya membaca $submission->lesson dan ->grade sehingga gagal dirender di worker.
      */
     public function toMail(object $notifiable): MailMessage
     {
+        $courseTitle = $this->submission->course->title;
+
         return (new MailMessage)
-            ->subject('Nilai Tugas: ' . $this->submission->lesson->title)
+            ->subject(($this->needsRevision() ? 'Tugas Perlu Direvisi: ' : 'Nilai Tugas: ') . $courseTitle)
             ->view('emails.assignment-graded', [
                 'student' => $notifiable,
                 'submission' => $this->submission,
+                'course' => $this->submission->course,
+                'score' => $this->submission->score !== null ? (float) $this->submission->score : null,
+                'scoreLabel' => $this->scoreLabel(),
+                'needsRevision' => $this->needsRevision(),
             ]);
     }
 
@@ -51,10 +79,17 @@ class AssignmentGradedNotification extends Notification implements ShouldQueue
      */
     public function toArray(object $notifiable): array
     {
+        $course = $this->submission->course;
+        $scoreLabel = $this->scoreLabel();
+
+        $message = $this->needsRevision()
+            ? 'Tugas akhir ' . $course->title . ' perlu direvisi'
+            : 'Tugas akhir ' . $course->title . ' telah dinilai' . ($scoreLabel !== null ? ': ' . $scoreLabel : '');
+
         return [
             'title' => 'Tugas Dinilai',
-            'message' => 'Tugas ' . $this->submission->lesson->title . ' telah dinilai: ' . $this->submission->grade,
-            'url' => route('classroom.show', [$this->submission->course->slug, $this->submission->lesson->id]),
+            'message' => $message,
+            'url' => route('classroom.show', $course->slug),
             'type' => 'grade'
         ];
     }

@@ -15,6 +15,15 @@ class ApiAuthLoginTest extends TestCase
 
     private const URL = '/api/v1/auth';
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Paket D (D7): dua tes GET di bawah mengandalkan rute GET lama masih menyala. Pasang eksplisit supaya tidak tergantung
+        // pada API_AUTH_ALLOW_GET di shell atau .env pengembang (phpunit.xml juga mengunci kunci ini).
+        config(['services.api_auth.allow_get' => true]);
+    }
+
     // password default UserFactory = "password"
 
     public function test_unknown_email_returns_401_not_500(): void

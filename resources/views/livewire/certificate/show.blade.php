@@ -83,7 +83,7 @@
                 <tr>
                     <td align="center" style="padding-bottom: 15px;">
                         <h1 class="text-center bold blue-text" style="font-size: 30pt; margin: 0;">
-                            {{ $certificate->user->name }}
+                            {{ $certificate->user?->name }}
                         </h1>
                     </td>
                 </tr>
@@ -99,7 +99,7 @@
                 <tr>
                     <td align="center" style="padding-bottom: 15px;">
                         <h1 class="text-center bold blue-text" style="font-size: 20pt; margin: 0;">
-                            {{ $certificate->course->title }}
+                            {{ $certificate->course?->title }}
                         </h1>
                     </td>
                 </tr>
@@ -166,9 +166,12 @@
                     <td align="center" style="width: 33%; vertical-align: bottom;">
 
                         @if(isset($isPdf) && $isPdf)
-                            <img src="data:image/png;base64, {{ base64_encode(QrCode::format('png')->size(100)->color(30, 41, 59)->generate(route('certificate.validate', $certificate->uuid))) }}"
-                                style="width: 80px; height: 80px;">
+                            {{-- Paket D2: PNG digambar dengan GD (App\Support\QrPng), tanpa imagick. Html2Pdf tidak bisa memakai
+                                 data URI SVG. Ukuran 90px sudah termasuk zona tenang putih di dalam gambar. --}}
+                            <img src="{{ \App\Support\QrPng::dataUri($validationUrl ?? route('certificate.validate', $certificate->uuid)) }}"
+                                style="width: 90px; height: 90px;">
                         @else
+                            {{-- Halaman web: SVG (format bawaan simple-qrcode), tidak butuh imagick. --}}
                             {!! QrCode::size(80)->color(30, 41, 59)->generate(route('certificate.validate', $certificate->uuid)) !!}
                         @endif
 

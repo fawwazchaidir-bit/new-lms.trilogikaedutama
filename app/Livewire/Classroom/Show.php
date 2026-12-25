@@ -8,11 +8,14 @@ use App\Models\LessonProgress;
 use App\Models\QuizAttempt;
 use App\Models\PostTest;
 use App\Models\LessonTaskSubmission;
+use App\Support\AksesKelas;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Computed;
 
 class Show extends Component
 {
@@ -39,22 +42,88 @@ class Show extends Component
     #[Locked] public ?LessonTaskSubmission $studentSubmission = null;
     public string $successMessage = '';
 
+    /** Paket E (E17): tanggal habisnya masa akses peserta ini (Y-m-d H:i:s UTC) bila enrollment-nya sudah kedaluwarsa. */
+    #[Locked] public ?string $accessExpiredAt = null;
+
+    /** E17: batas akses peserta ini (Y-m-d H:i:s UTC) bila berbatas; dan apakah sudah di dalam jendela perpanjangan. */
+    #[Locked] public ?string $accessUntil = null;
+    #[Locked] public bool $canRenew = false;
+
+    /**
+     * Setiap permintaan Livewire berikutnya (klik "selesai", kirim tugas, dst.) memeriksa ulang akses dari database: tab yang
+     * masih terbuka setelah masa akses habis (atau enrollment dibatalkan) tidak boleh terus menyimpan progres atau tugas.
+     */
+    public function hydrate(): void
+    {
+        // N5: pratinjau staf juga diperiksa ulang di SETIAP permintaan. Snapshot milik staf yang dipakai ulang (replay), kursus yang
+        // kembali menjadi draf di tengah sesi, kepemilikan yang berpindah, atau peran yang dicabut tidak boleh terus membuka kelas.
+        // Model kursus dimuat ulang dari basis data oleh Livewire, jadi status dan instructor_id yang dibaca adalah yang terbaru.
+        if ($this->isPreviewMode) {
+            abort_unless(Gate::allows('kursus.lihat-kelas', $this->course), 403);
+        }
+
+        if ($this->isEnrolled && ! $this->isPreviewMode) {
+            abort_unless(
+                \App\Models\Enrollment::userHasAccess(auth()->id(), $this->course->id),
+                403,
+                $this->course->renewableInLms()
+                    ? 'Masa akses kelas ini sudah berakhir. Muat ulang halaman untuk memperpanjang akses.'
+                    : 'Masa akses kelas ini sudah berakhir. Hubungi admin untuk perpanjangan.'
+            );
+        }
+    }
+
+    /** Tolak akses ke bagian kelas: pesan khusus bila masa akses habis, selain itu pesan umum. Arahkan ke halaman program (tombol beli/perpanjang). */
+    private function denyAccess(string $generic)
+    {
+        $renewable = $this->course->renewableInLms();
+
+        session()->flash('error', $this->accessExpiredAt
+            ? ($renewable
+                ? 'Masa akses kelas berakhir pada '.\Illuminate\Support\Carbon::parse($this->accessExpiredAt, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y').'. Perpanjang akses untuk melanjutkan belajar.'
+                : \App\Support\AccessRenewal::adminMessage(\Illuminate\Support\Carbon::parse($this->accessExpiredAt, 'UTC')))
+            : $generic);
+
+        // L-9: halaman program kursus yang tidak terbit 404; peserta yang aksesnya habis di kursus seperti itu diantar ke dasbor.
+        return redirect()->to($this->accessExpiredAt ? \App\Support\AccessRenewal::landingUrl($this->course) : route('courses.show', $this->course->slug));
+    }
+
     public function mount(Course $course, $lesson = null)
     {
         $this->course = $course;
         $userId = auth()->id();
         $user = auth()->user();
 
-        // Admin/Instructor can preview any lesson without enrollment
-        if ($user && $user->hasRole(['admin', 'instructor'])) {
+        // N5: staf membuka kelas lewat Gate `kursus.lihat-kelas` (admin: semua kursus; instruktur: kursus miliknya atau yang sudah tayang).
+        // Staf yang ditolak dan tidak punya enrollment mendapat 403 (tanpa membaca apa pun dari kursus); yang punya enrollment
+        // belajar sebagai peserta (progres dicatat). Peserta memakai aturan enrollment yang sudah ada.
+        $akses = AksesKelas::untuk($user, $course);
+        abort_if($akses === AksesKelas::DITOLAK, 403, 'Anda tidak berwenang membuka kelas ini.');
+
+        if ($akses === AksesKelas::STAF) {
             $this->isPreviewMode = true;
             $this->isEnrolled = true; // Treat as enrolled for UI purposes
         } else {
             // Check if already enrolled
-            $this->isEnrolled = \App\Models\Enrollment::where('user_id', $userId)
+            $enrollment = \App\Models\Enrollment::where('user_id', $userId)
                 ->where('course_id', $this->course->id)
                 ->grantsAccess()
-                ->exists();
+                ->first();
+            $this->isEnrolled = $enrollment !== null;
+
+            // E17: "Akses berlaku s.d. {tanggal}" di halaman kelas, dan tombol Perpanjang Akses bila tinggal <= jendela perpanjangan.
+            if ($enrollment?->expires_at) {
+                $this->accessUntil = $enrollment->expires_at->copy()->timezone('UTC')->format('Y-m-d H:i:s');
+                $this->canRenew = $enrollment->inRenewalWindow();
+            }
+
+            // E17: terdaftar tetapi masa aksesnya habis -> materi terkunci (pratinjau tetap), pesan memuat tanggal habisnya.
+            if (! $this->isEnrolled && $userId) {
+                $this->accessExpiredAt = \App\Models\Enrollment::where('user_id', $userId)
+                    ->where('course_id', $this->course->id)
+                    ->expired()
+                    ->value('expires_at')?->copy()->timezone('UTC')->format('Y-m-d H:i:s');
+            }
         }
 
         // Check pre-test completion status early (needed for lesson accessibility)
@@ -72,8 +141,7 @@ class Show extends Component
         // Check if viewing final assignment page
         if ($lesson === 'final-assignment') {
             if (!$this->isEnrolled) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses tugas akhir.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses tugas akhir.');
             }
 
             if (!$this->course->submission_enabled) {
@@ -87,7 +155,7 @@ class Show extends Component
             // Still load progress for sidebar
             if ($userId) {
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
             }
@@ -97,8 +165,7 @@ class Show extends Component
         // Check if viewing Post-Test page
         if ($lesson === 'post-test') {
             if (!$this->isEnrolled) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses Post-Test.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses Post-Test.');
             }
 
             $this->postTest = $this->course->postTest;
@@ -107,11 +174,11 @@ class Show extends Component
                 return redirect()->route('classroom.show', $this->course->slug);
             }
 
-            // Check if all lessons are completed (except for admin/instructor)
-            if ($userId && !$user->hasRole(['admin', 'instructor'])) {
-                $totalLessons = $this->course->lessons->count();
+            // Check if all lessons are completed (kecuali staf dalam mode pratinjau)
+            if ($userId && ! $this->isPreviewMode) {
+                $totalLessons = $this->orderedLessons->count();
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
                 $completedLessons = count(array_filter($this->progress));
@@ -128,7 +195,7 @@ class Show extends Component
             // Still load progress for sidebar
             if ($userId) {
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
             }
@@ -138,8 +205,7 @@ class Show extends Component
         // Check if viewing Pre-Test page
         if ($lesson === 'pre-test') {
             if (!$this->isEnrolled) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses Pre-Test.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses Pre-Test.');
             }
 
             $this->preTest = $this->course->preTest;
@@ -154,7 +220,7 @@ class Show extends Component
             // Still load progress for sidebar
             if ($userId) {
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
             }
@@ -169,17 +235,11 @@ class Show extends Component
             if ($userId && $this->isEnrolled) {
                 // Load progress first
                 $this->progress = LessonProgress::where('user_id', $userId)
-                    ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                    ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                     ->pluck('is_completed', 'lesson_id')
                     ->toArray();
 
-                $allLessons = Lesson::whereHas('module', function ($q) {
-                    $q->where('course_id', $this->course->id);
-                })
-                    ->with('module')
-                    ->get()
-                    ->sortBy([['module.order', 'asc'], ['order', 'asc']])
-                    ->values();
+                $allLessons = $this->orderedLessons;
 
                 if (!$this->isLessonAccessible($this->activeLesson, $allLessons, $this->progress)) {
                     // Check if the block is due to pre-test not completed
@@ -219,7 +279,7 @@ class Show extends Component
                     // Load progress for sidebar
                     if ($userId) {
                         $this->progress = LessonProgress::where('user_id', $userId)
-                            ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                            ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                             ->pluck('is_completed', 'lesson_id')
                             ->toArray();
                     }
@@ -238,8 +298,7 @@ class Show extends Component
         if (!$this->isEnrolled) {
             // If strictly not enrolled, check if active lesson allows preview
             if ($this->activeLesson && !$this->activeLesson->is_preview) {
-                session()->flash('error', 'Anda harus bergabung ke course ini untuk mengakses materi ini.');
-                return redirect()->route('courses.show', $this->course->slug);
+                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses materi ini.');
             }
             // If it is a preview, allow access but maybe show a banner?
         }
@@ -248,7 +307,7 @@ class Show extends Component
         // For now, only load progress if logged in.
         if ($userId) {
             $this->progress = LessonProgress::where('user_id', $userId)
-                ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                 ->pluck('is_completed', 'lesson_id')
                 ->toArray();
         }
@@ -407,13 +466,22 @@ class Show extends Component
         $userId = auth()->id();
         if ($userId) {
             $this->progress = LessonProgress::where('user_id', $userId)
-                ->whereIn('lesson_id', $this->course->lessons->pluck('id'))
+                ->whereIn('lesson_id', $this->orderedLessons->pluck('id'))
                 ->pluck('is_completed', 'lesson_id')
                 ->toArray();
         }
     }
 
-    public function toggleComplete()
+    /**
+     * Tandai selesai / batalkan lesson aktif.
+     *
+     * @param  bool|null  $complete  keadaan tujuan yang dilihat siswa saat menekan tombol (true = "Mark Complete",
+     *                               false = "Completed"). Livewire menggabungkan klik-klik dalam 5 ms menjadi SATU permintaan
+     *                               berisi beberapa panggilan, jadi klik ganda cepat pada toggle murni menyelesaikan lalu
+     *                               langsung membatalkan. Dengan keadaan tujuan, panggilan kedua menjadi no-op (idempoten).
+     *                               null = toggle murni (perilaku lama untuk pemanggil lain).
+     */
+    public function toggleComplete(?bool $complete = null)
     {
         if (!$this->activeLesson)
             return;
@@ -451,7 +519,15 @@ class Show extends Component
             }
         }
 
-        if (isset($this->progress[$lessonId]) && $this->progress[$lessonId]) {
+        $isCompleted = isset($this->progress[$lessonId]) && $this->progress[$lessonId];
+
+        // Sudah di keadaan yang dituju tombol (mis. klik kedua dari klik ganda): tidak ada yang perlu diubah.
+        // Dibandingkan dengan keadaan yang dilihat siswa (Blade memakai isset pada $progress), sama dengan label tombol.
+        if ($complete !== null && $complete === isset($this->progress[$lessonId])) {
+            return;
+        }
+
+        if ($isCompleted) {
             // Mark incomplete
             LessonProgress::where('user_id', $userId)->where('lesson_id', $lessonId)->delete();
             unset($this->progress[$lessonId]);
@@ -475,8 +551,17 @@ class Show extends Component
 
     public function checkCourseCompletion()
     {
+        // E17: hanya peserta yang aksesnya berlaku (atau admin/instruktur di mode pratinjau, yang tidak punya sertifikat sendiri) yang
+        // boleh memicu penerbitan. Peserta yang aksesnya habis dan membuka pelajaran pratinjau tidak boleh menerbitkan sertifikat baru.
+        if (! $this->isEnrolled || $this->isPreviewMode) {
+            return;
+        }
+
         $certService = app(\App\Services\CertificateService::class);
         $userId = auth()->id();
+
+        // E12-1: hitung ulang nilai akhir peserta yang belum bersertifikat sebelum memeriksa kelayakan (kuis yang diperbaiki terhitung).
+        $certService->refreshGradeBeforeIssue($userId, $this->course->id);
 
         if ($certService->hasCompletedCourse($userId, $this->course->id)) {
             // Generate or retrieve certificate
@@ -506,11 +591,7 @@ class Show extends Component
         if (!$this->activeLesson)
             return null;
 
-        $allLessons = $this->course->lessons()
-            ->orderBy('course_modules.order')
-            ->orderBy('lessons.order')
-            ->select('lessons.*')
-            ->get();
+        $allLessons = $this->orderedLessons;
 
         $currentIndex = $allLessons->search(function ($lesson) {
             return $lesson->id === $this->activeLesson->id;
@@ -528,11 +609,7 @@ class Show extends Component
         if (!$this->activeLesson)
             return null;
 
-        $allLessons = $this->course->lessons()
-            ->orderBy('course_modules.order')
-            ->orderBy('lessons.order')
-            ->select('lessons.*')
-            ->get();
+        $allLessons = $this->orderedLessons;
 
         $currentIndex = $allLessons->search(function ($lesson) {
             return $lesson->id === $this->activeLesson->id;
@@ -543,6 +620,77 @@ class Show extends Component
         }
 
         return $allLessons[$currentIndex + 1];
+    }
+
+    /**
+     * Daftar lesson kursus dalam urutan belajar, TANPA kolom `content`.
+     * Satu query per request (di-cache oleh #[Computed]). Sebelumnya daftar ini
+     * diambil ulang 6-7x per halaman lengkap dengan isi materi (bisa puluhan MB).
+     */
+    #[Computed]
+    public function orderedLessons()
+    {
+        return Lesson::query()
+            ->select([
+                'lessons.id', 'lessons.module_id', 'lessons.title', 'lessons.slug',
+                'lessons.type', 'lessons.duration', 'lessons.is_preview', 'lessons.order',
+            ])
+            ->join('course_modules', 'course_modules.id', '=', 'lessons.module_id')
+            ->where('course_modules.course_id', $this->course->id)
+            ->orderBy('course_modules.order')
+            ->orderBy('lessons.order')
+            ->orderBy('lessons.id')
+            ->get();
+    }
+
+    /**
+     * Modul + lesson untuk sidebar: 2 query total (bukan 1 query per modul).
+     */
+    #[Computed]
+    public function modulesWithLessons()
+    {
+        $lessonsByModule = $this->orderedLessons->groupBy('module_id');
+
+        return $this->course->modules()
+            ->orderBy('order')
+            ->get(['id', 'course_id', 'title', 'order'])
+            ->each(fn ($module) => $module->setRelation('lessons', $lessonsByModule->get($module->id, collect())));
+    }
+
+    /**
+     * Rekomendasi kursus di modal kelulusan: sekategori yang belum diikuti, dilengkapi kursus terpopuler
+     * sampai 3. Logika sama dengan Course\Completion::loadRecommendedCourses(), tetapi mengembalikan model
+     * Eloquent (bukan array) karena view memakai $recCourse->slug / ->category. Hanya dipanggil dari render()
+     * saat modal tampil, jadi tidak menambah query pada render biasa.
+     */
+    #[Computed]
+    public function recommendedCourses()
+    {
+        $excludeIds = \App\Models\Enrollment::where('user_id', auth()->id())
+            ->pluck('course_id')
+            ->push($this->course->id)
+            ->all();
+
+        $recommended = Course::with('category')
+            ->where('category_id', $this->course->category_id)
+            ->whereNotIn('id', $excludeIds)
+            ->where('status', 'published')
+            ->take(3)
+            ->get();
+
+        if ($recommended->count() < 3) {
+            $popular = Course::with('category')
+                ->whereNotIn('id', array_merge($excludeIds, $recommended->pluck('id')->all()))
+                ->where('status', 'published')
+                ->withCount('enrollments')
+                ->orderBy('enrollments_count', 'desc')
+                ->take(3 - $recommended->count())
+                ->get();
+
+            $recommended = $recommended->concat($popular);
+        }
+
+        return $recommended;
     }
 
     /**
@@ -584,18 +732,13 @@ class Show extends Component
     public function render()
     {
         // Get all lessons in order for accessibility checking
-        $allLessons = Lesson::whereHas('module', function ($q) {
-            $q->where('course_id', $this->course->id);
-        })
-            ->with('module')
-            ->get()
-            ->sortBy([['module.order', 'asc'], ['order', 'asc']])
-            ->values();
+        $allLessons = $this->orderedLessons;
 
         return view('livewire.classroom.show', [
             'previousLesson' => $this->previousLesson,
             'nextLesson' => $this->nextLesson,
             'allLessons' => $allLessons,
+            'recommendedCourses' => $this->showCompletionModal ? $this->recommendedCourses : collect(),
         ]);
     }
 }

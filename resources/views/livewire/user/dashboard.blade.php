@@ -112,8 +112,10 @@
                             <article
                                 class="group overflow-hidden rounded-2xl bg-gray-50 transition duration-300 hover:-translate-y-0.5 hover:bg-maroon-50/40">
                                 <div class="grid grid-cols-1 md:grid-cols-[13rem_minmax(0,1fr)]">
+                                    {{-- L-12: thumbnail kursus berbentuk persegi 1:1 (sama dengan katalog dan beranda). Kotak ikut rasio, tidak lagi melar
+                                         mengikuti tinggi kartu; di ponsel kecil dan di kiri atas supaya layar pertama tidak habis. --}}
                                     <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
-                                        class="relative block h-full min-h-[10rem] overflow-hidden">
+                                        class="relative mx-5 mt-4 block aspect-square w-36 self-start overflow-hidden rounded-xl md:mx-0 md:mt-0 md:w-full md:rounded-none">
                                         @if($enrollment->course->thumbnail)
                                             <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
                                                 alt="Thumbnail {{ $enrollment->course->title }}"
@@ -144,6 +146,25 @@
                                                 {{ $progress }}%
                                             </span>
                                         </div>
+
+                                        @if($enrollment->expires_at)
+                                            <p class="mt-2 text-xs font-medium {{ $enrollment->isExpired() ? 'text-red-700' : 'text-slate-blue' }}" data-access-until>
+                                                {{ $enrollment->isExpired() ? 'Masa akses berakhir pada' : 'Akses berlaku s.d.' }}
+                                                {{ $enrollment->expires_at->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}
+                                            </p>
+                                        @endif
+
+                                        @php
+                                            $renewOffer = \App\Support\AccessRenewal::offer($enrollment, $enrollment->course);
+                                        @endphp
+                                        @if($renewOffer === \App\Support\AccessRenewal::OFFER_ADMIN)
+                                            <p class="mt-1 text-xs font-medium text-slate-blue" data-access-admin>
+                                                {{ \App\Support\AccessRenewal::adminMessage($enrollment->expires_at) }}
+                                                @if($adminUrl = \App\Support\AccessRenewal::adminUrl($enrollment->course))
+                                                    <a href="{{ $adminUrl }}" target="_blank" rel="noopener" data-contact-admin class="font-semibold text-primary underline">Hubungi Admin</a>
+                                                @endif
+                                            </p>
+                                        @endif
 
                                         <p class="mt-3 text-sm text-slate-blue">
                                             {{ $completedLessons }}/{{ $totalLessons }} materi selesai.
@@ -178,10 +199,25 @@
                                                 {{ $progress >= 100 ? 'Kelas sudah tuntas, cek bagian sertifikat di bawah.' : 'Lanjutkan materi terakhir untuk menambah progres.' }}
                                             </p>
 
+                                            @if($renewOffer === \App\Support\AccessRenewal::OFFER_ADMIN && $enrollment->isExpired())
+                                            {{-- L-9: kursus tidak dapat diperpanjang di LMS: tanpa tombol; teks dan tautan hubungi admin ada di atas. --}}
+                                            @elseif($enrollment->isExpired())
+                                            <a href="{{ route('checkout.show', $enrollment->course->slug) }}" data-renew-access
+                                                class="inline-flex items-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px">
+                                                Perpanjang akses
+                                            </a>
+                                            @else
                                             <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
                                                 class="inline-flex items-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                                                 Lanjutkan belajar
                                             </a>
+                                            @if($enrollment->inRenewalWindow() && $renewOffer === \App\Support\AccessRenewal::OFFER_RENEW)
+                                            <a href="{{ route('checkout.show', $enrollment->course->slug) }}" data-renew-access
+                                                class="ml-2 inline-flex items-center whitespace-nowrap rounded-lg border border-primary px-4 py-2 text-sm font-medium text-primary transition duration-200 hover:bg-maroon-50 active:translate-y-px">
+                                                Perpanjang akses
+                                            </a>
+                                            @endif
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -296,7 +332,10 @@
                         @endphp
 
                         <article class="flex h-full flex-col overflow-hidden rounded-2xl bg-gray-50">
-                            <a href="{{ route('classroom.show', $enrollment->course->slug) }}" class="relative block h-36 overflow-hidden">
+                            {{-- L-12: kotak persegi 1:1 (bukan h-36 yang memotong atas-bawah); di ponsel kecil di kiri atas, di layar lebar selebar kartu. shrink-0: kartu ini
+                                 kolom flex setinggi baris grid, tanpa shrink-0 kotak menyusut tingginya dan tidak lagi persegi. --}}
+                            <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
+                                class="relative mx-4 mt-4 block aspect-square w-36 shrink-0 overflow-hidden rounded-xl md:mx-0 md:mt-0 md:w-full md:rounded-none">
                                 @if($enrollment->course->thumbnail)
                                     <img src="{{ Storage::url($enrollment->course->thumbnail) }}"
                                         alt="Thumbnail {{ $enrollment->course->title }}"
@@ -320,6 +359,12 @@
                                     {{ $enrollment->course->title }}
                                 </h3>
                                 <p class="mt-2 text-sm text-slate-blue">Program sudah kamu selesaikan. Cek sertifikat untuk bukti kelulusan.</p>
+                                @if($enrollment->expires_at)
+                                    <p class="mt-1 text-xs text-slate-blue" data-access-until>
+                                        {{ $enrollment->isExpired() ? 'Masa akses materi berakhir pada' : 'Akses materi berlaku s.d.' }}
+                                        {{ $enrollment->expires_at->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}. Sertifikat tetap bisa dibuka.
+                                    </p>
+                                @endif
 
                                 <div class="mt-auto pt-4">
                                     @if($certificate)

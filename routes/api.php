@@ -2,6 +2,7 @@
 
 // use App\Http\Controllers\Api\CertificateApiController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Middleware\DeprecatedApiAuthGet;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,7 +16,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // 1. Public Routes (No Auth / User Login)
-    Route::get('/auth', [AuthController::class, 'login'])->middleware('throttle:5,1');   // DEPRECATED: password di URL
+    // DEPRECATED: password di URL. DeprecatedApiAuthGet WAJIB berjalan sebelum throttle (prioritasnya diatur di bootstrap/app.php;
+    // lihat penjelasan di kelasnya). Rute ini dihapus di PR lanjutan D7.
+    Route::get('/auth', [AuthController::class, 'login'])->middleware([DeprecatedApiAuthGet::class, 'throttle:5,1']);
     Route::post('/auth', [AuthController::class, 'login'])->middleware('throttle:5,1');
     
     // Route::get('certificates/validate/{uuid}', [CertificateApiController::class, 'validate'])
@@ -28,6 +31,12 @@ Route::prefix('v1')->group(function () {
         Route::post('enroll', [App\Http\Controllers\Api\EnrollmentApiController::class, 'store'])
             ->name('api.enroll.store');
     
+        // Paket E (E13): kode alumni untuk checkout web utama (tanpa data pribadi; dibatasi 60/menit per IP, satu penghitung untuk kedua rute).
+        Route::post('alumni-codes/validate', [App\Http\Controllers\Api\AlumniCodeApiController::class, 'validateCode'])
+            ->middleware('throttle:60,1,alumni-codes')->name('api.alumni-codes.validate');
+        Route::post('alumni-codes/redeem', [App\Http\Controllers\Api\AlumniCodeApiController::class, 'redeem'])
+            ->middleware('throttle:60,1,alumni-codes')->name('api.alumni-codes.redeem');
+
         // Reset Password from Main Web
         Route::post('reset-password', [App\Http\Controllers\Api\EnrollmentApiController::class, 'resetPassword'])
             ->name('api.reset-password');

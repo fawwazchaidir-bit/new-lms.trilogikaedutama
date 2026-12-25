@@ -1,4 +1,9 @@
 <div>
+    @php
+        // L-11: sebelum percobaan dibuat, $questions kosong (bank tidak dimuat): tampilkan jumlah soal PER PESERTA, bukan jumlah bank.
+        // Sesudah percobaan dibuat, jumlah snapshot yang dipakai (juga di penghitung "x/y soal dijawab").
+        $soalCount = ($currentAttempt || $submitted) ? $questions->count() : $preTest->questionsPerAttempt();
+    @endphp
     @if (session()->has('error'))
         <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">
             {{ session('error') }}
@@ -12,7 +17,7 @@
             <p class="text-sm text-gray-600 mt-1">{{ $preTest->description }}</p>
         @endif
         <div class="flex items-center gap-4 mt-2 text-sm text-gray-500">
-            <span>{{ $questions->count() }} Soal</span>
+            <span>{{ $soalCount }} Soal</span>
             @if($preTest->duration_minutes)
                 <span>Durasi: {{ $preTest->duration_minutes }} menit</span>
             @endif
@@ -158,7 +163,7 @@
             </div>
 
             <h3 class="text-xl font-bold text-gray-900 mb-2">Siap Mengerjakan Pre-Test?</h3>
-            <p class="text-gray-500 mb-1">{{ $questions->count() }} soal pilihan ganda</p>
+            <p class="text-gray-500 mb-1">{{ $soalCount }} soal pilihan ganda</p>
             <p class="text-sm text-amber-600 mb-6">Pre-Test ini untuk mengukur pemahaman awal Anda sebelum memulai course.
             </p>
 

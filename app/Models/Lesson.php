@@ -18,18 +18,22 @@ class Lesson extends Model
         'duration',
         'order',
         'is_preview',
+        'is_bonus',
         'passing_score',
         'quiz_retry_policy',
         'quiz_max_attempts',
         'quiz_time_limit',
         'quiz_complete_on',
         'quiz_shuffle_questions',
+        'quiz_questions_per_attempt',
         'quiz_show_answers',
     ];
 
     protected $casts = [
         'is_preview' => 'boolean',
+        'is_bonus' => 'boolean',
         'quiz_shuffle_questions' => 'boolean',
+        'quiz_questions_per_attempt' => 'integer',
     ];
 
     public function module()
@@ -45,6 +49,11 @@ class Lesson extends Model
     public function questions()
     {
         return $this->hasMany(Question::class)->orderBy('order');
+    }
+
+    public function quizQuestionCount(int $bankSize): int
+    {
+        return min($bankSize, $this->quiz_questions_per_attempt ?? $bankSize);
     }
 
     public function quizAttempts()

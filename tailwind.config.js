@@ -9,6 +9,7 @@ export default {
     darkMode: 'class',
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
+        './vendor/livewire/livewire/src/Features/SupportPagination/views/*.blade.php',
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
     ],
@@ -17,11 +18,26 @@ export default {
         extend: {
             fontFamily: {
                 sans: ['Inter', 'sans-serif', ...defaultTheme.fontFamily.sans],
+                // Paket E: halaman program + checkout Desain D memakai Plus Jakarta Sans (dimuat hanya di layout program).
+                jakarta: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
             },
             colors: {
                 primary: '#8C1C1C',
                 // primary: '#2F73F2',
                 secondary: '#102C46',
+                // Paket E (Desain D): warna halaman program dan checkout. primary/secondary tetap milik LMS.
+                cta: { DEFAULT: '#CD4400', dark: '#B33B00' },
+                'primary-dark': '#6E1414',
+                'primary-tint': '#F9E3E3',
+                ink: '#070D1B',
+                body: '#263347',
+                muted: '#596474',
+                line: '#D8DEE5',
+                'soft-gray': '#F3F5F7',
+                'soft-rose': '#FDEDF0',
+                'soft-rose-2': '#FEF0F2',
+                'soft-blue': '#E5EDF5',
+                'rose-line': '#EAC2CB',
                 'electric-aqua': '#46C4FF',
                 'light-yellow': '#FFE15A',
                 'aquamarine': '#7DF9C2',

@@ -92,7 +92,15 @@
     </div>
 
     <!-- Modules List -->
-    @forelse($course->modules()->orderBy('order')->get() as $module)
+    @forelse($course->modules as $module)
+        @php
+            // Hitungan soal Post-Test per modul datang dari SATU kueri agregat (moduleQuestionCounts), bukan per modul.
+            $qc = $moduleQuestionCounts[$module->id] ?? ['aktif' => 0, 'arsip' => 0];
+            $postTestUrl = route('admin.courses.post-test', $course);
+            $blockedMessage = $qc['aktif'] > 0 ? \App\Livewire\Admin\CourseCurriculum::moduleBlockedMessage($module->title, $qc['aktif']) : null;
+            $deleteModuleConfirm = 'Hapus modul "'.$module->title.'" beserta '.$module->lessons->count().' pelajarannya? Tindakan ini tidak dapat dibatalkan.'
+                .($qc['arsip'] > 0 ? "\n\n{$qc['arsip']} soal arsip dari UK ini tetap tersimpan untuk riwayat nilai." : '');
+        @endphp
         <div wire:key="module-{{ $module->id }}"
             class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <!-- Module Header -->
@@ -105,6 +113,11 @@
                         </div>
                         <div>
                             <h3 class="font-bold text-gray-900 text-lg">{{ $module->title }}</h3>
+                            @if($qc['aktif'] > 0)
+                                <a href="{{ $postTestUrl }}" data-modul-dipakai
+                                    class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100 text-amber-700 hover:underline"
+                                    title="Buka Post-Test kursus ini">Dipakai {{ $qc['aktif'] }} soal Post-Test</a>
+                            @endif
                             <p class="text-sm text-gray-500 mt-0.5 flex items-center">
                                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -126,8 +139,14 @@
                             </svg>
                         </button>
                         <button
-                            onclick="confirm('Hapus modul ini dan semua pelajarannya?') || event.stopImmediatePropagation()"
-                            wire:click="deleteModule({{ $module->id }})"
+                            @if($qc['aktif'] > 0)
+                                {{-- Dipakai soal AKTIF: tidak ada permintaan ke server. Alasan dan tautan ke Post-Test ditampilkan sebagai
+                                     notifikasi fixed (confirm() bawaan browser tidak bisa memuat tautan). Server tetap menolak bila dipaksa. --}}
+                                type="button" data-hapus-modul-diblokir
+                                @click="$dispatch('toast', @js(['type' => 'error', 'message' => $blockedMessage, 'url' => $postTestUrl, 'urlLabel' => 'Buka Post-Test']))"
+                            @else
+                                wire:click="deleteModule({{ $module->id }})" wire:confirm="{{ $deleteModuleConfirm }}"
+                            @endif
                             class="w-10 h-10 flex items-center justify-center rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all"
                             title="Hapus Modul">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -153,7 +172,7 @@
                                                                                                                 }
                                                                                                             });
                                                                                                          ">
-                @foreach($module->lessons()->orderBy('order')->get() as $lesson)
+                @foreach($module->lessons as $lesson)
                     <div wire:key="lesson-{{ $lesson->id }}" data-lesson-id="{{ $lesson->id }}"
                         class="flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100/80 border border-gray-100 rounded-xl transition-all group">
 
@@ -225,6 +244,11 @@
                                                                                                                                                                                                                         {{ $lesson->type === 'video' ? 'bg-red-100 text-red-700' : ($lesson->type === 'document' ? 'bg-blue-100 text-blue-700' : ($lesson->type === 'task' ? 'bg-violet-100 text-violet-700' : ($lesson->type === 'text' ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-700'))) }}">
                                         {{ $lesson->type === 'task' ? 'Tugas' : ucfirst($lesson->type) }}
                                     </span>
+                                    @if($lesson->type === 'quiz' && $lesson->quiz_questions_per_attempt !== null)
+                                        <span class="text-xs text-gray-500">
+                                            {{ $lesson->quizQuestionCount($lesson->questions_count) }} dari {{ $lesson->questions_count }} soal
+                                        </span>
+                                    @endif
                                     @if($lesson->duration)
                                         <span class="text-xs text-gray-500 flex items-center">
                                             <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -289,8 +313,8 @@
                                     </path>
                                 </svg>
                             </button>
-                            <button onclick="confirm('Delete this lesson?') || event.stopImmediatePropagation()"
-                                wire:click="deleteLesson({{ $lesson->id }})"
+                            <button wire:click="deleteLesson({{ $lesson->id }})"
+                                wire:confirm="{{ 'Hapus pelajaran ini? "'.$lesson->title.'" akan dihapus.' }}"
                                 class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-all opacity-0 group-hover:opacity-100"
                                 title="Delete Lesson">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -364,6 +388,15 @@
                                 class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                 placeholder="e.g. Getting Started">
                             @error('moduleTitle') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+
+                            <label class="block text-sm font-semibold text-gray-700 mb-2 mt-4">
+                                Judul modul (English)
+                            </label>
+                            <input type="text" wire:model="moduleTitleEn" maxlength="255" data-module-title-en
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                placeholder="e.g. Getting Started">
+                            @error('moduleTitleEn') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1.5">Opsional. Dicetak di halaman 2 sertifikat di bawah judul modul; kosong = tidak dicetak.</p>
                         </div>
                         <div
                             class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
@@ -896,6 +929,26 @@
                                                     placeholder="70">
                                             </div>
 
+                                            <div>
+                                                <label for="quiz-questions-per-attempt" class="block text-sm font-medium text-gray-700 mb-1">
+                                                    Jumlah soal yang tampil per percobaan
+                                                </label>
+                                                <input id="quiz-questions-per-attempt" type="number" wire:model.live.debounce.300ms="quizQuestionsPerAttempt"
+                                                    min="1" step="1" aria-describedby="quiz-questions-per-attempt-help"
+                                                    class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                                <p id="quiz-questions-per-attempt-help" class="text-xs text-gray-500 mt-1">
+                                                    Kosongkan untuk menampilkan semua soal. Bank soal saat ini: {{ $quizBankSize }} soal.
+                                                    @if(filter_var($quizQuestionsPerAttempt, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false)
+                                                        @if((int) $quizQuestionsPerAttempt < $quizBankSize)
+                                                            Peserta mengerjakan {{ (int) $quizQuestionsPerAttempt }} soal acak setiap percobaan.
+                                                        @else
+                                                            Semua soal akan tampil.
+                                                        @endif
+                                                    @endif
+                                                </p>
+                                                @error('quizQuestionsPerAttempt') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+                                            </div>
+
                                             <!-- Time Limit -->
                                             <div>
                                                 <label class="block text-sm font-medium text-gray-700 mb-1">Batas Waktu
@@ -990,6 +1043,21 @@
                                 <div>
                                     <span class="font-medium text-gray-900">Izinkan Pratinjau Gratis</span>
                                     <p class="text-xs text-gray-500">User yang belum mendaftar dapat melihat pelajaran ini
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Paket E (E6): Bonus Toggle -->
+                            <div class="flex items-center gap-3 p-4 bg-gray-50 rounded-xl">
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" wire:model="lessonIsBonus" class="sr-only peer">
+                                    <div
+                                        class="w-11 h-6 bg-gray-300 peer-focus:ring-4 peer-focus:ring-indigo-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                                    </div>
+                                </label>
+                                <div>
+                                    <span class="font-medium text-gray-900">Pelajaran Bonus</span>
+                                    <p class="text-xs text-gray-500">Mis. paket template dokumen. Halaman program hanya menyebut "bonus" bila ada pelajaran bonus di kursus ini.
                                     </p>
                                 </div>
                             </div>

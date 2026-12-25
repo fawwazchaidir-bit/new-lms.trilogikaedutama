@@ -41,9 +41,26 @@
                 <div class="p-5 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
                     <h2 class="text-base font-bold text-gray-900 dark:text-white line-clamp-2 pr-6">{{ $course->title }}
                     </h2>
+                    {{-- Paket E (E17): batas akses, dan Perpanjang Akses bila tinggal <= jendela perpanjangan. --}}
+                    @if($accessUntil)
+                        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400" data-access-until>
+                            Akses berlaku s.d. {{ \Illuminate\Support\Carbon::parse($accessUntil, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}
+                            @if($canRenew && $course->renewableInLms())
+                                <a href="{{ route('checkout.show', $course->slug) }}" data-renew-access class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Perpanjang Akses</a>
+                            @endif
+                        </p>
+                        @if($canRenew && ! $course->renewableInLms())
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-access-admin>
+                                {{ \App\Support\AccessRenewal::adminMessage(\Illuminate\Support\Carbon::parse($accessUntil, 'UTC')) }}
+                                @if($adminUrl = \App\Support\AccessRenewal::adminUrl($course))
+                                    <a href="{{ $adminUrl }}" target="_blank" rel="noopener" data-contact-admin class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Hubungi Admin</a>
+                                @endif
+                            </p>
+                        @endif
+                    @endif
                     <div class="mt-3 w-full bg-gray-200 rounded-full h-1.5 dark:bg-gray-700">
                         @php
-                            $totalLessons = $course->lessons->count();
+                            $totalLessons = $allLessons->count();
                             $completedLessons = count($progress);
                             $percent = $totalLessons > 0 ? ($completedLessons / $totalLessons) * 100 : 0;
                         @endphp
@@ -100,7 +117,8 @@
                                             @if($hasCompletedPreTest)
                                                 ✅ Selesai
                                             @else
-                                                {{ $coursePreTest->questions->count() }} soal • 1x percobaan
+                                                {{-- L-11: jumlah soal PER PESERTA (bank Soal), bukan jumlah bank; sama dengan sidebar Post-Test. --}}
+                                                {{ $coursePreTest->questionsPerAttempt() }} soal • 1x percobaan
                                             @endif
                                         </p>
                                     </div>
@@ -108,7 +126,7 @@
                             </div>
                         @endif
 
-                        @foreach($course->modules()->orderBy('order')->get() as $module)
+                        @foreach($this->modulesWithLessons as $module)
                             <div x-data="{ open: true }">
                                 <button @click="open = !open"
                                     class="flex items-center justify-between w-full px-3 py-2 text-left text-sm font-semibold text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg group">
@@ -122,7 +140,7 @@
                                 </button>
 
                                 <div x-show="open" class="mt-1 space-y-1">
-                                    @foreach($module->lessons()->orderBy('order')->get() as $lesson)
+                                    @foreach($module->lessons as $lesson)
                                         @php
                                             $isActive = $activeLesson && $activeLesson->id === $lesson->id;
                                             $isCompleted = isset($progress[$lesson->id]);
@@ -236,10 +254,10 @@
                         @php
                             $coursePostTest = $course->postTest;
                             $hasPassedPostTest = $coursePostTest && $coursePostTest->hasUserPassed(auth()->id());
-                            $totalLessonsCount = $course->lessons->count();
+                            $totalLessonsCount = $allLessons->count();
                             $completedLessonsCount = count($progress);
                             $allLessonsCompleted = $totalLessonsCount > 0 && $completedLessonsCount >= $totalLessonsCount;
-                            $canAccessPostTest = $allLessonsCompleted || auth()->user()?->hasRole(['admin', 'instructor']);
+                            $canAccessPostTest = $allLessonsCompleted || $isPreviewMode;
                         @endphp
                         @if($coursePostTest && $coursePostTest->is_active && $isEnrolled)
                                 <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
@@ -385,7 +403,7 @@
 
                     {{-- Course Completion Button --}}
                     @php
-                        $totalLessonsCount = $course->lessons->count();
+                        $totalLessonsCount = $allLessons->count();
                         $completedLessonsCount = count($progress);
                         $progressPercent = $totalLessonsCount > 0 ? ($completedLessonsCount / $totalLessonsCount) * 100 : 0;
                         $hasCertificate = \App\Models\Certificate::where('user_id', auth()->id())
@@ -591,7 +609,7 @@
                             @endif
                         @elseif($activeLesson->type === 'document')
                             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full relative"
-                                x-data="pdfViewer()" data-src="{{ route('lesson.document', $activeLesson) }}"
+                                x-data="pdfViewer()" data-src="{{ route('lesson.document', ['lesson' => $activeLesson, 'v' => substr(md5((string) $activeLesson->content), 0, 10)]) }}"
                                 @contextmenu.prevent>
 
                                 <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
@@ -976,11 +994,26 @@
                                         @else
                                             {{-- For non-quiz, non-task lessons --}}
                                             {{-- Paket C7: komponen lessonVideo (resources/js/lesson-video.js) memantau pemutar YouTube.
-                                                 Tanpa $videoId (video unggahan/placeholder) tombol langsung aktif, seperti sebelumnya. --}}
-                                            <div x-data="lessonVideo({ videoId: @js($videoId ?? '') })">
-                                                <button wire:click="toggleComplete"
-                                                    :disabled="!canComplete && '{{ !isset($progress[$activeLesson->id]) }}'"
-                                                    :class="{ 'opacity-50 cursor-not-allowed': !canComplete && '{{ !isset($progress[$activeLesson->id]) }}' }"
+                                                 Komponen itu hanya dimuat pada lesson YouTube (@push('scripts') di cabang video di atas),
+                                                 jadi HANYA lesson YouTube yang boleh memakainya. Lesson lain (teks, dokumen, video unggahan,
+                                                 video non-YouTube) memakai x-data biasa agar tombol langsung aktif dan labelnya tampil;
+                                                 memanggil lessonVideo() di sana menghasilkan "lessonVideo is not defined" dan label kosong.
+                                                 Pada lesson YouTube, bila script komponen gagal dimuat (diblokir, aset 404, jaringan putus),
+                                                 `typeof lessonVideo` mencegah ReferenceError: tombol jatuh ke keadaan terkunci
+                                                 ("Watch to Complete"), bukan label kosong dengan tombol aktif yang melewati syarat tonton. --}}
+                                            @php
+                                                // Dihitung di server sebagai literal agar Alpine tidak menerima string kosong (dianggap "disabled").
+                                                // Lesson yang sudah selesai tidak pernah dikunci: siswa selalu bisa membatalkannya (seperti tipe lain),
+                                                // walau komponen lessonVideo YouTube selalu mulai terkunci (canComplete=false) setelah halaman dimuat.
+                                                $lessonDone = isset($progress[$activeLesson->id]);
+                                                $lockedExpr = $lessonDone ? 'false' : '!canComplete';
+                                            @endphp
+                                            <div @if(!empty($videoId)) x-data="typeof lessonVideo === 'function' ? lessonVideo({ videoId: @js($videoId) }) : { canComplete: false }" @else x-data="{ canComplete: true }" @endif>
+                                                {{-- Tombol mengirim keadaan tujuan (bukan toggle murni): Livewire menggabungkan klik ganda cepat (<5 ms) menjadi
+                                                     satu permintaan berisi dua panggilan, dan dua toggle akan menyelesaikan lalu langsung membatalkan. --}}
+                                                <button wire:click="toggleComplete({{ $lessonDone ? 'false' : 'true' }})"
+                                                    :disabled="{{ $lockedExpr }}"
+                                                    :class="{ 'opacity-50 cursor-not-allowed': {{ $lockedExpr }} }"
                                                     class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
                                                         {{ isset($progress[$activeLesson->id])
                                                             ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
@@ -996,11 +1029,20 @@
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                         </svg>
-                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'"></span>
+                                                        {{-- Teks awal dari server = keadaan awal komponen; x-text menimpanya setelah Alpine siap (tidak ada label kosong). --}}
+                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'">{{ !empty($videoId) ? 'Watch to Complete' : 'Mark Complete' }}</span>
                                                     @endif
                                                 </button>
                                             </div>
                                         @endif
+                                    @elseif($accessExpiredAt && ! $course->renewableInLms())
+                                        {{-- L-9: akses habis pada kursus yang tidak dapat diperpanjang di LMS: bukan tombol beli, melainkan teks dan tautan admin. --}}
+                                        <p class="max-w-xs text-sm text-gray-600 dark:text-gray-300" data-access-admin>
+                                            {{ \App\Support\AccessRenewal::adminMessage(\Illuminate\Support\Carbon::parse($accessExpiredAt, 'UTC')) }}
+                                            @if($adminUrl = \App\Support\AccessRenewal::adminUrl($course))
+                                                <a href="{{ $adminUrl }}" target="_blank" rel="noopener" data-contact-admin class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Hubungi Admin</a>
+                                            @endif
+                                        </p>
                                     @else
                                         <a href="{{ route('checkout.show', $course->slug) }}"
                                             class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/30 animate-pulse">
@@ -1058,7 +1100,7 @@
                                     {{-- No next lesson — show Post-Test button if all lessons complete --}}
                                     @php
                                         $navPostTest = $course->postTest;
-                                        $navTotalLessons = $course->lessons->count();
+                                        $navTotalLessons = $allLessons->count();
                                         $navCompletedLessons = count($progress);
                                         $navAllComplete = $navTotalLessons > 0 && $navCompletedLessons >= $navTotalLessons;
                                     @endphp
@@ -1142,11 +1184,11 @@
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">Sertifikat Anda telah diterbitkan dengan
                         nomor:</p>
                     <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                        {{ $certificateData['certificate_code'] ?? 'N/A' }}
+                        {{ $certificateData['code'] ?? 'N/A' }}
                     </p>
 
-                    @if(isset($certificateData['validation_url']))
-                        <a href="{{ $certificateData['validation_url'] }}" target="_blank"
+                    @if(isset($certificateData['download_url']))
+                        <a href="{{ $certificateData['download_url'] }}" target="_blank"
                             class="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

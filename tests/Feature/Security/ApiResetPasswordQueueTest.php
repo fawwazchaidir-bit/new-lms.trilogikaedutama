@@ -75,7 +75,7 @@ class ApiResetPasswordQueueTest extends TestCase
         $notification = new QueuedResetPassword('token-uji');
 
         $this->assertInstanceOf(ShouldQueue::class, $notification);
-        $this->assertInstanceOf(ResetPassword::class, $notification); // isi email sama dengan bawaan Laravel
+        $this->assertInstanceOf(ResetPassword::class, $notification); // tetap turunan ResetPassword bawaan (token dan tautan); isi email Indonesia (D5)
         $this->assertSame(3, $notification->tries);
     }
 

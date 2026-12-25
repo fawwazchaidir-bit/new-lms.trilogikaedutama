@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Models\Enrollment;
+use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -45,7 +47,31 @@ class NewEnrollmentNotification extends Notification implements ShouldQueue
                 'student' => $notifiable,
                 'course' => $course,
                 'totalLessons' => $totalLessons,
+                'accessLine' => self::accessLine($this->enrollment->expires_at, $course->renewableInLms()),
             ]);
+    }
+
+    /**
+     * L-9: kalimat masa akses di email pendaftaran (instruksi resmi L-9 bagian 3.3; menggantikan "Akses selamanya ...", yang tidak
+     * benar untuk pembeli LMS 365 hari maupun peserta web 730 hari). Tiga kalimat, semuanya jujur terhadap enrollment dan kursusnya:
+     *
+     *  - tanpa batas (`expires_at` kosong): "Akses ke semua materi kursus tanpa batas waktu.";
+     *  - berbatas dan kursus dapat diperpanjang di LMS (Course::renewableInLms()): tanggal habis, WIB tanpa jam (pola yang sama
+     *    dengan email pengingat, halaman kelas, dan dasbor), lalu "Perpanjangan tersedia di LMS menjelang masa akses berakhir.";
+     *  - berbatas tetapi kursus TIDAK dapat diperpanjang di LMS (draf, gratis, tanpa lama akses): kalimat perpanjangan di atas tidak
+     *    benar (tidak ada tombol, checkout dialihkan), jadi diganti "Hubungi admin untuk perpanjangan." (usulan L9-U10).
+     *
+     * `$this->enrollment` dimuat ulang dari basis data saat antrean dijalankan (SerializesModels), jadi tanggal di email selalu
+     * sama dengan yang dilihat peserta di kelas pada saat email dibuat.
+     */
+    public static function accessLine(?CarbonInterface $expiresAt, bool $renewableInLms): string
+    {
+        if ($expiresAt === null) {
+            return 'Akses ke semua materi kursus tanpa batas waktu.';
+        }
+
+        return 'Akses ke semua materi kursus sampai '.$expiresAt->copy()->timezone(Enrollment::REPORT_TIMEZONE)->translatedFormat('d F Y').'. '
+            .($renewableInLms ? 'Perpanjangan tersedia di LMS menjelang masa akses berakhir.' : 'Hubungi admin untuk perpanjangan.');
     }
 
     /**

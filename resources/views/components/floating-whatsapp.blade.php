@@ -1,6 +1,9 @@
+{{-- Paket E (E6, 7.5.4): nomor dari config (.env ADMIN_WHATSAPP). Kosong = tombol tidak dirender (tanpa nomor tiruan). --}}
+@php($waUrl = \App\Support\ProgramContent::whatsappUrl('Halo Admin, saya butuh bantuan untuk mendaftar atau belajar di Training Center'))
+@if ($waUrl)
 <!-- Floating WhatsApp Button -->
 <a 
-    href="https://wa.me/6281234567890?text=Halo%20Admin,%20saya%20butuh%20bantuan%20untuk%20mendaftar%20atau%20belajar%20di%20Training%20Center" 
+    href="{{ $waUrl }}" 
     target="_blank" 
     rel="noopener noreferrer"
     class="fixed bottom-6 right-6 z-40 flex items-center justify-center gap-3 group"
@@ -24,3 +27,4 @@
         Butuh Bantuan?
     </div>
 </a>
+@endif

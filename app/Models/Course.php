@@ -18,7 +18,30 @@ class Course extends Model
     {
         static::saved(fn() => Cache::forget('featured_courses'));
         static::deleted(fn() => Cache::forget('featured_courses'));
+
+        // Paket E (E0): riwayat slug. Ganti slug tanpa jejak memutus tautan iklan, QR, dan postingan lama.
+        // Slug yang kini dipakai sebuah kursus tidak boleh lagi dialihkan ke tempat lain: kursus itu yang melayani URL-nya.
+        static::created(fn (Course $course) => CourseSlugRedirect::where('old_slug', $course->slug)->delete());
+
+        static::updated(function (Course $course) {
+            if (! $course->wasChanged('slug')) {
+                return;
+            }
+
+            // Saat `updated`, getOriginal() masih berisi slug sebelum diganti.
+            $oldSlug = (string) $course->getOriginal('slug');
+
+            // Ganti A -> B -> A: A kembali jadi slug asli, jangan tersisa pengalihan A -> A.
+            CourseSlugRedirect::where('old_slug', $course->slug)->delete();
+
+            if ($oldSlug !== '' && $oldSlug !== $course->slug) {
+                CourseSlugRedirect::updateOrCreate(['old_slug' => $oldSlug], ['course_id' => $course->id]);
+            }
+        });
     }
+
+    /** L-3: format kode produk FMS (EL-[program]-[level]); sama dengan validasi admin dan FMS. */
+    public const FMS_PRODUCT_CODE_PATTERN = '/^EL-[A-Z0-9]+(-[A-Z0-9]+)*$/';
 
     protected $fillable = [
         'category_id',
@@ -35,18 +58,58 @@ class Course extends Model
         'submission_validity_days',
         'submission_instructions',
         'bnsp_certification_link',
+        'related_certification_url',
+        'certification_price_label',
+        'certification_requirements',
+        'alumni_discount_percent',
         'quiz_weight',
         'post_test_weight',
         'passing_grade',
+        'is_self_paced',
+        'material_basis',
         'key_takeaways',
+        'headline',
+        'target_audience',
+        'requirements',
+        'includes',
+        'price_compare',
+        'price_note',
+        'intro_video_url',
+        'next_batch_at',
+        'seats_left',
+        'page_content',
+        'access_duration_days',
+        'fms_product_code',
     ];
 
     protected $casts = [
         'submission_enabled' => 'boolean',
         'submission_deadline' => 'datetime',
         'submission_validity_days' => 'integer',
+        'alumni_discount_percent' => 'integer',
+        'is_self_paced' => 'boolean',
         'key_takeaways' => 'array',
+        'target_audience' => 'array',
+        'requirements' => 'array',
+        'includes' => 'array',
+        'price_compare' => 'decimal:2',
+        'next_batch_at' => 'datetime',
+        'seats_left' => 'integer',
+        'page_content' => 'array',
+        'access_duration_days' => 'integer',
     ];
+
+    /**
+     * L-9: SATU syarat "dapat diperpanjang di LMS" (tombol Perpanjang Akses, tautan email pengingat, checkout perpanjangan):
+     * kursus terbit, berbayar, dan punya lama akses. Kursus draf tidak bisa dibeli; kursus gratis tidak menjual perpanjangan; kursus tanpa
+     * lama akses membuat pembelian menjadikan akses tanpa batas (grantByPurchase), jadi peserta berbatas tidak boleh diperpanjang lewat sini.
+     */
+    public function renewableInLms(): bool
+    {
+        return $this->status === 'published'
+            && (float) $this->price > 0
+            && (int) $this->access_duration_days > 0;
+    }
 
     public function category()
     {
@@ -66,6 +129,18 @@ class Course extends Model
     public function enrollments()
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    /** Paket E (E5): FAQ halaman program, berurutan. */
+    public function faqs()
+    {
+        return $this->hasMany(CourseFaq::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** Paket E (E5): testimoni halaman program, berurutan. */
+    public function testimonials()
+    {
+        return $this->hasMany(CourseTestimonial::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function promos()

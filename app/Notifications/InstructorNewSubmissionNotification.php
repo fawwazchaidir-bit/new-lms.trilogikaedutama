@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Models\User;
+use App\Support\AkunNonaktif;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -20,6 +22,11 @@ class InstructorNewSubmissionNotification extends Notification implements Should
 
     public function via(object $notifiable): array
     {
+        // L-13b (usulan N19): instruktur yang dinonaktifkan tidak lagi menerima pemberitahuan (kursusnya tetap tayang).
+        if (AkunNonaktif::nonaktif($notifiable instanceof User ? $notifiable : null)) {
+            return [];
+        }
+
         return ['mail', 'database'];
     }
 
@@ -32,6 +39,7 @@ class InstructorNewSubmissionNotification extends Notification implements Should
             ->view('emails.instructor-submission', [
                 'instructor' => $notifiable,
                 'submission' => $this->submission,
+                'course' => $this->submission->course,
                 'hasAttachment' => $hasAttachment,
             ]);
     }

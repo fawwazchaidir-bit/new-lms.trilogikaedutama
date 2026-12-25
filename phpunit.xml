@@ -20,6 +20,9 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <!-- Locale (id) dikunci di config/app.php, sengaja TIDAK dipaku di sini: .env lokal yang masih berisi APP_LOCALE=en
+             harus tetap menghasilkan tes hijau, itulah yang melindungi dari .env produksi yang tidak diketahui. -->
+        <env name="APP_FAKER_LOCALE" value="id_ID"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
         <!-- Migrasi proyek memakai ALTER ... MODIFY ENUM (MySQL/MariaDB), jadi sqlite :memory: tidak bisa. -->
@@ -29,8 +32,18 @@
         <env name="DB_USERNAME" value="lms"/>
         <env name="DB_PASSWORD" value="lms"/>
         <env name="DB_DATABASE" value="lms_test"/>
+        <!-- Paket D (D7): kunci sakelar GET /api/v1/auth agar tes tidak ikut berubah bila shell atau .env pengembang
+             (mis. salinan .env produksi) memuat API_AUTH_ALLOW_GET=false. Tes yang butuh false memasang config sendiri. -->
+        <env name="API_AUTH_ALLOW_GET" value="true" force="true"/>
+        <!-- Tes FMS membekukan waktu dengan Carbon::parse('... 03:00:00', 'UTC') dan mengandaikan zona aplikasi UTC (bawaan config/app.php dan
+             .env.example). APP_TIMEZONE=Asia/Jakarta di .env pengembang membuat ratusan tes gagal palsu (jatuh tempo meleset tujuh jam) yang
+             menutupi regresi nyata; dikunci seperti API_AUTH_ALLOW_GET (variabel lingkungan shell tetap mengalahkan berkas .env, jadi
+             jangan mengekspor APP_TIMEZONE saat menjalankan tes). Dijaga tests/Unit/Fms/FmsTestTimezoneTest. -->
+        <env name="APP_TIMEZONE" value="UTC" force="true"/>
         <env name="APP_KEY" value="base64:WDS4AEK7UACIK+QNXlC2Rbtxn8dVMcPn3aLPePO7qh4="/>
         <env name="MAIL_MAILER" value="array"/>
+        <!-- Paket E (E7): bagian "Dibayar oleh perusahaan" hanya tampil bila ada alamat finance; tes yang menguji keadaan kosong mengaturnya sendiri. -->
+        <env name="FINANCE_EMAIL" value="finance@example.test"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
