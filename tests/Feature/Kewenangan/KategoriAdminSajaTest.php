@@ -150,15 +150,25 @@ class KategoriAdminSajaTest extends TestCase
         $this->assertSame(404, $this->statusOf(fn () => $komponen->call('delete', 987654)));
     }
 
-    public function test_kursus_yang_kategorinya_dihapus_tetap_ada_dengan_kategori_kosong(): void
+    public function test_kursus_yang_kategorinya_dipakai_menolak_hapus_dan_kursus_tetap_berkategori(): void
     {
-        // Mendokumentasikan usulan N6: tidak ada penjagaan tambahan; FK SET NULL menjaga kursus tidak ikut terhapus.
+        // L-13b (N6, diputuskan pemilik atas audit #66): kategori yang masih dipakai kursus tidak bisa dihapus. Tes ini sebelumnya
+        // mengunci perilaku L-13a (usulan N6 lama: tanpa penjagaan, FK SET NULL membuat kursus tanpa kategori); perilaku itu SENGAJA
+        // dibalik. Asersi pengganti lebih ketat: kursus dan kategori utuh, category_id tidak berubah, pesan persis, tanpa pesan sukses,
+        // dan tidak ada baris yang berubah. Cakupan penuh N6 ada di HapusKategoriDipakaiTest.
         $kursus = $this->makeCourse($this->pemilik, ['category_id' => $this->kategori->id]);
+        $sebelum = $this->hitungBaris();
 
-        Livewire::actingAs($this->admin)->test(CategoryManager::class)->call('delete', $this->kategori->id);
+        Livewire::actingAs($this->admin)->test(CategoryManager::class)
+            ->call('delete', $this->kategori->id)
+            ->assertDispatched('toast', fn (string $e, array $p) => $p['type'] === 'error'
+                && $p['message'] === 'Kategori ini masih dipakai 1 kursus. Pindahkan kursusnya ke kategori lain dulu.')
+            ->assertDontSee('Category Deleted Successfully.');
 
         $this->assertTrue(Course::whereKey($kursus->id)->exists());
-        $this->assertNull($kursus->fresh()->category_id);
+        $this->assertSame($this->kategori->id, $kursus->fresh()->category_id);
+        $this->assertTrue(Category::whereKey($this->kategori->id)->exists());
+        $this->assertSame($sebelum, $this->hitungBaris());
     }
 
     // ------------------------------------------------------------------ instruktur tetap bisa MEMILIH kategori di form kursus

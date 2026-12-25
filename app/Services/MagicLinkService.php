@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\LoginLink;
 use App\Models\User;
+use App\Support\AkunNonaktif;
+use App\Support\Kewenangan;
 use Illuminate\Support\Str;
 
 /**
@@ -21,10 +23,16 @@ class MagicLinkService
 {
     public const TTL_MINUTES = 15;
 
-    /** Pengguna yang boleh memakai tautan masuk: bukan admin dan bukan instruktur. */
+    /**
+     * Pengguna yang boleh memakai tautan masuk: bukan admin, bukan instruktur, dan (L-13b) bukan akun nonaktif. send(), show(), dan
+     * consume() semuanya memanggil ini, jadi tautan yang diterbitkan SEBELUM akunnya dinonaktifkan pun tidak bisa dipakai. Akun
+     * nonaktif tidak memegang peran apa pun di Kewenangan, jadi pemeriksaan staf (stafPanel) tidak boleh dipakai sendirian di sini:
+     * admin yang dinonaktifkan akan lolos. Peran dibaca langsung dari tingkat akun.
+     */
     public static function eligible(User $user): bool
     {
-        return ! $user->hasAnyRole(['admin', 'instructor']);
+        return ! AkunNonaktif::nonaktif($user)
+            && Kewenangan::tingkatAkun($user) === Kewenangan::TINGKAT_PESERTA;
     }
 
     /**

@@ -33,7 +33,9 @@ class DatabaseSeeder extends Seeder
         // 1. Create Roles (Standard Roles)
         // Ideally this could also be in a RoleSeeder, but keeping it here or in a separate seeder is fine.
         // Let's ensure they exist before creating users.
-        $roles = ['admin', 'instructor', 'student'];
+        // L-13b: peran `superadmin` ikut dibuat (hanya perannya). TIDAK ada akun superadmin di seeder mana pun: superadmin pertama
+        // ditetapkan ops lewat `php artisan pengguna:jadikan-superadmin <email>`.
+        $roles = ['admin', 'instructor', 'student', 'superadmin'];
         foreach ($roles as $role) {
             \Spatie\Permission\Models\Role::firstOrCreate(['name' => $role]);
         }

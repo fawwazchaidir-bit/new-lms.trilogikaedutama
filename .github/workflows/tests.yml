@@ -28,7 +28,9 @@ jobs:
     runs-on: ubuntu-24.04
     # L-7c (U-59): 20 menit. Langkah "Jalankan tes" sudah 5m46s sampai 9m06s pada 3.940 tes di main (job total sampai 9m48s dari batas 10),
     # dan tes baru menambah puluhan detik; batas 10 menit membuat PR yang hanya menambah tes bisa dibatalkan oleh batas waktu, bukan oleh tes.
-    timeout-minutes: 20
+    # L-13b (audit PR #66): 40 menit. Suite kini 6.000-an tes dan memakan sekitar 22 menit di MySQL 8 lokal; dengan batas 20 menit CI PR #66
+    # dibatalkan di menit ke-20 oleh batas waktu, bukan oleh tes, dan CI main sesudah merge akan selalu begitu. Job build-check tetap 10.
+    timeout-minutes: 40
     strategy:
       # Produksi memakai PHP 8.2 (composer.json: ^8.2). 8.3 ikut sebagai matriks karena berjalan PARALEL
       # (waktu tunggu tidak bertambah); sandbox pengembang memakai 8.3. fail-fast dimatikan agar kedua hasil terlihat.

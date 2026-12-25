@@ -5,11 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -41,35 +37,18 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's account.
+     * Hapus akun mandiri DIHILANGKAN untuk SEMUA peran (L-13b, keputusan U4 dan U5, usulan N12 yang menggantikan N4 L-13a).
+     *
+     * Hapus akun adalah hapus permanen berantai (FK onDelete cascade): akun peserta membawa transaksi, enrollment, sertifikat, dan
+     * progresnya; akun instruktur membawa semua kursusnya. Tidak seorang pun menghapus permanen akun di aplikasi; akun hanya
+     * dinonaktifkan oleh admin/superadmin, dan penghapusan data pribadi atas permintaan pengguna adalah prosedur terpisah (U5).
+     *
+     * Rute DELETE /profile sengaja dipertahankan: halaman profil yang dibuka sebelum rilis mendapat 403 yang jelas, bukan 405.
+     * Ditolak SEBELUM validasi kata sandi dan tanpa efek samping (kata sandi apa pun, benar atau salah, tidak berpengaruh), jadi
+     * tidak ada informasi kata sandi yang bocor dan tidak ada baris yang berubah.
      */
     public function destroy(Request $request): RedirectResponse
     {
-        // L-13a (usulan N4): hapus akun mandiri adalah hapus permanen berantai. Akun instruktur yang dihapus ikut menghapus semua
-        // kursus miliknya (courses.instructor_id cascade), sehingga jalur ini menembus larangan "instruktur tidak bisa menghapus
-        // kursus". Admin, instruktur, dan pemilik kursus ditolak (403) SEBELUM validasi kata sandi dan tanpa efek samping;
-        // peserta tidak berubah (instruksi L-13 butir 3.6) sampai L-13b menggantinya dengan Nonaktifkan (keputusan U4).
-        abort_if(Gate::denies('akun.hapus-sendiri'), 403, 'Akun ini tidak dapat dihapus sendiri. Hubungi admin.');
-
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'string'],
-        ]);
-
-        $user = $request->user();
-
-        if (! Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages([
-                'password' => 'Password yang Anda masukkan salah.',
-            ])->errorBag('userDeletion');
-        }
-
-        Auth::logout();
-
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return Redirect::to('/');
+        abort(403, 'Akun tidak dapat dihapus sendiri. Hubungi admin.');
     }
 }

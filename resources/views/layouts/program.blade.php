@@ -70,7 +70,7 @@
                 <a href="{{ route('help-center.index') }}" class="hidden lg:flex items-center min-h-[44px] px-3.5 text-body hover:text-primary">Bantuan</a>
 
                 @auth
-                    <a href="{{ auth()->user()->hasRole(['admin', 'instructor']) ? route('admin.dashboard') : route('dashboard') }}"
+                    <a href="{{ Gate::allows('panel.masuk') ? route('admin.dashboard') : route('dashboard') }}"
                         class="flex items-center min-h-[44px] px-3 lg:px-4 border-2 border-primary rounded-[10px] text-primary text-[14px] lg:text-[15px] hover:bg-primary-tint">Dasbor</a>
                 @else
                     <a href="{{ route('login') }}"

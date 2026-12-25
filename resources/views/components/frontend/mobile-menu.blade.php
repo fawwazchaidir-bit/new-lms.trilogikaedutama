@@ -36,11 +36,11 @@
                 class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Help</a>
             <hr class="my-4 border-gray-200 dark:border-gray-700">
             @auth
-                @if(Auth::user()->hasRole(['admin', 'instructor']))
+                @can('panel.masuk')
                     <a href="{{ route('admin.dashboard') }}" class="btn-primary text-center">Dashboard</a>
                 @else
                     <a href="{{ url('/dashboard') }}" class="btn-primary text-center">Dashboard</a>
-                @endif
+                @endcan
             @else
                 <a href="{{ route('login') }}" class="btn-outline text-center">Sign In</a>
                 <a href="{{ route('register') }}" class="btn-primary text-center">Sign Up</a>

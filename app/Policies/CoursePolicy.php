@@ -29,6 +29,7 @@ class CoursePolicy
         'kursus.hapus' => 'delete',
         'kursus.kelola-isi' => 'manageContent',
         'kursus.nilai-peserta' => 'grade',
+        'kursus.lihat-kelas' => 'viewClassroom',
     ];
 
     /** Baris matriks (instruksi L-13 bagian 2) yang diwakili tiap Gate di GATE; kunci dan urutannya sama dengan GATE. */
@@ -40,6 +41,7 @@ class CoursePolicy
         'kursus.hapus' => 'Menghapus kursus (hanya admin, hanya bila aman)',
         'kursus.kelola-isi' => 'Kurikulum, kuis, Pre/Post-Test, arsip soal, hapus modul/pelajaran/soal',
         'kursus.nilai-peserta' => 'Menilai tugas, melihat nilai dan daftar peserta kursus',
+        'kursus.lihat-kelas' => 'Melihat kelas kursus (pratinjau) sebagai staf: admin semua kursus, instruktur kursus miliknya atau yang sudah tayang (N5)',
     ];
 
     /** Membuat kursus baru: hanya admin (U2). Admin membuat kursus lalu menetapkan instrukturnya. */
@@ -87,5 +89,22 @@ class CoursePolicy
     public function grade(?User $user, Course $course): bool
     {
         return Kewenangan::admin($user) || Kewenangan::pemilikKursus($user, $course);
+    }
+
+    /**
+     * N5 (L-13b): boleh membuka KELAS kursus (pelajaran, dokumen, berkas tugas, kuis, Pre/Post-Test) sebagai STAF, yaitu mode pratinjau
+     * tanpa pencatatan progres. Admin: semua kursus. Instruktur: kursus miliknya (status apa pun) atau kursus yang sudah tayang;
+     * kursus draf instruktur lain TERTUTUP. Hanya status 'published' yang terbuka (perbandingan ketat), jadi nilai status lain apa pun
+     * menutup (gagal-tutup).
+     *
+     * PERHATIAN: ini BUKAN izin "boleh belajar". Peserta memakai aturan enrollment yang sudah ada, dan tidak melewati Gate ini. Jangan
+     * memakai `@can('kursus.lihat-kelas')` untuk menyembunyikan kelas dari peserta. Jalur isi kelas memanggil App\Support\AksesKelas,
+     * bukan Gate ini langsung, supaya staf yang ditolak tetapi punya enrollment tetap belajar sebagai peserta.
+     */
+    public function viewClassroom(?User $user, Course $course): bool
+    {
+        return Kewenangan::admin($user)
+            || Kewenangan::pemilikKursus($user, $course)
+            || (Kewenangan::instruktur($user) && $course->status === 'published');
     }
 }

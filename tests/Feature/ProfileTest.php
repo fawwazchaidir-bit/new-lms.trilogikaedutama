@@ -61,7 +61,10 @@ class ProfileTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_can_delete_their_account(): void
+    // L-13b (keputusan U4, usulan N12): akun tidak pernah dihapus permanen di aplikasi. Dua tes hapus akun di bawah SENGAJA berubah:
+    // sebelumnya mengunci hapus permanen akun mandiri dan "kata sandi wajib benar"; kini DELETE /profile ditolak (403) untuk semua
+    // peran, sebelum validasi kata sandi, dan akunnya tetap ada. Asersinya lebih ketat (tidak bergantung pada kata sandi).
+    public function test_user_cannot_delete_their_account(): void
     {
         $user = User::factory()->create();
 
@@ -71,15 +74,13 @@ class ProfileTest extends TestCase
                 'password' => 'password',
             ]);
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/');
+        $response->assertForbidden();
 
-        $this->assertGuest();
-        $this->assertNull($user->fresh());
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh());
     }
 
-    public function test_correct_password_must_be_provided_to_delete_account(): void
+    public function test_wrong_password_cannot_delete_account_either(): void
     {
         $user = User::factory()->create();
 
@@ -90,9 +91,9 @@ class ProfileTest extends TestCase
                 'password' => 'wrong-password',
             ]);
 
-        $response
-            ->assertSessionHasErrorsIn('userDeletion', 'password')
-            ->assertRedirect('/profile');
+        // 403, bukan galat validasi: penolakan terjadi sebelum kata sandi diperiksa.
+        $response->assertForbidden();
+        $response->assertSessionHasNoErrors();
 
         $this->assertNotNull($user->fresh());
     }

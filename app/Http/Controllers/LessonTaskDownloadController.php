@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Lesson;
 use App\Models\Enrollment;
+use App\Support\AksesKelas;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -13,8 +14,12 @@ class LessonTaskDownloadController extends Controller
     {
         $user = auth()->user();
 
-        // Admin and instructor bypass enrollment check
-        if (!$user->hasRole(['admin', 'instructor'])) {
+        // N5: staf lewat Gate `kursus.lihat-kelas` (admin: semua; instruktur: kursus miliknya atau yang sudah tayang). Staf yang ditolak
+        // dan tidak punya enrollment mendapat 403 SEBELUM tipe dan jalur berkas diperiksa. Peserta memakai aturan enrollment yang ada.
+        $akses = AksesKelas::untuk($user, $lesson->module->course);
+        abort_if($akses === AksesKelas::DITOLAK, 403, 'Anda tidak memiliki akses ke berkas tugas ini.');
+
+        if ($akses === AksesKelas::PESERTA) {
             $courseId = $lesson->module->course_id;
             $isEnrolled = Enrollment::where('user_id', $user->id)
                 ->where('course_id', $courseId)

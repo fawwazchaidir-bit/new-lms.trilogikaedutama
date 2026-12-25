@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Submission;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 class SubmissionDownloadController extends Controller
@@ -12,9 +13,9 @@ class SubmissionDownloadController extends Controller
         $user = auth()->user();
         $course = $submission->course;
 
+        // Pemilik berkas, atau yang berhak menilai kursusnya (Gate `kursus.nilai-peserta`: admin, atau instruktur pemilik kursus).
         $allowed = $user->id === $submission->user_id
-            || $user->hasRole('admin')
-            || ($user->hasRole('instructor') && $course && $course->instructor_id === $user->id);
+            || ($course && Gate::forUser($user)->allows('kursus.nilai-peserta', $course));
 
         abort_unless($allowed, 403);
 
