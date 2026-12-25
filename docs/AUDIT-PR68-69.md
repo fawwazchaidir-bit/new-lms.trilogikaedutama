@@ -73,3 +73,10 @@ Tanggal: 26 Des 2026 · `main` @ `826df75`
   5. Estimasi ±34 jam: rilis bertahap per PR.
 
 **Saran: merge #69.**
+
+## C. Keputusan pemilik dan merge (26 Des 2026)
+
+- Pemilik **menyetujui** Z1, S7, S4, S5, S1, dan D1 sesuai saran auditor. Tindak lanjut (pengecilan sampul, judul tidak bertumpuk, cadangan tinggi flyer, teks bantu) ditambahkan ke **instruksi L-15 §2.5**.
+- Aturan konten admin: **sampul pratinjau 1280×720, ≤ 100 KB**. Unggah sampul sendiri untuk setiap kursus berbayar.
+- #68 di-merge (`7f62569`). Kode `main` identik dengan head yang diuji (MySQL 8: 6.320 lulus).
+- #69 di-merge (`9cdaef5`), hanya dokumen. Catatan B.1–B.5 disampaikan ke developer bersama instruksi L-16.

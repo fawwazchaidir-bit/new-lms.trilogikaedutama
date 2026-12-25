@@ -1,8 +1,8 @@
 # Instruksi Developer L-15 — Admin tahu video mana yang tayang sebagai pratinjau di halaman program
 
 Tanggal: 25 Des 2026 · Basis: `main` @ `826df75` · Pemberi tugas: pemilik (Fawwaz)
-Ukuran: kecil, **hanya tampilan admin**. Tanpa migrasi, dan **tanpa mengubah aturan pemilihan video**.
-Boleh dikerjakan sebelum, sesudah, atau bersamaan dengan L-14. Bila bersamaan, sebutkan di PR.
+Ukuran: kecil. Utamanya tampilan admin; §2.5 menambah pengecilan gambar sampul saat diunggah. Tanpa migrasi, dan **tanpa mengubah aturan pemilihan video**.
+**L-14 sudah di `main` (#68, `7f62569`)**: kerjakan L-15 di atas `main` terbaru. **Kerjakan L-15 sebelum L-16d** (keduanya mengubah `course-curriculum.blade.php`).
 
 ## 1. Masalah (laporan pemilik)
 
@@ -55,11 +55,29 @@ Halaman program tidak di-cache (header `no-cache, private`; tidak ada cache apli
 ### 2.4 Setelah simpan
 - Setelah menyimpan pelajaran (`saveLesson`) atau isi program, kotak keterangan dan lencana langsung diperbarui tanpa muat ulang halaman.
 
+### 2.5 Tindak lanjut audit L-14 (#68), disetujui pemilik 26 Des 2026
+
+1. **Sampul pratinjau dikecilkan otomatis saat diunggah (Z1).**
+   - Masalah: gambar sampul unggahan admin (`preview_poster` di isi program) disajikan apa adanya. Sampul JPG 198 KB membuat LCP ponsel memburuk dari 1,58 s menjadi 2,85 s (bukti `docs/paket-e/bukti-l14/lighthouse-sebelum-sesudah.txt`).
+   - Saat sampul disimpan, buat salinan **WebP lebar 1280 px** (kualitas ±80, dengan pola yang sama seperti `FlyerOptimizer` untuk flyer), lalu sajikan salinan itu. Berkas asli tetap disimpan.
+   - Sampul yang sudah ada sebelumnya dibuatkan salinannya lewat perintah sekali jalan (boleh memperluas `program:flyers` atau membuat perintah serupa yang dijalankan manual).
+   - Target: sampul yang disajikan ≤ 100 KB untuk gambar 1280×720 biasa, dan LCP ponsel halaman program dengan sampul setara dengan tanpa sampul.
+2. **Judul video tidak ditimpakan di atas sampul (S4).** Di `components/program/preview-player.blade.php`, hapus judul yang ditempel di bagian atas gambar, karena bertumpuk dengan teks yang sudah ada di sampul. Judul cukup ada di label tombol bawah: "Putar: {judul}" (dipotong rapi; di ponsel boleh "Putar pratinjau kelas" saja). `aria-label` tetap memuat judul.
+3. **Cadangan tinggi flyer (S1).** `flyerReserve` di `buy-card.blade.php` masih menambah ±58 px untuk tombol pratinjau yang sudah dihapus L-14. Hilangkan tambahan itu bila pemutar ada di hero.
+4. **Teks bantu admin (S13).** Sudah tercakup §2.3: "Video perkenalan" menjadi video pratinjau di halaman program, bukan "di kartu beli".
+5. **Aturan konten (untuk admin):** di bawah kolom unggah sampul, tampilkan teks bantu "Disarankan 1280×720 (16:9). Gambar dikecilkan otomatis." Unggah sampul sendiri untuk setiap kursus berbayar, supaya halaman tidak memuat thumbnail YouTube sebelum persetujuan cookie (S7).
+
+Test tambahan:
+- sampul yang diunggah menghasilkan salinan WebP ≤ 1280 px, dan halaman program memakai salinan itu;
+- perintah sekali jalan membuat salinan untuk sampul lama (dengan `--dry-run`);
+- pemutar tidak lagi memuat judul di atas gambar, dan label bawah memuat judul;
+- `flyerReserve` tanpa +58 saat pemutar ada di hero.
+
 ## 3. Batasan
 
 - **Aturan pemilihan video tidak berubah** (Video perkenalan > pelajaran video YouTube Pratinjau paling awal).
-- Halaman publik tidak berubah.
-- Hanya Livewire admin `CourseCurriculum`, `CourseProgramContent`, view-nya, dan `ProgramPage` (ekstrak fungsi bersama).
+- Halaman publik tidak berubah, kecuali butir §2.5 (sampul lebih ringan, judul pindah ke label bawah, tinggi flyer).
+- Hanya Livewire admin `CourseCurriculum`, `CourseProgramContent`, view-nya, `ProgramPage` (ekstrak fungsi bersama), serta untuk §2.5: penyimpanan dan pengecilan sampul, `preview-player`, dan `buy-card`.
 - Hormati kewenangan L-13: instruktur pemilik melihat kotak keterangan di Kurikulum kursusnya. Halaman isi program tetap khusus admin (N3).
 - **Jangan mengubah test lama.** Tidak menyentuh kode uang D3.
 - Build ulang `public/build` bila ada kelas Tailwind baru.
@@ -82,7 +100,8 @@ Halaman program tidak di-cache (header `no-cache, private`; tidak ada cache apli
 
 - [ ] Admin selalu bisa melihat **video mana yang tayang** di halaman program dan **dari mana sumbernya**, di Kurikulum dan di isi program.
 - [ ] Modal pelajaran memberi tahu bila pratinjau pelajaran tidak akan tampil di halaman program, beserta alasannya.
-- [ ] Aturan pemilihan video dan halaman publik tidak berubah.
+- [ ] Aturan pemilihan video tidak berubah; halaman publik hanya berubah sesuai §2.5.
+- [ ] Tindak lanjut L-14 (§2.5) selesai: sampul dikecilkan otomatis, judul tidak bertumpuk, cadangan tinggi flyer benar.
 - [ ] Satu PR, judul diawali `L-15:`.
 
 ## 6. Catatan untuk admin (sambil menunggu L-15)
