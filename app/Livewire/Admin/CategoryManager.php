@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Livewire\Admin\Concerns\MewajibkanGate;
 use App\Models\Category;
+use App\Support\HapusKategoriAman;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -99,9 +100,17 @@ class CategoryManager extends Component
 
     public function delete($id)
     {
-        // Id tak ada = 404 (sebelumnya find()->delete() pada null = 500). Kursus yang memakai kategori ini tidak ikut terhapus:
-        // courses.category_id menjadi NULL (FK SET NULL), usulan N6.
-        Category::findOrFail($id)->delete();
+        // Id tak ada = 404 (sebelumnya find()->delete() pada null = 500). N6 (L-13b): kategori yang masih dipakai kursus, berstatus apa
+        // pun, TIDAK dihapus; jumlahnya dihitung di server di dalam transaksi (App\Support\HapusKategoriAman). Penolakan tanpa efek
+        // samping: kategori dan kursus utuh, hanya toast. Kategori kosong terhapus seperti biasa.
+        $pesan = HapusKategoriAman::hapus($id);
+
+        if ($pesan !== null) {
+            $this->dispatch('toast', type: 'error', message: $pesan);
+
+            return;
+        }
+
         session()->flash('success', 'Category Deleted Successfully.');
     }
 
