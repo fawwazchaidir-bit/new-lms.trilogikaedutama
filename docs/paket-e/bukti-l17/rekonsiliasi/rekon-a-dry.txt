@@ -1,0 +1,9 @@
+# rekon a-dry | mode=fake | artisan transactions:reconcile --days=3 --limit=100 --delay-ms=0 --ringkas
+# kode keluar: 0   waktu: 209 ms
+# probe: kueri total=14 per-verb={"select":14} http_keluar=12 (gagal 0, jawaban {"200":6,"404":6})
+# DB sebelum: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB sesudah: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB berubah: TIDAK
+# --- stdout ---
+2026-12-26 17:24 WIB reconcile: diperiksa=12 lunas-cocok-diterapkan=0 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0 lunas-cocok-belum-diterapkan=1 mode=dry-run
+

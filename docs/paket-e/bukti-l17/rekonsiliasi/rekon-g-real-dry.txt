@@ -1,0 +1,9 @@
+# rekon g-real-dry | mode=real | artisan transactions:reconcile --days=3 --limit=100 --delay-ms=0 --ringkas
+# kode keluar: 1   waktu: 204 ms
+# probe: kueri total=8 per-verb={"select":8} http_keluar=5 (gagal 5, jawaban {})
+# DB sebelum: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB sesudah: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB berubah: TIDAK
+# --- stdout ---
+2026-12-26 17:25 WIB reconcile: diperiksa=5 lunas-cocok-diterapkan=0 lunas-selisih=0 lunas-ganda=0 pending=0 ditutup=0 tidak-ditemukan=0 galat=5 dihentikan=galat-beruntun mode=dry-run
+

@@ -1,0 +1,35 @@
+mode  kasu kirim HTTP     kueri tx/total http keluar log                        isi
+real  a    1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+real  b1   1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+real  b2   1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+real  c1   1     403      0/0            0 (gagal 0) {"WARNING":1}              {"message":"Invalid signature"}
+real  c2   1     403      0/0            0 (gagal 0) {"WARNING":1}              {"message":"Invalid signature"}
+real  c3   1     403      0/0            0 (gagal 0) {"WARNING":1}              {"message":"Invalid signature"}
+real  d    1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+real  e1   1     500      1/1            1 (gagal 1) {"ERROR":1}                {"message":"Internal error"}
+real  e2   1     500      1/1            1 (gagal 1) {"ERROR":1}                {"message":"Internal error"}
+real  f    1     500      1/1            1 (gagal 1) {"ERROR":1}                {"message":"Internal error"}
+real  g    1     500      3/3            1 (gagal 1) {"ERROR":1}                {"message":"Internal error"}
+real  i    1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+real  j    1     500      1/1            1 (gagal 1) {"ERROR":1}                {"message":"Internal error"}
+real  k    1     403      0/0            0 (gagal 0) {"WARNING":1}              {"message":"Invalid signature"}
+real  h1   20    404      40/40          0 (gagal 0) {"WARNING":20}             {"message":"Transaction not found"}
+real  h2   20    404      40/40          0 (gagal 0) {"WARNING":20}             {"message":"Transaction not found"}
+real  h3   20    404      40/40          0 (gagal 0) {"WARNING":20}             {"message":"Transaction not found"}
+fake  a    1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+fake  b1   1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+fake  b2   1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+fake  c1   1     403      0/0            0 (gagal 0) {"WARNING":1}              {"message":"Invalid signature"}
+fake  c2   1     403      0/0            0 (gagal 0) {"WARNING":1}              {"message":"Invalid signature"}
+fake  c3   1     403      0/0            0 (gagal 0) {"WARNING":1}              {"message":"Invalid signature"}
+fake  d    1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+fake  e1   1     200      10/45          1 (gagal 0) {}                         {"message":"OK","result":"paid"}
+fake  e2   1     200      10/54          1 (gagal 0) {}                         {"message":"OK","result":"paid"}
+fake  f    1     200      10/45          1 (gagal 0) {}                         {"message":"OK","result":"paid"}
+fake  g    1     200      13/48          1 (gagal 0) {"NOTICE":1}               {"message":"OK","result":"paid"}
+fake  i    1     404      2/2            0 (gagal 0) {"WARNING":1}              {"message":"Transaction not found"}
+fake  j    1     503      1/1            1 (gagal 0) {}                         {"message":"Status check failed"}
+fake  k    1     403      0/0            0 (gagal 0) {"WARNING":1}              {"message":"Invalid signature"}
+fake  h1   20    404      40/40          0 (gagal 0) {"WARNING":20}             {"message":"Transaction not found"}
+fake  h2   20    404      40/40          0 (gagal 0) {"WARNING":20}             {"message":"Transaction not found"}
+fake  h3   20    404      40/40          0 (gagal 0) {"WARNING":20}             {"message":"Transaction not found"}

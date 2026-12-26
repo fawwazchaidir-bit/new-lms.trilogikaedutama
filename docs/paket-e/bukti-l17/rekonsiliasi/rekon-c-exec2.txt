@@ -1,0 +1,9 @@
+# rekon c-exec2 | mode=fake | artisan transactions:reconcile --execute --yes --days=3 --limit=100 --delay-ms=0 --ringkas
+# kode keluar: 0   waktu: 232 ms
+# probe: kueri total=12 per-verb={"select":12} http_keluar=11 (gagal 0, jawaban {"200":5,"404":6})
+# DB sebelum: pending=9 | paid=2 | codes_settled=	1 | enrollments=	1 | tx_checksum=	25660025587
+# DB sesudah: pending=9 | paid=2 | codes_settled=	1 | enrollments=	1 | tx_checksum=	25660025587
+# DB berubah: TIDAK
+# --- stdout ---
+2026-12-26 17:25 WIB reconcile: diperiksa=11 lunas-cocok-diterapkan=0 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0
+

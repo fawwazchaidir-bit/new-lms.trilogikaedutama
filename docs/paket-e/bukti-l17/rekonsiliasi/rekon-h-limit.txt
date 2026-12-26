@@ -1,0 +1,9 @@
+# rekon h-limit | mode=fake | artisan transactions:reconcile --days=3 --limit=3 --delay-ms=0 --ringkas
+# kode keluar: 0   waktu: 202 ms
+# probe: kueri total=7 per-verb={"select":7} http_keluar=3 (gagal 0, jawaban {"404":3})
+# DB sebelum: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB sesudah: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB berubah: TIDAK
+# --- stdout ---
+2026-12-26 17:25 WIB reconcile: diperiksa=3 lunas-cocok-diterapkan=0 lunas-selisih=0 lunas-ganda=0 pending=0 ditutup=0 tidak-ditemukan=3 galat=0 terpotong=ya mode=dry-run
+

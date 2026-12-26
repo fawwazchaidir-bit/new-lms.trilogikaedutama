@@ -1,0 +1,5 @@
+CACHE_STORE=database
+sebelum        : Cache::forever=ADA penanda-berkas=ADA barisTabelCache=6
+cache:clear    : Cache::forever=HILANG penanda-berkas=ADA barisTabelCache=0
+optimize:clear : Cache::forever=HILANG penanda-berkas=ADA barisTabelCache=0
+isi penanda    : 2026-12-26T11:04:03+00:00

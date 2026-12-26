@@ -1,0 +1,22 @@
+# build percobaan di salinan HEAD (di luar repo): npm run build, lalu bandingkan dengan public/build yang di-commit
+# tanggal: 2026-12-26T11:05:36Z
+
+> build
+> vite build
+
+vite v6.4.1 building for production...
+transforming...
+✓ 59 modules transformed.
+rendering chunks...
+computing gzip size...
+public/build/manifest.json                          1.22 kB │ gzip:   0.35 kB
+public/build/assets/pdf.worker.min-DRfK9UlP.js  1,092.28 kB
+public/build/assets/app-DFlgzFtu.css              168.46 kB │ gzip:  24.63 kB
+public/build/assets/lesson-video-DNzjldIT.js        2.02 kB │ gzip:   1.01 kB
+public/build/assets/program-page-Bso76M32.js        2.67 kB │ gzip:   1.29 kB
+public/build/assets/tracking-DD0q_lV5.js            4.24 kB │ gzip:   1.87 kB
+public/build/assets/app-CAiCLEjY.js                36.35 kB │ gzip:  14.71 kB
+public/build/assets/pdf-viewer-C4jLnPV1.js        471.14 kB │ gzip: 141.98 kB
+✓ built in 2.89s
+--- diff -rq public/build (salinan) /public/build (repo)
+TIDAK ADA PERBEDAAN: tanpa perubahan build (semua kelas Tailwind di tampilan baru sudah ada di CSS)
