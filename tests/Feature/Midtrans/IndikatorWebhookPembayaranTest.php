@@ -13,6 +13,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -44,9 +45,14 @@ class IndikatorWebhookPembayaranTest extends TestCase
     /** 26 Des 2026 03:28 UTC = 10:28 WIB. */
     private const SEKARANG = '2026-12-26 03:28:00';
 
+    /** Zona waktu bawaan PHP sebelum tes (dipulihkan di tearDown bila sebuah tes menggantinya). */
+    private string $zonaAsli;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->zonaAsli = date_default_timezone_get();
 
         config(['services.midtrans.server_key' => self::SERVER_KEY, 'services.midtrans.is_production' => false]);
         Notification::fake();
@@ -57,6 +63,8 @@ class IndikatorWebhookPembayaranTest extends TestCase
     protected function tearDown(): void
     {
         Carbon::setTestNow();
+        date_default_timezone_set($this->zonaAsli);
+        config(['app.timezone' => $this->zonaAsli]);
 
         // TransactionManager memakai WithPagination: Livewire menimpa tampilan bawaan Paginator dan hanya
         // mengembalikannya bila komponen selesai tanpa pengecualian. Komponen yang ditolak (403) meninggalkannya, dan tes lain
@@ -109,6 +117,13 @@ class IndikatorWebhookPembayaranTest extends TestCase
         ]);
 
         return $trx->fresh();
+    }
+
+    /** Meniru APP_TIMEZONE selain UTC: Eloquent menulis jam dinding zona ini ke kolom tanggal. */
+    private function pakaiZonaAplikasi(string $zona): void
+    {
+        config(['app.timezone' => $zona]);
+        date_default_timezone_set($zona);
     }
 
     private function halaman(?User $aktor = null)
@@ -302,6 +317,64 @@ class IndikatorWebhookPembayaranTest extends TestCase
         $this->assertSame(1, $hitung(), 'lebih dari 7 hari: satu kueri exists() ke transaksi');
     }
 
+    // ------------------------------------------------------------------ 3b. Zona waktu aplikasi bukan UTC (Z2)
+
+    public function test_zona_aplikasi_wib_lunas_sebelum_penanda_tidak_dihitung_sesudah(): void
+    {
+        $this->pakaiZonaAplikasi('Asia/Jakarta');
+        $this->tandai('2026-12-18 03:00:00'); // 8 hari lalu: 10:00 WIB
+
+        // Lunas 3 dan 6 jam SEBELUM penanda (00:00 UTC = 07:00 WIB; 21:00 UTC = 04:00 WIB). Kolom ditulis dengan jam dinding WIB.
+        // Tanpa konversi zona, 07:00 dan 04:00 dibandingkan dengan 03:00 (UTC) dan terhitung "sesudah": kotak kuning palsu.
+        $this->trx('paid', 150000, 'bank_transfer', '2026-12-18 07:00:00');
+        $this->assertFalse(MidtransWebhookHealth::snapshot()['warn'], '3 jam sebelum penanda tidak boleh dihitung sesudah');
+
+        $this->trx('paid', 150000, 'bank_transfer', '2026-12-18 04:00:00');
+        $this->assertFalse(MidtransWebhookHealth::snapshot()['warn'], '6 jam sebelum penanda tidak boleh dihitung sesudah');
+
+        $this->halaman()->assertDontSee(self::KOTAK_KUNING, false);
+    }
+
+    public function test_zona_aplikasi_wib_lunas_sesudah_penanda_tetap_menampilkan_kotak_kuning(): void
+    {
+        $this->pakaiZonaAplikasi('Asia/Jakarta');
+        $this->tandai('2026-12-18 03:00:00'); // 10:00 WIB
+
+        // 3 jam SESUDAH penanda: 06:00 UTC = 13:00 WIB.
+        $this->trx('paid', 150000, 'bank_transfer', '2026-12-18 13:00:00');
+
+        $this->assertTrue(MidtransWebhookHealth::snapshot()['warn']);
+        $this->halaman()->assertSee(self::KOTAK_KUNING, false);
+    }
+
+    public function test_zona_aplikasi_wib_cadangan_updated_at_memakai_zona_yang_sama(): void
+    {
+        $this->pakaiZonaAplikasi('Asia/Jakarta');
+        $this->tandai('2026-12-18 03:00:00'); // 10:00 WIB
+
+        $this->trx('paid', 150000, 'bank_transfer', null, '2026-12-18 07:00:00'); // sebelum penanda, tanpa paid_at
+        $this->assertFalse(MidtransWebhookHealth::snapshot()['warn']);
+
+        $this->trx('paid', 150000, 'bank_transfer', null, '2026-12-18 13:00:00'); // sesudah penanda
+        $this->assertTrue(MidtransWebhookHealth::snapshot()['warn']);
+    }
+
+    // ------------------------------------------------------------------ 3c. Kotak kuning terbaca di layar ponsel (Z1)
+
+    public function test_teks_kotak_kuning_boleh_menyusut_dan_putus_baris_supaya_url_tidak_terpotong_di_ponsel(): void
+    {
+        // <span> di dalam flex tanpa min-w-0 melebar sebesar URL panjang tanpa spasi dan terpotong di tepi kotak (390 dan 360 px).
+        $this->halaman()->assertSeeHtml('<span class="min-w-0 break-words">'.self::KOTAK_KUNING.'</span>');
+    }
+
+    public function test_kelas_penyusut_kotak_kuning_ada_di_css_hasil_build_jadi_tanpa_build_ulang(): void
+    {
+        $css = (string) file_get_contents(collect(glob(public_path('build/assets/app-*.css')))->first());
+
+        $this->assertStringContainsString('.min-w-0{min-width:0px}', $css);
+        $this->assertStringContainsString('.break-words{overflow-wrap:break-word}', $css);
+    }
+
     // ------------------------------------------------------------------ 4. Notifikasi sah memperbarui indikator (ujung ke ujung)
 
     public function test_notifikasi_sah_memperbarui_baris_waktu_dan_menghapus_kotak_kuning(): void
@@ -354,6 +427,24 @@ class IndikatorWebhookPembayaranTest extends TestCase
 
             Livewire::actingAs($pengguna)->test(TransactionManager::class)->assertForbidden();
         }
+    }
+
+    public function test_gate_keuangan_lihat_dicabut_menyembunyikan_indikator_walau_peran_admin_masih_ada(): void
+    {
+        // Lapis kedua: hari ini Gate ini sama dengan penjaga admin, tetapi bila L-13 kelak memisahkan 'keuangan.lihat' dari peran
+        // admin, indikator harus mengikuti Gate, bukan peran. Gate di render() adalah satu-satunya yang menjaganya.
+        $admin = $this->makeUser('admin');
+        $this->tandai('2026-12-26 03:23:00');
+
+        Livewire::actingAs($admin)->test(TransactionManager::class)
+            ->assertSee('Notifikasi Midtrans terakhir diterima'); // kontrol: admin melihatnya
+
+        Gate::define('keuangan.lihat', fn () => false);
+        Storage::disk('local')->delete(MidtransWebhookHealth::PATH); // supaya kotak kuning "belum pernah" juga tertahan oleh Gate
+
+        Livewire::actingAs($admin)->test(TransactionManager::class)
+            ->assertDontSee('Notifikasi Midtrans terakhir diterima')
+            ->assertDontSee('LMS belum menerima notifikasi Midtrans');
     }
 
     public function test_tamu_diarahkan_ke_login_tanpa_indikator(): void

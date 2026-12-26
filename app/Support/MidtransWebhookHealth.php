@@ -126,6 +126,11 @@ final class MidtransWebhookHealth
      */
     private static function adaLunasSesudah(CarbonImmutable $last): bool
     {
+        // paid_at dan updated_at ditulis Eloquent sebagai jam dinding ZONA APLIKASI (APP_TIMEZONE), sedangkan penanda dibaca
+        // dari ISO-8601 UTC. Bila diikat apa adanya ke kueri, jam dinding UTC dibandingkan dengan jam dinding WIB: bergeser
+        // 7 jam, dan transaksi yang lunas sampai 7 jam SEBELUM penanda terhitung "sesudah" (kotak kuning palsu pada pekan sepi).
+        $last = $last->setTimezone((string) config('app.timezone'));
+
         return Transaction::query()
             ->whereIn('status', Transaction::PAID_STATUSES)
             ->where('amount', '>', 0)
