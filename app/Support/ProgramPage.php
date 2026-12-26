@@ -161,43 +161,67 @@ class ProgramPage
     }
 
     /**
-     * Satu pelajaran video bertanda `is_preview` (modul paling awal lebih dulu) dengan tautan YouTube yang sah.
+     * Video pratinjau halaman publik. Aturan pemilihannya ada di ProgramPreviewSource (dipakai juga oleh tampilan admin); di sini
+     * hanya pembacaan isi pelajaran (satu kueri per pelajaran video bertanda, karena kolom isi tidak dimuat halaman) dan sampulnya.
      * Hanya ID video ini yang pernah sampai ke halaman: tautan video, PDF, dan isi pelajaran lain tidak.
      */
     private function resolvePreview(): ?array
     {
-        // Video perkenalan dari admin (E5, courses.intro_video_url) lebih dulu bila diisi dan sah. Hanya ID video yang sampai
-        // ke halaman; ini video pemasaran, bukan pelajaran, jadi tidak membuka isi kelas apa pun.
-        $intro = YouTube::id(is_string($this->course->intro_video_url) ? $this->course->intro_video_url : null);
+        $pilihan = ProgramPreviewSource::pilih($this->course, $this->modules, fn (Lesson $lesson) => Lesson::whereKey($lesson->id)->value('content'));
 
-        if ($intro !== null) {
-            return [
-                'video_id' => $intro,
-                'poster' => ProgramContent::image(ProgramContent::get($this->course, 'preview_poster')) ?? 'https://i.ytimg.com/vi/'.$intro.'/hqdefault.jpg',
-                'title' => 'Video perkenalan',
-            ];
+        if ($pilihan === null) {
+            return null;
         }
 
-        foreach ($this->modules as $module) {
-            foreach ($module->lessons as $lesson) {
-                if (! $lesson->is_preview || $lesson->type !== 'video') {
-                    continue;
-                }
+        return [
+            'video_id' => $pilihan['video_id'],
+            'poster' => ProgramContent::image(ProgramContent::get($this->course, 'preview_poster'))
+                ?? 'https://i.ytimg.com/vi/'.$pilihan['video_id'].'/hqdefault.jpg',
+            'title' => $pilihan['judul'],
+        ];
+    }
 
-                $videoId = YouTube::id((string) Lesson::whereKey($lesson->id)->value('content'));
+    /**
+     * L-15: video yang SEKARANG tayang sebagai pratinjau di halaman program, untuk tampilan admin (Kurikulum, isi program). Aturan
+     * yang sama persis dengan halaman publik karena memanggil ProgramPreviewSource::pilih() juga.
+     *
+     * $modules = modul + pelajaran yang sudah dimuat pemanggil (Kurikulum memuat kolom penuh, termasuk `content`, jadi tanpa kueri
+     * tambahan). Tanpa itu dimuat modulKandidat(): dua kueri ringan. Sengaja BUKAN `new ProgramPage`: konstruktornya menjalankan promo,
+     * FAQ, dan klaim (puluhan kueri pada kursus besar) yang tidak dibutuhkan admin.
+     *
+     * @return array{sumber: 'perkenalan'|'pelajaran', video_id: string, judul: string, lesson_id: int|null}|null
+     */
+    public static function sumberPratinjau(Course $course, ?iterable $modules = null, bool $denganPerkenalan = true): ?array
+    {
+        return ProgramPreviewSource::pilih(
+            $course,
+            $modules ?? self::modulKandidat($course),
+            // Pengaman: modul gaya halaman publik tidak memuat kolom `content`. Membaca atribut yang tidak ada akan diam-diam
+            // dianggap "tidak ada tautan"; jatuh ke kueri supaya hasilnya tetap benar.
+            fn (Lesson $lesson) => array_key_exists('content', $lesson->getAttributes())
+                ? $lesson->content
+                : Lesson::whereKey($lesson->id)->value('content'),
+            $denganPerkenalan,
+        );
+    }
 
-                if ($videoId === null) {
-                    continue;
-                }
+    /** L-15: pelajaran yang akan tayang bila Video perkenalan dikosongkan (null = belum ada pelajaran video YouTube bertanda pratinjau). */
+    public static function pelajaranPratinjau(Course $course, ?iterable $modules = null): ?array
+    {
+        return self::sumberPratinjau($course, $modules, false);
+    }
 
-                $poster = ProgramContent::image(ProgramContent::get($this->course, 'preview_poster'))
-                    ?? 'https://i.ytimg.com/vi/'.$videoId.'/hqdefault.jpg';
-
-                return ['video_id' => $videoId, 'poster' => $poster, 'title' => (string) $lesson->title];
-            }
-        }
-
-        return null;
+    /**
+     * L-15: modul kursus dengan HANYA pelajaran video bertanda pratinjau (kandidat pratinjau), lengkap dengan isinya. Tidak mengubah
+     * relasi pada $course.
+     *
+     * @return Collection<int, \App\Models\CourseModule>
+     */
+    public static function modulKandidat(Course $course): Collection
+    {
+        return $course->modules()
+            ->with(['lessons' => fn ($lessons) => $lessons->where('is_preview', true)->where('type', 'video')])
+            ->get();
     }
 
     // ------------------------------------------------------------------ konten
