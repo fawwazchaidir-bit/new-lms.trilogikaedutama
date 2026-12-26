@@ -11,13 +11,19 @@ const { spawnSync } = require('child_process');
 const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
 const UA_DESKTOP = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
-// Ukuran wajib (instruksi L-16, bagian 9). dpr = kerapatan piksel emulasi; 640x360 dan 568x320 = layar miring.
+// Ukuran wajib (instruksi L-16, bagian 9). dpr = kerapatan piksel emulasi; lebar > tinggi = layar miring (640x360 dan 568x320 tepat 16:9;
+// 740x360, 812x375, dan 844x390 lebih lebar dari 16:9 seperti HP nyata). 412x915 dan 480x854 menjaga ambang perbandingan hasil (480 px).
 const UKURAN = {
   '320x568': { w: 320, h: 568, dpr: 2, hp: true },
   '360x640': { w: 360, h: 640, dpr: 2, hp: true },
   '390x844': { w: 390, h: 844, dpr: 3, hp: true },
+  '412x915': { w: 412, h: 915, dpr: 2.625, hp: true },   // Pixel/Galaxy: lebar HP Android yang paling umum
+  '480x854': { w: 480, h: 854, dpr: 2, hp: true },
   '568x320': { w: 568, h: 320, dpr: 2, hp: true },
   '640x360': { w: 640, h: 360, dpr: 2, hp: true },
+  '740x360': { w: 740, h: 360, dpr: 2, hp: true },       // layar miring lebih lebar dari 16:9 (HP Android 20:9)
+  '812x375': { w: 812, h: 375, dpr: 3, hp: true },       // iPhone X/11 Pro miring
+  '844x390': { w: 844, h: 390, dpr: 3, hp: true },       // iPhone 12/13/14 miring
   '768x1024': { w: 768, h: 1024, dpr: 2, hp: true },
   '1024x768': { w: 1024, h: 768, dpr: 1, hp: false },
   '1280x800': { w: 1280, h: 800, dpr: 1, hp: false },

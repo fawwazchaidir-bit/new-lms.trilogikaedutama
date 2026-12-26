@@ -5,7 +5,7 @@
 //   SANDI_UJI=... node docs/paket-e/harness-l16a/e2e.cjs http://127.0.0.1:8000 [opsi]
 //
 // Opsi:
-//   --suite kerangka,bar,menu,miring,putar,tes,tes-miring,tes-desktop,kunci,desktop   (bawaan: semuanya; desktop membandingkan hanya bila --banding)
+//   --suite kerangka,bar,menu,miring,putar,tes,tes-miring,tes-desktop,visibilitas,aman,kunci,desktop   (bawaan: semuanya; desktop membandingkan hanya bila --banding)
 //   --urls <berkas>        daftar alamat dari seed-l16a.php (bawaan: <dir sementara>/l16a-urls.json)
 //   --out <dir>            tempat tangkapan layar dan hasil.json (bawaan: <dir sementara>/l16a-bukti); bukti repo: docs/paket-e/bukti-l16a
 //   --app <dir>            direktori aplikasi, untuk mengatur ulang peserta yang diubah pengujian (butuh lingkungan DB yang sama dengan server)
@@ -86,7 +86,7 @@ const PROBE = `(() => {
     return {
       kembali: ambil(document.querySelector('header a[aria-label="Kembali ke dashboard"]')),
       materi: ambil(document.querySelector('#tombol-materi')),
-      akun: ambil(document.querySelector('header button[aria-haspopup="menu"]')),
+      akun: ambil(document.querySelector('header button[aria-haspopup]:not(#tombol-materi)')),
     };
   };
 
@@ -142,8 +142,10 @@ const PROBE = `(() => {
     const daftar = aside && aside.querySelector('[x-ref="daftarMateri"]');
     const aktif = aside && aside.querySelector('[aria-current="page"]');
     const a = document.activeElement;
+    // Peran dialog dipasang pada <div> di dalam <aside> (role="dialog" tidak diizinkan pada <aside>); <aside> sendiri tanpa role.
+    const dlg = aside && aside.firstElementChild;
     const o = {
-      panel: aside ? { ...R(aside), pos: cs(aside).position, inert: aside.inert, role: aside.getAttribute('role'), modal: aside.getAttribute('aria-modal'), label: aside.getAttribute('aria-label') } : null,
+      panel: aside ? { ...R(aside), pos: cs(aside).position, inert: aside.inert, asideRole: aside.getAttribute('role'), role: dlg.getAttribute('role'), modal: dlg.getAttribute('aria-modal'), label: dlg.getAttribute('aria-label') } : null,
       htmlOverflow: document.documentElement.style.overflow || cs(document.documentElement).overflowY,
       tombol: tm ? { terlihat: terlihat(tm), expanded: tm.getAttribute('aria-expanded'), ...R(tm) } : null,
       fokus: a ? { desc: desc(a), dalamPanel: !!a.closest('#menu-materi'), label: a.getAttribute('aria-label'), adalahTombolMateri: a.id === 'tombol-materi' } : null,
@@ -242,7 +244,8 @@ const PROBE = `(() => {
   // Keadaan visual satu pilihan (warna latar yang dihitung, kelas, aria-pressed): dipakai uji "terpilih seketika".
   P.keadaanOpsi = (sel, n) => {
     const e = document.querySelectorAll(sel)[n];
-    return e ? { bg: cs(e).backgroundColor, kelasOpsi: /opsi-dipilih/.test(e.className) ? 'dipilih' : (/opsi-lain/.test(e.className) ? 'lain' : ''), pressed: e.getAttribute('aria-pressed') } : null;
+    const bl = e && e.querySelector('.opsi-bulat');
+    return e ? { bg: cs(e).backgroundColor, bulatBg: bl ? cs(bl).backgroundColor : null, kelasOpsi: /opsi-dipilih/.test(e.className) ? 'dipilih' : (/opsi-lain/.test(e.className) ? 'lain' : ''), pressed: e.getAttribute('aria-pressed') } : null;
   };
   // Pantau satu pilihan (indeks n): catat (waktu, warna latar yang dihitung, aria-pressed) pada tiap perubahan atribut kelas/aria-pressed,
   // dan waktu sentuhan terakhir (pointerdown). Dipakai untuk mengukur "terpilih seketika" dan mendeteksi kedipan.
@@ -279,7 +282,7 @@ const PROBE = `(() => {
   P.kuis = () => {
     const t = document.querySelector('[data-timer-kuis]');
     const tetap = [...document.querySelectorAll('body *')].filter((e) => cs(e).position === 'fixed' && terlihat(e)).map((e) => ({ el: desc(e), ...R(e) }));
-    const akun = document.querySelector('header button[aria-haspopup="menu"]');
+    const akun = document.querySelector('header button[aria-haspopup]:not(#tombol-materi)');
     const bt = t && terlihat(t) ? { pos: cs(t).position, ...R(t), teks: teks(t) } : null;
     const jdl = [...document.querySelectorAll('h2')].map((e) => e.parentElement && teks(e.parentElement)).find((x) => /pertanyaan/.test(x || ''));
     const body = document.body.innerText;
@@ -296,8 +299,75 @@ const PROBE = `(() => {
     const h = [...document.querySelectorAll('h4')].find((e) => /Perbandingan Hasil Belajar/.test(teks(e)));
     const g = h && h.parentElement.querySelector('.grid');
     if (!g) return null;
-    return { kolom: cs(g).gridTemplateColumns.split(' ').length, anak: [...g.children].map((c) => r1(R(c).w)), W: W(), docW: root().scrollWidth };
+    // meluber = lebar isi (angka besar) lebih lebar dari area isi kotak (lebar kotak - padding kiri/kanan)
+    const meluber = [...g.children].flatMap((c) => { const pd = parseFloat(cs(c).paddingLeft) + parseFloat(cs(c).paddingRight); return [...c.querySelectorAll('p')].filter((p) => p.scrollWidth > c.clientWidth - pd + 0.5).map((p) => teks(p).slice(0, 12) + ':' + p.scrollWidth + '>' + r1(c.clientWidth - pd)); });
+    return { kolom: cs(g).gridTemplateColumns.split(' ').length, anak: [...g.children].map((c) => r1(R(c).w)), meluber, W: W(), docW: root().scrollWidth };
   };
+
+  // ---- Tindak lanjut tinjauan dan audit mutasi (L-16a) ----
+  // Target sentuh semua kontrol yang terlihat di panel menu (aturan: aksi utama >= 44 px).
+  P.targetPanel = () => {
+    const a = document.querySelector('#menu-materi');
+    const semua = [...a.querySelectorAll('a, button')].filter(terlihat).map((e) => ({ t: (e.getAttribute('aria-label') || teks(e)).slice(0, 24), w: r1(R(e).w), h: r1(R(e).h) }));
+    return { n: semua.length, kecil: semua.filter((x) => x.h < 44 || x.w < 44) };
+  };
+  // Wilayah gulir ke samping pada materi teks (S8): dapat difokus papan ketik dan berlabel di HP, tanpa perhentian Tab baru di desktop.
+  P.wilayahTeks = () => {
+    const art = document.querySelector('article.prose');
+    const w = art && art.parentElement && art.parentElement.parentElement;
+    if (!w) return null;
+    return { overflowX: cs(w).overflowX, tabindex: w.getAttribute('tabindex'), role: w.getAttribute('role'), label: w.getAttribute('aria-label'), sw: w.scrollWidth, cw: w.clientWidth };
+  };
+  // Kuis berjalan: lebar dokumen terhadap lebar layar NOMINAL (innerWidth ikut melebar bila ada luber) dan geometri tombol navigasi.
+  P.kuisNav = () => {
+    const tb = (re) => [...document.querySelectorAll('button')].find((b) => re.test(b.textContent) && terlihat(b));
+    const rc = (b) => (b ? R(b) : null);
+    return { docW: root().scrollWidth, W: W(), sebelumnya: rc(tb(/Sebelumnya/)), selanjutnya: rc(tb(/Selanjutnya/)), kirim: rc(tb(/Submit Quiz/)) };
+  };
+  // Kotak nomor kuis yang aktif terhadap header dan bar waktu yang menempel (tidak boleh tertutup setelah pindah soal).
+  P.nomorKuis = () => {
+    const a = document.querySelector('.active-nav-item');
+    const t = document.querySelector('[data-timer-kuis]');
+    const h = document.querySelector('header');
+    const atas = Math.max(h && cs(h).position === 'sticky' ? R(h).b : 0, t && terlihat(t) && cs(t).position === 'sticky' ? R(t).b : 0);
+    return a ? { ...R(a), atas, scrollY: root().scrollTop } : null;
+  };
+  // Pilihan yang sedang fokus: tertutup bila beririsan dengan RECT NYATA header, bar waktu, atau bar kirim yang sticky (bar waktu yang belum
+  // menempel berada di aliran dokumen dan tidak menutupi pilihan di bawahnya). Bar kirim bisa memuat pesan galat penolakan (109 px, bukan 81 px).
+  P.fokusOpsi = () => {
+    const a = document.activeElement;
+    if (!a || !a.matches(SEL_OPSI)) return null;
+    const b = R(a);
+    const oleh = [['header', document.querySelector('header')], ['barWaktu', document.querySelector(SEL_WAKTU)], ['barKirim', document.querySelector('.kelas-bar-bawah')]]
+      .filter(([, e]) => e && terlihat(e) && cs(e).position === 'sticky')
+      .map(([n, e]) => [n, R(e)])
+      .filter(([, r]) => b.y < r.b - 0.5 && b.b > r.y + 0.5)
+      .map(([n]) => n);
+    return { y: b.y, b: b.b, tertutup: oleh.length > 0, oleh };
+  };
+  // M15: pilihan SATU baris (teks pendek) tetap >= 48 px (semua pilihan fixture berteks panjang sehingga min-h tidak teruji).
+  P.opsiPendek = () => {
+    const b = document.querySelector(SEL_OPSI);
+    [...b.childNodes].forEach((n) => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = ' Ya '; });
+    return { h: R(b).h, minH: cs(b).minHeight };
+  };
+  // M12: teks soal berisi token panjang tanpa spasi (URL, kode): nomor soal dan bulatan tidak boleh menyusut.
+  P.nomorPanjang = () => {
+    const kartu = document.querySelector('[wire\\\\:key="soal-aktif"]').firstElementChild;
+    kartu.querySelector('p').textContent = 'https://contoh.example/' + 'a'.repeat(120);
+    const n = kartu.querySelector('span.rounded-full.bg-indigo-500');
+    return { w: R(n).w, h: R(n).h };
+  };
+  // M36: pantau SEMUA mutasi (anak dan atribut) pada pembungkus video; simpul iframe dan pembungkusnya harus tetap yang sama.
+  P.pantauVideo = () => {
+    const k = document.querySelector('.kelas-video');
+    window.__pv = { k, f: k.querySelector('iframe'), m: 0 };
+    new MutationObserver((m) => { window.__pv.m += m.length; }).observe(k, { childList: true, subtree: true, attributes: true });
+    return !!window.__pv.f;
+  };
+  P.hasilPantauVideo = () => { const k = document.querySelector('.kelas-video'); return { kotakSama: k === window.__pv.k, iframeSama: k.querySelector('iframe') === window.__pv.f, mutasi: window.__pv.m }; };
+  // M09: padding yang memakai env(safe-area-inset-*) (nilai nyata bila Chromium memberi inset lewat CDP).
+  P.padding = (sel) => { const e = document.querySelector(sel); if (!e) return null; const c = cs(e); return { atas: parseFloat(c.paddingTop), kanan: parseFloat(c.paddingRight), bawah: parseFloat(c.paddingBottom), kiri: parseFloat(c.paddingLeft) }; };
 
   window.__l16 = P;
 })();`;
@@ -376,6 +446,10 @@ async function suiteKerangka(env, lap) {
       const v = await P(page, 'video');
       if (v) lap.cek('kerangka', `${id}: video selebar layar, tepi ke tepi`, Math.abs(v.w - k.W) <= 1 && Math.abs(v.x) <= 0.5, `x=${v.x} w=${v.w} W=${k.W}`);
       if (kunci === 'judul_panjang') lap.cek('kerangka', `${id}: judul sangat panjang tetap satu baris di header (52 px)`, k.header.h <= 53);
+      if (kunci === 'teks_tabel' || kunci === 'teks_panjang') {
+        const w = await P(page, 'wilayahTeks');
+        lap.cek('kerangka', `${id}: wilayah gulir ke samping materi teks dapat difokus papan ketik dan berlabel (tabindex=0, role=region)`, w && w.overflowX === 'auto' && w.tabindex === '0' && w.role === 'region' && /dapat digulir/.test(w.label || ''), JSON.stringify(w));
+      }
       const g = L.galatBaru(galat);
       lap.cek('kerangka', `${id}: tanpa galat JS baru`, g.length === 0, g.join(' | '));
       if (env.shots || (uk === '360x640' && ['video_yt_terkunci', 'teks_tabel', 'judul_panjang'].includes(kunci))) await foto(env, page, `kerangka-${kunci}-${uk}`);
@@ -444,6 +518,23 @@ async function suiteBar(env, lap) {
     console.log('LEWAT  [bar] uji klik Mark Complete memerlukan --app (mengubah data peserta lalu mengaturnya ulang)');
     return;
   }
+  // Pembaruan Livewire (Mark Complete) tidak boleh menyentuh pembungkus video: iframe tetap simpul yang sama dan nol mutasi (wire:ignore).
+  // Suite putar hanya memutar layar (tanpa permintaan Livewire), jadi wire:ignore baru teruji di sini.
+  {
+    const emailV = env.halaman.video_yt_selesai.siapa;
+    try {
+      const { ctx, page } = await buka(env, '360x640', 'video_yt_selesai');
+      const ada = await P(page, 'pantauVideo');
+      await page.locator('button[wire\\:click^="toggleComplete"]').evaluate((e) => e.click());
+      await page.waitForResponse((r) => /\/livewire\/update/.test(r.url()), { timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(1500);
+      const v = await P(page, 'hasilPantauVideo');
+      lap.cek('bar', 'video_yt_selesai: sesudah pembaruan Livewire (Mark Complete) iframe dan pembungkus video simpul yang sama, 0 mutasi (wire:ignore)', ada && v.kotakSama && v.iframeSama && v.mutasi === 0, JSON.stringify(v));
+      await ctx.close();
+    } finally {
+      L.aturUlangPeserta(env.app, emailV);
+    }
+  }
   const siapa = env.halaman.teks_tabel.siapa;
   try {
     const { ctx, page, galat } = await buka(env, '360x640', 'teks_tabel');
@@ -490,7 +581,7 @@ async function suiteMenu(env, lap) {
     await page.waitForTimeout(700);
     const m = await P(page, 'menu');
     lap.cek('menu', `${id}: terbuka dari kiri (x=0), lebar tidak menutup seluruh layar`, m.panel.x === 0 && m.panel.w <= u.w - 36, `x=${m.panel.x} w=${m.panel.w}`);
-    lap.cek('menu', `${id}: dialog modal berlabel`, m.panel.role === 'dialog' && m.panel.modal === 'true' && m.panel.label === 'Menu materi', JSON.stringify({ role: m.panel.role, modal: m.panel.modal, label: m.panel.label }));
+    lap.cek('menu', `${id}: dialog modal berlabel (peran dialog pada <div> di dalam <aside>, <aside> tanpa role)`, m.panel.role === 'dialog' && m.panel.modal === 'true' && m.panel.label === 'Menu materi' && m.panel.asideRole === null, JSON.stringify({ aside: m.panel.asideRole, role: m.panel.role, modal: m.panel.modal, label: m.panel.label }));
     lap.cek('menu', `${id}: fokus masuk ke panel (tombol X)`, m.fokus.dalamPanel && m.fokus.label === 'Tutup menu materi', JSON.stringify(m.fokus));
     lap.cek('menu', `${id}: gulir latar dikunci (html overflow hidden)`, m.htmlOverflow === 'hidden', m.htmlOverflow);
     lap.cek('menu', `${id}: aria-expanded tombol Materi = true`, m.tombol.expanded === 'true', m.tombol.expanded);
@@ -518,6 +609,18 @@ async function suiteMenu(env, lap) {
     await page.waitForTimeout(600);
     const e = await P(page, 'menu');
     lap.cek('menu', `${id}: Escape menutup, fokus kembali ke tombol Materi, kunci gulir dilepas`, e.panel.x < 0 && e.panel.inert === true && e.fokus.adalahTombolMateri && e.htmlOverflow !== 'hidden' && e.tombol.expanded === 'false', JSON.stringify({ x: e.panel.x, fokus: e.fokus.desc, ov: e.htmlOverflow, exp: e.tombol.expanded }));
+
+    // Escape setelah sentuhan di bagian panel yang tidak dapat difokus (fokus jatuh ke BODY): penutupan tidak boleh bergantung pada fokus di dalam panel.
+    await page.locator('#tombol-materi').tap();
+    await page.waitForTimeout(700);
+    await page.locator('#menu-materi h2').click();
+    await page.waitForTimeout(200);
+    const fokusBody = await page.evaluate(() => document.activeElement.tagName);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
+    const eb = await P(page, 'menu');
+    lap.cek('menu', `${id}: Escape tetap menutup saat fokus jatuh ke ${fokusBody} (sentuhan di bagian panel yang tidak dapat difokus)`, eb.panel.x < 0 && eb.fokus.adalahTombolMateri, JSON.stringify({ fokus: fokusBody, x: eb.panel.x, kembali: eb.fokus.adalahTombolMateri }));
+    if (eb.panel.x >= 0) { await page.locator('#menu-materi button[aria-label="Tutup menu materi"]').tap(); await page.waitForTimeout(600); }   // pemeriksaan gagal: tutup lewat X supaya sisa suite tetap berjalan
 
     // Tutup: latar.
     await page.locator('#tombol-materi').tap();
@@ -557,6 +660,8 @@ async function suiteMenu(env, lap) {
   const hilang = wajib.filter((s) => !teks.includes(s));
   lap.cek('menu', 'menu_lengkap: progres, masa akses, Perpanjang, Pre-Test, Post-Test, Tugas Akhir, Syarat Kelulusan tetap ada', hilang.length === 0, `hilang=${JSON.stringify(hilang)}`);
   lap.cek('menu', 'menu_lengkap: tombol sertifikat tetap ada', /Sertifikat/.test(teks));
+  const tp = await P(page, 'targetPanel');
+  lap.cek('menu', `menu_lengkap: semua ${tp.n} kontrol di panel (Perpanjang Akses, header modul, tautan, X) >= 44 px`, tp.n >= 15 && tp.kecil.length === 0, JSON.stringify(tp.kecil));
   await ctx.close();
 }
 
@@ -564,7 +669,8 @@ async function suiteMenu(env, lap) {
 // Suite: layar miring (3.4)
 // ----------------------------------------------------------------------------------------------------------------------------
 async function suiteMiring(env, lap) {
-  for (const uk of ['640x360', '568x320']) {
+  // 640x360 dan 568x320 tepat 16:9; 740x360, 812x375, dan 844x390 lebih lebar (HP nyata): di situ lebar video dibatasi tinggi layar, bukan lebar layar.
+  for (const uk of ['640x360', '568x320', '740x360', '812x375', '844x390']) {
     if (env.ukuranDipilih && !env.ukuranDipilih.includes(uk)) continue;
     const u = L.ukuran(uk);
     for (const kunci of ['video_yt_selesai', 'video_yt_terkunci', 'judul_panjang', 'video_mp4']) {
@@ -578,6 +684,7 @@ async function suiteMiring(env, lap) {
       const lebarMaks = Math.min(u.w, u.h * 16 / 9);
       lap.cek('miring', `${id}: video 16:9 terjaga dan tidak lebih tinggi dari layar`, Math.abs(v.ratio - 1.8) <= 0.05 && v.h <= u.h && v.w <= lebarMaks + 1, `w=${v.w} h=${v.h} rasio=${v.ratio} maks=${r1(lebarMaks)}`);
       lap.cek('miring', `${id}: video di tengah`, Math.abs((v.x) - (u.w - v.r) ) <= 1, `x=${v.x} r=${v.r} W=${u.w}`);
+      if (u.w > u.h * 16 / 9 + 2) lap.cek('miring', `${id}: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)`, Math.abs(v.w - u.h * 16 / 9) <= 1 && v.w < u.w - 10, `w=${v.w} seharusnya=${r1(u.h * 16 / 9)} W=${u.w}`);
       const sesudah = await P(page, 'gulirKeVideo');
       lap.cek('miring', `${id}: video terlihat 100% setelah digulir ke video`, sesudah.terlihatPersen === 100, `terlihat=${sesudah.terlihatPersen}% y=${sesudah.y} b=${sesudah.b} H=${u.h}`);
       if (kunci !== 'video_mp4') lap.cek('miring', `${id}: layar penuh YouTube tetap (allowfullscreen)`, v.allowFullscreen === true);
@@ -760,7 +867,7 @@ async function suiteTes(env, lap) {
       lap.cek('tes', `${id}: lebar pilihan jawaban >= ${minLebar} px (sebelum: ${u.w - 132} px)`, t.opsi1 && t.opsi1.w >= minLebar, `lebar=${t.opsi1 && t.opsi1.w}`);
       lap.cek('tes', `${id}: tinggi setiap pilihan >= 48 px dan teks 16 px`, t.tinggiOpsiMin >= 48 && t.opsi1.fontSize === '16px', `min=${t.tinggiOpsiMin} font=${t.opsi1 && t.opsi1.fontSize}`);
       lap.cek('tes', `${id}: bulatan pilihan bundar 20x20 dan nomor soal 24x24 (tidak gepeng)`, t.bulat && t.bulat.w === 20 && t.bulat.h === 20 && t.nomor && t.nomor.w === 24 && t.nomor.h === 24, `bulat=${JSON.stringify(t.bulat)} nomor=${JSON.stringify(t.nomor)}`);
-      lap.cek('tes', `${id}: konfirmasi kirim menyebut jumlah soal kosong`, /^\d+ soal belum dijawab\. Yakin ingin submit\?/.test(t.konfirmasi || ''), t.konfirmasi);
+      lap.cek('tes', `${id}: konfirmasi kirim menyebut jumlah soal kosong dan syarat sebenarnya (server menolak selama waktu masih ada), tanpa "Yakin ingin submit?"`, /^\d+ soal belum dijawab\. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab\.$/.test(t.konfirmasi || ''), t.konfirmasi);
 
       // Konfirmasi yang BENAR-BENAR muncul saat Kirim disentuh (lalu dibatalkan: tidak ada yang terkirim).
       let pesan = null;
@@ -797,6 +904,31 @@ async function suiteTes(env, lap) {
       const ge = L.galatBaru(galat);
       lap.cek('tes', `${id}: tanpa galat JS baru`, ge.length === 0, ge.join(' | '));
       if (uk === '360x640') { await P(page, 'gulir', 1500); await page.waitForTimeout(200); await foto(env, page, `tes-${nama.toLowerCase()}-jalan-${uk}`); }
+
+      // Fokus papan ketik (Tab) tidak boleh mendarat di balik header + bar waktu atau bar kirim yang menempel (scroll-margin pada pilihan).
+      // Gulir halus dimatikan supaya posisi dibaca sesudah gulir selesai.
+      await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+      await P(page, 'gulir', 0);
+      await page.focus(SEL_OPSI);
+      let fokusTotal = 0; const fokusTertutup = [];
+      for (const tombol of ['Tab', 'Shift+Tab']) {
+        for (let i = 0; i < 30; i++) {
+          await page.keyboard.press(tombol);
+          await page.waitForTimeout(40);
+          const f = await P(page, 'fokusOpsi');
+          if (!f) continue;
+          fokusTotal++;
+          if (f.tertutup) fokusTertutup.push(f);
+        }
+      }
+      lap.cek('tes', `${id}: fokus papan ketik (${fokusTotal} perhentian Tab) tidak mendarat di balik header, bar waktu, atau bar kirim (sebelum perbaikan 8 dari 30 pilihan di 360x640)`, fokusTotal >= 50 && fokusTertutup.length === 0, `perhentian=${fokusTotal} tertutup=${JSON.stringify(fokusTertutup.slice(0, 2))}`);
+
+      // M15: pilihan SATU baris tetap >= 48 px (pilihan fixture berteks panjang, jadi min-h baru teruji dengan teks pendek).
+      const pendek = await P(page, 'opsiPendek');
+      lap.cek('tes', `${id}: pilihan satu baris (teks pendek) tetap >= 48 px: ${pendek.h} px`, pendek.h >= 48, JSON.stringify(pendek));
+      // M12: token panjang tanpa spasi di teks soal tidak menyusutkan nomor soal.
+      const nomorP = await P(page, 'nomorPanjang');
+      lap.cek('tes', `${id}: teks soal berisi token panjang tanpa spasi: nomor soal tetap 24x24 (flex-shrink-0)`, nomorP.w === 24 && nomorP.h === 24, JSON.stringify(nomorP));
       await ctx.close();
     }
   }
@@ -843,6 +975,8 @@ async function suiteTes(env, lap) {
         await page.waitForTimeout(300); // lebih dari transisi warna 150 ms (transition-colors); yang diukur di atas adalah saat kelas berganti
         const a = await P(page, 'keadaanOpsi', SEL_OPSI, 0), b = await P(page, 'keadaanOpsi', SEL_OPSI, 1);
         lap.cek('tes', `${id}: ganti jawaban: pilihan baru terpilih dan yang lama langsung netral (tanpa menunggu server)`, b.kelasOpsi === 'dipilih' && a.kelasOpsi === 'lain' && a.bg === bg0, `lama=${JSON.stringify(a)} baru=${JSON.stringify(b)}`);
+        // M33: bulatan pilihan lama juga netral (bukan hanya latar tombol); bulatan pilihan baru terisi. Dua pilihan tidak boleh tampak terpilih sekaligus.
+        lap.cek('tes', `${id}: ganti jawaban: bulatan pilihan lama netral (transparan) dan bulatan pilihan baru terisi (indigo)`, a.bulatBg === 'rgba(0, 0, 0, 0)' && b.bulatBg === 'rgb(99, 102, 241)', `lama=${a.bulatBg} baru=${b.bulatBg}`);
         // Sesudah server membalas: kelas dari server berlaku, pilihan terakhir tetap terpilih, tanpa pernah kembali netral di tengah jalan.
         await page.waitForFunction(() => document.querySelectorAll('button[wire\\:click^="selectOption"]')[1].getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
         await page.waitForTimeout(600);
@@ -858,6 +992,16 @@ async function suiteTes(env, lap) {
         lap.cek('tes', `${id}: sesudah server membalas pilihan terakhir tetap terpilih (aria-pressed dari server) dan pilihan lama tetap netral`, akhir1.pressed === 'true' && akhir1.kelasOpsi === '' && akhir0.pressed === 'false' && nilai(akhir1) !== bg0 && nilai(akhir0) === bg0, `akhir0=${JSON.stringify(akhir0)} akhir1=${JSON.stringify(akhir1)}`);
         lap.cek('tes', `${id}: tidak ada kedipan netral pada pilihan pertama saat peralihan optimistis -> server`, !kedip, JSON.stringify({ lama, baru }));
         lap.cek('tes', `${id}: hitungan terjawab di bar kirim mengikuti server (1/12)`, /1\/12 soal dijawab/.test(fin.teksKirim || ''), fin.teksKirim);
+        // M33: pilihan yang SUDAH dikonfirmasi server (bulatan indigo dari kelas server) lalu ditinggalkan: kelas opsi-lain dipasang Alpine dan
+        // bulatannya harus langsung netral (aturan .opsi-lain .opsi-bulat). Pada pilihan yang baru disentuh (belum dikonfirmasi) bulatan netral
+        // dengan sendirinya, jadi hanya skenario ini yang membedakan aturan itu ada atau tidak. Jaringan masih ditunda 1500 ms.
+        const s2 = await P(page, 'siapkanSentuh', SEL_OPSI, 0, 0.5);
+        await page.touchscreen.tap(s2.cx, s2.cy);
+        await page.waitForTimeout(80);
+        const lama2 = await P(page, 'keadaanOpsi', SEL_OPSI, 1), baru2 = await P(page, 'keadaanOpsi', SEL_OPSI, 0);
+        lap.cek('tes', `${id}: pilihan yang sudah dikonfirmasi server lalu ditinggalkan: bulatannya langsung netral (transparan) dan bulatan pilihan baru terisi, tanpa menunggu server`,
+          lama2.kelasOpsi === 'lain' && lama2.bulatBg === 'rgba(0, 0, 0, 0)' && baru2.bulatBg === 'rgb(99, 102, 241)', `lama=${JSON.stringify(lama2)} baru=${JSON.stringify(baru2)}`);
+        await page.waitForFunction(() => document.querySelectorAll('button[wire\\:click^="selectOption"]')[0].getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
         await page.unroute(/\/livewire\/update/);
         const ge = L.galatBaru(galat);
         lap.cek('tes', `${id}: tanpa galat JS baru`, ge.length === 0, ge.join(' | '));
@@ -924,14 +1068,14 @@ async function suiteTes(env, lap) {
     }
   }
 
-  // ---------- E. Perbandingan hasil: satu kolom di bawah 400 px ----------
-  for (const uk of ['320x568', '360x640', '390x844', '640x360']) {
+  // ---------- E. Perbandingan hasil: satu kolom di bawah 480 px (di 412 px kotak 99 px terlalu sempit untuk angka 87 px) ----------
+  for (const uk of ['320x568', '360x640', '390x844', '412x915', '480x854', '640x360']) {
     if (env.ukuranDipilih && !env.ukuranDipilih.includes(uk)) continue;
     const { ctx, page } = await buka(env, uk, 'posttest_lulus');
     const g = await P(page, 'gridHasil');
     const u = L.ukuran(uk);
-    const harap = u.w < 400 ? 1 : 3;
-    lap.cek('tes', `${uk} posttest_lulus: perbandingan hasil ${harap} kolom (lebar layar ${u.w} px)`, g && g.kolom === harap && g.docW <= g.W, JSON.stringify(g));
+    const harap = u.w < 480 ? 1 : 3;
+    lap.cek('tes', `${uk} posttest_lulus: perbandingan hasil ${harap} kolom (lebar layar ${u.w} px), angka tidak meluber dari kotaknya`, g && g.kolom === harap && g.docW <= g.W && g.meluber.length === 0, JSON.stringify(g));
     await ctx.close();
   }
 
@@ -953,12 +1097,126 @@ async function suiteTes(env, lap) {
     const k2 = await P(page, 'kuis');
     const hdr = (await P(page, 'tes')).header;
     lap.cek('tes', `${id}: bar timer tetap menempel tepat di bawah header setelah halaman digulir`, k2.timer && Math.abs(k2.timer.y - hdr.b) <= 0.5, `atasBar=${k2.timer && k2.timer.y} bawahHeader=${hdr.b}`);
+    // Kuis berjalan: dokumen tidak melebihi lebar layar NOMINAL di setiap soal (di 320 px baris Sebelumnya + Selanjutnya sempat 16 px terlalu lebar),
+    // Submit Quiz tidak membungkus teks, dan kotak nomor aktif tidak tertutup header + bar waktu setelah pindah soal.
+    const u = L.ukuran(uk);
+    const lebar = [], nomorTertutup = [];
+    let kirimTinggi = null;
+    for (let q = 0; q < 5; q++) {
+      const nv = await P(page, 'kuisNav');
+      lebar.push(nv.docW);
+      if (nv.kirim) kirimTinggi = nv.kirim.h;
+      await page.evaluate(() => { const b = [...document.querySelectorAll('button[\\@click^="selectAnswer"]')].find((x) => x.getBoundingClientRect().height > 0); b && b.click(); });
+      await page.waitForTimeout(150);
+      if (q < 4) {
+        await P(page, 'gulir', 400);
+        await page.waitForTimeout(150);
+        await page.evaluate(() => [...document.querySelectorAll('button')].find((x) => /Selanjutnya/.test(x.textContent) && x.getBoundingClientRect().height > 0).click());
+        await page.waitForTimeout(900);
+        const n = await P(page, 'nomorKuis');
+        if (!n || n.y < n.atas - 0.5) nomorTertutup.push({ soal: q + 2, ...n });
+      }
+    }
+    lap.cek('tes', `${id}: kuis berjalan: dokumen tidak melebihi lebar layar nominal (${u.w} px) di kelima soal`, lebar.every((w) => w <= u.w), JSON.stringify(lebar));
+    lap.cek('tes', `${id}: Submit Quiz tidak membungkus teks (tinggi ${kirimTinggi} px, <= 56)`, kirimTinggi !== null && kirimTinggi <= 56, `tinggi=${kirimTinggi}`);
+    lap.cek('tes', `${id}: sesudah Selanjutnya kotak nomor aktif tidak tertutup header dan bar waktu`, nomorTertutup.length === 0, JSON.stringify(nomorTertutup));
     const ge = L.galatBaru(galat);
     lap.cek('tes', `${id}: tanpa galat JS baru`, ge.length === 0, ge.join(' | '));
     if (uk === '360x640') await foto(env, page, `kuis-berjalan-${uk}`);
     await ctx.close();
     aturUlang(env, 'alice@trilogika.id');
   }
+}
+
+// ----------------------------------------------------------------------------------------------------------------------------
+// Suite: layar terkunci tanpa menunggu interval (M28). Jam digeser 60 detik dan interval 1 detik DIBEKUKAN (tidak pernah berdetak); hanya
+// visibilitychange yang boleh memperbarui sisa waktu. Suite kunci (65 detik NYATA) tidak membedakan ini: sesudah dilepas interval 1 detik
+// memperbaiki tampilan dalam <= 1 detik walau pendengar visibilitychange hilang.
+// ----------------------------------------------------------------------------------------------------------------------------
+async function suiteVisibilitas(env, lap) {
+  if (!env.app) {
+    console.log('LEWAT  [visibilitas] memerlukan --app (mengatur ulang peserta)');
+    return;
+  }
+  for (const [kunci, email] of [['posttest_jalan', 'david@trilogika.id'], ['pretest_jalan', 'eve@trilogika.id']]) {
+    aturUlang(env, email);
+    const def = env.halaman[kunci];
+    const ctx = await ctxDenganProbe(env.browser, env.base, '360x640', def.siapa);
+    await ctx.addInitScript(() => {
+      window.__off = 0;
+      const nyata = Date.now.bind(Date);
+      Date.now = () => nyata() + window.__off;
+      const si = window.setInterval.bind(window);
+      window.setInterval = (f, ms, ...a) => (ms === 1000 ? 0 : si(f, ms, ...a));
+    });
+    const page = await ctx.newPage();
+    await page.goto(env.base + def.path, { waitUntil: 'load', timeout: 30000 });
+    await L.tunggu(page);
+    const baca = () => page.evaluate(() => { const e = document.querySelector('[x-text="formatTime(seconds)"]'); return e ? e.textContent.trim() : null; });
+    const sebelum = await baca();
+    await page.evaluate(() => { window.__off = 60000; document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(150);
+    const sesudah = await baca();
+    const d = detik(sebelum) - detik(sesudah);
+    lap.cek('visibilitas', `${kunci}: dibuka sesudah 60 detik, sisa waktu langsung turun 60 detik lewat visibilitychange (${sebelum} -> ${sesudah})`, Number.isFinite(d) && Math.abs(d - 60) <= 2, `selisih=${d} detik`);
+    await ctx.close();
+    aturUlang(env, email);
+  }
+}
+
+// ----------------------------------------------------------------------------------------------------------------------------
+// Suite: safe area (M09). Chromium biasa memberi env(safe-area-inset-*) = 0, jadi penghapusan env() tidak terdeteksi; CDP
+// Emulation.setSafeAreaInsetsOverride memberi inset nyata (iPhone berponi: bawah 34, kiri/kanan 47 saat miring).
+// ----------------------------------------------------------------------------------------------------------------------------
+async function suiteAman(env, lap) {
+  const buatSesi = async (uk, kunci, insets) => {
+    const def = env.halaman[kunci];
+    const ctx = await ctxDenganProbe(env.browser, env.base, uk, def.siapa);
+    const page = await ctx.newPage();
+    const cdp = await ctx.newCDPSession(page);
+    try { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets }); } catch (e) { await ctx.close(); return null; }
+    await page.goto(env.base + def.path, { waitUntil: 'load', timeout: 30000 });
+    await L.tunggu(page);
+    return { ctx, page };
+  };
+  const potret = { top: 47, left: 0, bottom: 34, right: 0 };
+  const miring = { top: 0, left: 47, bottom: 21, right: 47 };
+
+  let sesi = await buatSesi('390x844', 'video_yt_selesai', potret);
+  if (!sesi) { console.log('LEWAT  [aman] Chromium ini tidak mendukung Emulation.setSafeAreaInsetsOverride'); return; }
+  let { ctx, page } = sesi;
+  let pad = await P(page, 'padding', '[data-bar-pelajaran]');
+  lap.cek('aman', '390x844 (bawah 34): bar navigasi pelajaran memakai padding bawah area aman (>= 34 px)', pad && pad.bawah >= 34, JSON.stringify(pad));
+  await page.locator('#tombol-materi').tap();
+  await page.waitForTimeout(700);
+  pad = await P(page, 'padding', '#menu-materi > div');
+  lap.cek('aman', '390x844 (bawah 34): kartu panel menu memakai padding bawah area aman (>= 34 px)', pad && pad.bawah >= 34, JSON.stringify(pad));
+  await ctx.close();
+
+  for (const [kunci, email] of env.app ? [['posttest_jalan', 'david@trilogika.id'], ['pretest_jalan', 'eve@trilogika.id']] : []) {
+    aturUlang(env, email);
+    sesi = await buatSesi('390x844', kunci, potret);
+    ({ ctx, page } = sesi);
+    pad = await P(page, 'padding', '.kelas-bar-bawah');
+    await P(page, 'gulir', 600);
+    await page.waitForTimeout(150);
+    const t2 = await P(page, 'tes');
+    lap.cek('aman', `390x844 (bawah 34): bar kirim ${kunci} memakai padding bawah area aman (>= 34 px) dan tetap menempel di dasar`, pad && pad.bawah >= 34 && t2.barKirim && Math.abs(t2.barKirim.b - t2.H) <= 0.5, JSON.stringify({ pad, bawahBar: t2.barKirim && t2.barKirim.b, H: t2.H }));
+    await ctx.close();
+    aturUlang(env, email);
+  }
+
+  sesi = await buatSesi('812x375', 'video_yt_selesai', miring);
+  ({ ctx, page } = sesi);
+  pad = await P(page, 'padding', 'header');
+  lap.cek('aman', '812x375 miring (kiri/kanan 47): header memberi ruang poni (padding kiri dan kanan >= 47 px)', pad && pad.kiri >= 47 && pad.kanan >= 47, JSON.stringify(pad));
+  pad = await page.evaluate(() => { const e = document.querySelector('main [class*="pl-[env(safe-area-inset-left)]"]'); if (!e) return null; const c = getComputedStyle(e); return { kiri: parseFloat(c.paddingLeft), kanan: parseFloat(c.paddingRight) }; });
+  lap.cek('aman', '812x375 miring (kiri/kanan 47): kolom utama memberi ruang poni (padding kiri dan kanan >= 47 px)', pad && pad.kiri >= 47 && pad.kanan >= 47, JSON.stringify(pad));
+  await page.locator('#tombol-materi').tap();
+  await page.waitForTimeout(700);
+  pad = await P(page, 'padding', '#menu-materi > div');
+  lap.cek('aman', '812x375 miring (kiri 47): kartu panel menu memberi ruang poni (padding kiri >= 47 px)', pad && pad.kiri >= 47, JSON.stringify(pad));
+  await ctx.close();
 }
 
 // ----------------------------------------------------------------------------------------------------------------------------
@@ -1112,6 +1370,8 @@ const SUITES = {
   tes: suiteTes,
   'tes-miring': suiteTesMiring,
   'tes-desktop': suiteTesDesktop,
+  visibilitas: suiteVisibilitas,
+  aman: suiteAman,
   kunci: suiteKunci,
   desktop: suiteDesktop,
 };
