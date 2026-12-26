@@ -49,7 +49,7 @@ class ReconcileTransactions extends Command
         {--delay-ms=250 : Jeda antar panggilan ke Midtrans (hindari rate limit)}
         {--timeout=10 : Batas waktu tiap panggilan ke Midtrans (detik)}
         {--max-errors=5 : Berhenti bila sekian panggilan gagal berturut-turut (biasanya kunci server/jaringan bermasalah)}
-        {--ringkas : Cetak SATU baris ringkasan tanpa tabel (untuk log cron per jam), bukan keluaran lengkap}
+        {--ringkas : Cetak SATU baris ringkasan tanpa tabel (untuk log cron per jam), bukan keluaran lengkap; transaksi diperiksa TERBARU dulu}
         {--active-only : Periksa HANYA kode aktif (bawaan: kode lama yang tercatat di transaction_codes dan belum diproses ikut diperiksa)}';
 
     protected $description = 'Bandingkan transaksi pending LMS dengan Midtrans (dry-run bawaan; --execute --yes menerapkan yang lunas dan cocok)';

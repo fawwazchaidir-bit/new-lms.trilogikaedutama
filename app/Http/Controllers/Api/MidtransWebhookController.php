@@ -95,7 +95,7 @@ class MidtransWebhookController extends Controller
      * lebih dari 50 karakter): level WARNING. Midtrans mengirim order_id persis seperti dibuat (generateCode selalu huruf besar)
      * sehingga ini nyaris tidak pernah terjadi, tetapi bila bentuk kode LMS yang tak terduga lolos dari pola, jawaban 200
      * menghentikan pengulangan Midtrans dan baris ini satu-satunya jaring deteksi: ia tidak boleh hilang di balik LOG_LEVEL=warning.
-     * Penahannya terpisah dari penahan info supaya kedua kelas tidak saling menutupi.
+     * Penahannya sama (kunci hash order_id): satu order_id selalu jatuh ke satu kelas saja, jadi tidak ada tabrakan.
      *
      * Tanpa data pribadi: yang dicatat hanya awalan dari daftar putih (atau TRX-/BDL- untuk yang mirip kode LMS), panjang, dan
      * 12 heks pertama SHA-256 (ops mencocokkannya ke dasbor Midtrans dengan sha256sum). Tidak mencatat IP maupun isi payload.
@@ -107,7 +107,7 @@ class MidtransWebhookController extends Controller
             $hash = hash('sha256', $orderId);
             $mirip = preg_match('/^(?:trx|bdl)-/i', $orderId) === 1;
 
-            if (! Cache::add(($mirip ? 'midtrans:mirip-lms:' : 'midtrans:diabaikan:') . $hash, 1, 3600)) {
+            if (! Cache::add('midtrans:diabaikan:' . $hash, 1, 3600)) {
                 return;
             }
 

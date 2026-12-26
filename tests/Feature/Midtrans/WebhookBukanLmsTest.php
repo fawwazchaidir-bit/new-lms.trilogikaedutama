@@ -582,7 +582,7 @@ class WebhookBukanLmsTest extends TestCase
         }
     }
 
-    public function test_peringatan_mirip_kode_lms_satu_baris_per_order_id_per_jam_dengan_penahan_sendiri(): void
+    public function test_peringatan_mirip_kode_lms_satu_baris_per_order_id_per_jam(): void
     {
         Carbon::setTestNow('2026-12-26 03:00:00');
         Log::spy();
@@ -593,7 +593,7 @@ class WebhookBukanLmsTest extends TestCase
         }
         Log::shouldHaveReceived('warning')->once();
 
-        // Penahan info untuk order_id lain tidak menutupi peringatan, dan sebaliknya.
+        // Order_id lain (kelas info) tidak menutupi peringatan, dan sebaliknya.
         $this->notify('ORD-20261226-00123')->assertOk();
         Log::shouldHaveReceived('info')->once();
         Log::shouldHaveReceived('warning')->once();
