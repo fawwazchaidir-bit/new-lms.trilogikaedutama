@@ -89,3 +89,13 @@ sisa waktu disembunyikan pada tangkapan (berubah tiap detik).
 - Galat yang diabaikan: `Failed to load resource`, `net::ERR_*` (CDN dan font diblokir) dan `Sortable is not defined` (Sortable dari CDN). Galat JS lain membuat pemeriksaan gagal.
 - Sesi login disimpan di `<dir sementara>/l16a-harness-state` (tanpa kata sandi) supaya batas laju login tidak tertembus; hapus folder itu bila sesi kedaluwarsa.
 - Harness menolak BASE_URL selain `127.0.0.1` atau `localhost`.
+
+## Bukti yang dikomit (`docs/paket-e/bukti-l16a/`)
+
+| Berkas | Asal |
+|---|---|
+| `e2e-keluaran.txt` | keluaran `e2e.cjs --verbose` pada komit `46d1e07`, dua lari: (1) `--suite kerangka,bar,menu,miring,putar,tes,tes-miring,tes-desktop,visibilitas,aman,kunci --app <salinan>` = 981/981; (2) `--suite desktop,tes-desktop --banding <server 826df75> --izinkan kuis_tanpa_batas,menu_lengkap,posttest_jalan,pretest_jalan` = 106/106. Spasi akhir baris dibuang, jalur sementara diganti `<keluaran>` dan `<alamat>`. |
+| `*-sebelum-sesudah.jpg` | 27 gambar perbandingan (kiri `826df75`, kanan HEAD) dari skrip tangkapan di luar repo, dua server pada database yang sama; JPEG kualitas 78. Daftar dan isi: dokumen L-16a bagian 16.2. |
+| `audit-sebelum-sesudah.txt`, `desktopdiff-keluaran.txt`, `lock-keluaran.txt` | ringkasan keluaran audit pemilik (versi parametris), `desktopdiff`, dan skenario layar terkunci 60 detik; alatnya di luar repo (lihat dokumen bagian 16.1). |
+
+Catatan: `app.css` memasang `scroll-behavior: smooth`. Tangkapan layar yang diambil tepat setelah `window.scrollTo` dapat memotret header `sticky` bergeser sekitar 11 px di tengah animasi gulir halus; gulir dengan `behavior: 'instant'` (probe `e2e.cjs` sudah begitu) atau tunggu animasi selesai sebelum memotret.

@@ -48,9 +48,10 @@ cara mengulang: `docs/paket-e/harness-l16a/README.md`.
 | Hanya SATU area gulir vertikal | 360x640 (pelajaran dan tes) | dokumen terkunci; 1 kotak gulir di dalam kartu (484 px) | dokumen = 1; kotak bersarang = **0** | satu |
 | Leluhur tombol selesai yang `overflow` hidden/auto (membuat `sticky` mati) | 360x640 | 6 | **0** | 0 |
 | Tes 30 menit dikerjakan satu tangan sampai terkirim | 360x640 | soal 1 tertutup bar waktu setelah Mulai | Post-Test 12 soal: **12/12 terjawab hanya dengan sentuhan, 0 dari 13 sentuhan tertutup bar**, kirim berhasil, hasil tampil | bisa |
-| Layar terkunci 65 detik NYATA lalu dibuka: sisa waktu benar | 360x640 | benar (selisih 0 dtk; lihat D9) | Post-Test tampil 28:45 seharusnya 28:44 (selisih **1 dtk**); Pre-Test 28:44 vs 28:44 (**0 dtk**); kuis 08:43 vs 08:43 (**0 dtk**) (lari akhir; lari sebelum tindak lanjut: 0, 1, 0 dtk) | benar |
-| ... jawaban utuh | 360x640 | utuh | 3/12 -> 3/12 (Post dan Pre), 3/5 -> 3/5 (kuis); sesudah muat ulang tetap 3 (tersimpan di server) | utuh |
-| Desktop (>= 1024) tidak berubah | 1440x900, 1280x800, 1024x768 | - | 66/84 tangkapan identik 0 piksel; 18 beda = 6 halaman, semuanya perbaikan yang disengaja; semua rect kunci identik | tidak berubah |
+| Layar terkunci NYATA lalu dibuka: sisa waktu benar (harness, 65 dtk) | 360x640 | benar (selisih 0 dtk; lihat D9) | Post-Test tampil 28:45 seharusnya 28:44 (selisih **1 dtk**); Pre-Test 28:44 vs 28:44 (**0 dtk**); kuis 08:43 vs 08:43 (**0 dtk**). Lari ulang pada komit bukti: angka SAMA (bagian 16.7) | benar |
+| ... (`lock.cjs`, 60 dtk, `826df75` dan HEAD pada DB yang sama) | 360x640 | Post-Test -1, Pre-Test 0, kuis -1 dtk | Post-Test 28:52 vs 28:52 (**0 dtk**); Pre-Test 28:52 vs 28:53 (**-1 dtk**); kuis 08:51 vs 08:51 (**0 dtk**) | selisih <= 2 dtk |
+| ... jawaban utuh | 360x640 | utuh | 3/12 -> 3/12 (Post dan Pre), 3/5 -> 3/5 (kuis); di DB 3 -> 3; sesudah muat ulang tetap 3 (tersimpan di server) | utuh |
+| Desktop (>= 1024) tidak berubah | 1440x900, 1280x800, 1024x768 | - | 66/84 tangkapan identik 0 piksel; 18 beda = 6 halaman, semuanya perbaikan yang disengaja; semua rect kunci identik (0 dari 84). Lari ulang pada komit bukti: angka SAMA (bagian 16.6) | tidak berubah |
 
 Angka pendukung (360x640, kecuali disebut lain):
 
@@ -59,12 +60,12 @@ Angka pendukung (360x640, kecuali disebut lain):
 | Lebar pilihan jawaban | 228 px (320: 188, 390: 258) | 302 px (320: 262, 390: 332) |
 | Tinggi pilihan / teks pilihan | 66-86 px / 14 px | >= 48 px (diukur 86 px untuk 3 baris) / 16 px |
 | Bulatan pilihan | 10,4 x 20 (gepeng) | 20 x 20 |
-| Panjang gulir 12 soal (Post-Test / Pre-Test) | 8041 / 8031 px | 7375 / 7395 px (naik dari tinggi 48 px dan teks 16 px yang wajib) |
+| Panjang gulir 12 soal (Post-Test / Pre-Test) | 8047 / 8035 px | 7381 / 7399 px (bukti bagian 16; urutan soal acak, jadi angka bergeser sekitar 10-20 px antar lari; masih lebih pendek berkat pilihan selebar 302 px) |
 | Bar waktu | 56 px, tidak memuat jumlah terjawab | 40 px, menempel TEPAT di bawah header (atas bar = bawah header = 52), memuat "28:58 3/12 terjawab" |
 | Bar kirim: celah di bawahnya | 33 px | **0** (bawah bar = 640 = dasar layar) |
 | Setelah "Mulai" | soal 1 tertutup bar waktu (kartu y=137, bar 155-211, gulir area bersarang 192-198) | kartu soal 1 di y=108, di bawah bar waktu (bawah 92), `scrollY` 98 (Post) / 118 (Pre) |
 | Muat ulang di tengah tes | - | `scrollY` tetap 0 (tidak dipaksa ke soal 1); setelah digulir 1800 lalu dimuat ulang tetap 1800 |
-| Status terpilih setelah disentuh (jaringan ditunda 1500 ms) | 1568 ms | 2 ms (Post) dan 3 ms (Pre) |
+| Status terpilih setelah disentuh (jaringan ditunda 1500 ms) | 1568 ms | 3 ms (Post) dan 2 ms (Pre) pada lari bukti (2-3 ms antar lari) |
 | Dialog konfirmasi kirim | "Yakin ingin submit? ..." | "9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab." (jumlah dari server; semua terjawab: kalimat lama utuh) |
 | Perbandingan hasil (3 kotak) | 3 kolom, 70,7 px per kotak | 1 kolom, 278 px per kotak (< 480 px); 3 kolom dari 480 px (di 412 px dengan 3 kolom tiap kotak 99 px dan angka "41.7%" 87 px meluber dari kotaknya) |
 | Kuis berjalan, lebar dokumen (instruksi 9.2: tidak melebihi layar) | 320 (tombol terpotong di kotak gulir bersarang) | 320 di kelima soal di 320x568, 360x640, 390x844 (sempat 336 pada kode L-16a sebelum tinjauan: Sebelumnya 162 + Selanjutnya 157 = 319 px dalam 288 px) |
@@ -77,26 +78,10 @@ Angka pendukung (360x640, kecuali disebut lain):
 | Bar navigasi pelajaran | tidak ada ("Next Lesson" terpotong di dasar kartu) | `[0, 575, 360, 65]`, bawah = 640 di awal, tengah, dan akhir gulir; tombol 48 px |
 | Tombol X menu | 28 x 28 px tanpa label | 44 x 44 px, `aria-label="Tutup menu materi"` |
 | Menu terbuka: pelajaran aktif | tidak terlihat | di tengah daftar (selisih -0,5 px dari tengah), fokus masuk ke panel, 48 kali Tab tidak ada yang keluar, gulir latar terkunci |
-| Layar miring 640x360: video | 574 x 323, terlihat 63% | 608 x 342 (rasio 1,778), terlihat **100%** setelah digulir ke video; 568x320: 536 x 301,5, 100% |
+| Layar miring 640x360: video | 574 x 323, terlihat 63% di layar pertama dan 68% setelah digulir ke video (bagian bawahnya tetap terpotong) | 608 x 342 (rasio 1,778), terlihat 85% di layar pertama dan **100%** setelah digulir ke video (atas video di y=0, bawah di y=342 dari 360); 568x320: 536 x 301,5, 100% |
 | Putar layar 360x640 <-> 640x360 empat kali | - | simpul iframe dan video sama, 0 mutasi anak pembungkus, 0 permintaan Livewire, 0 navigasi bingkai |
 
-Tangkapan layar sebelum dan sesudah (kiri = `826df75`, kanan = cabang ini): `docs/paket-e/bukti-l16a/`.
-
-| Berkas | Isi |
-|---|---|
-| `pelajaran-video-360-sebelum-sesudah.jpg`, `pelajaran-390-...`, `pelajaran-1440-...` | halaman video di 360, 390, dan 1440 px (1440 identik) |
-| `pelajaran-bar-360-...` | materi teks digulir: header dan bar navigasi menempel |
-| `menu-materi-360-...` | menu materi terbuka: pelajaran aktif di tengah daftar, tombol X 44 px |
-| `video-miring-640x360-...` | layar miring |
-| `tes-berjalan-360-...` | tes berjalan digulir ke tengah: header, bar waktu, bar kirim |
-| `tes-setelah-mulai-360-...` | sesudah menekan "Mulai": soal 1 terlihat, tidak tertutup bar waktu |
-| `tes-miring-640x360-...` | tes di layar miring |
-| `tes-berjalan-1440-...` | tes berjalan di desktop (bulatan pilihan kini bundar) |
-| `kuis-awal-360-...`, `kuis-berjalan-360-...` | "0 pertanyaan" -> "5 pertanyaan"; timer kuis menjadi bar |
-| `hasil-perbandingan-360-...` | perbandingan hasil satu kolom |
-| `kuis-navigasi-320-sesudah.jpg` | (hanya sesudah, tindak lanjut) kuis berjalan di 320x568: Sebelumnya dan Selanjutnya di dalam layar (sebelumnya melebar 16 px) |
-| `menu-materi-lengkap-360-sesudah.jpg` | (hanya sesudah) panel menu dengan "Perpanjang Akses" 44 px dan header modul 44 px |
-| `hasil-perbandingan-412-sesudah.jpg` | (hanya sesudah) perbandingan hasil satu kolom di 412 px; angka tidak meluber |
+Tangkapan layar sebelum dan sesudah (kiri = `826df75`, kanan = HEAD): 27 gambar perbandingan di `docs/paket-e/bukti-l16a/`, daftar dan tautan di bagian 16.2. Seluruh bukti angka (tabel sebelum -> sesudah di empat ukuran HP dan desktop, harness, audit, banding desktop, layar terkunci) ada di bagian 16.
 
 ## 3. Perubahan per berkas
 
@@ -245,6 +230,8 @@ terhadap server `826df75` pada DB yang sama (106/106). Catatan jujur: pada satu 
 terpisah halaman itu dan lari suite `desktop` penuh berikutnya memberi 0 piksel (tidak ada perubahan kode di antaranya), jadi dicatat sebagai variasi pengambilan
 (anti-alias), bukan perubahan. Pada lari tindak lanjut tidak ada pemeriksaan yang berfluktuasi.
 
+Dijalankan ulang pada komit bukti (kode akhir `46d1e07`): lari 1 = 981/981 dan lari 2 (`desktop,tes-desktop --banding`) = 106/106, kode keluar 0; keluaran lengkap per pemeriksaan di [`e2e-keluaran.txt`](bukti-l16a/e2e-keluaran.txt) (bagian 16.4).
+
 Galat JS: tidak ada galat baru. `Sortable is not defined` dan `net::ERR_*` hanya galat sandbox yang dikenal (CDN dan font diblokir).
 
 ## 9. Yang TIDAK dapat diverifikasi di sandbox (`unverified`)
@@ -321,6 +308,7 @@ Tiap bagian terpisah dalam komit sendiri (revert tanpa konflik bila urutannya da
 |---|---|---|
 | Build | `d332153`, `64a4a49` | bangun ulang setelah membalik bagian lain |
 | Harness | `3c24d95`, `c2e6049`, `c3a0655`, `41f54de` | hanya dokumentasi dan alat |
+| Bukti sebelum/sesudah (bagian 16, gambar dan keluaran di `bukti-l16a/`) | komit `L-16a: bukti ...` (yang paling akhir di cabang) | hanya dokumentasi dan gambar; tanpa kode, tes, atau build |
 | Tes baru | `b1c2416`, `c675b4d`, `c3ea0d6` | ikut dibalik bila bagiannya dibalik |
 | Tindak lanjut tinjauan: kuis 320, grid 480, dialog kirim, scroll-margin (D17-D20) | `647b5ec` | `git revert 647b5ec` (tes struktur di komit yang sama ikut kembali); bangun ulang build |
 | Tindak lanjut tinjauan: dialog, target sentuh, wilayah gulir, haspopup (D21-D22) | `3416ab7` | `git revert 3416ab7`; bangun ulang build |
@@ -417,3 +405,176 @@ tes terkait) membunuh 0 (tidak ada tes lama yang menjaga markup ini; tidak ada y
 
 Cara membuktikan: tiap penjaga dijalankan pada kode asli (lulus) dan pada mutan (gagal) satu per satu, lalu berkas dipulihkan dengan `git checkout`. Catatan metodologi: Blade memakai waktu ubah berkas dalam detik untuk
 membuang cache, jadi mutasi dan pemulihan yang berselang < 1 detik bisa memberi hasil basi (satu "lolos" palsu pada M23 teramati dan hilang setelah jeda 1,5 detik).
+
+## 16. Bukti sebelum/sesudah, diukur ulang pada kode akhir
+
+Bagian ini dihasilkan SESUDAH tindak lanjut tinjauan, dari kode akhir (komit `46d1e07`, `public/build` hasil komit). Komit yang memuat bagian ini hanya menambah dan mengganti berkas di `docs/paket-e/`
+(`git diff 46d1e07 -- app resources public routes config database tests` kosong), jadi semua angka di sini berlaku untuk kode yang di-merge. Angka di bagian 2, 6, dan 8 diukur pada lari sebelumnya; semuanya diukur ulang di sini
+dan cocok (bila ada selisih kecil, tertulis).
+
+### 16.1 Cara mengukur dan batasnya
+
+| Hal | Isi |
+|---|---|
+| Kode | SESUDAH = `git archive 46d1e07`; SEBELUM = `git archive 826df75`; keduanya dengan `vendor/` yang sama (`composer.*` diff 0). Masing-masing disajikan `php -S` (6 pekerja), storage sendiri, `APP_ENV=local`, `SESSION_DRIVER=file`. `public/build` = yang dikomit. |
+| Data | Kedua server memakai database MariaDB 10.11 lokal yang SAMA, jadi selisih hanya berasal dari kode. Ada dua database uji: (a) fixture orkestrator (29 halaman, 12 persona; banding desktop melewati halaman validasi sertifikat tamu, jadi 28 halaman: tangkapan layar, tabel 16.3, audit 16.5, banding desktop 16.6, layar terkunci 16.7) dan (b) data `seed-l16a.php` dari harness repo (`e2e.cjs`, bagian 16.4). Peserta yang dipakai tes diatur ulang sebelum tiap skenario. |
+| Peramban | Chromium 158 (Playwright), `isMobile` dan `hasTouch`; 320x568, 360x640, 390x844, 640x360 (miring), 1440x900, dan 1280x800 dan 1024x768 untuk banding desktop. PHP 8.3.6. Semua permintaan ke luar diblokir (iframe YouTube diganti halaman hitam; font web bunny.net tidak termuat, jadi lebar teks bisa sedikit berbeda dari produksi). |
+| Alat | `e2e.cjs` ada di repo dan dapat diulang (README harness). Pengukur `measure16a`, audit pemilik versi parametris, `desktopdiff`, `lock`, dan skrip tangkapan layar adalah alat di luar repo; hasilnya dicatat di sini dan di berkas teks pada `bukti-l16a/`, tetapi tidak dapat diulang dari repo saja. |
+| Tangkapan layar | Satu skenario = satu langkah identik pada kedua server (kiri SEBELUM, kanan SESUDAH), digabung menjadi satu JPEG kualitas 78 (tiap berkas <= 146 kB; seluruh folder 2,3 MB). Gulir dilakukan LANGSUNG (`scroll-behavior: auto` disuntik): `app.css` memasang `scroll-behavior: smooth`, dan tangkapan pada tengah animasi gulir halus menampilkan header sticky bergeser sekitar 11 px (teramati pada percobaan pertama; header diukur tetap di y=0 pada gulir 300, 900, dan 2000 px di 390x844, dan di y=0 pada pemeriksaan header suite `tes`). Itu artefak tangkapan, bukan cacat tampilan. |
+
+### 16.2 Tangkapan layar (kiri `826df75`, kanan HEAD)
+
+Semua tautan relatif ke `docs/paket-e/bukti-l16a/`. Layar HP memakai kerapatan piksel 2 (3 pada 390x844) lalu diperkecil.
+
+| Ukuran | Berkas | Isi |
+|---|---|---|
+| HP 390x844 | [`video-hp-390-sebelum-sesudah.jpg`](bukti-l16a/video-hp-390-sebelum-sesudah.jpg) | pelajaran video, layar pertama. Header satu baris 52 px, video selebar layar, bar Sebelumnya / Watch to Complete / Berikutnya menempel di dasar. Halaman video tidak lebih tinggi dari layar di 390x844 maupun 360x640, jadi bar sudah terlihat di layar pertama; keadaan "digulir" ada di dua baris berikutnya |
+| HP 390x844 | [`teks-hp-390-sebelum-sesudah.jpg`](bukti-l16a/teks-hp-390-sebelum-sesudah.jpg) | pelajaran teks (tabel lebar), layar pertama |
+| HP 390x844 | [`teks-bar-hp-390-sebelum-sesudah.jpg`](bukti-l16a/teks-bar-hp-390-sebelum-sesudah.jpg) | materi teks panjang digulir 500 px: header dan bar navigasi tetap menempel, tidak ada kotak gulir di dalam kartu |
+| HP 390x844 | [`pretest-awal-hp-390-sebelum-sesudah.jpg`](bukti-l16a/pretest-awal-hp-390-sebelum-sesudah.jpg) | Pre-Test, layar awal |
+| HP 390x844 | [`pretest-mengerjakan-hp-390-sebelum-sesudah.jpg`](bukti-l16a/pretest-mengerjakan-hp-390-sebelum-sesudah.jpg) | Pre-Test sesudah menekan "Mulai": soal 1 di bawah bar waktu ("0/12 terjawab"), bar kirim di dasar |
+| HP 390x844 | [`posttest-mengerjakan-hp-390-sebelum-sesudah.jpg`](bukti-l16a/posttest-mengerjakan-hp-390-sebelum-sesudah.jpg) | Post-Test berjalan, digulir 900 px: header, bar waktu "3/12 terjawab", bar kirim tanpa celah, bulatan pilihan bundar, pilihan tidak menjorok |
+| HP 390x844 | [`posttest-hasil-hp-390-sebelum-sesudah.jpg`](bukti-l16a/posttest-hasil-hp-390-sebelum-sesudah.jpg) | Post-Test hasil lulus, digulir ke "Perbandingan Hasil Belajar": tiga kotak menjadi satu kolom |
+| HP 390x844 | [`kuis-awal-hp-390-sebelum-sesudah.jpg`](bukti-l16a/kuis-awal-hp-390-sebelum-sesudah.jpg) | kuis, layar awal: judul "0 pertanyaan" menjadi "5 pertanyaan" |
+| HP 390x844 | [`kuis-mengerjakan-hp-390-sebelum-sesudah.jpg`](bukti-l16a/kuis-mengerjakan-hp-390-sebelum-sesudah.jpg) | kuis berjalan: timer yang tadinya kartu melayang di atas menu akun menjadi bar 40 px di bawah header ("0/5 terjawab") |
+| HP 390x844 | [`menu-materi-hp-390-sebelum-sesudah.jpg`](bukti-l16a/menu-materi-hp-390-sebelum-sesudah.jpg) | menu materi terbuka saat pelajaran aktif (PDF) ada di modul ke-4: daftar langsung menampilkan pelajaran aktif di tengah (sebelumnya daftar terbuka dari atas dan pelajaran aktif tidak terlihat), tombol X 44 px |
+| HP 360x640 | [`tes-berjalan-hp-360-sebelum-sesudah.jpg`](bukti-l16a/tes-berjalan-hp-360-sebelum-sesudah.jpg) | Post-Test berjalan di layar 640 px: ruang baca soal 315 menjadi 467 px |
+| HP 360x640 | [`tes-setelah-mulai-hp-360-sebelum-sesudah.jpg`](bukti-l16a/tes-setelah-mulai-hp-360-sebelum-sesudah.jpg) | Post-Test sesudah "Mulai": soal 1 terlihat di bawah bar waktu (sebelumnya tertutup) |
+| HP 360x640 | [`menu-materi-lengkap-hp-360-sebelum-sesudah.jpg`](bukti-l16a/menu-materi-lengkap-hp-360-sebelum-sesudah.jpg) | menu materi kursus lengkap (Pre-Test, tiga modul, Post-Test, Tugas Akhir, sertifikat, Syarat Kelulusan, masa akses dan Perpanjang Akses): isi sama; pelajaran aktif (State Quiz) di tengah daftar, tombol X dan "Perpanjang Akses" 44 px |
+| HP 360x640 | [`hasil-perbandingan-hp-360-sebelum-sesudah.jpg`](bukti-l16a/hasil-perbandingan-hp-360-sebelum-sesudah.jpg) | perbandingan hasil: tiga kotak 71 px menjadi satu kolom 278 px |
+| HP 412x915 | [`hasil-perbandingan-hp-412-sebelum-sesudah.jpg`](bukti-l16a/hasil-perbandingan-hp-412-sebelum-sesudah.jpg) | perbandingan hasil di 412 px (lebar HP Android umum): sebelumnya angka "+50.0" meluber dari kotaknya, kini satu kolom |
+| HP 320x568 | [`kuis-navigasi-hp-320-sebelum-sesudah.jpg`](bukti-l16a/kuis-navigasi-hp-320-sebelum-sesudah.jpg) | kuis berjalan di layar tersempit: tombol Sebelumnya dan Selanjutnya sebelumnya terpotong di kotak gulir bersarang, kini di dalam layar |
+| Miring 640x360 | [`video-miring-640x360-sebelum-sesudah.jpg`](bukti-l16a/video-miring-640x360-sebelum-sesudah.jpg) | video di layar miring, layar pertama (sesudah: header tidak menempel, video 608 x 342) |
+| Miring 640x360 | [`video-miring-digulir-640x360-sebelum-sesudah.jpg`](bukti-l16a/video-miring-digulir-640x360-sebelum-sesudah.jpg) | video di layar miring setelah digulir ke video: sebelum terpotong (68% terlihat), sesudah utuh (100%) |
+| Miring 640x360 | [`tes-miring-640x360-sebelum-sesudah.jpg`](bukti-l16a/tes-miring-640x360-sebelum-sesudah.jpg) | tes berjalan di layar miring: bar waktu menempel di y=0 dan memuat "3/12 terjawab" |
+| Desktop 1440x900 | [`video-desktop-1440-sebelum-sesudah.jpg`](bukti-l16a/video-desktop-1440-sebelum-sesudah.jpg) | pelajaran video: identik |
+| Desktop 1440x900 | [`teks-desktop-1440-sebelum-sesudah.jpg`](bukti-l16a/teks-desktop-1440-sebelum-sesudah.jpg) | pelajaran teks: identik |
+| Desktop 1440x900 | [`pretest-awal-desktop-1440-sebelum-sesudah.jpg`](bukti-l16a/pretest-awal-desktop-1440-sebelum-sesudah.jpg) | Pre-Test layar awal: identik |
+| Desktop 1440x900 | [`pretest-mengerjakan-desktop-1440-sebelum-sesudah.jpg`](bukti-l16a/pretest-mengerjakan-desktop-1440-sebelum-sesudah.jpg) | Pre-Test sesudah "Mulai": tata letak identik (halaman tidak digulir di desktop; gulir otomatis hanya di bawah `lg`); bulatan pilihan kini 20x20 |
+| Desktop 1440x900 | [`posttest-mengerjakan-desktop-1440-sebelum-sesudah.jpg`](bukti-l16a/posttest-mengerjakan-desktop-1440-sebelum-sesudah.jpg) | Post-Test berjalan: tata letak identik; selisih piksel hanya pada bulatan pilihan (bundar 20x20, dulu gepeng 14 x 20; 14232 px berbeda menurut `desktopdiff`, hanya terlihat bila diperbesar) |
+| Desktop 1440x900 | [`posttest-hasil-desktop-1440-sebelum-sesudah.jpg`](bukti-l16a/posttest-hasil-desktop-1440-sebelum-sesudah.jpg) | Post-Test hasil, digulir ke dasar: tata letak identik; selisih piksel hanya pada bulatan pilihan di tinjauan jawaban (30038 px berbeda menurut `desktopdiff`, hanya terlihat bila diperbesar) |
+| Desktop 1440x900 | [`kuis-awal-desktop-1440-sebelum-sesudah.jpg`](bukti-l16a/kuis-awal-desktop-1440-sebelum-sesudah.jpg) | kuis layar awal: sama, kecuali judul "0 pertanyaan" menjadi "5 pertanyaan" |
+| Desktop 1440x900 | [`kuis-mengerjakan-desktop-1440-sebelum-sesudah.jpg`](bukti-l16a/kuis-mengerjakan-desktop-1440-sebelum-sesudah.jpg) | kuis berjalan: sama (timer tetap kartu melayang di desktop, usul S1) |
+
+Tiga gambar utama (tes berjalan 360x640, video 390x844, dan tes berjalan 390x844):
+
+![tes berjalan 360x640 sebelum dan sesudah](bukti-l16a/tes-berjalan-hp-360-sebelum-sesudah.jpg)
+
+![video 390x844 sebelum dan sesudah](bukti-l16a/video-hp-390-sebelum-sesudah.jpg)
+
+![Post-Test berjalan 390x844 sebelum dan sesudah](bukti-l16a/posttest-mengerjakan-hp-390-sebelum-sesudah.jpg)
+
+### 16.3 Angka sebelum -> **sesudah** (pengukur `measure16a`)
+
+"(sama)" berarti angka identik. Ruang baca soal = tinggi pita antara bawah elemen menempel di atas (header + bar waktu) dan atas elemen menempel di bawah (bar kirim), diukur di tengah tes; definisi sama dengan
+pengukuran SEBELUM. Panjang gulir SEBELUM = tinggi isi kotak gulir di dalam kartu; SESUDAH = tinggi dokumen. Urutan soal acak, jadi panjang gulir bergeser sekitar 10-20 px antar lari.
+
+| Hal (sebelum -> **sesudah**) | 320x568 | 360x640 | 390x844 | 640x360 | 1440x900 |
+|---|---|---|---|---|---|
+| Ruang baca soal, tes berjalan (px) | 219 -> **395** | 315 -> **467** | 519 -> **671** | 16 -> **320** | 585 (sama) |
+| Kotak gulir bersarang di dalam kartu, tes berjalan | 1 -> **0** | 1 -> **0** | 1 -> **0** | 1 -> **0** | 2 (sama) |
+| Dokumen bisa digulir (tes berjalan) | tidak -> **ya** | tidak -> **ya** | tidak -> **ya** | tidak -> **ya** | tidak (sama) |
+| Header: tinggi (px) / posisi | 64 / static -> **52 / sticky** | 64 / static -> **52 / sticky** | 64 / static -> **52 / sticky** | 64 / static -> **52 / static** | 64 / static (sama) |
+| Video YouTube: lebar x tinggi (px), y | 254x142.9, y=155 -> **320x180, y=68** | 294x165.4, y=155 -> **360x202.5, y=68** | 324x182.3, y=155 -> **390x219.4, y=68** | 574x322.9, y=155 -> **608x342, y=68** | 1022x574.9, y=121 (sama) |
+| Bar navigasi pelajaran: tinggi kontrol terkecil (px) | 40 -> **48** | 40 -> **48** | 40 -> **48** | 40 -> **48** | 40 (sama) |
+| Mark Complete terlihat tanpa gulir | ya (sama) | ya (sama) | ya (sama) | tidak (sama) | ya (sama) |
+| Lebar pilihan jawaban (px) | 188 -> **262** | 228 -> **302** | 258 -> **332** | 508 -> **582** | 347 (sama) |
+| Tinggi pilihan terkecil (px) / font (px) | 106 / 14 -> **86 / 16** | 86 / 14 -> **86 / 16** | 86 / 14 -> **66 / 16** | 66 / 14 -> **48 / 16** | 66 / 14 (sama) |
+| Bulatan pilihan (px) | 9x20 -> **20x20** | 10.4x20 -> **20x20** | 11.4x20 -> **20x20** | 19.8x20 -> **20x20** | 14.4x20 -> **20x20** |
+| Panjang gulir 12 soal: Post-Test (px) | 9315 -> **7987** | 8047 -> **7381** | 7441 -> **6133** | 5617 -> **4687** | 3585 (sama) |
+| Panjang gulir 12 soal: Pre-Test (px) | 9303 -> **7995** | 8035 -> **7399** | 7459 -> **6151** | 5615 -> **4687** | 3583 (sama) |
+| Bar waktu: tinggi (px) / posisi / memuat "n/12 terjawab" | 56 / sticky / tidak -> **40 / sticky / ya** | 56 / sticky / tidak -> **40 / sticky / ya** | 56 / sticky / tidak -> **40 / sticky / ya** | 56 / sticky / tidak -> **40 / sticky / ya** | 56 / sticky / tidak (sama) |
+| Bar kirim: celah di bawah (px) | 33 -> **0** | 33 -> **0** | 33 -> **0** | 33 -> **tidak menempel** | 57 (sama) |
+| Setelah "Mulai": soal 1 tertutup bar? (Post-Test) | ya -> **tidak** | ya -> **tidak** | tidak (sama) | ya -> **tidak** | tidak (sama) |
+| Timer kuis menutupi menu akun | ya -> **tidak** | ya -> **tidak** | ya -> **tidak** | ya -> **tidak** | ya (sama) |
+| Layar awal kuis: jumlah di judul / di isi | 0 / 5 -> **5 / 5** | 0 / 5 -> **5 / 5** | 0 / 5 -> **5 / 5** | 0 / 5 -> **5 / 5** | 0 / 5 -> **5 / 5** |
+| Menu: tombol X (px) / aria-label | 28x28 / kosong -> **44x44 / Tutup menu materi** | 28x28 / kosong -> **44x44 / Tutup menu materi** | 28x28 / kosong -> **44x44 / Tutup menu materi** | 28x28 / kosong -> **44x44 / Tutup menu materi** | n/a (sama) |
+| Menu: fokus masuk / Esc menutup / pelajaran aktif terlihat | tidak / tidak / tidak -> **ya / ya / ya** | tidak / tidak / tidak -> **ya / ya / ya** | tidak / tidak / tidak -> **ya / ya / ya** | tidak / tidak / tidak -> **ya / ya / ya** | n/a (sama) |
+| Menu: isi lengkap (Pre, Post, TA, Sertifikat, Syarat, Perpanjang) | YYYYYY (sama) | YYYYYY (sama) | YYYYYY (sama) | YYYYYY (sama) | n/a (sama) |
+| Perbandingan hasil: kolom, lebar kotak (px) | 3 kol, 57.3 -> **1 kol, 238** | 3 kol, 70.7 -> **1 kol, 278** | 3 kol, 80.7 -> **1 kol, 308** | 3 kol, 164 -> **3 kol, 175.3** | 3 kol, 228.7 (sama) |
+| PDF: bar kontrol terlihat tanpa gulir (y px) | tidak (y=587.8) -> **ya (y=500.8)** | tidak (y=649) -> **ya (y=562)** | tidak (y=822.4) -> **ya (y=735.4)** | tidak (y=395) -> **tidak (y=308)** | ya (y=820) (sama) |
+| viewport-fit=cover / aturan CSS safe-area | tidak / 3 -> **ya / 12** | tidak / 3 -> **ya / 12** | tidak / 3 -> **ya / 12** | tidak / 3 -> **ya / 12** | tidak / 3 -> **ya / 12** |
+| Halaman dengan galat JS | 0 (sama) | 0 (sama) | 0 (sama) | 0 (sama) | 0 (sama) |
+| Halaman yang dokumennya lebih lebar dari layar | 0 (sama) | 0 (sama) | 0 (sama) | 0 (sama) | 0 (sama) |
+
+Catatan pembacaan:
+
+1. **Desktop 1440x900 sama** pada semua baris kecuali: bulatan pilihan 14,4 x 20 menjadi 20 x 20 (T2 berlaku juga di desktop), judul layar awal kuis "0" menjadi "5 pertanyaan" (D11), dan dua baris yang membaca markup dan CSS global (`viewport-fit=cover` dan jumlah aturan safe area), yang tidak berefek terlihat di desktop.
+2. **640x360 (miring)**: header 52 px tidak menempel dan bar kirim tidak menempel ("tidak menempel", usul S6); bar waktu tetap menempel di y=0. Karena itu "Mark Complete terlihat tanpa gulir" tetap "tidak" di layar miring (sama dengan sebelumnya).
+   Video di layar miring (probe tambahan dengan gulir langsung): SEBELUM terlihat 63% di layar pertama dan 68% setelah digulir ke video; SESUDAH 85% di layar pertama dan **100%** setelah digulir ke video (atas di y=0, bawah di y=342 dari 360 px).
+3. **Bar kontrol PDF** (efek samping, viewer PDF adalah L-16b): terlihat tanpa gulir di 320, 360, dan 390 (SEBELUM y=649 pada layar 640, di luar layar); di 640x360 tetap di luar layar.
+4. **Galat JS**: 0 halaman pada kedua kode. Pada lari pertama server SEBELUM, berkas PDF uji belum tertaut sehingga dua halaman PDF memuat galat 404 yang tidak ada hubungannya dengan kode; angka SEBELUM di atas diukur ulang setelah PDF tertaut (posisi bar PDF identik dengan atau tanpa berkas).
+5. "Menu: isi lengkap" `YYYYYY` = Pre-Test, Post-Test, Tugas Akhir, sertifikat, Syarat Kelulusan, Perpanjang Akses semuanya ada, sebelum dan sesudah.
+
+### 16.4 Harness repo `e2e.cjs` pada HEAD
+
+Dua lari berurutan terhadap salinan HEAD; keluaran lengkap per pemeriksaan (angka diukur, bukan hanya lulus/gagal) di [`e2e-keluaran.txt`](bukti-l16a/e2e-keluaran.txt) (spasi akhir baris dibuang). Kode keluar 0 pada kedua lari.
+
+| Lari | Suite | Hasil |
+|---|---|---|
+| 1 (satu proses, 8,5 menit) | `kerangka` 333, `bar` 178, `menu` 51, `miring` 127, `putar` 8, `tes` 234, `tes-miring` 5, `tes-desktop` 18, `visibilitas` 2, `aman` 7, `kunci` 18 | **981/981 lulus**, 0 gagal |
+| 2 (banding terhadap server `826df75`, `--izinkan kuis_tanpa_batas,menu_lengkap,posttest_jalan,pretest_jalan`) | `desktop` 88 (63 identik 0 piksel, 12 berbeda yang diizinkan, 13 pemeriksaan mutlak), `tes-desktop` 18 | **106/106 lulus**, 0 gagal |
+
+Yang dibuktikan langsung oleh lari ini pada 360x640 (cuplikan dari keluaran): ruang baca soal 467 px (Pre dan Post-Test; target >= 440); header 52 px sticky di y=0; bar waktu `[0,52,360,40]` memuat "Waktu Tersisa: 28:59 3/12 terjawab"; bar kirim bawah = 640 = dasar layar; lebar pilihan 302 px, tinggi >= 48 px (diukur 86 px untuk tiga baris, 48 px untuk satu baris), teks 16 px; bulatan 20x20 dan nomor 24x24 (juga dengan token panjang tanpa spasi);
+satu area gulir vertikal (dokumen) dan nol kotak bersarang; setelah "Mulai" kartu soal 1 di y=108, di bawah bar waktu (bawah 92), `scrollY` 98 (Post) dan 118 (Pre); muat ulang di tengah tes tidak memaksa gulir (`scrollY` 1800 tetap 1800); status terpilih setelah disentuh 3 ms (Post) dan 2 ms (Pre) pada jaringan yang ditunda 1500 ms;
+**tes 12 soal dikerjakan hanya dengan sentuhan: 12 dari 12 soal terjawab, 0 sentuhan tertutup bar, tombol Kirim tersentuh tanpa tertutup, tes terkirim dan layar hasil tampil**; konfirmasi kirim menyebut "9 soal belum dijawab" lalu "8 soal belum dijawab" sesudah menjawab satu soal, dan server tetap menolak (pesan "Masih ada 8 soal yang belum dijawab." tampil di bar kirim);
+60 perhentian Tab tidak ada yang mendarat di balik header atau bar; satu elemen untuk Mark Complete, Sebelumnya, dan Berikutnya; iframe dan pembungkusnya simpul yang sama dengan nol mutasi setelah Mark Complete dan setelah empat kali memutar layar; menu: fokus masuk, 48 Tab tidak keluar, Escape, latar, dan X menutup, pelajaran aktif di tengah daftar, tombol X 44 px ber-`aria-label`.
+
+### 16.5 Audit pemilik (versi parametris `audit-hp.cjs`)
+
+31 halaman (29 di 1440x900) pada lima ukuran; angka = jumlah HALAMAN dengan nilai > 0. Rincian per halaman di [`audit-sebelum-sesudah.txt`](bukti-l16a/audit-sebelum-sesudah.txt).
+
+| Ukuran | halaman | docW > lebar layar (sebelum -> sesudah) | clip > 0 | target < 44 px | isian < 16 px | tombol tanpa nama | halaman dengan galat JS |
+|---|---|---|---|---|---|---|---|
+| 320x568 | 31 -> 31 | 0 -> 0 | 2 -> 2 | 31 -> 9 | 2 -> 2 | 31 -> 6 | 0 -> 0 |
+| 360x640 | 31 -> 31 | 0 -> 0 | 2 -> 2 | 31 -> 9 | 2 -> 2 | 31 -> 6 | 0 -> 0 |
+| 390x844 | 31 -> 31 | 0 -> 0 | 2 -> 2 | 31 -> 9 | 2 -> 2 | 31 -> 6 | 0 -> 0 |
+| 640x360 | 31 -> 31 | 0 -> 0 | 2 -> 2 | 31 -> 9 | 2 -> 2 | 31 -> 3 | 0 -> 0 |
+| 1440x900 | 29 -> 29 | 0 -> 0 | 1 -> 1 | 29 -> 29 | 2 -> 2 | 29 -> 3 | 0 -> 0 |
+
+1. **`scrollWidth` dokumen <= lebar layar**: lulus di semua halaman dan ukuran (0 halaman melebihi, sebelum dan sesudah).
+2. **Galat JS baru = 0**: 0 halaman melapor galat (selain galat sandbox yang dikenal: CDN dan font diblokir, `Sortable is not defined`).
+3. **Target sentuh < 44 px**: di 27 halaman kelas, tes, kuis, dan menu: 27 menjadi 6 halaman (di 360x640). Sisanya: viewer PDF (lima kontrol 28-40 x 32 px; L-16b), Tugas terkirim (tombol "Unduh Berkas" 82 x 16 px di `submission-form`; L-16b), Tugas Akhir dinilai (tautan berkas 90 x 40 px), dan **kotak nomor kuis 2 sampai 5 yang 40 x 40 px** (tidak berubah dari sebelumnya; lihat 16.8 butir 1).
+   Tombol tanpa nama: 27 halaman kelas menjadi 3, semuanya halaman PDF (viewer PDF, L-16b).
+4. **`clip`** (elemen terpotong): dasbor 2 -> 2 (dua `div` tanpa teks, identik sebelum dan sesudah) dan kursus selesai: berubah-ubah antar lari BAHKAN pada kode yang sama (`826df75`: 9, 10, 8 pada lari tahap baseline dan 12, 7, 11 pada lari ini di 320, 360, 390; penyebabnya tidak diselidiki lebih jauh). Kedua halaman memakai `layouts.user`, bukan layout kelas, dan tidak disentuh.
+5. **`inp<16`** (isian < 16 px, risiko iPhone memperbesar halaman): 2 halaman sebelum dan sesudah, yaitu validasi sertifikat (guest) dan Tugas harian (`textarea` di `submission-form`). **Bukan temuan L-16a**: halaman itu bukan lingkup L-16a (L-16b untuk tugas, L-16c untuk validasi sertifikat dan aturan isian 16 px). Halaman kelas, tes, dan kuis: `inp<16` = 0 (di halaman itu tidak ada isian yang lebih kecil dari 16 px).
+
+### 16.6 Desktop (>= 1024 px) tidak berubah
+
+- `desktopdiff` (server SEBELUM dan SESUDAH pada DB yang sama; viewport, viewport digulir ke dasar, seluruh halaman; selisih rect): **66 dari 84 identik 0 piksel; selisih rect = 0 pada ke-84**. Berkas: [`desktopdiff-keluaran.txt`](bukti-l16a/desktopdiff-keluaran.txt).
+  18 beda = enam halaman x tiga ukuran, SEMUANYA disengaja (bagian 6): `kuis_awal` 240 px (1440: judul "0 pertanyaan" menjadi "5 pertanyaan"; gambar selisih hanya baris itu), `kuis_tanpa_batas` 122 px, `menu_lengkap` 1206 px (pelajaran terakhir adalah kuis), `posttest_jalan` 14232 px dan `pretest_jalan` 14203 px (bulatan dan teks pilihan; di 1440), `posttest_lulus` hanya setelah digulir ke dasar (30038 px di 1440; tinjauan jawaban; angka ini bergeser antar lari karena urutan soal acak: 30303 pada lari sebelumnya).
+- Harness `e2e.cjs --suite desktop,tes-desktop --banding`: 106/106 (16.4); 63 dari 75 pemeriksaan banding identik 0 piksel dan 12 berbeda yang diizinkan, ditambah 13 pemeriksaan mutlak (header 64 px statis, `body overflow: hidden`, panel statis, tanpa tombol Materi, video 1022x575 di y=121).
+- Gambar desktop berdampingan (8 berkas, bagian 16.2): tata letak identik; perbedaannya hanya yang tercantum di atas (bulatan pilihan, jumlah soal di judul kuis).
+
+### 16.7 Layar HP terkunci
+
+Skenario: Post-Test, Pre-Test, dan kuis berbatas waktu di 360x640; jawab 3 soal; seluruh JS halaman DIHENTIKAN (CDP `Debugger.pause`; jam dinding dan jam server tetap berjalan, setara layar terkunci); lalu dibuka (resume, `visibilitychange`, `pageshow`).
+Bukti pembekuan: detak penghitung selama kunci = 2; hitung-mundur naif (yang tidak dikoreksi dari jam) akan menampilkan sisa waktu 59 sampai 64 detik terlalu banyak (1788 sampai 1791 detik untuk tes, 587 sampai 590 untuk kuis, dibanding 1724 sampai 1733 dan 523 sampai 532 yang benar).
+
+| Alat | Lama kunci | Post-Test | Pre-Test | Kuis |
+|---|---|---|---|---|
+| Harness `e2e.cjs --suite kunci` (HEAD) | 65 dtk nyata | tampil 28:45, seharusnya 28:44, selisih **1 dtk** | 28:44 vs 28:44, **0 dtk** | 08:43 vs 08:43, **0 dtk** |
+| `lock.cjs` (HEAD) | 60 dtk nyata | 28:52 vs 28:52, **0 dtk** | 28:52 vs 28:53, **-1 dtk** | 08:51 vs 08:51, **0 dtk** |
+| `lock.cjs` (`826df75`, pembanding) | 60 dtk nyata | 28:52 vs 28:53, -1 dtk | 28:52 vs 28:52, 0 dtk | 08:51 vs 08:52, -1 dtk |
+
+Jawaban utuh pada ketiganya: 3/12 -> 3/12 (Post dan Pre), 3/5 -> 3/5 (kuis), terpilih 3 -> 3 di layar, 3 -> 3 di DB, dan tetap 3 setelah muat ulang; satu siklus poll sesudahnya sisa waktu tetap benar; galat JS 0.
+Selisih 1 detik adalah pembulatan ke atas (`ceil`) pada pembacaan jam, bukan pergeseran. Hasil sama pada kode SEBELUM: kriteria ini adalah uji non-regresi (D9: pewaktu tidak diubah). Suite `visibilitas` (jam digeser 60 detik, interval dibekukan): sisa waktu turun tepat 60 detik hanya lewat `visibilitychange`, untuk Post-Test dan Pre-Test.
+Berkas: [`lock-keluaran.txt`](bukti-l16a/lock-keluaran.txt). Risiko sisa dari bagian 9 butir 6 tetap berlaku (jawaban yang dipilih < 5 detik sebelum layar terkunci dan tab dibuang oleh OS).
+
+### 16.8 Masalah dan cacat yang ditemukan saat mengumpulkan bukti
+
+Tidak ada cacat yang menggagalkan kriteria "Selesai bila". Yang ditemukan dan TIDAK diperbaiki di komit bukti (komit ini tidak mengubah kode):
+
+1. **Kotak nomor kuis (2 sampai 5) berukuran 40 x 40 px** di kuis berjalan di HP, 4 px di bawah 44 px. Tidak berubah dari `826df75` (juga 40 x 40). Ini navigasi sekunder (aksi utamanya Sebelumnya/Selanjutnya/Submit berukuran 48 px), jadi tidak melanggar aturan keras 4 secara harfiah, tetapi masih di bawah target yang disarankan. Usul: `min-h-[44px] min-w-[44px]` pada kotak nomor, atau jarak lebih rapat; perlu pengukuran ulang lebar baris nomor di 320 px (lima kotak plus jarak).
+2. **Mark Complete tidak terlihat tanpa menggulir di layar miring** (640x360) karena header dan bar bawah sengaja tidak menempel (usul S6). Sama dengan sebelumnya; ditunjukkan di sini supaya keputusan S6 diambil setelah uji perangkat nyata (bagian 11 butir 3).
+3. **Viewer PDF**: di 640x360 bar kontrol tetap di luar layar, kontrolnya hanya 28-40 x 32 px, dan dua tombolnya tanpa nama aksesibel (halaman PDF). L-16b.
+4. **Halaman di luar L-16a**: validasi sertifikat (1 isian < 16 px, 11 tombol tanpa nama, 9 target < 44 px), Tugas harian (1 `textarea` < 16 px; tombol "Unduh Berkas" 82 x 16 px pada tugas terkirim), dasbor (2 elemen terpotong, 9 target < 44 px). Identik sebelum dan sesudah; L-16b dan L-16c.
+5. **Catatan alat** (bukan cacat produk): pengukur `measure16a` menggulir dengan `scrollBy` biasa sehingga, karena `scroll-behavior: smooth`, nilai "terlihat setelah digulir" di layar miring terbaca basi (88% padahal 100%); angka di 16.3 untuk itu memakai probe dengan gulir langsung. `measure16a` paralel berebut menulis berkas sesi login bila sesi belum ada (login dilakukan berurutan lebih dulu).
+
+### 16.9 Yang TIDAK diuji
+
+- **Safari iOS dan semua perangkat fisik (iPhone, Android): TIDAK diuji.** Semua angka berasal dari Chromium 158 dengan emulasi sentuh; emulasi tidak menggantikan perangkat nyata. Uji perangkat nyata (bagian 11) tetap wajib sebelum rilis.
+- **`env(safe-area-inset-*)`** bernilai 0 di Chromium biasa. Hanya struktur (CSS dan markup) dan inset yang diberikan lewat CDP (`Emulation.setSafeAreaInsetsOverride`, suite `aman` 7/7) yang terbukti; perilaku poni dan garis Home iPhone sungguhan **unverified**.
+- **`100dvh`** terhadap bilah alamat yang naik-turun di iOS Safari dan Chrome Android: hanya struktur (`.kelas-wadah` memakai `vh` lalu `dvh`; dijaga tes struktur) yang terbukti; perilaku nyata **unverified**.
+- YouTube nyata (putar, layar penuh, syarat tonton), VoiceOver dan TalkBack, jaringan seluler nyata, layar terkunci oleh OS (hanya disimulasikan dengan menghentikan JS), dan font web: tidak diuji.
+- Suite penuh PHPUnit tidak dijalankan ulang untuk komit bukti (tidak ada kode yang berubah sejak `46d1e07`); hasil suite penuh dan tes baru ada di bagian 8.
