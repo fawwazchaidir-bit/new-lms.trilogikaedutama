@@ -81,25 +81,61 @@ class MidtransWebhookController extends Controller
     }
 
     /**
-     * Satu baris info per order_id per jam (penahan Cache::add, kunci memakai hash karena order_id tanpa batas panjang).
-     * Tanpa data pribadi: order_id website utama bisa memuat data, jadi yang dicatat hanya awalan 12 karakter yang
-     * disanitasi, panjang, dan 12 heks pertama SHA-256 (ops mencocokkannya ke dasbor Midtrans dengan sha256sum).
-     * Tidak mencatat IP maupun isi payload. Cache gagal tidak boleh mengubah jawaban: tetap 200.
+     * Awalan order_id yang BOLEH ditulis di log karena dikenal bukan data pribadi: pesanan uji "Test notification URL" Midtrans
+     * dan bentuk contoh website utama. Yang dicatat adalah KONSTANTA ini (bukan karakter dari order_id): awalan sembarang
+     * 12 karakter dari order_id website utama bisa memuat nama atau nomor, dan format order_id mereka tidak kita ketahui.
+     */
+    private const AWALAN_DIKENAL = ['payment_notif_test_', 'ORD-'];
+
+    /**
+     * Satu baris per order_id per jam (penahan Cache::add, kunci memakai hash karena order_id tanpa batas panjang).
+     *
+     * Bukan kode LMS biasa (pesanan website utama, Test notification URL): level info.
+     * "Mirip kode LMS" (berawalan trx- atau bdl- dalam huruf besar-kecil apa pun, tetapi bukan pola kode LMS: huruf kecil,
+     * lebih dari 50 karakter): level WARNING. Midtrans mengirim order_id persis seperti dibuat (generateCode selalu huruf besar)
+     * sehingga ini nyaris tidak pernah terjadi, tetapi bila bentuk kode LMS yang tak terduga lolos dari pola, jawaban 200
+     * menghentikan pengulangan Midtrans dan baris ini satu-satunya jaring deteksi: ia tidak boleh hilang di balik LOG_LEVEL=warning.
+     * Penahannya terpisah dari penahan info supaya kedua kelas tidak saling menutupi.
+     *
+     * Tanpa data pribadi: yang dicatat hanya awalan dari daftar putih (atau TRX-/BDL- untuk yang mirip kode LMS), panjang, dan
+     * 12 heks pertama SHA-256 (ops mencocokkannya ke dasbor Midtrans dengan sha256sum). Tidak mencatat IP maupun isi payload.
+     * Cache gagal tidak boleh mengubah jawaban: tetap 200.
      */
     private function logIgnored(string $orderId): void
     {
         try {
             $hash = hash('sha256', $orderId);
+            $mirip = preg_match('/^(?:trx|bdl)-/i', $orderId) === 1;
 
-            if (Cache::add('midtrans:diabaikan:' . $hash, 1, 3600)) {
-                Log::info('Midtrans webhook: bukan pesanan LMS, diabaikan', [
-                    'awalan' => substr((string) preg_replace('/[^A-Za-z0-9_-]/', '?', $orderId), 0, 12),
-                    'panjang' => strlen($orderId),
-                    'ref' => substr($hash, 0, 12),
-                ]);
+            if (! Cache::add(($mirip ? 'midtrans:mirip-lms:' : 'midtrans:diabaikan:') . $hash, 1, 3600)) {
+                return;
+            }
+
+            $context = [
+                'awalan' => $mirip ? strtoupper(substr($orderId, 0, 4)) : $this->awalanDikenal($orderId),
+                'panjang' => strlen($orderId),
+                'ref' => substr($hash, 0, 12),
+            ];
+
+            if ($mirip) {
+                Log::warning('Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan', $context);
+            } else {
+                Log::info('Midtrans webhook: bukan pesanan LMS, diabaikan', $context);
             }
         } catch (\Throwable) {
             // Cache tidak tersedia: lewati log, jawaban tetap 200.
         }
+    }
+
+    /** Awalan dari daftar putih yang dipakai $orderId, atau "-" (tidak dikenal: tidak ada satu karakter pun yang dicatat). */
+    private function awalanDikenal(string $orderId): string
+    {
+        foreach (self::AWALAN_DIKENAL as $awalan) {
+            if (str_starts_with($orderId, $awalan)) {
+                return $awalan;
+            }
+        }
+
+        return '-';
     }
 }

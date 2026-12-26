@@ -495,16 +495,36 @@ class WebhookBukanLmsTest extends TestCase
         $this->assertStringNotContainsString('99999', $json, 'nominal tidak dicatat');
         $this->assertStringNotContainsString('127.0.0.1', $json, 'IP tidak dicatat');
         $this->assertEqualsCanonicalizing(['awalan', 'panjang', 'ref'], array_keys($context));
-        $this->assertSame('ORD-PELANGGA', $context['awalan']);
+        $this->assertSame('ORD-', $context['awalan'], 'hanya awalan daftar putih yang dicatat, bukan 12 karakter order_id');
+        $this->assertStringNotContainsString('PELANGGA', $json);
         $this->assertSame(strlen($orderId), $context['panjang']);
         $this->assertSame(substr(hash('sha256', $orderId), 0, 12), $context['ref'], 'ops bisa mencocokkan ke dasbor lewat sha256sum');
     }
 
-    public function test_awalan_log_disanitasi_dari_karakter_aneh(): void
+    /**
+     * Format order_id website utama tidak diketahui: 12 karakter pertamanya bisa memuat nama atau nomor. Yang boleh tertulis
+     * hanya konstanta daftar putih (payment_notif_test_, ORD-); selain itu "-".
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function awalanLog(): array
+    {
+        return [
+            'pesanan uji dashboard' => ['payment_notif_test_G123456789_abcdef01', 'payment_notif_test_'],
+            'bentuk contoh website utama' => ['ORD-20261226-00123', 'ORD-'],
+            'berisi nama dan nomor' => ['BUDI-SANTOSO-081234567890', '-'],
+            'karakter kendali' => ["ORD\n\x1b[31mmerah\"; DROP", '-'],
+            'UUID' => ['6f1a0c1e-8b7d-4c1e-9a3b-0d6f5e4c3b2a', '-'],
+            'huruf kecil bukan daftar putih' => ['ord-huruf-kecil-bukan-daftar-putih', '-'],
+        ];
+    }
+
+    #[DataProvider('awalanLog')]
+    public function test_awalan_log_hanya_dari_daftar_putih_bukan_karakter_order_id(string $orderId, string $awalan): void
     {
         Log::spy();
 
-        $this->notify("ORD\n\x1b[31mmerah\"; DROP")->assertOk();
+        $this->notify($orderId)->assertOk()->assertExactJson(self::DIABAIKAN);
 
         $context = null;
         Log::shouldHaveReceived('info')->withArgs(function ($message, $c = []) use (&$context) {
@@ -513,7 +533,96 @@ class WebhookBukanLmsTest extends TestCase
             return true;
         })->once();
 
-        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_?-]{1,12}$/', $context['awalan']);
+        $this->assertSame($awalan, $context['awalan']);
+        $this->assertSame(strlen($orderId), $context['panjang']);
+        if ($awalan === '-') {
+            $this->assertStringNotContainsString(substr($orderId, 0, 4), json_encode($context), 'karakter order_id di luar daftar putih tidak boleh tertulis');
+        }
+    }
+
+    // ------------------------------------------------------------------ 5b. Mirip kode LMS tetapi bukan polanya: tetap 200, tetapi WARNING
+
+    public static function mirip(): array
+    {
+        return [
+            'huruf kecil' => ['trx-01m9qfj5ascg3r8n36b96af6dp', 'TRX-'],
+            'bundel huruf kecil' => ['bdl-01m9qfj5ascg3r8n36b96af6dp', 'BDL-'],
+            'campuran huruf' => ['Trx-01M9QFJ5ASCG3R8N36B96AF6DP', 'TRX-'],
+            'rantai promo melebihi 50 karakter' => ['TRX-1793278988-474-P1793279000-P1793279999-P1793280001', 'TRX-'],
+            'hanya awalan' => ['TRX-', 'TRX-'],
+            'karakter di luar pola' => ['TRX-01M9QFJ5ASCG3R8N36B96AF6D_', 'TRX-'],
+        ];
+    }
+
+    #[DataProvider('mirip')]
+    public function test_order_id_mirip_kode_lms_tetap_200_tanpa_kueri_tetapi_dicatat_level_warning(string $orderId, string $awalan): void
+    {
+        Log::spy();
+        DB::enableQueryLog();
+
+        $this->notify($orderId)->assertOk()->assertExactJson(self::DIABAIKAN);
+
+        $this->assertSame([], DB::getQueryLog(), 'tetap nol kueri ke transaksi');
+        Http::assertNothingSent();
+
+        $context = null;
+        Log::shouldHaveReceived('warning')->withArgs(function ($message, $c = []) use (&$context) {
+            $context = $c;
+
+            return str_contains($message, 'mirip kode LMS');
+        })->once();
+        Log::shouldNotHaveReceived('info');
+
+        $this->assertEqualsCanonicalizing(['awalan', 'panjang', 'ref'], array_keys($context));
+        $this->assertSame($awalan, $context['awalan']);
+        $this->assertSame(strlen($orderId), $context['panjang']);
+        $this->assertSame(substr(hash('sha256', $orderId), 0, 12), $context['ref']);
+        if (strlen($orderId) > 4) {
+            $this->assertStringNotContainsString($orderId, json_encode($context), 'order_id penuh tidak dicatat');
+        }
+    }
+
+    public function test_peringatan_mirip_kode_lms_satu_baris_per_order_id_per_jam_dengan_penahan_sendiri(): void
+    {
+        Carbon::setTestNow('2026-12-26 03:00:00');
+        Log::spy();
+        $orderId = 'trx-01m9qfj5ascg3r8n36b96af6dp';
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->notify($orderId)->assertOk();
+        }
+        Log::shouldHaveReceived('warning')->once();
+
+        // Penahan info untuk order_id lain tidak menutupi peringatan, dan sebaliknya.
+        $this->notify('ORD-20261226-00123')->assertOk();
+        Log::shouldHaveReceived('info')->once();
+        Log::shouldHaveReceived('warning')->once();
+
+        Carbon::setTestNow('2026-12-26 04:01:00');
+        $this->notify($orderId)->assertOk();
+        Log::shouldHaveReceived('warning')->twice();
+    }
+
+    public function test_order_id_mirip_kode_lms_dengan_tanda_tangan_salah_tetap_403_tanpa_peringatan_mirip(): void
+    {
+        Log::spy();
+
+        $this->notifyForged('trx-01m9qfj5ascg3r8n36b96af6dp')->assertForbidden();
+
+        Log::shouldNotHaveReceived('warning', [\Mockery::pattern('/mirip kode LMS/'), \Mockery::any()]);
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => $message === 'Midtrans webhook: signature mismatch')->once();
+    }
+
+    public function test_kode_lms_sungguhan_tidak_pernah_masuk_jalur_mirip(): void
+    {
+        Log::spy();
+        $trx = $this->trx($this->ulid());
+        $this->settlement($trx->code);
+
+        $this->notify($trx->code)->assertOk()->assertJsonPath('result', 'paid');
+
+        Log::shouldNotHaveReceived('warning');
+        Log::shouldNotHaveReceived('info');
     }
 
     public function test_cache_yang_gagal_tidak_mengubah_jawaban_tetap_200(): void
