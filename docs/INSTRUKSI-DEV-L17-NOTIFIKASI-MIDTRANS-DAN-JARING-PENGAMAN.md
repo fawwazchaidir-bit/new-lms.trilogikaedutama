@@ -108,3 +108,13 @@ Tambahkan ke `docs/ops/` (atau `docs/SOP-RILIS-CPANEL.md`) satu bagian **"Pengat
 | U4 | Indikator "notifikasi terakhir diterima" di menu Pembayaran | **Ya** |
 
 **Catatan untuk developer website utama (di luar repo ini):** disarankan perlakuan serupa. Notifikasi berkode LMS (`TRX-…`/`BDL-…`) dijawab 200 "diabaikan" oleh website utama, supaya Midtrans tidak mengirim ulang ke sana.
+
+## 7. Keputusan pemilik (26 Des 2026)
+
+Pemilik **menyetujui U1–U4 sesuai default**:
+- **U1:** notifikasi yang bukan milik LMS dijawab 200 "diabaikan" (tanda tangan salah tetap 403; kode LMS yang tidak ditemukan tetap 404).
+- **U2:** rekonsiliasi otomatis setiap jam untuk transaksi 3 hari terakhir.
+- **U3:** email peringatan ke alamat peninjauan yang sama dengan FMS (`FMS_REVIEW_NOTIFY_EMAIL`, atau `RECONCILE_NOTIFY_EMAIL` bila diisi).
+- **U4:** indikator "notifikasi Midtrans terakhir diterima" di menu Pembayaran, khusus admin.
+
+Developer **tidak perlu** menulis berkas usulan keputusan untuk butir-butir ini; ajukan hanya penyimpangan baru.
