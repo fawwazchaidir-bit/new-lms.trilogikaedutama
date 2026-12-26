@@ -15,7 +15,7 @@
 //   A6 nama aksesibel dan target sentuh, A7 tautan About, A8 identitas (favicon, apple-touch-icon, theme-color).
 // KELOMPOK B (gambar responsif dan validasi sertifikat): B1 HP nol gambar tersembunyi diunduh dan bobot < ambang, B2 srcset memilih kandidat yang benar
 //   (desktop, tablet, HP), B3 lazy, B4 selisih piksel desktop (butuh BASE_SEBELUM=<server dasar 9cdaef5 pada DB+storage yang SAMA>), B5 validasi sertifikat
-//   (PDF.js bundel, DPR 2/3, malas, galat ramah + Coba lagi, putar layar, formulir, nama aksesibel).
+//   (PDF.js bundel, DPR 2/3, malas, galat ramah + Coba lagi, putar layar, formulir, nama aksesibel), B6 regresi viewer PDF kelas (chunk bersama).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -379,7 +379,9 @@ function pantau(page) {
     page.on('request', (r) => { if (!r.url().startsWith(BASE)) luar.push(r.url()); });
     page.on('response', (r) => {
         if (!r.url().startsWith(BASE)) return;
-        tunda.push(r.body().then((b) => rs.push({ jalur: new URL(r.url()).pathname, tipe: r.headers()['content-type'] || '', byte: b.length, status: r.status() })).catch(() => {}));
+        // body() menggantung bila peramban membatalkan aliran (mis. PDF.js memotong respons PDF kelas yang diminta bertahap): batasi 4 dtk, pakai content-length.
+        const ukuran = Promise.race([r.body().then((b) => b.length), new Promise((res) => setTimeout(() => res(Number(r.headers()['content-length'] || 0)), 4000))]).catch(() => 0);
+        tunda.push(ukuran.then((byte) => rs.push({ jalur: new URL(r.url()).pathname, tipe: r.headers()['content-type'] || '', byte, status: r.status() })));
     });
     return { rs, luar, selesai: () => Promise.all(tunda) };
 }
@@ -661,11 +663,39 @@ async function kelompokB(browser) {
     }
 }
 
+// ---------------------------------------------------------------- B6 regresi: viewer PDF kelas (pdf-viewer.js tidak diubah, tetapi PDF.js-nya kini di chunk bersama)
+// Fungsi sendiri supaya bisa dijalankan sendirian (KELOMPOK=B6) dan tidak ikut terhenti bila CERT tidak diisi.
+async function kelompokB6(browser) {
+    console.log('\n# B6 viewer PDF kelas tetap bekerja sesudah PDF.js pindah ke chunk bersama (pdf-viewer.js tidak diubah)');
+    {
+        const URL_PDF = '/courses/full-stack-web-dev-react-node/learn/materi-pdf-uji';
+        for (const [w, h, dpr] of [[390, 844, 3], [1440, 900, 1]]) {
+            const { ctx, page, galat } = await buka(browser, URL_PDF, { w, h, dpr, peran: 'student', jeda: 0 });
+            const m = pantau(page);
+            await page.reload({ waitUntil: 'load' });
+            const siap = await page.waitForFunction(() => { const c = document.getElementById('pdf-canvas'); return c && c.width > 300 && !document.body.innerText.includes('Memuat'); }, null, { timeout: 25000 }).then(() => true).catch(() => false);
+            await page.waitForTimeout(500);
+            await m.selesai();
+            const k = await page.evaluate(() => { const c = document.getElementById('pdf-canvas'); const b = c.getBoundingClientRect(); const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let tinta = 0; for (let i = 0; i < px.length; i += 4 * 97) if (px[i] + px[i + 1] + px[i + 2] < 600) tinta++; return { w: c.width, cssW: b.width, tinta }; });
+            check(`B6 ${w}x${h}@${dpr}: halaman 1 PDF kelas dirender dengan bitmap = CSS x min(DPR,3) dan berisi teks`, siap && k.tinta > 10 && Math.abs(k.w / k.cssW - Math.min(dpr, 3)) < 0.05, `${k.w} px / ${k.cssW.toFixed(1)} CSS = ${(k.w / k.cssW).toFixed(2)}; sampel berisi ${k.tinta}`);
+            const bundel = m.rs.filter((r) => /\/build\/assets\/(pdf-viewer|pdf-[A-Za-z0-9_-]{8}\.js|pdf\.worker)/.test(r.jalur));
+            check(`B6 ${w}x${h}@${dpr}: pdf-viewer, chunk PDF.js bersama, dan worker dimuat dari /build/assets tanpa CDN`, bundel.length >= 3 && !m.luar.some((u) => /cdnjs|jsdelivr|unpkg/.test(u)), bundel.map((r) => r.jalur.split('/').pop()).join(', '));
+            const halamanAwal = await page.evaluate(() => Number(document.querySelector('[x-text="currentPage"]').innerText));
+            await page.click('button[\\@click="nextPage()"]').catch(async () => { await page.getByRole('button', { name: /Next|Berikutnya/i }).first().click(); });
+            await page.waitForFunction((a) => Number(document.querySelector('[x-text="currentPage"]').innerText) === a + 1, halamanAwal, { timeout: 15000 }).catch(() => {});
+            const halamanKini = await page.evaluate(() => Number(document.querySelector('[x-text="currentPage"]').innerText));
+            check(`B6 ${w}x${h}@${dpr}: tombol Berikutnya pindah halaman (${halamanAwal} -> ${halamanKini}) dan tanpa galat JS`, halamanKini === halamanAwal + 1 && galat.length === 0, galat.join(' | '));
+            await ctx.close();
+        }
+    }
+}
+
 (async () => {
     const browser = await chromium.launch();
     try {
         if (KELOMPOK.includes('A')) await kelompokA(browser);
         if (KELOMPOK.includes('B')) await kelompokB(browser);
+        if (KELOMPOK.includes('B') || KELOMPOK.includes('B6')) await kelompokB6(browser);
     } finally {
         await browser.close();
     }
