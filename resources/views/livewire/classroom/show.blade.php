@@ -961,22 +961,32 @@
                             <livewire:classroom.quiz-player :lesson="$activeLesson" :key="$activeLesson->id" />
                         @endif
 
+                        {{-- L-16a: di HP judul di header terpotong, jadi judul lengkap + modul tetap terbaca di sini (menggantikan blok judul di kaki
+                             yang disembunyikan di bawah lg). Dari lg ke atas blok ini tidak ada; blok di kaki tampil seperti semula. --}}
+                        <div class="lg:hidden" data-judul-pelajaran>
+                            <p class="text-base font-bold text-gray-900 dark:text-white">{{ $activeLesson->title }}</p>
+                            <p class="mt-1 text-sm text-gray-500">Module: {{ $activeLesson->module->title }}</p>
+                        </div>
+
                         <!-- Lesson Footer -->
-                        <div class="pb-20 w-full max-w-6xl mx-auto pt-6 border-t border-gray-200 dark:border-gray-700 mt-6">
-                            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
-                                <div class="flex-1">
+                        {{-- L-16a: di bawah lg kaki pelajaran ini menjadi BAR NAVIGASI yang menempel di bawah layar (Sebelumnya, Mark Complete,
+                             Berikutnya: elemen yang sama, hanya diatur ulang lewat CSS; pembungkus perantara memakai display: contents). Judul + modul
+                             pindah ke header kelas. Dari lg ke atas tampilan sama seperti semula. --}}
+                        <div data-bar-pelajaran class="kelas-bar-bawah w-full mx-auto max-w-6xl lg:pb-20 lg:pt-6 lg:border-t lg:border-gray-200 dark:lg:border-gray-700 lg:mt-6 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:!mt-auto max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:max-w-none max-lg:flex max-lg:items-center max-lg:gap-2 max-lg:border-t max-lg:border-gray-200 dark:max-lg:border-gray-700 max-lg:bg-white dark:max-lg:bg-gray-800 max-lg:px-3 max-lg:pt-2 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                            <div class="max-lg:contents lg:flex lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+                                <div class="flex-1 max-lg:hidden">
                                     <h1 class="text-base font-bold text-gray-900 dark:text-white">
                                         {{ $activeLesson->title }}
                                     </h1>
                                     <p class="text-gray-500 mt-1">Module: {{ $activeLesson->module->title }}</p>
                                 </div>
 
-                                <div class="flex-shrink-0">
+                                <div class="flex-shrink-0 max-lg:contents">
                                     @if($isEnrolled)
                                         @if($activeLesson->type === 'quiz')
                                             @if($quizPassed || isset($progress[$activeLesson->id]))
                                                 <div
-                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-emerald-100 text-emerald-700">
+                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-emerald-100 text-emerald-700 max-lg:order-2 max-lg:min-h-[48px] max-lg:min-w-0 max-lg:flex-1 max-lg:justify-center max-lg:px-3 max-lg:text-sm">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                             d="M5 13l4 4L19 7"></path>
@@ -985,7 +995,7 @@
                                                 </div>
                                             @else
                                                 <div
-                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-100 text-amber-700">
+                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-100 text-amber-700 max-lg:order-2 max-lg:min-h-[48px] max-lg:min-w-0 max-lg:flex-1 max-lg:justify-center max-lg:px-3 max-lg:text-sm">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                             d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
@@ -997,7 +1007,7 @@
                                         @elseif($activeLesson->type === 'task')
                                             @if(isset($progress[$activeLesson->id]))
                                                 <div
-                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-emerald-100 text-emerald-700">
+                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-emerald-100 text-emerald-700 max-lg:order-2 max-lg:min-h-[48px] max-lg:min-w-0 max-lg:flex-1 max-lg:justify-center max-lg:px-3 max-lg:text-sm">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                             d="M5 13l4 4L19 7"></path>
@@ -1006,7 +1016,7 @@
                                                 </div>
                                             @else
                                                 <div
-                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-100 text-amber-700">
+                                                    class="flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-amber-100 text-amber-700 max-lg:order-2 max-lg:min-h-[48px] max-lg:min-w-0 max-lg:flex-1 max-lg:justify-center max-lg:px-3 max-lg:text-sm">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                             d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
@@ -1032,13 +1042,13 @@
                                                 $lessonDone = isset($progress[$activeLesson->id]);
                                                 $lockedExpr = $lessonDone ? 'false' : '!canComplete';
                                             @endphp
-                                            <div @if(!empty($videoId)) x-data="typeof lessonVideo === 'function' ? lessonVideo({ videoId: @js($videoId) }) : { canComplete: false }" @else x-data="{ canComplete: true }" @endif>
+                                            <div class="max-lg:order-2 max-lg:min-w-0 max-lg:flex-1" @if(!empty($videoId)) x-data="typeof lessonVideo === 'function' ? lessonVideo({ videoId: @js($videoId) }) : { canComplete: false }" @else x-data="{ canComplete: true }" @endif>
                                                 {{-- Tombol mengirim keadaan tujuan (bukan toggle murni): Livewire menggabungkan klik ganda cepat (<5 ms) menjadi
                                                      satu permintaan berisi dua panggilan, dan dua toggle akan menyelesaikan lalu langsung membatalkan. --}}
                                                 <button wire:click="toggleComplete({{ $lessonDone ? 'false' : 'true' }})"
                                                     :disabled="{{ $lockedExpr }}"
                                                     :class="{ 'opacity-50 cursor-not-allowed': {{ $lockedExpr }} }"
-                                                    class="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg
+                                                    class="w-full lg:w-auto flex items-center justify-center gap-2 px-6 py-3 max-lg:min-h-[48px] max-lg:px-2 max-lg:text-sm max-lg:gap-1.5 rounded-xl font-bold transition-all shadow-lg
                                                         {{ isset($progress[$activeLesson->id])
                                                             ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
                                                             : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/30' }}">
@@ -1061,7 +1071,7 @@
                                         @endif
                                     @elseif($accessExpiredAt && ! $course->renewableInLms())
                                         {{-- L-9: akses habis pada kursus yang tidak dapat diperpanjang di LMS: bukan tombol beli, melainkan teks dan tautan admin. --}}
-                                        <p class="max-w-xs text-sm text-gray-600 dark:text-gray-300" data-access-admin>
+                                        <p class="max-w-xs text-sm text-gray-600 dark:text-gray-300 max-lg:order-2 max-lg:max-w-none max-lg:flex-1 max-lg:text-xs" data-access-admin>
                                             {{ \App\Support\AccessRenewal::adminMessage(\Illuminate\Support\Carbon::parse($accessExpiredAt, 'UTC')) }}
                                             @if($adminUrl = \App\Support\AccessRenewal::adminUrl($course))
                                                 <a href="{{ $adminUrl }}" target="_blank" rel="noopener" data-contact-admin class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Hubungi Admin</a>
@@ -1069,7 +1079,7 @@
                                         </p>
                                     @else
                                         <a href="{{ route('checkout.show', $course->slug) }}"
-                                            class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/30 animate-pulse">
+                                            class="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/30 animate-pulse max-lg:order-2 max-lg:min-h-[48px] max-lg:flex-1 max-lg:justify-center max-lg:px-3 max-lg:text-sm">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z">
@@ -1083,19 +1093,19 @@
 
                             {{-- Navigation Buttons --}}
                             <div
-                                class="flex items-center justify-between gap-4 mt-8 pt-6 border-t border-gray-100 dark:border-gray-800">
+                                class="max-lg:contents lg:flex lg:items-center lg:justify-between lg:gap-4 lg:mt-8 lg:pt-6 lg:border-t lg:border-gray-100 dark:lg:border-gray-800">
                                 {{-- Back Button --}}
                                 @if($previousLesson)
                                     <a href="{{ route('classroom.show', [$course->slug, $previousLesson->slug]) }}"
-                                        class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 transition-colors">
+                                        class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 transition-colors max-lg:order-1 max-lg:min-h-[48px] max-sm:w-12 max-sm:justify-center max-sm:px-0">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M15 19l-7-7 7-7"></path>
                                         </svg>
-                                        Previous Lesson
+                                        <span class="max-sm:sr-only">Previous Lesson</span>
                                     </a>
                                 @else
-                                    <div></div> {{-- Spacer --}}
+                                    <div class="max-lg:hidden"></div> {{-- Spacer --}}
                                 @endif
 
                                 {{-- Next Button --}}
@@ -1103,8 +1113,8 @@
                                     @if(isset($progress[$activeLesson->id]) || $isPreviewMode)
                                         {{-- Only show active link if current lesson is completed or admin preview --}}
                                         <a href="{{ route('classroom.show', [$course->slug, $nextLesson->slug]) }}"
-                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors shadow-lg shadow-indigo-500/30">
-                                            Next Lesson
+                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors shadow-lg shadow-indigo-500/30 max-lg:order-3 max-lg:min-h-[48px] max-sm:w-12 max-sm:justify-center max-sm:px-0">
+                                            <span class="max-sm:sr-only">Next Lesson</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 5l7 7-7 7"></path>
@@ -1112,8 +1122,8 @@
                                         </a>
                                     @else
                                         <button disabled
-                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-400 bg-gray-100 border border-gray-200 rounded-lg cursor-not-allowed dark:bg-gray-800 dark:text-gray-500 dark:border-gray-700">
-                                            Next Lesson
+                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-400 bg-gray-100 border border-gray-200 rounded-lg cursor-not-allowed dark:bg-gray-800 dark:text-gray-500 dark:border-gray-700 max-lg:order-3 max-lg:min-h-[48px] max-sm:w-12 max-sm:justify-center max-sm:px-0">
+                                            <span class="max-sm:sr-only">Next Lesson</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 5l7 7-7 7"></path>
@@ -1130,8 +1140,8 @@
                                     @endphp
                                     @if($navPostTest && $navPostTest->is_active && $navAllComplete && $isEnrolled)
                                         <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}"
-                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg hover:from-amber-600 hover:to-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-all shadow-lg shadow-amber-500/30">
-                                            Lanjut ke Post-Test
+                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg hover:from-amber-600 hover:to-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-all shadow-lg shadow-amber-500/30 max-lg:order-3 max-lg:min-h-[48px]">
+                                            <span><span class="max-sm:sr-only">Lanjut ke </span>Post-Test</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 5l7 7-7 7"></path>

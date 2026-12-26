@@ -380,3 +380,25 @@ section {
         min-height: 100dvh;
     }
 }
+
+/* L-16a: HP miring. Dibatasi di bawah lg supaya desktop tidak berubah. Aturan ditulis di luar @layer dan memakai awalan `body` (spesifisitas
+   lebih tinggi dari satu kelas): utilitas bervarian seperti max-lg:sticky terbit SESUDAH CSS biasa di berkas hasil build, jadi urutan saja
+   tidak cukup untuk mengalahkannya (diukur: tanpa awalan, bar bawah tetap sticky di HP miring). */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+
+    /* Header dan bar bawah tidak menempel: pada tinggi 360px keduanya akan memakan seperlima layar. */
+    body .kelas-header,
+    body .kelas-bar-bawah {
+        position: static;
+    }
+
+    /* Video tidak lebih tinggi dari layar. Rasio 16:9 dijaga lewat LEBAR (max-height pada elemen ber-aspect-ratio yang lebarnya tetap
+       100% akan merusak rasio), dan video di tengah. */
+    body .kelas-video {
+        width: min(100%, calc(100dvh * 16 / 9));
+        max-width: none;
+        max-height: 100dvh;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
