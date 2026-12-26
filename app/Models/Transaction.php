@@ -251,6 +251,31 @@ class Transaction extends Model
         };
     }
 
+    /**
+     * Pola kode milik LMS (L-17), SATU-SATUNYA tempat pola ini ditulis: awalan TRX- atau BDL- lalu 1 sampai 46 huruf besar,
+     * angka, atau tanda hubung (total maks. 50 karakter = batas order_id Midtrans).
+     *
+     * Sengaja lebih lebar daripada "ULID atau format lama" supaya SEMUA bentuk yang pernah dihasilkan atau tersimpan ikut:
+     *  - ULID sejak Paket B2: TRX-01M9QFJ5ASCG3R8N36B96AF6DP (generateCode di bawah);
+     *  - format lama: TRX-1793278988-474 dan BDL-1793278988-101 (time() + rand(100, 999));
+     *  - kode lama yang diberi akhiran promo: TRX-1793278988-474-P1793279000, bisa berantai (CheckoutService lama
+     *    memasang "-P" . time() pada kode yang sudah ada). Pola "ULID atau format lama" saja melewatkannya, dan notifikasi
+     *    susulan (settlement terlambat, refund) untuk transaksi itu akan diabaikan: itu kerugian uang;
+     *  - kode sintetis di tes lama (TRX-TANPA-BUKU-1).
+     * Salahnya sengaja ke arah aman: kode yang meragukan tetap dianggap milik LMS dan jatuh ke jalur lama (cari di
+     * transactions lalu transaction_codes, tidak ada = 404), tidak pernah diabaikan. Yang bukan milik LMS (payment_notif_test_,
+     * ORD-, UUID, huruf kecil, spasi) tidak berawalan TRX-/BDL- huruf besar.
+     *
+     * \z, bukan $: $ ikut menerima satu newline di ujung.
+     */
+    public const LMS_CODE_PATTERN = '/^(?:TRX|BDL)-[A-Z0-9][A-Z0-9-]{0,45}\z/';
+
+    /** True bila $code berbentuk kode transaksi LMS (lihat LMS_CODE_PATTERN). Murni string: tanpa kueri. */
+    public static function isLmsCode(string $code): bool
+    {
+        return preg_match(self::LMS_CODE_PATTERN, $code) === 1;
+    }
+
     /** order_id Midtrans maks. 50 karakter. ULID = 26 karakter, 80 bit acak, terurut waktu. */
     public static function generateCode(string $prefix = 'TRX'): string
     {
