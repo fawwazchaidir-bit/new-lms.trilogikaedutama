@@ -183,6 +183,10 @@
                         <input type="file" wire:model="uploads.{{ $slot }}" accept="image/jpeg,image/png,image/webp" class="text-xs">
                     </div>
                     @error('uploads.'.$slot) <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
+                    @if ($slot === 'preview_poster')
+                        {{-- L-15: aturan konten untuk admin. Unggahan dikecilkan otomatis jadi salinan WebP saat disimpan (berkas asli tetap). --}}
+                        <p class="text-xs text-gray-500" data-sampul-bantuan>Disarankan 1280x720 (16:9). Gambar dikecilkan otomatis.</p>
+                    @endif
                     @if ($altField)
                         <input type="text" wire:model="{{ $altField }}" maxlength="160" class="{{ $input }}" placeholder="Teks pengganti gambar (alt)" aria-label="Teks pengganti {{ $title }}">
                     @endif

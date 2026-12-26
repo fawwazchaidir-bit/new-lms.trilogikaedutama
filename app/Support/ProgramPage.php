@@ -175,8 +175,9 @@ class ProgramPage
 
         return [
             'video_id' => $pilihan['video_id'],
-            'poster' => ProgramContent::image(ProgramContent::get($this->course, 'preview_poster'))
-                ?? 'https://i.ytimg.com/vi/'.$pilihan['video_id'].'/hqdefault.jpg',
+            // L-15: sampul unggahan disajikan dari salinan WebP yang dikecilkan bila ada (ProgramPoster); selain itu berkas asli, aset config,
+            // atau thumbnail YouTube.
+            'poster' => ProgramPoster::resolve($this->course) ?? 'https://i.ytimg.com/vi/'.$pilihan['video_id'].'/hqdefault.jpg',
             'title' => $pilihan['judul'],
         ];
     }
