@@ -79,7 +79,7 @@
                 @endauth
 
                 <!-- Mobile Menu Toggle -->
-                <button @click="$dispatch('open-mobile-menu')" class="lg:hidden p-2.5 -m-0.5" aria-label="Buka menu" aria-haspopup="dialog">
+                <button @click="$dispatch('open-mobile-menu')" class="lg:hidden p-2.5 -m-0.5" aria-label="Buka menu">
                     <svg class="w-6 h-6 text-midnight-navy dark:text-white" fill="none" stroke="currentColor"
                         viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

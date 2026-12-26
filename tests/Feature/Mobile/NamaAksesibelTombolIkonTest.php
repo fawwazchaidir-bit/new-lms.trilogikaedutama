@@ -118,6 +118,32 @@ class NamaAksesibelTombolIkonTest extends TestCase
         }
     }
 
+    /** Survivor mutasi A3: area sentuh tombol "Tutup menu navigasi" di sidebar peserta DAN admin (ikon 24 px + padding 10 px x 2 = 44 px; margin menjaga posisi). */
+    public function test_tombol_tutup_sidebar_peserta_dan_admin_berarea_sentuh_44px(): void
+    {
+        foreach (['dashboard' => 'peserta', 'admin' => 'admin'] as $nama => $peran) {
+            $this->assertMatchesRegularExpression(
+                '/aria-label="Tutup menu navigasi"\s+class="[^"]*\bp-2\.5 -m-2\.5\b/',
+                $this->halaman($nama),
+                "Sidebar $peran: tombol Tutup menu navigasi harus p-2.5 -m-2.5 (44 px).",
+            );
+        }
+    }
+
+    /**
+     * Tinjauan: aria-haspopup menjanjikan popup (menu/dialog) yang panelnya tidak berperan sepadan (panel akun hanyalah <div> berisi tautan; panel menu
+     * seluler tanpa role=dialog), jadi pembaca layar mengumumkan sesuatu yang tidak ada. Dibuang; tombol akun memakai aria-expanded yang dijaga Alpine.
+     */
+    public function test_tombol_menu_akun_dan_menu_seluler_tidak_menjanjikan_popup_yang_tidak_ada(): void
+    {
+        foreach (['dashboard', 'admin', 'beranda'] as $nama) {
+            $this->assertStringNotContainsString('aria-haspopup', $this->halaman($nama), "Halaman $nama: aria-haspopup tanpa peran popup yang sepadan.");
+        }
+        foreach (['dashboard', 'admin'] as $nama) {
+            $this->assertMatchesRegularExpression('/aria-label="Menu akun"[^>]*:aria-expanded="dropdownOpen"/', $this->halaman($nama), "Halaman $nama: tombol Menu akun butuh aria-expanded.");
+        }
+    }
+
     public function test_notifikasi_menyebut_jumlah_belum_dibaca(): void
     {
         $peserta = $this->makeUser('student');
@@ -142,9 +168,11 @@ class NamaAksesibelTombolIkonTest extends TestCase
     public function test_target_sentuh_hp_aksi_utama_44px_dan_tombol_ikon_shell_44px(): void
     {
         $dashboard = $this->halaman('dashboard');
-        // Hamburger dan lonceng: ikon 24 px + padding 10 px x 2 = 44 px; margin -2 px menjaga tinggi bilah atas.
+        // Hamburger (lg:hidden) dan lonceng: ikon 24 px + padding 10 px x 2 = 44 px; margin -2 px menjaga tinggi bilah atas.
         $this->assertMatchesRegularExpression('/aria-label="Buka menu navigasi"\s+class="[^"]*\bp-2\.5 -m-0\.5\b/', $dashboard);
-        $this->assertMatchesRegularExpression('/aria-label="Notifikasi[^"]*" class="[^"]*\bp-2\.5 -m-0\.5\b/', $dashboard);
+        // Lonceng terlihat di desktop juga: padding/margin baru HANYA di bawah lg (tanpa awalan, lencana jumlah belum dibaca bergeser 2 px di desktop).
+        $this->assertMatchesRegularExpression('/aria-label="Notifikasi[^"]*" class="[^"]*\bp-2 max-lg:p-2\.5 max-lg:-m-0\.5\b/', $dashboard);
+        $this->assertDoesNotMatchRegularExpression('/aria-label="Notifikasi[^"]*" class="[^"]*(?<![\w:-])(?:p-2\.5|-m-0\.5)\b/', $dashboard, 'p-2.5/-m-0.5 tanpa awalan max-lg: menggeser lencana notifikasi di desktop.');
 
         $publik = $this->halaman('beranda');
         $this->assertMatchesRegularExpression('/class="lg:hidden p-2\.5 -m-0\.5" aria-label="Buka menu"/', $publik);

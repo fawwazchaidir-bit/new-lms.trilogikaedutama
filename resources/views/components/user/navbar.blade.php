@@ -28,7 +28,7 @@
 
         <!-- User Dropdown -->
         <div class="relative" x-data="{ dropdownOpen: false }">
-            <button @click="dropdownOpen = !dropdownOpen" aria-label="Menu akun" aria-haspopup="menu"
+            <button @click="dropdownOpen = !dropdownOpen" aria-label="Menu akun" :aria-expanded="dropdownOpen"
                 class="w-8 h-8 rounded-full bg-cyan-500 flex items-center justify-center text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 ring-offset-2">
                 @if(Auth::user()->profile_photo_path)
                     <img src="{{ Storage::url(Auth::user()->profile_photo_path) }}" alt="{{ Auth::user()->name }}"
