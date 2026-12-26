@@ -445,6 +445,45 @@ section {
     }
 }
 
+/* L-16b (4.1): lapisan "Layar penuh". Elemen viewer yang SAMA (kanvas TIDAK dipindah atau dimuat ulang) menjadi fixed di atas header (z-30), bar
+   pelajaran (z-20), dan menu materi (z-50). Ditulis di luar @layer dengan awalan `body`: spesifisitas di atas utilitas bervarian (max-lg:sticky,
+   lg:h-[85vh], ...) yang terbit sesudah CSS biasa di berkas hasil build. Tanpa kueri media: lapisan bekerja sama di semua lebar, jadi tombolnya
+   tinggal ditampilkan di desktop bila suatu saat diminta. top/right/bottom/left eksplisit (bukan inset) untuk peramban < iOS 14.5. */
+body .pdf-layar-penuh {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+
+body .pdf-layar-penuh .pdf-kontainer {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    overscroll-behavior: contain;
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+body .pdf-layar-penuh .pdf-bar {
+    position: static;
+    flex: 0 0 auto;
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+
 /* L-16a (3.5): pilihan jawaban Pre-Test/Post-Test yang baru disentuh tampak terpilih SEKETIKA, tanpa menunggu server. Kelas dipasang Alpine
    (state `p` di akar pemutar) dan dibuang begitu permintaan selectOption-nya dibalas; sesudah itu kelas dari server yang berlaku.
    Sengaja di luar @layer dan memakai !important: harus mengalahkan kelas server (bg-gray-50, border-gray-200, ...) yang berspesifisitas sama,

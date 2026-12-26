@@ -320,7 +320,101 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertDoesNotMatchRegularExpression("/behavior:\s*'smooth'/", $js);
         $this->assertMatchesRegularExpression('/catch \(e\) \{ window\.scrollBy\(0, dy\); \}/', $js);
         // Desktop: tidak ada window.scrollBy di luar HP (kontainerlah yang bergulir di sana).
-        $this->assertStringContainsString('if (!layarKecil()) return;', $js);
+        $this->assertStringContainsString('!layarKecil()) return;', $js);
+    }
+
+    // ---------------------------------------------------------------- Layar penuh dan tombol kembali
+
+    public function test_tombol_layar_penuh_hanya_di_hp_memakai_lapisan_fixed_bukan_fullscreen_api(): void
+    {
+        [$html, $xp] = $this->halamanDokumen();
+
+        $tombol = $this->satu($xp, '//button[@aria-label="Layar penuh"]');
+        $token = $this->tokenKelas($tombol);
+        foreach (['lg:hidden', 'min-h-[44px]', 'min-w-[44px]'] as $t) {
+            $this->assertContains($t, $token, "Tombol Layar penuh kehilangan `{$t}` (hanya HP, target sentuh 44 px).");
+        }
+        $this->assertSame('button', $tombol->getAttribute('type'));
+        $this->assertStringContainsString('@click="bukaLayarPenuh()"', $this->tagPembuka($html, 'aria-label="Layar penuh"'));
+        // Tombol berada di dalam bar kontrol (selalu terlihat, tanpa menggulir).
+        $this->assertSame(1, $xp->query('//*[contains(concat(" ", normalize-space(@class), " "), " pdf-bar ")]//button[@aria-label="Layar penuh"]')->length);
+
+        // Lapisan: elemen viewer yang SAMA mendapat kelas pdf-layar-penuh (kanvas tidak digandakan atau dipindah), kunci gulir latar + fokus + aria-hidden
+        // lewat x-trap (plugin yang sama dengan menu materi L-16a), tinggi tempat semula dijaga di akar, Escape menutup.
+        $lapisan = $this->tagPembuka($html, 'x-ref="lapisan"');
+        $this->assertStringContainsString('x-trap.noscroll.inert="layarPenuh"', $lapisan);
+        $this->assertStringContainsString(":class=\"layarPenuh ? 'pdf-layar-penuh' : ''\"", $lapisan);
+        $akar = $this->tagPembuka($html, 'x-data="pdfViewer()"');
+        $this->assertStringContainsString(":style=\"layarPenuh ? { minHeight: tinggiAsal + 'px' } : null\"", $akar);
+        $this->assertStringContainsString('@keydown.escape.window="tutupLayarPenuh()"', $akar);
+        $this->assertSame(1, $xp->query('//canvas')->length - $xp->query('//canvas[not(@id="pdf-canvas")]')->length, 'Tepat satu kanvas viewer (lapisan penuh memakai kanvas yang sama).');
+    }
+
+    public function test_tombol_tutup_dan_petunjuk_putar_hp_ada_dan_berlabel(): void
+    {
+        [$html, $xp] = $this->halamanDokumen();
+
+        $tutup = $this->satu($xp, '//button[@aria-label="Tutup layar penuh"]');
+        $token = $this->tokenKelas($tutup);
+        foreach (['h-11', 'w-11', 'z-30'] as $t) {
+            $this->assertContains($t, $token);
+        }
+        // Menghormati poni/inset iPhone dan hanya tampil saat lapisan terbuka.
+        $this->assertStringContainsString('env(safe-area-inset-top)', $tutup->getAttribute('class'));
+        $this->assertStringContainsString('env(safe-area-inset-right)', $tutup->getAttribute('class'));
+        $tag = $this->tagPembuka($html, 'aria-label="Tutup layar penuh"');
+        $this->assertStringContainsString('x-show="layarPenuh"', $tag);
+        $this->assertStringContainsString('@click="tutupLayarPenuh()"', $tag);
+
+        // Petunjuk singkat: hanya di potret, tidak menelan sentuhan, role=status, muncul hanya saat lapisan terbuka.
+        $petunjuk = $this->satu($xp, '//*[@role="status"][.//p[normalize-space(.)="Putar HP agar lebih besar"]]');
+        $kelas = $this->tokenKelas($petunjuk);
+        foreach (['portrait:flex', 'hidden', 'pointer-events-none'] as $t) {
+            $this->assertContains($t, $kelas, "Petunjuk kehilangan `{$t}`.");
+        }
+        $this->assertStringContainsString('x-show="layarPenuh && petunjuk"', $this->tagPembuka($html, 'role="status"'));
+    }
+
+    public function test_sumber_viewer_menutup_lapisan_lewat_riwayat_dengan_penanda_unik_bukan_fullscreen_api(): void
+    {
+        $js = file_get_contents(resource_path('js/pdf-viewer.js'));
+
+        // Tombol kembali Android menutup lapisan (popstate), bukan keluar dari kelas: satu entri riwayat per pembukaan.
+        $this->assertStringContainsString('history.pushState({ ...(history.state || {}), pdfLayarPenuh: tokenRiwayat }', $js);
+        $this->assertStringContainsString("window.addEventListener('popstate', popHandler);", $js);
+        $this->assertStringContainsString("window.removeEventListener('popstate', popHandler);", $js, 'Pendengar popstate harus dicabut di destroy().');
+        // Penanda UNIK per pembukaan: entri basi sesudah muat ulang tidak boleh menyangkutkan lapisan.
+        $this->assertStringContainsString('tokenRiwayat = String(Date.now()) + Math.random().toString(36).slice(2, 8);', $js);
+        $this->assertStringContainsString('history.state.pdfLayarPenuh === tokenRiwayat', $js);
+        $this->assertStringContainsString('history.replaceState(', $js, 'Penanda basi dibuang saat init sesudah muat ulang.');
+        // Tombol X dan Escape memakai history.back() bila entri puncak milik kita, supaya tidak ada entri riwayat sisa.
+        $this->assertStringContainsString('history.back();', $js);
+        // Fullscreen API tidak dipakai (iPhone tidak mendukungnya untuk elemen selain video); zoom pengguna tidak dikunci.
+        $this->assertDoesNotMatchRegularExpression('/requestFullscreen|webkitRequestFullscreen|fullscreenElement|user-scalable|maximum-scale/i', $js);
+        // Fokus dipindah sesudah x-show menampilkan tombol (requestAnimationFrame), kalau tidak jatuh ke <body> saat ditutup lewat popstate.
+        $this->assertStringContainsString("document.visibilityState === 'visible' ? requestAnimationFrame : setTimeout", $js);
+        // Di lapisan penuh halaman di belakang dikunci: tidak ada gulir halaman terprogram.
+        $this->assertStringContainsString('else if (!this.layarPenuh) gulirInstan(dy);', $js);
+        $this->assertStringContainsString('if (this.layarPenuh || !layarKecil()) return;', $js);
+        $this->assertStringContainsString('!this.layarPenuh && layarKecil() && getComputedStyle(bar).position', $js);
+    }
+
+    public function test_css_lapisan_penuh_menutupi_layar_di_atas_header_bar_dan_menu_materi(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertSame(1, preg_match('/\nbody \.pdf-layar-penuh \{(?<isi>.*?)\n\}\n/s', $css, $m), 'Aturan body .pdf-layar-penuh tidak ditemukan.');
+        foreach (['position: fixed;', 'top: 0;', 'right: 0;', 'bottom: 0;', 'left: 0;', 'z-index: 60;', 'height: auto;', 'border-radius: 0;', 'env(safe-area-inset-left)', 'env(safe-area-inset-right)'] as $potongan) {
+            $this->assertStringContainsString($potongan, $m['isi']);
+        }
+        // z-index di atas panel menu materi (z-50), latar (z-40), header (z-30) dan bar pelajaran (z-20).
+        $layout = file_get_contents(resource_path('views/layouts/classroom.blade.php')).file_get_contents(resource_path('views/livewire/classroom/show.blade.php'));
+        preg_match_all('/(?<![\w:-])z-(\d+)(?![\w-])/', $layout, $z);
+        $this->assertLessThan(60, max(array_map('intval', $z[1])), 'Ada lapisan setinggi atau melebihi layar penuh (z-60).');
+
+        // Bar di dalam lapisan tidak menempel (statis di dasar) dan kontainer mengisi sisa tinggi lalu menggulir sendiri.
+        $this->assertMatchesRegularExpression('/body \.pdf-layar-penuh \.pdf-bar \{[^}]*position: static;/s', $css);
+        $this->assertMatchesRegularExpression('/body \.pdf-layar-penuh \.pdf-kontainer \{[^}]*flex: 1 1 auto;[^}]*min-height: 0;/s', $css);
     }
 
     // ---------------------------------------------------------------- CSS
@@ -356,6 +450,8 @@ class ViewerPdfHpStrukturTest extends TestCase
             '.max-lg\\:pointer-events-none',
             'body .pdf-viewer{--pdf-bawah: 0px}',
             'body .pdf-viewer .pdf-bar button{min-height:44px;min-width:44px}',
+            'body .pdf-layar-penuh{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;',
+            '.portrait\\:flex',
         ] as $potongan) {
             $this->assertStringContainsString($potongan, $css, "CSS build tidak memuat `{$potongan}`: jalankan npm run build dan commit public/build.");
         }

@@ -633,14 +633,16 @@
                                 @endpush
                             @endif
                         @elseif($activeLesson->type === 'document')
-                            {{-- L-16b (4.1): viewer PDF nyaman di HP. Akar (x-data, wire:ignore) membungkus lapisan `pdf-viewer`.
+                            {{-- L-16b (4.1): viewer PDF nyaman di HP. Akar (x-data, wire:ignore) tetap di tempatnya dan menjaga tinggi; lapisan di dalamnya
+                                 (`pdf-viewer`) adalah yang menjadi `fixed inset-0` saat "Layar penuh", jadi halaman di belakang tidak melompat.
                                  Di bawah lg: tanpa tinggi tetap dan tanpa overflow-hidden (leluhur `sticky` tidak boleh overflow), selebar layar, dan bar
                                  kontrol menempel di bawah DI ATAS bar navigasi pelajaran L-16a (--pdf-bawah diukur pdf-viewer.js, cadangan 65px).
                                  Dari lg ke atas: 85vh dan bar `absolute` seperti semula. --}}
                             <div class="w-full" x-data="pdfViewer()" wire:ignore
                                 data-src="{{ route('lesson.document', ['lesson' => $activeLesson, 'v' => substr(md5((string) $activeLesson->content), 0, 10)]) }}"
-                                @contextmenu.prevent>
-                                <div x-ref="lapisan"
+                                :style="layarPenuh ? { minHeight: tinggiAsal + 'px' } : null"
+                                @contextmenu.prevent @keydown.escape.window="tutupLayarPenuh()">
+                                <div x-ref="lapisan" x-trap.noscroll.inert="layarPenuh" :class="layarPenuh ? 'pdf-layar-penuh' : ''"
                                     class="pdf-viewer bg-white relative w-full max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:max-w-none max-lg:border-y max-lg:border-gray-200 lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-200 lg:overflow-hidden lg:h-[85vh]">
 
                                     <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
@@ -655,6 +657,21 @@
                                         @mouseleave="stopDrag()">
                                         <canvas id="pdf-canvas" x-ref="canvas" class="shadow-lg mx-auto block select-none [-webkit-touch-callout:none]"></canvas>
                                     </div>
+
+                                    <!-- Petunjuk layar penuh (hanya di HP potret, hilang sendiri) -->
+                                    <div x-show="layarPenuh && petunjuk" style="display: none;" role="status"
+                                        class="pointer-events-none absolute inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-20 hidden justify-center px-12 portrait:flex">
+                                        <p class="rounded-full bg-gray-900/80 px-3 py-1.5 text-xs font-medium text-white shadow-lg">Putar HP agar lebih besar</p>
+                                    </div>
+
+                                    <!-- Tutup layar penuh -->
+                                    <button type="button" x-ref="tombolTutup" x-show="layarPenuh" style="display: none;" @click="tutupLayarPenuh()"
+                                        aria-label="Tutup layar penuh" title="Tutup layar penuh"
+                                        class="absolute right-[max(0.5rem,env(safe-area-inset-right))] top-[max(0.5rem,env(safe-area-inset-top))] z-30 inline-flex h-11 w-11 items-center justify-center rounded-full bg-gray-900/75 text-white shadow-lg">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                        </svg>
+                                    </button>
 
                                     <!-- Custom Controls -->
                                     <div
@@ -711,6 +728,14 @@
                                                 </button>
                                             </div>
                                         </div>
+
+                                        <!-- Layar penuh: hanya di bawah lg (lapisan fixed inset-0, BUKAN Fullscreen API: iPhone tidak mendukungnya untuk elemen selain video) -->
+                                        <button type="button" x-ref="tombolLayarPenuh" x-show="!layarPenuh" @click="bukaLayarPenuh()" aria-label="Layar penuh" title="Layar penuh"
+                                            class="lg:hidden inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 transition-colors">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                                            </svg>
+                                        </button>
 
                                         <button @click="nextPage()" :disabled="currentPage >= totalPages"
                                             class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">

@@ -3,6 +3,8 @@
 // L-16b (4.1): viewer nyaman di HP. Di bawah lg tidak ada kotak 85vh: halaman web yang bergulir, dan bar kontrol menempel di bawah
 // DI ATAS bar navigasi pelajaran (L-16a) sehingga selalu terlihat dan terjangkau. Hand Tool tidak dipakai di layar sentuh; geser kiri/kanan
 // mengganti halaman, cubit dan ketuk dua kali memperbesar dokumen (Pointer Events), dan setelah pindah halaman tampilan kembali ke atas dokumen.
+// Tombol "Layar penuh" memakai lapisan fixed inset-0 (BUKAN Fullscreen API: iPhone tidak mendukungnya untuk elemen selain video) dan tombol kembali
+// Android menutup lapisan itu lewat history.pushState/popstate, bukan keluar dari kelas.
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
@@ -32,6 +34,9 @@ function pdfViewer() {
     let gestur = null;            // null | { jenis: 'satu' } | { jenis: 'cubit', ... } | { jenis: 'selesai' }
     let ketukTerakhir = null;
     let dibersihkan = [];         // fungsi pencabut pendengar yang dipasang pasangGestur()
+    let popHandler = null;
+    let timerPetunjuk = null;
+    let tokenRiwayat = null;      // penanda entri riwayat milik pembukaan lapisan INI (entri basi sesudah muat ulang tidak boleh dianggap milik kita)
 
     const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 3];
     const MAX_PIXELS = 16000000; // batas aman canvas di HP (Safari iOS ketat)
@@ -68,6 +73,9 @@ function pdfViewer() {
         scrollLeft: 0,
         scrollTop: 0,
         meluap: false, // dokumen lebih lebar daripada kontainer (zoom > pas lebar): geser menggerakkan dokumen, bukan mengganti halaman
+        layarPenuh: false,
+        tinggiAsal: 0, // tinggi akar sebelum lapisan menjadi fixed: dijaga supaya halaman di belakang tidak melompat
+        petunjuk: false,
 
         get canZoomIn() { return this.zoom < ZOOM_STEPS[ZOOM_STEPS.length - 1]; },
         get canZoomOut() { return this.zoom > ZOOM_STEPS[0]; },
@@ -128,10 +136,12 @@ function pdfViewer() {
         destroy() {
             destroyed = true;
             clearTimeout(resizeTimer);
+            clearTimeout(timerPetunjuk);
             resizeObserver?.disconnect();
             pengamatBar?.disconnect();
             if (keyHandler) document.removeEventListener('keydown', keyHandler);
             if (resizeBarHandler) window.removeEventListener('resize', resizeBarHandler);
+            if (popHandler) window.removeEventListener('popstate', popHandler);
             if (mqSentuh && mqSentuhHandler) mqSentuh.removeEventListener('change', mqSentuhHandler);
             dibersihkan.forEach((f) => f());
             dibersihkan = [];
@@ -263,7 +273,7 @@ function pdfViewer() {
             }
         },
 
-        // ------------------------------------------------------------------------------------------------ Hand Tool, bar kontrol
+        // ------------------------------------------------------------------------------------------------ Hand Tool, bar kontrol, lapisan penuh
         // Hand Tool tidak ada di layar sentuh utama (pointer: coarse; disembunyikan di Blade): geser jari sudah menggantikannya. Bila pointer berubah
         // menjadi kasar saat alat itu aktif (mis. tablet dilepas dari mouse), matikan: keadaan aktif tidak boleh tersangkut tanpa tombolnya.
         pasangHandTool() {
@@ -289,14 +299,71 @@ function pdfViewer() {
             }
             resizeBarHandler = ukur;
             window.addEventListener('resize', resizeBarHandler);
+
+            // Tombol kembali Android / gestur kembali iOS: tutup lapisan penuh, JANGAN keluar dari kelas.
+            popHandler = () => {
+                if (this.layarPenuh && !(history.state && history.state.pdfLayarPenuh === tokenRiwayat)) this.selesaiTutup();
+            };
+            window.addEventListener('popstate', popHandler);
+            // Sesudah muat ulang saat lapisan terbuka, entri riwayat berpenanda masih ada: buang penandanya supaya tidak dikira milik pembukaan berikutnya.
+            if (history.state && history.state.pdfLayarPenuh) {
+                const { pdfLayarPenuh, ...sisa } = history.state;
+                try { history.replaceState(Object.keys(sisa).length ? sisa : null, ''); } catch (e) { /* abaikan */ }
+            }
             ukur();
         },
 
         ukurBawah() {
             let px = 0;
             const bar = document.querySelector('[data-bar-pelajaran]');
-            if (bar && layarKecil() && getComputedStyle(bar).position === 'sticky') px = Math.round(bar.getBoundingClientRect().height);
+            if (bar && !this.layarPenuh && layarKecil() && getComputedStyle(bar).position === 'sticky') px = Math.round(bar.getBoundingClientRect().height);
             akar?.style.setProperty('--pdf-bawah', px + 'px');
+        },
+
+        // Lapisan penuh: elemen YANG SAMA (kanvas tidak dipindah atau dimuat ulang; wire:ignore dan objek PDF.js utuh) berganti kelas menjadi
+        // fixed inset-0. Akar menahan tinggi lewat min-height, jadi halaman di belakang tidak melompat. Kunci gulir latar, fokus, dan aria-hidden
+        // pada sisa halaman dipasang x-trap.noscroll.inert di Blade.
+        bukaLayarPenuh() {
+            if (this.layarPenuh) return;
+            this.tinggiAsal = Math.round(akar.getBoundingClientRect().height);
+            this.layarPenuh = true;
+            this.petunjuk = true;
+            clearTimeout(timerPetunjuk);
+            timerPetunjuk = setTimeout(() => { this.petunjuk = false; }, 6000);
+            // Penanda unik per pembukaan: entri basi (mis. sesudah muat ulang) tidak boleh dianggap milik lapisan ini.
+            tokenRiwayat = String(Date.now()) + Math.random().toString(36).slice(2, 8);
+            try {
+                history.pushState({ ...(history.state || {}), pdfLayarPenuh: tokenRiwayat }, '');
+            } catch (e) {
+                tokenRiwayat = null; // peramban tanpa History API: lapisan tetap dapat ditutup dengan tombol
+            }
+            this.fokusKe('tombolTutup');
+        },
+
+        // Tombol tutup dan Escape: bila entri riwayat kita ada di puncak, history.back() yang menutup (lewat popstate), jadi tidak ada entri
+        // riwayat sisa. Tanpa entri itu (mis. riwayat dibersihkan), tutup langsung.
+        tutupLayarPenuh() {
+            if (!this.layarPenuh) return;
+            if (tokenRiwayat && history.state && history.state.pdfLayarPenuh === tokenRiwayat) history.back();
+            else this.selesaiTutup();
+        },
+
+        selesaiTutup() {
+            this.layarPenuh = false;
+            this.petunjuk = false;
+            clearTimeout(timerPetunjuk);
+            this.fokusKe('tombolLayarPenuh');
+        },
+
+        // Fokus dipindah SESUDAH Alpine selesai menampilkan tombol tujuan. x-show menampilkan elemen di requestAnimationFrame berikutnya (setTimeout bila
+        // tab tersembunyi), dan focus() pada elemen yang masih display: none diam-diam diabaikan (terukur: fokus jatuh ke <body> bila tutup lewat popstate).
+        // Callback yang didaftarkan SESUDAH efek x-show dijalankan sesudahnya dalam bingkai yang sama.
+        fokusKe(ref) {
+            this.$nextTick(() => {
+                this.ukurBawah();
+                const bingkai = document.visibilityState === 'visible' ? requestAnimationFrame : setTimeout;
+                bingkai(() => { if (!destroyed) this.$refs[ref]?.focus({ preventScroll: true }); });
+            });
         },
 
         // ------------------------------------------------------------------------------------------------ halaman
@@ -323,7 +390,7 @@ function pdfViewer() {
             const c = this.$refs.container;
             c.scrollLeft = 0;
             c.scrollTop = 0;
-            if (!layarKecil()) return;
+            if (this.layarPenuh || !layarKecil()) return; // di lapisan penuh kontainerlah yang bergulir; halaman di belakang dikunci
             const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kelas-header')) || 0;
             const atas = c.getBoundingClientRect().top;
             if (atas < header) gulirInstan(atas - header);
@@ -345,10 +412,10 @@ function pdfViewer() {
             this.renderPage(this.currentPage, jangkar ? { jangkar } : {});
         },
 
-        // Tombol +/-: di desktop kontainerlah yang bergulir (aturan lama: rasio gulir tetap, tanpa jangkar). Di HP halaman yang bergulir,
+        // Tombol +/-: di desktop dan di lapisan penuh kontainerlah yang bergulir (aturan lama: rasio gulir tetap, tanpa jangkar). Di HP halaman yang bergulir,
         // jadi titik tengah bagian dokumen yang terlihat dijaga.
         jangkarTombol() {
-            if (!layarKecil()) return null;
+            if (this.layarPenuh || !layarKecil()) return null;
             const c = this.$refs.container.getBoundingClientRect();
             const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kelas-header')) || 0;
             const atas = Math.max(c.top, header);
@@ -368,8 +435,8 @@ function pdfViewer() {
             const dx = r.left + j.fx * r.width - j.sx;
             const dy = r.top + j.fy * r.height - j.sy;
             container.scrollLeft += dx;
-            if (container.scrollHeight > container.clientHeight + 1) container.scrollTop += dy; // kontainer yang bergulir (desktop)
-            else gulirInstan(dy);                                                                   // HP: halaman web yang bergulir
+            if (container.scrollHeight > container.clientHeight + 1) container.scrollTop += dy; // kontainer yang bergulir (desktop, lapisan penuh)
+            else if (!this.layarPenuh) gulirInstan(dy);                                         // HP: halaman web yang bergulir (dikunci di lapisan penuh)
         },
 
         // ------------------------------------------------------------------------------------------------ gestur
