@@ -7,6 +7,8 @@ use App\Models\Enrollment;
 use App\Models\Transaction;
 use App\Models\TransactionCode;
 use App\Services\ReconcileAlert;
+use Illuminate\Cache\NullStore;
+use Illuminate\Cache\Repository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -408,9 +410,10 @@ class ReconcilePeringatanTest extends TestCase
 
     public function test_rate_limit_setelah_menerapkan_satu_tetap_memperingatkan_yang_sudah_diterapkan(): void
     {
-        $a = $this->cocok();
+        // --ringkas memeriksa yang TERBARU dulu: $b (lebih tua, dibatasi 429) dibuat lebih dulu supaya $a diperiksa sebelum berhenti.
         $b = $this->pending($this->makeUser('student'), 110000);
         $this->behaviors[$b->code] = ['http' => 429, 'body' => ['message' => 'Too many requests']];
+        $a = $this->cocok();
 
         [$exit, $out] = $this->cron();
 
@@ -434,6 +437,208 @@ class ReconcilePeringatanTest extends TestCase
 
         Mail::assertSent(ReconcileAlertMail::class, 2);
         $this->assertSame('pending', $trx->fresh()->status, 'tidak ada efek ke uang atau akses');
+    }
+
+    // ------------------------------------------------------------------ Cache yang tidak menyimpan (CACHE_STORE=null): tidak boleh senyap (R-1)
+
+    public function test_cache_store_null_tetap_memperingatkan_dan_mengirim_email(): void
+    {
+        // Cache::add selalu false pada store null: bukan berarti "sudah diperingatkan". Tanpa perbaikan: nol baris log dan nol email.
+        Cache::swap(new Repository(new NullStore));
+        Log::spy();
+        $a = $this->cocok();
+        $b = $this->selisih();
+
+        $this->cron();
+
+        Mail::assertSent(ReconcileAlertMail::class, 1);
+        $temuan = collect($this->temuanEmail())->map(fn ($f) => $f['code'].'|'.$f['category'])->sort()->values()->all();
+        $this->assertSame(collect([$a->code.'|lunas-cocok-diterapkan', $b->code.'|lunas-selisih'])->sort()->values()->all(), $temuan);
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => $message === 'midtrans.reconcile.perlu_perhatian')->twice();
+    }
+
+    public function test_cache_store_null_lebih_baik_berlebih_daripada_senyap_selisih_berulang_tiap_putaran(): void
+    {
+        Cache::swap(new Repository(new NullStore));
+        $this->selisih();
+
+        $this->cron();
+        $this->cron();
+
+        Mail::assertSent(ReconcileAlertMail::class, 2);
+    }
+
+    // ------------------------------------------------------------------ Penahan log dan email terpisah (R-3)
+
+    public function test_putaran_tanpa_penerima_tidak_menghabiskan_jatah_email_hari_itu(): void
+    {
+        Log::spy();
+        config(['services.midtrans.reconcile_notify_email' => '', 'fms.review_notify_email' => '']);
+        $trx = $this->selisih();
+
+        $this->cron();
+        Mail::assertNothingSent();
+
+        // Alamat diisi pada hari WIB yang sama (cron sudah berjalan): putaran berikut harus mengirim, bukan menunggu besok.
+        config(['services.midtrans.reconcile_notify_email' => self::ALAMAT]);
+        $this->cron();
+
+        Mail::assertSent(ReconcileAlertMail::class, 1);
+        $this->assertSame([['code' => $trx->code, 'category' => 'lunas-selisih']], $this->temuanEmail());
+        // Baris log tidak berulang karena emailnya baru terkirim sekarang.
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => $message === 'midtrans.reconcile.perlu_perhatian')->once();
+    }
+
+    public function test_email_gagal_lalu_berhasil_tidak_menulis_baris_log_yang_sama_dua_kali(): void
+    {
+        Log::spy();
+        Mail::shouldReceive('to')->andReturnSelf();
+        Mail::shouldReceive('send')->andThrow(new \RuntimeException('SMTP gagal'));
+        $this->selisih();
+
+        $this->cron();
+
+        $this->app->forgetInstance('mail.manager');
+        Mail::clearResolvedInstance('mail.manager');
+        Mail::fake();
+        $this->cron();
+
+        Mail::assertSent(ReconcileAlertMail::class, 1);
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => $message === 'midtrans.reconcile.perlu_perhatian')->once();
+    }
+
+    public function test_email_gagal_untuk_lunas_cocok_diterapkan_naik_menjadi_error_dengan_kode_karena_tidak_diulang(): void
+    {
+        Log::spy();
+        Mail::shouldReceive('to')->andReturnSelf();
+        Mail::shouldReceive('send')->andThrow(new \RuntimeException('SMTP gagal ke smtp-rahasia.contoh.test untuk '.self::ALAMAT));
+        $trx = $this->cocok();
+        $this->selisih();
+
+        [$exit] = $this->cron();
+
+        $this->assertSame(0, $exit);
+        // Hanya lunas-cocok-diterapkan yang tidak akan muncul lagi: baris ERROR memuat kodenya, tanpa pesan galat.
+        Log::shouldHaveReceived('error')->withArgs(fn ($message, $context = []) => $message === 'midtrans.reconcile.email_gagal_tidak_diulang'
+            && $context === ['kode' => $trx->code, 'kategori' => 'lunas-cocok-diterapkan'])->once();
+        Log::shouldHaveReceived('error')->once();
+    }
+
+    public function test_email_gagal_untuk_selisih_saja_tidak_menaikkan_error_karena_dicoba_lagi(): void
+    {
+        Log::spy();
+        Mail::shouldReceive('to')->andReturnSelf();
+        Mail::shouldReceive('send')->andThrow(new \RuntimeException('SMTP gagal'));
+        $this->selisih();
+
+        $this->cron();
+
+        Log::shouldNotHaveReceived('error');
+    }
+
+    // ------------------------------------------------------------------ RECONCILE_NOTIFY_EMAIL tidak sah (R-4)
+
+    public function test_penerima_tidak_sah_dicatat_sekali_sehari_tanpa_nilainya_dan_email_jatuh_ke_alamat_fms(): void
+    {
+        Log::spy();
+        config(['services.midtrans.reconcile_notify_email' => 'a@contoh.test, b@contoh.test', 'fms.review_notify_email' => self::ALAMAT_FMS]);
+        $this->selisih();
+
+        $this->cron();
+        $this->cron();
+
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context = []) => $message === 'midtrans.reconcile.penerima_tidak_sah'
+            && $context === ['kunci' => 'RECONCILE_NOTIFY_EMAIL', 'catatan' => 'hanya satu alamat sah yang didukung']
+            && ! str_contains(json_encode($context), 'contoh.test'))->once();
+        Mail::assertSent(ReconcileAlertMail::class, fn (ReconcileAlertMail $mail) => $mail->hasTo(self::ALAMAT_FMS));
+    }
+
+    public function test_penerima_sah_atau_kosong_tidak_menulis_peringatan_penerima(): void
+    {
+        Log::spy();
+        $this->selisih();
+        $this->cron(); // ALAMAT sah
+
+        config(['services.midtrans.reconcile_notify_email' => '', 'fms.review_notify_email' => '']);
+        $this->selisih();
+        $this->cron(); // kosong (sengaja tanpa email)
+
+        Log::shouldNotHaveReceived('warning', [\Mockery::on(fn ($message) => $message === 'midtrans.reconcile.penerima_tidak_sah'), \Mockery::any()]);
+    }
+
+    // ------------------------------------------------------------------ Pemeriksaan terpotong --limit (R1, R-5)
+
+    public function test_terpotong_pada_cron_memperingatkan_sekali_sehari_dengan_kategori_terpotong(): void
+    {
+        Log::spy();
+        $buyer = $this->makeUser('student');
+        for ($i = 0; $i < 5; $i++) {
+            $this->pending($buyer, 100000 + $i); // Midtrans tidak mengenal: tidak-ditemukan
+        }
+
+        [$exit, $out] = $this->cron(['--limit' => 2]);
+        $this->cron(['--limit' => 2]);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame('ya', $this->tokens($out)['terpotong']);
+        Mail::assertSent(ReconcileAlertMail::class, 1);
+        $this->assertSame([['code' => '--limit=2', 'category' => 'terpotong']], $this->temuanEmail());
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context = []) => $message === 'midtrans.reconcile.perlu_perhatian'
+            && $context === ['kode' => '--limit=2', 'kategori' => 'terpotong'])->once();
+    }
+
+    public function test_tidak_terpotong_tidak_ada_peringatan_terpotong(): void
+    {
+        $buyer = $this->makeUser('student');
+        $this->pending($buyer, 100000);
+        $this->pending($buyer, 110000);
+
+        $this->cron(['--limit' => 2]); // tepat sebanyak batas: tidak ada sisa
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_terpotong_pada_dry_run_tidak_memperingatkan(): void
+    {
+        $buyer = $this->makeUser('student');
+        for ($i = 0; $i < 4; $i++) {
+            $this->pending($buyer, 100000 + $i);
+        }
+
+        [, $out] = $this->ringkas(['--days' => 3, '--limit' => 2]);
+
+        $this->assertSame('ya', $this->tokens($out)['terpotong']);
+        Mail::assertNothingSent();
+    }
+
+    public function test_email_gabungan_terpotong_dan_transaksi_menghitung_hanya_transaksi_di_subjek(): void
+    {
+        $buyer = $this->makeUser('student');
+        $this->pending($buyer, 100000);
+        $this->pending($buyer, 110000);
+        $selisih = $this->selisih(); // paling baru: diperiksa pertama pada --ringkas
+
+        $this->cron(['--limit' => 1]);
+
+        Mail::assertSent(ReconcileAlertMail::class, 1);
+        $mail = $this->emailTerkirim()[0];
+        $this->assertSame('Rekonsiliasi Midtrans: 1 transaksi perlu perhatian', $mail->envelope()->subject);
+        $temuan = collect($this->temuanEmail())->map(fn ($f) => $f['category'])->sort()->values()->all();
+        $this->assertSame(['lunas-selisih', 'terpotong'], $temuan);
+        $html = $mail->render();
+        $this->assertStringContainsString($selisih->code, $html);
+        $this->assertStringContainsString('--limit=1', $html);
+        $this->assertStringContainsString('TERTUA tidak diperiksa', $html);
+    }
+
+    public function test_email_hanya_terpotong_memakai_subjek_dan_judul_pemeriksaan_terpotong(): void
+    {
+        $mail = new ReconcileAlertMail([['code' => '--limit=100', 'category' => ReconcileAlert::TERPOTONG]], 'https://contoh.test/admin/transactions');
+
+        $this->assertSame('Rekonsiliasi Midtrans: pemeriksaan per jam terpotong', $mail->envelope()->subject);
+        $html = $mail->render();
+        $this->assertStringContainsString('Pemeriksaan per jam terpotong', $html);
+        $this->assertStringNotContainsString('0 transaksi perlu perhatian', $html);
     }
 
     // ------------------------------------------------------------------ Isi email: tanpa data pembeli
@@ -469,7 +674,7 @@ class ReconcilePeringatanTest extends TestCase
     {
         $this->assertNotInstanceOf(\Illuminate\Contracts\Queue\ShouldQueue::class, new ReconcileAlertMail([], 'https://contoh.test'));
 
-        foreach ([ReconcileAlert::DITERAPKAN, ReconcileAlert::SELISIH, ReconcileAlert::GANDA, ReconcileAlert::PERLU_TINJAUAN] as $kategori) {
+        foreach ([ReconcileAlert::DITERAPKAN, ReconcileAlert::SELISIH, ReconcileAlert::GANDA, ReconcileAlert::PERLU_TINJAUAN, ReconcileAlert::TERPOTONG] as $kategori) {
             $this->assertArrayHasKey($kategori, ReconcileAlertMail::LABELS);
         }
 

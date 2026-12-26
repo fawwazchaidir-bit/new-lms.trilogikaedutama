@@ -215,6 +215,42 @@ class ReconcileRingkasTest extends TestCase
         $this->assertSame('ya', $tokens['terpotong'], 'pending 3 hari melebihi batas: sisanya tidak diperiksa jam ini');
     }
 
+    public function test_ringkas_memeriksa_yang_terbaru_dulu_sehingga_pembayaran_baru_tidak_tertahan_di_belakang_keranjang_lama(): void
+    {
+        // 100 (di sini 3) pending tertua tidak dikenal Midtrans dan tetap pending 3 hari penuh; satu transaksi TERBARU sudah lunas.
+        // Dengan urut id naik, --limit habis oleh yang tertua dan pembayaran baru tidak pernah dilunasi jaring pengaman.
+        $buyer = $this->makeUser('student');
+        for ($i = 0; $i < 3; $i++) {
+            $this->pending($buyer, 90000 + $i);
+        }
+        $terbaru = $this->pending($buyer, 150000);
+        $this->midtrans($terbaru->code, 'settlement', '150000.00');
+
+        [, $out] = $this->cron(['--limit' => 3]);
+        $tokens = $this->tokens($out);
+
+        $this->assertSame('1', $tokens['lunas-cocok-diterapkan']);
+        $this->assertSame('ya', $tokens['terpotong']);
+        $this->assertSame('paid', $terbaru->fresh()->status);
+        $this->assertSame($terbaru->code, $this->calls[0], 'yang terbaru ditanyakan lebih dulu');
+    }
+
+    public function test_urutan_terbaru_dulu_hanya_untuk_ringkas_tanpa_ringkas_tetap_id_naik(): void
+    {
+        $buyer = $this->makeUser('student');
+        $kode = [];
+        for ($i = 0; $i < 4; $i++) {
+            $kode[] = $this->pending($buyer, 100000 + $i)->code;
+        }
+
+        $this->reconcile(['--days' => 3, '--limit' => 2]); // bawaan, dry-run
+        $this->assertSame([$kode[0], $kode[1]], $this->calls, 'bawaan tidak berubah: id naik');
+
+        $this->calls = [];
+        $this->ringkas(['--days' => 3, '--limit' => 2]);
+        $this->assertSame([$kode[3], $kode[2]], $this->calls, '--ringkas: id turun (terbaru dulu)');
+    }
+
     public function test_rate_limit_menghentikan_dengan_kode_keluar_1_dan_tetap_satu_baris(): void
     {
         $buyer = $this->makeUser('student');

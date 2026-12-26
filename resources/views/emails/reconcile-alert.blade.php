@@ -8,7 +8,7 @@
     <tr>
         <td style="background-color: #ffffff; padding: 32px 40px 6px;" class="dark-bg-card">
             <h2 style="color: #1e293b; font-size: 22px; font-weight: 700; margin: 0 0 8px;" class="dark-text-primary">
-                {{ $total }} transaksi perlu perhatian
+                {{ $total > 0 ? $total.' transaksi perlu perhatian' : 'Pemeriksaan per jam terpotong' }}
             </h2>
             <p style="color: #64748b; font-size: 14px; margin: 0; line-height: 1.6;" class="dark-text-secondary">
                 Ditemukan oleh pemeriksaan otomatis terhadap Midtrans (jaring pengaman per jam). Peringatan yang sama untuk kode yang sama dikirim paling banyak sekali sehari.

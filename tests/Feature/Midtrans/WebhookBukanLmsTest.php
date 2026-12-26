@@ -609,7 +609,7 @@ class WebhookBukanLmsTest extends TestCase
 
         $this->notifyForged('trx-01m9qfj5ascg3r8n36b96af6dp')->assertForbidden();
 
-        Log::shouldNotHaveReceived('warning', [\Mockery::pattern('/mirip kode LMS/'), \Mockery::any()]);
+        Log::shouldNotHaveReceived('warning', [\Mockery::on(fn ($message) => str_contains((string) $message, 'mirip kode LMS')), \Mockery::any()]);
         Log::shouldHaveReceived('warning')->withArgs(fn ($message) => $message === 'Midtrans webhook: signature mismatch')->once();
     }
 

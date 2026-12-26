@@ -35,7 +35,8 @@ use Illuminate\Console\Command;
  * Hanya pada --ringkas bersama --execute --yes (yang dijalankan cron) perintah juga memperingatkan admin lewat ReconcileAlert
  * (Log::warning + satu email ringkas): lunas-cocok yang diterapkan berarti webhook gagal untuk transaksi itu, dan lunas-selisih,
  * lunas-ganda, serta lunas yang ditandai perlu tinjauan harus diputuskan manual. Dry-run dan --execute tanpa --ringkas tidak
- * mengirim apa pun.
+ * mengirim apa pun. Pada --ringkas transaksi diperiksa TERBARU dulu (id turun), dan bila terpotong oleh --limit (token terpotong=ya)
+ * cron memperingatkan sekali sehari bahwa yang TERTUA tidak diperiksa.
  */
 class ReconcileTransactions extends Command
 {
@@ -149,8 +150,11 @@ class ReconcileTransactions extends Command
         $skippedFree = (clone $base)->where('amount', '<=', 0)->count();
 
         // Hanya kolom yang perlu: tidak memuat user, email, ataupun nama.
+        // --ringkas (cron per jam): yang TERBARU dulu. Transaksi pending yang tidak dikenal Midtrans (keranjang ditinggalkan)
+        // tetap pending sampai --days lewat, jadi dengan urut id naik 100 yang tertua selalu menghabiskan --limit dan transaksi
+        // BARU (yang paling mungkin baru dibayar) tidak pernah diperiksa. Tanpa --ringkas urutannya tidak berubah (id naik).
         $batch = (clone $base)->where('amount', '>', 0)->where('id', '>', $afterId)
-            ->orderBy('id')->limit($limit + 1)->get(['id', 'code', 'amount']);
+            ->orderBy('id', $ringkas ? 'desc' : 'asc')->limit($limit + 1)->get(['id', 'code', 'amount']);
 
         $truncated = $batch->count() > $limit;
         $batch = $batch->take($limit);
@@ -217,7 +221,7 @@ class ReconcileTransactions extends Command
             $this->line($this->summaryLine($rows, $applied, $abortReason, $truncated, $execute));
 
             if ($execute) {
-                $this->warnAdmin($this->findings($rows, $applied, $batch->pluck('code', 'id')->all()));
+                $this->warnAdmin($this->findings($rows, $applied, $batch->pluck('code', 'id')->all(), $truncated ? $limit : null));
             }
 
             return $abort !== null ? self::FAILURE : self::SUCCESS;
@@ -513,10 +517,13 @@ class ReconcileTransactions extends Command
      * L-17: yang perlu diperingatkan ke admin: kode transaksi (kode AKTIF, bukan kode lama) + kategori saja. Satu temuan per
      * transaksi per kategori (lunas-ganda adalah dua baris kode untuk satu transaksi).
      *
+     * Bila pemeriksaan terpotong (pending melebihi --limit; $truncatedAtLimit = nilai --limit), satu temuan tambahan berkategori
+     * `terpotong` dengan "kode" `--limit=N`: yang TERTUA tidak diperiksa putaran itu dan hanya baris log cron yang menyebutnya.
+     *
      * @param  array<int, string>  $activeCodes  id transaksi => kode aktif
      * @return list<array{code: string, category: string}>
      */
-    private function findings(array $rows, ?array $applied, array $activeCodes): array
+    private function findings(array $rows, ?array $applied, array $activeCodes, ?int $truncatedAtLimit = null): array
     {
         $out = [];
         $add = function (int $transactionId, string $fallback, string $category) use (&$out, $activeCodes): void {
@@ -534,6 +541,10 @@ class ReconcileTransactions extends Command
             if ($row['category'] === self::SELISIH || $row['category'] === self::GANDA) {
                 $add($row['tx_id'], $row['order_id'], $row['category']);
             }
+        }
+
+        if ($truncatedAtLimit !== null) {
+            $out['--limit|'.ReconcileAlert::TERPOTONG] = ['code' => '--limit='.$truncatedAtLimit, 'category' => ReconcileAlert::TERPOTONG];
         }
 
         return array_values($out);
