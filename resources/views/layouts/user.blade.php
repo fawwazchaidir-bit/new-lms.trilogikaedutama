@@ -8,7 +8,6 @@
 
     <title>@yield('title', config('app.name', 'LMS')) - Dashboard</title>
     @include('layouts.partials.identitas')
-    <noscript><style>#preloader { display: none; }</style></noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -67,6 +66,8 @@
             }
         }
     </style>
+    {{-- Tanpa JavaScript preloader tidak pernah hilang. Harus SESUDAH aturan #preloader di atas (spesifisitas sama, yang belakangan menang). --}}
+    <noscript><style>#preloader { display: none; }</style></noscript>
 </head>
 
 <body class="bg-gray-50 font-sans antialiased">

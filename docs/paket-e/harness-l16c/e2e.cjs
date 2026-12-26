@@ -34,9 +34,9 @@ const check = (nama, ok, detail = '') => {
 };
 
 /** Konteks: <= 700 lebar atau <= 400 tinggi = ponsel (sentuh); selain itu desktop. Host luar diblokir. */
-async function konteks(browser, w, h, { dpr = 1, rute = null } = {}) {
+async function konteks(browser, w, h, { dpr = 1, rute = null, js = true } = {}) {
     const mobile = w <= 700 || h <= 400;
-    const o = { viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile, locale: 'id-ID' };
+    const o = { viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile, locale: 'id-ID', javaScriptEnabled: js };
     if (mobile) o.userAgent = MOBILE_UA;
     const ctx = await browser.newContext(o);
     await ctx.route((u) => !u.href.startsWith(BASE), (r) => r.abort());
@@ -163,6 +163,16 @@ async function kelompokA(browser) {
         const js = await ukurPreloader('/dashboard', 'student', tahanJs(4000));
         // DCL tertunda 4 dtk (skrip modul app.js ditahan): batas 1,5 dtk + transisi 0,6 dtk + sedikit kelonggaran.
         check('A2 DCL tertunda 4 dtk: preloader hilang paling lama 1,5 dtk + 0,6 dtk transisi (<= 2,6 dtk)', js.removed !== null && js.removed >= 1500 && js.removed <= 2600, `hilang ${js.removed} ms, DCL ${js.dcl} ms`);
+        // Tanpa JavaScript preloader tidak akan pernah dihilangkan skrip; <noscript> menyembunyikannya (harus menang atas #preloader { display: flex }).
+        {
+            const ctx = await konteks(browser, 360, 640, { js: false });
+            await ctx.addCookies((await masuk(browser, 'student')).cookies);
+            const page = await ctx.newPage();
+            await page.goto(BASE + '/dashboard', { waitUntil: 'load' });
+            const d = await page.evaluate(() => { const e = document.getElementById('preloader'); return e ? getComputedStyle(e).display : 'tidak ada'; });
+            check('A2 JavaScript mati: preloader disembunyikan oleh <noscript> (display: none)', d === 'none', d);
+            await ctx.close();
+        }
         const cadangan = await buka(browser, '/dashboard', { peran: 'student', jeda: 1200 });
         check('A2 elemen #preloader sudah dilepas dari DOM sesudah selesai', (await cadangan.page.evaluate(() => !document.getElementById('preloader'))));
         await cadangan.ctx.close();

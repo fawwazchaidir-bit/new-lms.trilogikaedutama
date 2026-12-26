@@ -85,6 +85,8 @@ class TinggiLayarDanPreloaderTest extends TestCase
             $this->assertStringContainsString("preloader.style.pointerEvents = 'none'", $isi, "layouts/$nama: preloader yang memudar tidak boleh menahan sentuhan.");
             $this->assertDoesNotMatchRegularExpression('/addEventListener\(\s*[\'"]load[\'"]/', $isi, "layouts/$nama: tidak boleh menunggu event load (semua gambar).");
             $this->assertSame(1, substr_count($isi, '<noscript><style>#preloader { display: none; }</style></noscript>'), "layouts/$nama: tanpa JavaScript preloader tidak pernah hilang.");
+            // Spesifisitas sama (#preloader): aturan noscript harus terbit SESUDAH aturan "#preloader { ... display: flex }" supaya menang.
+            $this->assertGreaterThan(strpos($isi, '#preloader {'), strpos($isi, '<noscript><style>#preloader'), "layouts/$nama: noscript harus sesudah CSS #preloader.");
         }
     }
 
