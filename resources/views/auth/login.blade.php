@@ -56,14 +56,14 @@
 
                     <!-- Remember Me & Forgot Password -->
                     <div class="flex items-center justify-between pt-2">
-                        <label for="remember_me" class="inline-flex items-center cursor-pointer">
+                        <label for="remember_me" class="inline-flex items-center cursor-pointer max-md:-my-3 max-md:py-3">
                             <input id="remember_me" type="checkbox" name="remember"
                                 class="rounded border-gray-300 text-[#800020] shadow-sm focus:ring-[#800020] w-4 h-4 cursor-pointer">
                             <span class="ms-2 text-sm text-gray-600 font-medium">{{ __('Remember me') }}</span>
                         </label>
 
                         @if (Route::has('password.request'))
-                            <a class="text-sm font-semibold text-[#800020] hover:underline"
+                            <a class="text-sm font-semibold text-[#800020] hover:underline max-md:-my-3 max-md:py-3"
                                 href="{{ route('password.request') }}">
                                 Lupa Password?
                             </a>

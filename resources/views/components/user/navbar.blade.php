@@ -1,8 +1,8 @@
 <header class="flex items-center justify-between px-6 py-4 bg-white border-b border-gray-100 shadow-sm relative z-20">
     <div class="flex items-center">
         <!-- Mobile Toggle -->
-        <button @click="sidebarOpen = true"
-            class="text-gray-500 focus:outline-none lg:hidden p-2 rounded-md hover:bg-gray-100">
+        <button @click="sidebarOpen = true" aria-label="Buka menu navigasi"
+            class="text-gray-500 focus:outline-none lg:hidden p-2.5 -m-0.5 rounded-md hover:bg-gray-100">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M4 6H20M4 12H20M4 18H11" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                     stroke-linejoin="round" />
@@ -15,7 +15,7 @@
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Home</a>
             <a href="{{ url('/courses') }}"
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Courses</a>
-            <a href="#"
+            <a href="{{ route('about') }}"
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">About</a>
             <a href="{{ url('/help-center') }}"
                 class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Help</a>
@@ -28,7 +28,7 @@
 
         <!-- User Dropdown -->
         <div class="relative" x-data="{ dropdownOpen: false }">
-            <button @click="dropdownOpen = !dropdownOpen"
+            <button @click="dropdownOpen = !dropdownOpen" aria-label="Menu akun" aria-haspopup="menu"
                 class="w-8 h-8 rounded-full bg-cyan-500 flex items-center justify-center text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 ring-offset-2">
                 @if(Auth::user()->profile_photo_path)
                     <img src="{{ Storage::url(Auth::user()->profile_photo_path) }}" alt="{{ Auth::user()->name }}"

@@ -16,7 +16,7 @@
 
         <div class="flex justify-between items-center mb-8">
             <span class="text-lg font-bold text-midnight-navy dark:text-white">Menu</span>
-            <button @click="open = false" class="p-2">
+            <button @click="open = false" class="p-2.5 -m-0.5" aria-label="Tutup menu">
                 <svg class="w-6 h-6 text-midnight-navy dark:text-white" fill="none" stroke="currentColor"
                     viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">

@@ -138,7 +138,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Dapatkan update terbaru tentang program kami.
                         </p>
-                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer"
+                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer" aria-label="Selengkapnya tentang Events"
                             class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -154,7 +154,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Dapatkan kompetensi dan keahlian terbaru.
                         </p>
-                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer"
+                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer" aria-label="Selengkapnya tentang Training"
                             class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -170,7 +170,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Belajar dari mana saja dan kapan saja.
                         </p>
-                        <a href="#"
+                        <a href="#" aria-label="Selengkapnya tentang Flexibel Learning"
                             class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -186,7 +186,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Dapatkan berita dan artikel terbaru.
                         </p>
-                        <a href="https://trilogikaedutama.id/" target="_blank" rel="noopener noreferrer"
+                        <a href="https://trilogikaedutama.id/" target="_blank" rel="noopener noreferrer" aria-label="Selengkapnya tentang Insight"
                             class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>

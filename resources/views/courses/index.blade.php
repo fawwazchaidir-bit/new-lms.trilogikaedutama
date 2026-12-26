@@ -27,7 +27,7 @@
                         </select>
 
                         <button type="submit"
-                            class="w-full md:w-auto px-6 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary/90 transition">
+                            class="w-full md:w-auto px-6 py-2 max-md:min-h-touch bg-primary text-white text-sm rounded-lg hover:bg-primary/90 transition">
                             Filter
                         </button>
                     </form>

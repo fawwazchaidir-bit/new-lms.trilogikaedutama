@@ -10,7 +10,7 @@
     <!-- Profile Header -->
     <div class="bg-gradient-to-br from-white to-blue-50 dark:from-darkmode dark:to-secondary rounded-xl p-6 mb-6 shadow-sm">
         <div class="flex items-center gap-4">
-            <a href="{{ $isAdmin ? route('admin.dashboard') : route('dashboard') }}" class="text-primary hover:underline">
+            <a href="{{ $isAdmin ? route('admin.dashboard') : route('dashboard') }}" aria-label="{{ $isAdmin ? 'Kembali ke dasbor admin' : 'Kembali ke dasbor' }}" class="-m-3 p-3 text-primary hover:underline">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                 </svg>
@@ -75,7 +75,7 @@
                     </div>
                     
                     <div class="pt-4">
-                        <button type="submit" class="bg-gray-100 py-2 px-6 rounded-lg font-medium hover:bg-gray-200 transition">
+                        <button type="submit" class="bg-gray-100 py-2 px-6 max-md:min-h-touch rounded-lg font-medium hover:bg-gray-200 transition">
                             Simpan Perubahan
                         </button>
                     </div>
@@ -113,7 +113,7 @@
                     </div>
                     
                     <div class="pt-4">
-                        <button type="submit" class="bg-gray-100 text-gray-800 py-2 px-6 rounded-lg font-medium hover:bg-gray-200 transition">
+                        <button type="submit" class="bg-gray-100 text-gray-800 py-2 px-6 max-md:min-h-touch rounded-lg font-medium hover:bg-gray-200 transition">
                             Simpan Alamat
                         </button>
                     </div>
@@ -141,7 +141,7 @@
                     </div>
                     
                     <div class="pt-4">
-                        <button type="submit" class="bg-gray-100 text-gray-800 py-2 px-6 rounded-lg font-medium hover:bg-gray-200 transition">
+                        <button type="submit" class="bg-gray-100 text-gray-800 py-2 px-6 max-md:min-h-touch rounded-lg font-medium hover:bg-gray-200 transition">
                             Simpan Pekerjaan
                         </button>
                     </div>
@@ -186,7 +186,7 @@
                         <input type="password" name="password_confirmation" autocomplete="new-password" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:text-white">
                     </div>
                     
-                    <button type="submit" class="w-full bg-gray-100 text-gray-800 py-2 px-4 rounded-lg font-medium hover:bg-gray-200 transition">
+                    <button type="submit" class="w-full bg-gray-100 text-gray-800 py-2 px-4 max-md:min-h-touch rounded-lg font-medium hover:bg-gray-200 transition">
                         Ubah Password
                     </button>
                 </form>
@@ -198,7 +198,7 @@
                 <h3 class="font-bold text-slate-blue dark:text-white text-sm mb-2">Penghapusan Akun</h3>
                 <p class="text-slate-blue dark:text-white/60 text-sm">Akun ini tidak dapat dihapus sendiri. Hubungi admin bila akun perlu ditutup atau data pribadi Anda perlu dihapus.</p>
                 <p class="text-slate-blue dark:text-white/60 text-sm mt-2">Akun tidak dihapus dari aplikasi: admin menonaktifkannya, sedangkan riwayat transaksi dan sertifikat tetap tersimpan. Permintaan penghapusan data pribadi ditangani admin lewat prosedur terpisah.</p>
-                <a href="{{ route('help-center.index') }}" class="inline-block mt-3 text-sm font-medium text-primary hover:underline">Buka Pusat Bantuan</a>
+                <a href="{{ route('help-center.index') }}" class="inline-block mt-3 max-lg:mt-2 max-lg:-mb-1 max-lg:py-1 text-sm font-medium text-primary hover:underline">Buka Pusat Bantuan</a>
             </div>
         </div>
     </div>
