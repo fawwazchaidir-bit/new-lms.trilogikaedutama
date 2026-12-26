@@ -269,9 +269,17 @@ class KerangkaKelasHpTest extends TestCase
         preg_match('/<aside id="menu-materi".*?>/s', $html, $m);
         $tagPanel = $m[0] ?? '';
         $this->assertStringContainsString('x-trap.noscroll.inert="isMobile && sidebarOpen"', $tagPanel, 'Fokus harus masuk dan terjebak di panel, gulir latar terkunci, latar aria-hidden.');
-        $this->assertStringContainsString(":role=\"isMobile ? 'dialog' : null\"", $tagPanel);
-        $this->assertStringContainsString(":aria-modal=\"isMobile ? 'true' : null\"", $tagPanel);
         $this->assertStringContainsString(":inert=\"isMobile && !sidebarOpen\"", $tagPanel, 'Panel tertutup harus inert (tidak bisa difokus lewat Tab).');
+        // Peran dialog dipasang pada <div> di dalam <aside>, BUKAN pada <aside> itu sendiri: role="dialog" tidak diizinkan pada elemen
+        // <aside> (axe aria-allowed-role). <aside> tetap landmark di desktop; isi dialog tetap seluruh kartu panel.
+        $this->assertStringNotContainsString(':role', $tagPanel, 'role dialog tidak boleh dipasang pada <aside>.');
+        $this->assertStringNotContainsString(':aria-modal', $tagPanel);
+        $this->assertStringNotContainsString(':aria-label', $tagPanel);
+        $this->assertSame(1, preg_match('/<aside id="menu-materi".*?>\s*<!--[^>]*-->\s*(<div\b[^>]*>)/s', $html, $dalam), 'Kartu panel harus anak langsung <aside>.');
+        $this->assertStringContainsString(":role=\"isMobile ? 'dialog' : null\"", $dalam[1]);
+        $this->assertStringContainsString(":aria-modal=\"isMobile ? 'true' : null\"", $dalam[1]);
+        $this->assertStringContainsString(":aria-label=\"isMobile ? 'Menu materi' : null\"", $dalam[1]);
+        $this->assertSame(1, substr_count($html, ":role=\"isMobile ? 'dialog' : null\""), 'Tepat satu dialog.');
         // Posisi awal di luar layar secara STATIS (tanpa menunggu Alpine) supaya panel tidak berkedip terbuka saat halaman dimuat.
         $this->assertContains('max-lg:-translate-x-full', $this->tokenKelas($panel));
         $this->assertStringContainsString('max-lg:!translate-x-0', $tagPanel, 'Keadaan terbuka harus menang atas posisi awal di luar layar.');
@@ -348,6 +356,63 @@ class KerangkaKelasHpTest extends TestCase
         foreach (['pre-test', 'post-test', 'final-assignment'] as $irisan) {
             $this->assertGreaterThanOrEqual(1, $xp->query('//aside[@id="menu-materi"]//a[substring(@href, string-length(@href) - '.(strlen($irisan) + 6).') = "/learn/'.$irisan.'"]')->length, "Tautan {$irisan} hilang dari panel.");
         }
+    }
+
+    // ---------------------------------------------------------------- tindak lanjut tinjauan: target sentuh dan ARIA
+
+    public function test_target_sentuh_di_panel_menu_memenuhi_44_px_di_hp_tanpa_mengubah_desktop(): void
+    {
+        $k = $this->kursusKelasHp();
+        \App\Models\Enrollment::where('user_id', $k['siswa']->id)->update(['expires_at' => now()->addDays(3)]);
+        $xp = $this->domKelas($this->halamanKelas($k['siswa'], $k['course'], 'kuis-uji')->getContent());
+
+        // "Perpanjang Akses" hanya setinggi satu baris teks 12 px (105x15 px) dan header modul 36 px: aksi berbayar utama di panel.
+        // Hanya di bawah lg (awalan max-lg:), jadi desktop tidak berubah piksel demi piksel.
+        $perpanjang = $this->tokenKelas($this->satu($xp, '//aside[@id="menu-materi"]//a[@data-renew-access]'));
+        foreach (['max-lg:inline-flex', 'max-lg:min-h-[44px]', 'max-lg:items-center'] as $t) {
+            $this->assertContains($t, $perpanjang, "Perpanjang Akses kehilangan `{$t}`.");
+        }
+        foreach (['inline-flex', 'min-h-[44px]', 'items-center'] as $polos) {
+            $this->assertNotContains($polos, $perpanjang, "`{$polos}` tanpa max-lg: mengubah baris masa akses di desktop.");
+        }
+
+        $headerModul = $xp->query('//aside[@id="menu-materi"]//button[contains(@class, "justify-between") and contains(@class, "font-semibold")]');
+        $this->assertGreaterThanOrEqual(1, $headerModul->length);
+        foreach ($headerModul as $e) {
+            $token = $this->tokenKelas($e);
+            $this->assertContains('max-lg:min-h-[44px]', $token, 'Header modul 36 px di HP.');
+            $this->assertNotContains('min-h-[44px]', $token);
+        }
+    }
+
+    public function test_tombol_akun_tidak_mengaku_membuka_role_menu_yang_tidak_ada(): void
+    {
+        $k = $this->kursusKelasHp(['teks']);
+        $html = $this->halamanKelas($k['siswa'], $k['course'], 'materi-teks')->getContent();
+        $xp = $this->domKelas($html);
+
+        // Isi dropdown akun hanya tautan dan tombol biasa (tanpa role=menu/menuitem), jadi aria-haspopup="menu" menjanjikan navigasi panah yang
+        // tidak ada. "true" setara "menu" menurut ARIA, tetapi di sini isinya tidak memenuhi pola menu; pakai nilai yang jujur.
+        $akun = $this->satu($xp, '//header//button[@aria-haspopup and not(@id="tombol-materi")]');
+        $this->assertSame('true', $akun->getAttribute('aria-haspopup'));
+        $this->assertStringNotContainsString('aria-haspopup="menu"', $html);
+        $this->assertStringNotContainsString('role="menu"', $html);
+        $this->assertSame('dialog', $this->satu($xp, '//button[@id="tombol-materi"]')->getAttribute('aria-haspopup'));
+    }
+
+    public function test_pembungkus_materi_teks_yang_bisa_digulir_ke_samping_dapat_difokus_papan_ketik_dan_berlabel(): void
+    {
+        $k = $this->kursusKelasHp(['teks']);
+        $html = $this->halamanKelas($k['siswa'], $k['course'], 'materi-teks')->getContent();
+
+        // max-lg:overflow-x-auto (S8: tabel lebar tidak melebarkan halaman) membuat wilayah gulir; axe scrollable-region-focusable menuntut
+        // wilayah itu bisa difokus supaya pengguna papan ketik dan pembaca layar dapat menggulir tabel 734 px. Atribut dipasang lewat Alpine
+        // hanya di HP (isMobile): di desktop wilayah tidak menggulir, jadi tidak ada perhentian Tab tambahan dan tidak ada landmark baru.
+        $this->assertSame(1, preg_match('/<div class="w-full max-w-3xl mx-auto max-lg:overflow-x-auto"([^>]*)>/s', $html, $m), 'Pembungkus materi teks tidak ditemukan.');
+        $this->assertStringContainsString(":tabindex=\"isMobile ? '0' : null\"", $m[1]);
+        $this->assertStringContainsString(":role=\"isMobile ? 'region' : null\"", $m[1]);
+        $this->assertMatchesRegularExpression('/:aria-label="isMobile \? \'[^\']+\' : null"/', $m[1]);
+        $this->assertStringNotContainsString(' tabindex=', $m[0], 'tabindex statis menambah perhentian Tab di desktop.');
     }
 
     // ---------------------------------------------------------------- 3.1 Safe area, 3.4 layar miring

@@ -54,13 +54,14 @@
 
     <!-- Sidebar Container -->
     {{-- L-16a: di bawah lg panel = dialog modal (fokus masuk dan terjebak, Escape menutup, gulir latar dikunci, latar aria-hidden);
-         tertutup = inert. Dari lg ke atas tidak ada perubahan: selalu terbuka, bukan dialog. --}}
+         tertutup = inert. Dari lg ke atas tidak ada perubahan: selalu terbuka, bukan dialog. Peran dialog dipasang pada <div> di dalam <aside>
+         (role="dialog" tidak diizinkan pada <aside>); x-trap dan inert tetap pada <aside> yang membungkus seluruh isi dialog. --}}
     <aside id="menu-materi" :class="sidebarOpen ? 'translate-x-0 max-lg:!translate-x-0' : '-translate-x-full lg:translate-x-0'"
-        :role="isMobile ? 'dialog' : null" :aria-modal="isMobile ? 'true' : null" :aria-label="isMobile ? 'Menu materi' : null"
         :inert="isMobile && !sidebarOpen" x-trap.noscroll.inert="isMobile && sidebarOpen"
         class="fixed inset-y-0 left-0 z-50 w-80 max-w-[calc(100%-2.5rem)] max-lg:-translate-x-full lg:max-w-none lg:static lg:inset-auto lg:w-80 transition-transform duration-300 ease-in-out flex flex-col h-full">
         <!-- The Card Itself -->
-        <div class="h-full flex flex-col p-4 pl-[max(1rem,env(safe-area-inset-left))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:py-6 lg:pl-6 lg:pr-2">
+        <div :role="isMobile ? 'dialog' : null" :aria-modal="isMobile ? 'true' : null" :aria-label="isMobile ? 'Menu materi' : null"
+            class="h-full flex flex-col p-4 pl-[max(1rem,env(safe-area-inset-left))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:py-6 lg:pl-6 lg:pr-2">
             <div
                 class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 flex-1 flex flex-col overflow-hidden relative">
 
@@ -82,14 +83,14 @@
                         <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400" data-access-until>
                             Akses berlaku s.d. {{ \Illuminate\Support\Carbon::parse($accessUntil, 'UTC')->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}
                             @if($canRenew && $course->renewableInLms())
-                                <a href="{{ route('checkout.show', $course->slug) }}" data-renew-access class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Perpanjang Akses</a>
+                                <a href="{{ route('checkout.show', $course->slug) }}" data-renew-access class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400 max-lg:inline-flex max-lg:min-h-[44px] max-lg:items-center">Perpanjang Akses</a>
                             @endif
                         </p>
                         @if($canRenew && ! $course->renewableInLms())
                             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-access-admin>
                                 {{ \App\Support\AccessRenewal::adminMessage(\Illuminate\Support\Carbon::parse($accessUntil, 'UTC')) }}
                                 @if($adminUrl = \App\Support\AccessRenewal::adminUrl($course))
-                                    <a href="{{ $adminUrl }}" target="_blank" rel="noopener" data-contact-admin class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Hubungi Admin</a>
+                                    <a href="{{ $adminUrl }}" target="_blank" rel="noopener" data-contact-admin class="ml-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400 max-lg:inline-flex max-lg:min-h-[44px] max-lg:items-center">Hubungi Admin</a>
                                 @endif
                             </p>
                         @endif
@@ -165,7 +166,7 @@
                         @foreach($this->modulesWithLessons as $module)
                             <div x-data="{ open: true }">
                                 <button @click="open = !open"
-                                    class="flex items-center justify-between w-full px-3 py-2 text-left text-sm font-semibold text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg group">
+                                    class="flex items-center justify-between w-full px-3 py-2 max-lg:min-h-[44px] text-left text-sm font-semibold text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg group">
                                     <span>{{ $module->title }}</span>
                                     <svg class="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-transform"
                                         :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor"
@@ -740,7 +741,8 @@
                                 @vite('resources/js/pdf-viewer.js')
                             @endpush
                         @elseif($activeLesson->type === 'text')
-                            <div class="w-full max-w-3xl mx-auto max-lg:overflow-x-auto">
+                            {{-- Wilayah gulir ke samping di HP (tabel lebar): dapat difokus papan ketik dan berlabel, hanya di HP (di desktop tidak menggulir, jadi tanpa perhentian Tab baru). --}}
+                            <div class="w-full max-w-3xl mx-auto max-lg:overflow-x-auto" :tabindex="isMobile ? '0' : null" :role="isMobile ? 'region' : null" :aria-label="isMobile ? 'Isi materi, dapat digulir ke samping' : null">
                                 <div class="bg-white dark:bg-gray-800 rounded-3xl p-2 lg:p-8">
                                     <article class="prose prose-lg prose-indigo dark:prose-invert max-w-none 
                                                    prose-img:rounded-2xl prose-img:shadow-lg prose-img:mx-auto prose-img:border prose-img:border-gray-100

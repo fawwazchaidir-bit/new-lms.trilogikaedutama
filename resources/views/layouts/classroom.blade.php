@@ -60,7 +60,7 @@
 
                 <!-- User Dropdown (Simplified) -->
                 <div class="relative" x-data="{ open: false }">
-                    <button @click="open = !open" type="button" aria-haspopup="menu" :aria-expanded="open ? 'true' : 'false'"
+                    <button @click="open = !open" type="button" aria-haspopup="true" :aria-expanded="open ? 'true' : 'false'"
                         class="flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors lg:min-h-0 lg:min-w-0">
                         {{-- L-16a: nama lengkap disembunyikan di bawah lg (tetap terbaca pembaca layar); inisial tetap tampil. --}}
                         <span class="sr-only lg:not-sr-only">{{ Auth::user()->name }}</span>
