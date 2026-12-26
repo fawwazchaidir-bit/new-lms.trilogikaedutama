@@ -67,3 +67,13 @@ Selisih yang WAJAR dan bukan akibat perubahan: angka acak `+x%` di Dashboard Adm
 - **B6** regresi viewer PDF kelas (jalankan sendiri dengan `KELOMPOK=B6`): `pdf-viewer.js` tidak diubah, tetapi PDF.js-nya kini di chunk bersama dengan validasi sertifikat. Di 390x844 (DPR 3) dan 1440x900: halaman 1 dirender (bitmap = CSS x min(DPR,3), berisi teks), `pdf-viewer`, chunk bersama, dan worker datang dari `/build/assets` tanpa CDN, "Next" memindahkan halaman, tanpa galat JS.
 
 Catatan teknis: pemantau jaringan membatasi `response.body()` 4 detik, karena peramban membatalkan aliran PDF kelas yang diminta bertahap oleh PDF.js dan `body()` dapat menggantung untuk respons yang dibatalkan.
+
+## Keluaran terlampir dan bukti sebelum/sesudah
+
+`docs/paket-e/bukti-l16c/e2e-keluaran.txt` adalah keluaran `e2e.cjs` (kelompok A dan B, dengan `BASE_SEBELUM`) terhadap komit `1d9be47`: **274 lulus, 0 gagal**. Dibuat dengan
+`... node e2e.cjs http://127.0.0.1:8000 2>&1 | sed -e 's/[[:space:]]*$//'` (spasi akhir baris dibuang supaya `git diff --check` bersih) dan diberi empat baris keterangan di awal.
+Pada tiap putaran B4 menulis 60 PNG ke `/tmp/l16c-px-*` dan tidak menghapusnya: hapus sendiri sesudah dipakai.
+
+Bukti sebelum/sesudah lainnya (audit 41 halaman x 5 ukuran, bobot per jenis, preloader dengan gambar ditahan, probe validasi sertifikat, Lighthouse berselang-seling, tangkapan layar gabungan JPEG)
+dibuat dengan alat sementara di luar repo pada server dasar (`git archive 9cdaef5`, port berbeda) dan server cabang ini yang memakai DB dan storage YANG SAMA; ringkasannya ada di
+`docs/paket-e/bukti-l16c/` (`a-angka.md`, `b-angka.md`, `audit-ringkas.json`, `*.jpg`). Rumus kolom audit (`clip`, `hs`, `<24`, `<44`, `inp<16`, `noname`) sama dengan `docs/paket-e/harness-l16/audit-hp.cjs`.

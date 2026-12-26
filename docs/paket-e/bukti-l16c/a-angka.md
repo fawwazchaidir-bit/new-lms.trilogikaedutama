@@ -1,20 +1,22 @@
 # L-16c bagian A: angka sebelum dan sesudah (kerangka umum, formulir, identitas)
 
 Diukur di sandbox: Chromium + Playwright, PHP 8.3, MariaDB 10.11, data uji harness-l16 (41 halaman, akun `student1` dan `superadmin`). SEBELUM = `9cdaef5`
-(salinan murni), SESUDAH = cabang ini pada DB dan storage yang SAMA. Angka bagian gambar dan validasi sertifikat ada di dokumen utama PR.
+(salinan murni), SESUDAH = cabang ini pada DB dan storage yang SAMA. **Semua angka di berkas ini diukur ulang pada komit `1d9be47` (kode aplikasi sama dengan
+`72b77ca`, build terakhir; komit sesudahnya hanya harness dan dokumen), 2026-12-26, SEBELUM dan SESUDAH dijalankan berurutan pada data yang sama.** Angka gambar dan
+validasi sertifikat ada di `b-angka.md`; keluaran harness Chromium di `e2e-keluaran.txt`; ringkasan audit di `audit-ringkas.json`.
 **Tidak terverifikasi di sini (unverified):** Safari iOS, Chrome Android sungguhan, HP fisik, bilah alamat dinamis, zoom-saat-fokus iOS, font produksi.
 
 ## Harness audit (41 halaman; jumlah per ukuran layar; sebelum -> sesudah)
 
 | Ukuran | `inp<16` | `noname` | `clip` | `<24` | `<44` | doc > layar | galat JS |
 |---|---|---|---|---|---|---|---|
-| 320x568 | 85 -> **0** | 92 -> 16 | 66 -> 52 (a) | 104 -> 88 | 347 -> 294 | 0 -> 0 | 1 -> 1 (b) |
+| 320x568 | 85 -> **0** | 92 -> 16 | 66 -> 52 (a) | 104 -> 88 | 347 -> 293 | 0 -> 0 | 1 -> 1 (b) |
 | 360x640 | 85 -> **0** | 92 -> 16 | 25 -> 18 | 104 -> 88 | 349 -> 296 | 0 -> 0 | 1 -> 1 (b) |
 | 390x844 | 85 -> **0** | 92 -> 16 | 12 -> 10 | 104 -> 88 | 352 -> 299 | 0 -> 0 | 1 -> 1 (b) |
 | 640x360 | 85 -> **0** | 90 -> 14 | 4 -> 3 | 110 -> 94 | 377 -> 324 | 0 -> 0 | 1 -> 1 (b) |
 | 1440x900 | 85 -> 85 (desktop tetap) | 63 -> 10 | 2 -> 2 | 178 -> 177 | 585 -> 584 (c) | 0 -> 0 | 1 -> 1 (b) |
 
-(Angka sesudah = putaran akhir sesudah tinjauan, audit 41 halaman x 5 ukuran pada server yang sama.)
+(Angka sesudah = audit ulang 41 halaman x 5 ukuran pada `1d9be47`; satu-satunya selisih dengan putaran sebelumnya: `<44` di 320x568 293, bukan 294. Rincian per halaman: `audit-ringkas.json`.)
 (a) Putaran pertama menemukan `clip` 66 -> 79 di 320 px: isian 16 px lebih lebar secara intrinsik dan mendorong formulir admin (Edit Kursus tab Program, Post-Test) melewati tepi kanan. Dibetulkan sesudah tinjauan (reset `fieldset { min-width: 0 }` di bawah lg, `grid-cols-1`, `min-w-0`/`max-w-full` pada dua kontrol): kini 52, di BAWAH keadaan sebelum L-16c (66), dan isian yang melewati layar di 320 dan 360 px = 0. Penataan ulang halaman admin selebihnya tetap milik L-16d.
 (b) `Sortable is not defined` di Kurikulum admin: CDN diblokir di sandbox; sama dengan sebelum.
 (c) Sebelumnya 567: lonceng notifikasi melebar 40 -> 44 px di desktop (padding tanpa awalan breakpoint, menggeser lencana 2 px bila ada notifikasi belum dibaca). Dikembalikan ke 40 px di desktop; 44 px hanya di bawah lg.
@@ -23,7 +25,7 @@ Diukur di sandbox: Chromium + Playwright, PHP 8.3, MariaDB 10.11, data uji harne
 ## Butir 1: tinggi layar dan preloader
 
 - Kaskade (Chromium, nilai `100dvh` -> 123 px dan `100vh` -> 456 px ditukar di CSS hasil build, lalu `getComputedStyle`): `h-screen supports-[height:100dvh]:h-[100dvh]` = **123 px (dvh menang)** di layout user, admin, dan app. Bentuk literal instruksi `h-screen h-[100dvh]` = 456 px (vh menang): gagal, karena Tailwind menerbitkan `.h-[100dvh]` SEBELUM `.h-screen`.
-- Preloader (ms sejak navigasi, 360x640): normal 691-814 (dulu 704); semua gambar ditahan 5-6 dtk: **707-738** (dulu 5.663); satu gambar ditahan: 689-737 (dulu 5.668); `DOMContentLoaded` tertunda 4 dtk: 2.179 (= 1.500 + 600 + ±80, batas yang dijanjikan); JavaScript mati: `display: none` lewat `<noscript>` (sempat `flex` karena urutan CSS, diperbaiki dan dijaga tes).
+- Preloader (ms sejak navigasi, 360x640; empat halaman: dashboard peserta, profil, dashboard admin, Edit Kursus admin; `preloader.cjs`): normal **712-748** (dulu 762-869); **semua** gambar ditahan 5 dtk: **702-751** (dulu 5.681-5.716); **satu** gambar ditahan: **693-754** (dulu 5.678-5.707). DCL 92-153 ms; `load` baru terjadi sesudah gambar tertahan datang, preloader sudah hilang jauh sebelumnya. Harness e2e A2 (gambar ditahan 6 dtk): hilang 725 ms (layout user) dan 736 ms (layout admin); `DOMContentLoaded` tertunda 4 dtk: hilang 2.193 ms (user) dan 2.210 ms (admin) = batas 1.500 + 600 ms transisi + ±100 ms; JavaScript mati: `display: none` lewat `<noscript>`.
 
 ## Butir 4: isian >= 16 px
 
@@ -52,4 +54,4 @@ Selisih piksel (toleransi 0) SEBELUM vs SESUDAH, 41 halaman x 1440x900/1280x800/
 - `docs/paket-e/harness-l16c/e2e.cjs` kelompok A: 102 lulus, 0 gagal (90 sebelum tinjauan; ditambah kartu ringkas, `aria-expanded`, sidebar admin, batas preloader di layout admin).
 - Tes lama terarah (layout, navbar, dashboard, profil, daftar/masuk, favicon, kewenangan, sertifikat, manifest build): 1208 lulus di MariaDB dan MySQL 8 pada kedua DB. Satu kegagalan `LocaleIndonesiaTest::test_pagination_navigation_is_indonesian` muncul hanya bila tes itu dijalankan tepat sesudah folder `Kewenangan` dalam satu proses; **terbukti sama pada salinan `9cdaef5` tanpa perubahan** (kebocoran status antar tes yang sudah ada, tidak tampak dalam urutan suite penuh).
 
-Tangkapan layar (kiri sebelum, kanan sesudah): `a-dashboard-hp-360x640-sebelum-sesudah.jpg`, `a-dashboard-hp-390x844-sebelum-sesudah.jpg`, `a-masuk-hp-390x844-sebelum-sesudah.jpg`, `a-profil-hp-390x844-sebelum-sesudah.jpg`. Gambar sampul kursus tampak rusak karena fixture memakai URL Unsplash yang diblokir sandbox.
+Tangkapan layar (kiri sebelum, kanan sesudah; JPEG, tiap berkas <= 150 kB; dibuat dari komit `1d9be47`): dashboard `a-dashboard-hp-360x640-sebelum-sesudah.jpg`, `a-dashboard-hp-390x844-sebelum-sesudah.jpg`, `a-dashboard-desktop-1440x900-sebelum-sesudah.jpg`; Profil `a-profil-hp-390x844-sebelum-sesudah.jpg`, `a-profil-desktop-1440x900-sebelum-sesudah.jpg`; ukuran isian `a-katalog-hp-390x844-sebelum-sesudah.jpg` (14 -> 16 px), `a-validasi-formulir-hp-390x844-sebelum-sesudah.jpg` (12 -> 16 px), `a-admin-edit-kursus-hp-390x844-sebelum-sesudah.jpg` (36 isian 14 -> 16 px). Halaman Masuk ada di `b-login-*`. Isian Profil sudah 16 px sebelum L-16c (usul S30 di dokumen utama): yang berubah di Profil hanya `type="tel"`/`inputmode`/`autocomplete`, yang tidak tampak di tangkapan layar. Gambar sampul kursus tampak rusak karena fixture memakai URL Unsplash yang diblokir sandbox. Kartu "Kelas prioritas" pada data uji menampilkan kursus berprogres 100% (kursus aktif berprogres tertinggi; pemilihan `$nextCourse` yang sama dengan kartu "Langkah berikutnya", bukan logika baru).

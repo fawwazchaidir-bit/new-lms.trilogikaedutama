@@ -1,0 +1,3267 @@
+{
+ "catatan": "Ringkasan audit 41 halaman x 5 ukuran layar (Chromium + Playwright, sandbox; harness tools/audit.cjs di luar repo, rumus clip/hs/<24/<44/inp<16/noname sama dengan docs/paket-e/harness-l16/audit-hp.cjs). SEBELUM = 9cdaef5 (salinan murni), SESUDAH = cabang L-16c pada DB dan storage YANG SAMA. Bobot = byte badan respons asal sendiri, tanpa font dan pihak ketiga, APP_DEBUG=true. Berkas audit.json penuh (0,7 MB per sisi) tidak disimpan di repo.",
+ "dibuat": "2026-12-26T14:06Z",
+ "komitSesudah": "1d9be47",
+ "metaSebelum": {
+  "when": "2026-12-26T14:04:23.562Z",
+  "scroll": true,
+  "dpr": 1
+ },
+ "metaSesudah": {
+  "when": "2026-12-26T14:02:09.161Z",
+  "scroll": true,
+  "dpr": 1
+ },
+ "jumlahPerUkuran": {
+  "320x568": {
+   "sebelum": {
+    "inp<16": 85,
+    "noname": 92,
+    "nonameKetat": 86,
+    "clip": 66,
+    "hs": 11,
+    "<24": 104,
+    "<44": 347,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "sesudah": {
+    "inp<16": 0,
+    "noname": 16,
+    "nonameKetat": 10,
+    "clip": 52,
+    "hs": 11,
+    "<24": 88,
+    "<44": 293,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "halaman": 41
+  },
+  "360x640": {
+   "sebelum": {
+    "inp<16": 85,
+    "noname": 92,
+    "nonameKetat": 86,
+    "clip": 25,
+    "hs": 11,
+    "<24": 104,
+    "<44": 349,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "sesudah": {
+    "inp<16": 0,
+    "noname": 16,
+    "nonameKetat": 10,
+    "clip": 18,
+    "hs": 11,
+    "<24": 88,
+    "<44": 296,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "halaman": 41
+  },
+  "390x844": {
+   "sebelum": {
+    "inp<16": 85,
+    "noname": 92,
+    "nonameKetat": 86,
+    "clip": 12,
+    "hs": 11,
+    "<24": 104,
+    "<44": 352,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "sesudah": {
+    "inp<16": 0,
+    "noname": 16,
+    "nonameKetat": 10,
+    "clip": 10,
+    "hs": 11,
+    "<24": 88,
+    "<44": 299,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "halaman": 41
+  },
+  "640x360": {
+   "sebelum": {
+    "inp<16": 85,
+    "noname": 90,
+    "nonameKetat": 86,
+    "clip": 4,
+    "hs": 10,
+    "<24": 110,
+    "<44": 377,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "sesudah": {
+    "inp<16": 0,
+    "noname": 14,
+    "nonameKetat": 10,
+    "clip": 3,
+    "hs": 10,
+    "<24": 94,
+    "<44": 324,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "halaman": 41
+  },
+  "1440x900": {
+   "sebelum": {
+    "inp<16": 85,
+    "noname": 63,
+    "nonameKetat": 63,
+    "clip": 2,
+    "hs": 2,
+    "<24": 178,
+    "<44": 585,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "sesudah": {
+    "inp<16": 85,
+    "noname": 10,
+    "nonameKetat": 10,
+    "clip": 2,
+    "hs": 2,
+    "<24": 177,
+    "<44": 584,
+    "docMelebihiLayar": 0,
+    "galatJS": 1
+   },
+   "halaman": 41
+  }
+ },
+ "halaman": {
+  "360x640": {
+   "checkout": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 177,
+     "bobotSetelahGulirKB": 177,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 180,
+     "bobotSetelahGulirKB": 180,
+     "permintaan": 3
+    }
+   },
+   "program": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 197,
+     "bobotSetelahGulirKB": 197,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 199,
+     "bobotSetelahGulirKB": 199,
+     "permintaan": 4
+    }
+   },
+   "courses": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 6,
+     "nonameKetat": 6,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 13,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 594,
+     "bobotSetelahGulirKB": 594,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 11,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 597,
+     "bobotSetelahGulirKB": 597,
+     "permintaan": 5
+    }
+   },
+   "login": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 2,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 776,
+     "bobotSetelahGulirKB": 776,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 211,
+     "bobotSetelahGulirKB": 211,
+     "permintaan": 4
+    }
+   },
+   "register": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 1973,
+     "bobotSetelahGulirKB": 1973,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 211,
+     "bobotSetelahGulirKB": 211,
+     "permintaan": 4
+    }
+   },
+   "forgot": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 1,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 203,
+     "bobotSetelahGulirKB": 203,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 1,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 206,
+     "bobotSetelahGulirKB": 206,
+     "permintaan": 3
+    }
+   },
+   "home": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 6,
+     "nonameKetat": 6,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 9,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 3427,
+     "bobotSetelahGulirKB": 3427,
+     "permintaan": 7
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 650,
+     "bobotSetelahGulirKB": 650,
+     "permintaan": 6
+    }
+   },
+   "help": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 6,
+     "nonameKetat": 6,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 9,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 572,
+     "bobotSetelahGulirKB": 572,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 575,
+     "bobotSetelahGulirKB": 575,
+     "permintaan": 5
+    }
+   },
+   "certval": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 11,
+     "nonameKetat": 11,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 9,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 590,
+     "bobotSetelahGulirKB": 590,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 2377,
+     "bobotSetelahGulirKB": 2377,
+     "permintaan": 10
+    }
+   },
+   "about": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 6,
+     "nonameKetat": 6,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 9,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 3906,
+     "bobotSetelahGulirKB": 3906,
+     "permintaan": 9
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 729,
+     "bobotSetelahGulirKB": 729,
+     "permintaan": 8
+    }
+   },
+   "certform": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 6,
+     "nonameKetat": 6,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 9,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 573,
+     "bobotSetelahGulirKB": 573,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 580,
+     "bobotSetelahGulirKB": 580,
+     "permintaan": 6
+    }
+   },
+   "privasi": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 170,
+     "bobotSetelahGulirKB": 170,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 173,
+     "bobotSetelahGulirKB": 173,
+     "permintaan": 3
+    }
+   },
+   "dash": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 2,
+     "hs": 0,
+     "<24": 1,
+     "<44": 9,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 593,
+     "bobotSetelahGulirKB": 593,
+     "permintaan": 8
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 1,
+     "hs": 0,
+     "<24": 1,
+     "<44": 2,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 599,
+     "bobotSetelahGulirKB": 599,
+     "permintaan": 8
+    }
+   },
+   "video": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 4,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 623,
+     "bobotSetelahGulirKB": 623,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 4,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 626,
+     "bobotSetelahGulirKB": 626,
+     "permintaan": 5
+    }
+   },
+   "text": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 2,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 622,
+     "bobotSetelahGulirKB": 622,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 2,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 625,
+     "bobotSetelahGulirKB": 625,
+     "permintaan": 4
+    }
+   },
+   "pdf": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 3,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 2168,
+     "bobotSetelahGulirKB": 2168,
+     "permintaan": 7
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 3,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 2172,
+     "bobotSetelahGulirKB": 2172,
+     "permintaan": 9
+    }
+   },
+   "task": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 627,
+     "bobotSetelahGulirKB": 627,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 630,
+     "bobotSetelahGulirKB": 630,
+     "permintaan": 4
+    }
+   },
+   "quiz": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 626,
+     "bobotSetelahGulirKB": 626,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 628,
+     "bobotSetelahGulirKB": 628,
+     "permintaan": 4
+    }
+   },
+   "posttest": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 620,
+     "bobotSetelahGulirKB": 620,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 623,
+     "bobotSetelahGulirKB": 623,
+     "permintaan": 4
+    }
+   },
+   "final": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 618,
+     "bobotSetelahGulirKB": 618,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 621,
+     "bobotSetelahGulirKB": 621,
+     "permintaan": 4
+    }
+   },
+   "pretest": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 605,
+     "bobotSetelahGulirKB": 605,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 607,
+     "bobotSetelahGulirKB": 607,
+     "permintaan": 4
+    }
+   },
+   "profile": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 3,
+     "nonameKetat": 3,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 22,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 580,
+     "bobotSetelahGulirKB": 580,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 15,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 584,
+     "bobotSetelahGulirKB": 584,
+     "permintaan": 5
+    }
+   },
+   "payment": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 536,
+     "bobotSetelahGulirKB": 536,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 539,
+     "bobotSetelahGulirKB": 539,
+     "permintaan": 4
+    }
+   },
+   "waiting": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 172,
+     "bobotSetelahGulirKB": 172,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 174,
+     "bobotSetelahGulirKB": 174,
+     "permintaan": 3
+    }
+   },
+   "success": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 172,
+     "bobotSetelahGulirKB": 172,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 175,
+     "bobotSetelahGulirKB": 175,
+     "permintaan": 3
+    }
+   },
+   "completed": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 609,
+     "bobotSetelahGulirKB": 609,
+     "permintaan": 6
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 611,
+     "bobotSetelahGulirKB": 611,
+     "permintaan": 6
+    }
+   },
+   "adash": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 5,
+     "hs": 1,
+     "<24": 1,
+     "<44": 4,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 612,
+     "bobotSetelahGulirKB": 612,
+     "permintaan": 10
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 5,
+     "hs": 1,
+     "<24": 1,
+     "<44": 2,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 616,
+     "bobotSetelahGulirKB": 616,
+     "permintaan": 10
+    }
+   },
+   "acourses": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 13,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 700,
+     "bobotSetelahGulirKB": 700,
+     "permintaan": 15
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 11,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 703,
+     "bobotSetelahGulirKB": 703,
+     "permintaan": 15
+    }
+   },
+   "acurr": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 9,
+     "hs": 0,
+     "<24": 0,
+     "<44": 10,
+     "docMelebihiLayar": 0,
+     "galatJS": 1,
+     "bobotKB": 744,
+     "bobotSetelahGulirKB": 744,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 9,
+     "hs": 0,
+     "<24": 0,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 1,
+     "bobotKB": 748,
+     "bobotSetelahGulirKB": 748,
+     "permintaan": 5
+    }
+   },
+   "aedit": {
+    "sebelum": {
+     "inp<16": 36,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 7,
+     "hs": 0,
+     "<24": 6,
+     "<44": 38,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 644,
+     "bobotSetelahGulirKB": 644,
+     "permintaan": 6
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 1,
+     "hs": 0,
+     "<24": 6,
+     "<44": 36,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 647,
+     "bobotSetelahGulirKB": 647,
+     "permintaan": 6
+    }
+   },
+   "aposttest": {
+    "sebelum": {
+     "inp<16": 10,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 0,
+     "<24": 52,
+     "<44": 69,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 681,
+     "bobotSetelahGulirKB": 681,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 52,
+     "<44": 67,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 685,
+     "bobotSetelahGulirKB": 685,
+     "permintaan": 5
+    }
+   },
+   "apretest": {
+    "sebelum": {
+     "inp<16": 5,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 0,
+     "<24": 27,
+     "<44": 36,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 642,
+     "bobotSetelahGulirKB": 642,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 27,
+     "<44": 34,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 646,
+     "bobotSetelahGulirKB": 646,
+     "permintaan": 5
+    }
+   },
+   "agrades": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 2,
+     "hs": 0,
+     "<24": 0,
+     "<44": 6,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 589,
+     "bobotSetelahGulirKB": 589,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 2,
+     "hs": 0,
+     "<24": 0,
+     "<44": 4,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 593,
+     "bobotSetelahGulirKB": 593,
+     "permintaan": 5
+    }
+   },
+   "asub": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 0,
+     "<24": 1,
+     "<44": 6,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 588,
+     "bobotSetelahGulirKB": 588,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 1,
+     "<44": 4,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 592,
+     "bobotSetelahGulirKB": 592,
+     "permintaan": 5
+    }
+   },
+   "ausers": {
+    "sebelum": {
+     "inp<16": 3,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 653,
+     "bobotSetelahGulirKB": 653,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 656,
+     "bobotSetelahGulirKB": 656,
+     "permintaan": 5
+    }
+   },
+   "atrx": {
+    "sebelum": {
+     "inp<16": 4,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 601,
+     "bobotSetelahGulirKB": 601,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 6,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 605,
+     "bobotSetelahGulirKB": 605,
+     "permintaan": 5
+    }
+   },
+   "aenr": {
+    "sebelum": {
+     "inp<16": 6,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 9,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 618,
+     "bobotSetelahGulirKB": 618,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 621,
+     "bobotSetelahGulirKB": 621,
+     "permintaan": 5
+    }
+   },
+   "apromo": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 590,
+     "bobotSetelahGulirKB": 590,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 1,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 593,
+     "bobotSetelahGulirKB": 593,
+     "permintaan": 5
+    }
+   },
+   "acat": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 617,
+     "bobotSetelahGulirKB": 617,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 1,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 621,
+     "bobotSetelahGulirKB": 621,
+     "permintaan": 5
+    }
+   },
+   "afms": {
+    "sebelum": {
+     "inp<16": 4,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 596,
+     "bobotSetelahGulirKB": 596,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 600,
+     "bobotSetelahGulirKB": 600,
+     "permintaan": 5
+    }
+   },
+   "aart": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 3,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 589,
+     "bobotSetelahGulirKB": 589,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 1,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 593,
+     "bobotSetelahGulirKB": 593,
+     "permintaan": 5
+    }
+   }
+  },
+  "1440x900": {
+   "courses": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 5,
+     "nonameKetat": 5,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 19,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 594,
+     "bobotSetelahGulirKB": 594,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 2,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 19,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 597,
+     "bobotSetelahGulirKB": 597,
+     "permintaan": 5
+    }
+   },
+   "home": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 5,
+     "nonameKetat": 5,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 3427,
+     "bobotSetelahGulirKB": 3427,
+     "permintaan": 7
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 675,
+     "bobotSetelahGulirKB": 675,
+     "permintaan": 7
+    }
+   },
+   "program": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 197,
+     "bobotSetelahGulirKB": 197,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 199,
+     "bobotSetelahGulirKB": 199,
+     "permintaan": 4
+    }
+   },
+   "checkout": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 177,
+     "bobotSetelahGulirKB": 177,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 180,
+     "bobotSetelahGulirKB": 180,
+     "permintaan": 3
+    }
+   },
+   "register": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 1973,
+     "bobotSetelahGulirKB": 1973,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 253,
+     "bobotSetelahGulirKB": 253,
+     "permintaan": 5
+    }
+   },
+   "login": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 2,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 776,
+     "bobotSetelahGulirKB": 776,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 2,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 258,
+     "bobotSetelahGulirKB": 258,
+     "permintaan": 5
+    }
+   },
+   "forgot": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 2,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 203,
+     "bobotSetelahGulirKB": 203,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 2,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 206,
+     "bobotSetelahGulirKB": 206,
+     "permintaan": 3
+    }
+   },
+   "about": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 5,
+     "nonameKetat": 5,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 3906,
+     "bobotSetelahGulirKB": 3906,
+     "permintaan": 9
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 768,
+     "bobotSetelahGulirKB": 768,
+     "permintaan": 9
+    }
+   },
+   "help": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 5,
+     "nonameKetat": 5,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 572,
+     "bobotSetelahGulirKB": 572,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 575,
+     "bobotSetelahGulirKB": 575,
+     "permintaan": 5
+    }
+   },
+   "certval": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 10,
+     "nonameKetat": 10,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 590,
+     "bobotSetelahGulirKB": 590,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 1,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 2377,
+     "bobotSetelahGulirKB": 2377,
+     "permintaan": 10
+    }
+   },
+   "certform": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 5,
+     "nonameKetat": 5,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 573,
+     "bobotSetelahGulirKB": 573,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 1,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 2,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 580,
+     "bobotSetelahGulirKB": 580,
+     "permintaan": 6
+    }
+   },
+   "privasi": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 170,
+     "bobotSetelahGulirKB": 170,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 173,
+     "bobotSetelahGulirKB": 173,
+     "permintaan": 3
+    }
+   },
+   "dash": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 2,
+     "hs": 0,
+     "<24": 5,
+     "<44": 12,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 593,
+     "bobotSetelahGulirKB": 593,
+     "permintaan": 8
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 2,
+     "hs": 0,
+     "<24": 5,
+     "<44": 12,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 599,
+     "bobotSetelahGulirKB": 599,
+     "permintaan": 8
+    }
+   },
+   "video": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 6,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 623,
+     "bobotSetelahGulirKB": 623,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 6,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 626,
+     "bobotSetelahGulirKB": 626,
+     "permintaan": 5
+    }
+   },
+   "text": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 622,
+     "bobotSetelahGulirKB": 622,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 1,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 625,
+     "bobotSetelahGulirKB": 625,
+     "permintaan": 4
+    }
+   },
+   "pdf": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 12,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 2168,
+     "bobotSetelahGulirKB": 2168,
+     "permintaan": 7
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 12,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 2172,
+     "bobotSetelahGulirKB": 2172,
+     "permintaan": 9
+    }
+   },
+   "task": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 627,
+     "bobotSetelahGulirKB": 627,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 1,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 630,
+     "bobotSetelahGulirKB": 630,
+     "permintaan": 4
+    }
+   },
+   "quiz": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 626,
+     "bobotSetelahGulirKB": 626,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 628,
+     "bobotSetelahGulirKB": 628,
+     "permintaan": 4
+    }
+   },
+   "posttest": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 620,
+     "bobotSetelahGulirKB": 620,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 623,
+     "bobotSetelahGulirKB": 623,
+     "permintaan": 4
+    }
+   },
+   "final": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 618,
+     "bobotSetelahGulirKB": 618,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 621,
+     "bobotSetelahGulirKB": 621,
+     "permintaan": 4
+    }
+   },
+   "pretest": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 605,
+     "bobotSetelahGulirKB": 605,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 5,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 607,
+     "bobotSetelahGulirKB": 607,
+     "permintaan": 4
+    }
+   },
+   "profile": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 0,
+     "<24": 6,
+     "<44": 25,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 580,
+     "bobotSetelahGulirKB": 580,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 5,
+     "<44": 24,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 584,
+     "bobotSetelahGulirKB": 584,
+     "permintaan": 5
+    }
+   },
+   "payment": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 536,
+     "bobotSetelahGulirKB": 536,
+     "permintaan": 4
+    },
+    "sesudah": {
+     "inp<16": 1,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 539,
+     "bobotSetelahGulirKB": 539,
+     "permintaan": 4
+    }
+   },
+   "waiting": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 172,
+     "bobotSetelahGulirKB": 172,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 174,
+     "bobotSetelahGulirKB": 174,
+     "permintaan": 3
+    }
+   },
+   "success": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 172,
+     "bobotSetelahGulirKB": 172,
+     "permintaan": 3
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 0,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 175,
+     "bobotSetelahGulirKB": 175,
+     "permintaan": 3
+    }
+   },
+   "completed": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 609,
+     "bobotSetelahGulirKB": 609,
+     "permintaan": 6
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 2,
+     "nonameKetat": 2,
+     "clip": 0,
+     "hs": 0,
+     "<24": 0,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 611,
+     "bobotSetelahGulirKB": 611,
+     "permintaan": 6
+    }
+   },
+   "adash": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 5,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 612,
+     "bobotSetelahGulirKB": 612,
+     "permintaan": 10
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 5,
+     "<44": 7,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 616,
+     "bobotSetelahGulirKB": 616,
+     "permintaan": 10
+    }
+   },
+   "acourses": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 1,
+     "<24": 4,
+     "<44": 76,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 700,
+     "bobotSetelahGulirKB": 700,
+     "permintaan": 15
+    },
+    "sesudah": {
+     "inp<16": 2,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 1,
+     "<24": 4,
+     "<44": 76,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 703,
+     "bobotSetelahGulirKB": 703,
+     "permintaan": 15
+    }
+   },
+   "acurr": {
+    "sebelum": {
+     "inp<16": 0,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 1,
+     "bobotKB": 744,
+     "bobotSetelahGulirKB": 744,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 0,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 14,
+     "docMelebihiLayar": 0,
+     "galatJS": 1,
+     "bobotKB": 748,
+     "bobotSetelahGulirKB": 748,
+     "permintaan": 5
+    }
+   },
+   "aedit": {
+    "sebelum": {
+     "inp<16": 36,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 10,
+     "<44": 42,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 644,
+     "bobotSetelahGulirKB": 644,
+     "permintaan": 6
+    },
+    "sesudah": {
+     "inp<16": 36,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 10,
+     "<44": 42,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 647,
+     "bobotSetelahGulirKB": 647,
+     "permintaan": 6
+    }
+   },
+   "aposttest": {
+    "sebelum": {
+     "inp<16": 10,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 56,
+     "<44": 76,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 681,
+     "bobotSetelahGulirKB": 681,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 10,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 56,
+     "<44": 76,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 685,
+     "bobotSetelahGulirKB": 685,
+     "permintaan": 5
+    }
+   },
+   "apretest": {
+    "sebelum": {
+     "inp<16": 5,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 31,
+     "<44": 41,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 642,
+     "bobotSetelahGulirKB": 642,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 5,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 31,
+     "<44": 41,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 646,
+     "bobotSetelahGulirKB": 646,
+     "permintaan": 5
+    }
+   },
+   "agrades": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 10,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 589,
+     "bobotSetelahGulirKB": 589,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 2,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 10,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 593,
+     "bobotSetelahGulirKB": 593,
+     "permintaan": 5
+    }
+   },
+   "asub": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 5,
+     "<44": 9,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 588,
+     "bobotSetelahGulirKB": 588,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 2,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 5,
+     "<44": 9,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 592,
+     "bobotSetelahGulirKB": 592,
+     "permintaan": 5
+    }
+   },
+   "ausers": {
+    "sebelum": {
+     "inp<16": 3,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 32,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 653,
+     "bobotSetelahGulirKB": 653,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 3,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 32,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 656,
+     "bobotSetelahGulirKB": 656,
+     "permintaan": 5
+    }
+   },
+   "atrx": {
+    "sebelum": {
+     "inp<16": 4,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 17,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 601,
+     "bobotSetelahGulirKB": 601,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 4,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 17,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 605,
+     "bobotSetelahGulirKB": 605,
+     "permintaan": 5
+    }
+   },
+   "aenr": {
+    "sebelum": {
+     "inp<16": 6,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 10,
+     "<44": 24,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 618,
+     "bobotSetelahGulirKB": 618,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 6,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 10,
+     "<44": 24,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 621,
+     "bobotSetelahGulirKB": 621,
+     "permintaan": 5
+    }
+   },
+   "apromo": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 6,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 590,
+     "bobotSetelahGulirKB": 590,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 2,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 6,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 593,
+     "bobotSetelahGulirKB": 593,
+     "permintaan": 5
+    }
+   },
+   "acat": {
+    "sebelum": {
+     "inp<16": 1,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 22,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 617,
+     "bobotSetelahGulirKB": 617,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 1,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 22,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 621,
+     "bobotSetelahGulirKB": 621,
+     "permintaan": 5
+    }
+   },
+   "afms": {
+    "sebelum": {
+     "inp<16": 4,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 10,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 596,
+     "bobotSetelahGulirKB": 596,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 4,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 10,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 600,
+     "bobotSetelahGulirKB": 600,
+     "permintaan": 5
+    }
+   },
+   "aart": {
+    "sebelum": {
+     "inp<16": 2,
+     "noname": 1,
+     "nonameKetat": 1,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 589,
+     "bobotSetelahGulirKB": 589,
+     "permintaan": 5
+    },
+    "sesudah": {
+     "inp<16": 2,
+     "noname": 0,
+     "nonameKetat": 0,
+     "clip": 0,
+     "hs": 0,
+     "<24": 4,
+     "<44": 8,
+     "docMelebihiLayar": 0,
+     "galatJS": 0,
+     "bobotKB": 593,
+     "bobotSetelahGulirKB": 593,
+     "permintaan": 5
+    }
+   }
+  }
+ },
+ "identitasSitus360": {
+  "checkout": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "program": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "courses": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "login": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "register": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "forgot": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "home": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "help": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "certval": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "about": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "certform": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "privasi": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "dash": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "video": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "text": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "pdf": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "task": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "quiz": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "posttest": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "final": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "pretest": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "profile": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "payment": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "waiting": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "success": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "completed": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "adash": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "acourses": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "acurr": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "aedit": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "aposttest": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "apretest": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "agrades": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "asub": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "ausers": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "atrx": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "aenr": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "apromo": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "acat": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "afms": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  },
+  "aart": {
+   "icon": 1,
+   "appleTouch": 1,
+   "themeColor": [
+    "#8C1C1C"
+   ]
+  }
+ },
+ "preloader360": {
+  "dash": {
+   "sebelum": {
+    "added": 58,
+    "fade": 113,
+    "hidden": null,
+    "removed": 713,
+    "dcl": 98,
+    "load": 113
+   },
+   "sesudah": {
+    "added": 65,
+    "fade": 111,
+    "hidden": null,
+    "removed": 712,
+    "dcl": 111,
+    "load": 139
+   }
+  },
+  "profile": {
+   "sebelum": {
+    "added": 49,
+    "fade": 122,
+    "hidden": null,
+    "removed": 722,
+    "dcl": 100,
+    "load": 122
+   },
+   "sesudah": {
+    "added": 108,
+    "fade": 176,
+    "hidden": null,
+    "removed": 778,
+    "dcl": 176,
+    "load": 211
+   }
+  },
+  "adash": {
+   "sebelum": {
+    "added": 61,
+    "fade": 123,
+    "hidden": null,
+    "removed": 724,
+    "dcl": 105,
+    "load": 123
+   },
+   "sesudah": {
+    "added": 71,
+    "fade": 120,
+    "hidden": null,
+    "removed": 721,
+    "dcl": 120,
+    "load": 141
+   }
+  },
+  "aedit": {
+   "sebelum": {
+    "added": 65,
+    "fade": 144,
+    "hidden": null,
+    "removed": 744,
+    "dcl": 91,
+    "load": 143
+   },
+   "sesudah": {
+    "added": 142,
+    "fade": 195,
+    "hidden": null,
+    "removed": 795,
+    "dcl": 195,
+    "load": 278
+   }
+  }
+ },
+ "tinggiLayarHScreen360": {
+  "dash": {
+   "sebelum": [
+    {
+     "kelas": "flex h-screen overflow-hidden",
+     "tinggiPx": 640,
+     "css": "640px"
+    }
+   ],
+   "sesudah": [
+    {
+     "kelas": "flex h-screen supports-[height:100dvh]:h-[100dvh] overflow-h",
+     "tinggiPx": 640,
+     "css": "640px"
+    }
+   ]
+  },
+  "profile": {
+   "sebelum": [
+    {
+     "kelas": "flex h-screen overflow-hidden",
+     "tinggiPx": 640,
+     "css": "640px"
+    }
+   ],
+   "sesudah": [
+    {
+     "kelas": "flex h-screen supports-[height:100dvh]:h-[100dvh] overflow-h",
+     "tinggiPx": 640,
+     "css": "640px"
+    }
+   ]
+  },
+  "adash": {
+   "sebelum": [
+    {
+     "kelas": "flex h-screen overflow-hidden",
+     "tinggiPx": 640,
+     "css": "640px"
+    }
+   ],
+   "sesudah": [
+    {
+     "kelas": "flex h-screen supports-[height:100dvh]:h-[100dvh] overflow-h",
+     "tinggiPx": 640,
+     "css": "640px"
+    }
+   ]
+  }
+ },
+ "isianProfil360": {
+  "sebelum": [
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "name",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "email",
+    "name": "email",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "phone",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "date",
+    "name": "birth_date",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "select",
+    "type": "select-one",
+    "name": "gender",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "textarea",
+    "type": "textarea",
+    "name": "bio",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "textarea",
+    "type": "textarea",
+    "name": "address",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "city",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "province",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "postal_code",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "occupation",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "company",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "password",
+    "name": "current_password",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "password",
+    "name": "password",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "password",
+    "name": "password_confirmation",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   }
+  ],
+  "sesudah": [
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "name",
+    "ac": "name",
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "email",
+    "name": "email",
+    "ac": "email",
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "tel",
+    "name": "phone",
+    "ac": "tel",
+    "im": "tel",
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "date",
+    "name": "birth_date",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "select",
+    "type": "select-one",
+    "name": "gender",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "textarea",
+    "type": "textarea",
+    "name": "bio",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "textarea",
+    "type": "textarea",
+    "name": "address",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "city",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "province",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "postal_code",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "occupation",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "text",
+    "name": "company",
+    "ac": null,
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "password",
+    "name": "current_password",
+    "ac": "current-password",
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "password",
+    "name": "password",
+    "ac": "new-password",
+    "im": null,
+    "fs": 16
+   },
+   {
+    "tag": "input",
+    "type": "password",
+    "name": "password_confirmation",
+    "ac": "new-password",
+    "im": null,
+    "fs": 16
+   }
+  ]
+ }
+}
