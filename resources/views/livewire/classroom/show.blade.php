@@ -644,9 +644,12 @@
                                     class="pdf-viewer bg-white relative w-full max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:max-w-none max-lg:border-y max-lg:border-gray-200 lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-200 lg:overflow-hidden lg:h-[85vh]">
 
                                     <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
-                                         scrollbar-gutter menjaga lebar tetap agar render ulang tidak berulang karena scrollbar. -->
+                                         scrollbar-gutter menjaga lebar tetap agar render ulang tidak berulang karena scrollbar.
+                                         touch-action pan-y (dokumen pas lebar) / pan-x pan-y (dokumen lebih lebar): gulir vertikal halaman TIDAK pernah terkunci, geser mendatar
+                                         sampai ke pdf-viewer.js (ganti halaman) hanya bila tidak ada yang bisa digeser. -->
                                     <div class="pdf-kontainer w-full lg:h-[calc(100%-60px)] overflow-auto bg-gray-100 p-2 lg:p-4" x-ref="container" wire:ignore
                                         style="scrollbar-gutter: stable"
+                                        :style="{ touchAction: meluap ? 'pan-x pan-y' : 'pan-y' }"
                                         :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
                                         @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
                                         @mouseleave="stopDrag()">

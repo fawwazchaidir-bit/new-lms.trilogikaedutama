@@ -245,8 +245,82 @@ class ViewerPdfHpStrukturTest extends TestCase
         // Hand Tool tidak boleh tersangkut aktif ketika pointer menjadi kasar.
         $this->assertStringContainsString("matchMedia('(pointer: coarse)')", $js);
         $this->assertStringContainsString('this.isHandToolActive = false;', $js);
-        // Peta viewer tidak memakai Fullscreen API (iPhone tidak mendukungnya untuk elemen selain video) dan tidak mengunci zoom.
+        // Viewer tidak memakai Fullscreen API (iPhone tidak mendukungnya untuk elemen selain video) dan tidak mengunci zoom.
         $this->assertDoesNotMatchRegularExpression('/requestFullscreen|webkitRequestFullscreen|user-scalable|maximum-scale/', $js);
+    }
+
+    // ---------------------------------------------------------------- gestur (Pointer Events + touch-action)
+
+    public function test_kontainer_memakai_touch_action_dinamis_yang_tidak_mengunci_gulir_halaman(): void
+    {
+        [$html, $xp] = $this->halamanDokumen();
+
+        // pan-y saat dokumen pas lebar (geser mendatar sampai ke JS, gulir vertikal tetap milik peramban); pan-x pan-y saat dokumen lebih lebar
+        // (geser menggerakkan dokumen secara native). Hanya pan-y yang meloloskan geser mendatar tanpa pointercancel (diukur di Chromium).
+        $kontainer = $this->tagPembuka($html, 'x-ref="container"');
+        $this->assertStringContainsString(":style=\"{ touchAction: meluap ? 'pan-x pan-y' : 'pan-y' }\"", $kontainer);
+
+        // touch-action: none mengunci gulir vertikal halaman (dilarang instruksi 4.1); touch-auto membuat peramban merebut geser mendatar.
+        $viewer = $this->satu($xp, $this->berkelas('pdf-viewer', 'div'));
+        $semua = array_merge(
+            $this->tokenKelas($viewer),
+            $this->tokenKelas($this->satu($xp, $this->berkelas('pdf-kontainer', 'div'))),
+            $this->tokenKelas($this->satu($xp, '//canvas[@id="pdf-canvas"]'))
+        );
+        foreach (['touch-none', 'touch-auto', 'touch-pan-x', 'touch-pinch-zoom'] as $terlarang) {
+            $this->assertNotContains($terlarang, $semua, "`{$terlarang}` pada viewer merusak gestur atau gulir halaman.");
+        }
+        $this->assertDoesNotMatchRegularExpression('/touch-action\s*:\s*none/i', $html);
+        // Bar kontrol memakai touch-manipulation (ketuk tombol tanpa jeda dan tanpa zoom ketuk dua kali).
+        $this->assertContains('touch-manipulation', $this->tokenKelas($this->satu($xp, $this->berkelas('pdf-bar', 'div'))));
+    }
+
+    public function test_sumber_viewer_memakai_pointer_events_hanya_sentuh_dan_pena_dengan_ambang_geser(): void
+    {
+        $js = file_get_contents(resource_path('js/pdf-viewer.js'));
+
+        foreach (['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as $peristiwa) {
+            $this->assertStringContainsString("'{$peristiwa}'", $js, "Pointer Event {$peristiwa} harus ditangani.");
+        }
+        // Mouse tetap memakai Hand Tool (handler mouse di Blade): Pointer Events hanya untuk sentuh dan pena.
+        $this->assertStringContainsString("e.pointerType === 'mouse'", $js);
+        // Ambang geser instruksi 4.1: +-60 px dan dominan mendatar.
+        $this->assertStringContainsString('const GESER_MIN = 60;', $js);
+        $this->assertStringContainsString('const GESER_DOMINAN = 1.5;', $js);
+        $this->assertStringContainsString('Math.abs(dx) >= GESER_MIN && Math.abs(dx) > GESER_DOMINAN * Math.abs(dy)', $js);
+        // Di atas 100% geser menggerakkan dokumen, bukan mengganti halaman: syaratnya "tidak ada yang bisa digeser".
+        $this->assertStringContainsString('!meluap &&', $js);
+        $this->assertStringContainsString('container.scrollWidth > container.clientWidth + 1', $js);
+        // Cubit: transform CSS selama gestur, satu render tajam sesudahnya, dibulatkan ke ZOOM_STEPS terdekat (skala logaritma).
+        $this->assertStringContainsString('langkahTerdekat(g.z0 * g.s)', $js);
+        $this->assertStringContainsString('Math.abs(Math.log(b / z)) < Math.abs(Math.log(a / z))', $js);
+        $this->assertStringContainsString("canvas.style.transform = ''", $js);
+        // Ketuk dua kali: 100% <-> 200%.
+        $this->assertStringContainsString('this.aturZoom(this.zoom <= 1 ? 2 : 1,', $js);
+        // Cubit di Safari iOS datang juga sebagai gestur WebKit: dicegah hanya di dalam viewer.
+        $this->assertStringContainsString("'gesturestart'", $js);
+        // Pembersih dipasang: pendengar dicabut di destroy().
+        $this->assertStringContainsString('dibersihkan.forEach((f) => f());', $js);
+        // State gestur di closure, bukan state Alpine (tidak boleh memicu render ulang Alpine).
+        foreach (['pointers', 'gestur', 'ketukTerakhir'] as $nama) {
+            $this->assertDoesNotMatchRegularExpression('/^\s{8}'.$nama.'\s*:/m', $js, "{$nama} tidak boleh menjadi state Alpine.");
+        }
+    }
+
+    public function test_sumber_viewer_kembali_ke_atas_dokumen_dengan_gulir_halaman_instan(): void
+    {
+        $js = file_get_contents(resource_path('js/pdf-viewer.js'));
+
+        // Pindah halaman (tombol, geser): kembali ke atas. Di HP yang bergulir halaman web, jadi scrollTop kontainer saja tidak cukup.
+        $this->assertSame(2, substr_count($js, 'this.kembaliKeAtas();'), 'nextPage dan previousPage harus kembali ke atas dokumen.');
+        $this->assertStringContainsString('c.scrollTop = 0;', $js);
+        $this->assertStringContainsString("getPropertyValue('--kelas-header')", $js, 'Atas dokumen berhenti tepat di bawah header kelas yang menempel.');
+        // html memakai scroll-behavior: smooth: gulir terprogram harus instan, dengan cadangan untuk peramban yang tidak mengenal `instant`.
+        $this->assertStringContainsString("behavior: 'instant'", $js);
+        $this->assertDoesNotMatchRegularExpression("/behavior:\s*'smooth'/", $js);
+        $this->assertMatchesRegularExpression('/catch \(e\) \{ window\.scrollBy\(0, dy\); \}/', $js);
+        // Desktop: tidak ada window.scrollBy di luar HP (kontainerlah yang bergulir di sana).
+        $this->assertStringContainsString('if (!layarKecil()) return;', $js);
     }
 
     // ---------------------------------------------------------------- CSS
