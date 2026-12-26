@@ -28,8 +28,7 @@ function pdfViewer() {
     let akar = null;              // elemen akar x-data, disimpan SEKALI di init(): this.$el di metode yang dipanggil dari elemen anak menunjuk anak itu
     let pengamatBar = null;
     let resizeBarHandler = null;
-    let mqSentuh = null;
-    let mqSentuhHandler = null;
+    let cabutSentuh = null;       // pencabut pendengar perubahan (pointer: coarse)
     const pointers = new Map();   // pointerId -> { x0, y0, x, y, t0 } (hanya sentuh dan pena; mouse tetap memakai Hand Tool)
     let gestur = null;            // null | { jenis: 'satu' } | { jenis: 'cubit', ... } | { jenis: 'selesai' }
     let ketukTerakhir = null;
@@ -57,6 +56,12 @@ function pdfViewer() {
     // pengukuran sesudah render salah. `instant` tidak dikenal peramban lama (melempar TypeError): cadangannya gulir biasa.
     const gulirInstan = (dy) => {
         try { window.scrollBy({ top: dy, left: 0, behavior: 'instant' }); } catch (e) { window.scrollBy(0, dy); }
+    };
+    // Safari <= 13 belum punya MediaQueryList.addEventListener (hanya addListener): tanpa ini init() melempar galat dan viewer tidak pernah memuat PDF.
+    const pantauMedia = (mq, fn) => {
+        if (mq.addEventListener) { mq.addEventListener('change', fn); return () => mq.removeEventListener('change', fn); }
+        if (mq.addListener) { mq.addListener(fn); return () => mq.removeListener(fn); }
+        return () => {};
     };
     const langkahTerdekat = (z) => ZOOM_STEPS.reduce((a, b) => (Math.abs(Math.log(b / z)) < Math.abs(Math.log(a / z)) ? b : a));
 
@@ -142,7 +147,7 @@ function pdfViewer() {
             if (keyHandler) document.removeEventListener('keydown', keyHandler);
             if (resizeBarHandler) window.removeEventListener('resize', resizeBarHandler);
             if (popHandler) window.removeEventListener('popstate', popHandler);
-            if (mqSentuh && mqSentuhHandler) mqSentuh.removeEventListener('change', mqSentuhHandler);
+            cabutSentuh?.();
             dibersihkan.forEach((f) => f());
             dibersihkan = [];
             renderTask?.cancel();
@@ -277,15 +282,15 @@ function pdfViewer() {
         // Hand Tool tidak ada di layar sentuh utama (pointer: coarse; disembunyikan di Blade): geser jari sudah menggantikannya. Bila pointer berubah
         // menjadi kasar saat alat itu aktif (mis. tablet dilepas dari mouse), matikan: keadaan aktif tidak boleh tersangkut tanpa tombolnya.
         pasangHandTool() {
-            mqSentuh = window.matchMedia('(pointer: coarse)');
-            mqSentuhHandler = () => {
-                if (mqSentuh.matches) {
+            const mq = window.matchMedia('(pointer: coarse)');
+            const matikan = () => {
+                if (mq.matches) {
                     this.isHandToolActive = false;
                     this.isDragging = false;
                 }
             };
-            mqSentuh.addEventListener('change', mqSentuhHandler);
-            mqSentuhHandler();
+            cabutSentuh = pantauMedia(mq, matikan);
+            matikan();
         },
 
         // Bar kontrol PDF menempel di bawah layar DI ATAS bar navigasi pelajaran (L-16a, juga menempel). Tingginya diukur (bukan ditebak): bergantung

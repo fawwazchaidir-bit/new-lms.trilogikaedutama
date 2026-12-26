@@ -690,7 +690,7 @@
                                                 <span class="hidden sm:inline">Page</span> <span x-text="currentPage"></span>
                                                 / <span x-text="totalPages"></span>
                                             </span>
-                                            <div class="flex max-sm:items-center gap-1 sm:gap-2">
+                                            <div class="flex max-lg:items-center gap-1 sm:gap-2">
                                                 <!-- Hand Tool Button: pointer kasar (layar sentuh) tidak memerlukannya, geser jari sudah menggantikannya. Desktop tetap ada. -->
                                                 <button @click="toggleHandTool()"
                                                     class="p-1.5 sm:p-2 rounded-lg transition-colors border [@media(pointer:coarse)]:hidden"
