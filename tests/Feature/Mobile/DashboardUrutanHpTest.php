@@ -20,6 +20,10 @@ use Tests\TestCase;
  * DOM TIDAK berubah dan isi tidak ada yang dihapus; dari md ke atas tata letak identik (akar kembali `block space-y-8`).
  * Dampak pada urutan Tab/pembaca layar: urutan DOM tetap (sapaan, kotak angka, tombol, kartu); hanya letak visual di HP yang berbeda,
  * dan tautan "Lewati ke daftar program aktif" yang sudah ada tetap pertama. Posisi nyata (piksel) dibuktikan harness Chromium.
+ *
+ * Tinjauan: `order` saja tidak cukup. Kartu kursus setinggi ±700 px di HP (thumbnail persegi dikunci L-12), jadi tombol "Lanjutkan belajar"
+ * kursus pertama tetap di y=1091 pada layar 640 px. Karena itu ditambah KARTU RINGKAS "Kelas prioritas" (hanya di bawah md; judul kelas,
+ * progres, tombol "Lanjutkan kelas") tepat sesudah sapaan: memakai $nextCourse yang sama dengan "Langkah berikutnya", tanpa menghapus isi.
  */
 class DashboardUrutanHpTest extends TestCase
 {
@@ -84,16 +88,19 @@ class DashboardUrutanHpTest extends TestCase
         $this->assertKelas($sapaan, ['max-md:order-1', 'max-md:rounded-3xl', 'max-md:border', 'max-md:p-5'], 'kartu sapaan');
 
         $angka = $this->satu($xp, '//p[normalize-space()="Jam belajar"]/ancestor::div[contains(@class, "grid-cols-2")][1]');
-        $this->assertKelas($angka, ['max-md:order-3'], 'kotak angka');
+        $this->assertKelas($angka, ['max-md:order-4'], 'kotak angka');
 
         $tombol = $this->satu($xp, '//a[normalize-space()="Jelajahi program baru"]/parent::div');
-        $this->assertKelas($tombol, ['max-md:order-4', 'max-md:mt-0'], 'tiga tombol');
+        $this->assertKelas($tombol, ['max-md:order-5', 'max-md:mt-0'], 'tiga tombol');
+
+        $ringkas = $this->satu($xp, '//*[@data-kelas-ringkas]');
+        $this->assertKelas($ringkas, ['max-md:order-2', 'md:hidden'], 'kartu ringkas Kelas prioritas');
 
         $grid = $this->satu($xp, '//article[@id="program-aktif"]/parent::div');
-        $this->assertKelas($grid, ['max-md:order-2'], 'grid program aktif + aside');
+        $this->assertKelas($grid, ['max-md:order-3'], 'grid program aktif + aside');
 
         $selesai = $this->satu($xp, '//article[@id="program-selesai"]');
-        $this->assertKelas($selesai, ['max-md:order-5'], 'program selesai');
+        $this->assertKelas($selesai, ['max-md:order-6'], 'program selesai');
 
         // Dua blob dekoratif absolut tidak boleh melayang di leluhur ber-relative saat <header> menjadi contents.
         foreach ($xp->query('//div[@*[name()="wire:loading.remove"]]/header/div[contains(@class, "blur-3xl")]') as $blob) {
@@ -119,6 +126,7 @@ class DashboardUrutanHpTest extends TestCase
         $urut = [
             'tautan lewati' => strpos($html, 'Lewati ke daftar program aktif'),
             'sapaan' => strpos($html, 'Dashboard siswa'),
+            'kartu ringkas' => strpos($html, 'data-kelas-ringkas'),
             'kotak angka' => strpos($html, 'Progres rata-rata'),
             'tiga tombol' => strpos($html, 'Jelajahi program baru'),
             'kartu program aktif' => strpos($html, 'id="program-aktif"'),
@@ -139,7 +147,7 @@ class DashboardUrutanHpTest extends TestCase
     {
         [$html, $xp] = $this->halaman(2);
 
-        // Satu tombol per kursus aktif (tes lama menghitung frasa ini; jangan menaruhnya di aria-label/title/teks lain).
+        // Satu tombol per kursus aktif (tes lama menghitung frasa ini; jangan menaruhnya di aria-label/title/teks lain, juga bukan di kartu ringkas).
         $this->assertSame(2, substr_count($html, 'Lanjutkan belajar'));
 
         foreach ($xp->query('//a[normalize-space()="Lanjutkan belajar"]') as $a) {
@@ -148,5 +156,40 @@ class DashboardUrutanHpTest extends TestCase
         $this->assertContains('max-md:min-h-touch', $this->kelas($this->satu($xp, '//a[normalize-space()="Tambah program"]')));
         // `min-h-touch` = 44 px (tailwind.config.js minHeight.touch); jaga nilainya.
         $this->assertMatchesRegularExpression("/touch:\s*'44px'/", file_get_contents(base_path('tailwind.config.js')));
+    }
+
+    public function test_kartu_ringkas_kelas_prioritas_hanya_di_hp_dengan_judul_progres_dan_tombol_44px(): void
+    {
+        [$html, $xp] = $this->halaman(2);
+
+        $kartu = $this->satu($xp, '//*[@data-kelas-ringkas]');
+        $this->assertContains('md:hidden', $this->kelas($kartu), 'Kartu ringkas hanya untuk HP; desktop tidak berubah.');
+
+        // Kelas yang sama dengan "Langkah berikutnya" ($nextCourse): tombolnya menuju kelas yang sama.
+        $tautan = $xp->query('.//a', $kartu);
+        $this->assertSame(1, $tautan->length, 'Satu tombol di kartu ringkas.');
+        $tombol = $tautan->item(0);
+        $prioritas = $this->satu($xp, '//a[normalize-space()="Buka kelas prioritas"]');
+        $this->assertSame($prioritas->getAttribute('href'), $tombol->getAttribute('href'));
+        $this->assertMatchesRegularExpression('~/courses/kursus-aktif-[12]/learn$~', $tombol->getAttribute('href'));
+
+        $this->assertSame('Lanjutkan kelas', trim($tombol->textContent));
+        $this->assertContains('min-h-touch', $this->kelas($tombol), 'Tombol di kartu ringkas >= 44 px.');
+        $this->assertStringContainsString('Kelas prioritas', $kartu->textContent);
+        $this->assertMatchesRegularExpression('/\b\d+%/', $kartu->textContent, 'Progres kelas tampil.');
+        $this->assertMatchesRegularExpression('/Kursus Aktif [12]/', $kartu->textContent, 'Judul kelas tampil.');
+
+        // Frasa yang dihitung tes lama tidak boleh muncul di kartu ringkas (EnrollmentRenewalWindowTest: tepat satu per kursus).
+        $this->assertStringNotContainsString('Lanjutkan belajar', $kartu->textContent);
+        $this->assertSame(2, substr_count($html, 'Lanjutkan belajar'));
+    }
+
+    public function test_tanpa_kelas_aktif_kartu_ringkas_tidak_tampil_dan_ajakan_menjelajah_tetap_ada(): void
+    {
+        [$html] = $this->halaman(0);
+
+        $this->assertStringNotContainsString('data-kelas-ringkas', $html);
+        $this->assertStringContainsString('Belum ada program aktif', $html);
+        $this->assertStringContainsString('Jelajahi program', $html);
     }
 }
