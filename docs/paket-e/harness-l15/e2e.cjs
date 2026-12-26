@@ -569,12 +569,19 @@ const tangkap = async (page, nama) => { if (SHOTS) await page.screenshot({ path:
             };
         }, hero ? 'hero' : 'card');
 
+        // Audit mutasi (H3, H4): hero dan kartu ponsel dua salinan pemutar; pada tiap viewport tepat SATU yang terlihat (display:none pada yang lain).
+        const pemutarTerlihat = (page) => page.evaluate(() => [...document.querySelectorAll('button[data-preview-open]')].filter((b) => {
+            const r = b.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden' && b.getClientRects().length > 0;
+        }).length);
+
         // Judul pendek (KS): label lengkap, tidak terpotong. Judul 150 karakter (KL): terpotong CSS, tetap di dalam kotak, teks DOM = aria-label.
         for (const [kode, terpotong] of [['KS', false], ['KL', true]]) {
             const p = await bukaPublik(browser, kode, { w: 1440, h: 900 });
             const judul = peta[kode].pelajaran[0].judul;
             const r = await ukur(true)(p.page);
             check(`F ${kode} hero 1440: tidak ada elemen/teks di atas gambar selain tombol (judul tidak bertumpuk)`, r.anakSelainTombol === 0 && r.teksDiLuarTombol === 0, JSON.stringify(r));
+            check(`F ${kode} 1440: TEPAT SATU pemutar terlihat (hero; salinan kartu ponsel tersembunyi)`, (await pemutarTerlihat(p.page)) === 1);
             check(`F ${kode} hero: label bawah = "Putar: {judul}" dan aria-label SAMA PERSIS`, r.tampil === `Putar: ${judul}` && r.aria === r.tampil && r.teks === r.tampil, `${r.aria} | ${r.tampil}`);
             check(`F ${kode} hero: judul ${terpotong ? 'panjang dipotong CSS (elipsis) tetapi tetap di dalam kotak' : 'pendek tidak terpotong'}`, r.terpotong === terpotong && r.kapsulDiDalamKotak, `terpotong=${r.terpotong}`);
             check(`F ${kode} hero: target >= 44 px (kapsul ${r.tinggiKapsul}, tombol ${r.tinggiTombol})`, r.tinggiKapsul >= 44 && r.tinggiTombol >= 44);
@@ -608,6 +615,7 @@ const tangkap = async (page, nama) => { if (SHOTS) await page.screenshot({ path:
         for (const kode of ['KS', 'KL']) {
             const p = await bukaPublik(browser, kode, { w: 390, h: 844 });
             const r = await ukur(false)(p.page);
+            check(`F ${kode} 390: TEPAT SATU pemutar terlihat (kartu ponsel; hero desktop tersembunyi)`, (await pemutarTerlihat(p.page)) === 1);
             check(`F ${kode} kartu 390: label dan aria-label "Putar pratinjau kelas" (tanpa judul)`, r.tampil === 'Putar pratinjau kelas' && r.aria === 'Putar pratinjau kelas' && r.teks === 'Putar pratinjau kelas', `${r.aria} | ${r.tampil}`);
             check(`F ${kode} kartu 390: tidak ada elemen/teks di atas gambar selain tombol; kapsul ${r.tinggiKapsul} px, tombol ${r.tinggiTombol} px`, r.anakSelainTombol === 0 && r.teksDiLuarTombol === 0 && r.tinggiKapsul >= 44 && r.tinggiTombol >= 44);
             check(`F ${kode} kartu 390: tidak ada luapan horizontal halaman`, !(await p.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
