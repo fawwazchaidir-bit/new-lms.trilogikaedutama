@@ -8,15 +8,17 @@ Diukur di sandbox: Chromium + Playwright, PHP 8.3, MariaDB 10.11, data uji harne
 
 | Ukuran | `inp<16` | `noname` | `clip` | `<24` | `<44` | doc > layar | galat JS |
 |---|---|---|---|---|---|---|---|
-| 320x568 | 85 -> **0** | 92 -> 21 | 66 -> 79 (a) | 104 -> 88 | 347 -> 293 | 0 -> 0 | 1 -> 1 (b) |
-| 360x640 | 85 -> **0** | 92 -> 21 | 25 -> 24 | 104 -> 88 | 349 -> 296 | 0 -> 0 | 1 -> 1 (b) |
-| 390x844 | 85 -> **0** | 92 -> 21 | 12 -> 11 | 104 -> 88 | 352 -> 299 | 0 -> 0 | 1 -> 1 (b) |
-| 640x360 | 85 -> **0** | 90 -> 19 | 4 -> 3 | 110 -> 94 | 377 -> 324 | 0 -> 0 | 1 -> 1 (b) |
-| 1440x900 | 85 -> 85 (desktop tetap) | 63 -> 15 | 2 -> 2 | 178 -> 177 | 585 -> 567 | 0 -> 0 | 1 -> 1 (b) |
+| 320x568 | 85 -> **0** | 92 -> 16 | 66 -> 52 (a) | 104 -> 88 | 347 -> 294 | 0 -> 0 | 1 -> 1 (b) |
+| 360x640 | 85 -> **0** | 92 -> 16 | 25 -> 18 | 104 -> 88 | 349 -> 296 | 0 -> 0 | 1 -> 1 (b) |
+| 390x844 | 85 -> **0** | 92 -> 16 | 12 -> 10 | 104 -> 88 | 352 -> 299 | 0 -> 0 | 1 -> 1 (b) |
+| 640x360 | 85 -> **0** | 90 -> 14 | 4 -> 3 | 110 -> 94 | 377 -> 324 | 0 -> 0 | 1 -> 1 (b) |
+| 1440x900 | 85 -> 85 (desktop tetap) | 63 -> 10 | 2 -> 2 | 178 -> 177 | 585 -> 584 (c) | 0 -> 0 | 1 -> 1 (b) |
 
-(a) hanya halaman admin yang MEMANG sudah terpotong (Edit Kursus 22 -> 35, Post-Test 13 -> 14): isian 16 px lebih lebar secara intrinsik di 320 px; di 360 px ke atas tidak bertambah. Perbaikan tata letaknya milik L-16d (baris `flex` tanpa `min-w-0`).
+(Angka sesudah = putaran akhir sesudah tinjauan, audit 41 halaman x 5 ukuran pada server yang sama.)
+(a) Putaran pertama menemukan `clip` 66 -> 79 di 320 px: isian 16 px lebih lebar secara intrinsik dan mendorong formulir admin (Edit Kursus tab Program, Post-Test) melewati tepi kanan. Dibetulkan sesudah tinjauan (reset `fieldset { min-width: 0 }` di bawah lg, `grid-cols-1`, `min-w-0`/`max-w-full` pada dua kontrol): kini 52, di BAWAH keadaan sebelum L-16c (66), dan isian yang melewati layar di 320 dan 360 px = 0. Penataan ulang halaman admin selebihnya tetap milik L-16d.
 (b) `Sortable is not defined` di Kurikulum admin: CDN diblokir di sandbox; sama dengan sebelum.
-`noname` sisa 21 di 360x640: kerangka kelas (12, L-16a), tombol bagikan validasi sertifikat (5, bagian B), empat tautan di `<details>` tertutup (positif palsu harness: `innerText` kosong karena `content-visibility`). `<44` turun terutama karena hamburger, lonceng, dan CTA 44 px; sisanya ikon sosial/logo 40 px (di atas minimum 24 px) dan kolom isian 38-42 px (bukan aksi).
+(c) Sebelumnya 567: lonceng notifikasi melebar 40 -> 44 px di desktop (padding tanpa awalan breakpoint, menggeser lencana 2 px bila ada notifikasi belum dibaca). Dikembalikan ke 40 px di desktop; 44 px hanya di bawah lg.
+`noname` sisa 16 di 360x640: kerangka kelas (10, L-16a) dan enam tautan di `<details>` tertutup (positif palsu harness: `innerText` kosong karena `content-visibility`). `<44` turun terutama karena hamburger, lonceng, dan CTA 44 px; sisanya ikon sosial/logo 40 px (di atas minimum 24 px), tombol "Menu akun" 32 px (usul S21) dan kolom isian 38-42 px (bukan aksi).
 
 ## Butir 1: tinggi layar dan preloader
 
@@ -27,15 +29,18 @@ Diukur di sandbox: Chromium + Playwright, PHP 8.3, MariaDB 10.11, data uji harne
 
 `inp<16` 85 -> 0 di empat ukuran HP. Selektor sederhana di `@layer base` hanya menurunkannya ke 24 (utilitas `text-sm` mengalahkan `select`/`textarea`), maka selektor ditinggikan (`:is(...)` + `:not([hidden])`). Desktop: isian `text-sm` di Edit Kursus tetap **14 px** di 1024, 1280, 1440; di 1023 menjadi 16 px; kotak centang 16x16 tidak berubah.
 
-## Butir 6: dashboard HP (posisi y kartu `#program-aktif` pada layar pertama)
+## Butir 6: dashboard HP (layar pertama)
 
-| Layar | Sebelum | Sesudah |
-|---|---|---|
-| 360x640 | 763 (tak terlihat) | **323** (317 px kartu terlihat) |
-| 390x844 | 709 | **301** (543 px terlihat) |
-| 640x360 | 514 | **278** |
+Putaran pertama hanya memakai `order` (kartu "Program aktif" naik ke y=323), tetapi tombol "Lanjutkan belajar" kursus pertama tetap di y=1091 (layar 640): kartu kursus setinggi ±730 px karena thumbnail persegi dikunci `DashboardThumbnailPersegiTest` (L-12). Tinjauan menilai butir 6 belum terpenuhi. Perbaikan: kartu ringkas "Kelas prioritas" khusus HP tepat sesudah sapaan (judul kelas, progres, tombol "Lanjutkan kelas" 44 px; `$nextCourse` yang sama dengan "Langkah berikutnya"; isi lama tidak dihapus).
 
-Tombol "Lanjutkan belajar" kursus pertama: 1527 -> 1091 (360x640), 1381 -> 977 (390x844): **tetap di bawah lipatan** (kartu kursus setinggi ±730 px di HP; memadatkannya menyentuh kotak thumbnail yang dikunci tes L-12; usul S7). Urutan Tab: 15 dari 25 (sama seperti sebelumnya, DOM tidak berubah). Desktop: header 105-391, angka 198-282, tombol 314-358, kartu 531-807, "Lanjutkan belajar" 749-785, Tab 17/27: **identik**.
+| Layar | Tombol belajar, sebelum (`9cdaef5`) | Tombol "Lanjutkan kelas" sesudah (y atas-bawah) | Terlihat penuh? | `#program-aktif` sebelum -> sesudah |
+|---|---|---|---|---|
+| 320x568 | 1583 (tak terlihat) | 499-543 | ya | 799 -> 591 |
+| 360x640 | 1527 | **463-507** | **ya** | 763 -> 555 |
+| 390x844 | 1381 | 441-485 | ya | 709 -> 533 |
+| 640x360 (lanskap) | 994 | 388-432 | tidak (layar hanya 360 px tinggi) | 514 -> 480 |
+
+Tombol "Lanjutkan belajar" per kursus (di kartu "Program aktif") tidak berubah: tetap di bawah lipatan, tetap tepat satu per kursus (dijaga `EnrollmentRenewalWindowTest`). Teks tombol kartu ringkas SENGAJA "Lanjutkan kelas", bukan "Lanjutkan belajar", karena tes lama menghitung frasa itu. Urutan DOM = urutan visual untuk sapaan dan kartu ringkas; tombol aksi dan kotak angka tetap di DOM sebelum "Program aktif" tetapi tampil sesudahnya di HP (dampak urutan Tab: lihat D8 di dokumen utama; tautan "Lewati ke daftar program aktif" tetap pertama). Desktop: kartu ringkas `display: none` (md:hidden); tata letak identik (0 piksel beda di 1440/1280/1024).
 
 ## Desktop (>= 1024 px) tidak berubah
 
@@ -43,8 +48,8 @@ Selisih piksel (toleransi 0) SEBELUM vs SESUDAH, 41 halaman x 1440x900/1280x800/
 
 ## Tes dan harness
 
-- Tes baru bagian A: `tests/Feature/Mobile/{IdentitasSitus,TinggiLayarDanPreloader,AturanIsianHp,PapanKetikDanAutocomplete,DashboardUrutanHp,TautanAboutNavbar,NamaAksesibelTombolIkon}Test.php` (40 metode); tiap berkas diuji dengan mutasi (melepas satu perubahan membuat tesnya gagal).
-- `docs/paket-e/harness-l16c/e2e.cjs` kelompok A: 90 lulus, 0 gagal.
+- Tes baru bagian A: `tests/Feature/Mobile/{IdentitasSitus,TinggiLayarDanPreloader,AturanIsianHp,PapanKetikDanAutocomplete,DashboardUrutanHp,TautanAboutNavbar,NamaAksesibelTombolIkon}Test.php` (47 metode sesudah tinjauan); tiap berkas diuji dengan mutasi (melepas satu perubahan membuat tesnya gagal).
+- `docs/paket-e/harness-l16c/e2e.cjs` kelompok A: 102 lulus, 0 gagal (90 sebelum tinjauan; ditambah kartu ringkas, `aria-expanded`, sidebar admin, batas preloader di layout admin).
 - Tes lama terarah (layout, navbar, dashboard, profil, daftar/masuk, favicon, kewenangan, sertifikat, manifest build): 1208 lulus di MariaDB dan MySQL 8 pada kedua DB. Satu kegagalan `LocaleIndonesiaTest::test_pagination_navigation_is_indonesian` muncul hanya bila tes itu dijalankan tepat sesudah folder `Kewenangan` dalam satu proses; **terbukti sama pada salinan `9cdaef5` tanpa perubahan** (kebocoran status antar tes yang sudah ada, tidak tampak dalam urutan suite penuh).
 
 Tangkapan layar (kiri sebelum, kanan sesudah): `a-dashboard-hp-360x640-sebelum-sesudah.jpg`, `a-dashboard-hp-390x844-sebelum-sesudah.jpg`, `a-masuk-hp-390x844-sebelum-sesudah.jpg`, `a-profil-hp-390x844-sebelum-sesudah.jpg`. Gambar sampul kursus tampak rusak karena fixture memakai URL Unsplash yang diblokir sandbox.
