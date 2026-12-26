@@ -20,6 +20,26 @@
         @apply ring-4 ring-maroon-300;
     }
 
+    /* L-16c (T12): iPhone memperbesar halaman sendiri saat isian berhuruf < 16 px mendapat fokus. Di bawah lg semua isian teks >= 16 px
+       lewat SATU aturan; desktop (>= 1024 px) tidak tersentuh. Selektor sengaja ditinggikan (:is() + :not([hidden]) = 0,2,1): di Tailwind 3
+       aturan @layer base hanya dipindah ke posisi @tailwind base, sehingga utilitas text-sm/text-xs (0,1,0) mengalahkan selektor elemen
+       biasa (0,0,1) pada select dan textarea walau terbit lebih dulu (terukur: tanpa ini 24 isian masih 14 px; dengan ini 0).
+       Dikecualikan: kotak centang, radio, rentang, warna, berkas, tersembunyi, gambar, dan tombol (bukan isian teks).
+       Catatan: :is() sendiri sudah (0,1,1) dan cukup untuk mengalahkan .text-sm; :not([hidden]) menambah (0,1,0) sebagai cadangan terhadap
+       varian bersyarat seperti focus:text-sm (0,2,0). */
+    @media (max-width: 1023.98px) {
+        :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="image"], [type="submit"], [type="button"], [type="reset"]), select, textarea):not([hidden]) {
+            font-size: 16px;
+        }
+
+        /* Tinjauan L-16c: isian 16 px lebih lebar secara intrinsik, dan <fieldset> membawa min-width: min-content dari peramban, sehingga satu
+           isian lebar melebarkan seluruh fieldset melewati layar 320 px (Edit Kursus, tab Program: lima isian terpotong oleh <main
+           overflow-x-hidden> dan tidak terjangkau). Reset klasik, hanya di bawah lg (desktop tidak tersentuh). */
+        fieldset {
+            min-width: 0;
+        }
+    }
+
     /* Reduced Motion Support */
     @media (prefers-reduced-motion: reduce) {
         * {
@@ -347,4 +367,78 @@ section {
     .consent-banner {
         bottom: var(--buy-bar-offset, 0px);
     }
+}
+
+
+/* L-16a: kerangka kelas di HP. --kelas-header = tinggi header kelas yang MENEMPEL di atas layar. Bar waktu tes menempel TEPAT di bawahnya
+   lewat top-[var(--kelas-header)]. Dari lg ke atas header tidak menempel (0); pada HP miring (tinggi <= 500px) header juga tidak
+   menempel, jadi 0. */
+@layer base {
+    :root {
+        --kelas-header: 52px;
+    }
+
+    @media (min-width: 1024px) {
+        :root {
+            --kelas-header: 0px;
+        }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+        :root {
+            --kelas-header: 0px;
+        }
+    }
+}
+
+/* L-16a: tinggi minimum pembungkus kelas di bawah lg. vh sebagai cadangan, dvh (tinggi layar yang terlihat, tanpa bilah browser) bila
+   didukung. Utilitas min-h-screen dan min-h-[100dvh] TIDAK boleh dipasang bersama: di CSS hasil build min-h-screen terbit SESUDAH
+   min-h-[100dvh], sehingga vh menang dan dvh sia-sia. Karena itu dipakai satu kelas ini. */
+@media not all and (min-width: 1024px) {
+    .kelas-wadah {
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+}
+
+/* L-16a: HP miring. Dibatasi di bawah lg supaya desktop tidak berubah. Aturan ditulis di luar @layer dan memakai awalan `body` (spesifisitas
+   lebih tinggi dari satu kelas): utilitas bervarian seperti max-lg:sticky terbit SESUDAH CSS biasa di berkas hasil build, jadi urutan saja
+   tidak cukup untuk mengalahkannya (diukur: tanpa awalan, bar bawah tetap sticky di HP miring). */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+
+    /* Header dan bar bawah tidak menempel: pada tinggi 360px keduanya akan memakan seperlima layar. */
+    body .kelas-header,
+    body .kelas-bar-bawah {
+        position: static;
+    }
+
+    /* Video tidak lebih tinggi dari layar. Rasio 16:9 dijaga lewat LEBAR (max-height pada elemen ber-aspect-ratio yang lebarnya tetap
+       100% akan merusak rasio), dan video di tengah. */
+    body .kelas-video {
+        width: min(100%, calc(100dvh * 16 / 9));
+        max-width: none;
+        max-height: 100dvh;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* L-16a (3.5): pilihan jawaban Pre-Test/Post-Test yang baru disentuh tampak terpilih SEKETIKA, tanpa menunggu server. Kelas dipasang Alpine
+   (state `p` di akar pemutar) dan dibuang begitu permintaan selectOption-nya dibalas; sesudah itu kelas dari server yang berlaku.
+   Sengaja di luar @layer dan memakai !important: harus mengalahkan kelas server (bg-gray-50, border-gray-200, ...) yang berspesifisitas sama,
+   termasuk kelas "terpilih" lama dari server pada pilihan yang baru ditinggalkan. */
+.opsi-dipilih {
+    @apply bg-indigo-100 border-2 border-indigo-500 text-indigo-800 !important;
+}
+
+.opsi-dipilih .opsi-bulat {
+    @apply bg-indigo-500 border-indigo-500 text-white !important;
+}
+
+.opsi-lain {
+    @apply bg-gray-50 border border-gray-200 text-gray-700 !important;
+}
+
+.opsi-lain .opsi-bulat {
+    @apply bg-transparent border-gray-300 !important;
 }

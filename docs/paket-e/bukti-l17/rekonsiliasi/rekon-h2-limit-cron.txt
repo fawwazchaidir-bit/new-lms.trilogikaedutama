@@ -1,0 +1,36 @@
+# rekon h2-limit-cron | app=sesudah mode=fake cache=file | artisan transactions:reconcile --execute --yes --days=3 --limit=3 --delay-ms=0 --ringkas
+# env: MAIL_MAILER=log RECONCILE_NOTIFY_EMAIL=peninjau-uji@contoh.test FMS_REVIEW_NOTIFY_EMAIL=(kosong)
+# kode keluar: 0   waktu: 243 ms
+# probe: kueri total=7 per-verb={"select":7} http_keluar=4 (gagal 0, jawaban {"200":3,"404":1})
+# DB sebelum: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB sesudah: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB berubah: TIDAK
+# --- stdout ---
+2026-12-26 21:52 WIB reconcile: diperiksa=4 lunas-cocok-diterapkan=0 lunas-selisih=0 lunas-ganda=2 pending=1 ditutup=0 tidak-ditemukan=1 galat=0 terpotong=ya
+
+
+# --- log baru (midtrans.reconcile.*): 2 baris ---
+[2026-12-26 14:52:08] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"TRX-01MART6TFPYDVPE6FPTBB5QTZ2","kategori":"lunas-ganda"}
+[2026-12-26 14:52:08] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"--limit=3","kategori":"terpotong"}
+# --- email terkirim (MAIL_MAILER=log): 1; dari peringatan rekonsiliasi: 1 ---
+## email 1 (PERINGATAN REKONSILIASI)
+To: peninjau-uji@contoh.test
+Subject: Rekonsiliasi Midtrans: 1 transaksi perlu perhatian
+--- isi (teks) ---
+Rekonsiliasi Midtrans perlu perhatian
+Laravel
+Sistem Manajemen Pembelajaran
+1 transaksi perlu perhatian
+Ditemukan oleh pemeriksaan otomatis terhadap Midtrans (jaring pengaman per jam). Peringatan yang sama untuk kode yang sama dikirim paling banyak sekali sehari.
+TRX-01MART6TFPYDVPE6FPTBB5QTZ2
+Beberapa kode satu transaksi lunas (uang masuk dua kali): tinjau manual
+(lunas-ganda)
+--limit=3
+Pemeriksaan per jam terpotong: transaksi pending melebihi batas --limit, jadi yang TERTUA tidak diperiksa. Naikkan --limit pada baris cron (paling banyak 500) atau periksa manual (dry-run --days=3)
+(terpotong)
+Buka Pembayaran
+Cari kode di halaman itu untuk rincian dan tindakannya. Data pembeli sengaja tidak dimuat di email ini.
+Tautan: http://127.0.0.1:8248/admin/transactions
+Email ini dikirim otomatis ke alamat yang diatur di RECONCILE_NOTIFY_EMAIL (atau FMS_REVIEW_NOTIFY_EMAIL bila itu kosong). Kosongkan keduanya untuk mematikannya.
+Jika ada pertanyaan, hubungi kami di <alamat>
+© 2026 Laravel. Semua hak dilindungi.

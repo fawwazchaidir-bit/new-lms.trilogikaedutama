@@ -1,0 +1,4 @@
+390x844 {"adaKotak":true,"kelasSpan":"","kotakKanan":362,"spanKanan":426,"teksKananMaks":426,"meluap":true,"halamanBisaDigeser":false}
+360x740 {"adaKotak":true,"kelasSpan":"","kotakKanan":332,"spanKanan":426,"teksKananMaks":426,"meluap":true,"halamanBisaDigeser":false}
+768x1024 {"adaKotak":true,"kelasSpan":"","kotakKanan":740,"spanKanan":723,"teksKananMaks":723,"meluap":false,"halamanBisaDigeser":false}
+1440x900 {"adaKotak":true,"kelasSpan":"","kotakKanan":1412,"spanKanan":1395,"teksKananMaks":1311,"meluap":false,"halamanBisaDigeser":false}

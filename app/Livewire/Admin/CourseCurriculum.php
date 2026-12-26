@@ -9,6 +9,7 @@ use App\Models\Lesson;
 use App\Models\PostTestQuestion;
 use App\Rules\YoutubeUrl;
 use App\Support\PostTestArchiveSchema;
+use App\Support\ProgramPage;
 use App\Support\RichText;
 use App\Support\YouTube;
 use Illuminate\Validation\ValidationException;
@@ -638,6 +639,87 @@ class CourseCurriculum extends Component
         return view('livewire.admin.course-curriculum', [
             'quizBankSize' => $editingLesson?->questions_count ?? 0,
             'moduleQuestionCounts' => $this->moduleQuestionCounts($this->course->modules->pluck('id')->all()),
+            'pratinjau' => $this->pratinjauProgram(),
         ])->layout('layouts.admin');
+    }
+
+    /**
+     * L-15: video yang tayang sebagai pratinjau di halaman program, dari mana sumbernya, dan catatan untuk modal pelajaran.
+     *
+     * Dihitung ulang di SETIAP render() dan dikirim sebagai variabel view, BUKAN disimpan di properti publik: properti publik terlihat
+     * dan bisa diubah dari browser, dan bisa basi. Karena render() selalu jalan sesudah saveLesson/deleteLesson/updateLessonOrder/
+     * moveLesson*, kotak keterangan dan lencana ikut segar tanpa muat ulang halaman. Memakai modul + pelajaran yang sudah dimuat
+     * render() (kolom isi ikut), jadi tanpa kueri tambahan. Aturan pemilihan sama persis dengan halaman publik (ProgramPreviewSource).
+     *
+     * @return array{sumber: array|null, introTerisi: bool, introTidakSah: bool, tayangLessonId: int|null, modal: array{perkenalan: bool, bukanYoutube: bool, lebihAwal: string|null}}
+     */
+    protected function pratinjauProgram(): array
+    {
+        $modules = $this->course->modules;
+        $sumber = ProgramPage::sumberPratinjau($this->course, $modules);
+        $dariPelajaran = ($sumber['sumber'] ?? null) === 'pelajaran';
+        $dariPerkenalan = ($sumber['sumber'] ?? null) === 'perkenalan';
+        $introTerisi = trim((string) $this->course->intro_video_url) !== '';
+
+        return [
+            'sumber' => $sumber,
+            'introTerisi' => $introTerisi,
+            'introTidakSah' => $introTerisi && ! $dariPerkenalan,
+            'tayangLessonId' => $dariPelajaran ? $sumber['lesson_id'] : null,
+            'modal' => [
+                'perkenalan' => $dariPerkenalan,
+                'bukanYoutube' => $this->pelajaranBukanYoutube(),
+                'lebihAwal' => $dariPelajaran ? $this->pratinjauLebihAwal($modules, $sumber) : null,
+            ],
+        ];
+    }
+
+    /**
+     * Mengikuti isian formulir SAAT INI: jenis dan sumber video langsung (wire:model.live), tautan menyusul saat blur. Pelajaran baru
+     * bertipe video + tautan yang masih kosong tidak diberi catatan (YoutubeUrl memaksa tautan YouTube yang sah saat disimpan).
+     */
+    private function pelajaranBukanYoutube(): bool
+    {
+        return $this->lessonType !== 'video'
+            || $this->lessonVideoSource !== 'url'
+            || (trim((string) $this->lessonContent) !== '' && YouTube::id((string) $this->lessonContent) === null);
+    }
+
+    /**
+     * Judul pelajaran yang tayang bila ia LEBIH AWAL di silabus daripada pelajaran yang sedang dibuka di modal (pelajaran baru dianggap
+     * di ujung modul yang dipilih), selain itu null. Pelajaran yang sedang dibuka sendiri yang tayang = null.
+     *
+     * @param  \Illuminate\Support\Collection<int, CourseModule>  $modules
+     * @param  array{lesson_id: int|null, judul: string}  $tayang
+     */
+    private function pratinjauLebihAwal($modules, array $tayang): ?string
+    {
+        if ($tayang['lesson_id'] === null || $tayang['lesson_id'] === (int) $this->lessonId) {
+            return null;
+        }
+
+        // Posisi = [indeks modul, indeks pelajaran] menurut urutan silabus yang sama dengan pemilihan.
+        $posisiTayang = $posisiSaya = null;
+
+        foreach ($modules->values() as $m => $module) {
+            if ($this->lessonId === null && (int) $this->activeModuleId === (int) $module->id) {
+                $posisiSaya = [$m, PHP_INT_MAX];
+            }
+
+            foreach ($module->lessons->values() as $l => $lesson) {
+                if ((int) $lesson->id === $tayang['lesson_id']) {
+                    $posisiTayang = [$m, $l];
+                }
+                if ($this->lessonId !== null && (int) $lesson->id === (int) $this->lessonId) {
+                    $posisiSaya = [$m, $l];
+                }
+            }
+        }
+
+        if ($posisiTayang === null || $posisiSaya === null) {
+            return null;
+        }
+
+        return ($posisiTayang[0] <=> $posisiSaya[0] ?: $posisiTayang[1] <=> $posisiSaya[1]) < 0 ? $tayang['judul'] : null;
     }
 }

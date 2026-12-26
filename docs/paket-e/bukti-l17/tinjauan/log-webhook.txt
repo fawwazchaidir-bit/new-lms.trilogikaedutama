@@ -1,0 +1,16 @@
+# Notifikasi bertanda tangan BENAR ke server uji (DB sementara, API Midtrans tidak terjangkau): jawaban
+payment_notif_test_G123456789_abcdef01               -> {"message":"Ignored: not an LMS order"} [HTTP 200]
+ORD-2026-0001                                        -> {"message":"Ignored: not an LMS order"} [HTTP 200]
+BUDI-SANTOSO-081234567890                            -> {"message":"Ignored: not an LMS order"} [HTTP 200]
+trx-01m9qfj5ascg3r8n36b96af6dp                       -> {"message":"Ignored: not an LMS order"} [HTTP 200]
+TRX-1793278988-474-P1793279000-P1793279999-P1793280001 -> {"message":"Ignored: not an LMS order"} [HTTP 200]
+TRX-01M9QFJ5ASCG3R8N36B96AF6DP                       -> {"message":"Transaction not found"} [HTTP 404]
+trx-01m9qfj5ascg3r8n36b96af6dp                       -> {"message":"Ignored: not an LMS order"} [HTTP 200]
+
+# Log LMS (storage/logs/laravel.log), hanya baris Midtrans webhook, diringkas satu baris per entri
+local.INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"payment_notif_test_","panjang":38,"ref":"76499c48631c"}
+local.INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"ORD-","panjang":13,"ref":"39cde477ed1c"}
+local.INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":25,"ref":"58100702b0de"}
+local.WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":30,"ref":"4303caca403a"}
+local.WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":54,"ref":"93586aed3986"}
+local.WARNING: Midtrans webhook: transaksi tidak ditemukan {"order_id":"TRX-01M9QFJ5ASCG3R8N36B96AF6DP"}

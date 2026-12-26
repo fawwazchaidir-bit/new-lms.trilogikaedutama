@@ -17,8 +17,12 @@ use Tests\TestCase;
 
 /**
  * Paket E (E20): flyer di kartu beli halaman program. Satu <img>, atribut yang mencegah CLS dan tidak merusak LCP, klik membuka
- * berkas asli, urutan ponsel (flyer sesudah tombol beli dan manfaat) dan desktop (lg:order-first), tombol "Pratinjau Kelas" di
- * bawah flyer, tanpa flyer = tanpa elemen, serta checkout dan daftar kursus yang tetap memakai thumbnail.
+ * berkas asli, urutan ponsel (flyer sesudah tombol beli dan manfaat) dan desktop (lg:order-first), tanpa flyer = tanpa elemen,
+ * serta checkout dan daftar kursus yang tetap memakai thumbnail.
+ *
+ * L-14: video pratinjau pindah ke hero (desktop) dan ke sesudah tombol beli (ponsel), jadi blok flyer tidak lagi memuat tombol
+ * "Pratinjau Kelas" dan kartu tanpa flyer tidak lagi diawali poster. Dua tes yang mengunci perilaku lama itu diganti di bawah
+ * (daftar dan alasannya: docs/paket-e/L14-VIDEO-PRATINJAU-HERO.md); pengujian pemutar baru ada di ProgramPreviewPlayerTest.
  */
 class ProgramFlyerViewTest extends TestCase
 {
@@ -241,8 +245,10 @@ class ProgramFlyerViewTest extends TestCase
         $this->assertCount(0, $this->nodes($html, '//*[@data-flyer or @data-flyer-block]'));
     }
 
-    public function test_tanpa_flyer_pratinjau_tetap_poster_dan_tombol_di_atas_seperti_e6(): void
+    public function test_tanpa_flyer_kartu_mulai_dari_harga_dan_pemutar_pindah_ke_hero_dan_sesudah_catatan_beli(): void
     {
+        // L-14: menggantikan test_tanpa_flyer_pratinjau_tetap_poster_dan_tombol_di_atas_seperti_e6 (poster + tombol di atas harga
+        // di kartu dihapus karena videonya kini tampil di hero).
         $course = $this->course();
         $this->withPreview($course);
 
@@ -250,8 +256,18 @@ class ProgramFlyerViewTest extends TestCase
 
         $this->assertCount(0, $this->nodes($html, '//*[@data-flyer-block]'));
         $this->assertCount(0, $this->nodes($html, '//*[@data-preview-compact]'));
-        $this->assertStringContainsString('https://i.ytimg.com/vi/'.self::PREVIEW_ID.'/hqdefault.jpg', $html);
-        $this->assertLessThan($this->pos($html, 'data-price'), $this->pos($html, 'data-preview-open')); // poster + tombol di atas harga
+        // Kartu langsung mulai dari harga: anak pertama <aside> memuat harga, dan tidak ada gambar atau tombol pratinjau di atasnya.
+        $this->assertCount(1, $this->nodes($html, '//aside[@aria-label="Harga dan pembelian"]/*[1]//*[@data-price]'));
+        $this->assertCount(0, $this->nodes($html, '//aside[@aria-label="Harga dan pembelian"]/*[1]//*[@data-preview-open]'));
+        $this->assertCount(0, $this->nodes($html, '//aside[@aria-label="Harga dan pembelian"]/*[1]//img'));
+        // Pemutar desktop ada di hero (di luar kartu); salinan ponsel di kartu, SESUDAH catatan beli.
+        $this->assertCount(1, $this->nodes($html, '//*[@data-preview-hero]'));
+        $this->assertCount(0, $this->nodes($html, '//aside//*[@data-preview-hero]'));
+        $this->assertCount(1, $this->nodes($html, '//aside[@aria-label="Harga dan pembelian"]//*[@data-preview-card]'));
+        $this->assertLessThan($this->pos($html, 'data-preview-card'), $this->pos($html, 'data-buy-note'));
+        // Sampul = thumbnail YouTube yang sudah ada, hanya di <source srcset> (satu per salinan).
+        $this->assertCount(2, $this->nodes($html, '//source[@srcset="https://i.ytimg.com/vi/'.self::PREVIEW_ID.'/hqdefault.jpg"]'));
+        $this->assertCount(0, $this->nodes($html, '//img[@src="https://i.ytimg.com/vi/'.self::PREVIEW_ID.'/hqdefault.jpg"]'));
     }
 
     // ------------------------------------------------------------ penempatan
@@ -285,33 +301,44 @@ class ProgramFlyerViewTest extends TestCase
         $this->assertCount(0, $this->nodes($html, '//h1/ancestor::*[contains(@class,"bg-primary")]//img[@data-flyer]'));
     }
 
-    public function test_tombol_pratinjau_di_bawah_flyer_dan_tidak_menimpanya(): void
+    public function test_blok_flyer_tidak_lagi_memuat_tombol_pratinjau_dan_pemutar_ada_di_hero_dan_kartu_ponsel(): void
     {
+        // L-14: menggantikan test_tombol_pratinjau_di_bawah_flyer_dan_tidak_menimpanya (tombol "Pratinjau Kelas" di bawah flyer
+        // dihapus; pemutar pindah ke hero desktop dan, di ponsel, ke sesudah tombol beli).
         $course = $this->course(['thumbnail' => 'thumbnails/trainer.jpg']);
         $this->withPreview($course);
 
         $html = $this->html($course);
 
         $this->flyerImg($html);
+        // Blok flyer hanya berisi tautan flyer: tanpa tombol pratinjau, tanpa pemutar, tanpa saudara lain.
+        $this->assertCount(1, $this->nodes($html, '//*[@data-flyer-block]/*'));
+        $this->assertCount(1, $this->nodes($html, '//*[@data-flyer-block]/a[@data-flyer-link]'));
+        $this->assertCount(0, $this->nodes($html, '//*[@data-flyer-block]//*[@data-preview-open or @data-preview-hero or @data-preview-card]'));
+        $this->assertStringNotContainsString('Pratinjau Kelas', $html);
+        // Tepat satu pemutar di hero (di luar kartu, hanya tampil di lg) dan satu di kartu (hanya tampil di bawah lg).
+        $hero = $this->nodes($html, '//*[@data-preview-hero]');
+        $card = $this->nodes($html, '//aside[@aria-label="Harga dan pembelian"]//*[@data-preview-card]');
+        $this->assertCount(1, $hero);
+        $this->assertCount(1, $card);
+        $this->assertCount(0, $this->nodes($html, '//aside//*[@data-preview-hero]'));
+        $this->assertContains('hidden', explode(' ', $hero[0]->getAttribute('class')));
+        $this->assertContains('lg:block', explode(' ', $hero[0]->getAttribute('class')));
+        $this->assertContains('lg:hidden', explode(' ', $card[0]->getAttribute('class')));
+        // Dua tombol putar (satu per salinan), keduanya hanya membawa ID video; pemutar tidak berada di dalam tautan flyer.
         $buttons = $this->nodes($html, '//*[@data-preview-open]');
-
-        $this->assertCount(1, $buttons);
-        $this->assertCount(1, $this->nodes($html, '//button[@data-preview-open][contains(normalize-space(.), "Pratinjau Kelas")]'));
-        // Tombol ada di blok flyer yang sama, SESUDAH gambar, dan bukan di dalam tautan flyer.
-        $this->assertCount(1, $this->nodes($html, '//*[@data-flyer-block]//*[@data-preview-open]'));
+        $this->assertCount(2, $buttons);
+        foreach ($buttons as $button) {
+            $this->assertSame('button', $button->nodeName);
+            $this->assertSame(self::PREVIEW_ID, $button->getAttribute('data-video-id'));
+        }
         $this->assertCount(0, $this->nodes($html, '//a[@data-flyer-link]//*[@data-preview-open]'));
-        $this->assertLessThan($this->pos($html, 'data-preview-open'), $this->pos($html, 'data-flyer>'));
-        // Tidak melayang di atas gambar: tanpa kelas absolute/relative-overlay, tanpa poster kedua, tanpa iframe sebelum klik.
-        $classes = explode(' ', $buttons[0]->getAttribute('class'));
-        $this->assertNotContains('absolute', $classes);
-        $this->assertCount(0, $this->nodes($html, '//*[@data-preview]//img'));
-        $this->assertStringNotContainsString('i.ytimg.com', $html);
+        // Tanpa modal dan tanpa iframe sebelum klik.
         $this->assertStringNotContainsString('<iframe', $html);
-        // Dialog dan penanda yang dipakai skrip pratinjau tetap ada (tepat satu).
-        $this->assertCount(1, $this->nodes($html, '//*[@data-preview-dialog]'));
-        $this->assertCount(1, $this->nodes($html, '//*[@data-preview-stage]'));
-        $this->assertSame(self::PREVIEW_ID, $buttons[0]->getAttribute('data-video-id'));
-        $this->assertCount(1, $this->nodes($html, '//*[@data-flyer-block]/*[@data-preview]/button[@data-preview-open]')); // anak langsung blok flyer
+        $this->assertStringNotContainsString('<dialog', $html);
+        foreach (['data-preview-dialog', 'data-preview-stage', 'data-preview-compact', 'data-preview-close'] as $penandaModal) {
+            $this->assertStringNotContainsString($penandaModal, $html);
+        }
     }
 
     public function test_peserta_yang_sudah_punya_akses_tetap_melihat_flyer(): void

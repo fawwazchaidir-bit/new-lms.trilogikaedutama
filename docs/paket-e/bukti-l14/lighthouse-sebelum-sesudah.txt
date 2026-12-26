@@ -1,0 +1,39 @@
+L-14 tahap Bukti: Lighthouse 13.9.1, ponsel (Moto G Power 412x823, DSF 1,75, CPU 4x, throttling simulasi bawaan), kategori performa saja, 5 run per kursus,
+host luar diblokir (fonts, gtm, google-analytics, facebook, youtube, ytimg), tanpa banner persetujuan, server php -S lokal tanpa opcache (tanpa internet: BUKAN angka produksi).
+SEBELUM = salinan 826df75 (port 8175), SESUDAH = worktree HEAD (port 8165), DB fixture yang sama, dijalankan BERSELANG-SELING per kursus pada mesin yang sama (beban 0,4-1,5).
+Tiap sel: median [terendah-tertinggi] dari 5 run. Bila rentang sebelum/sesudah tumpang tindih, bedanya TIDAK bermakna. Alat: tools/lh.sh (scratchpad), hasil mentah lh/bkt-*/run-N.json.
+
+== A (professional-trainer): kartu terpadat: flyer + sampul unggahan 198 KB
+  sebelum  skor 100 [99-100]  LCP 921 [915-932] ms  CLS 0 [0-0]  FCP 921 [915-932] ms  TBT 76 [56-108] ms  bobot 263 [263-263] KiB  permintaan 7 [7-7]
+           per run  LCP [915, 917, 921, 921, 932]  TBT [108, 56, 56, 76, 84]  skor [99, 100, 100, 100, 100]
+  sesudah  skor 100 [100-100]  LCP 1034 [1010-1052] ms  CLS 0 [0-0]  FCP 1034 [1010-1052] ms  TBT 0 [0-32] ms  bobot 462 [462-462] KiB  permintaan 9 [9-9]
+           per run  LCP [1010, 1048, 1034, 1016, 1052]  TBT [32, 0, 0, 0, 4]  skor [100, 100, 100, 100, 100]
+  sesudah, sampul RINGAN 58 KB (960x540, kontrol bobot): skor 100 [100-100]  LCP 930 [917-1053] ms  CLS 0 [0-0]  FCP 930 [917-1053] ms  TBT 47 [24-68] ms  bobot 325 [325-325] KiB
+           per run  LCP [1053, 1023, 917, 917, 930]
+
+== C1 (kelas-c1-tanpa-video-dengan-flyer): tanpa video, flyer dari thumbnail (kontrol "tidak berubah")
+  sebelum  skor 100 [100-100]  LCP 1427 [1426-1733] ms  CLS 0 [0-0]  FCP 844 [828-857] ms  TBT 23 [0-34] ms  bobot 236 [236-236] KiB  permintaan 7 [7-7]
+           per run  LCP [1729, 1427, 1426, 1426, 1733]  TBT [32, 16, 34, 0, 23]  skor [100, 100, 100, 100, 100]
+  sesudah  skor 100 [92-100]  LCP 1430 [1428-1801] ms  CLS 0 [0-0]  FCP 773 [765-846] ms  TBT 30 [4-349] ms  bobot 237 [237-237] KiB  permintaan 7 [7-7]
+           per run  LCP [1801, 1429, 1431, 1430, 1428]  TBT [34, 4, 27, 30, 349]  skor [100, 100, 100, 100, 92]
+
+== A2 (professional-trainer-mockup): meniru mockup: flyer + sampul unggahan 198 KB
+  sebelum  skor 100 [99-100]  LCP 1577 [1575-1957] ms  CLS 0 [0-0]  FCP 922 [913-1021] ms  TBT 51 [0-94] ms  bobot 255 [255-255] KiB  permintaan 7 [7-7]
+           per run  LCP [1585, 1576, 1575, 1577, 1957]  TBT [39, 94, 51, 64, 0]  skor [100, 99, 100, 100, 99]
+  sesudah  skor 96 [95-96]  LCP 2851 [2777-2910] ms  CLS 0 [0-0]  FCP 1015 [957-1036] ms  TBT 36 [0-45] ms  bobot 453 [453-453] KiB  permintaan 9 [9-9]
+           per run  LCP [2910, 2851, 2777, 2777, 2855]  TBT [40, 22, 36, 0, 45]  skor [95, 96, 96, 96, 96]
+  sesudah, sampul RINGAN 58 KB (960x540, kontrol bobot): skor 100 [99-100]  LCP 1728 [1726-2026] ms  CLS 0 [0-0]  FCP 937 [928-1028] ms  TBT 36 [29-39] ms  bobot 317 [317-317] KiB
+           per run  LCP [1728, 1726, 1730, 1726, 2026]
+
+== B (kelas-b-video-tanpa-flyer): video tanpa flyer; sampul i.ytimg.com DIBLOKIR di Lighthouse (tidak terukur)
+  sebelum  skor 100 [100-100]  LCP 836 [762-862] ms  CLS 0 [0-0]  FCP 836 [762-862] ms  TBT 22 [0-84] ms  bobot 194 [194-194] KiB  permintaan 7 [7-7]
+           per run  LCP [845, 836, 862, 762, 765]  TBT [20, 0, 22, 84, 57]  skor [100, 100, 100, 100, 100]
+  sesudah  skor 100 [100-100]  LCP 851 [840-855] ms  CLS 0 [0-0]  FCP 851 [840-855] ms  TBT 18 [0-24] ms  bobot 198 [198-198] KiB  permintaan 8 [8-8]
+           per run  LCP [851, 855, 840, 845, 851]  TBT [18, 24, 18, 0, 0]  skor [100, 100, 100, 100, 100]
+
+Catatan: elemen LCP SEBELUM/SESUDAH dan rinciannya ada di ringkasan.json tiap label. Kolom "permintaan" sesudah +2 pada A/A2: +1 sampul (jaringan nyata) dan +1 GIF data URI
+(dihitung Lighthouse, 0 byte, tanpa jaringan); pada B hanya GIF (sampul i.ytimg.com diblokir pada kedua kondisi). Dokumen HTML +3,8 KB (dua salinan pemutar), CSS +1 KB.
+A: elemen LCP tetap paragraf subjudul (teks), tetapi FCP/LCP bergeser ~+110 ms dan konsisten di 5 run; dengan sampul 58 KB kembali setara sebelum, jadi pergeseran bergantung pada bobot
+sampul (mekanisme dugaan, tidak diuji langsung: berkas 198 KB ikut berebut bandwidth simulasi dengan CSS yang memblokir render).
+A2: elemen LCP berpindah dari flyer (WebP 44 KB) ke sampul (JPG 198 KB); dengan sampul 58 KB rentang tumpang tindih dengan sebelum (setara dalam derau).
+C1 (tanpa video): setara (LCP 1427 vs 1430 ms; run terburuk 92 vs 100 di sesudah adalah satu lonjakan TBT 349 ms, derau mesin berbagi CPU).

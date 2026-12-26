@@ -1,0 +1,126 @@
+L-14 tahap Bukti: keluaran harness Chromium docs/paket-e/harness-l14/e2e.cjs (harness akhir; J2 diperkuat di tahap ini).
+Server: php -S, DB MariaDB 10.11 sementara, host luar dipalsukan (page.route). Tanpa jaringan ke YouTube/Google/Meta. axe-core dari tools/node_modules (bukan dependensi repo).
+
+== RINGKASAN per konfigurasi, seed harness (docs/paket-e/harness-l14/seed.php: kursus professional-trainer + kelas-tanpa-video), DB lms_l14_bukti_e2e
+  i-tracking-plain-axe: RINGKASAN: 97 lulus, 0 gagal   (exit 0)
+  ii-tracking-axe: RINGKASAN: 95 lulus, 0 gagal   (exit 0)
+  iii-tracking: RINGKASAN: 91 lulus, 0 gagal   (exit 0)
+  iv-plain-axe: RINGKASAN: 86 lulus, 0 gagal   (exit 0)
+  (i) BASE=tracking + BASE_PLAIN + AXE_JS; (ii) BASE=tracking + AXE_JS; (iii) BASE=tracking tanpa axe; (iv) BASE=server tanpa pelacakan + AXE_JS
+
+== RINGKASAN pada kursus fixture bersama (fixture/seed.php), DB lms_l14_bukti, konfigurasi (i)
+  SLUG=professional-trainer: RINGKASAN: 97 lulus, 0 gagal
+  SLUG=professional-trainer-mockup: RINGKASAN: 97 lulus, 0 gagal
+  SLUG=kelas-b-video-tanpa-flyer: RINGKASAN: 97 lulus, 0 gagal
+  Dengan harness SEBELUM penguatan J2 (komit 268abcf): A dan A2 = 95 lulus, 2 gagal (J2 hero dan card, lihat bagian J2 di dokumen), B = 97 lulus, 0 gagal.
+  Detail dua kegagalan lama:
+    GAGAL  J2 hero: selisih piksel per sisi (kiri, kanan, atas, bawah) = [325,57,68,35], ambang >= 150, sampel 1 titik pada kedalaman 3 px
+    GAGAL  J2 card: selisih piksel per sisi (kiri, kanan, atas, bawah) = [138,60,74,730], ambang >= 150, sampel 1 titik pada kedalaman 3 px
+
+== Uji mutan J2 (cincin fokus dibuat tak terlihat dengan opacity:0 !important; gaya terhitung tetap solid, jadi hanya pengukuran piksel yang bisa menangkapnya)
+  GAGAL  J2 hero: mode warna paksa, fokus keyboard: keempat sisi berubah jelas di dalam tepi (outline di atas gambar)   {"o":{"fv":true,"gaya":"solid","lebar":"2px","offset":"-4px","border":"6px"},"beda":[0,0,0,0]}
+  GAGAL  J2 card: mode warna paksa, fokus keyboard: keempat sisi berubah jelas di dalam tepi (outline di atas gambar)   {"o":{"fv":true,"gaya":"solid","lebar":"2px","offset":"-4px","border":"6px"},"beda":[0,0,0,0]}
+  RINGKASAN: 95 lulus, 2 gagal
+
+== Keluaran lengkap konfigurasi (i) (97 asersi; detail dipotong 150 karakter)
+BASE=http://127.0.0.1:8165 pelacakan ADA; BASE_PLAIN=http://127.0.0.1:8175
+
+LULUS  A1 desktop: nol permintaan ke YouTube/Google/Meta sebelum klik   []
+LULUS  A2 tanpa iframe dan tanpa <dialog> sebelum klik
+LULUS  A3 tepat satu tombol putar terlihat (salinan hero)
+LULUS  A4 tombol sungguhan dengan aria-label
+LULUS  A5 target klik >= 44 px dan kotak 16:9 maksimal 680 px   680x382.5
+LULUS  A6 sudut 18 px dan bayangan lembut   {"r":"18px","sh":"rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.35) 
+LULUS  A7 pemutar di bawah subjudul (jarak atas ~28 px)   {"subjudulAtas":396,"heroAtas":424,"heroBawah":806.5,"alumniAtas":828.5}
+LULUS  A8 baris alumni di bawah pemutar (jarak ~22 px)   {"subjudulAtas":396,"heroAtas":424,"heroBawah":806.5,"alumniAtas":828.5}
+LULUS  A9 harga dan tombol Beli terlihat tanpa scroll di 1440x900   harga bawah=569.59375 beli bawah=766.09375
+LULUS  A10 kartu tetap sticky; flyer di atas harga; tanpa tombol "Pratinjau Kelas"   {"s":"sticky","f":124}
+LULUS  A11 CLS 0 (tanpa pergeseran tata letak)
+LULUS  A12 tanpa galat konsol aplikasi   []
+LULUS  B 1440x900: tepat satu salinan tampil (hero) dengan sampul nyata   [["hero",true,"https://i.ytimg.com/vi/AbCdEfGhIjK/hqdef"],["kartu",false,"da
+LULUS  B 1440x900: salinan tersembunyi hanya GIF data URI (tanpa gambar)   data:image/gif;base64,R0lGODlh
+LULUS  B 1440x900: tepat satu permintaan sampul, nol ke YouTube/Google/Meta   sampul=1 luar=[]
+LULUS  B 1024x768: tepat satu salinan tampil (hero) dengan sampul nyata   [["hero",true,"https://i.ytimg.com/vi/AbCdEfGhIjK/hqdef"],["kartu",false,"da
+LULUS  B 1024x768: salinan tersembunyi hanya GIF data URI (tanpa gambar)   data:image/gif;base64,R0lGODlh
+LULUS  B 1024x768: tepat satu permintaan sampul, nol ke YouTube/Google/Meta   sampul=1 luar=[]
+LULUS  B 1023x768: tepat satu salinan tampil (kartu) dengan sampul nyata   [["hero",false,"data:image/gif;base64,R0lGODlhAQABAAAAAC"],["kartu",true,"h
+LULUS  B 1023x768: salinan tersembunyi hanya GIF data URI (tanpa gambar)   data:image/gif;base64,R0lGODlh
+LULUS  B 1023x768: tepat satu permintaan sampul, nol ke YouTube/Google/Meta   sampul=1 luar=[]
+LULUS  B 390x844: tepat satu salinan tampil (kartu) dengan sampul nyata   [["hero",false,"data:image/gif;base64,R0lGODlhAQABAAAAAC"],["kartu",true,"ht
+LULUS  B 390x844: salinan tersembunyi hanya GIF data URI (tanpa gambar)   data:image/gif;base64,R0lGODlh
+LULUS  B 390x844: tepat satu permintaan sampul, nol ke YouTube/Google/Meta   sampul=1 luar=[]
+LULUS  C klik: iframe youtube-nocookie di kotak hero yang sama   {"src":"https://www.youtube-nocookie.com/embed/AbCdEfGhIjK?autoplay=1&rel=0&playsinli
+LULUS  C klik: title, allow, allowfullscreen
+LULUS  C klik: ukuran kotak sama (tanpa lonjakan tata letak) dan tanpa modal   680x383 vs 680x382.5
+LULUS  C klik: fokus pindah ke iframe
+LULUS  C klik: permintaan YouTube baru muncul SETELAH aksi, hanya ke embed nocookie   ["https://www.youtube-nocookie.com/embed/AbCdEfGhIjK?autoplay=1&
+LULUS  C klik: tanpa galat konsol aplikasi   []
+LULUS  C Enter: iframe youtube-nocookie di kotak hero yang sama   {"src":"https://www.youtube-nocookie.com/embed/AbCdEfGhIjK?autoplay=1&rel=0&playsinl
+LULUS  C Enter: title, allow, allowfullscreen
+LULUS  C Enter: ukuran kotak sama (tanpa lonjakan tata letak) dan tanpa modal   680x383 vs 680x382.5
+LULUS  C Enter: fokus pindah ke iframe
+LULUS  C Enter: permintaan YouTube baru muncul SETELAH aksi, hanya ke embed nocookie   ["https://www.youtube-nocookie.com/embed/AbCdEfGhIjK?autoplay=1
+LULUS  C Enter: tanpa galat konsol aplikasi   []
+LULUS  C Spasi: iframe youtube-nocookie di kotak hero yang sama   {"src":"https://www.youtube-nocookie.com/embed/AbCdEfGhIjK?autoplay=1&rel=0&playsinl
+LULUS  C Spasi: title, allow, allowfullscreen
+LULUS  C Spasi: ukuran kotak sama (tanpa lonjakan tata letak) dan tanpa modal   680x383 vs 680x382.5
+LULUS  C Spasi: fokus pindah ke iframe
+LULUS  C Spasi: permintaan YouTube baru muncul SETELAH aksi, hanya ke embed nocookie   ["https://www.youtube-nocookie.com/embed/AbCdEfGhIjK?autoplay=1
+LULUS  C Spasi: tanpa galat konsol aplikasi   []
+LULUS  D1 Tab mencapai tombol putar dan cincin fokus terlihat (opacity 1, ring putih)   {"opacity":"1","shadow":"rgb(255, 255, 255) 0px 0px 0px 0px in
+LULUS  D2 cincin fokus tidak tampil tanpa fokus   0
+LULUS  E1 ponsel: nol permintaan ke YouTube/Google/Meta sebelum klik
+LULUS  E2 layar pertama 390x844 tidak berubah: judul, harga, dan tombol Beli terlihat   {"h1":195.53125,"harga":413.625,"beli":600.625,"beliAtas":544.
+LULUS  E3 urutan ponsel: tombol Beli, lalu pemutar selebar kartu, lalu flyer   {"h1":195.53125,"harga":413.625,"beli":600.625,"beliAtas":544.625,"play
+LULUS  E4 ponsel: kotak 16:9
+LULUS  E5 ponsel: klik ganda = tepat satu iframe, di salinan kartu, tanpa modal   {"src":"https://www.youtube-nocookie.com/embed/AbCdEfGhIjK?autoplay=
+LULUS  E6 ponsel: tanpa galat konsol aplikasi   []
+LULUS  F belum memilih: nol event PreviewPlay dan nol video_start   {"fbq":[],"gtag":[],"semuaFbq":[]}
+LULUS  F ditolak: nol event PreviewPlay dan nol video_start   {"fbq":[],"gtag":[],"semuaFbq":[]}
+LULUS  F disetujui (cookie): PreviewPlay tepat sekali dengan content_ids = [id kursus] saja   [["trackCustom","PreviewPlay",{"content_ids":["1"]}]]
+LULUS  F disetujui (cookie): video_start tepat sekali (video_title, course_id) tanpa currency/value/items   [["event","video_start",{"video_title":"Pe
+LULUS  F pixel nyata (tanpa perekam): antrean fbq memuat trackCustom PreviewPlay sekali   [["init","1234567890"],["track","PageView"],["track","ViewCo
+LULUS  F banner Setuju lalu putar: kedua event terkirim sekali   {"fbq":[["trackCustom","PreviewPlay",{"content_ids":["1"]}]],"gtag":[["event","video_
+LULUS  F klik ganda cepat: satu iframe dan satu event   {"fbq":[["trackCustom","PreviewPlay",{"content_ids":["1"]}]],"gtag":[["event","video_start",{"
+LULUS  F ID video tidak sah: tanpa iframe dan tanpa event   {"fbq":[],"gtag":[],"semuaFbq":["init:1234567890","track:PageView","track:ViewContent"]}
+LULUS  F judul video 150 karakter: video_title dipotong tepat 100 karakter   [["event","video_start",{"video_title":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+LULUS  F persetujuan ditarik di halaman yang sama (Cookie, Tolak): pemutar tetap jalan, nol PreviewPlay dan nol video_start   {"cookie":"denied","t":{
+LULUS  F ditolak lalu disetujui di halaman yang sama (Cookie, Setuju): kedua event terkirim sekali   {"fbq":[["trackCustom","PreviewPlay",{"content_id
+LULUS  F tanpa konfigurasi pelacakan: tidak ada tracking-config dan banner
+LULUS  F tanpa konfigurasi pelacakan: pemutar tetap jalan tanpa galat   []
+LULUS  G1 390 -> 1440 setelah diputar: iframe tersembunyi dibuang, sampul hero tampil   {"iframe":0,"tombol":1,"hero":true}
+LULUS  G2 kembali ke 390: sampul kartu tampil dan tanpa iframe   {"iframe":0,"tombol":1}
+LULUS  G3 putar ulang sesudah reset berhasil (satu iframe)
+LULUS  G4 melewati batas lg tidak mengunduh ulang sampul (tetap satu permintaan)   permintaan=1
+LULUS  G5 900 -> 1100 (tanpa melewati 768) setelah diputar: iframe tersembunyi dibuang, sampul hero tampil   {"iframe":0,"tombol":1,"hero":true}
+LULUS  G6 1100 -> 900 setelah diputar di hero: iframe dibuang, sampul kartu tampil   {"iframe":0,"tombol":1}
+LULUS  I ID "AbCdEfGhIjK!!" tidak sah: tanpa iframe, tanpa permintaan YouTube, tanpa event   {"youtube":[],"t":{"fbq":[],"gtag":[],"semuaFbq":["init:1
+LULUS  I ID "AbCdEfGhIjKX" tidak sah: tanpa iframe, tanpa permintaan YouTube, tanpa event   {"youtube":[],"t":{"fbq":[],"gtag":[],"semuaFbq":["init:12
+LULUS  I ID "AbCdEfGhIj" tidak sah: tanpa iframe, tanpa permintaan YouTube, tanpa event   {"youtube":[],"t":{"fbq":[],"gtag":[],"semuaFbq":["init:1234
+LULUS  I ID "AbCdEfGhIjK&x=1" tidak sah: tanpa iframe, tanpa permintaan YouTube, tanpa event   {"youtube":[],"t":{"fbq":[],"gtag":[],"semuaFbq":["init
+LULUS  I ID "../AbCdEfGhIjK" tidak sah: tanpa iframe, tanpa permintaan YouTube, tanpa event   {"youtube":[],"t":{"fbq":[],"gtag":[],"semuaFbq":["init:
+LULUS  I ID "AbCdEfGhIjK/../x" tidak sah: tanpa iframe, tanpa permintaan YouTube, tanpa event   {"youtube":[],"t":{"fbq":[],"gtag":[],"semuaFbq":["ini
+LULUS  J1 hero: teks terlihat di dalam tombol sama dengan aria-label (WCAG 2.5.3)   {"nama":"Putar pratinjau kelas","teks":"Putar pratinjau kelas"}
+LULUS  J1 hero: judul video tampil di atas sampul, di luar tombol, tembus klik (pointer-events none)   {"teks":"Pengantar Instruktur Profesional (prat
+LULUS  J1 hero: klik tepat pada judul tetap memutar (satu iframe)
+LULUS  J2 hero: mode warna paksa, fokus keyboard: keempat sisi berubah jelas di dalam tepi (outline di atas gambar)   {"o":{"fv":true,"gaya":"solid","
+LULUS  J2 hero: mode warna paksa: segitiga putar tidak sewarna latarnya (lingkaran dan kapsul)   [{"fill":"rgb(0, 0, 0)","latar":"rgb(255, 255, 255)"}
+LULUS  J3 hero: cincin fokus putih dengan lapis gelap di dalamnya (terlihat pada sampul terang)   {"opacity":"1","shadow":"rgb(255, 255, 255) 0px 0px 
+LULUS  J4 hero: iframe tanpa border dan seukuran kotak 16:9   {"sisi":["0px","0px","0px","0px"],"kelas":"absolute inset-0 w-full h-full","w":680,"h":3
+LULUS  J5 hero: axe sebelum klik: nol pelanggaran
+LULUS  J5 hero: axe sesudah klik: nol pelanggaran
+LULUS  J1 card: teks terlihat di dalam tombol sama dengan aria-label (WCAG 2.5.3)   {"nama":"Putar pratinjau kelas","teks":"Putar pratinjau kelas"}
+LULUS  J2 card: mode warna paksa, fokus keyboard: keempat sisi berubah jelas di dalam tepi (outline di atas gambar)   {"o":{"fv":true,"gaya":"solid","
+LULUS  J2 card: mode warna paksa: segitiga putar tidak sewarna latarnya (lingkaran dan kapsul)   [{"fill":"rgb(0, 0, 0)","latar":"rgb(255, 255, 255)"}
+LULUS  J3 card: cincin fokus putih dengan lapis gelap di dalamnya (terlihat pada sampul terang)   {"opacity":"1","shadow":"rgb(255, 255, 255) 0px 0px 
+LULUS  J4 card: iframe tanpa border dan seukuran kotak 16:9   {"sisi":["0px","0px","0px","0px"],"kelas":"absolute inset-0 w-full h-full","w":338,"h":1
+LULUS  J5 card: axe sebelum klik: nol pelanggaran
+LULUS  J5 card: axe sesudah klik: nol pelanggaran
+LULUS  H 1440x900: tanpa video: tidak ada pemutar, picture, source, iframe, dialog   {"pemutar":0,"flyer":1,"flyerAnak":1}
+LULUS  H 1440x900: tanpa video: blok flyer hanya berisi tautan flyer   {"pemutar":0,"flyer":1,"flyerAnak":1}
+LULUS  H 1440x900: tanpa video: nol permintaan ke ytimg/YouTube/Google/Meta, tanpa galat   {"luar":[],"errors":[]}
+LULUS  H 390x844: tanpa video: tidak ada pemutar, picture, source, iframe, dialog   {"pemutar":0,"flyer":1,"flyerAnak":1}
+LULUS  H 390x844: tanpa video: blok flyer hanya berisi tautan flyer   {"pemutar":0,"flyer":1,"flyerAnak":1}
+LULUS  H 390x844: tanpa video: nol permintaan ke ytimg/YouTube/Google/Meta, tanpa galat   {"luar":[],"errors":[]}
+
+RINGKASAN: 97 lulus, 0 gagal

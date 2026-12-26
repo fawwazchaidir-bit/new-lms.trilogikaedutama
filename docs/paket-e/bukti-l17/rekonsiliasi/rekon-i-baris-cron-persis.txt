@@ -1,0 +1,23 @@
+# Baris cron persis (HOME sementara; php sandbox menggantikan /usr/local/bin/ea-php82; <APP> = salinan HEAD; Midtrans dipalsukan)
+# 23 * * * * /usr/bin/flock -n "$HOME/.lms-reconcile.lock" /usr/local/bin/ea-php82 <APP>/artisan transactions:reconcile --execute --yes --days=3 --limit=100 --ringkas >> ~/lms-reconcile.log 2>&1
+
+## putaran 1 (sehat)
+kode keluar flock+php: 0
+--- isi ~/lms-reconcile.log:
+2026-12-26 21:52 WIB reconcile: diperiksa=12 lunas-cocok-diterapkan=1 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0
+
+## putaran 2 (jam berikutnya; transaksi sudah lunas, penahan harian aktif)
+kode keluar flock+php: 0
+--- isi ~/lms-reconcile.log:
+2026-12-26 21:52 WIB reconcile: diperiksa=12 lunas-cocok-diterapkan=1 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0
+2026-12-26 21:53 WIB reconcile: diperiksa=11 lunas-cocok-diterapkan=0 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0
+
+## putaran 3: kunci DIPEGANG proses lain (putaran sebelumnya belum selesai): flock -n melewati putaran, tidak mencetak apa pun
+kode keluar: 1 (1 = kunci dipegang, perintah tidak dijalankan)
+--- isi ~/lms-reconcile.log (tidak bertambah):
+2
+2026-12-26 21:53 WIB reconcile: diperiksa=11 lunas-cocok-diterapkan=0 lunas-seli
+
+## rotasi log (baris tail ... bagian 9/14) pada log berisi 1200 baris
+1202
+sesudah rotasi: 1000 baris; baris terakhir: baris 1200

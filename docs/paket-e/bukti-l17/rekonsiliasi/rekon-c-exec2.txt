@@ -1,0 +1,13 @@
+# rekon c-exec2 | app=sesudah mode=fake cache=file | artisan transactions:reconcile --execute --yes --days=3 --limit=100 --delay-ms=0 --ringkas
+# env: MAIL_MAILER=log RECONCILE_NOTIFY_EMAIL=peninjau-uji@contoh.test FMS_REVIEW_NOTIFY_EMAIL=(kosong)
+# kode keluar: 0   waktu: 258 ms
+# probe: kueri total=12 per-verb={"select":12} http_keluar=11 (gagal 0, jawaban {"200":5,"404":6})
+# DB sebelum: pending=9 | paid=2 | codes_settled=	1 | enrollments=	1 | tx_checksum=	25660025587
+# DB sesudah: pending=9 | paid=2 | codes_settled=	1 | enrollments=	1 | tx_checksum=	25660025587
+# DB berubah: TIDAK
+# --- stdout ---
+2026-12-26 21:52 WIB reconcile: diperiksa=11 lunas-cocok-diterapkan=0 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0
+
+
+# --- log baru (midtrans.reconcile.*): 0 baris ---
+# --- email terkirim (MAIL_MAILER=log): 0; dari peringatan rekonsiliasi: 0 ---

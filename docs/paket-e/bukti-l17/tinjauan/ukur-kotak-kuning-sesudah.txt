@@ -1,0 +1,4 @@
+390x844 {"adaKotak":true,"kelasSpan":"min-w-0 break-words","kotakKanan":362,"spanKanan":345,"teksKananMaks":338,"meluap":false,"halamanBisaDigeser":false}
+360x740 {"adaKotak":true,"kelasSpan":"min-w-0 break-words","kotakKanan":332,"spanKanan":315,"teksKananMaks":304,"meluap":false,"halamanBisaDigeser":false}
+768x1024 {"adaKotak":true,"kelasSpan":"min-w-0 break-words","kotakKanan":740,"spanKanan":723,"teksKananMaks":723,"meluap":false,"halamanBisaDigeser":false}
+1440x900 {"adaKotak":true,"kelasSpan":"min-w-0 break-words","kotakKanan":1412,"spanKanan":1395,"teksKananMaks":1311,"meluap":false,"halamanBisaDigeser":false}

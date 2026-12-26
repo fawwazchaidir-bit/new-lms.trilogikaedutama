@@ -10,6 +10,9 @@ use App\Support\FlyerOptimizer;
 use App\Support\ProgramContent;
 use App\Support\ProgramFlyer;
 use App\Support\ProgramFlyerCopies;
+use App\Support\ProgramPage;
+use App\Support\ProgramPoster;
+use App\Support\ProgramPosterCopies;
 use App\Support\ProgramUploads;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -295,11 +298,19 @@ class CourseProgramContent extends Component
         $flyerUpload = $this->uploads['flyer'] ?? null;
 
         // Unggahan baru: simpan, ganti jalur, hapus berkas unggahan lama (aset config tidak pernah dihapus).
+        $posterUploaded = isset($this->uploads['preview_poster']);
+        $posterCopy = null;
         foreach (['persona_photo', 'class_screenshot', 'preview_poster'] as $slot) {
             if (isset($this->uploads[$slot])) {
                 ProgramUploads::delete($this->{$slot}, $prefix);
                 $this->{$slot} = ProgramUploads::store($this->uploads[$slot], ProgramUploads::directory($course->id));
             }
+        }
+        // L-15: salinan WebP (lebar maks 1280 px) untuk sampul yang baru diunggah; halaman menyajikan salinan ini, berkas asli tetap
+        // disimpan. Tidak pernah melempar: gagal atau salinan tidak lebih ringan = tanpa catatan, halaman memakai berkas asli.
+        if ($posterUploaded) {
+            $made = ProgramPosterCopies::make($course->id, $this->preview_poster);
+            $posterCopy = $made['status'] === ProgramPosterCopies::CREATED ? $made['record'] : null;
         }
         foreach ($this->learn_cards as $i => $card) {
             if (isset($this->uploads['card_'.$i])) {
@@ -352,6 +363,7 @@ class CourseProgramContent extends Component
         }
 
         $content = $this->applyFlyer($course, $content, $flyerUpload);
+        [$content, $staleCopy] = $this->applyPosterCopy($course, $content, $posterUploaded, $posterCopy);
 
         $columns['page_content'] = $content === [] ? null : $content;
         $columns['price_compare'] = $this->price_compare === '' || $this->price_compare === null ? null : round((float) $this->price_compare, 2);
@@ -361,6 +373,9 @@ class CourseProgramContent extends Component
         $columns['seats_left'] = $this->seats_left === '' || $this->seats_left === null ? null : (int) $this->seats_left;
 
         $this->persist($course, $columns);
+
+        // Salinan sampul yang tidak lagi dipakai (sampul diganti atau dihapus) dibuang SESUDAH catatan baru tersimpan.
+        ProgramPoster::forgetFiles($staleCopy, $course->id);
 
         // "Hapus flyer" mengembalikan halaman ke thumbnail. Selama flyer unggahan ada, thumbnail yang diganti tidak dibuatkan salinan (tidak
         // ada yang memakainya), jadi salinannya dibuat sekarang supaya halaman tidak jatuh ke berkas asli. Hanya saat flyer baru saja hilang;
@@ -391,6 +406,15 @@ class CourseProgramContent extends Component
 
             $content = is_array($columns['page_content'] ?? null) ? $columns['page_content'] : [];
 
+            // L-15: catatan salinan sampul yang dicatat perintah `program:posters` di jendela konversi, untuk sampul yang SAMA, dibawa dari
+            // baris segar (formulir yang tidak memilikinya tidak boleh menghapusnya). Catatan untuk sampul lain tidak dibawa.
+            $freshPoster = is_array($fresh->page_content) ? ($fresh->page_content[ProgramPoster::KEY] ?? null) : null;
+
+            if (! array_key_exists(ProgramPoster::KEY, $content) && is_array($freshPoster) && is_string($content['preview_poster'] ?? null)
+                && ($freshPoster['source'] ?? null) === substr($content['preview_poster'], 8)) {
+                $content[ProgramPoster::KEY] = $freshPoster;
+            }
+
             if ($record === null) {
                 unset($content['flyer_thumb']);
             } else {
@@ -401,6 +425,54 @@ class CourseProgramContent extends Component
 
             $course->forceFill($columns)->save();
         });
+    }
+
+    /**
+     * L-15: jaga catatan salinan sampul (`preview_poster_web`) sejalan dengan `preview_poster`. Unggahan baru = catatan baru (atau tanpa
+     * catatan bila konversi gagal atau salinan tidak lebih ringan); sampul dikosongkan atau diganti tanpa unggahan = catatan dibuang;
+     * selain itu catatan dibiarkan. Mengembalikan [content, catatan lama yang berkasnya harus dihapus SESUDAH penyimpanan].
+     *
+     * @param  array<string, mixed>  $content
+     * @param  array<string, mixed>|null  $newRecord
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>|null}
+     */
+    private function applyPosterCopy(Course $course, array $content, bool $uploaded, ?array $newRecord): array
+    {
+        $old = is_array($course->page_content) ? ($course->page_content[ProgramPoster::KEY] ?? null) : null;
+        $poster = is_string($content['preview_poster'] ?? null) ? $content['preview_poster'] : '';
+        $stale = null;
+
+        if ($uploaded) {
+            $stale = $old;
+            unset($content[ProgramPoster::KEY]);
+
+            if ($newRecord !== null) {
+                $content[ProgramPoster::KEY] = $newRecord;
+                // Nama berkas deterministik: salinan baru bisa memakai jalur yang sama dengan yang lama; jangan hapus yang baru dipakai.
+                $stale = $this->withoutPaths($old, $newRecord);
+            }
+        } elseif ($old !== null && ($poster === '' || ($old['source'] ?? null) !== substr($poster, 8))) {
+            $stale = $old;
+            unset($content[ProgramPoster::KEY]);
+        }
+
+        return [$content, $stale];
+    }
+
+    /** Catatan salinan lama tanpa varian yang jalurnya sama dengan catatan baru (berkas itu dipakai catatan baru). */
+    private function withoutPaths(mixed $old, array $new): ?array
+    {
+        if (! is_array($old)) {
+            return null;
+        }
+
+        foreach (ProgramPoster::VARIANTS as $variant) {
+            if (($old[$variant]['path'] ?? null) === ($new[$variant]['path'] ?? false)) {
+                $old[$variant] = null;
+            }
+        }
+
+        return $old;
     }
 
     private function readableFlyerUpload(): bool
@@ -570,6 +642,7 @@ class CourseProgramContent extends Component
         }
 
         ProgramFlyer::forgetUpload($content, $course->id);
+        ProgramPoster::forgetFiles($content[ProgramPoster::KEY] ?? null, $course->id);
     }
 
     public function render()
@@ -588,6 +661,29 @@ class CourseProgramContent extends Component
                 ? ProgramContent::image('storage/'.ProgramFlyer::thumbnailPath($course)) : null,
             'cardUrls' => array_map(fn ($card) => ProgramContent::image($card['image'] ?? null), $this->learn_cards),
             'slug' => $course->slug,
+            'pratinjau' => $this->statusPratinjau($course),
         ]);
+    }
+
+    /**
+     * L-15: status kolom Video perkenalan menurut data TERSIMPAN (bukan yang sedang diketik): apa yang tayang sekarang di halaman
+     * program dan pelajaran mana yang akan tayang bila kolom dikosongkan. Dihitung di render() dan dikirim sebagai variabel view
+     * (bukan properti publik: tidak bisa basi dan tidak bisa diubah dari browser), jadi segar sesudah simpan tanpa muat ulang.
+     * Dua kueri ringan (modul + pelajaran video bertanda pratinjau saja).
+     *
+     * @return array{sumber: array|null, pelajaran: array|null, introTidakSah: bool, belumDisimpan: bool}
+     */
+    protected function statusPratinjau(Course $course): array
+    {
+        $modules = ProgramPage::modulKandidat($course);
+        $sumber = ProgramPage::sumberPratinjau($course, $modules);
+        $tersimpan = trim((string) $course->intro_video_url);
+
+        return [
+            'sumber' => $sumber,
+            'pelajaran' => ProgramPage::pelajaranPratinjau($course, $modules),
+            'introTidakSah' => $tersimpan !== '' && ($sumber['sumber'] ?? null) !== 'perkenalan',
+            'belumDisimpan' => trim($this->intro_video_url) !== $tersimpan,
+        ];
     }
 }

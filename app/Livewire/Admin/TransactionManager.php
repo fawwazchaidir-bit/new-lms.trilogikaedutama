@@ -4,11 +4,13 @@ namespace App\Livewire\Admin;
 
 use App\Models\Transaction;
 use App\Services\CheckoutService;
+use App\Support\MidtransWebhookHealth;
 use App\Livewire\Admin\Concerns\RequiresAdmin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Layout;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 
 class TransactionManager extends Component
@@ -434,6 +436,9 @@ class TransactionManager extends Component
             'stats' => $this->stats,
             'selectedTransaction' => $selectedTransaction,
             'statusTransactionNeedsReview' => $statusTransactionNeedsReview,
+            // L-17: indikator kesehatan notifikasi Midtrans. Hanya pemegang kewenangan keuangan (L-13); bukan properti
+            // publik Livewire, jadi tidak ikut diserialisasi ke browser. null = tidak ditampilkan.
+            'webhookHealth' => Gate::allows('keuangan.lihat') ? MidtransWebhookHealth::snapshot() : null,
         ]);
     }
 }

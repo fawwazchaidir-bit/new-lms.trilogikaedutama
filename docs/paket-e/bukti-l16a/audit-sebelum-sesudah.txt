@@ -1,0 +1,31 @@
+# Audit pemilik (salinan parametris audit-hp.cjs) pada fixture lokal: 31 halaman (29 di 1440x900), SEBELUM (826df75) -> SESUDAH (HEAD 46d1e07).
+# Kolom: halaman yang dokumennya lebih lebar dari layar (scrollWidth > lebar), halaman dengan elemen terpotong (clip), target sentuh < 44 px, isian < 16 px, tombol/tautan tanpa nama, halaman dengan galat JS.
+# Angka = jumlah HALAMAN dengan nilai > 0. Halaman di luar lingkup L-16a (dasbor, validasi sertifikat, tugas, kursus selesai) tidak disentuh; angkanya dicatat apa adanya.
+
+| Ukuran | halaman | docW > lebar layar (sebelum -> sesudah) | clip > 0 | target < 44 px | isian < 16 px | tombol tanpa nama | halaman dengan galat JS |
+|---|---|---|---|---|---|---|---|
+| 320x568 | 31 -> 31 | 0 -> 0 | 2 -> 2 | 31 -> 9 | 2 -> 2 | 31 -> 6 | 0 -> 0 |
+| 360x640 | 31 -> 31 | 0 -> 0 | 2 -> 2 | 31 -> 9 | 2 -> 2 | 31 -> 6 | 0 -> 0 |
+| 390x844 | 31 -> 31 | 0 -> 0 | 2 -> 2 | 31 -> 9 | 2 -> 2 | 31 -> 6 | 0 -> 0 |
+| 640x360 | 31 -> 31 | 0 -> 0 | 2 -> 2 | 31 -> 9 | 2 -> 2 | 31 -> 3 | 0 -> 0 |
+| 1440x900 | 29 -> 29 | 0 -> 0 | 1 -> 1 | 29 -> 29 | 2 -> 2 | 29 -> 3 | 0 -> 0 |
+
+- 320x568 dashboard: clip 2 -> 2 ['div ""', 'div ""']
+- 320x568 kelas_selesai: clip 12 -> 7 ['div ""', 'h4 "Advanced Excel for Business"']
+- 320x568 sertifikat: inp<16 1 -> 1 ['input ""']
+- 320x568 tugas: inp<16 1 -> 1 ['textarea ""']
+- 360x640 dashboard: clip 2 -> 2 ['div ""', 'div ""']
+- 360x640 kelas_selesai: clip 7 -> 8 ['div ""', 'div ""']
+- 360x640 sertifikat: inp<16 1 -> 1 ['input ""']
+- 360x640 tugas: inp<16 1 -> 1 ['textarea ""']
+- 390x844 dashboard: clip 2 -> 2 ['div ""', 'div ""']
+- 390x844 kelas_selesai: clip 11 -> 7 ['div ""', 'h4 "Advanced Excel for Business"']
+- 390x844 sertifikat: inp<16 1 -> 1 ['input ""']
+- 390x844 tugas: inp<16 1 -> 1 ['textarea ""']
+- 640x360 dashboard: clip 2 -> 2 ['div ""', 'div ""']
+- 640x360 kelas_selesai: clip 1 -> 1 ['div ""']
+- 640x360 sertifikat: inp<16 1 -> 1 ['input ""']
+- 640x360 tugas: inp<16 1 -> 1 ['textarea ""']
+- 1440x900 dashboard: clip 2 -> 2 ['div ""', 'div ""']
+- 1440x900 sertifikat: inp<16 1 -> 1 ['input ""']
+- 1440x900 tugas: inp<16 1 -> 1 ['textarea ""']

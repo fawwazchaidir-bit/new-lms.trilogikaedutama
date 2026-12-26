@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? config('app.name', 'LMS Trilogika') }}</title>
+    @include('layouts.partials.identitas')
     @if ($description)
         <meta name="description" content="{{ $description }}">
         <meta property="og:description" content="{{ $description }}">
@@ -17,7 +18,6 @@
     @if ($noindex)
         <meta name="robots" content="noindex, nofollow">
     @endif
-    <link rel="shortcut icon" href="{{ asset('img/TE.png') }}" type="image/x-icon">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

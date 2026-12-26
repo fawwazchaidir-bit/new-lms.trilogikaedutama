@@ -170,7 +170,7 @@
                 </div>
                 <div class="flex gap-2">
                     <input type="text" wire:model.defer="new_takeaway" wire:keydown.enter.prevent="addTakeaway"
-                        class="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                        class="min-w-0 flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                         placeholder="Ketik poin lalu tekan Enter atau klik Tambah">
                     <button type="button" wire:click="addTakeaway"
                         class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors whitespace-nowrap">

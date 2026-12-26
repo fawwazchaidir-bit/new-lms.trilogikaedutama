@@ -13,14 +13,14 @@
         <div class="h-44 animate-pulse rounded-3xl bg-white"></div>
     </div>
 
-    <div wire:loading.remove class="space-y-8">
+    <div wire:loading.remove class="flex flex-col gap-8 md:block md:space-y-8">
         <header
-            class="relative overflow-hidden rounded-3xl border border-maroon-100 bg-gradient-to-br from-white via-cream-50 to-maroon-50/30 p-6 shadow-[0_24px_60px_-42px_rgba(128,0,32,0.55)] md:p-8">
-            <div class="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-maroon-100/70 blur-3xl"></div>
-            <div class="pointer-events-none absolute -bottom-14 left-20 h-40 w-40 rounded-full bg-maroon-200/50 blur-3xl"></div>
+            class="relative overflow-hidden rounded-3xl border border-maroon-100 bg-gradient-to-br from-white via-cream-50 to-maroon-50/30 p-6 shadow-[0_24px_60px_-42px_rgba(128,0,32,0.55)] max-md:contents md:p-8">
+            <div class="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-maroon-100/70 blur-3xl max-md:hidden"></div>
+            <div class="pointer-events-none absolute -bottom-14 left-20 h-40 w-40 rounded-full bg-maroon-200/50 blur-3xl max-md:hidden"></div>
 
-            <div class="relative flex flex-col gap-8 xl:flex-row xl:items-end xl:justify-between">
-                <div class="max-w-2xl">
+            <div class="relative flex flex-col gap-8 max-md:contents xl:flex-row xl:items-end xl:justify-between">
+                <div class="max-w-2xl max-md:order-1 max-md:relative max-md:max-w-none max-md:overflow-hidden max-md:rounded-3xl max-md:border max-md:border-maroon-100 max-md:bg-gradient-to-br max-md:from-white max-md:via-cream-50 max-md:to-maroon-50/30 max-md:p-5 max-md:shadow-[0_24px_60px_-42px_rgba(128,0,32,0.55)]">
                     <p class="text-xs font-semibold uppercase tracking-[0.18em] text-maroon-700/70">Dashboard siswa</p>
                     <h1 class="mt-3 text-3xl font-semibold tracking-[-0.03em] text-midnight-navy md:text-4xl"
                         style="text-wrap: balance;">
@@ -31,7 +31,31 @@
                     </p>
                 </div>
 
-                <div class="grid w-full max-w-xl grid-cols-2 gap-3 sm:grid-cols-4">
+                @if($nextCourse)
+                    {{-- L-16c (butir 6): hanya di HP. Kartu "Program aktif" setinggi ±700 px per kursus (thumbnail persegi dikunci L-12), jadi tombol
+                         belajarnya tidak pernah masuk layar pertama. Kartu ringkas ini memakai $nextCourse yang sama dengan "Langkah berikutnya"
+                         (kelas aktif berprogres tertinggi) dan diletakkan tepat sesudah sapaan, di DOM maupun visual. Teks tombolnya SENGAJA bukan
+                         "Lanjutkan belajar": tes lama menghitung frasa itu tepat satu per kursus. Dari md ke atas disembunyikan (desktop tidak berubah). --}}
+                    <div data-kelas-ringkas
+                        class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-maroon-100 md:hidden max-md:order-2">
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-maroon-700/70">Kelas prioritas</p>
+                        <p class="mt-1 line-clamp-2 text-base font-semibold text-midnight-navy">{{ $nextCourse->course->title }}</p>
+
+                        <div class="mt-3 flex items-center gap-3">
+                            <div class="h-2 flex-1 rounded-full bg-maroon-100">
+                                <div class="h-2 rounded-full bg-primary" style="width: {{ $nextCourse->progress ?? 0 }}%"></div>
+                            </div>
+                            <span class="text-sm font-semibold tabular-nums text-midnight-navy">{{ $nextCourse->progress ?? 0 }}%</span>
+                        </div>
+
+                        <a href="{{ route('classroom.show', $nextCourse->course->slug) }}"
+                            class="mt-3 inline-flex w-full min-h-touch items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
+                            Lanjutkan kelas
+                        </a>
+                    </div>
+                @endif
+
+                <div class="grid w-full max-w-xl grid-cols-2 gap-3 max-md:order-4 sm:grid-cols-4">
                     <div class="rounded-2xl bg-white/90 p-4 shadow-sm ring-1 ring-maroon-100">
                         <p class="text-xs text-slate-blue">Program aktif</p>
                         <p class="mt-1 text-2xl font-semibold tabular-nums text-midnight-navy">
@@ -62,7 +86,7 @@
                 </div>
             </div>
 
-            <div class="relative mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="relative mt-8 grid grid-cols-1 gap-3 max-md:order-5 max-md:mt-0 sm:grid-cols-3">
                 <a href="{{ route('courses.index') }}"
                     class="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-medium text-white transition duration-200 hover:-translate-y-0.5 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                     Jelajahi program baru
@@ -80,7 +104,7 @@
             </div>
         </header>
 
-        <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div class="grid grid-cols-1 gap-6 max-md:order-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <article id="program-aktif" class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-maroon-100 md:p-7">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -91,7 +115,7 @@
                         </h2>
                     </div>
                     <a href="{{ route('courses.index') }}"
-                        class="inline-flex items-center rounded-lg px-3 py-2 text-sm font-medium text-primary transition duration-200 hover:bg-maroon-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-200">
+                        class="inline-flex items-center max-md:min-h-touch rounded-lg px-3 py-2 text-sm font-medium text-primary transition duration-200 hover:bg-maroon-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-200">
                         Tambah program
                     </a>
                 </div>
@@ -203,17 +227,17 @@
                                             {{-- L-9: kursus tidak dapat diperpanjang di LMS: tanpa tombol; teks dan tautan hubungi admin ada di atas. --}}
                                             @elseif($enrollment->isExpired())
                                             <a href="{{ route('checkout.show', $enrollment->course->slug) }}" data-renew-access
-                                                class="inline-flex items-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px">
+                                                class="inline-flex items-center max-md:min-h-touch whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px">
                                                 Perpanjang akses
                                             </a>
                                             @else
                                             <a href="{{ route('classroom.show', $enrollment->course->slug) }}"
-                                                class="inline-flex items-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
+                                                class="inline-flex items-center max-md:min-h-touch whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                                                 Lanjutkan belajar
                                             </a>
                                             @if($enrollment->inRenewalWindow() && $renewOffer === \App\Support\AccessRenewal::OFFER_RENEW)
                                             <a href="{{ route('checkout.show', $enrollment->course->slug) }}" data-renew-access
-                                                class="ml-2 inline-flex items-center whitespace-nowrap rounded-lg border border-primary px-4 py-2 text-sm font-medium text-primary transition duration-200 hover:bg-maroon-50 active:translate-y-px">
+                                                class="ml-2 inline-flex items-center max-md:min-h-touch whitespace-nowrap rounded-lg border border-primary px-4 py-2 text-sm font-medium text-primary transition duration-200 hover:bg-maroon-50 active:translate-y-px">
                                                 Perpanjang akses
                                             </a>
                                             @endif
@@ -231,7 +255,7 @@
                             Mulai dari satu program dulu. Setelah enroll, progres belajarmu akan langsung muncul di dashboard ini.
                         </p>
                         <a href="{{ route('courses.index') }}"
-                            class="mt-5 inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
+                            class="mt-5 inline-flex items-center max-md:min-h-touch rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                             Jelajahi program
                         </a>
                     </div>
@@ -261,7 +285,7 @@
                         </div>
 
                         <a href="{{ route('classroom.show', $nextCourse->course->slug) }}"
-                            class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
+                            class="mt-4 inline-flex w-full items-center max-md:min-h-touch justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                             Buka kelas prioritas
                         </a>
                     @else
@@ -269,7 +293,7 @@
                             Belum ada kelas yang diprioritaskan. Kamu bisa pilih program baru dari katalog.
                         </p>
                         <a href="{{ route('courses.index') }}"
-                            class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
+                            class="mt-4 inline-flex w-full items-center max-md:min-h-touch justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                             Pilih program
                         </a>
                     @endif
@@ -313,7 +337,7 @@
             </aside>
         </div>
 
-        <article id="program-selesai" class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-maroon-100 md:p-7">
+        <article id="program-selesai" class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-maroon-100 max-md:order-6 md:p-7">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-[0.14em] text-maroon-700/70">Riwayat belajar</p>
@@ -369,7 +393,7 @@
                                 <div class="mt-auto pt-4">
                                     @if($certificate)
                                         <a href="{{ route('certificate.show', $certificate->uuid) }}" target="_blank" rel="noopener"
-                                            class="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
+                                            class="inline-flex w-full items-center max-md:min-h-touch justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">
                                             Lihat sertifikat
                                         </a>
                                     @else
