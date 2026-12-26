@@ -1,10 +1,25 @@
 {
+  "node_modules/pdfjs-dist/legacy/build/pdf.mjs": {
+    "file": "assets/pdf-UnLMFWeP.js",
+    "name": "pdf",
+    "src": "node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+    "isDynamicEntry": true
+  },
   "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs": {
     "file": "assets/pdf.worker.min-DRfK9UlP.js",
     "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"
   },
+  "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs?url": {
+    "file": "assets/pdf.worker.min-Dsevgoid.js",
+    "name": "pdf.worker.min",
+    "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs?url",
+    "isDynamicEntry": true,
+    "assets": [
+      "assets/pdf.worker.min-DRfK9UlP.js"
+    ]
+  },
   "resources/css/app.css": {
-    "file": "assets/app-BT6PwQEg.css",
+    "file": "assets/app-C6hsQljM.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -14,6 +29,16 @@
     "src": "resources/js/app.js",
     "isEntry": true
   },
+  "resources/js/certificate-validate.js": {
+    "file": "assets/certificate-validate-BSOPTvHm.js",
+    "name": "certificate-validate",
+    "src": "resources/js/certificate-validate.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+      "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"
+    ]
+  },
   "resources/js/lesson-video.js": {
     "file": "assets/lesson-video-DNzjldIT.js",
     "name": "lesson-video",
@@ -21,12 +46,13 @@
     "isEntry": true
   },
   "resources/js/pdf-viewer.js": {
-    "file": "assets/pdf-viewer-C4jLnPV1.js",
+    "file": "assets/pdf-viewer-ZVmU8nHj.js",
     "name": "pdf-viewer",
     "src": "resources/js/pdf-viewer.js",
     "isEntry": true,
-    "assets": [
-      "assets/pdf.worker.min-DRfK9UlP.js"
+    "imports": [
+      "node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+      "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"
     ]
   },
   "resources/js/program-page.js": {

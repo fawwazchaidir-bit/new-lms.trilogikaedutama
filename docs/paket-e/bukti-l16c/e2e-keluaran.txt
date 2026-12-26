@@ -1,0 +1,308 @@
+Keluaran docs/paket-e/harness-l16c/e2e.cjs (Chromium + Playwright) terhadap komit 1d9be47 (cabang claude/l16c-kerangka-gambar-formulir).
+Dijalankan 2026-12-26 di sandbox: PHP 8.3 (php -S, APP_DEBUG=true), MariaDB 10.11, DB uji sementara (data seed + harness-l16), kelompok A dan B.
+B4 membandingkan dengan server dasar 9cdaef5 pada DB dan storage yang SAMA (BASE_SEBELUM). Host luar (font, CDN, YouTube, Midtrans) diblokir.
+Kode keluar 0 (semua asersi lulus). Spasi akhir baris dibuang.
+
+# A1 tinggi layar: h-screen supports-[height:100dvh]:h-[100dvh] (dvh harus menang)
+LULUS  A1 layouts/user (dashboard peserta): dvh menang atas vh (tinggi = 123 px, bukan 456 px)   123px  flex h-screen supports-[height:100dvh]:h-[100dvh] overflow-hidden
+LULUS  A1 layouts/user (dashboard peserta): peramban mendukung dvh
+LULUS  A1 layouts/admin (dashboard admin): dvh menang atas vh (tinggi = 123 px, bukan 456 px)   123px  flex h-screen supports-[height:100dvh]:h-[100dvh] overflow-hidden
+LULUS  A1 layouts/admin (dashboard admin): peramban mendukung dvh
+LULUS  A1 layouts/app: dvh menang atas vh dengan kelas persis dari berkas layout   123px  flex h-screen supports-[height:100dvh]:h-[100dvh] bg-gray-200
+LULUS  A1 dashboard: wadah h-screen setinggi layar 640 px   640
+
+# A2 preloader: hilang pada DOMContentLoaded atau paling lama 1,5 detik, tidak menunggu semua gambar
+LULUS  A2 dashboard peserta (layouts/user): normal, preloader hilang < 1,2 dtk   hilang 740 ms, DCL 139 ms
+LULUS  A2 dashboard peserta (layouts/user): saat memudar tidak menahan sentuhan (pointer-events: none)   none
+LULUS  A2 dashboard peserta (layouts/user): semua gambar ditahan 6 dtk, preloader tetap hilang < 1,2 dtk (dulu menunggu load = 6,6 dtk)   hilang 725 ms, DCL 124 ms, load null
+LULUS  A2 dashboard admin (layouts/admin): normal, preloader hilang < 1,2 dtk   hilang 813 ms, DCL 213 ms
+LULUS  A2 dashboard admin (layouts/admin): saat memudar tidak menahan sentuhan (pointer-events: none)   none
+LULUS  A2 dashboard admin (layouts/admin): semua gambar ditahan 6 dtk, preloader tetap hilang < 1,2 dtk (dulu menunggu load = 6,6 dtk)   hilang 736 ms, DCL 134 ms, load null
+LULUS  A2 layouts/user: DCL tertunda 4 dtk, preloader hilang paling lama 1,5 dtk + 0,6 dtk transisi (<= 2,6 dtk)   hilang 2193 ms, DCL null ms
+LULUS  A2 layouts/admin: DCL tertunda 4 dtk, preloader hilang paling lama 1,5 dtk + 0,6 dtk transisi (<= 2,6 dtk)   hilang 2210 ms, DCL null ms
+LULUS  A2 JavaScript mati: preloader disembunyikan oleh <noscript> (display: none)   none
+LULUS  A2 elemen #preloader sudah dilepas dari DOM sesudah selesai
+
+# A3 isian: input, select, textarea >= 16 px di bawah lg; desktop tetap
+LULUS  A3 320x568: tidak ada isian < 16 px di 11 halaman (105 isian)
+LULUS  A3 360x640: tidak ada isian < 16 px di 11 halaman (105 isian)
+LULUS  A3 390x844: tidak ada isian < 16 px di 11 halaman (105 isian)
+LULUS  A3 640x360: tidak ada isian < 16 px di 11 halaman (105 isian)
+LULUS  A3 1024x768 (desktop): isian text-sm tetap 14 px (36 isian di Edit Kursus)   14
+LULUS  A3 1280x800 (desktop): isian text-sm tetap 14 px (36 isian di Edit Kursus)   14
+LULUS  A3 1440x900 (desktop): isian text-sm tetap 14 px (36 isian di Edit Kursus)   14
+LULUS  A3 1023x768 (tepat di bawah lg): isian text-sm menjadi 16 px   16
+LULUS  A3 kotak centang "Ingat saya" tetap 16x16 (dikecualikan)   16x16
+
+# A4 papan ketik dan autocomplete
+LULUS  A4 profil: telepon type=tel inputmode=tel autocomplete=tel   {"type":"tel","im":"tel","ac":"tel"}
+LULUS  A4 profil: name autocomplete=name   {"type":"text","im":null,"ac":"name"}
+LULUS  A4 profil: email autocomplete=email   {"type":"email","im":null,"ac":"email"}
+LULUS  A4 profil: current_password autocomplete=current-password   {"type":"password","im":null,"ac":"current-password"}
+LULUS  A4 profil: password autocomplete=new-password   {"type":"password","im":null,"ac":"new-password"}
+LULUS  A4 profil: password_confirmation autocomplete=new-password   {"type":"password","im":null,"ac":"new-password"}
+LULUS  A4 daftar: name autocomplete=name   name
+LULUS  A4 daftar: email autocomplete=email   email
+LULUS  A4 daftar: password autocomplete=new-password   new-password
+LULUS  A4 daftar: password_confirmation autocomplete=new-password   new-password
+LULUS  A4 daftar: tidak ada isian telepon (usul S1, tidak diubah di L-16c)
+LULUS  A4 semua token autocomplete di halaman formulir sah
+
+# A5 dashboard peserta: kartu Program aktif di layar pertama HP, tidak ada isi yang hilang
+LULUS  A5 360x640: #program-aktif dimulai di y <= 600 px (dulu 763 px di 360x640) dan minimal 30 px-nya terlihat di layar pertama   y=555, layar 640
+LULUS  A5 360x640: <header> menjadi display: contents di HP   contents
+LULUS  A5 360x640: tidak ada gulir mendatar   360/360
+LULUS  A5 360x640: seluruh isi dashboard masih ada
+LULUS  A5 390x844: #program-aktif dimulai di y <= 600 px (dulu 763 px di 360x640) dan minimal 100 px-nya terlihat di layar pertama   y=533, layar 844
+LULUS  A5 390x844: <header> menjadi display: contents di HP   contents
+LULUS  A5 390x844: tidak ada gulir mendatar   390/390
+LULUS  A5 390x844: seluruh isi dashboard masih ada
+LULUS  A5 640x360: #program-aktif dimulai di y <= 520 px (dulu 763 px di 360x640)   y=480, layar 360
+LULUS  A5 640x360: <header> menjadi display: contents di HP   contents
+LULUS  A5 640x360: tidak ada gulir mendatar   640/640
+LULUS  A5 640x360: seluruh isi dashboard masih ada
+LULUS  A5 320x568: tombol kartu "Kelas prioritas" terlihat PENUH di layar pertama (y 499-543 <= 568)   {"atas":499,"bawah":543,"tinggi":44,"kartuAtas":359,"teks":"Lanjutkan kelas","tinggiLayar":568,"href":"http://127.0.0.1:8228/courses/full-stack-web-dev-react-node/learn"}
+LULUS  A5 320x568: tombol kartu ringkas >= 44 px, teks "Lanjutkan kelas", menuju kelas   {"atas":499,"bawah":543,"tinggi":44,"kartuAtas":359,"teks":"Lanjutkan kelas","tinggiLayar":568,"href":"http://127.0.0.1:8228/courses/full-stack-web-dev-react-node/learn"}
+LULUS  A5 360x640: tombol kartu "Kelas prioritas" terlihat PENUH di layar pertama (y 463-507 <= 640)   {"atas":463,"bawah":507,"tinggi":44,"kartuAtas":323,"teks":"Lanjutkan kelas","tinggiLayar":640,"href":"http://127.0.0.1:8228/courses/full-stack-web-dev-react-node/learn"}
+LULUS  A5 360x640: tombol kartu ringkas >= 44 px, teks "Lanjutkan kelas", menuju kelas   {"atas":463,"bawah":507,"tinggi":44,"kartuAtas":323,"teks":"Lanjutkan kelas","tinggiLayar":640,"href":"http://127.0.0.1:8228/courses/full-stack-web-dev-react-node/learn"}
+LULUS  A5 390x844: tombol kartu "Kelas prioritas" terlihat PENUH di layar pertama (y 441-485 <= 844)   {"atas":441,"bawah":485,"tinggi":44,"kartuAtas":301,"teks":"Lanjutkan kelas","tinggiLayar":844,"href":"http://127.0.0.1:8228/courses/full-stack-web-dev-react-node/learn"}
+LULUS  A5 390x844: tombol kartu ringkas >= 44 px, teks "Lanjutkan kelas", menuju kelas   {"atas":441,"bawah":485,"tinggi":44,"kartuAtas":301,"teks":"Lanjutkan kelas","tinggiLayar":844,"href":"http://127.0.0.1:8228/courses/full-stack-web-dev-react-node/learn"}
+LULUS  A5 768x1024: kartu ringkas disembunyikan dari md ke atas (display: none)   none
+LULUS  A5 1024x768: kartu ringkas disembunyikan dari md ke atas (display: none)   none
+LULUS  A5 1440x900: kartu ringkas disembunyikan dari md ke atas (display: none)   none
+LULUS  A5 390x844: urutan visual sapaan < kartu ringkas < Program aktif < angka < tombol < Program selesai   {"sapaan":154,"ringkas":301,"aktif":533,"angka":2858,"tombol":2958,"selesai":3146}
+LULUS  A5 768x1024: <header> kembali berupa kartu block di atas Program aktif   {"display":"block","akar":"block","headerBawah":527,"aktifAtas":559,"kartu":"24px"}
+LULUS  A5 1024x768: <header> kembali berupa kartu block di atas Program aktif   {"display":"block","akar":"block","headerBawah":527,"aktifAtas":559,"kartu":"24px"}
+LULUS  A5 1440x900: <header> kembali berupa kartu block di atas Program aktif   {"display":"block","akar":"block","headerBawah":391,"aktifAtas":423,"kartu":"24px"}
+
+# A6 nama aksesibel (aria-label) dan target sentuh
+LULUS  A6 360x640 beranda: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 360x640 katalog: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 360x640 tentang: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 360x640 bantuan: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 360x640 masuk: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 360x640 dashboard: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 360x640 profil: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 360x640 admin: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 1440x900 beranda: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 1440x900 katalog: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 1440x900 tentang: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 1440x900 bantuan: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 1440x900 masuk: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 1440x900 dashboard: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 1440x900 profil: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 1440x900 admin: tombol/tautan ikon tanpa nama = 0
+LULUS  A6 360x640 hamburger dan lonceng 44x44 px   {"hamburger":[44,44],"lonceng":[44,44],"avatar":[32,32],"cta":[44,44,44],"tinggiBar":73}
+LULUS  A6 360x640 avatar >= 24 px   [32,32]
+LULUS  A6 360x640 CTA "Lanjutkan belajar"/"Tambah program" >= 44 px   [44,44,44]
+LULUS  A6 360x640 sidebar terbuka: tombol "Tutup menu navigasi" 44x44 px   44x44
+LULUS  A6 360x640 tombol Menu akun: aria-expanded false -> true -> false mengikuti panel   false,true,false
+LULUS  A6 360x640 sidebar admin terbuka: tombol "Tutup menu navigasi" 44x44 px   44x44
+LULUS  A6 1440x900 tinggi bilah atas tetap 73 px (tidak bergeser)   73
+LULUS  A6 360x640 masuk: "Lupa Password?" dan "Ingat saya" setinggi 44 px, tinggi baris tetap 28 px (20 + pt-2, margin negatif mengimbangi)   {"lupa":44,"ingat":44,"baris":28}
+
+# A7 tautan About di navbar peserta dan admin
+LULUS  A7 navbar peserta: About menuju /about (bukan #)   http://127.0.0.1:8228/about
+LULUS  A7 navbar peserta: mengklik About membuka halaman Tentang   http://127.0.0.1:8228/about
+LULUS  A7 navbar admin: About menuju /about (bukan #)   http://127.0.0.1:8228/about
+LULUS  A7 navbar admin: mengklik About membuka halaman Tentang   http://127.0.0.1:8228/about
+
+# A8 identitas situs: favicon.ico sah, apple-touch-icon 180 px, theme-color di semua layout
+LULUS  A8 GET /favicon.ico: 200, tidak kosong, tipe ikon   200 1081 byte image/vnd.microsoft.icon
+LULUS  A8 favicon.ico: kepala ICO sah dengan >= 2 entri PNG   entri 3
+LULUS  A8 GET /apple-touch-icon.png: 200, PNG 180x180   200 766 byte 180x180
+LULUS  A8 layouts/symposium (beranda): tepat satu ikon tab (favicon.ico), satu apple-touch-icon, theme-color #8C1C1C   {"icon":["icon http://127.0.0.1:8228/favicon.ico"],"apple":1,"tema":["#8C1C1C"]}
+LULUS  A8 layouts/symposium (katalog): tepat satu ikon tab (favicon.ico), satu apple-touch-icon, theme-color #8C1C1C   {"icon":["icon http://127.0.0.1:8228/favicon.ico"],"apple":1,"tema":["#8C1C1C"]}
+LULUS  A8 layouts/program: tepat satu ikon tab (favicon.ico), satu apple-touch-icon, theme-color #8C1C1C   {"icon":["icon http://127.0.0.1:8228/favicon.ico"],"apple":1,"tema":["#8C1C1C"]}
+LULUS  A8 layouts/guest: tepat satu ikon tab (favicon.ico), satu apple-touch-icon, theme-color #8C1C1C   {"icon":["icon http://127.0.0.1:8228/favicon.ico"],"apple":1,"tema":["#8C1C1C"]}
+LULUS  A8 auth/login: tepat satu ikon tab (favicon.ico), satu apple-touch-icon, theme-color #8C1C1C   {"icon":["icon http://127.0.0.1:8228/favicon.ico"],"apple":1,"tema":["#8C1C1C"]}
+LULUS  A8 auth/register: tepat satu ikon tab (favicon.ico), satu apple-touch-icon, theme-color #8C1C1C   {"icon":["icon http://127.0.0.1:8228/favicon.ico"],"apple":1,"tema":["#8C1C1C"]}
+LULUS  A8 layouts/user: tepat satu ikon tab (favicon.ico), satu apple-touch-icon, theme-color #8C1C1C   {"icon":["icon http://127.0.0.1:8228/favicon.ico"],"apple":1,"tema":["#8C1C1C"]}
+LULUS  A8 layouts/admin: tepat satu ikon tab (favicon.ico), satu apple-touch-icon, theme-color #8C1C1C   {"icon":["icon http://127.0.0.1:8228/favicon.ico"],"apple":1,"tema":["#8C1C1C"]}
+LULUS  A8 layouts/symposium (validasi sertifikat): tepat satu ikon tab (favicon.ico), satu apple-touch-icon, theme-color #8C1C1C   {"icon":["icon http://127.0.0.1:8228/favicon.ico"],"apple":1,"tema":["#8C1C1C"]}
+
+# B1 HP: gambar khusus desktop TIDAK diunduh (T9) dan bobot halaman di bawah ambang (T10)
+LULUS  B1 360x640 /: nol permintaan hero1/hero2/hero22/hero3 (png, jpeg, webp)
+LULUS  B1 360x640 /: bobot 650 KB < 900 KB (byte badan asal sendiri, tanpa font/pihak ketiga; APP_DEBUG=true: livewire.js 350 KB)   650 KB
+LULUS  B1 360x640 /: tidak ada PNG/JPEG > 150 KB yang diunduh
+LULUS  B1 360x640 /about: nol permintaan hero1/hero2/hero22/hero3 (png, jpeg, webp)
+LULUS  B1 360x640 /about: bobot 729 KB < 900 KB (byte badan asal sendiri, tanpa font/pihak ketiga; APP_DEBUG=true: livewire.js 350 KB)   729 KB
+LULUS  B1 360x640 /about: tidak ada PNG/JPEG > 150 KB yang diunduh
+LULUS  B1 360x640 /about: gambar bawah lipatan berupa WebP (about1, contact) dan asli JPEG tidak diminta   about1-640.webp, contact-526.webp
+LULUS  B1 360x640 /login: nol permintaan hero1/hero2/hero22/hero3 (png, jpeg, webp)
+LULUS  B1 360x640 /login: bobot 211 KB < 350 KB (byte badan asal sendiri, tanpa font/pihak ketiga; APP_DEBUG=true: livewire.js 350 KB)   211 KB
+LULUS  B1 360x640 /login: tidak ada PNG/JPEG > 150 KB yang diunduh
+LULUS  B1 360x640 /register: nol permintaan hero1/hero2/hero22/hero3 (png, jpeg, webp)
+LULUS  B1 360x640 /register: bobot 211 KB < 350 KB (byte badan asal sendiri, tanpa font/pihak ketiga; APP_DEBUG=true: livewire.js 350 KB)   211 KB
+LULUS  B1 360x640 /register: tidak ada PNG/JPEG > 150 KB yang diunduh
+LULUS  B1 390x844 /: nol permintaan hero1/hero2/hero22/hero3 (png, jpeg, webp)
+LULUS  B1 390x844 /: bobot 650 KB < 900 KB (byte badan asal sendiri, tanpa font/pihak ketiga; APP_DEBUG=true: livewire.js 350 KB)   650 KB
+LULUS  B1 390x844 /: tidak ada PNG/JPEG > 150 KB yang diunduh
+LULUS  B1 390x844 /about: nol permintaan hero1/hero2/hero22/hero3 (png, jpeg, webp)
+LULUS  B1 390x844 /about: bobot 729 KB < 900 KB (byte badan asal sendiri, tanpa font/pihak ketiga; APP_DEBUG=true: livewire.js 350 KB)   729 KB
+LULUS  B1 390x844 /about: tidak ada PNG/JPEG > 150 KB yang diunduh
+LULUS  B1 390x844 /about: gambar bawah lipatan berupa WebP (about1, contact) dan asli JPEG tidak diminta   about1-640.webp, contact-526.webp
+LULUS  B1 390x844 /login: nol permintaan hero1/hero2/hero22/hero3 (png, jpeg, webp)
+LULUS  B1 390x844 /login: bobot 211 KB < 350 KB (byte badan asal sendiri, tanpa font/pihak ketiga; APP_DEBUG=true: livewire.js 350 KB)   211 KB
+LULUS  B1 390x844 /login: tidak ada PNG/JPEG > 150 KB yang diunduh
+LULUS  B1 390x844 /register: nol permintaan hero1/hero2/hero22/hero3 (png, jpeg, webp)
+LULUS  B1 390x844 /register: bobot 211 KB < 350 KB (byte badan asal sendiri, tanpa font/pihak ketiga; APP_DEBUG=true: livewire.js 350 KB)   211 KB
+LULUS  B1 390x844 /register: tidak ada PNG/JPEG > 150 KB yang diunduh
+LULUS  B1 360x640: tidak ada <img> tersembunyi yang tetap diunduh di 14 halaman (publik, peserta, admin)
+
+# B2 desktop dan tablet: <picture> memakai WebP, srcset/sizes memilih kandidat yang benar
+LULUS  B2 1024x768@1 /: hero1 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero1-960.webp (hero1-960.webp 25 KB image/webp)
+LULUS  B2 1024x768@1 /: kandidat terpilih sesuai sizes (slot 900 px x 1 = 900 px)   hero1-960.webp (seharusnya hero1-960.webp)
+LULUS  B2 1024x768@1 /: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1024x768@1 /about: hero2 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero2-960.webp (hero2-960.webp 39 KB image/webp)
+LULUS  B2 1024x768@1 /about: kandidat terpilih sesuai sizes (slot 900 px x 1 = 900 px)   hero2-960.webp (seharusnya hero2-960.webp)
+LULUS  B2 1024x768@1 /about: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1024x768@1 /login: hero3 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero3-960.webp (hero3-960.webp 47 KB image/webp)
+LULUS  B2 1024x768@1 /login: kandidat terpilih sesuai sizes (slot 736 px x 1 = 736 px)   hero3-960.webp (seharusnya hero3-960.webp)
+LULUS  B2 1024x768@1 /login: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1024x768@1 /register: hero22 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero22-960.webp (hero22-960.webp 43 KB image/webp)
+LULUS  B2 1024x768@1 /register: kandidat terpilih sesuai sizes (slot 745 px x 1 = 745 px)   hero22-960.webp (seharusnya hero22-960.webp)
+LULUS  B2 1024x768@1 /register: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1280x800@1 /: hero1 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero1-960.webp (hero1-960.webp 25 KB image/webp)
+LULUS  B2 1280x800@1 /: kandidat terpilih sesuai sizes (slot 900 px x 1 = 900 px)   hero1-960.webp (seharusnya hero1-960.webp)
+LULUS  B2 1280x800@1 /: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1280x800@1 /about: hero2 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero2-960.webp (hero2-960.webp 39 KB image/webp)
+LULUS  B2 1280x800@1 /about: kandidat terpilih sesuai sizes (slot 900 px x 1 = 900 px)   hero2-960.webp (seharusnya hero2-960.webp)
+LULUS  B2 1280x800@1 /about: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1280x800@1 /login: hero3 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero3-960.webp (hero3-960.webp 47 KB image/webp)
+LULUS  B2 1280x800@1 /login: kandidat terpilih sesuai sizes (slot 752 px x 1 = 752 px)   hero3-960.webp (seharusnya hero3-960.webp)
+LULUS  B2 1280x800@1 /login: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1280x800@1 /register: hero22 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero22-960.webp (hero22-960.webp 43 KB image/webp)
+LULUS  B2 1280x800@1 /register: kandidat terpilih sesuai sizes (slot 752 px x 1 = 752 px)   hero22-960.webp (seharusnya hero22-960.webp)
+LULUS  B2 1280x800@1 /register: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1440x900@1 /: hero1 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero1-960.webp (hero1-960.webp 25 KB image/webp)
+LULUS  B2 1440x900@1 /: kandidat terpilih sesuai sizes (slot 900 px x 1 = 900 px)   hero1-960.webp (seharusnya hero1-960.webp)
+LULUS  B2 1440x900@1 /: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1440x900@1 /about: hero2 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero2-960.webp (hero2-960.webp 39 KB image/webp)
+LULUS  B2 1440x900@1 /about: kandidat terpilih sesuai sizes (slot 900 px x 1 = 900 px)   hero2-960.webp (seharusnya hero2-960.webp)
+LULUS  B2 1440x900@1 /about: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1440x900@1 /login: hero3 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero3-960.webp (hero3-960.webp 47 KB image/webp)
+LULUS  B2 1440x900@1 /login: kandidat terpilih sesuai sizes (slot 852 px x 1 = 852 px)   hero3-960.webp (seharusnya hero3-960.webp)
+LULUS  B2 1440x900@1 /login: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1440x900@1 /register: hero22 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero22-960.webp (hero22-960.webp 43 KB image/webp)
+LULUS  B2 1440x900@1 /register: kandidat terpilih sesuai sizes (slot 852 px x 1 = 852 px)   hero22-960.webp (seharusnya hero22-960.webp)
+LULUS  B2 1440x900@1 /register: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1440x900@2 /: hero1 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero1-1440.webp (hero1-1440.webp 45 KB image/webp)
+LULUS  B2 1440x900@2 /: kandidat terpilih sesuai sizes (slot 900 px x 2 = 1800 px)   hero1-1440.webp (seharusnya hero1-1440.webp)
+LULUS  B2 1440x900@2 /: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1440x900@2 /about: hero2 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero2-1440.webp (hero2-1440.webp 67 KB image/webp)
+LULUS  B2 1440x900@2 /about: kandidat terpilih sesuai sizes (slot 900 px x 2 = 1800 px)   hero2-1440.webp (seharusnya hero2-1440.webp)
+LULUS  B2 1440x900@2 /about: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1440x900@2 /login: hero3 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero3-1024.webp (hero3-1024.webp 56 KB image/webp)
+LULUS  B2 1440x900@2 /login: kandidat terpilih sesuai sizes (slot 852 px x 2 = 1704 px)   hero3-1024.webp (seharusnya hero3-1024.webp)
+LULUS  B2 1440x900@2 /login: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1440x900@2 /register: hero22 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero22-1440.webp (hero22-1440.webp 71 KB image/webp)
+LULUS  B2 1440x900@2 /register: kandidat terpilih sesuai sizes (slot 852 px x 2 = 1704 px)   hero22-1440.webp (seharusnya hero22-1440.webp)
+LULUS  B2 1440x900@2 /register: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1920x1080@1 /: hero1 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero1-960.webp (hero1-960.webp 25 KB image/webp)
+LULUS  B2 1920x1080@1 /: kandidat terpilih sesuai sizes (slot 900 px x 1 = 900 px)   hero1-960.webp (seharusnya hero1-960.webp)
+LULUS  B2 1920x1080@1 /: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1920x1080@1 /about: hero2 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero2-960.webp (hero2-960.webp 39 KB image/webp)
+LULUS  B2 1920x1080@1 /about: kandidat terpilih sesuai sizes (slot 900 px x 1 = 900 px)   hero2-960.webp (seharusnya hero2-960.webp)
+LULUS  B2 1920x1080@1 /about: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1920x1080@1 /login: hero3 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero3-1024.webp (hero3-1024.webp 56 KB image/webp)
+LULUS  B2 1920x1080@1 /login: kandidat terpilih sesuai sizes (slot 1032 px x 1 = 1032 px)   hero3-1024.webp (seharusnya hero3-1024.webp)
+LULUS  B2 1920x1080@1 /login: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1920x1080@1 /register: hero22 tampil sebagai WebP dan hanya SATU kandidat yang diunduh   hero22-1440.webp (hero22-1440.webp 71 KB image/webp)
+LULUS  B2 1920x1080@1 /register: kandidat terpilih sesuai sizes (slot 1032 px x 1 = 1032 px)   hero22-1440.webp (seharusnya hero22-1440.webp)
+LULUS  B2 1920x1080@1 /register: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP
+LULUS  B2 1440x900 beranda: kotak hero1 900x672 (sama dengan sebelum <picture>)   900x672
+LULUS  B2 1440x900 tentang: kotak hero2 900x900   900x900
+LULUS  B2 1440x900 masuk: kolom gambar 672x852 (object-cover mengisi)   672x852
+LULUS  B2 1440x900 daftar: kolom gambar 672x852   672x852
+LULUS  B2 360x640@3 /about: about1 memilih kandidat sesuai slot (180 px x 3)   about1-640.webp (seharusnya about1-640.webp)
+LULUS  B2 390x844@3 /about: about1 memilih kandidat sesuai slot (195 px x 3)   about1-640.webp (seharusnya about1-640.webp)
+LULUS  B2 768x1024@2 /about: about1 memilih kandidat sesuai slot (384 px x 2)   about1-960.webp (seharusnya about1-960.webp)
+LULUS  B2 1440x900@1 /about: about1 memilih kandidat sesuai slot (266 px x 1)   about1-640.webp (seharusnya about1-640.webp)
+
+# B3 gambar bawah lipatan: loading=lazy (baru diminta saat didekati), hero tidak lazy
+LULUS  B3 /about 360x640: about1 dan contact bertanda loading=lazy dan punya width/height   [["lazy","ukuran"],["lazy","ukuran"]]
+LULUS  B3 /about 360x640: properti DOM img.loading = lazy untuk about1 dan contact   ["lazy","lazy"]; diminta saat muat: 2 (ambang lazy Chromium tanpa info jaringan 3000 px)
+LULUS  B3 /about 360x640: setelah digulir ke bawah kedua gambar diminta (tidak rusak)
+LULUS  B3 /about 360x640: tidak ada gambar simposium yang gagal dimuat
+LULUS  B3 beranda 1440: gambar hero tidak lazy   [null]
+
+# B4 desktop tidak berubah: selisih piksel sebelum/sesudah (butuh BASE_SEBELUM)
+LULUS  B4 tangkapan sebelum selesai tanpa galat   30 tangkapan layar di /tmp/l16c-px-BSxARh/sebelum; galat: 0
+LULUS  B4 tangkapan sesudah selesai tanpa galat   30 tangkapan layar di /tmp/l16c-px-BSxARh/sesudah; galat: 0
+LULUS  B4 1024x768 about.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.084% MAD 0.276
+LULUS  B4 1024x768 courses.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1024x768 dash.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1024x768 forgot.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1024x768 help.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1024x768 home.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.0273% MAD 0.139
+LULUS  B4 1024x768 login.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.1619% MAD 0.654
+LULUS  B4 1024x768 profile.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1024x768 program.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1024x768 register.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.0744% MAD 0.542
+LULUS  B4 1280x800 about.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.1128% MAD 0.256
+LULUS  B4 1280x800 courses.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1280x800 dash.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1280x800 forgot.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1280x800 help.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1280x800 home.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.0212% MAD 0.109
+LULUS  B4 1280x800 login.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.1351% MAD 0.614
+LULUS  B4 1280x800 profile.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1280x800 program.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1280x800 register.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.0455% MAD 0.524
+LULUS  B4 1440x900 about.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.096% MAD 0.218
+LULUS  B4 1440x900 courses.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1440x900 dash.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1440x900 forgot.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1440x900 help.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1440x900 home.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.0182% MAD 0.093
+LULUS  B4 1440x900 login.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.1267% MAD 0.621
+LULUS  B4 1440x900 profile.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1440x900 program.png: halaman tanpa gambar baru: 0 piksel beda   0 px (SAMA)
+LULUS  B4 1440x900 register.png: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)   0.0442% MAD 0.536
+
+# B5 validasi sertifikat: PDF.js bundel Vite, tajam di layar 2x/3x, malas, galat ramah
+LULUS  B5 390x844@3: kanvas pratinjau tampil dan berisi gambar (bukan kosong)   713x504 piksel, berisi 279 sampel non-latar
+LULUS  B5 390x844@3: bitmap = ukuran CSS x min(DPR,3) (rasio 3)   713px / 238.0 CSS px = 3.00
+LULUS  B5 390x844@3: nol permintaan ke CDN (cdnjs) dan nol host luar untuk PDF.js
+LULUS  B5 390x844@3: PDF.js, worker, dan entri datang dari /build/assets (asal sendiri) dan PDF dari rute sertifikat (200)   certificate-validate-BSOPTvHm.js, pdf.worker.min-Dsevgoid.js, pdf-UnLMFWeP.js, pdf.worker.min-DRfK9UlP.js
+LULUS  B5 390x844@3: tanpa galat JS
+LULUS  B5 390x844@3 diputar ke 844x390: kanvas dirender ulang sesuai lebar baru dengan rasio 3   238 -> 692 CSS px; rasio 3.00
+LULUS  B5 sesudah diputar: halaman tidak melebar ke samping
+LULUS  B5 390x844@2: kanvas pratinjau tampil dan berisi gambar (bukan kosong)   475x336 piksel, berisi 157 sampel non-latar
+LULUS  B5 390x844@2: bitmap = ukuran CSS x min(DPR,3) (rasio 2)   475px / 238.0 CSS px = 2.00
+LULUS  B5 390x844@2: nol permintaan ke CDN (cdnjs) dan nol host luar untuk PDF.js
+LULUS  B5 390x844@2: PDF.js, worker, dan entri datang dari /build/assets (asal sendiri) dan PDF dari rute sertifikat (200)   certificate-validate-BSOPTvHm.js, pdf.worker.min-Dsevgoid.js, pdf-UnLMFWeP.js, pdf.worker.min-DRfK9UlP.js
+LULUS  B5 390x844@2: tanpa galat JS
+LULUS  B5 360x640@1: kanvas pratinjau tampil dan berisi gambar (bukan kosong)   208x147 piksel, berisi 35 sampel non-latar
+LULUS  B5 360x640@1: bitmap = ukuran CSS x min(DPR,3) (rasio 1)   208px / 208.0 CSS px = 1.00
+LULUS  B5 360x640@1: nol permintaan ke CDN (cdnjs) dan nol host luar untuk PDF.js
+LULUS  B5 360x640@1: PDF.js, worker, dan entri datang dari /build/assets (asal sendiri) dan PDF dari rute sertifikat (200)   certificate-validate-BSOPTvHm.js, pdf.worker.min-Dsevgoid.js, pdf-UnLMFWeP.js, pdf.worker.min-DRfK9UlP.js
+LULUS  B5 360x640@1: tanpa galat JS
+LULUS  B5 1440x900@1: kanvas pratinjau tampil dan berisi gambar (bukan kosong)   744x526 piksel, berisi 304 sampel non-latar
+LULUS  B5 1440x900@1: bitmap = ukuran CSS x min(DPR,3) (rasio 1)   744px / 744.0 CSS px = 1.00
+LULUS  B5 1440x900@1: nol permintaan ke CDN (cdnjs) dan nol host luar untuk PDF.js
+LULUS  B5 1440x900@1: PDF.js, worker, dan entri datang dari /build/assets (asal sendiri) dan PDF dari rute sertifikat (200)   certificate-validate-BSOPTvHm.js, pdf.worker.min-Dsevgoid.js, pdf-UnLMFWeP.js, pdf.worker.min-DRfK9UlP.js
+LULUS  B5 1440x900@1: tanpa galat JS
+LULUS  B5 formulir kosong: entri kecil dimuat tetapi PDF.js dan worker TIDAK diunduh   entri 3 KB; pdf -
+LULUS  B5 hasil nomor (tersamarkan): entri kecil dimuat tetapi PDF.js dan worker TIDAK diunduh   entri 3 KB; pdf -
+LULUS  B5 lewat formulir (UUID diketik): pratinjau muncul sesudah hasil dimuat Livewire, rasio 3   713/238.0
+LULUS  B5 PDF gagal dimuat: pesan ramah, tombol Coba lagi >= 44 px, spinner berhenti   {"tombol":44,"pesan":"Pratinjau sertifikat tidak dapat dimuat. Periksa koneksi lalu coba lagi.","spinner":false}
+LULUS  B5 sesudah pemblokiran dicabut, Coba lagi menampilkan pratinjau   713x504
+LULUS  B5 entri gagal dimuat: pesan "Muat ulang halaman" tampil dan spinner tidak abadi   {"spinner":false,"pesan":true}
+LULUS  B5 320x568: tanpa tombol/tautan ikon tanpa nama (noname 0)
+LULUS  B5 320x568: enam tombol bagikan 44x44 (tidak gepeng) dan halaman tidak melebar   [[44,44],[44,44],[44,44],[44,44],[44,44],[44,44]] docW 320/320
+LULUS  B5 360x640: tanpa tombol/tautan ikon tanpa nama (noname 0)
+LULUS  B5 360x640: enam tombol bagikan 44x44 (tidak gepeng) dan halaman tidak melebar   [[44,44],[44,44],[44,44],[44,44],[44,44],[44,44]] docW 360/360
+LULUS  B5 390x844: tanpa tombol/tautan ikon tanpa nama (noname 0)
+LULUS  B5 390x844: enam tombol bagikan 44x44 (tidak gepeng) dan halaman tidak melebar   [[44,44],[44,44],[44,44],[44,44],[44,44],[44,44]] docW 390/390
+
+# B6 viewer PDF kelas tetap bekerja sesudah PDF.js pindah ke chunk bersama (pdf-viewer.js tidak diubah)
+LULUS  B6 390x844@3: halaman 1 PDF kelas dirender dengan bitmap = CSS x min(DPR,3) dan berisi teks   870 px / 290.0 CSS = 3.00; sampel berisi 1140
+LULUS  B6 390x844@3: pdf-viewer, chunk PDF.js bersama, dan worker dimuat dari /build/assets tanpa CDN   pdf.worker.min-DRfK9UlP.js, pdf-viewer-ZVmU8nHj.js, pdf.worker.min-Dsevgoid.js, pdf-UnLMFWeP.js, pdf.worker.min-DRfK9UlP.js
+LULUS  B6 390x844@3: tombol Berikutnya pindah halaman (1 -> 2) dan tanpa galat JS
+LULUS  B6 1440x900@1: halaman 1 PDF kelas dirender dengan bitmap = CSS x min(DPR,3) dan berisi teks   973 px / 973.0 CSS = 1.00; sampel berisi 1365
+LULUS  B6 1440x900@1: pdf-viewer, chunk PDF.js bersama, dan worker dimuat dari /build/assets tanpa CDN   pdf-viewer-ZVmU8nHj.js, pdf.worker.min-Dsevgoid.js, pdf-UnLMFWeP.js, pdf.worker.min-DRfK9UlP.js, pdf.worker.min-DRfK9UlP.js
+LULUS  B6 1440x900@1: tombol Berikutnya pindah halaman (1 -> 2) dan tanpa galat JS
+
+RINGKASAN: 274 lulus, 0 gagal

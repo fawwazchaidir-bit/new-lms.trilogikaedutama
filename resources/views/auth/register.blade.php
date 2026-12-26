@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Register - {{ config('app.name', 'Trilogika Edutama') }}</title>
+    @include('layouts.partials.identitas')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -37,7 +38,7 @@
                     <!-- Nama Lengkap -->
                     <div>
                         <input id="name" type="text" name="name" placeholder="Nama Lengkap" value="{{ old('name') }}"
-                            required autofocus
+                            required autofocus autocomplete="name"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('name') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
@@ -45,14 +46,14 @@
                     <!-- Email -->
                     <div>
                         <input id="email" type="email" name="email" placeholder="Email" value="{{ old('email') }}"
-                            required
+                            required autocomplete="email"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('email') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
                     <!-- Password -->
                     <div>
-                        <input id="password" type="password" name="password" placeholder="Password" required
+                        <input id="password" type="password" name="password" placeholder="Password" required autocomplete="new-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
@@ -60,7 +61,7 @@
                     <!-- Confirm Password -->
                     <div>
                         <input id="password_confirmation" type="password" name="password_confirmation"
-                            placeholder="Konfirmasi Password" required
+                            placeholder="Konfirmasi Password" required autocomplete="new-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password_confirmation') <span class="text-red-500 text-xs mt-1">{{ $message }}</span>
                         @enderror
@@ -116,8 +117,14 @@
         <!-- Kolom Kanan: Gambar -->
         <div class="hidden lg:block lg:w-1/2 min-h-screen p-4 xl:p-6 sticky top-0">
             <div class="w-full h-full rounded-[2rem] overflow-hidden relative">
-                <img src="{{ asset('img/symposium/images/hero/hero22.png') }}" alt="Background"
-                    class="w-full h-full object-cover object-center filter brightness-[0.95]">
+                {{-- L-16c (T9, T10): kolom ini hidden di bawah lg; <picture> + GIF 1x1 mencegah unduhan di HP (display:none tidak cukup). --}}
+                <picture>
+                    <source media="(min-width: 1024px)" type="image/webp" sizes="max(50vw, 100vh)"
+                        srcset="{{ asset('img/symposium/images/hero/hero22-640.webp') }} 640w, {{ asset('img/symposium/images/hero/hero22-960.webp') }} 960w, {{ asset('img/symposium/images/hero/hero22-1440.webp') }} 1440w">
+                    <source media="(min-width: 1024px)" srcset="{{ asset('img/symposium/images/hero/hero22.png') }}">
+                    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Background" width="2048" height="2048"
+                        decoding="async" fetchpriority="high" class="w-full h-full object-cover object-center filter brightness-[0.95]">
+                </picture>
                 <!-- Optional highlight overlay -->
                 <div class="absolute inset-0 bg-gradient-to-t from-gray-900/40 via-transparent to-transparent"></div>
             </div>

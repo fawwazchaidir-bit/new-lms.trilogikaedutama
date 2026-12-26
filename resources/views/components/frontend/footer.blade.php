@@ -21,7 +21,7 @@
                     <h4 class="font-bold text-lg mb-4">Follow Us</h4>
                     <div class="flex space-x-3">
                         <!-- Facebook -->
-                        <a href="https://www.facebook.com/trilogikaedutama?locale=id_ID" target="_blank"
+                        <a href="https://www.facebook.com/trilogikaedutama?locale=id_ID" target="_blank" rel="noopener" aria-label="Facebook Trilogika Edutama"
                             class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-primary group transition duration-300">
                             <svg class="w-5 h-5 text-white group-hover:text-secondary transition-colors"
                                 fill="currentColor" viewBox="0 0 24 24">
@@ -30,7 +30,7 @@
                             </svg>
                         </a>
                         <!-- Instagram -->
-                        <a href="https://www.instagram.com/trilogikaedutama" target="_blank"
+                        <a href="https://www.instagram.com/trilogikaedutama" target="_blank" rel="noopener" aria-label="Instagram Trilogika Edutama"
                             class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-primary group transition duration-300">
                             <svg class="w-5 h-5 text-white group-hover:text-secondary transition-colors" fill="none"
                                 stroke="currentColor" viewBox="0 0 24 24">
@@ -40,7 +40,7 @@
                             </svg>
                         </a>
                         <!-- TikTok -->
-                        <a href="https://www.tiktok.com/@trilogikaedutama" target="_blank"
+                        <a href="https://www.tiktok.com/@trilogikaedutama" target="_blank" rel="noopener" aria-label="TikTok Trilogika Edutama"
                             class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-primary group transition duration-300">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
                                 class="bi bi-tiktok" viewBox="0 0 16 16">
@@ -49,7 +49,7 @@
                             </svg>
                         </a>
                         <!-- WhatsApp -->
-                        <a href="https://wa.me/6285701246319" target="_blank"
+                        <a href="https://wa.me/6285701246319" target="_blank" rel="noopener" aria-label="WhatsApp Trilogika Edutama"
                             class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-primary group transition duration-300">
                             <svg class="w-5 h-5 text-white group-hover:text-secondary transition-colors"
                                 fill="currentColor" viewBox="0 0 24 24">
@@ -113,7 +113,7 @@
                             </path>
                         </svg>
                         <a href="mailto:info@trilogikaedutama.id"
-                            class="text-white/70 hover:text-white transition text-sm">info@trilogikaedutama.id</a>
+                            class="text-white/70 hover:text-white transition text-sm max-lg:-my-0.5 max-lg:py-0.5">info@trilogikaedutama.id</a>
                     </li>
 
                     <!-- Phone -->
@@ -124,7 +124,7 @@
                                 d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z">
                             </path>
                         </svg>
-                        <a href="tel:+6285701246319" class="text-white/70 hover:text-white transition text-sm">+62 857
+                        <a href="tel:+6285701246319" class="text-white/70 hover:text-white transition text-sm max-lg:-my-0.5 max-lg:py-0.5">+62 857
                             0124 6319</a>
                     </li>
 
@@ -148,7 +148,7 @@
             <p class="text-white/60 text-sm">&copy; {{ date('Y') }}. TRILOGIKA EDUTAMA All rights reserved.</p>
 
             <!-- Back to Top Button: Bottom Right inside footer -->
-            <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})"
+            <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" aria-label="Kembali ke atas"
                 class="absolute right-0 bottom-0 mb-8 mr-0 bg-red-600 hover:bg-red-700 text-white w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition transform hover:-translate-y-1 z-10">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>

@@ -7,8 +7,8 @@
 
             <img src="{{ asset('img/TE.png') }}" alt="Logo" class="w-14 h-14 object-contain mb-2">
             <!-- Toggle Button for Mobile (Top Right of Sidebar) -->
-            <button @click="sidebarOpen = false"
-                class="absolute top-0 right-0 text-gray-500 hover:text-gray-900 lg:hidden focus:outline-none">
+            <button @click="sidebarOpen = false" aria-label="Tutup menu navigasi"
+                class="absolute top-0 right-0 p-2.5 -m-2.5 text-gray-500 hover:text-gray-900 lg:hidden focus:outline-none">
                 <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
                     </path>

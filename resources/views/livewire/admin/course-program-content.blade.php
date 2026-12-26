@@ -47,7 +47,7 @@
                 <p class="text-xs text-gray-500 mt-1">Kosong = memakai deskripsi singkat kursus.</p>
                 @error('subtitle') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
-            <div class="grid md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="{{ $label }}" for="pc-learn-intro">Pengantar "Apa yang akan dipelajari"</label>
                     <input id="pc-learn-intro" type="text" wire:model="learn_intro" maxlength="200" class="{{ $input }}">
@@ -96,7 +96,7 @@
             <p class="text-xs text-gray-500">Maksimal {{ \App\Livewire\Admin\CourseProgramContent::MAX_CARDS }} kartu: judul, teks, dan tangkapan layar (jpg/png/webp, maks 1 MB). Kartu tanpa judul dan teks dibuang saat disimpan.</p>
             @foreach ($learn_cards as $i => $card)
                 <div class="border border-gray-200 rounded-xl p-4 space-y-3 bg-gray-50/50" wire:key="card-{{ $i }}">
-                    <div class="grid md:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
                             <label class="{{ $label }}">Judul kartu {{ $i + 1 }}</label>
                             <input type="text" wire:model="learn_cards.{{ $i }}.title" maxlength="80" class="{{ $input }}">
@@ -198,7 +198,7 @@
         {{-- Harga dan jadwal --}}
         <fieldset class="space-y-4">
             <legend class="text-base font-bold text-gray-900">Harga, video, dan jadwal</legend>
-            <div class="grid md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="{{ $label }}" for="pc-compare">Harga coret (Rp)</label>
                     <input id="pc-compare" type="number" min="0" step="1" wire:model="price_compare" class="{{ $input }}">

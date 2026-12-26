@@ -4,7 +4,7 @@
         <section
             class="min-h-screen flex items-center pt-24 bg-gradient-to-br from-white to-red-200 dark:from-darkmode dark:to-secondary">
             <div class="container mx-auto px-7 max-w-[75rem]">
-                <img src="{{ asset('img/symposium/images/hero/bg-hero-multisquare.png') }}" alt="Student"
+                <img src="{{ asset('img/symposium/images/hero/bg-hero-multisquare.png') }}" alt="Student" width="1440" height="707" fetchpriority="high"
                     class="absolute top-0 right-0 h-auto w-full overflow-hidden pointer-events-none">
                 <div class="grid lg:grid-cols-2 gap-12 items-center">
                     <!-- Text Content -->
@@ -89,8 +89,14 @@
                     <div class="hidden lg:block">
                         <div class="absolute right-0 bottom-0 w-[900px] h-auto">
                             <!-- <div class="bg-electric-aqua rounded-tl-[10rem] rounded-br-[10rem] overflow-hidden"> -->
-                            <img src="{{ asset('img/symposium/images/hero/hero2.png') }}" alt="Student"
-                                class="w-full h-auto object-contain">
+                            {{-- L-16c (T9, T10): lihat penjelasan di welcome.blade.php (hero1); hero2 sama: desktop saja, WebP 640/960/1440. --}}
+                            <picture>
+                                <source media="(min-width: 1024px)" type="image/webp" sizes="900px"
+                                    srcset="{{ asset('img/symposium/images/hero/hero2-640.webp') }} 640w, {{ asset('img/symposium/images/hero/hero2-960.webp') }} 960w, {{ asset('img/symposium/images/hero/hero2-1440.webp') }} 1440w">
+                                <source media="(min-width: 1024px)" srcset="{{ asset('img/symposium/images/hero/hero2.png') }}">
+                                <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Student" width="2048" height="2048"
+                                    decoding="async" fetchpriority="high" class="w-full h-auto object-contain">
+                            </picture>
                             <!-- </div> -->
                             <!-- <div
                             class="absolute top-64 left-64 bg-light-yellow size-40 rounded-full shadow-lg p-4 flex flex-col items-center justify-center">
@@ -138,7 +144,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Dapatkan update terbaru tentang program kami.
                         </p>
-                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer"
+                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer" aria-label="Selengkapnya tentang Events"
                             class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -154,7 +160,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Dapatkan kompetensi dan keahlian terbaru.
                         </p>
-                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer"
+                        <a href="https://trilogikaedutama.id/programs" target="_blank" rel="noopener noreferrer" aria-label="Selengkapnya tentang Training"
                             class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -170,7 +176,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Belajar dari mana saja dan kapan saja.
                         </p>
-                        <a href="#"
+                        <a href="#" aria-label="Selengkapnya tentang Flexibel Learning"
                             class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -186,7 +192,7 @@
                         <p class="text-slate-blue dark:text-white/60 text-sm mb-6">
                             Dapatkan berita dan artikel terbaru.
                         </p>
-                        <a href="https://trilogikaedutama.id/" target="_blank" rel="noopener noreferrer"
+                        <a href="https://trilogikaedutama.id/" target="_blank" rel="noopener noreferrer" aria-label="Selengkapnya tentang Insight"
                             class="text-primary hover:text-primary/80 transition group-hover:translate-x-2 inline-block">
                             <i class="fas fa-arrow-right"></i>
                         </a>
@@ -264,12 +270,15 @@
                                         <!-- <p class="font-bold text-sm lg:text-base">24/7 Support</p> -->
                                     </div>
                                 </div>
-                                <img src="{{ asset('img/symposium/images/hero/about1.jpeg') }}"
+                                {{-- L-16c (T10): di bawah lipatan: WebP + srcset/sizes + lazy. Tampil di semua lebar, jadi <img srcset> biasa (bukan <picture>). --}}
+                                <img src="{{ asset('img/symposium/images/hero/about1-640.webp') }}"
+                                    srcset="{{ asset('img/symposium/images/hero/about1-640.webp') }} 640w, {{ asset('img/symposium/images/hero/about1-960.webp') }} 960w"
+                                    sizes="(min-width: 1024px) 266px, 50vw" width="1024" height="1024" loading="lazy" decoding="async"
                                     class="rounded-2xl shadow-lg w-full h-40 md:h-64 lg:h-64 object-cover"
                                     alt="Support">
                             </div>
                             <div class="space-y-3 md:space-y-4">
-                                <img src="{{ asset('img/symposium/images/contact-page/contact.jpg') }}"
+                                <img src="{{ asset('img/symposium/images/contact-page/contact-526.webp') }}" width="526" height="650" loading="lazy" decoding="async"
                                     class="rounded-2xl shadow-lg w-full h-40 md:h-64 lg:h-64 object-cover"
                                     alt="Support">
                                 <div
