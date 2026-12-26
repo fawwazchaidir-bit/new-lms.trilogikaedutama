@@ -5,6 +5,7 @@
 //   SANDI_UJI   kata sandi akun uji (student1@trilogika.id dan superadmin@trilogika.id); TIDAK ada di repo, hanya DB lokal uji.
 //   CERT        (opsional) UUID sertifikat uji dari seed-l16.php ("CERT <uuid>"); bila ada, halaman validasi ikut diperiksa.
 //   KELOMPOK    (opsional) huruf kelompok dipisah koma, mis. KELOMPOK=A,B. Bawaan: semua.
+//   BASE_SEBELUM (opsional) URL server DASAR (9cdaef5) pada DB dan storage yang SAMA; mengaktifkan B4 (selisih piksel desktop).
 //
 // Keluar dengan kode 0 bila semua asersi lulus, 1 bila ada yang gagal, 2 bila skrip crash. Mencetak "RINGKASAN: N lulus, M gagal".
 //
@@ -12,7 +13,9 @@
 //   A1 tinggi layar (dvh menang atas vh di tiga layout), A2 preloader tidak menahan halaman, A3 isian >= 16 px di bawah lg (desktop tetap 14 px),
 //   A4 papan ketik dan autocomplete, A5 dashboard HP (kartu Program aktif di layar pertama; semua isi ada; md ke atas tak berubah),
 //   A6 nama aksesibel dan target sentuh, A7 tautan About, A8 identitas (favicon, apple-touch-icon, theme-color).
-// KELOMPOK B (gambar responsif dan validasi sertifikat) ditambahkan di bawah penanda "KELOMPOK B" oleh bagian PR yang mengerjakannya.
+// KELOMPOK B (gambar responsif dan validasi sertifikat): B1 HP nol gambar tersembunyi diunduh dan bobot < ambang, B2 srcset memilih kandidat yang benar
+//   (desktop, tablet, HP), B3 lazy, B4 selisih piksel desktop (butuh BASE_SEBELUM=<server dasar 9cdaef5 pada DB+storage yang SAMA>), B5 validasi sertifikat
+//   (PDF.js bundel, DPR 2/3, malas, galat ramah + Coba lagi, putar layar, formulir, nama aksesibel).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -364,9 +367,298 @@ async function kelompokA(browser) {
 }
 
 // ================================================================ KELOMPOK B (gambar responsif; validasi sertifikat bundel PDF.js)
-// Ditambahkan oleh bagian PR yang mengerjakan gambar dan validasi sertifikat. Bentuk: async function kelompokB(browser) { ... } lalu daftarkan di utama().
+// B1 HP: nol permintaan gambar hero (tak tampil di HP) dan bobot halaman di bawah ambang instruksi; B2 desktop: srcset memilih kandidat yang benar di
+// 1024/1280/1440/1920 (DPR 1 dan 2) dan HP (about1); B3 lazy: gambar bawah lipatan baru diminta saat didekati; B4 selisih piksel desktop (butuh BASE_SEBELUM);
+// B5 validasi sertifikat: PDF.js dari bundel lokal (tanpa CDN), tajam di DPR 2 dan 3, malas, galat ramah + Coba lagi, putar layar, formulir.
+const HERO = /\/images\/hero\/(hero1|hero2|hero22|hero3)(-\d+)?\.(png|jpe?g|webp)/;
+const KB = (n) => Math.round(n / 1024);
+
+/** Pantau respons asal sendiri (nama jalur, tipe, byte badan) dan permintaan ke host luar. */
+function pantau(page) {
+    const rs = []; const tunda = []; const luar = [];
+    page.on('request', (r) => { if (!r.url().startsWith(BASE)) luar.push(r.url()); });
+    page.on('response', (r) => {
+        if (!r.url().startsWith(BASE)) return;
+        tunda.push(r.body().then((b) => rs.push({ jalur: new URL(r.url()).pathname, tipe: r.headers()['content-type'] || '', byte: b.length, status: r.status() })).catch(() => {}));
+    });
+    return { rs, luar, selesai: () => Promise.all(tunda) };
+}
+const guliran = (page) => page.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); });
+
+/** Kandidat srcset yang seharusnya dipilih: terkecil dengan lebar >= (lebar slot x DPR), selain itu terbesar. Lebar slot = naturalWidth (sourceSize terevaluasi). */
+const KANDIDAT = (dpr) => {
+    const hasil = [];
+    for (const img of document.images) {
+        if (!/symposium/.test(img.currentSrc || '')) continue;
+        // srcset ada di <img> (about1) atau di <source> yang menghasilkan currentSrc (hero di <picture>).
+        const sumber = img.parentElement && img.parentElement.tagName === 'PICTURE' ? [...img.parentElement.querySelectorAll('source')].find((x) => (x.getAttribute('srcset') || '').includes(img.currentSrc.split('/').pop())) : null;
+        const ss = sumber ? sumber.getAttribute('srcset') : img.getAttribute('srcset');
+        if (!ss || !/\s\d+w/.test(ss)) continue;
+        const cand = ss.split(',').map((x) => x.trim().split(/\s+/)).map(([u, w]) => [u, parseInt(w, 10)]).sort((a, b) => a[1] - b[1]);
+        const perlu = img.naturalWidth * dpr;
+        const harus = (cand.find((c) => c[1] >= perlu - 1) || cand[cand.length - 1])[0];
+        const nama = (u) => new URL(u, location.href).pathname.split('/').pop();
+        hasil.push({ img: nama(img.currentSrc), harus: nama(harus), slot: img.naturalWidth, perlu: Math.round(perlu) });
+    }
+    return hasil;
+};
+
 async function kelompokB(browser) {
-    void browser;
+    // ---------------------------------------------------------------- B1 HP: nol gambar hero, bobot halaman
+    console.log('\n# B1 HP: gambar khusus desktop TIDAK diunduh (T9) dan bobot halaman di bawah ambang (T10)');
+    const AMBANG = { '/': 900, '/about': 900, '/login': 350, '/register': 350 };
+    for (const [w, h] of [[360, 640], [390, 844]]) {
+        for (const [url, batas] of Object.entries(AMBANG)) {
+            const c = await konteks(browser, w, h, { dpr: 3 });
+            const p = await c.newPage();
+            const m = pantau(p);
+            await p.goto(BASE + url, { waitUntil: 'load' });
+            await guliran(p);
+            await p.waitForTimeout(600);
+            await m.selesai();
+            const hero = m.rs.filter((r) => HERO.test(r.jalur));
+            const total = m.rs.reduce((a, r) => a + r.byte, 0);
+            check(`B1 ${w}x${h} ${url}: nol permintaan hero1/hero2/hero22/hero3 (png, jpeg, webp)`, hero.length === 0, hero.map((r) => r.jalur).join(', '));
+            check(`B1 ${w}x${h} ${url}: bobot ${KB(total)} KB < ${batas} KB (byte badan asal sendiri, tanpa font/pihak ketiga; APP_DEBUG=true: livewire.js 350 KB)`, total < batas * 1024, `${KB(total)} KB`);
+            const gambarBesar = m.rs.filter((r) => /\.(png|jpe?g)$/i.test(r.jalur) && r.byte > 150 * 1024);
+            check(`B1 ${w}x${h} ${url}: tidak ada PNG/JPEG > 150 KB yang diunduh`, gambarBesar.length === 0, gambarBesar.map((r) => `${r.jalur} ${KB(r.byte)} KB`).join(', '));
+            if (url === '/about') {
+                const wp = m.rs.filter((r) => /about1-\d+\.webp|contact-526\.webp/.test(r.jalur));
+                check(`B1 ${w}x${h} /about: gambar bawah lipatan berupa WebP (about1, contact) dan asli JPEG tidak diminta`, wp.length === 2 && !m.rs.some((r) => /about1\.jpeg|contact\.jpg/.test(r.jalur)), wp.map((r) => r.jalur.split('/').pop()).join(', '));
+            }
+            await c.close();
+        }
+    }
+
+    {
+        // Probe umum: gambar yang TIDAK dirender (tersembunyi) tetapi diminta. Sebelum L-16c: hero1 (beranda), hero2 (tentang), hero3 (masuk), hero22 (daftar).
+        const HALAMAN = [['beranda', '/', null], ['katalog', '/courses', null], ['tentang', '/about', null], ['bantuan', '/help-center', null], ['masuk', '/login', null], ['daftar', '/register', null],
+            ['lupa sandi', '/forgot-password', null], ['privasi', '/kebijakan-privasi', null], ['program', '/courses/full-stack-web-dev-react-node', null], ['checkout', '/checkout/graphic-design-masterclass', null],
+            ['dashboard', '/dashboard', 'student'], ['profil', '/profile', 'student'], ['admin dashboard', '/admin/dashboard', 'admin']];
+        if (CERT) HALAMAN.push(['validasi sertifikat', '/certificate/validate/' + CERT, null]);
+        const bocor = [];
+        for (const [nama, url, peran] of HALAMAN) {
+            const ctx = await konteks(browser, 360, 640, { dpr: 1 });
+            if (peran) await ctx.addCookies((await masuk(browser, peran)).cookies);
+            const page = await ctx.newPage();
+            const m = pantau(page);
+            await page.goto(BASE + url, { waitUntil: 'load' });
+            await page.waitForTimeout(400);
+            await m.selesai();
+            const tersembunyi = await page.evaluate(() => [...document.images].filter((i) => { const r = i.getBoundingClientRect(); return (r.width === 0 || r.height === 0 || getComputedStyle(i).display === 'none' || (!i.offsetParent && getComputedStyle(i).position !== 'fixed')) && i.currentSrc && !/^data:/.test(i.currentSrc); }).map((i) => new URL(i.currentSrc).pathname));
+            for (const t of tersembunyi) if (m.rs.some((r) => r.jalur === t)) bocor.push(`${nama}: ${t}`);
+            await ctx.close();
+        }
+        check(`B1 360x640: tidak ada <img> tersembunyi yang tetap diunduh di ${HALAMAN.length} halaman (publik, peserta, admin)`, bocor.length === 0, bocor.join(' | '));
+    }
+
+    // ---------------------------------------------------------------- B2 desktop: srcset memilih kandidat yang benar, bentuk WebP
+    console.log('\n# B2 desktop dan tablet: <picture> memakai WebP, srcset/sizes memilih kandidat yang benar');
+    const LAYAR = [[1024, 768, 1], [1280, 800, 1], [1440, 900, 1], [1440, 900, 2], [1920, 1080, 1]];
+    for (const [w, h, dpr] of LAYAR) {
+        for (const [url, asli] of [['/', 'hero1'], ['/about', 'hero2'], ['/login', 'hero3'], ['/register', 'hero22']]) {
+            const c = await konteks(browser, w, h, { dpr });
+            const p = await c.newPage();
+            const m = pantau(p);
+            await p.goto(BASE + url, { waitUntil: 'load' });
+            await p.waitForTimeout(300);
+            await m.selesai();
+            const k = await p.evaluate(KANDIDAT, dpr);
+            const hero = k.find((x) => x.img.startsWith(asli + '-')) || null;
+            const wp = m.rs.filter((r) => HERO.test(r.jalur));
+            check(`B2 ${w}x${h}@${dpr} ${url}: ${asli} tampil sebagai WebP dan hanya SATU kandidat yang diunduh`, !!hero && /\.webp$/.test(hero.img) && wp.length === 1 && /\.webp$/.test(wp[0].jalur) && /image\/webp/.test(wp[0].tipe), `${hero ? hero.img : 'tidak ada'} (${wp.map((r) => r.jalur.split('/').pop() + ' ' + KB(r.byte) + ' KB ' + r.tipe).join(', ')})`);
+            check(`B2 ${w}x${h}@${dpr} ${url}: kandidat terpilih sesuai sizes (slot ${hero ? hero.slot : '?'} px x ${dpr} = ${hero ? hero.perlu : '?'} px)`, !!hero && hero.img === hero.harus, hero ? `${hero.img} (seharusnya ${hero.harus})` : '');
+            check(`B2 ${w}x${h}@${dpr} ${url}: berkas asli (PNG/JPEG) tidak diunduh di peramban yang mendukung WebP`, !m.rs.some((r) => HERO.test(r.jalur) && !/\.webp$/.test(r.jalur)));
+            await c.close();
+        }
+    }
+    {
+        // Kotak tampil hero tidak berubah akibat <picture> (tata letak desktop sama): ukuran img = 900x672 (hero1), 900x900 (hero2), kolom kanan 672x852 di 1440x900.
+        const ukur = async (url, sel, w = 1440, h = 900) => { const c = await konteks(browser, w, h); const p = await c.newPage(); await p.goto(BASE + url, { waitUntil: 'load' }); const r = await p.evaluate((s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }, sel); await c.close(); return r; };
+        const a = await ukur('/', 'picture img[src^="https"], picture img');
+        check('B2 1440x900 beranda: kotak hero1 900x672 (sama dengan sebelum <picture>)', a[0] === 900 && a[1] === 672, a.join('x'));
+        const b = await ukur('/about', 'picture img');
+        check('B2 1440x900 tentang: kotak hero2 900x900', b[0] === 900 && b[1] === 900, b.join('x'));
+        const l = await ukur('/login', 'picture img');
+        check('B2 1440x900 masuk: kolom gambar 672x852 (object-cover mengisi)', l[0] === 672 && l[1] === 852, l.join('x'));
+        const g = await ukur('/register', 'picture img');
+        check('B2 1440x900 daftar: kolom gambar 672x852', g[0] === 672 && g[1] === 852, g.join('x'));
+    }
+    {
+        // HP: gambar bawah lipatan tentang (srcset tanpa picture): kandidat sesuai slot dan DPR.
+        for (const [w, h, dpr] of [[360, 640, 3], [390, 844, 3], [768, 1024, 2], [1440, 900, 1]]) {
+            const c = await konteks(browser, w, h, { dpr });
+            const p = await c.newPage();
+            await p.goto(BASE + '/about', { waitUntil: 'load' });
+            await guliran(p);
+            await p.waitForTimeout(400);
+            const k = (await p.evaluate(KANDIDAT, dpr)).find((x) => x.img.startsWith('about1-'));
+            check(`B2 ${w}x${h}@${dpr} /about: about1 memilih kandidat sesuai slot (${k ? k.slot : '?'} px x ${dpr})`, !!k && k.img === k.harus, k ? `${k.img} (seharusnya ${k.harus})` : 'tidak termuat');
+            await c.close();
+        }
+    }
+
+    // ---------------------------------------------------------------- B3 lazy
+    console.log('\n# B3 gambar bawah lipatan: loading=lazy (baru diminta saat didekati), hero tidak lazy');
+    {
+        const c = await konteks(browser, 360, 640, { dpr: 3 });
+        const p = await c.newPage();
+        const m = pantau(p);
+        await p.goto(BASE + '/about', { waitUntil: 'load' });
+        await p.waitForTimeout(500);
+        await m.selesai();
+        const awal = m.rs.filter((r) => /about1-|contact-526/.test(r.jalur)).length;
+        const atribut = await p.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /about1-|contact-526/.test(i.getAttribute('src') || '')).map((i) => [i.getAttribute('loading'), i.getAttribute('width') && i.getAttribute('height') ? 'ukuran' : 'tanpa ukuran']));
+        check('B3 /about 360x640: about1 dan contact bertanda loading=lazy dan punya width/height', atribut.length === 2 && atribut.every((a) => a[0] === 'lazy' && a[1] === 'ukuran'), JSON.stringify(atribut));
+        // Chromium tanpa informasi jenis jaringan memakai ambang lazy 3000 px, jadi gambar di y=3046 dan 3202 sudah diminta saat muat (bukan galat).
+        // "Baru diminta saat didekati" pada jaringan 4G (ambang 1250 px) tidak dapat dibuktikan di sini: unverified. Yang dibuktikan: atribut + properti DOM.
+        const prop = await p.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /about1-|contact-526/.test(i.getAttribute('src') || '')).map((i) => i.loading));
+        check('B3 /about 360x640: properti DOM img.loading = lazy untuk about1 dan contact', prop.length === 2 && prop.every((x) => x === 'lazy'), `${JSON.stringify(prop)}; diminta saat muat: ${awal} (ambang lazy Chromium tanpa info jaringan 3000 px)`);
+        await guliran(p);
+        await p.waitForTimeout(500);
+        await m.selesai();
+        check('B3 /about 360x640: setelah digulir ke bawah kedua gambar diminta (tidak rusak)', m.rs.filter((r) => /about1-|contact-526/.test(r.jalur)).length === 2);
+        const rusak = await p.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0 && /symposium/.test(i.currentSrc)).map((i) => i.currentSrc));
+        check('B3 /about 360x640: tidak ada gambar simposium yang gagal dimuat', rusak.length === 0, rusak.join(', '));
+        await c.close();
+        const d = await konteks(browser, 1440, 900);
+        const q = await d.newPage();
+        await q.goto(BASE + '/', { waitUntil: 'load' });
+        const heroLazy = await q.evaluate(() => [...document.querySelectorAll('picture img')].map((i) => i.getAttribute('loading')));
+        check('B3 beranda 1440: gambar hero tidak lazy', heroLazy.length >= 1 && heroLazy.every((x) => x !== 'lazy'), JSON.stringify(heroLazy));
+        await d.close();
+    }
+
+    // ---------------------------------------------------------------- B4 selisih piksel desktop (opsional: BASE_SEBELUM = server dasar pada DB+storage yang sama)
+    console.log('\n# B4 desktop tidak berubah: selisih piksel sebelum/sesudah (butuh BASE_SEBELUM)');
+    if (process.env.BASE_SEBELUM) {
+        const { spawnSync } = require('child_process');
+        const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'l16c-px-'));
+        const halaman = 'home,about,login,register,courses,help,forgot,program,dash,profile';
+        for (const [nama, base] of [['sebelum', process.env.BASE_SEBELUM], ['sesudah', BASE]]) {
+            const r = spawnSync(process.execPath, [path.join(__dirname, 'shoot.cjs'), base, path.join(tmp, nama), '1440x900,1280x800,1024x768', halaman], { env: process.env, encoding: 'utf8' });
+            check(`B4 tangkapan ${nama} selesai tanpa galat`, r.status === 0 && /galat: 0/.test(r.stdout), (r.stdout || r.stderr).trim().split('\n').pop());
+        }
+        const j = path.join(tmp, 'hasil.json');
+        spawnSync('python3', [path.join(__dirname, 'pixdiff.py'), path.join(tmp, 'sebelum'), path.join(tmp, 'sesudah'), '--tol', '16', '--common', '--json', j], { encoding: 'utf8' });
+        const hasilPx = JSON.parse(fs.readFileSync(j, 'utf8')).files;
+        const bergambar = /^(home|about|login|register)\.png$/;
+        for (const f of hasilPx) {
+            const [ukuran, nama] = f.file.split('/');
+            if (bergambar.test(nama)) check(`B4 ${ukuran} ${nama}: halaman bergambar baru: piksel > 16/255 beda <= 0,2% (galat pengodean WebP, MAD <= 1)`, f.pct <= 0.2 && f.mad <= 1, `${f.pct}% MAD ${f.mad}`);
+            else check(`B4 ${ukuran} ${nama}: halaman tanpa gambar baru: 0 piksel beda`, f.diff_px === 0 && f.status === 'SAMA', `${f.diff_px} px (${f.status})`);
+        }
+    } else {
+        console.log('  (dilewati: isi BASE_SEBELUM=http://127.0.0.1:<port> untuk membandingkan dengan server dasar pada DB dan storage yang SAMA)');
+    }
+
+    // ---------------------------------------------------------------- B5 validasi sertifikat
+    if (!CERT) { console.log('\n# B5 validasi sertifikat dilewati (isi CERT=<uuid>)'); return; }
+    console.log('\n# B5 validasi sertifikat: PDF.js bundel Vite, tajam di layar 2x/3x, malas, galat ramah');
+    const VAL = '/certificate/validate/' + CERT;
+    const canvasInfo = (page) => page.evaluate(() => {
+        const cv = document.querySelector('canvas');
+        if (!cv) return null;
+        const b = cv.getBoundingClientRect();
+        const ctx = cv.getContext('2d');
+        const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        let gelap = 0; for (let i = 0; i < px.length; i += 4 * 97) { if (px[i] + px[i + 1] + px[i + 2] < 600 && px[i + 3] > 0) gelap++; }
+        return { attrW: cv.width, attrH: cv.height, cssW: b.width, cssH: b.height, tampil: b.width > 0 && getComputedStyle(cv).display !== 'none', gelap };
+    });
+    for (const [w, h, dpr] of [[390, 844, 3], [390, 844, 2], [360, 640, 1], [1440, 900, 1]]) {
+        const c = await konteks(browser, w, h, { dpr });
+        const p = await c.newPage();
+        const m = pantau(p);
+        const galat = []; p.on('pageerror', (e) => galat.push(e.message));
+        await p.goto(BASE + VAL, { waitUntil: 'load' });
+        await p.waitForSelector('canvas:visible', { timeout: 20000 }).catch(() => {});
+        await p.waitForTimeout(300);
+        await m.selesai();
+        const k = await canvasInfo(p);
+        const rasio = k ? k.attrW / k.cssW : 0;
+        const harus = Math.min(dpr, 3);
+        check(`B5 ${w}x${h}@${dpr}: kanvas pratinjau tampil dan berisi gambar (bukan kosong)`, !!k && k.tampil && k.gelap > 10, k ? `${k.attrW}x${k.attrH} piksel, berisi ${k.gelap} sampel non-latar` : 'tidak ada kanvas');
+        check(`B5 ${w}x${h}@${dpr}: bitmap = ukuran CSS x min(DPR,3) (rasio ${harus})`, !!k && Math.abs(rasio - harus) < 0.03, k ? `${k.attrW}px / ${k.cssW.toFixed(1)} CSS px = ${rasio.toFixed(2)}` : '');
+        check(`B5 ${w}x${h}@${dpr}: nol permintaan ke CDN (cdnjs) dan nol host luar untuk PDF.js`, !m.luar.some((u) => /cdnjs|jsdelivr|unpkg/.test(u)), m.luar.filter((u) => /cdnjs|jsdelivr|unpkg/.test(u)).join(', '));
+        const bundel = m.rs.filter((r) => /\/build\/assets\/(pdf-|pdf\.worker|certificate-validate)/.test(r.jalur));
+        check(`B5 ${w}x${h}@${dpr}: PDF.js, worker, dan entri datang dari /build/assets (asal sendiri) dan PDF dari rute sertifikat (200)`, bundel.length >= 3 && m.rs.some((r) => /\/certificate\/[0-9a-f-]+\/pdf$/.test(r.jalur) && r.status === 200 && /pdf/.test(r.tipe)), bundel.map((r) => r.jalur.split('/').pop()).join(', '));
+        check(`B5 ${w}x${h}@${dpr}: tanpa galat JS`, galat.length === 0, galat.join(' | '));
+        if (w === 390 && dpr === 3) {
+            // Putar layar: lebar berubah, kanvas dirender ulang dengan rasio yang sama (ResizeObserver).
+            await p.setViewportSize({ width: 844, height: 390 });
+            await p.waitForTimeout(900);
+            const k2 = await canvasInfo(p);
+            check('B5 390x844@3 diputar ke 844x390: kanvas dirender ulang sesuai lebar baru dengan rasio 3', !!k2 && k2.cssW > k.cssW + 20 && Math.abs(k2.attrW / k2.cssW - 3) < 0.03 && k2.gelap > 10, k2 ? `${k.cssW.toFixed(0)} -> ${k2.cssW.toFixed(0)} CSS px; rasio ${(k2.attrW / k2.cssW).toFixed(2)}` : 'tidak ada kanvas');
+            const dok = await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+            check('B5 sesudah diputar: halaman tidak melebar ke samping', dok);
+        }
+        await c.close();
+    }
+    {
+        // Malas: halaman tanpa pratinjau memuat entri kecil saja; chunk PDF.js (458 KB) tidak diunduh.
+        for (const [nama, url] of [['formulir kosong', '/certificate/validate'], ['hasil nomor (tersamarkan)', '/certificate/validate/LMS-2026-00001']]) {
+            const c = await konteks(browser, 390, 844, { dpr: 3 });
+            const p = await c.newPage();
+            const m = pantau(p);
+            await p.goto(BASE + url, { waitUntil: 'load' });
+            await p.waitForTimeout(700);
+            await m.selesai();
+            const pdfjs = m.rs.filter((r) => /\/build\/assets\/pdf(-|\.worker)/.test(r.jalur));
+            const entri = m.rs.filter((r) => /\/build\/assets\/certificate-validate-/.test(r.jalur));
+            check(`B5 ${nama}: entri kecil dimuat tetapi PDF.js dan worker TIDAK diunduh`, entri.length === 1 && entri[0].byte < 8 * 1024 && pdfjs.length === 0, `entri ${entri.map((r) => KB(r.byte) + ' KB').join(',')}; pdf ${pdfjs.map((r) => r.jalur.split('/').pop()).join(',') || '-'}`);
+            await c.close();
+        }
+    }
+    {
+        // Jalur formulir: ketik UUID dan periksa; hasil muncul lewat Livewire (bukan muat awal), entri sudah ada karena @push tak bersyarat.
+        const c = await konteks(browser, 390, 844, { dpr: 3 });
+        const p = await c.newPage();
+        await p.goto(BASE + '/certificate/validate', { waitUntil: 'load' });
+        await p.fill('input[type=text]', CERT);
+        await p.click('button:has-text("Periksa Sertifikat")');
+        await p.waitForSelector('canvas:visible', { timeout: 20000 }).catch(() => {});
+        const k = await canvasInfo(p);
+        check('B5 lewat formulir (UUID diketik): pratinjau muncul sesudah hasil dimuat Livewire, rasio 3', !!k && k.tampil && k.gelap > 10 && Math.abs(k.attrW / k.cssW - 3) < 0.03, k ? `${k.attrW}/${k.cssW.toFixed(1)}` : 'tidak ada kanvas');
+        await c.close();
+    }
+    {
+        // Jalur galat: PDF gagal dimuat -> pesan ramah (bukan pesan mentah PDF.js) + Coba lagi (>= 44 px); cabut pemblokiran -> klik berhasil.
+        let blok = true;
+        const c = await konteks(browser, 390, 844, { dpr: 3, rute: async (cx) => cx.route(/\/certificate\/[0-9a-f-]+\/pdf$/, (r) => (blok ? r.fulfill({ status: 500, body: 'galat uji' }) : r.continue())) });
+        const p = await c.newPage();
+        await p.goto(BASE + VAL, { waitUntil: 'load' });
+        await p.waitForSelector('text=Coba lagi', { state: 'visible', timeout: 20000 }).catch(() => {});
+        const g = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Coba lagi'); const e = [...document.querySelectorAll('p')].find((x) => /tidak dapat dimuat/.test(x.innerText)); return { tombol: b ? Math.round(b.getBoundingClientRect().height) : 0, pesan: e ? e.innerText : '', spinner: [...document.querySelectorAll('p')].some((x) => /Memuat Dokumen/.test(x.innerText) && x.offsetParent !== null) }; });
+        check('B5 PDF gagal dimuat: pesan ramah, tombol Coba lagi >= 44 px, spinner berhenti', /Periksa koneksi lalu coba lagi/.test(g.pesan) && g.tombol >= 44 && !g.spinner && !/Unexpected|Missing PDF|HTTP/i.test(g.pesan), JSON.stringify(g));
+        blok = false;
+        await p.click('button:has-text("Coba lagi")');
+        await p.waitForSelector('canvas:visible', { timeout: 20000 }).catch(() => {});
+        const k = await canvasInfo(p);
+        check('B5 sesudah pemblokiran dicabut, Coba lagi menampilkan pratinjau', !!k && k.tampil && k.gelap > 10 && k.attrW > 300, k ? `${k.attrW}x${k.attrH}` : 'tidak ada kanvas');
+        await c.close();
+    }
+    {
+        // Entri Vite sendiri gagal dimuat (jaringan putus): tidak boleh ada spinner abadi.
+        const c = await konteks(browser, 390, 844, { rute: async (cx) => cx.route(/\/build\/assets\/certificate-validate-/, (r) => r.abort()) });
+        const p = await c.newPage();
+        await p.goto(BASE + VAL, { waitUntil: 'load' });
+        await p.waitForTimeout(1200);
+        const g = await p.evaluate(() => ({ spinner: [...document.querySelectorAll('p')].some((x) => /Memuat Dokumen/.test(x.innerText) && x.offsetParent !== null), pesan: [...document.querySelectorAll('p')].some((x) => /Muat ulang halaman/.test(x.innerText) && x.offsetParent !== null) }));
+        check('B5 entri gagal dimuat: pesan "Muat ulang halaman" tampil dan spinner tidak abadi', !g.spinner && g.pesan, JSON.stringify(g));
+        await c.close();
+    }
+    {
+        // Nama aksesibel, target sentuh, dan tidak melebar di layar sempit.
+        for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) {
+            const { ctx, page } = await buka(browser, '/certificate/validate/' + CERT, { w, h });
+            await page.waitForSelector('canvas:visible', { timeout: 20000 }).catch(() => {});
+            const r = await page.evaluate(UKUR);
+            const bagikan = await page.evaluate(() => [...document.querySelectorAll('a[aria-label^="Bagikan"],a[aria-label^="Kirim"],button[aria-label="Salin tautan"]')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }));
+            check(`B5 ${w}x${h}: tanpa tombol/tautan ikon tanpa nama (noname 0)`, r.noname.length === 0, r.noname.join(' | '));
+            check(`B5 ${w}x${h}: enam tombol bagikan 44x44 (tidak gepeng) dan halaman tidak melebar`, bagikan.length === 6 && bagikan.every((x) => x[0] === 44 && x[1] === 44) && r.docW <= r.W, `${JSON.stringify(bagikan)} docW ${r.docW}/${r.W}`);
+            await ctx.close();
+        }
+    }
 }
 
 (async () => {

@@ -4,9 +4,10 @@
 
 | Berkas | Fungsi |
 |---|---|
-| `e2e.cjs` | Asersi Playwright (keluaran `LULUS`/`GAGAL` dan `RINGKASAN: N lulus, M gagal`; kode 0 bila semua lulus, 1 bila ada gagal, 2 bila crash). Kelompok A: tinggi layar, preloader, isian 16 px, papan ketik, dashboard HP, nama aksesibel dan target sentuh, tautan About, identitas situs. Kelompok B (gambar responsif, validasi sertifikat) ditambahkan di PR yang sama |
+| `e2e.cjs` | Asersi Playwright (keluaran `LULUS`/`GAGAL` dan `RINGKASAN: N lulus, M gagal`; kode 0 bila semua lulus, 1 bila ada gagal, 2 bila crash). Kelompok A: tinggi layar, preloader, isian 16 px, papan ketik, dashboard HP, nama aksesibel dan target sentuh, tautan About, identitas situs. Kelompok B: gambar responsif (nol unduhan gambar tersembunyi, bobot halaman, pilihan `srcset`, lazy, selisih piksel desktop) dan validasi sertifikat (PDF.js bundel, tajam di DPR 2 dan 3, malas, galat ramah, putar layar, formulir) |
+| `make-webp.php` | Membuat 15 salinan WebP (640/960/1440 px; mutu 85) gambar hero beranda/tentang/masuk/daftar dan gambar tentang dengan GD. Idempoten (berkas yang isinya sama tidak ditulis ulang), skala terkali-alfa (RGB di bawah piksel transparan PNG hero berwarna hitam; skala biasa menimbulkan halo gelap), tidak pernah memperbesar, berkas asli tidak disentuh. `--cek` hanya memeriksa (tanpa GD): keluar 1 bila ada berkas hilang atau salah lebar. Hasilnya di-commit (produksi tanpa Node/GD) |
 | `shoot.cjs` | Tangkapan layar set halaman (halaman penuh, deterministik, menggulir dulu agar gambar `loading="lazy"` termuat) ke `<keluaran>/<ukuran>/<halaman>.png` |
-| `pixdiff.py` | Pembanding piksel dua direktori tangkapan (Pillow + numpy): bukti desktop (>= 1024 px) tidak berubah |
+| `pixdiff.py` | Pembanding piksel dua direktori tangkapan (Pillow + numpy): bukti desktop (>= 1024 px) tidak berubah. Melaporkan piksel beda (`--tol`), persen, kotak selisih, dan MAD (rata-rata selisih kanal RGB, 0-255) |
 | `make-icons.php` | Membuat `public/favicon.ico` (ICO berisi PNG 16/32/48) dan `public/apple-touch-icon.png` (180 px, opak) dengan GD dari `public/img/TE.png`. Deterministik; `--cek` hanya memeriksa. Hasilnya di-commit (produksi tanpa Node) |
 
 Pemakaian ulang dari `docs/paket-e/harness-l16/`: `seed-l16.php` (data uji, mencetak `CERT <uuid>`) dan `audit-hp.cjs` (audit 360x640: `scrollWidth`, `clip`, `hs`, `<24`, `<44`, `inp<16`, `noname`).
@@ -25,7 +26,11 @@ php docs/paket-e/harness-l16/seed-l16.php            # mencetak "CERT <uuid>"; m
 cd public && PHP_CLI_SERVER_WORKERS=6 php -d variables_order=EGPCS -S 127.0.0.1:8000 \
     ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php &
 cd ../docs/paket-e/harness-l16c
-CERT=<uuid> node e2e.cjs http://127.0.0.1:8000        # KELOMPOK=A untuk satu kelompok saja
+CERT=<uuid> node e2e.cjs http://127.0.0.1:8000        # KELOMPOK=A atau KELOMPOK=B untuk satu kelompok saja
+# selisih piksel desktop (B4) butuh server DASAR (komit 9cdaef5 dari arsip git) pada DB dan storage YANG SAMA:
+BASE_SEBELUM=http://127.0.0.1:8001 CERT=<uuid> node e2e.cjs http://127.0.0.1:8000
+# bobot dan pilihan srcset (B1, B2) dihitung di server ini; APP_DEBUG=true memuat livewire.js 350 KB (produksi: livewire.min.js 149 KB)
+php docs/paket-e/harness-l16c/make-webp.php --cek     # salinan WebP ada dan berlebar benar (tanpa GD)
 ```
 
 Prasyarat: Node dengan paket `playwright` dan Chromium (`require('playwright')` harus bisa dimuat, mis. lewat `NODE_PATH`); `.cjs` karena `package.json` repo bertipe module. Akun uji: `student1@trilogika.id` dan `superadmin@trilogika.id` (dibuat seeder repo).
@@ -51,3 +56,11 @@ Selisih yang WAJAR dan bukan akibat perubahan: angka acak `+x%` di Dashboard Adm
 - **A6** `noname` = 0 di 8 halaman (360 dan 1440); hamburger/lonceng/tutup sidebar 44 px; CTA dashboard 44 px; bilah atas desktop tidak bergeser.
 - **A7** tautan About menuju `/about` dan dapat diklik.
 - **A8** `favicon.ico` sah, `apple-touch-icon.png` 180x180, tepat satu ikon, apple-touch-icon, dan `theme-color` di setiap layout.
+
+## Cakupan e2e kelompok B
+
+- **B1** HP (360x640 dan 390x844, DPR 3): nol permintaan `hero1/hero2/hero22/hero3` (png, jpeg, webp) di beranda, tentang, masuk, daftar; bobot halaman < 900/900/350/350 KB (byte badan respons asal sendiri, tanpa font dan pihak ketiga); tidak ada PNG/JPEG > 150 KB; gambar bawah lipatan tentang berupa WebP; probe umum: tidak ada `<img>` TERSEMBUNYI yang tetap diunduh di 14 halaman (publik, peserta, admin).
+- **B2** desktop dan tablet (1024x768, 1280x800, 1440x900 DPR 1 dan 2, 1920x1080): hero tampil sebagai WebP, hanya SATU kandidat diunduh, tipe `image/webp`, kandidat sesuai `sizes` x DPR (smallest-fit; kandidat terbesar bila tak ada yang cukup), berkas asli tidak diunduh; kotak hero tidak berubah (900x672, 900x900, kolom 672x852); `about1` memilih kandidat yang tepat di 360/390 (DPR 3), 768 (DPR 2), 1440.
+- **B3** `loading="lazy"` + `width`/`height` pada gambar bawah lipatan; hero tidak lazy; tidak ada gambar yang gagal dimuat setelah digulir. (Chromium tanpa informasi jaringan memakai ambang lazy 3000 px, jadi "baru diminta saat didekati" di jaringan 4G nyata: **unverified**.)
+- **B4** (butuh `BASE_SEBELUM`) selisih piksel desktop 1440/1280/1024 pada 10 halaman: halaman tanpa gambar baru harus 0 piksel; halaman bergambar baru: piksel > 16/255 beda <= 0,2% dan MAD <= 1 (galat pengodean WebP, bukan perubahan tata letak).
+- **B5** validasi sertifikat: kanvas berisi, bitmap = lebar CSS x min(DPR, 3) di DPR 3, 2, dan 1; nol permintaan CDN; PDF.js dan worker dari `/build/assets`; tanpa galat JS; diputar ke lanskap dirender ulang; hasil nomor dan formulir kosong TIDAK mengunduh PDF.js (malas); lewat formulir (UUID diketik); PDF gagal -> pesan ramah + "Coba lagi" >= 44 px, lalu berhasil setelah pemblokiran dicabut; entri Vite gagal dimuat -> pesan "Muat ulang halaman" (bukan spinner abadi); noname 0 dan enam tombol bagikan 44x44 di 320/360/390 tanpa halaman melebar.
