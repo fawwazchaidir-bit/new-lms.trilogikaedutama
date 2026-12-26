@@ -363,9 +363,18 @@ class Show extends Component
             return;
         }
 
+        // L-16b (U1, disetujui pemilik 25 Des 2026): tugas harian menerima foto JPG/PNG dan batas 10 MB berlaku untuk SEMUA jenis berkas
+        // (satu aturan, sama dengan Tugas Akhir). PPT/PPTX tidak ikut. `mimes` memeriksa ISI berkas, bukan namanya: PHP/HTML/SVG/GIF/HEIC
+        // yang diganti nama .jpg ditolak. Penyimpanan (disk privat local, lesson_submissions) dan jalur unduh di bawah tidak berubah.
         $this->validate([
-            'taskFile' => 'required|file|mimes:pdf,doc,docx,xls,xlsx,zip,rar|max:5120', // Max 5MB as per user comment
+            'taskFile' => 'required|file|mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png|max:10240',
             'taskNotes' => 'nullable|string|max:1000',
+        ], [
+            'taskFile.required' => 'Pilih berkas jawaban terlebih dahulu.',
+            'taskFile.file' => 'Berkas tidak valid. Pilih ulang berkas Anda.',
+            'taskFile.mimes' => 'Jenis berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG. Foto iPhone berformat HEIC belum didukung: ubah ke JPG dulu.',
+            'taskFile.max' => 'Ukuran berkas maksimal 10 MB. Perkecil berkas, atau kirim sebagai PDF atau ZIP.',
+            'taskNotes.max' => 'Catatan maksimal 1000 karakter.',
         ]);
 
         // Store file in secure local storage
