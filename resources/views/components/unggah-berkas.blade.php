@@ -32,6 +32,8 @@
         maks: {{ (int) $maksMb * 1048576 }},
         nama: '', ukuran: '', pratinjau: null, galat: '', sedang: false, persen: 0, selesai: false, gagal: false,
         format(b) { return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; },
+        // Ukuran dalam pesan penolakan: bila pembulatan 1 desimal sama dengan batasnya (mis. 10 MB + 1 byte akan tampil sebagai 10,0 MB padahal melebihi batas 10 MB), tampilkan KB.
+        formatBesar(b) { return (b / 1048576).toFixed(1) === (this.maks / 1048576).toFixed(1) ? Math.ceil(b / 1024).toLocaleString('id-ID') + ' KB' : this.format(b); },
         lepasPratinjau() { if (this.pratinjau) URL.revokeObjectURL(this.pratinjau); this.pratinjau = null; },
         kosongkan() { this.lepasPratinjau(); this.nama = ''; this.ukuran = ''; this.galat = ''; this.sedang = false; this.persen = 0; this.selesai = false; this.gagal = false; },
         tolak(e, input, teks) { e.stopPropagation(); input.value = ''; this.galat = teks; },
@@ -51,7 +53,7 @@
             if (/\.hei[cf]$/i.test(f.name) || /hei[cf]/i.test(f.type)) return this.tolak(e, input, nm + this.pesan.heic);
             if (!this.izin.includes(this.ekstensiBerkas(f))) return this.tolak(e, input, nm + this.pesan.jenis);
             if (f.size === 0) return this.tolak(e, input, nm + this.pesan.kosong);
-            if (f.size > this.maks) return this.tolak(e, input, nm + this.pesan.besar1 + this.format(f.size) + this.pesan.besar2);
+            if (f.size > this.maks) return this.tolak(e, input, nm + this.pesan.besar1 + this.formatBesar(f.size) + this.pesan.besar2);
             this.kosongkan();
             this.nama = f.name;
             this.ukuran = this.format(f.size);

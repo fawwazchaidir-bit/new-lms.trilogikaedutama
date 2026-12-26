@@ -150,6 +150,8 @@ class UnggahTugasHpStrukturTest extends TestCase
         $this->assertStringContainsString("input.value = ''", $komponen);
         $this->assertStringContainsString('f.size > this.maks', $komponen);
         $this->assertStringContainsString('f.size === 0', $komponen);
+        // Di dekat batas pembulatan 1 desimal membuat "10,0 MB, melebihi batas 10 MB": ukuran tampil dalam KB.
+        $this->assertStringContainsString('this.formatBesar(f.size)', $komponen);
         $this->assertMatchesRegularExpression('/hei\[cf\]/', $komponen, 'HEIC/HEIF dari iPhone ditolak dengan pesan khusus.');
         $this->assertStringContainsString('Paling Kompatibel', $komponen);
         // Pemeriksaan di browser tidak memanggil unggahan sendiri.
@@ -214,6 +216,24 @@ class UnggahTugasHpStrukturTest extends TestCase
         $this->assertStringContainsString('maks: 10485760', $bawaan);
         $this->assertStringContainsString('\\u0022jpg\\u0022,\\u0022jpeg\\u0022,\\u0022png\\u0022]', $bawaan);
         $this->assertStringNotContainsString('ppt', $bawaan, 'PPT/PPTX tidak ikut pada tugas harian.');
+    }
+
+    public function test_atribut_x_data_komponen_tidak_terputus_oleh_tanda_kutip_ganda(): void
+    {
+        // Seluruh logika Alpine ada di dalam SATU atribut x-data="...": satu tanda kutip ganda mentah (mis. di komentar JS) memutus atribut dan
+        // Alpine mengevaluasi ekspresi yang terpotong. PHPUnit tidak menjalankan JS, jadi yang dijaga adalah bentuk atributnya.
+        $komponen = $this->sumber('views/components/unggah-berkas.blade.php');
+        $this->assertSame(1, preg_match('/x-data="\{(?<isi>.*?)\n    \}"/s', $komponen, $m), 'Atribut x-data komponen tidak ditemukan.');
+        $this->assertStringNotContainsString('"', $m['isi'], 'Tanda kutip ganda mentah di dalam x-data memutus atribut.');
+
+        $html = Blade::render('<x-unggah-berkas model="taskFile"><input type="file"></x-unggah-berkas>');
+        $xp = $this->domKelas($html);
+        $xdata = $this->satu($xp, '//*[@data-unggah-berkas]')->getAttribute('x-data');
+        $this->assertStringStartsWith('{', trim($xdata));
+        $this->assertStringEndsWith('}', trim($xdata), 'x-data hasil render terpotong.');
+        foreach (['format(b)', 'formatBesar(b)', 'periksa(e)', 'kosongkan()', 'sinkron()', 'destroy()'] as $metode) {
+            $this->assertStringContainsString($metode, $xdata, "Metode {$metode} hilang dari x-data hasil render.");
+        }
     }
 
     public function test_komponen_tidak_memakai_entri_vite_atau_alpine_data_terdaftar(): void

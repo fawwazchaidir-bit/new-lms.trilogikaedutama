@@ -358,7 +358,7 @@ async function suiteTugas(browser) {
   // Batas ukuran dan jenis DI BROWSER
   const kasusTolak = [
     ['foto-11mb.jpg', /melebihi batas 10 MB/, 'foto 11 MB'],
-    ['foto-10mb-lebih1.jpg', /melebihi batas 10 MB/, '10 MB + 1 byte'],
+    ['foto-10mb-lebih1.jpg', /10\.241 KB, melebihi batas 10 MB/, '10 MB + 1 byte (ukuran tampil dalam KB, bukan "10,0 MB, melebihi batas 10 MB")'],
     ['foto-13mb.jpg', /melebihi batas 10 MB/, 'foto 13 MB (di atas batas unggah sementara 12 MB)'],
     ['pdf-6mb.pdf', null, 'PDF 6 MB (aturan lama menolak; sekarang lolos)'],
     ['gambar.svg', /jenisnya tidak didukung/, 'SVG'],
