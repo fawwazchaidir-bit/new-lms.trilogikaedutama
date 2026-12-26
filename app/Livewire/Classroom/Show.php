@@ -364,15 +364,25 @@ class Show extends Component
         }
 
         // L-16b (U1, disetujui pemilik 25 Des 2026): tugas harian menerima foto JPG/PNG dan batas 10 MB berlaku untuk SEMUA jenis berkas
-        // (satu aturan, sama dengan Tugas Akhir). PPT/PPTX tidak ikut. `mimes` memeriksa ISI berkas, bukan namanya: PHP/HTML/SVG/GIF/HEIC
-        // yang diganti nama .jpg ditolak. Penyimpanan (disk privat local, lesson_submissions) dan jalur unduh di bawah tidak berubah.
+        // (satu aturan, sama dengan Tugas Akhir). PPT/PPTX tidak ikut. `mimes` memeriksa JENIS ISI berkas bila dikenali (PHP/HTML/SVG/GIF/HEIC
+        // bernama .jpg ditolak), tetapi isi yang tidak dikenali (teks biasa, kosong, biner acak) kembali ke EKSTENSI nama berkas: `mimes` BUKAN
+        // pemindai konten. Aman karena berkas disimpan di disk privat dengan nama acak dan hanya disajikan sebagai unduhan, tidak pernah dieksekusi.
+        // Penyimpanan (disk privat local, lesson_submissions) dan jalur unduh di bawah tidak berubah.
         $this->validate([
-            'taskFile' => 'required|file|mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png|max:10240',
+            'taskFile' => [
+                'required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png', 'max:10240',
+                // `required` dan `file` meloloskan berkas 0 byte (hanya browser yang menolaknya): tolak juga di server.
+                function (string $atribut, mixed $nilai, \Closure $gagal) {
+                    if ($nilai instanceof \Illuminate\Http\UploadedFile && $nilai->getSize() === 0) {
+                        $gagal('Berkas kosong (0 byte). Pilih berkas yang lain.');
+                    }
+                },
+            ],
             'taskNotes' => 'nullable|string|max:1000',
         ], [
             'taskFile.required' => 'Pilih berkas jawaban terlebih dahulu.',
             'taskFile.file' => 'Berkas tidak valid. Pilih ulang berkas Anda.',
-            'taskFile.mimes' => 'Jenis berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG. Foto iPhone berformat HEIC belum didukung: ubah ke JPG dulu.',
+            'taskFile.mimes' => 'Jenis berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (foto HEIC dari iPhone: ubah ke JPG dulu).',
             'taskFile.max' => 'Ukuran berkas maksimal 10 MB. Perkecil berkas, atau kirim sebagai PDF atau ZIP.',
             'taskNotes.max' => 'Catatan maksimal 1000 karakter.',
         ]);

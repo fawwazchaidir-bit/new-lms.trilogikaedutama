@@ -6,6 +6,7 @@ use App\Livewire\Admin\LessonSubmissionManager;
 use App\Livewire\Classroom\Show;
 use App\Models\Course;
 use App\Models\CourseModule;
+use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonTaskSubmission;
 use App\Models\User;
@@ -25,16 +26,20 @@ use Tests\TestCase;
 /**
  * L-16b (4.3, U1 disetujui pemilik 25 Des 2026): tugas harian menerima foto JPG/PNG, batas 10 MB untuk SEMUA jenis berkas.
  *
- * Aturan server: `required|file|mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png|max:10240` dengan pesan Indonesia. `mimes` memeriksa ISI
- * berkas, jadi berkas PHP/HTML/SVG/HEIC yang diganti nama .jpg tetap ditolak. PPT/PPTX TIDAK ditambahkan. Penyimpanan (disk privat `local`, folder
- * `lesson_submissions`), aturan "sudah dinilai tidak dapat diganti", dan jalur unduh serta izinnya TIDAK berubah.
+ * Aturan server: `required|file|mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png|max:10240` plus penolakan berkas 0 byte, dengan pesan Indonesia.
+ * `mimes` memeriksa JENIS ISI berkas bila dikenali (finfo), jadi berkas PHP/HTML/SVG/HEIC yang diganti nama .jpg tetap ditolak; isi yang TIDAK dikenali
+ * (teks biasa, kosong, biner acak) kembali ke EKSTENSI nama berkas, jadi `mimes` BUKAN pemindai konten (lihat test_isi_yang_tidak_dikenali_...). PPT/PPTX
+ * TIDAK ditambahkan. Penyimpanan (disk privat `local`, folder `lesson_submissions`), aturan "sudah dinilai tidak dapat diganti", dan jalur unduh serta
+ * izinnya TIDAK berubah.
  */
 class UnggahTugasHarianTest extends TestCase
 {
     use BuildsLmsFixtures;
     use RefreshDatabase;
 
-    private const PESAN_MIMES = 'Jenis berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG. Foto iPhone berformat HEIC belum didukung: ubah ke JPG dulu.';
+    private const PESAN_MIMES = 'Jenis berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (foto HEIC dari iPhone: ubah ke JPG dulu).';
+
+    private const PESAN_KOSONG = 'Berkas kosong (0 byte). Pilih berkas yang lain.';
 
     private const PESAN_MAX = 'Ukuran berkas maksimal 10 MB. Perkecil berkas, atau kirim sebagai PDF atau ZIP.';
 
@@ -245,6 +250,47 @@ class UnggahTugasHarianTest extends TestCase
         ];
     }
 
+    public function test_berkas_kosong_0_byte_ditolak_di_server_dengan_pesan_indonesia(): void
+    {
+        // `required` dan `file` meloloskan berkas 0 byte, dan Livewire memakai ekstensi sebagai MIME untuk isi kosong, jadi tanpa aturan khusus berkas 0 byte
+        // tersimpan sebagai .jpg ukuran 0 (temuan peninjau RI-5). Browser sudah menolaknya; server tetap harus menolak permintaan yang dibuat tangan.
+        foreach (['kosong.jpg', 'kosong.png', 'kosong.pdf', 'kosong.zip'] as $nama) {
+            $c = $this->kelas()->call('_finishUpload', 'taskFile', [$this->unggahMentah($nama, '')], false)->call('submitTask');
+
+            $this->assertSame(self::PESAN_KOSONG, $c->errors()->first('taskFile'), "{$nama} 0 byte harus ditolak.");
+        }
+        $this->assertSame(0, LessonTaskSubmission::count());
+        $this->assertSame([], Storage::disk('local')->allFiles('lesson_submissions'));
+
+        // Berkas 1 byte (bukan kosong) tidak terkena aturan ini, jadi ZIP kecil yang sah tidak ikut terhalang.
+        $this->kelas()->call('_finishUpload', 'taskFile', [$this->unggahMentah('kecil.zip', 'x')], false)->call('submitTask')->assertHasNoErrors();
+        $this->assertSame(1, LessonTaskSubmission::count());
+    }
+
+    public function test_isi_yang_tidak_dikenali_mengikuti_ekstensi_nama_berkas_dan_tetap_aman_di_disk_privat(): void
+    {
+        // PERILAKU NYATA yang dicatat (temuan peninjau RI-4, S26): `mimes` hanya menolak isi yang DIKENALI sebagai jenis lain. Isi teks biasa atau biner acak
+        // (finfo: text/plain, application/octet-stream) jatuh ke pemeriksaan EKSTENSI, jadi teks bernama .jpg atau .pdf diterima (di server nyata, kode PHP
+        // yang didahului teks atau diberi lapisan lain juga lolos). Dampaknya dibatasi: disimpan di disk privat dengan nama acak, hanya disajikan sebagai
+        // unduhan (attachment), tidak pernah dieksekusi atau dilayani sebagai gambar. Tes ini mengunci perilaku itu supaya dokumen tidak lagi mengklaim
+        // "server menolak dari ISI" dan supaya penguatan di masa depan (exif_imagetype/getimagesize) mengubah tes ini dengan sengaja.
+        foreach (['catatan.jpg' => "catatan saya\nbaris kedua\n", 'teks.pdf' => str_repeat('A', 500)] as $nama => $isi) {
+            Storage::disk('local')->deleteDirectory('lesson_submissions');
+            $this->kelas()->call('_finishUpload', 'taskFile', [$this->unggahMentah($nama, $isi)], false)->call('submitTask')->assertHasNoErrors();
+
+            $kiriman = LessonTaskSubmission::sole();
+            $ekstensi = pathinfo($nama, PATHINFO_EXTENSION);
+            $this->assertMatchesRegularExpression('#^lesson_submissions/[A-Za-z0-9]{40}\.'.$ekstensi.'$#', $kiriman->file_path, 'Nama di disk acak, bukan nama dari klien.');
+            Storage::disk('local')->assertExists($kiriman->file_path);
+            Storage::disk('public')->assertMissing($kiriman->file_path);
+            $this->assertContains($this->get('/storage/'.$kiriman->file_path)->getStatusCode(), [403, 404], 'Tidak pernah dapat diambil lewat URL publik.');
+        }
+
+        // Isi yang DIKENALI tetap ditolak walau berekstensi aman: inilah yang dijaga test_isi_berkas_yang_menyamar_....
+        $c = $this->kelas()->call('_finishUpload', 'taskFile', [$this->unggahMentah('murni.jpg', '<?php system($_GET["c"]); ?>')], false)->call('submitTask');
+        $this->assertSame(self::PESAN_MIMES, $c->errors()->first('taskFile'));
+    }
+
     public function test_pdf_asli_dari_isi_tetap_diterima_lewat_unggahan_mentah(): void
     {
         $this->kelas()
@@ -323,9 +369,9 @@ class UnggahTugasHarianTest extends TestCase
     public function test_aturan_validasi_di_sumber_dan_konfigurasi_unggahan_sementara_tidak_berubah(): void
     {
         $sumber = file_get_contents(app_path('Livewire/Classroom/Show.php'));
-        $this->assertStringContainsString("'taskFile' => 'required|file|mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png|max:10240',", $sumber);
+        $this->assertStringContainsString("'required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png', 'max:10240',", $sumber);
         $this->assertStringNotContainsString('max:5120', $sumber);
-        $this->assertStringNotContainsString('ppt', substr($sumber, (int) strpos($sumber, "'taskFile' => 'required"), 120), 'PPT/PPTX tidak ikut ditambahkan ke tugas harian.');
+        $this->assertStringNotContainsString('ppt', substr($sumber, (int) strpos($sumber, "'taskFile' => ["), 200), 'PPT/PPTX tidak ikut ditambahkan ke tugas harian.');
         // Penyimpanan: disk privat local, folder lesson_submissions (tidak berubah).
         $this->assertStringContainsString("\$this->taskFile->store('lesson_submissions', 'local')", $sumber);
 
@@ -367,6 +413,22 @@ class UnggahTugasHarianTest extends TestCase
         Livewire::actingAs($admin)->test(LessonSubmissionManager::class, ['course' => $this->course])
             ->call('downloadFile', $kiriman->id)
             ->assertFileDownloaded('Foto Tugas (1).JPG');
+    }
+
+    public function test_peserta_dengan_akses_habis_tidak_dapat_mengunduh_kirimannya_lewat_pelajaran_tugas_pratinjau(): void
+    {
+        // downloadSubmission() memeriksa isEnrolled (aturan lama, jalur unduh TIDAK diubah). Peserta yang akses kelasnya sudah habis tetapi masih dapat
+        // membuka pelajaran tugas yang is_preview dan punya kiriman tidak boleh mengunduh: tanpa pemeriksaan itu unduhan berhasil (uji mutasi X2).
+        $this->tugas->update(['is_preview' => true]);
+        $habis = $this->makeUser('student');
+        Enrollment::create(['user_id' => $habis->id, 'course_id' => $this->course->id, 'enrolled_at' => now()->subMonths(3), 'expires_at' => now()->subDay(), 'status' => 'active']);
+        Storage::disk('local')->put('lesson_submissions/lama.jpg', 'x');
+        LessonTaskSubmission::create(['user_id' => $habis->id, 'lesson_id' => $this->tugas->id, 'file_path' => 'lesson_submissions/lama.jpg', 'file_name' => 'lama.jpg', 'file_type' => 'image/jpeg', 'file_size' => 1, 'status' => 'pending']);
+
+        $this->kelas($habis)
+            ->assertSet('isEnrolled', false)
+            ->call('downloadSubmission')
+            ->assertForbidden();
     }
 
     public function test_peserta_mengunduh_foto_miliknya_dan_peserta_lain_tidak_bisa(): void
