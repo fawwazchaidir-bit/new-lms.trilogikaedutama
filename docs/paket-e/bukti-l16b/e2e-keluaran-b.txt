@@ -1,4 +1,4 @@
-# Harness L-16b bagian B (e2e.cjs) pada build akhir: 188/188 lulus, 0 gagal; durasi 225 dtk. Per suite: teks 88/88, tugas 63/63, akhir 16/16, instruktur 6/6, desktop 15/15
+# Harness L-16b bagian B (e2e.cjs) pada build akhir: 188/188 lulus, 0 gagal; durasi 211 dtk. Per suite: teks 88/88, tugas 63/63, akhir 16/16, instruktur 6/6, desktop 15/15
 LULUS [teks] [teks 320x568] halaman tidak bergeser ke samping: scrollWidth dokumen = lebar layar  | doc=320 body=320 layar=320
 LULUS [teks] [teks 320x568] halaman tidak dapat digeser ke samping (scrollX tetap 0)
 LULUS [teks] [teks 320x568] pembungkus luar L-16a tidak menggulir (isi lebar sudah ditangani di dalam artikel)  | {"sw":288,"cw":288,"ti":"0"}
@@ -53,7 +53,7 @@ LULUS [teks] [teks 390x844] gambar 1600 px mengikuti lebar kolom  | [{"w":342,"k
 LULUS [teks] [teks 390x844] tidak ada elemen di luar wadah gulir yang melewati tepi kanan layar
 LULUS [teks] [teks 390x844] iframe tidak ada di keluaran (dibuang RichText) dan bar navigasi pelajaran tetap ada  | iframe=0 bar=true
 LULUS [teks] [teks 390x844] titik sentuh berada di atas tabel (bukan tertutup bar atau header)  | {"x":195,"y":437,"dalam":true}
-LULUS [teks] [teks 390x844] geser jari di atas tabel menggulirkan tabel; halaman dan pembungkus luar tidak bergeser  | {"sl":185,"sx":0,"doc":390,"luar":0}
+LULUS [teks] [teks 390x844] geser jari di atas tabel menggulirkan tabel; halaman dan pembungkus luar tidak bergeser  | {"sl":279,"sx":0,"doc":390,"luar":0}
 LULUS [teks] [teks 390x844] wadah tabel menerima fokus
 LULUS [teks] [teks 390x844] tanpa galat JS baru
 LULUS [teks] [teks 640x360] halaman tidak bergeser ke samping: scrollWidth dokumen = lebar layar  | doc=640 body=640 layar=640
@@ -110,16 +110,16 @@ LULUS [tugas] [tugas 320x568] pemilih hanya satu berkas (satu berkas per pengump
 LULUS [tugas] [tugas 320x568] tanpa galat JS baru
 LULUS [tugas] [tugas 390x844] JPG: kartu menampilkan nama dan ukuran, pratinjau foto (naturalWidth 1200), "siap dikirim", tombol Kirim aktif  | {"nama":"foto-kecil.jpg","info":"129 KB • siap dikirim","kartuTampak":true,"pratinjau":{"nw":1200,"nh":900,...
 LULUS [tugas] [tugas 390x844] pratinjau foto tampil kecil (<= 96 px) dan tidak melebihi layar  | {"nw":1200,"nh":900,"w":64}
-LULUS [tugas] [tugas 390x844] foto JPG tersimpan: lesson_submissions/<hash>.jpg, image/jpeg, nama asli, status pending  | lesson_submissions/Iy8FypAg85jz67xllBbLyQ6jkLB0ncZhOD3X9nH9.jpg|foto-kecil.jpg|image/jpeg|131807|pending
-LULUS [tugas] [tugas 390x844] berkas ada di disk privat (local) dan TIDAK di disk publik  | lesson_submissions/Iy8FypAg85jz67xllBbLyQ6jkLB0ncZhOD3X9nH9.jpg
+LULUS [tugas] [tugas 390x844] foto JPG tersimpan: lesson_submissions/<hash>.jpg, image/jpeg, nama asli, status pending  | lesson_submissions/k713jXxugKfGmsgTCLjfEIQmdaAlSjuo93ohRKJu.jpg|foto-kecil.jpg|image/jpeg|131807|pending
+LULUS [tugas] [tugas 390x844] berkas ada di disk privat (local) dan TIDAK di disk publik  | lesson_submissions/k713jXxugKfGmsgTCLjfEIQmdaAlSjuo93ohRKJu.jpg
 LULUS [tugas] [tugas 390x844] halaman sesudah kirim memuat nama berkas dan "Menunggu Penilaian"
 LULUS [tugas] [tugas 390x844] "Unduh Berkas" menjadi target sentuh >= 44 px tinggi (dasar: 82 x 16)  | {"w":98,"h":44}
 LULUS [tugas] [tugas 390x844] peserta mengunduh fotonya kembali dengan nama aslinya  | foto-kecil.jpg
 LULUS [tugas] [tugas 390x844] tanpa galat JS baru (alur JPG)
 LULUS [tugas] [tugas 390x844] PNG: pratinjau tampil dan siap dikirim  | {"nama":"foto.png","info":"15 KB • siap dikirim","kartuTampak":true,"pratinjau":{"nw":800,"nh":600,"w":64},...
-LULUS [tugas] [tugas 390x844] PNG tersimpan sebagai lesson_submissions/<hash>.png, image/png  | lesson_submissions/FXXe9z1Ygdq3sylbTePMXhOkTdFy6QAbiygyUO6J.png|foto.png|image/png|15049|pending
+LULUS [tugas] [tugas 390x844] PNG tersimpan sebagai lesson_submissions/<hash>.png, image/png  | lesson_submissions/YuivFDRJ66CXpK6J53d4dpTUFdcFpfNA2fdxgi4f.png|foto.png|image/png|15049|pending
 LULUS [tugas] [tugas 390x844] foto 11 MB: ditolak DI BROWSER dengan pesan Indonesia, tanpa permintaan unggah  | Berkas "foto-11mb.jpg" berukuran 11,0 MB, melebihi batas 10 MB. Perkecil berkas, atau kirim sebagai PDF/ZIP...
-LULUS [tugas] [tugas 390x844] 10 MB + 1 byte: ditolak DI BROWSER dengan pesan Indonesia, tanpa permintaan unggah  | Berkas "foto-10mb-lebih1.jpg" berukuran 10,0 MB, melebihi batas 10 MB. Perkecil berkas, atau kirim sebagai ...
+LULUS [tugas] [tugas 390x844] 10 MB + 1 byte (ukuran tampil dalam KB, bukan "10,0 MB, melebihi batas 10 MB"): ditolak DI BROWSER dengan pesan Indonesia...  | Berkas "foto-10mb-lebih1.jpg" berukuran 10.241 KB, melebihi batas 10 MB. Perkecil berkas, atau kirim sebaga...
 LULUS [tugas] [tugas 390x844] foto 13 MB (di atas batas unggah sementara 12 MB): ditolak DI BROWSER dengan pesan Indonesia, tanpa permintaan unggah  | Berkas "foto-13mb.jpg" berukuran 13,0 MB, melebihi batas 10 MB. Perkecil berkas, atau kirim sebagai PDF/ZIP...
 LULUS [tugas] [tugas 390x844] PDF 6 MB (aturan lama menolak; sekarang lolos)  | {"ev":"start,progress,finish","nama":"pdf-6mb.pdf"}
 LULUS [tugas] [tugas 390x844] SVG: ditolak DI BROWSER dengan pesan Indonesia, tanpa permintaan unggah  | Berkas "gambar.svg" tidak bisa dikirim karena jenisnya tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, ...
@@ -128,10 +128,10 @@ LULUS [tugas] [tugas 390x844] HTML: ditolak DI BROWSER dengan pesan Indonesia, t
 LULUS [tugas] [tugas 390x844] PHP: ditolak DI BROWSER dengan pesan Indonesia, tanpa permintaan unggah  | Berkas "shell.php" tidak bisa dikirim karena jenisnya tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, a...
 LULUS [tugas] [tugas 390x844] HEIC (foto iPhone): ditolak DI BROWSER dengan pesan Indonesia, tanpa permintaan unggah  | Berkas "foto-sintetis.heic" berformat HEIC (foto iPhone) dan belum didukung. Ubah ke JPG atau PNG dulu: di ...
 LULUS [tugas] [tugas 390x844] foto tepat 10 MB lolos pemeriksaan browser dan unggahan sementara, ukuran tampil "10,0 MB"  | {"ev":"start,progress,finish","info":"10,0 MB • siap dikirim"}
-LULUS [tugas] [tugas 390x844] server menerima foto 10 MB persis (max:10240) dan menyimpannya  | lesson_submissions/jrqDXcFuWkM7qWHhj81eytsK23HjtJdVTmiXNsaz.jpg|foto-10mb-pas.jpg|image/jpeg|10485760|pending
+LULUS [tugas] [tugas 390x844] server menerima foto 10 MB persis (max:10240) dan menyimpannya  | lesson_submissions/NF5zWFzXBo24iLSrDaQfpt6pUXapNhUAeV2DV1tJ.jpg|foto-10mb-pas.jpg|image/jpeg|10485760|pending
 LULUS [tugas] [tugas 390x844] nama tanpa ekstensi tetapi bertipe image/jpeg diterima browser (berkas dari penyimpanan awan)  | {"ev":"start,progress,finish","nama":"foto-awan","galat":[]}
 LULUS [tugas] [tugas 390x844] nama tanpa ekstensi dan tipe tak dikenal ditolak; kartu berkas valid sebelumnya tetap  | {"galat":["Berkas \"misteri\" tidak bisa dikirim karena jenisnya tidak didukung. Gunakan PDF, Word, Excel, ...
-LULUS [tugas] [tugas 390x844] ...dan yang terkirim adalah berkas valid (JPEG dari isi, bukan dari nama): disimpan .jpg  | lesson_submissions/kmvOmjOzru4bCC3Eouc90nTHVzL5mURHx585gnPU.jpg|foto-awan|image/jpeg|131807|pending
+LULUS [tugas] [tugas 390x844] ...dan yang terkirim adalah berkas valid (JPEG dari isi, bukan dari nama): disimpan .jpg  | lesson_submissions/oLW52kw11vDDsalHbRb39BQtPbSWeUI5HhxufMd1.jpg|foto-awan|image/jpeg|131807|pending
 LULUS [tugas] [tugas 390x844] shell-samaran.jpg: lolos pemeriksaan nama, DITOLAK server dari isi dengan pesan Indonesia, tidak tersimpan  | Jenis berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG. Foto iPhone berformat H...
 LULUS [tugas] [tugas 390x844] html-samaran.png: lolos pemeriksaan nama, DITOLAK server dari isi dengan pesan Indonesia, tidak tersimpan  | Jenis berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG. Foto iPhone berformat H...
 LULUS [tugas] [tugas 390x844] HEIC bernama .jpg: lolos pemeriksaan nama, DITOLAK server dari isi dengan pesan Indonesia, tidak tersimpan  | Jenis berkas tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG. Foto iPhone berformat H...
@@ -145,7 +145,7 @@ LULUS [tugas] [tugas 390x844] Batalkan: kartu hilang, input kosong, event cancel
 LULUS [tugas] [tugas 390x844] ...dan tidak ada yang tersimpan
 LULUS [tugas] [tugas 390x844] unggah ulang: accept, teks bantu dan zona sama dengan form segar; tombol Simpan >= 48 px  | {"accept":".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png","capture":false,"zona...
 LULUS [tugas] [tugas 390x844] unggah ulang: kartu dengan pratinjau foto tampil  | {"nw":1200,"nh":900,"w":64}
-LULUS [tugas] [tugas 390x844] unggah ulang dengan foto: baris yang sama diperbarui (satu per peserta), foto-kecil.jpg, status pending  | lesson_submissions/Gd9HWFg6iq4aVkojHX7y7a9aJ2fwwdmYeIRwiD2G.jpg|foto-kecil.jpg|image/jpeg|131807|pending
+LULUS [tugas] [tugas 390x844] unggah ulang dengan foto: baris yang sama diperbarui (satu per peserta), foto-kecil.jpg, status pending  | lesson_submissions/KGIOayUgFAiMvxuRQiMTCRewkaxycNXgmwhYOf5T.jpg|foto-kecil.jpg|image/jpeg|131807|pending
 LULUS [tugas] [tugas 390x844] sesudah unggah ulang kartu lama tidak tersisa dan detail menampilkan berkas baru  | {"ada":true,"nama":"","tampak":false,"detail":true}
 LULUS [tugas] [tugas 390x844] tanpa galat JS baru (unggah ulang)
 LULUS [tugas] [tugas 390x844] tugas yang sudah dinilai: tanpa formulir unggah, nilai dan status tampil, Unduh Berkas 44 px  | {"input":0,"skor":true,"dinilai":true,"unduh":44}
@@ -155,22 +155,22 @@ LULUS [akhir] [akhir 390x844] 11 MB ditolak DI BROWSER (tanpa permintaan unggah)
 LULUS [akhir] [akhir 390x844] JPG: kartu nama + ukuran + pratinjau (naturalWidth 1200) + siap dikirim  | {"nama":"foto-kecil.jpg","info":"129 KB • siap dikirim","kartuTampak":true,"pratinjau":{"nw":1200,"nh":900,...
 LULUS [akhir] [akhir 390x844] seret-lepas SVG ditolak oleh pemeriksaan yang sama; kartu JPG sebelumnya tetap  | {"galat":["Berkas \"catatan.svg\" tidak bisa dikirim karena jenisnya tidak didukung. Gunakan PDF, Word, Exc...
 LULUS [akhir] [akhir 390x844] PowerPoint tetap diterima oleh Tugas Akhir (izin sama dengan aturan servernya): kartu berganti ke slide.pptx  | {"nama":"slide.pptx","info":"4 KB • siap dikirim","kartuTampak":true,"pratinjau":null,"galat":[],"bilahTamp...
-LULUS [akhir] [akhir 390x844] PDF 4 MB terkirim (aturan lama Tugas Akhir tetap): submissions/<kursus>/<uuid>.pdf, pending  | submissions/11/2b0ef12c-c7fe-4c31-991a-51cc8f2dbf39.pdf|pdf-4mb.pdf|application/pdf|4194279|pending
+LULUS [akhir] [akhir 390x844] PDF 4 MB terkirim (aturan lama Tugas Akhir tetap): submissions/<kursus>/<uuid>.pdf, pending  | submissions/11/845e234f-8ea6-4095-9c8e-0f0833872d1b.pdf|pdf-4mb.pdf|application/pdf|4194279|pending
 LULUS [akhir] [akhir 390x844] tanpa galat JS baru
 LULUS [akhir] [akhir 1440x900] tampilan idle Tugas Akhir tidak berubah: accept lama, teks bantu lama, tanpa capture, satu komponen unggah  | {"accept":".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png","capture":false,"teks":true,"ka...
 LULUS [akhir] [akhir 1440x900] 11 MB ditolak DI BROWSER (tanpa permintaan unggah)  | {"galat":["Berkas \"foto-11mb.jpg\" berukuran 11,0 MB, melebihi batas 10 MB. Perkecil berkas, atau kirim se...
 LULUS [akhir] [akhir 1440x900] JPG: kartu nama + ukuran + pratinjau (naturalWidth 1200) + siap dikirim  | {"nama":"foto-kecil.jpg","info":"129 KB • siap dikirim","kartuTampak":true,"pratinjau":{"nw":1200,"nh":900,...
 LULUS [akhir] [akhir 1440x900] seret-lepas SVG ditolak oleh pemeriksaan yang sama; kartu JPG sebelumnya tetap  | {"galat":["Berkas \"catatan.svg\" tidak bisa dikirim karena jenisnya tidak didukung. Gunakan PDF, Word, Exc...
 LULUS [akhir] [akhir 1440x900] PowerPoint tetap diterima oleh Tugas Akhir (izin sama dengan aturan servernya): kartu berganti ke slide.pptx  | {"nama":"slide.pptx","info":"4 KB • siap dikirim","kartuTampak":true,"pratinjau":null,"galat":[],"bilahTamp...
-LULUS [akhir] [akhir 1440x900] PDF 4 MB terkirim (aturan lama Tugas Akhir tetap): submissions/<kursus>/<uuid>.pdf, pending  | submissions/11/d5b46230-f111-47e8-bde3-0b517d95a0c7.pdf|pdf-4mb.pdf|application/pdf|4194279|pending
+LULUS [akhir] [akhir 1440x900] PDF 4 MB terkirim (aturan lama Tugas Akhir tetap): submissions/<kursus>/<uuid>.pdf, pending  | submissions/11/cb557387-eefa-42b2-bb4e-8d952cf9b650.pdf|pdf-4mb.pdf|application/pdf|4194279|pending
 LULUS [akhir] [akhir 1440x900] tanpa galat JS baru
-LULUS [akhir] [akhir 390x844] foto JPG terkirim sebagai Tugas Akhir dan tersimpan privat  | submissions/11/1a9d3d82-6b41-48e9-9813-69426ee88eb6.jpg|foto-kecil.jpg|image/jpeg|131807|pending
+LULUS [akhir] [akhir 390x844] foto JPG terkirim sebagai Tugas Akhir dan tersimpan privat  | submissions/11/57855f3c-c2dc-4244-8fca-5b3219ba6d4a.jpg|foto-kecil.jpg|image/jpeg|131807|pending
 LULUS [akhir] [akhir 390x844] tautan berkas terakhir menjadi target sentuh >= 44 px tinggi (dasar: 40)  | {"w":78,"h":44}
-LULUS [instruktur] peserta mengirim foto (prasyarat)  | lesson_submissions/riLR2Udao4HqUkvkrFJdDLOdXkevUlXnPoHqyyQO.jpg|foto-kecil.jpg|image/jpeg|131807|pending
-LULUS [instruktur] instruktur pemilik kursus: halaman tugas masuk terbuka  | status=200
+LULUS [instruktur] peserta mengirim foto (prasyarat)  | lesson_submissions/JuNDtOBzRsMxnWdOABraRsGedZohLMCjm2WLN90n.jpg|foto-kecil.jpg|image/jpeg|131807|pending
+LULUS [instruktur] instruktur pemilik kursus: halaman tugas masuk terbuka (bukan /login)  | status=200 url=/admin/courses/11/edit
 LULUS [instruktur] instruktur pemilik kursus: mengunduh foto dengan nama aslinya dan isi utuh  | foto-kecil.jpg 131807 B (asli 131807)
 LULUS [instruktur] instruktur kursus lain: halaman tugas masuk ditolak (403)  | status=403
-LULUS [instruktur] admin: halaman tugas masuk terbuka  | status=200
+LULUS [instruktur] admin: halaman tugas masuk terbuka (bukan /login)  | status=200 url=/admin/courses/11/edit
 LULUS [instruktur] admin: mengunduh foto dengan nama aslinya dan isi utuh  | foto-kecil.jpg 131807 B (asli 131807)
 LULUS [desktop] [desktop 1440x900] tugas kosong: zona unggah desktop (p-8), accept, teks bantu baru, tanpa kartu saat idle, tanpa galat  | {"zonaTinggi":170,"accept":".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png","tek...
 LULUS [desktop] [desktop 1440x900] tugas kosong: tombol Kirim tidak lebih lebar dari sm:w-auto (bukan penuh) dan aktif  | 157/830
