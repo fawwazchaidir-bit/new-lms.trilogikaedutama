@@ -1,0 +1,53 @@
+# rekon d2-exec-tanpa-ringkas | app=sesudah mode=fake cache=file | artisan transactions:reconcile --execute --yes --days=3 --limit=100 --delay-ms=0
+# env: MAIL_MAILER=log RECONCILE_NOTIFY_EMAIL=peninjau-uji@contoh.test FMS_REVIEW_NOTIFY_EMAIL=(kosong)
+# kode keluar: 0   waktu: 340 ms
+# probe: kueri total=59 per-verb={"select":51,"update":3,"insert":5} http_keluar=12 (gagal 0, jawaban {"200":6,"404":6})
+# DB sebelum: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB sesudah: pending=9 | paid=2 | codes_settled=	1 | enrollments=	1 | tx_checksum=	25660025587
+# DB berubah: YA
+# --- stdout ---
+Rekonsiliasi transaksi pending LMS dengan Midtrans
+Mode Midtrans : SANDBOX (api.sandbox.midtrans.com)
+Mode jalankan : EXECUTE (menerapkan hanya baris lunas-cocok lewat jalur idempoten)
+Cakupan       : pending dibuat <= 3 hari terakhir, nominal > 0, maksimal 100 transaksi per jalankan
+Kode lama     : IKUT diperiksa (kode yang pernah dipakai transaksi dan belum diproses; ditandai "(lama)")
+
++---------------------------------------+-------------+-----------------------------+------------------+----------+-----------------+
+| Kode transaksi                        | Nominal LMS | Status Midtrans             | Nominal Midtrans | Selisih  | Hasil           |
++---------------------------------------+-------------+-----------------------------+------------------+----------+-----------------+
+| TRX-01MART6TDZT4BY2BCVHSM6KSR0        | 500.000     | tidak ditemukan di Midtrans | -                | -        | tidak-ditemukan |
+| BDL-01MART6TE5HX4ZSA3VWAVBXY8S        | 1.000.000   | tidak ditemukan di Midtrans | -                | -        | tidak-ditemukan |
+| TRX-1793278988-474                    | 950.000     | tidak ditemukan di Midtrans | -                | -        | tidak-ditemukan |
+| TRX-01MART6TEFFGJ0TH0CKJQ0NJC9        | 630.000     | tidak ditemukan di Midtrans | -                | -        | tidak-ditemukan |
+| TRX-01MART6TEFFGJ0TH0CKJQ0NJC8 (lama) | 700.000     | tidak ditemukan di Midtrans | -                | -        | tidak-ditemukan |
+| TRX-01MART6TEZC5RJP8BB6YTMG0MK        | 450.000     | settlement                  | 450.000          | 0        | lunas-cocok     |
+| TRX-01MART6TF6HGWQV28QEPPG7XFX        | 500.000     | settlement                  | 400.000          | -100.000 | lunas-selisih   |
+| TRX-01MART6TFAVKRFEAQMXDKHWJDR        | 850.000     | expire                      | 850.000          | 0        | ditutup         |
+| TRX-01MART6TFFVGH10JR56P4VNEQZ        | 850.000     | tidak ditemukan di Midtrans | -                | -        | tidak-ditemukan |
+| TRX-01MART6TFJAA0S9HV95R2PFZAE        | 700.000     | pending                     | 700.000          | 0        | masih-pending   |
+| TRX-01MART6TFPYDVPE6FPTBB5QTZ2        | 405.000     | settlement                  | 405.000          | 0        | lunas-ganda     |
+| TRX-01MART6TFNK8ZWFG6NVWSSW6YC (lama) | 450.000     | settlement                  | 450.000          | 0        | lunas-ganda     |
++---------------------------------------+-------------+-----------------------------+------------------+----------+-----------------+
+
+Ringkasan
+  Diperiksa       : 12 (dari 10 transaksi pending)
+  lunas-cocok     : 1 transaksi, Rp 450.000  (lunas di Midtrans, nominal sama)
+  lunas-selisih   : 1 transaksi, Rp 500.000  (lunas di Midtrans, nominal BEDA: tinjau manual)
+  lunas-ganda     : 2 transaksi, Rp 855.000  (beberapa kode satu transaksi lunas (uang masuk dua kali): tinjau manual)
+  masih-pending   : 1 transaksi, Rp 700.000  (order ada, belum dibayar)
+  ditutup         : 1 transaksi, Rp 850.000  (expire/cancel/deny di Midtrans)
+  tidak-ditemukan : 6 transaksi, Rp 4.630.000  (Midtrans tidak mengenal kode ini: tidak ada pembayaran untuk kode ini)
+
+Hasil --execute
+  Diterapkan lunas : 1
+  Sudah lunas      : 0 (tidak ada efek ganda)
+  Hasil lain/gagal : 0
+
+Catatan
+  - Kode yang sudah diganti (pasang/lepas promo) SEBELUM migrasi transaction_codes tidak tersimpan di mana pun, jadi tidak bisa ditanyakan di sini. Untuk transaksi pending yang pernah memakai promo, periksa juga dasbor Midtrans (Transactions, saring Settlement) bila hasilnya `tidak-ditemukan`.
+
+
+# --- log baru (midtrans.reconcile.*): 0 baris ---
+# --- email terkirim (MAIL_MAILER=log): 2; dari peringatan rekonsiliasi: 0 ---
+## email 1 (jalur lunas D3, bukan peringatan): To: <alamat> | Subject: =?utf-8?Q?=E2=9C=85?= Bukti Pembayaran -
+## email 2 (jalur lunas D3, bukan peringatan): To: <alamat> | Subject: Selamat Bergabung di Kelas Advanced Excel for Business
