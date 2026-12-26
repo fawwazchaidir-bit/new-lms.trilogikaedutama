@@ -297,6 +297,9 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertStringContainsString("canvas.style.transform = ''", $js);
         // Ketuk dua kali: 100% <-> 200%.
         $this->assertStringContainsString('this.aturZoom(this.zoom <= 1 ? 2 : 1,', $js);
+        // Sisa pointer yang tak pernah mengirim up/cancel dibuang saat jari utama baru menyentuh (kalau tidak jari berikutnya dikira jari kedua = cubit).
+        $this->assertStringContainsString('if (e.isPrimary) self.resetGestur();', $js);
+        $this->assertStringContainsString('pointers.clear();', $js);
         // Cubit di Safari iOS datang juga sebagai gestur WebKit: dicegah hanya di dalam viewer.
         $this->assertStringContainsString("'gesturestart'", $js);
         // Pembersih dipasang: pendengar dicabut di destroy().

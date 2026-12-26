@@ -3,7 +3,7 @@
 // HANYA untuk server lokal dengan database uji (APP_ENV=local). Kata sandi uji dibaca dari SANDI_UJI; tidak ada kata sandi di berkas ini.
 //
 //   node docs/paket-e/harness-l16b/e2e-pdf.cjs <BASE_URL> --urls /tmp/l16b-pdf-urls.json [--suite pdf,layar-penuh,desktop,shots]
-//        [--sizes 320x568,360x640] [--out <direktori>] [--verbose]
+//        [--sizes 320x568,360x640] [--out <direktori>] [--verbose] [--cepat]
 //
 // Suite:
 //   pdf          layar HP (320x568, 360x640, 390x844, 412x915, 640x360, 568x320): tinggi mengikuti dokumen, bar kontrol terlihat dan terjangkau
@@ -15,7 +15,7 @@
 //   shots        tangkapan layar desktop 1440x900/1280x800/1024x768 (pdf30, pdf30_p2, pdf1) ke <out>/desktop/<ukuran>/<adegan>.png untuk dibandingkan
 //                SEBELUM vs SESUDAH dengan harness-l16c/pixdiff.py (nol piksel beda dituntut)
 //
-// Kode keluar 1 bila ada pemeriksaan yang gagal. Angka diukur dan dicetak, bukan hanya lulus/gagal.
+// --cepat melewati pembacaan 30 halaman (29 geser maju + 29 mundur, sekitar 20 dtk). Kode keluar 1 bila ada pemeriksaan yang gagal. Angka diukur dan dicetak, bukan hanya lulus/gagal.
 'use strict';
 
 const fs = require('fs');
@@ -162,6 +162,8 @@ async function suitePdf(browser) {
     });
     cek(S, 'pointer: coarse = true (emulasi sentuh)', g.coarse);
     cek(S, 'tinggi mengikuti dokumen: tidak ada gulir bertingkat di dalam kartu', g.kontainer.sh <= g.kontainer.ch + 1 && g.bertingkat.length === 0, `kontainer ${g.kontainer.sh}/${g.kontainer.ch}, area gulir vertikal: ${JSON.stringify(g.bertingkat)}`);
+    const isi = g.kontainer.ch + g.bar.h + 2; // kontainer + bar + bingkai atas/bawah (1 px)
+    cek(S, 'viewer tidak punya tinggi tetap: tinggi viewer = isi (kontainer + bar + bingkai)', Math.abs(g.viewer.h - isi) <= 1.5, `viewer ${g.viewer.h.toFixed(1)} px, isi ${isi.toFixed(1)} px (85vh akan ${(0.85 * u.h).toFixed(1)} px)`);
     cek(S, 'viewer tanpa overflow dan tanpa leluhur bar yang overflow (sticky hidup)', g.vOverflow === 'visible' && g.leluhurOverflow.length === 0, `viewer overflow=${g.vOverflow}; leluhur overflow: ${JSON.stringify(g.leluhurOverflow)}`);
     cek(S, 'bar kontrol terlihat di layar tanpa menggulir', g.sy === 0 && g.bar.y >= 0 && g.bar.b <= g.H + 0.5, `scrollY=${g.sy} bar y=${g.bar.y.toFixed(1)}..${g.bar.b.toFixed(1)} dari ${g.H}`);
     const dapat = g.tombol.filter((t) => t.terjangkau && t.dalam).length;
@@ -265,7 +267,7 @@ async function suitePdf(browser) {
     await page.evaluate(() => { window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).aturZoom(1); }); await diam(page);
 
     // --- baca 30 halaman hanya dengan geser (satu ukuran)
-    if (kunciUkuran === '360x640') {
+    if (kunciUkuran === '360x640' && !opt.cepat) {
       await gulirKe(page, 0);
       let galatBaca = null; const t0 = Date.now();
       for (let i = 1; i < 30; i++) {

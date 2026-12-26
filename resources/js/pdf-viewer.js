@@ -461,6 +461,9 @@ function pdfViewer() {
 
             daftar(container, 'pointerdown', (e) => {
                 if (e.pointerType === 'mouse') return; // mouse = Hand Tool (handler mouse di Blade), tidak berubah
+                // Pointer utama = jari pertama tanpa jari lain yang aktif. Sisa pointer yang tidak pernah mengirim up/cancel (mis. layar dikunci atau tab
+                // dialihkan di tengah gestur) dibuang di sini; kalau tidak, jari berikutnya dikira jari kedua dan memulai cubit.
+                if (e.isPrimary) self.resetGestur();
                 pointers.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now() });
                 if (pointers.size === 1) gestur = { jenis: 'satu' };
                 else if (pointers.size === 2 && gestur?.jenis !== 'cubit') self.mulaiCubit();
@@ -493,6 +496,15 @@ function pdfViewer() {
 
             // Safari iOS: cubit di dalam viewer juga dikirim sebagai gestur WebKit (bukan hanya Pointer Events). Cegah zoom halaman di dalam viewer saja.
             daftar(container, 'gesturestart', (e) => e.preventDefault(), { passive: false });
+        },
+
+        resetGestur() {
+            pointers.clear();
+            gestur = null;
+            const canvas = this.$refs.canvas;
+            canvas.style.transform = '';
+            canvas.style.transformOrigin = '';
+            canvas.style.willChange = '';
         },
 
         mulaiCubit() {

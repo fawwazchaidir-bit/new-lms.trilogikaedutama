@@ -30,7 +30,7 @@ node docs/paket-e/harness-l16b/e2e-pdf.cjs http://127.0.0.1:8000 --urls /tmp/l16
 node docs/paket-e/harness-l16b/e2e-pdf.cjs http://127.0.0.1:8000 --urls /tmp/l16b-pdf-urls.json --suite shots --out /tmp/sesudah   # desktop untuk pixdiff
 ```
 
-Playwright harus dapat di-`require` (mis. `NODE_PATH` ke pemasangan global). Aplikasi harus memakai bundel Vite (`public/build`). Kode keluar 1 bila ada
+`--cepat` melewati pembacaan 30 halaman (sekitar 20 detik). Playwright harus dapat di-`require` (mis. `NODE_PATH` ke pemasangan global). Aplikasi harus memakai bundel Vite (`public/build`). Kode keluar 1 bila ada
 pemeriksaan gagal; `hasil.json` dan tangkapan layar ditulis ke `--out`.
 
 ## Apa yang diperiksa
