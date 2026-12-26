@@ -10,6 +10,7 @@ use App\Support\MidtransWebhookHealth;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -56,6 +57,13 @@ class IndikatorWebhookPembayaranTest extends TestCase
     protected function tearDown(): void
     {
         Carbon::setTestNow();
+
+        // TransactionManager memakai WithPagination: Livewire menimpa tampilan bawaan Paginator dan hanya
+        // mengembalikannya bila komponen selesai tanpa pengecualian. Komponen yang ditolak (403) meninggalkannya, dan tes lain
+        // di proses yang sama (LocaleIndonesiaTest) lalu melihat 'livewire::tailwind' (aria-label Inggris). Pola pemulihan yang
+        // sama dipakai tes lama (EnrollmentRenewalWindowTest, TeksMasaAksesPenjagaTest, ...).
+        Paginator::defaultView('pagination::tailwind');
+        Paginator::defaultSimpleView('pagination::simple-tailwind');
 
         parent::tearDown();
     }
