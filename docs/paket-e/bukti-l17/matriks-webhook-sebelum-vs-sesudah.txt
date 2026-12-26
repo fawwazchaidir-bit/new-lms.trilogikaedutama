@@ -223,24 +223,24 @@ p   TTD benar tetapi TANPA field order_id (S16)
 ====================================================================================================
 AUDIT log webhook SESUDAH: baris "diabaikan" tidak memuat order_id penuh, IP, nominal, maupun payload
 ====================================================================================================
-real a   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"payment_notif_test_","panjang":35,"ref":"a117f56dc7fc"} 
-real b1  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"ORD-","panjang":13,"ref":"39cde477ed1c"} 
-real b2  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":36,"ref":"43621a0c7185"} 
-real i   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":0,"ref":"e3b0c44298fc"} 
-real j   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":30,"ref":"f54875ef0ba4"} 
-real m   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":56,"ref":"36c6c76c30ef"} 
-fake a   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"payment_notif_test_","panjang":35,"ref":"a117f56dc7fc"} 
-fake b1  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"ORD-","panjang":13,"ref":"39cde477ed1c"} 
-fake b2  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":36,"ref":"43621a0c7185"} 
-fake i   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":0,"ref":"e3b0c44298fc"} 
-fake j   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":30,"ref":"f54875ef0ba4"} 
-fake m   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":56,"ref":"36c6c76c30ef"} 
+real a   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"payment_notif_test_","panjang":35,"ref":"a117f56dc7fc"}
+real b1  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"ORD-","panjang":13,"ref":"39cde477ed1c"}
+real b2  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":36,"ref":"43621a0c7185"}
+real i   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":0,"ref":"e3b0c44298fc"}
+real j   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":30,"ref":"f54875ef0ba4"}
+real m   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":56,"ref":"36c6c76c30ef"}
+fake a   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"payment_notif_test_","panjang":35,"ref":"a117f56dc7fc"}
+fake b1  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"ORD-","panjang":13,"ref":"39cde477ed1c"}
+fake b2  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":36,"ref":"43621a0c7185"}
+fake i   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":0,"ref":"e3b0c44298fc"}
+fake j   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":30,"ref":"f54875ef0ba4"}
+fake m   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":56,"ref":"36c6c76c30ef"}
 # Audit: 12 baris diperiksa, 0 bermasalah.
 
 ====================================================================================================
 Contoh baris log kasus lain (SESUDAH, mode real)
 ====================================================================================================
-c1  WARNING: Midtrans webhook: signature mismatch {"order_id":"payment_notif_test_a7af71e145a31d12","ip":"127.0.0.1"} 
-d   WARNING: Midtrans webhook: transaksi tidak ditemukan {"order_id":"TRX-01MART6TEVRBK517AR17G3BATR"} 
+c1  WARNING: Midtrans webhook: signature mismatch {"order_id":"payment_notif_test_a7af71e145a31d12","ip":"127.0.0.1"}
+d   WARNING: Midtrans webhook: transaksi tidak ditemukan {"order_id":"TRX-01MART6TEVRBK517AR17G3BATR"}
 e1  ERROR: Midtrans webhook error {"order_id":"TRX-01MART6TDZT4BY2BCVHSM6KSR0","error":"cURL error 7: Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server (see https://curl.haxx.se/libcurl/c/libcurl-errors.html
-n2  WARNING: Midtrans webhook: transaksi tidak ditemukan {"order_id":"TRX-1793279000-999-P1793279500"} 
+n2  WARNING: Midtrans webhook: transaksi tidak ditemukan {"order_id":"TRX-1793279000-999-P1793279500"}

@@ -10,8 +10,8 @@
 
 
 # --- log baru (midtrans.reconcile.*): 2 baris ---
-[2026-12-26 14:52:08] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"TRX-01MART6TFPYDVPE6FPTBB5QTZ2","kategori":"lunas-ganda"} 
-[2026-12-26 14:52:08] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"--limit=3","kategori":"terpotong"} 
+[2026-12-26 14:52:08] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"TRX-01MART6TFPYDVPE6FPTBB5QTZ2","kategori":"lunas-ganda"}
+[2026-12-26 14:52:08] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"--limit=3","kategori":"terpotong"}
 # --- email terkirim (MAIL_MAILER=log): 1; dari peringatan rekonsiliasi: 1 ---
 ## email 1 (PERINGATAN REKONSILIASI)
 To: peninjau-uji@contoh.test
