@@ -779,17 +779,32 @@
                                 @vite('resources/js/pdf-viewer.js')
                             @endpush
                         @elseif($activeLesson->type === 'text')
+                            @php
+                                // L-16b (4.2): perapian materi teks SAAT TAMPIL. HTML sudah bersih dari RichText::clean() (aturan RichText dan isi di database tidak
+                                // berubah). Tabel dibungkus `div.tabel-gulir` (overflow-x-auto di bawah lg, display: contents dari lg ke atas sehingga desktop tidak
+                                // berubah), dan blok kode `pre` menjadi wilayah gulir yang dapat difokus papan ketik, keduanya hanya di HP (isMobile). Dilakukan di
+                                // server (bukan JS): morph Livewire tidak membuang pembungkus, tidak perlu idempotensi, dan tidak ada entri Vite baru. Aman dengan
+                                // regex: sanitizer mengubah `<` di teks dan di nilai atribut menjadi `&lt;`, jadi "<table" literal dalam contoh kode TIDAK dibungkus.
+                                $isiBersih = \App\Support\RichText::clean($activeLesson->content);
+                                $atributGulir = ':tabindex="isMobile ? \'0\' : null" :role="isMobile ? \'region\' : null"';
+                                $isiMateri = preg_replace(
+                                    ['/<table(?=[\s>])/i', '/<\/table>/i', '/<pre(?=[\s>])/i'],
+                                    ['<div class="tabel-gulir" '.$atributGulir.' :aria-label="isMobile ? \'Tabel, dapat digulir ke samping\' : null"><table', '</table></div>', '<pre '.$atributGulir.' :aria-label="isMobile ? \'Blok kode, dapat digulir ke samping\' : null"'],
+                                    $isiBersih
+                                ) ?? $isiBersih;
+                            @endphp
                             {{-- Wilayah gulir ke samping di HP (tabel lebar): dapat difokus papan ketik dan berlabel, hanya di HP (di desktop tidak menggulir, jadi tanpa perhentian Tab baru). --}}
                             <div class="w-full max-w-3xl mx-auto max-lg:overflow-x-auto" :tabindex="isMobile ? '0' : null" :role="isMobile ? 'region' : null" :aria-label="isMobile ? 'Isi materi, dapat digulir ke samping' : null">
                                 <div class="bg-white dark:bg-gray-800 rounded-3xl p-2 lg:p-8">
-                                    <article class="prose prose-lg prose-indigo dark:prose-invert max-w-none 
+                                    {{-- L-16b: di HP prose 16 px (bawaan), dari lg ke atas prose-lg 18 px seperti semula. --}}
+                                    <article class="materi-teks prose lg:prose-lg prose-indigo dark:prose-invert max-w-none 
                                                    prose-img:rounded-2xl prose-img:shadow-lg prose-img:mx-auto prose-img:border prose-img:border-gray-100
                                                    prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-gray-900 dark:prose-headings:text-white
                                                    prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-p:leading-relaxed
                                                    prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
                                                    prose-blockquote:border-indigo-500 prose-blockquote:bg-indigo-50/50 prose-blockquote:py-2 prose-blockquote:px-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
                                                    prose-li:text-gray-600 dark:prose-li:text-gray-300">
-                                        {!! \App\Support\RichText::clean($activeLesson->content) !!}
+                                        {!! $isiMateri !!}
                                     </article>
                                 </div>
                             </div>

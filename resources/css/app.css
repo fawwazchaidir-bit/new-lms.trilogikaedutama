@@ -520,3 +520,28 @@ body .pdf-layar-penuh .pdf-bar {
 .opsi-lain .opsi-bulat {
     @apply bg-transparent border-gray-300 !important;
 }
+
+/* L-16b (4.2): materi teks. Tabel dibungkus div.tabel-gulir saat tampil (show.blade.php): di bawah lg wadah itu yang menggulir ke samping (jadi teks di
+   sekitarnya TIDAK ikut bergeser); dari lg ke atas wadah tidak membentuk kotak sama sekali (display: contents), sehingga desktop tidak berubah (wadah blok
+   baru membuat margin tabel tidak lagi runtuh terhadap tetangganya; diukur). Tautan/teks panjang dipatahkan hanya di HP. overflow-wrap: anywhere
+   TIDAK dipasang pada sel tabel (td/th): tabel harus menggulir, bukan memotong kode unit di tengah kata. */
+.tabel-gulir {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+@media (min-width: 1024px) {
+    .tabel-gulir {
+        display: contents;
+    }
+}
+
+@media (max-width: 1023.98px) {
+    .materi-teks :is(p, li, a, h1, h2, h3, h4, h5, h6, blockquote, figcaption) {
+        overflow-wrap: anywhere;
+    }
+
+    .materi-teks :is(pre, img, iframe, video, figure) {
+        max-width: 100%;
+    }
+}
