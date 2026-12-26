@@ -6,7 +6,8 @@ use App\Models\Course;
 use Illuminate\Support\Facades\DB;
 
 /**
- * L-15: salinan WebP sampul video pratinjau (lebar maks 1280 px, kualitas FlyerOptimizer::QUALITY). Dua pemakai: simpan isi program
+ * L-15: salinan WebP sampul video pratinjau (lebar maks 1280 px untuk hero dan 640 px untuk kartu ponsel, kualitas
+ * FlyerOptimizer::QUALITY). Dua pemakai: simpan isi program
  * di admin (CourseProgramContent::save, lewat make(), untuk unggahan baru) dan perintah `php artisan program:posters` (lewat sync(),
  * untuk sampul yang sudah ada sebelum L-15, dijalankan MANUAL).
  *
@@ -30,7 +31,7 @@ final class ProgramPosterCopies
      * berkas ditulis dan tanpa log.
      *
      * @param  string  $posterPath  "storage/program/{id}/x.jpg"
-     * @return array{status: 'dibuat'|'asli_cukup'|'gagal', record?: array<string, mixed>, reason?: string, info: array<string, int>}
+     * @return array{status: 'dibuat'|'asli_cukup'|'gagal', record?: array<string, mixed>, reason?: string, info: array<string, int|null>}
      */
     public static function make(int $courseId, string $posterPath, bool $write = true, ?FlyerOptimizer $optimizer = null): array
     {
@@ -47,13 +48,16 @@ final class ProgramPosterCopies
         }
 
         $name = pathinfo($disk, PATHINFO_FILENAME);
-        $big = $optimizer->makeScaled($disk, ProgramPoster::directory($courseId), $name.'-w'.ProgramPoster::WIDTH, ProgramPoster::WIDTH, $write, 'Sampul pratinjau');
+        $directory = ProgramPoster::directory($courseId);
+        $big = $optimizer->makeScaled($disk, $directory, $name.'-w'.ProgramPoster::WIDTH, ProgramPoster::WIDTH, $write, 'Sampul pratinjau');
         $info = array_intersect_key($big, array_flip(['source_bytes', 'source_width', 'source_height', 'bytes', 'width', 'height']));
 
         if ($big['status'] === 'failed') {
             return ['status' => self::FAILED, 'reason' => (string) ($big['reason'] ?? ''), 'info' => $info];
         }
 
+        // Salinan ponsel (S20) hanya dicoba bila yang besar tidak gagal; kegagalannya sendiri tidak menggagalkan salinan utama.
+        $small = $optimizer->makeScaled($disk, $directory, $name.'-w'.ProgramPoster::WIDTH_SMALL, ProgramPoster::WIDTH_SMALL, $write, 'Sampul pratinjau');
         $copy = fn (array $r) => $r['status'] === 'copy' ? ['path' => 'storage/'.$r['path'], 'width' => $r['width'], 'height' => $r['height']] : null;
         $record = [
             'source' => $disk,
@@ -61,16 +65,21 @@ final class ProgramPosterCopies
             'width' => (int) ($big['source_width'] ?? 0),
             'height' => (int) ($big['source_height'] ?? 0),
             'web' => $copy($big),
+            'web_sm' => $copy($small),
         ];
 
-        return ['status' => $record['web'] !== null ? self::CREATED : self::ORIGINAL_ENOUGH, 'record' => $record, 'info' => $info];
+        return [
+            'status' => $record['web'] !== null || $record['web_sm'] !== null ? self::CREATED : self::ORIGINAL_ENOUGH,
+            'record' => $record,
+            'info' => $info + ['small_bytes' => $record['web_sm'] !== null ? $small['bytes'] : null, 'small_width' => $record['web_sm']['width'] ?? null],
+        ];
     }
 
     /**
      * Perintah sekali jalan: proses SATU kursus. Idempoten (catatan yang masih berlaku dan berkasnya ada = dilewati). $write=false =
      * --dry-run: tanpa berkas, tanpa database, tanpa log. Boleh melempar galat tak terduga: perintah yang menangkapnya per kursus.
      *
-     * @return array{status: string, reason?: string, record?: array<string, mixed>, info?: array<string, int>}
+     * @return array{status: string, reason?: string, record?: array<string, mixed>, info?: array<string, int|null>}
      */
     public static function sync(Course $course, bool $write = true, ?FlyerOptimizer $optimizer = null): array
     {

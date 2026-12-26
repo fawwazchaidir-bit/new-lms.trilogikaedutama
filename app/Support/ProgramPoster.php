@@ -11,14 +11,15 @@ use App\Models\Course;
  * (`storage/program/{id}/...`) yang punya salinan; aset config (`images/program/...`) tidak pernah disentuh.
  *
  * Penyimpanan (tanpa migrasi, pola `flyer_thumb` E20): kunci `page_content.preview_poster_web` =
- *   {source, signature, width, height, web: {path, width, height}|null}
+ *   {source, signature, width, height, web: {path, width, height}|null, web_sm: {path, width, height}|null}
  *  - `source`    jalur relatif disk publik berkas asli yang disalin ("program/12/abc.jpg"); catatan basi (sampul diganti, berkas
  *                ditimpa) DIABAIKAN dan halaman memakai berkas asli
  *  - `signature` ukuran + waktu ubah berkas asli (ProgramFlyer::signature)
- *  - `web`       salinan WebP lebar maks 1280 px; null = salinan tidak lebih ringan dari aslinya (pakai asli; dicatat supaya
- *                perintah `program:posters` idempoten)
- * Berkas salinan ada di `program/{id}/poster/{nama-asli}-w1280.webp`; hanya folder itu yang ditulis atau dihapus kode ini.
- * Berkas asli tidak pernah diubah atau dihapus oleh pengecilan.
+ *  - `web`       salinan WebP lebar maks 1280 px (pemutar hero, desktop); null = salinan tidak lebih ringan dari aslinya (pakai asli;
+ *                dicatat supaya perintah `program:posters` idempoten)
+ *  - `web_sm`    salinan WebP lebar maks 640 px (pemutar di kartu beli ponsel, usulan S20); null = tidak ada/tidak lebih ringan
+ * Berkas salinan ada di `program/{id}/poster/{nama-asli}-w1280.webp` dan `-w640.webp`; hanya folder itu yang ditulis atau dihapus
+ * kode ini. Berkas asli tidak pernah diubah atau dihapus oleh pengecilan.
  */
 final class ProgramPoster
 {
@@ -28,8 +29,14 @@ final class ProgramPoster
     /** Lebar maksimum salinan untuk pemutar hero (desktop). */
     public const WIDTH = 1280;
 
+    /**
+     * Lebar maksimum salinan untuk pemutar di kartu beli ponsel (S20). Di ponsel sampul tampil di kotak ±340 px; salinan 1280 px
+     * (±95 KB) masih memburuk LCP pada simulasi 4G, salinan 640 px (±27 KB) tidak.
+     */
+    public const WIDTH_SMALL = 640;
+
     /** Varian yang tercatat di `preview_poster_web` (satu berkas WebP per varian). */
-    public const VARIANTS = ['web'];
+    public const VARIANTS = ['web', 'web_sm'];
 
     public static function directory(int $courseId): string
     {
@@ -63,10 +70,13 @@ final class ProgramPoster
     }
 
     /**
-     * URL sampul yang disajikan halaman, atau null bila tidak ada sampul (berkasnya hilang). Salinan WebP dipakai bila catatannya
-     * masih berlaku untuk berkas yang sekarang tampil dan berkas salinannya ada; selain itu berkas asli (atau aset config).
+     * Sampul yang disajikan halaman, atau null bila tidak ada sampul (berkasnya hilang). `url` = salinan 1280 px bila catatannya
+     * masih berlaku untuk berkas yang sekarang tampil dan berkas salinannya ada, selain itu berkas asli (atau aset config);
+     * `small` = salinan 640 px untuk kartu ponsel, null bila tidak ada (pemakai jatuh ke `url`).
+     *
+     * @return array{url: string, small: string|null}|null
      */
-    public static function resolve(Course $course): ?string
+    public static function resolve(Course $course): ?array
     {
         $path = ProgramContent::get($course, 'preview_poster');
         $original = ProgramContent::image($path);
@@ -75,18 +85,23 @@ final class ProgramPoster
             return null;
         }
 
+        $result = ['url' => $original, 'small' => null];
+
         if (! is_string($path) || ! self::isUpload($path, $course->id)) {
-            return $original;
+            return $result;
         }
 
         $content = is_array($course->page_content) ? $course->page_content : [];
         $record = $content[self::KEY] ?? null;
 
         if (! ProgramFlyer::recordIsCurrent($record, substr($path, 8))) {
-            return $original;
+            return $result;
         }
 
-        return self::copyUrl($course->id, $record['web'] ?? null) ?? $original;
+        $result['url'] = self::copyUrl($course->id, $record['web'] ?? null) ?? $original;
+        $result['small'] = self::copyUrl($course->id, $record['web_sm'] ?? null);
+
+        return $result;
     }
 
     private static function copyUrl(int $courseId, mixed $copy): ?string

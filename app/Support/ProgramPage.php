@@ -36,7 +36,7 @@ class ProgramPage
     /** @var Collection<int, \App\Models\CourseModule> */
     public Collection $modules;
 
-    /** @var array{video_id: string, poster: string, title: string}|null */
+    /** @var array{video_id: string, poster: string, title: string, poster_small?: string}|null */
     public ?array $preview = null;
 
     public bool $hasBonus = false;
@@ -173,13 +173,15 @@ class ProgramPage
             return null;
         }
 
+        // L-15: sampul unggahan disajikan dari salinan WebP yang dikecilkan bila ada (ProgramPoster); selain itu berkas asli, aset config,
+        // atau thumbnail YouTube. `poster_small` (salinan 640 px untuk kartu ponsel, S20) hanya ada bila salinannya ada.
+        $poster = ProgramPoster::resolve($this->course);
+
         return [
             'video_id' => $pilihan['video_id'],
-            // L-15: sampul unggahan disajikan dari salinan WebP yang dikecilkan bila ada (ProgramPoster); selain itu berkas asli, aset config,
-            // atau thumbnail YouTube.
-            'poster' => ProgramPoster::resolve($this->course) ?? 'https://i.ytimg.com/vi/'.$pilihan['video_id'].'/hqdefault.jpg',
+            'poster' => $poster['url'] ?? 'https://i.ytimg.com/vi/'.$pilihan['video_id'].'/hqdefault.jpg',
             'title' => $pilihan['judul'],
-        ];
+        ] + ($poster !== null && $poster['small'] !== null ? ['poster_small' => $poster['small']] : []);
     }
 
     /**

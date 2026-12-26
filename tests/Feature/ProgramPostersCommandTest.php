@@ -109,9 +109,13 @@ class ProgramPostersCommandTest extends TestCase
         $this->assertSame('program/'.$course->id.'/kelas-a.jpg', $record['source']);
         $this->assertSame([1280, 720], [$record['web']['width'], $record['web']['height']]);
         $this->assertSame('storage/program/'.$course->id.'/poster/kelas-a-w1280.webp', $record['web']['path']);
+        $this->assertSame([640, 360], [$record['web_sm']['width'], $record['web_sm']['height']]);
+        $this->assertSame('storage/program/'.$course->id.'/poster/kelas-a-w640.webp', $record['web_sm']['path']);
         $this->assertSame(IMAGETYPE_WEBP, getimagesizefromstring(Storage::disk('public')->get(substr($record['web']['path'], 8)))[2]);
+        $this->assertSame(IMAGETYPE_WEBP, getimagesizefromstring(Storage::disk('public')->get(substr($record['web_sm']['path'], 8)))[2]);
+        $this->assertStringContainsString('ponsel 640px', $keluaran);
         $this->assertSame($asli, Storage::disk('public')->get('program/'.$course->id.'/kelas-a.jpg'), 'berkas asli tidak berubah');
-        $this->assertSame(asset($record['web']['path']), ProgramPoster::resolve($course->fresh()));
+        $this->assertSame(['url' => asset($record['web']['path']), 'small' => asset($record['web_sm']['path'])], ProgramPoster::resolve($course->fresh()));
         $this->assertSame('storage/program/'.$course->id.'/kelas-a.jpg', $course->fresh()->page_content['preview_poster'], 'isian admin tidak berubah');
     }
 
@@ -135,17 +139,20 @@ class ProgramPostersCommandTest extends TestCase
         $this->assertStringContainsString('akan dibuat 0', $dry);
     }
 
-    public function test_salinan_yang_berkasnya_hilang_dibuat_ulang(): void
+    public function test_salinan_yang_berkasnya_hilang_dibuat_ulang_untuk_salah_satu_ukuran(): void
     {
         $course = $this->kursusBersampul('kelas-a');
         $this->posters();
-        $salinan = substr((string) $course->fresh()->page_content[ProgramPoster::KEY]['web']['path'], 8);
-        Storage::disk('public')->delete($salinan);
 
-        [, $keluaran] = $this->posters();
+        foreach (['web', 'web_sm'] as $varian) {
+            $salinan = substr((string) $course->fresh()->page_content[ProgramPoster::KEY][$varian]['path'], 8);
+            Storage::disk('public')->delete($salinan);
 
-        $this->assertStringContainsString('salinan baru 1', $keluaran);
-        $this->assertTrue(Storage::disk('public')->exists($salinan));
+            [, $keluaran] = $this->posters();
+
+            $this->assertStringContainsString('salinan baru 1', $keluaran, $varian);
+            $this->assertTrue(Storage::disk('public')->exists($salinan), $varian);
+        }
     }
 
     public function test_sampul_yang_diganti_sesudah_salinan_dibuat_dihitung_belum_punya_salinan(): void
@@ -161,7 +168,7 @@ class ProgramPostersCommandTest extends TestCase
         $this->assertStringContainsString('salinan baru 1', $keluaran);
         $record = (array) $course->fresh()->page_content[ProgramPoster::KEY];
         $this->assertSame($lama, $record['web']['path'], 'nama deterministik: berkas yang sama ditimpa, bukan bertambah');
-        $this->assertCount(2, Storage::disk('public')->allFiles('program/'.$course->id));
+        $this->assertCount(3, Storage::disk('public')->allFiles('program/'.$course->id), 'asli + dua salinan, tidak bertambah');
         $this->assertSame([1700, 956], [$record['width'], $record['height']]);
     }
 
@@ -285,10 +292,10 @@ class ProgramPostersCommandTest extends TestCase
         $this->posters();
 
         $baru = array_diff_key($this->snapshot(), $sebelum);
-        $this->assertCount(2, $baru);
+        $this->assertCount(4, $baru, 'dua kursus x dua salinan');
 
         foreach (array_keys($baru) as $berkas) {
-            $this->assertMatchesRegularExpression('#^program/('.$draf->id.'|'.$terbit->id.')/poster/[^/]+-w1280\.webp$#', $berkas);
+            $this->assertMatchesRegularExpression('#^program/('.$draf->id.'|'.$terbit->id.')/poster/[^/]+-w(1280|640)\.webp$#', $berkas);
         }
 
         $this->assertSame(array_intersect_key($this->snapshot(), $sebelum), $sebelum, 'berkas yang sudah ada tidak berubah');
@@ -314,6 +321,7 @@ class ProgramPostersCommandTest extends TestCase
 
         $this->assertSame(ProgramPosterCopies::CREATED, $hasil['status']);
         $this->assertSame(1280, $hasil['record']['web']['width']);
+        $this->assertSame(640, $hasil['record']['web_sm']['width']);
         $this->assertCount(1, Storage::disk('public')->allFiles('program/'.$course->id));
         $this->assertArrayNotHasKey(ProgramPoster::KEY, (array) $course->fresh()->page_content);
     }

@@ -28,7 +28,7 @@
     terlihat di layar pertama. Salinan yang tersembunyi tetap tidak memuat apa pun karena <source>-nya tidak cocok.
     Hanya ID video yang sampai ke halaman (ProgramPage::preview()); tidak ada tautan atau isi pelajaran lain.
 
-    Props: preview = array{video_id, poster, title} | null (ProgramPage::preview(); null = tidak dirender sama sekali)
+    Props: preview = array{video_id, poster, title, poster_small?} | null (ProgramPage::preview(); null = tidak dirender sama sekali)
            variant = hero | card
 --}}
 @props(['preview' => null, 'variant' => 'card'])
@@ -38,7 +38,8 @@
         $hero = $variant === 'hero';
         $blank = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
         $media = $hero ? '(min-width: 1024px)' : 'not all and (min-width: 1024px)';
-        $poster = preg_replace_callback('/[\s,]/', fn (array $m) => rawurlencode($m[0]), (string) $preview['poster']);
+        // L-15 (S20): kartu ponsel memakai salinan 640 px bila ada (sampul tampil ±340 px; 1280 px memburuk LCP ponsel); hero tetap 1280 px.
+        $poster = preg_replace_callback('/[\s,]/', fn (array $m) => rawurlencode($m[0]), (string) ($hero ? $preview['poster'] : ($preview['poster_small'] ?? $preview['poster'])));
     @endphp
     <div @class(['hidden lg:block mt-7 mb-[22px] max-w-[680px]' => $hero, 'lg:hidden' => ! $hero]) @if ($hero) data-preview-hero @else data-preview-card @endif>
         <div @class([

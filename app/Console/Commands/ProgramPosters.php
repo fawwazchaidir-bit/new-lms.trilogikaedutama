@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * L-15: salinan WebP (lebar maks 1280 px) untuk sampul video pratinjau yang SUDAH diunggah admin sebelum L-15
- * (`page_content.preview_poster`). Sampul yang diunggah sesudah L-15 otomatis punya salinan saat disimpan; perintah ini hanya untuk
- * yang lama. DIJALANKAN MANUAL oleh pemilik, sekali setelah deploy, dan TIDAK dijadwalkan (produksi tidak memasang `schedule:run`,
+ * L-15: salinan WebP (lebar maks 1280 px untuk hero dan 640 px untuk kartu ponsel) untuk sampul video pratinjau yang SUDAH diunggah
+ * admin sebelum L-15 (`page_content.preview_poster`). Sampul yang diunggah sesudah L-15 otomatis punya salinan saat disimpan;
+ * perintah ini hanya untuk yang lama. DIJALANKAN MANUAL oleh pemilik, sekali setelah deploy, dan TIDAK dijadwalkan (produksi tidak memasang `schedule:run`,
  * dan routes/console.php sengaja tidak diubah):
  *
  *   php artisan program:posters --dry-run     (hanya melaporkan, tanpa menulis apa pun)
@@ -27,7 +27,7 @@ class ProgramPosters extends Command
 {
     protected $signature = 'program:posters {--dry-run : Hanya laporkan kursus dan perkiraan: tidak menulis berkas dan tidak mengubah data}';
 
-    protected $description = 'Buat salinan WebP ringan (lebar maks 1280 px) dari sampul video pratinjau unggahan admin (idempoten, jalankan manual)';
+    protected $description = 'Buat salinan WebP ringan (lebar maks 1280 px dan 640 px) dari sampul video pratinjau unggahan admin (idempoten, jalankan manual)';
 
     public function handle(FlyerOptimizer $optimizer): int
     {
@@ -107,9 +107,11 @@ class ProgramPosters extends Command
                 return 'asli_cukup';
 
             default:
-                $this->line(sprintf('  - %s: sampul %s, %dx%d -> WebP %dpx %s%s',
+                $this->line(sprintf('  - %s: sampul %s, %dx%d -> WebP %s, ponsel %s%s',
                     $label, $kb($info['source_bytes'] ?? null), $info['source_width'] ?? 0, $info['source_height'] ?? 0,
-                    $info['width'] ?? 0, $kb($info['bytes'] ?? null), $dryRun ? ' (perkiraan)' : ''));
+                    isset($result['record']['web']) ? $info['width'].'px '.$kb($info['bytes'] ?? null) : 'asli', // salinan 1280 px; asli bila tidak lebih ringan
+                    isset($result['record']['web_sm']) ? ($info['small_width'] ?? 0).'px '.$kb($info['small_bytes'] ?? null) : 'asli', // salinan 640 px (S20)
+                    $dryRun ? ' (perkiraan)' : ''));
 
                 return 'dibuat';
         }

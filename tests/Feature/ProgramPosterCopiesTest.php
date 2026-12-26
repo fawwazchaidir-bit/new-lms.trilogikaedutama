@@ -24,7 +24,7 @@ use Tests\TestCase;
 
 /**
  * L-15 (instruksi 2.5 butir 1): sampul video pratinjau yang diunggah admin dikecilkan otomatis menjadi salinan WebP lebar maks
- * 1280 px saat isi program disimpan, dan halaman program menyajikan salinan itu. Berkas asli tetap disimpan. Gagal (GD tanpa WebP,
+ * 1280 px (hero) dan 640 px (kartu ponsel, S20) saat isi program disimpan, dan halaman program menyajikan salinan itu. Berkas asli tetap disimpan. Gagal (GD tanpa WebP,
  * berkas rusak) tidak pernah melempar ke admin: halaman memakai berkas asli. Ganti, hapus, dan reset ke bawaan tidak menyisakan
  * berkas yatim. Pencatatan di `page_content.preview_poster_web` (tanpa migrasi).
  */
@@ -109,6 +109,8 @@ class ProgramPosterCopiesTest extends TestCase
         $this->assertSame([1920, 1080], [$record['width'], $record['height']]);
         $this->assertSame([1280, 720], [$record['web']['width'], $record['web']['height']]);
         $this->assertSame('storage/program/'.$course->id.'/poster/'.pathinfo($original, PATHINFO_FILENAME).'-w1280.webp', $record['web']['path']);
+        $this->assertSame([640, 360], [$record['web_sm']['width'], $record['web_sm']['height']]);
+        $this->assertSame('storage/program/'.$course->id.'/poster/'.pathinfo($original, PATHINFO_FILENAME).'-w640.webp', $record['web_sm']['path']);
 
         $disk = Storage::disk('public');
         $info = getimagesizefromstring($disk->get(substr($record['web']['path'], 8)));
@@ -116,8 +118,10 @@ class ProgramPosterCopiesTest extends TestCase
         $this->assertLessThanOrEqual(1280, $info[0]);
         $this->assertSame([1280, 720], [$info[0], $info[1]]);
         $this->assertLessThan($this->sizeOf($original), $this->sizeOf($record['web']['path']), 'salinan lebih ringan dari asli');
+        $this->assertSame(IMAGETYPE_WEBP, getimagesizefromstring($disk->get(substr($record['web_sm']['path'], 8)))[2]);
+        $this->assertLessThan($this->sizeOf($record['web']['path']), $this->sizeOf($record['web_sm']['path']), 'salinan ponsel lebih ringan');
         $this->assertTrue($disk->exists(substr($original, 8)), 'berkas asli tetap disimpan');
-        $this->assertCount(2, $this->files($course), 'tepat asli + satu salinan');
+        $this->assertCount(3, $this->files($course), 'tepat asli + dua salinan');
     }
 
     public function test_halaman_program_menyajikan_salinan_bukan_berkas_asli(): void
@@ -126,13 +130,17 @@ class ProgramPosterCopiesTest extends TestCase
         $this->simpan($course, $this->upload());
         $original = $course->fresh()->page_content['preview_poster'];
         $copy = $this->record($course)['web']['path'];
+        $small = $this->record($course)['web_sm']['path'];
 
-        $this->assertSame(asset($copy), (new ProgramPage($course->fresh()))->preview['poster']);
+        $preview = (new ProgramPage($course->fresh()))->preview;
+        $this->assertSame(asset($copy), $preview['poster']);
+        $this->assertSame(asset($small), $preview['poster_small']);
 
         $html = $this->get('/courses/kelas-sampul')->assertOk()->getContent();
 
-        // Satu salinan di hero (desktop) dan satu di kartu (ponsel): keduanya salinan, tidak ada yang berkas asli.
-        $this->assertSame(2, substr_count($html, 'srcset="'.asset($copy).'"'));
+        // Hero (desktop) memakai salinan 1280 px, kartu (ponsel) salinan 640 px: tidak ada yang berkas asli.
+        $this->assertSame(1, substr_count($html, 'srcset="'.asset($copy).'"'));
+        $this->assertSame(1, substr_count($html, 'srcset="'.asset($small).'"'));
         $this->assertStringNotContainsString(basename($original), $html, 'berkas asli tidak disajikan');
     }
 
@@ -168,6 +176,7 @@ class ProgramPosterCopiesTest extends TestCase
         $record = $this->record($course);
         $this->assertNotSame([], $record, 'salinan WebP dari JPG q95 lebih ringan');
         $this->assertSame([900, 506], [$record['web']['width'], $record['web']['height']]);
+        $this->assertSame([640, 360], [$record['web_sm']['width'], $record['web_sm']['height']]);
     }
 
     public function test_salinan_yang_tidak_lebih_ringan_tidak_dipakai_dan_halaman_memakai_asli(): void
@@ -182,6 +191,7 @@ class ProgramPosterCopiesTest extends TestCase
         $this->assertArrayNotHasKey(ProgramPoster::KEY, $course->fresh()->page_content);
         $this->assertCount(1, $this->files($course));
         $this->assertSame(asset($original), (new ProgramPage($course->fresh()))->preview['poster']);
+        $this->assertArrayNotHasKey('poster_small', (new ProgramPage($course->fresh()))->preview);
     }
 
     // ------------------------------------------------------------ ganti, hapus, reset: tanpa berkas yatim
@@ -190,16 +200,17 @@ class ProgramPosterCopiesTest extends TestCase
     {
         $course = $this->course();
         $form = $this->simpan($course, $this->upload());
-        $lama = [$course->fresh()->page_content['preview_poster'], $this->record($course)['web']['path']];
-        $this->assertCount(2, $this->files($course));
+        $lama = [$course->fresh()->page_content['preview_poster'], $this->record($course)['web']['path'], $this->record($course)['web_sm']['path']];
+        $this->assertCount(3, $this->files($course));
 
         $form->set('uploads.preview_poster', $this->upload(1600, 900, 88, 1200))->call('save')->assertHasNoErrors();
 
         $baru = [$course->fresh()->page_content['preview_poster'], $this->record($course)['web']['path']];
         $this->assertNotSame($lama[0], $baru[0]);
-        $this->assertCount(2, $this->files($course), 'tetap dua berkas: asli baru + salinan baru');
+        $this->assertCount(3, $this->files($course), 'tetap tiga berkas: asli baru + dua salinan baru');
         $this->assertFalse(Storage::disk('public')->exists(substr($lama[0], 8)), 'asli lama dihapus');
-        $this->assertFalse(Storage::disk('public')->exists(substr($lama[1], 8)), 'salinan lama dihapus');
+        $this->assertFalse(Storage::disk('public')->exists(substr($lama[1], 8)), 'salinan 1280 lama dihapus');
+        $this->assertFalse(Storage::disk('public')->exists(substr($lama[2], 8)), 'salinan 640 lama dihapus');
         $this->assertSame(substr($baru[0], 8), $this->record($course)['source']);
         $this->assertSame(asset($baru[1]), (new ProgramPage($course->fresh()))->preview['poster']);
     }
@@ -208,7 +219,7 @@ class ProgramPosterCopiesTest extends TestCase
     {
         $course = $this->course();
         $form = $this->simpan($course, $this->upload());
-        $this->assertCount(2, $this->files($course));
+        $this->assertCount(3, $this->files($course));
 
         $form->call('removeImage', 'preview_poster')->call('save')->assertHasNoErrors();
 
@@ -221,7 +232,7 @@ class ProgramPosterCopiesTest extends TestCase
     {
         $course = $this->course();
         $this->simpan($course, $this->upload());
-        $this->assertCount(2, $this->files($course));
+        $this->assertCount(3, $this->files($course));
 
         $this->form($course->fresh())->call('resetToDefaults');
 
@@ -233,7 +244,7 @@ class ProgramPosterCopiesTest extends TestCase
     {
         $course = $this->course();
         $this->simpan($course, $this->upload());
-        $this->assertCount(2, $this->files($course));
+        $this->assertCount(3, $this->files($course));
 
         $this->assertNull(HapusKursusAman::hapus($course->id));
 
@@ -320,15 +331,25 @@ class ProgramPosterCopiesTest extends TestCase
         $this->assertNotSame(asset($copy), (new ProgramPage($fresh->fresh()))->preview['poster']);
     }
 
-    public function test_berkas_salinan_yang_hilang_membuat_halaman_memakai_asli(): void
+    public function test_berkas_salinan_yang_hilang_membuat_halaman_jatuh_ke_yang_tersedia_lalu_asli(): void
     {
         $course = $this->course();
         $this->simpan($course, $this->upload());
         $original = $course->fresh()->page_content['preview_poster'];
-        Storage::disk('public')->delete(substr($this->record($course)['web']['path'], 8));
+        $record = $this->record($course);
 
-        $this->assertSame(asset($original), (new ProgramPage($course->fresh()))->preview['poster']);
-        $this->get('/courses/kelas-sampul')->assertOk();
+        // Salinan 1280 hilang: hero memakai asli, kartu tetap salinan 640.
+        Storage::disk('public')->delete(substr($record['web']['path'], 8));
+        $preview = (new ProgramPage($course->fresh()))->preview;
+        $this->assertSame(asset($original), $preview['poster']);
+        $this->assertSame(asset($record['web_sm']['path']), $preview['poster_small']);
+
+        // Keduanya hilang: halaman memakai asli di mana-mana dan tidak error.
+        Storage::disk('public')->delete(substr($record['web_sm']['path'], 8));
+        $preview = (new ProgramPage($course->fresh()))->preview;
+        $this->assertSame(asset($original), $preview['poster']);
+        $this->assertArrayNotHasKey('poster_small', $preview);
+        $this->get('/courses/kelas-sampul')->assertOk()->assertSee(basename($original), false);
     }
 
     public function test_hanya_unggahan_kursus_ini_yang_boleh_dibuatkan_salinan(): void
@@ -350,20 +371,22 @@ class ProgramPosterCopiesTest extends TestCase
         $disk = Storage::disk('public');
         $disk->put('program/5/asli.jpg', 'asli');
         $disk->put('program/5/poster/asli-w1280.webp', 'salinan');
+        $disk->put('program/5/poster/asli-w640.webp', 'salinan ponsel');
         $disk->put('program/5/flyer/f.webp', 'flyer');
         $disk->put('program/6/poster/lain-w1280.webp', 'kursus lain');
 
         // Catatan yang dirusak: menunjuk berkas asli, flyer, kursus lain, dan jalur dengan "..".
         foreach (['storage/program/5/asli.jpg', 'storage/program/5/flyer/f.webp', 'storage/program/6/poster/lain-w1280.webp', 'storage/program/5/poster/../asli.jpg'] as $jalur) {
-            ProgramPoster::forgetFiles(['web' => ['path' => $jalur]], 5);
+            ProgramPoster::forgetFiles(['web' => ['path' => $jalur], 'web_sm' => ['path' => $jalur]], 5);
         }
 
         $this->assertTrue($disk->exists('program/5/asli.jpg'));
         $this->assertTrue($disk->exists('program/5/flyer/f.webp'));
         $this->assertTrue($disk->exists('program/6/poster/lain-w1280.webp'));
 
-        ProgramPoster::forgetFiles(['web' => ['path' => 'storage/program/5/poster/asli-w1280.webp']], 5);
+        ProgramPoster::forgetFiles(['web' => ['path' => 'storage/program/5/poster/asli-w1280.webp'], 'web_sm' => ['path' => 'storage/program/5/poster/asli-w640.webp']], 5);
         $this->assertFalse($disk->exists('program/5/poster/asli-w1280.webp'));
+        $this->assertFalse($disk->exists('program/5/poster/asli-w640.webp'));
         ProgramPoster::forgetFiles(null, 5);
         ProgramPoster::forgetFiles('bukan catatan', 5);
     }
