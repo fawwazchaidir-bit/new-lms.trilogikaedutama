@@ -154,7 +154,8 @@ async function suitePdf(browser) {
       const hand = [...bar.querySelectorAll('button')].find((b) => b.title === 'Hand Tool (Pan)');
       const sr = [...bar.querySelectorAll('.max-sm\\:sr-only')].map((e) => ({ t: e.textContent.trim(), lebar: e.getBoundingClientRect().width }));
       return {
-        viewer: rc(v), kontainer: { sh: ct.scrollHeight, ch: ct.clientHeight }, bar: rc(bar), pel: pel ? rc(pel) : null, pelPos: pel ? getComputedStyle(pel).position : null,
+        viewer: rc(v), kontainer: { sh: ct.scrollHeight, ch: ct.clientHeight, cw: ct.clientWidth, pad: (parseFloat(getComputedStyle(ct).paddingLeft) || 0) + (parseFloat(getComputedStyle(ct).paddingRight) || 0) },
+        overlayPE: getComputedStyle(document.querySelector('[x-show="loading && !error"]')).pointerEvents, bar: rc(bar), pel: pel ? rc(pel) : null, pelPos: pel ? getComputedStyle(pel).position : null,
         bertingkat, leluhurOverflow, tombol, hand: hand ? getComputedStyle(hand).display : 'tidak ada', coarse: matchMedia('(pointer: coarse)').matches,
         docW: document.documentElement.scrollWidth, W: innerWidth, H: innerHeight, sy: scrollY, vOverflow: getComputedStyle(v).overflow, vH: getComputedStyle(v).position,
         pdfBawah: document.querySelector('[x-data="pdfViewer()"]').style.getPropertyValue('--pdf-bawah'), sr,
@@ -179,12 +180,14 @@ async function suitePdf(browser) {
     cek(S, 'semua tombol bar >= 44 px tinggi; Previous/Next/Layar penuh >= 44x44; zoom >= 36 lebar (44 di HP miring)', kecil.length === 0 && g.tombol.filter((t) => /Previous|Next|Layar penuh/.test(t.nama) ? t.w < 44 : t.w < (miring ? 44 : 36)).length === 0, g.tombol.map((t) => `${t.nama}:${t.w}x${t.h}`).join(' '));
     cek(S, 'Previous/Next punya nama aksesibel di layar sempit', g.tombol.every((t) => t.adaNama) && (u.w >= 640 || g.sr.length === 2), JSON.stringify(g.sr));
     cek(S, 'Hand Tool disembunyikan pada pointer: coarse', g.hand === 'none', `display=${g.hand}`);
+    cek(S, 'overlay Loading tidak menelan sentuhan di HP (pointer-events: none)', g.overlayPE === 'none', `pointer-events=${g.overlayPE}`);
     cek(S, 'dokumen tidak bergeser ke samping', g.docW <= g.W, `scrollWidth ${g.docW} <= ${g.W}`);
 
     // --- ketajaman dan MAX_PIXELS pada zoom 100%
     const k0 = await keadaan(page);
     const rasio = k0.bmpW / k0.cssW;
     cek(S, 'kanvas tajam: bitmap/CSS = min(DPR, 3)', Math.abs(rasio - Math.min(u.dpr, 3)) <= 0.06, `rasio ${rasio.toFixed(2)} (DPR ${u.dpr}), kanvas CSS ${k0.cssW}x${k0.cssH}`);
+    cek(S, 'kanvas selebar isi kontainer; padding kontainer 16 px di HP (bukan 32 px desktop)', g.kontainer.pad === 16 && Math.abs(k0.cssW - (g.kontainer.cw - g.kontainer.pad)) <= 1.5, `kanvas ${k0.cssW} px, kontainer ${g.kontainer.cw} px, padding ${g.kontainer.pad} px`);
 
     // --- gestur
     let z = await zona(page);
@@ -220,10 +223,10 @@ async function suitePdf(browser) {
 
     // cubit: perbesar
     z = await zona(page);
-    await sentuh.cubit(z.x, z.y, 60, 120); k = await diam(page);
-    cek(S, 'cubit memperbesar: zoom salah satu ZOOM_STEPS > 100% (dirender ulang tajam)', ZOOM_STEPS.includes(k.zoom) && k.zoom > 1, `zoom=${k.zoom}, halaman web diperbesar? visualViewport.scale=${k.vv}`);
+    await sentuh.cubit(z.x, z.y, 60, 102); k = await diam(page); // skala 1,7: BUKAN langkah zoom; terdekat (skala logaritma) = 150%
+    cek(S, 'cubit skala 1,7 dibulatkan ke langkah terdekat 150% (salah satu ZOOM_STEPS) dan dirender ulang tajam', ZOOM_STEPS.includes(k.zoom) && k.zoom === 1.5, `zoom=${k.zoom}, halaman web diperbesar? visualViewport.scale=${k.vv}`);
     const tajam = k.bmpW / k.cssW; const piksel = k.bmpW * k.bmpH;
-    cek(S, 'setelah cubit: bitmap/CSS = min(DPR, 3) atau dibatasi MAX_PIXELS, dan kanvas <= MAX_PIXELS', (Math.abs(tajam - Math.min(u.dpr, 3)) <= 0.06 || piksel >= MAX_PIXELS * 0.97) && piksel <= MAX_PIXELS * 1.001, `rasio ${tajam.toFixed(2)}, ${(piksel / 1e6).toFixed(2)} MP`);
+    cek(S, 'setelah cubit: bitmap/CSS = min(DPR, 3) atau dibatasi MAX_PIXELS, dan kanvas <= MAX_PIXELS', (Math.abs(tajam - Math.min(u.dpr, 3)) <= 0.06 || piksel >= MAX_PIXELS * 0.97) && piksel <= MAX_PIXELS, `rasio ${tajam.toFixed(2)}, ${(piksel / 1e6).toFixed(2)} MP`);
     cek(S, 'di atas 100%: touch-action pan-x pan-y dan dokumen lebih lebar dari kontainer', k.meluap && k.ta === 'pan-x pan-y', `meluap=${k.meluap} touch-action=${k.ta}`);
     const hal0 = k.hal;
     z = await zona(page);
@@ -263,7 +266,7 @@ async function suitePdf(browser) {
     // --- MAX_PIXELS pada zoom 300%
     await page.evaluate(() => { window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).aturZoom(3); });
     k = await diam(page, 12000);
-    cek(S, 'zoom 300%: kanvas <= MAX_PIXELS (16 MP) dan zoom benar-benar 300%', k.zoom === 3 && k.bmpW * k.bmpH <= MAX_PIXELS * 1.001, `${(k.bmpW * k.bmpH / 1e6).toFixed(2)} MP, rasio ${(k.bmpW / k.cssW).toFixed(2)}`);
+    cek(S, 'zoom 300%: kanvas <= MAX_PIXELS (16 MP) dan zoom benar-benar 300%', k.zoom === 3 && k.bmpW * k.bmpH <= MAX_PIXELS, `${(k.bmpW * k.bmpH / 1e6).toFixed(2)} MP, rasio ${(k.bmpW / k.cssW).toFixed(2)}`);
     await page.evaluate(() => { window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).aturZoom(1); }); await diam(page);
 
     // --- baca 30 halaman hanya dengan geser (satu ukuran)
@@ -345,6 +348,15 @@ async function suiteLayarPenuh(browser) {
   cek(S, 'history.back() menutup lapisan TANPA keluar dari kelas (dokumen, URL, kanvas sama; kunci gulir dan aria-hidden lepas)', !s.layar && s.penanda === 'sama' && /uji-b16a-pdf-30/.test(s.url) && s.htmlOv !== 'hidden' && s.aria === 0 && s.kanvasSama && s.pos !== 'fixed', JSON.stringify(s));
   cek(S, 'posisi gulir halaman kembali seperti saat dibuka; fokus kembali ke tombol Layar penuh', Math.abs(s.sy - a0.sy) < 3 && s.fokus === 'Layar penuh', `scrollY ${a0.sy} -> ${s.sy}, fokus=${s.fokus}`);
 
+  // Maju (Forward) ke entri yang masih membawa penanda pembukaan LAMA, buka lagi, lalu kembali: harus tetap menutup. Dengan penanda yang sama
+  // di semua pembukaan, entri lama itu dikira milik lapisan baru dan tombol kembali tidak menutupnya.
+  await page.goForward(); await dormir(450);
+  s = await page.evaluate(() => ({ layar: window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).layarPenuh, state: history.state }));
+  cek(S, 'tombol Maju ke entri lama tidak membuka lapisan sendiri', !s.layar, JSON.stringify(s));
+  await page.click('[aria-label="Layar penuh"]'); await dormir(400);
+  await page.goBack(); await dormir(500);
+  s = await page.evaluate(() => window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).layarPenuh);
+  cek(S, 'maju, buka lagi, lalu kembali: lapisan baru tetap tertutup oleh tombol kembali (penanda unik per pembukaan)', s === false, `layarPenuh=${s}`);
   await page.click('[aria-label="Layar penuh"]'); await dormir(400);
   await page.goBack(); await dormir(500);
   s = await page.evaluate(() => ({ penanda: window.__penanda, layar: window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).layarPenuh }));
@@ -392,8 +404,8 @@ async function suiteLayarPenuh(browser) {
   await page.click('[aria-label="Layar penuh"]'); await dormir(300);
   await page.evaluate(() => { window.__kv2 = document.getElementById('pdf-canvas'); });
   await page.evaluate(() => window.Livewire.all()[0].$wire.$refresh()); await dormir(900);
-  s = await page.evaluate(() => ({ layar: window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).layarPenuh, sama: window.__kv2 === document.getElementById('pdf-canvas') }));
-  cek(S, 'pembaruan Livewire saat lapisan terbuka: kanvas sama dan lapisan tetap terbuka', s.layar && s.sama, JSON.stringify(s));
+  s = await page.evaluate(() => ({ layar: window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).layarPenuh, sama: window.__kv2 === document.getElementById('pdf-canvas'), pos: getComputedStyle(document.querySelector('.pdf-viewer')).position, minTinggi: document.querySelector('[x-data="pdfViewer()"]').style.minHeight }));
+  cek(S, 'pembaruan Livewire saat lapisan terbuka: kanvas sama, lapisan tetap fixed di DOM, tinggi tempat tetap dijaga', s.layar && s.sama && s.pos === 'fixed' && /px$/.test(s.minTinggi), JSON.stringify(s));
   cek(S, 'tanpa galat JS baru', L.galatBaru(galat).length === 0, L.galatBaru(galat).join(' | '));
   if (opt.shots !== false) { await page.screenshot({ path: path.join(OUT, 'layar-penuh-360x640.png') }); }
   await ctx.close();
@@ -411,13 +423,21 @@ async function suiteDesktop(browser) {
       const hand = [...bar.querySelectorAll('button')].find((b) => b.title === 'Hand Tool (Pan)');
       const layar = document.querySelector('[x-ref=tombolLayarPenuh]');
       return { vy: vr.top, vh: vr.height, vb: vr.bottom, H: innerHeight, barPos: getComputedStyle(bar).position, barB: br.bottom, barH: br.height, sh: ct.scrollHeight, ch: ct.clientHeight, ct: ct.getBoundingClientRect().height,
+        overlayPE: getComputedStyle(document.querySelector('[x-show="loading && !error"]')).pointerEvents, cw: ct.clientWidth, cssW: parseFloat(document.getElementById('pdf-canvas').style.width),
         hand: getComputedStyle(hand).display, layar: layar ? getComputedStyle(layar).display : 'tidak ada', kelas: v.className, coarse: matchMedia('(pointer: coarse)').matches, sy: scrollY, padL: parseFloat(getComputedStyle(ct).paddingLeft), ta: getComputedStyle(ct).touchAction };
     });
     cek(S, 'tinggi viewer tetap 85vh', Math.abs(g.vh - 0.85 * u.h) <= 1.5, `${g.vh.toFixed(1)} px dari ${(0.85 * u.h).toFixed(1)} (85% x ${u.h})`);
     cek(S, 'kontainer menggulir sendiri (kotak 85vh seperti semula)', g.sh > g.ch + 5 && Math.abs(g.ct - (g.vh - 62)) <= 1.5, `isi ${g.sh} > kotak ${g.ct.toFixed(1)} (viewer ${g.vh.toFixed(1)} - bingkai 2 - bar 60)`);
     cek(S, 'bar kontrol absolute di dasar viewer (60 px)', g.barPos === 'absolute' && Math.abs(g.barB - g.vb) <= 1.5 && g.barH > 40, `${g.barPos}, bar bawah ${g.barB.toFixed(1)} = viewer bawah ${g.vb.toFixed(1)}, tinggi ${g.barH.toFixed(1)}`);
     cek(S, 'Hand Tool tetap ada; tombol Layar penuh tidak tampil; tanpa kelas lapisan penuh', g.hand !== 'none' && g.layar === 'none' && !/pdf-layar-penuh/.test(g.kelas), `hand=${g.hand} layar=${g.layar}`);
-    cek(S, 'padding kontainer 16 px per sisi (p-4) seperti semula', g.padL === 16, `${g.padL} px`);
+    cek(S, 'padding kontainer 16 px per sisi (p-4) seperti semula; kanvas selebar kontainer - 32 px', g.padL === 16 && Math.abs(g.cssW - (g.cw - 32)) <= 1.5, `padding ${g.padL} px, kanvas ${g.cssW} px, kontainer ${g.cw} px`);
+    cek(S, 'overlay Loading seperti semula (pointer-events: auto)', g.overlayPE === 'auto', g.overlayPE);
+    // Mouse tidak boleh memicu gestur sentuh: seret mendatar 120 px pada 100% (tanpa Hand Tool) tidak mengganti halaman
+    const kt0 = await page.evaluate(() => { const r = document.querySelector('.pdf-kontainer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 3 }; });
+    await page.evaluate(() => { window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).aturZoom(1); }); await diam(page);
+    await page.mouse.move(kt0.x + 60, kt0.y); await page.mouse.down(); await page.mouse.move(kt0.x - 60, kt0.y, { steps: 8 }); await page.mouse.up(); await dormir(300);
+    const km = await diam(page);
+    cek(S, 'seret mouse 120 px pada 100% tidak mengganti halaman (mouse bukan gestur sentuh)', km.hal === 1, `hal=${km.hal}`);
     // Hand Tool: seret dengan mouse pada zoom 300% menggeser dokumen
     await page.evaluate(() => { window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).aturZoom(3); });
     await diam(page, 12000);

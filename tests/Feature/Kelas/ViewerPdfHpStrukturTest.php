@@ -239,6 +239,7 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertStringContainsString("setProperty('--pdf-bawah'", $js);
         $this->assertStringContainsString('new ResizeObserver(ukur)', $js);
         $this->assertStringContainsString("getComputedStyle(bar).position === 'sticky'", $js, 'Pada HP miring bar pelajaran statis: --pdf-bawah harus 0.');
+        $this->assertStringContainsString('px = Math.round(bar.getBoundingClientRect().height);', $js, 'Nilainya tinggi bar pelajaran yang diukur, bukan konstanta.');
         // Padding kontainer dibaca dari gaya terhitung (32 px desktop, 16 px HP), bukan konstanta 32.
         $this->assertStringContainsString('lebarTersedia(container)', $js);
         $this->assertStringNotContainsString('container.clientWidth - 32', $js);
@@ -396,6 +397,7 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/requestFullscreen|webkitRequestFullscreen|fullscreenElement|user-scalable|maximum-scale/i', $js);
         // Fokus dipindah sesudah x-show menampilkan tombol (requestAnimationFrame), kalau tidak jatuh ke <body> saat ditutup lewat popstate.
         $this->assertStringContainsString("document.visibilityState === 'visible' ? requestAnimationFrame : setTimeout", $js);
+        $this->assertStringContainsString('bingkai(() => { if (!destroyed) this.$refs[ref]?.focus({ preventScroll: true }); });', $js);
         // Di lapisan penuh halaman di belakang dikunci: tidak ada gulir halaman terprogram.
         $this->assertStringContainsString('else if (!this.layarPenuh) gulirInstan(dy);', $js);
         $this->assertStringContainsString('if (this.layarPenuh || !layarKecil()) return;', $js);
