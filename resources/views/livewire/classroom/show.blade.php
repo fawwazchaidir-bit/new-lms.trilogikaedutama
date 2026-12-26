@@ -938,15 +938,15 @@
                                                         <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Unggah Berkas Baru</label>
                                                         {{-- L-16b: perilaku unggah (pemeriksaan ukuran/jenis di browser, nama + ukuran, pratinjau foto, kemajuan, Batalkan) ada di komponen; zona unggah di bawah tetap milik form ini. --}}
                                                         <x-unggah-berkas model="taskFile">
-                                                            <div class="relative bg-white dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-6 text-center hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                                                                <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png">
+                                                            <div class="relative bg-white dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-6 text-center hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors focus-within:ring-2 focus-within:ring-indigo-500">
+                                                                <input type="file" wire:model="taskFile" aria-label="Pilih berkas tugas" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png">
                                                                 <div class="pointer-events-none space-y-1 text-gray-500">
                                                                     <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                                                                     </svg>
                                                                     <p class="text-sm font-semibold text-gray-900 dark:text-white">Klik atau seret berkas Anda ke sini</p>
-                                                                    <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)</p>
-                                                                    <p class="text-xs text-gray-400">Lebih dari satu halaman? Gabungkan menjadi PDF atau ZIP.</p>
+                                                                    <p class="text-xs text-gray-400 max-lg:text-gray-600 max-lg:dark:text-gray-400">PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)</p>
+                                                                    <p class="text-xs text-gray-400 max-lg:text-gray-600 max-lg:dark:text-gray-400">Lebih dari satu halaman? Gabungkan menjadi PDF atau ZIP.</p>
                                                                 </div>
                                                             </div>
                                                         </x-unggah-berkas>
@@ -980,15 +980,15 @@
                                                 <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Unggah Berkas Tugas</label>
                                                 {{-- L-16b: bilah kemajuan sungguhan (event livewire-upload-progress), nama + ukuran, pratinjau foto, dan pemeriksaan di browser ada di komponen. Bilah lama (animate-pulse tanpa angka) digantikan. --}}
                                                 <x-unggah-berkas model="taskFile">
-                                                    <div class="relative bg-gray-50 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center hover:bg-gray-100/50 dark:hover:bg-gray-800/50 transition-colors">
-                                                        <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png">
+                                                    <div class="relative bg-gray-50 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center hover:bg-gray-100/50 dark:hover:bg-gray-800/50 transition-colors focus-within:ring-2 focus-within:ring-indigo-500">
+                                                        <input type="file" wire:model="taskFile" aria-label="Pilih berkas tugas" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png">
                                                         <div class="pointer-events-none space-y-1 text-gray-500">
                                                             <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                                                             </svg>
                                                             <p class="text-sm font-bold text-gray-900 dark:text-white">Klik atau seret berkas jawaban Anda ke sini</p>
-                                                            <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)</p>
-                                                            <p class="text-xs text-gray-400">Lebih dari satu halaman? Gabungkan menjadi PDF atau ZIP.</p>
+                                                            <p class="text-xs text-gray-400 max-lg:text-gray-600 max-lg:dark:text-gray-400">PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)</p>
+                                                            <p class="text-xs text-gray-400 max-lg:text-gray-600 max-lg:dark:text-gray-400">Lebih dari satu halaman? Gabungkan menjadi PDF atau ZIP.</p>
                                                         </div>
                                                     </div>
                                                 </x-unggah-berkas>

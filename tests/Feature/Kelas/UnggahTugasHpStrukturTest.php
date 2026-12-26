@@ -75,8 +75,10 @@ class UnggahTugasHpStrukturTest extends TestCase
     {
         $show = $this->sumber('views/livewire/classroom/show.blade.php');
 
-        $this->assertSame(2, substr_count($show, '<p class="text-xs text-gray-400">'.self::TEKS_JENIS.'</p>'));
-        $this->assertSame(2, substr_count($show, '<p class="text-xs text-gray-400">'.self::TEKS_HALAMAN.'</p>'), 'Satu berkas per pengumpulan: petunjuk menggabungkan halaman.');
+        // text-gray-400 (#9ca3af, kontras sekitar 2,5:1) tetap di desktop (tidak berubah); di HP gray-600 supaya terbaca (WCAG AA), dan mode gelap tetap gray-400.
+        $kelas = 'text-xs text-gray-400 max-lg:text-gray-600 max-lg:dark:text-gray-400';
+        $this->assertSame(2, substr_count($show, '<p class="'.$kelas.'">'.self::TEKS_JENIS.'</p>'));
+        $this->assertSame(2, substr_count($show, '<p class="'.$kelas.'">'.self::TEKS_HALAMAN.'</p>'), 'Satu berkas per pengumpulan: petunjuk menggabungkan halaman.');
         $this->assertDoesNotMatchRegularExpression('/Maksimal\s*5\s*MB/i', $show);
         $this->assertStringNotContainsString('5120', $show);
         $this->assertStringNotContainsString('Mengunggah file ke sistem', $show, 'Bilah animate-pulse tanpa angka digantikan bilah kemajuan sungguhan.');
@@ -107,6 +109,11 @@ class UnggahTugasHpStrukturTest extends TestCase
         // Zona unggah lama (p-8) tetap milik form dan memuat input transparan seluas zona.
         $this->assertContains('p-8', $this->tokenKelas($input->parentNode));
         $this->assertContains('opacity-0', $this->tokenKelas($input));
+        // Zona harus >= 48 px: tidak ada kelas yang memotong tinggi (p-0, h-*, max-h-*, overflow-hidden; padding p-8 menjamin tinggi).
+        $this->assertSame([], array_values(array_filter($this->tokenKelas($input->parentNode), fn ($t) => preg_match('/^(!?p-0|!?h-|max-h-|overflow-hidden)/', $t) === 1)));
+        // Nama aksesibel dan fokus papan ketik: input transparan (opacity-0) tanpa label tidak terbaca pembaca layar dan fokusnya tak terlihat (temuan R4).
+        $this->assertSame('Pilih berkas tugas', $input->getAttribute('aria-label'));
+        $this->assertContains('focus-within:ring-2', $this->tokenKelas($input->parentNode));
     }
 
     public function test_form_unggah_ulang_pada_tugas_yang_menunggu_penilaian_memakai_komponen_dan_teks_yang_sama(): void
@@ -120,6 +127,9 @@ class UnggahTugasHpStrukturTest extends TestCase
         $this->assertStringContainsString(self::TEKS_JENIS, $html);
         $this->assertStringContainsString(self::TEKS_HALAMAN, $html);
         $this->assertContains('p-6', $this->tokenKelas($input->parentNode));
+        $this->assertSame([], array_values(array_filter($this->tokenKelas($input->parentNode), fn ($t) => preg_match('/^(!?p-0|!?h-|max-h-|overflow-hidden)/', $t) === 1)));
+        $this->assertSame('Pilih berkas tugas', $input->getAttribute('aria-label'));
+        $this->assertContains('focus-within:ring-2', $this->tokenKelas($input->parentNode));
 
         $kirim = $this->satu($xp, './/button[@type="submit"]', $this->satu($xp, $this->denganAtribut('form', 'wire:submit.prevent', 'submitTask')));
         $this->assertSame('unggahBerlangsung', $kirim->getAttribute(':disabled'));
@@ -153,6 +163,8 @@ class UnggahTugasHpStrukturTest extends TestCase
         // Di dekat batas pembulatan 1 desimal membuat "10,0 MB, melebihi batas 10 MB": ukuran tampil dalam KB.
         $this->assertStringContainsString('this.formatBesar(f.size)', $komponen);
         $this->assertMatchesRegularExpression('/hei\[cf\]/', $komponen, 'HEIC/HEIF dari iPhone ditolak dengan pesan khusus.');
+        // Dikenali dari NAMA maupun dari TIPE MIME: berkas HEIC yang namanya sudah .jpg tetapi bertipe image/heic tetap mendapat pesan HEIC yang jelas.
+        $this->assertStringContainsString('/\.hei[cf]$/i.test(f.name) || /hei[cf]/i.test(f.type)', $komponen);
         $this->assertStringContainsString('Paling Kompatibel', $komponen);
         // Pemeriksaan di browser tidak memanggil unggahan sendiri.
         $this->assertStringNotContainsString('$wire.$upload', $komponen);
@@ -197,6 +209,78 @@ class UnggahTugasHpStrukturTest extends TestCase
         $this->assertStringContainsString('Berkas gagal diunggah. Periksa koneksi internet', $komponen);
     }
 
+    public function test_komponen_menolak_berkas_lain_selama_unggahan_berjalan(): void
+    {
+        // Livewire mengantre unggahan per properti dan menandai berkas BARU "selesai" begitu unggahan LAMA selesai: kartu menyatakan berkas B siap
+        // dikirim, tombol Kirim aktif, tetapi yang tersimpan berkas A (temuan peninjau RI-1, terukur di Chromium dengan jaringan dibatasi).
+        $komponen = $this->sumber('views/components/unggah-berkas.blade.php');
+
+        $penjaga = "if (this.sedang) { e.stopPropagation(); input.value = ''; this.sibuk = true; return; }";
+        $this->assertStringContainsString($penjaga, $komponen);
+        // Penjaga berjalan SEBELUM pemeriksaan jenis/ukuran/kosongkan(): pilihan baru tidak boleh menghapus kartu berkas yang sedang diunggah.
+        $this->assertLessThan(strpos($komponen, 'kosongkan();', (int) strpos($komponen, 'periksa(e) {')), strpos($komponen, $penjaga));
+        $this->assertLessThan(strpos($komponen, 'if (/\.hei[cf]$/i.test(f.name)'), strpos($komponen, $penjaga));
+        // Pesan jelas (alert) yang menyuruh menunggu atau menekan Batalkan; tampil lewat state `sibuk`, dan padam begitu unggahan berakhir.
+        $this->assertStringContainsString('Unggahan berkas sebelumnya masih berjalan. Tunggu sampai selesai atau tekan Batalkan, lalu pilih berkas lagi.', $komponen);
+        $this->assertMatchesRegularExpression('/<p x-show="sibuk"[^>]*role="alert"[^>]*x-text="pesan\.sibuk"/', $komponen);
+        $this->assertStringContainsString('bersihMacet() { clearTimeout(this.timerMacet); this.macet = false; this.sibuk = false; }', $komponen);
+        $this->assertStringContainsString('x-on:livewire-upload-finish="sedang = false; selesai = true; persen = 100; bersihMacet(); sinkron()"', $komponen);
+        $this->assertStringContainsString('x-on:livewire-upload-error="sedang = false; selesai = false; gagal = true; bersihMacet(); sinkron()"', $komponen);
+        $this->assertStringContainsString('x-on:livewire-upload-start="galat = \'\'; gagal = false; selesai = false; galatServer = false; persen = 0; sedang = true; macet = false; jagaMacet(); sinkron()"', $komponen);
+    }
+
+    public function test_komponen_mengawasi_unggahan_yang_macet_karena_koneksi_putus(): void
+    {
+        // XHR unggah Livewire 3.7 hanya mendengar progress dan load: putus koneksi di tengah jalan tidak memicu livewire-upload-error dan kartu macet pada
+        // "mengunggah N%" selamanya (temuan peninjau RI-2). Pengawas menampilkan petunjuk bila tidak ada event kemajuan selama 25 detik.
+        $komponen = $this->sumber('views/components/unggah-berkas.blade.php');
+
+        $this->assertStringContainsString('macetMs: 25000', $komponen);
+        $this->assertStringContainsString('jagaMacet() { clearTimeout(this.timerMacet); this.timerMacet = setTimeout(() => { if (this.sedang) this.macet = true; }, this.macetMs); }', $komponen);
+        $this->assertStringContainsString('x-on:livewire-upload-progress="persen = $event.detail.progress; macet = false; jagaMacet()"', $komponen, 'Setiap kemajuan menyetel ulang pengawas.');
+        $this->assertStringContainsString('Unggahan tampak macet. Periksa koneksi internet, tekan Batalkan, lalu pilih berkas lagi.', $komponen);
+        $this->assertMatchesRegularExpression('/<p x-show="macet"[^>]*role="alert"[^>]*x-text="pesan\.macet"/', $komponen);
+        // Kartu tetap terlihat (dan tombol Batalkan tetap ada) saat hanya pesan macet/sibuk yang aktif; pengawas dibersihkan saat komponen dibongkar.
+        $this->assertStringContainsString('x-show="nama || galat || gagal || sibuk || macet"', $komponen);
+        $this->assertStringContainsString('destroy() { this.lepasPratinjau(); clearTimeout(this.timerMacet); }', $komponen);
+        // Pesan galat HTTP/jaringan tidak lagi menyesatkan: menyebut kemungkinan batas unggah server, bukan hanya "perkecil".
+        $this->assertStringContainsString('hubungi admin (batas unggah server mungkin lebih kecil)', $komponen);
+        $this->assertStringNotContainsString('Bila berkas besar, perkecil dulu', $komponen);
+    }
+
+    public function test_komponen_tidak_menampilkan_siap_dikirim_untuk_berkas_yang_ditolak_server(): void
+    {
+        // Berkas bernama .jpg tetapi isinya bukan gambar lolos pemeriksaan browser dan unggahan sementara, lalu ditolak server saat Kirim. Kartu tidak boleh
+        // tetap hijau "siap dikirim" dengan ikon gambar rusak di samping galat merah (temuan peninjau RI-6 dan R3).
+        $komponen = $this->sumber('views/components/unggah-berkas.blade.php');
+
+        $this->assertStringContainsString('x-on:error="lepasPratinjau()"', $komponen, 'Pratinjau yang tidak dapat didekode dibuang (tanpa ikon gambar rusak).');
+        $this->assertStringContainsString('$wire.$hook(\'commit\', ({ commit, succeed }) => pantauPutusan(commit, succeed))', $komponen);
+        // Putusan server dibaca dari galat validasi di memo snapshot SESUDAH permintaan kirim (bukan unggahan sementara `_...` atau `$refresh`).
+        $this->assertStringContainsString("if (!commit.calls.some((c) => !/^[_$]/.test(c.method))) return;", $komponen);
+        $this->assertStringContainsString('JSON.parse(res.snapshot).memo.errors', $komponen);
+        $this->assertStringContainsString('x-show="selesai && !galatServer"', $komponen);
+        $this->assertStringContainsString('x-show="selesai && galatServer"', $komponen);
+        $this->assertStringContainsString('ditolak, pilih berkas lain', $komponen);
+        // Memilih berkas baru menurunkan penanda itu; status hijau memakai emerald-700 (kontras >= 4,5:1; emerald-600 hanya sekitar 3,8:1).
+        $this->assertStringContainsString('selesai = false; galatServer = false;', $komponen);
+        $this->assertStringContainsString('text-emerald-700', $komponen);
+        $this->assertStringNotContainsString('text-emerald-600', $komponen);
+    }
+
+    public function test_komponen_menolak_nama_berkas_yang_membuat_unggahan_sementara_gagal_diam_diam(): void
+    {
+        // Livewire menyisipkan base64 nama asli ke nama berkas sementara; sekitar 160 byte ke atas melebihi 255 byte, penyimpanan gagal, unggahan
+        // mengembalikan {"paths":[""]} berstatus 200, kartu tampil "siap dikirim", lalu Kirim menghasilkan HTTP 500 (temuan peninjau RI-8, terukur).
+        $komponen = $this->sumber('views/components/unggah-berkas.blade.php');
+
+        $this->assertStringContainsString('namaMaks: 150', $komponen);
+        $this->assertStringContainsString('if (new Blob([f.name]).size > this.namaMaks) return this.tolak(e, input, this.pesan.panjang);', $komponen, 'Dihitung dalam BYTE (huruf non-ASCII lebih panjang di base64).');
+        $this->assertStringContainsString('Nama berkas terlalu panjang (maksimal 150 karakter). Ganti nama berkas menjadi lebih pendek, lalu pilih lagi.', $komponen);
+        // Nama yang terlalu panjang tidak disisipkan ke pesan (pesan akan ikut panjang).
+        $this->assertStringNotContainsString('nm + this.pesan.panjang', $komponen);
+    }
+
     public function test_komponen_dirender_dengan_model_izin_dan_batas_yang_diberikan_pemanggil(): void
     {
         $html = Blade::render('<x-unggah-berkas model="berkasKu" :izin="[\'pdf\', \'png\']" teks-jenis="PDF atau PNG" :maks-mb="3"><input type="file" wire:model="berkasKu"></x-unggah-berkas>');
@@ -213,7 +297,9 @@ class UnggahTugasHpStrukturTest extends TestCase
 
         // Bawaan: tugas harian, 10 MB, tanpa PPT/PPTX.
         $bawaan = Blade::render('<x-unggah-berkas model="taskFile"><input type="file"></x-unggah-berkas>');
-        $this->assertStringContainsString('maks: 10485760', $bawaan);
+        // Dengan koma penutup: `maks: 10485760` juga awalan dari `maks: 104857600` (100 MB) dan akan lolos salah.
+        $this->assertStringContainsString('maks: 10485760,', $bawaan);
+        $this->assertStringContainsString('melebihi batas 10 MB', $bawaan);
         $this->assertStringContainsString('\\u0022jpg\\u0022,\\u0022jpeg\\u0022,\\u0022png\\u0022]', $bawaan);
         $this->assertStringNotContainsString('ppt', $bawaan, 'PPT/PPTX tidak ikut pada tugas harian.');
     }
@@ -231,7 +317,7 @@ class UnggahTugasHpStrukturTest extends TestCase
         $xdata = $this->satu($xp, '//*[@data-unggah-berkas]')->getAttribute('x-data');
         $this->assertStringStartsWith('{', trim($xdata));
         $this->assertStringEndsWith('}', trim($xdata), 'x-data hasil render terpotong.');
-        foreach (['format(b)', 'formatBesar(b)', 'periksa(e)', 'kosongkan()', 'sinkron()', 'destroy()'] as $metode) {
+        foreach (['format(b)', 'formatBesar(b)', 'periksa(e)', 'kosongkan()', 'sinkron()', 'destroy()', 'jagaMacet()', 'bersihMacet()', 'pantauPutusan(commit, succeed)'] as $metode) {
             $this->assertStringContainsString($metode, $xdata, "Metode {$metode} hilang dari x-data hasil render.");
         }
     }
