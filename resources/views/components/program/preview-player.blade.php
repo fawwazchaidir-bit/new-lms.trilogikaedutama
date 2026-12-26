@@ -14,9 +14,11 @@
     tempat iframe), data-preview-open + data-video-id (tombol). data-track="preview_play" memicu pelacakan lewat tracking.js
     (pengubah klik tunggal; program-page.js tidak memancarkan event apa pun).
 
-    Aksesibilitas (tinjauan F2, F3, F5): (a) judul video hero BUKAN isi tombol, tetapi saudaranya di kotak 16:9 (z-10 di dalam kotak ber-isolate, pointer-events-none,
-    mendahului tombol di DOM), supaya teks terlihat di dalam tombol sama persis dengan aria-label "Putar pratinjau kelas" (WCAG 2.5.3,
-    label dalam nama; axe label-content-name-mismatch) sementara judul tetap tampil dan klik pada judul tembus ke tombol; (b) fokus
+    Aksesibilitas (tinjauan F2, F3, F5; diubah L-15): (a) judul video TIDAK lagi ditimpakan di atas sampul (bertumpuk dengan teks yang
+    sudah ada di sampul, usulan S4 audit L-14). Judul hanya ada di label bawah hero, "Putar: {judul}", dipotong rapi oleh CSS (truncate),
+    sehingga teks DOM tetap lengkap; aria-label = teks label persis (WCAG 2.5.3, label dalam nama; axe label-content-name-mismatch),
+    jadi pembaca layar dan pengguna suara menyebut label yang sama dengan yang terlihat. Kartu ponsel: "Putar pratinjau kelas" saja;
+    (b) fokus
     keyboard: cincin putih + lapis gelap (kontras pada sampul putih) dan, untuk mode warna paksa (Windows High Contrast, yang
     menghapus box-shadow), kontur transparan di DALAM tepi pada elemen cincin (kontur pada <button> sendiri tertutup <img>, dan di luar
     tepi terpotong overflow-hidden) di atas pita Canvas; (c) segitiga putar memakai currentColor (putih lewat text-white; mengikuti warna sistem pada warna paksa).
@@ -28,7 +30,7 @@
     terlihat di layar pertama. Salinan yang tersembunyi tetap tidak memuat apa pun karena <source>-nya tidak cocok.
     Hanya ID video yang sampai ke halaman (ProgramPage::preview()); tidak ada tautan atau isi pelajaran lain.
 
-    Props: preview = array{video_id, poster, title} | null (ProgramPage::preview(); null = tidak dirender sama sekali)
+    Props: preview = array{video_id, poster, title, poster_small?} | null (ProgramPage::preview(); null = tidak dirender sama sekali)
            variant = hero | card
 --}}
 @props(['preview' => null, 'variant' => 'card'])
@@ -38,7 +40,10 @@
         $hero = $variant === 'hero';
         $blank = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
         $media = $hero ? '(min-width: 1024px)' : 'not all and (min-width: 1024px)';
-        $poster = preg_replace_callback('/[\s,]/', fn (array $m) => rawurlencode($m[0]), (string) $preview['poster']);
+        // L-15: label terlihat = aria-label. Hero memuat judul ("Putar: {judul}"); kartu ponsel tetap "Putar pratinjau kelas". Judul kosong = label umum.
+        $label = $hero && trim((string) $preview['title']) !== '' ? 'Putar: '.$preview['title'] : 'Putar pratinjau kelas';
+        // L-15 (S20): kartu ponsel memakai salinan 640 px bila ada (sampul tampil ±340 px; 1280 px memburuk LCP ponsel); hero tetap 1280 px.
+        $poster = preg_replace_callback('/[\s,]/', fn (array $m) => rawurlencode($m[0]), (string) ($hero ? $preview['poster'] : ($preview['poster_small'] ?? $preview['poster'])));
     @endphp
     <div @class(['hidden lg:block mt-7 mb-[22px] max-w-[680px]' => $hero, 'lg:hidden' => ! $hero]) @if ($hero) data-preview-hero @else data-preview-card @endif>
         <div @class([
@@ -46,10 +51,7 @@
             'rounded-[18px] shadow-[0_18px_40px_rgba(0,0,0,0.35)]' => $hero,
             'rounded-[14px] shadow-[0_10px_28px_rgba(7,13,27,0.22)]' => ! $hero,
         ]) data-preview-box>
-            @if ($hero)
-                <span class="pointer-events-none absolute z-10 left-5 top-4 right-24 line-clamp-2 text-[22px] leading-[1.2] font-extrabold text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">{{ $preview['title'] }}</span>
-            @endif
-            <button type="button" data-preview-open data-video-id="{{ $preview['video_id'] }}" aria-label="Putar pratinjau kelas"
+            <button type="button" data-preview-open data-video-id="{{ $preview['video_id'] }}" aria-label="{{ $label }}"
                 data-track="preview_play" data-track-source="{{ $variant }}" data-track-title="{{ $preview['title'] }}"
                 class="group absolute inset-0 block w-full h-full rounded-[inherit] text-left cursor-pointer">
                 <picture>
@@ -66,11 +68,11 @@
                 </span>
                 <span @class([
                     'absolute inline-flex items-center gap-2 min-h-[44px] rounded-full bg-black/55 px-3.5 font-bold text-white',
-                    'left-4 bottom-4 text-[15px]' => $hero,
+                    'left-4 bottom-4 max-w-[calc(100%-2rem)] text-[15px]' => $hero,
                     'left-3 bottom-3 text-[13px]' => ! $hero,
                 ]) aria-hidden="true">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg>
-                    Putar pratinjau kelas
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg>
+                    <span class="min-w-0 truncate">{{ $label }}</span>
                 </span>
                 {{-- Cincin fokus: DI ATAS gambar (ring dan kontur pada <button> sendiri tertutup <img>, anak absolut) dan di dalam tepi
                      (overflow-hidden memotong ring luar). Lapis gelap 7 px di bawah cincin putih 4 px: tetap terlihat pada sampul putih (F5).

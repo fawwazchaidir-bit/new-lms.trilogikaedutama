@@ -1,0 +1,43 @@
+Uji mutasi atas kode L-15 bagian 2.5 (tahap Bukti): 12 mutasi disisipkan satu per satu pada kode produksi, tes terarah dijalankan (MariaDB), lalu berkas dipulihkan (git status bersih untuk app/ dan resources/).
+DITANGKAP = sedikitnya satu tes gagal.
+
+M1  +58 dipasang lagi di flyerReserve                           DITANGKAP (4 tes gagal: ProgramPreviewLabelTest, ProgramFlyerReserveTest)
+M2  salinan diperbesar melewati lebar sumber                    DITANGKAP (2: FlyerOptimizerScaledTest, ProgramPosterCopiesTest)
+M3  halaman selalu menyajikan berkas asli                       DITANGKAP (4)
+M4  salinan lama tidak dihapus sesudah ganti/hapus sampul       DITANGKAP (2)
+M5  reset ke bawaan tidak membersihkan salinan                  DITANGKAP (1)
+M6  salinan/flyer dianggap unggahan sampul (isUpload)           DITANGKAP (1)
+M7  aria-label hero konstan, bukan label terlihat               DITANGKAP (7: ProgramPreviewLabelTest, ProgramPreviewPlayerTest)
+M8  --dry-run menulis catatan ke basis data                     DITANGKAP (2)
+M9  hasil konversi basi tetap dicatat                           DITANGKAP (1)
+M10 hero memakai salinan 640 px                                 DITANGKAP (2)
+M11 catatan baru dari perintah tidak dibawa saat admin simpan   DITANGKAP (1)
+M12 kegagalan salinan melempar ke admin                         DITANGKAP (2)
+
+Hasil: 12 dari 12 mutasi ditangkap. (Mutasi atas bagian admin 2.1 sampai 2.4, tahap A: tujuh mutasi pada aturan, lencana, urutan, gate tautan Ubah, status, dan draf, semuanya ditangkap.)
+
+---------------------------------------------------------------------------------------------------------------------------------
+Audit mutasi independen (komit 04709cf, salinan di luar repo; set terarah 9 berkas tes, 281 tes, 2.019 asersi; MariaDB dan MySQL 8 identik per mutan)
+
+  35 mutan utama: 34 DIBUNUH, 1 selamat (S05).  37 mutan tambahan (L02, L04, E01 sampai E31, H1 sampai H4; hanya MariaDB): 31 dibunuh, 6 selamat
+  (E05, E07, E09, E10, E30 tidak setara; E26 setara). Total 72 mutan: 65 dibunuh, 7 selamat (6 tidak setara, 1 setara). Yang selamat dijalankan
+  ulang pada 873 tes (47 berkas): tidak ada yang terbunuh. Aturan pemilihan video (M01 sampai M08): semua dibunuh, 15 sampai 53 benih gagal per mutan.
+
+Celah yang ditutup tindak lanjut (komit "tes untuk celah audit mutasi"): tiap tes baru GAGAL pada mutannya (MariaDB) dan LULUS pada kode asli (MariaDB, MySQL 8).
+
+  S05  ganti sampul dengan unggahan yang tidak menghasilkan catatan baru: salinan lama yatim     ProgramPosterCopiesTest (2 tes)          GAGAL pada mutan
+  E05  baca-ulang pencatatan salinan sampul tanpa lockForUpdate                                   ProgramPosterCopiesTest (urutan SQL)     GAGAL pada mutan
+  E07  jalur salinan di luar program/{id}/poster/ disajikan                                       ProgramPosterCopiesTest                   GAGAL pada mutan
+  E09  kualitas WebP 95, bukan 80                                                                 ProgramPosterCopiesTest                   GAGAL pada mutan
+  E10  salinan baru berjalur sama dengan yang lama ikut dihapus                                   ProgramPosterCopiesTest                   GAGAL pada mutan
+  E30  berkas asli ditimpa di jalur sama selama konversi tetap dicatat                            ProgramPosterCopiesTest                   GAGAL pada mutan
+  M26  teks bantu sampul dihapus dari view (sebelumnya hanya dijaga harness manual)               CourseProgramContentPratinjauTest         GAGAL pada mutan
+  R1   flex-wrap dan whitespace-nowrap dicabut dari baris lencana                                 CourseCurriculumPratinjauTest (2 mutasi)  GAGAL pada mutan
+  R2   aria-label, aria-describedby, role=alert dicabut (3 mutasi)                                CourseCurriculumPratinjauTest             GAGAL pada mutan
+  R3   break-words dicabut dari kotak dan dari catatan modal (2 mutasi)                           CourseCurriculumPratinjauTest             GAGAL pada mutan
+  R4   scroll-mt-16 dicabut dari #pc-video                                                        CourseProgramContentPratinjauTest         GAGAL pada mutan
+  R5   catatan "hanya dapat diubah oleh admin" dicabut                                            CourseCurriculumPratinjauTest             GAGAL pada mutan
+
+Celah harness DITUTUP: asersi baru "TEPAT SATU pemutar terlihat" per viewport (F KS dan KL di 1440 dan 390 px). Mutan H3 (kartu ponsel juga tampil di desktop) dan H4 (hero juga tampil
+di ponsel) kini digagalkan harness (2 asersi gagal pada tiap mutan; baseline 130 lulus).
+Tidak diverifikasi: suite penuh pada tiap mutan; mutan tambahan di MySQL 8; harness hanya Chromium.

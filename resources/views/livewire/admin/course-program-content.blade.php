@@ -183,6 +183,10 @@
                         <input type="file" wire:model="uploads.{{ $slot }}" accept="image/jpeg,image/png,image/webp" class="text-xs">
                     </div>
                     @error('uploads.'.$slot) <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
+                    @if ($slot === 'preview_poster')
+                        {{-- L-15: aturan konten untuk admin. Unggahan dikecilkan otomatis jadi salinan WebP saat disimpan (berkas asli tetap). --}}
+                        <p class="text-xs text-gray-500" data-sampul-bantuan>Disarankan 1280x720 (16:9). Gambar dikecilkan otomatis.</p>
+                    @endif
                     @if ($altField)
                         <input type="text" wire:model="{{ $altField }}" maxlength="160" class="{{ $input }}" placeholder="Teks pengganti gambar (alt)" aria-label="Teks pengganti {{ $title }}">
                     @endif
@@ -208,8 +212,23 @@
                 </div>
                 <div class="md:col-span-2">
                     <label class="{{ $label }}" for="pc-video">Video perkenalan (tautan YouTube)</label>
-                    <input id="pc-video" type="url" wire:model="intro_video_url" maxlength="255" class="{{ $input }}" placeholder="https://www.youtube.com/watch?v=...">
-                    <p class="text-xs text-gray-500 mt-1">Bila diisi, menjadi video di kartu beli (menggantikan pelajaran pratinjau). Video dimuat hanya saat diklik.</p>
+                    {{-- scroll-mt-16: tautan "Ubah Video perkenalan" di Kurikulum mendarat di #pc-video; area gulirnya <main> (di bawah header), jadi tanpa margin ini label di atas kolom ikut tergulir keluar dari area itu. --}}
+                    <input id="pc-video" type="url" wire:model="intro_video_url" maxlength="255" class="{{ $input }} scroll-mt-16" placeholder="https://www.youtube.com/watch?v=...">
+                    <p class="text-xs text-gray-500 mt-1">Bila diisi, menjadi video pratinjau di halaman program (menggantikan pelajaran bertanda Pratinjau di Kurikulum). Video dimuat hanya saat diklik.</p>
+                    {{-- L-15: status menurut data TERSIMPAN; dihitung di render() jadi segar sesudah simpan tanpa muat ulang. --}}
+                    <div data-status-video-perkenalan role="status"
+                        class="mt-2 rounded-lg border px-3 py-2 text-xs {{ ($pratinjau['sumber']['sumber'] ?? null) === 'perkenalan' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-gray-50 border-gray-200 text-gray-700' }}">
+                        @if (($pratinjau['sumber']['sumber'] ?? null) === 'perkenalan')
+                            <span data-status="terisi"><strong>Sedang tayang</strong> di halaman program. Pratinjau pelajaran di Kurikulum tidak ditampilkan selama kolom ini terisi. Kosongkan untuk memakai pratinjau pelajaran: <strong>{{ $pratinjau['pelajaran']['judul'] ?? 'belum ada' }}</strong>.</span>
+                        @elseif ($pratinjau['introTidakSah'])
+                            <span data-status="tidak-sah">Terisi tetapi bukan tautan YouTube yang sah, jadi diabaikan. Halaman program memakai pratinjau pelajaran: <strong>{{ $pratinjau['sumber']['judul'] ?? 'belum ada' }}</strong>.</span>
+                        @else
+                            <span data-status="kosong">Kosong. Halaman program memakai pratinjau pelajaran: <strong>{{ $pratinjau['sumber']['judul'] ?? 'belum ada' }}</strong>.</span>
+                        @endif
+                        @if ($pratinjau['belumDisimpan'])
+                            <span class="block text-amber-700" data-status-belum-disimpan>Perubahan pada kolom ini belum disimpan; status di atas menggambarkan keadaan tersimpan.</span>
+                        @endif
+                    </div>
                     @error('intro_video_url') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
