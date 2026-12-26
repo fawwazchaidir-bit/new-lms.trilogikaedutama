@@ -1,0 +1,12 @@
+Ukuran sampul yang disajikan (WebP kualitas 80, GD 2.3.3 yang sama dengan FlyerOptimizer). Semua gambar uji SINTETIS buatan GD; foto nyata biasanya lebih ringan.
+
+sumber                                              asli        WebP 1280    WebP 640    sumber angka
+K8 grafik bergaris 1280x720 JPG                     193 KB       95 KB        27 KB      program:posters pada fixture (keluaran di program-posters-keluaran.txt)
+K10 foto berderau 1280x720 JPG                      195 KB      105 KB        45 KB      idem (DI ATAS 100 KB: gambar berderau sulit dimampatkan)
+KP/KS harness 1280x720 JPG q90 (300 elips)          203 KB       45 KB        19 KB      harness e2e.cjs bagian C dan U (diukur dari respons HTTP: 46.518 B dan 19.752 B)
+foto nyata 1280x720 JPG q85 (7 foto repo)         57-145 KB    23-81 KB      9-30 KB     tahap rancangan (ukur-sampul2.php)
+foto nyata 1920x1080 JPG q92 (disajikan 1280)    111-663 KB    23-72 KB      9-30 KB     tahap rancangan
+gambar sangat detail (image_demo)                    274 KB      208 KB        66 KB     tahap rancangan (di atas 100 KB)
+
+Target instruksi: sampul disajikan <= 100 KB untuk gambar 1280x720 'biasa': tercapai untuk semua foto nyata dan gambar uji biasa; terlampaui hanya oleh gambar berderau/sangat detail.
+Batas unggah 1 MB (aturan validasi ProgramUploads::IMAGE_RULES) mencegah berkas jauh lebih besar. Gambar lebih sempit dari batas TIDAK diperbesar (tes ProgramPosterCopiesTest).

@@ -307,7 +307,9 @@ class ProgramPreviewPlayerTest extends TestCase
         }
         $this->assertStringNotContainsString(self::PREVIEW_ID, $html);
         $this->assertStringContainsString('https://i.ytimg.com/vi/'.self::INTRO_ID.'/hqdefault.jpg', $html);
-        $this->assertSame('Video perkenalan', trim($this->nodes($html, '//*[@data-preview-hero]//span[contains(@class,"line-clamp-2")]')[0]->textContent));
+        // L-15: judul tidak lagi ditimpakan di atas sampul; ia ada di label bawah hero ("Putar: {judul}"), dan aria-label sama persis.
+        $this->assertSame('Putar: Video perkenalan', trim($this->nodes($html, '//*[@data-preview-hero]//button//span[contains(@class,"truncate")]')[0]->textContent));
+        $this->assertSame('Putar: Video perkenalan', $this->nodes($html, '//*[@data-preview-hero]//*[@data-preview-open]')[0]->getAttribute('aria-label'));
     }
 
     // ------------------------------------------------------------ 5. peserta, gratis, hubungi admin
@@ -478,10 +480,14 @@ class ProgramPreviewPlayerTest extends TestCase
         foreach ($buttons as $button) {
             $this->assertSame($judul, $button->getAttribute('data-track-title'));
         }
-        // Judul tampil sebagai TEKS di hero (dipotong dua baris oleh line-clamp-2), bukan sebagai elemen.
-        $title = $this->nodes($html, '//*[@data-preview-hero]//span[contains(@class,"line-clamp-2")]');
-        $this->assertCount(1, $title);
-        $this->assertSame($judul, trim($title[0]->textContent));
+        // L-15: judul tampil sebagai TEKS di label bawah hero ("Putar: {judul}", dipotong CSS truncate; teks DOM tetap lengkap), bukan
+        // sebagai elemen, dan aria-label hero sama persis dengan label terlihat (ter-escape di atribut).
+        $label = $this->nodes($html, '//*[@data-preview-hero]//button//span[contains(@class,"truncate")]');
+        $this->assertCount(1, $label);
+        $this->assertSame('Putar: '.$judul, trim($label[0]->textContent));
+        $this->assertSame('Putar: '.$judul, $this->nodes($html, '//*[@data-preview-hero]//*[@data-preview-open]')[0]->getAttribute('aria-label'));
+        $this->assertContains('min-w-0', explode(' ', $label[0]->getAttribute('class')), 'label panjang menyusut di dalam kapsul, tidak meluapkan markup');
+        $this->assertCount(0, $this->nodes($html, '//*[@data-preview-hero]//span[contains(@class,"line-clamp-2")]'), 'tidak ada judul di atas gambar');
         $this->assertCount(0, $this->nodes($html, '//*[@data-preview-hero]//img[@src="x"]'));
     }
 
@@ -492,15 +498,19 @@ class ProgramPreviewPlayerTest extends TestCase
 
         $html = $this->html($course);
 
-        $this->assertCount(1, $this->nodes($html, '//*[@data-preview-hero]//span[contains(@class,"line-clamp-2")][normalize-space(.)="Cuplikan Kelas Trainer"]'));
+        // L-15: judul hanya di label bawah hero ("Putar: {judul}"); tidak ada judul di atas gambar di salinan mana pun.
+        $this->assertCount(1, $this->nodes($html, '//*[@data-preview-hero]//span[contains(@class,"truncate")][normalize-space(.)="Putar: Cuplikan Kelas Trainer"]'));
+        $this->assertCount(0, $this->nodes($html, '//*[@data-preview-hero]//span[contains(@class,"line-clamp-2")]'));
         $this->assertCount(0, $this->nodes($html, '//*[@data-preview-card]//span[contains(@class,"line-clamp-2")]'));
+        // Satu-satunya anak kotak 16:9 adalah tombol: tidak ada elemen lain (judul bertumpuk dengan teks sampul) di atas gambar.
+        foreach (['hero', 'card'] as $varian) {
+            $this->assertCount(0, $this->nodes($html, '//*[@data-preview-'.$varian.']//*[@data-preview-box]/*[not(self::button)]'), $varian);
+        }
         $kartu = $this->nodes($html, '//*[@data-preview-card]')[0];
         // Judul hanya ikut sebagai data-track-title (untuk pengukuran); tidak ada teks judul yang tampil di salinan kartu.
         $this->assertStringNotContainsString('Cuplikan Kelas Trainer', $kartu->textContent);
         $this->assertSame('Cuplikan Kelas Trainer', $this->nodes($html, '//*[@data-preview-card]//*[@data-preview-open]')[0]->getAttribute('data-track-title'));
-        foreach (['hero', 'card'] as $varian) {
-            $this->assertCount(1, $this->nodes($html, '//*[@data-preview-'.$varian.']//span[contains(normalize-space(.), "Putar pratinjau kelas")]'));
-        }
+        $this->assertCount(1, $this->nodes($html, '//*[@data-preview-card]//span[contains(@class,"truncate")][normalize-space(.)="Putar pratinjau kelas"]'));
     }
 
     // ------------------------------------------------------------ 11-12. urutan DOM
@@ -561,7 +571,8 @@ class ProgramPreviewPlayerTest extends TestCase
             $button = $buttons[0];
             $this->assertSame('button', $button->nodeName, 'tombol sungguhan: Enter dan Spasi menembakkan klik');
             $this->assertSame('button', $button->getAttribute('type'));
-            $this->assertSame('Putar pratinjau kelas', $button->getAttribute('aria-label'));
+            // L-15: hero memuat judul di label (aria-label = label terlihat); kartu ponsel tetap label umum.
+            $this->assertSame($varian === 'hero' ? 'Putar: Video 1' : 'Putar pratinjau kelas', $button->getAttribute('aria-label'));
             $this->assertSame(self::PREVIEW_ID, $button->getAttribute('data-video-id'));
             $this->assertSame('preview_play', $button->getAttribute('data-track'));
             $this->assertSame($varian, $button->getAttribute('data-track-source'));
@@ -646,35 +657,34 @@ class ProgramPreviewPlayerTest extends TestCase
 
     // ------------------------------------------------------------ 14c. aksesibilitas tambahan (tinjauan F2, F3, F5)
 
-    public function test_teks_terlihat_di_dalam_tombol_sama_dengan_aria_label_dan_judul_ada_di_luar_tombol(): void
+    public function test_teks_terlihat_di_dalam_tombol_sama_dengan_aria_label_di_kedua_salinan(): void
     {
-        // F3 (WCAG 2.5.3, label dalam nama): aria-label wajib persis "Putar pratinjau kelas" dan judul video wajib tampil di hero. Keduanya
-        // cocok bila judul BUKAN bagian isi tombol: teks terlihat di dalam tombol = aria-label, dan judul menjadi saudara tombol di kotak 16:9.
+        // F3 (WCAG 2.5.3, label dalam nama), diubah L-15: judul tidak lagi ditimpakan di atas sampul sebagai saudara tombol. Judul ada di
+        // label bawah hero ("Putar: {judul}"), dan aria-label = teks terlihat persis di KEDUA salinan: hero memuat judul, kartu ponsel
+        // "Putar pratinjau kelas". Pemotongan judul panjang dilakukan CSS (truncate), jadi teks DOM dan aria-label tetap lengkap.
         $course = $this->course();
         $this->withPreview($course, title: 'Cuplikan Kelas Trainer');
 
         $html = $this->html($course);
 
-        foreach (['hero', 'card'] as $varian) {
+        $diharapkan = ['hero' => 'Putar: Cuplikan Kelas Trainer', 'card' => 'Putar pratinjau kelas'];
+        foreach ($diharapkan as $varian => $label) {
             $button = $this->nodes($html, '//*[@data-preview-'.$varian.']//*[@data-preview-open]')[0];
-            $this->assertSame('Putar pratinjau kelas', $button->getAttribute('aria-label'));
-            $this->assertSame('Putar pratinjau kelas', trim((string) preg_replace('/\s+/', ' ', $button->textContent)), $varian.': teks terlihat di dalam tombol harus persis aria-label');
-            $this->assertCount(0, $this->nodes($html, '//*[@data-preview-'.$varian.']//button//span[contains(@class,"line-clamp-2")]'), $varian.': judul tidak boleh di dalam tombol');
+            $this->assertSame($label, $button->getAttribute('aria-label'));
+            $this->assertSame($label, trim((string) preg_replace('/\s+/', ' ', $button->textContent)), $varian.': teks terlihat di dalam tombol harus persis aria-label');
+            $this->assertCount(0, $this->nodes($html, '//*[@data-preview-'.$varian.']//*[@data-preview-box]/*[not(self::button)]'), $varian.': tidak ada judul di atas gambar');
+            $this->assertCount(0, $this->nodes($html, '//*[@data-preview-'.$varian.']//span[contains(@class,"line-clamp-2")]'), $varian);
         }
 
-        // Hero: judul tetap tampil, sebagai saudara tombol di kotak 16:9, di atas tombol (z-10) dan tembus klik (pointer-events-none).
-        $judul = $this->nodes($html, '//*[@data-preview-hero]//*[@data-preview-box]/span[contains(@class,"line-clamp-2")]');
-        $this->assertCount(1, $judul);
-        $this->assertSame('Cuplikan Kelas Trainer', trim($judul[0]->textContent));
-        $kelas = explode(' ', $judul[0]->getAttribute('class'));
-        foreach (['pointer-events-none', 'z-10', 'absolute'] as $perlu) {
-            $this->assertContains($perlu, $kelas);
-        }
-        // z-10 hanya berlaku di dalam kotak (isolate): tidak ikut berebut tumpukan dengan elemen halaman lain.
+        // Hero: label dipotong CSS (truncate + min-w-0) di dalam kapsul yang tingginya minimal 44 px dan tidak melebihi kotak.
+        $teks = $this->nodes($html, '//*[@data-preview-hero]//button//span[contains(@class,"min-h-[44px]")]/span[contains(@class,"truncate")]');
+        $this->assertCount(1, $teks);
+        $this->assertContains('min-w-0', explode(' ', $teks[0]->getAttribute('class')));
+        $kapsul = explode(' ', $this->nodes($html, '//*[@data-preview-hero]//button//span[contains(@class,"min-h-[44px]")]')[0]->getAttribute('class'));
+        $this->assertContains('max-w-[calc(100%-2rem)]', $kapsul);
+        $this->assertContains('min-h-[44px]', $kapsul);
+        // Kotak tetap isolate (tes CSS pemutar mengunci kelasnya), dan judul tidak lagi menjadi elemen terpisah.
         $this->assertContains('isolate', explode(' ', $this->nodes($html, '//*[@data-preview-hero]//*[@data-preview-box]')[0]->getAttribute('class')));
-        $this->assertNotSame('true', $judul[0]->getAttribute('aria-hidden'), 'judul adalah teks halaman biasa, dibaca pembaca layar');
-        // Judul mendahului tombol di DOM: pembaca layar membaca judul, lalu tombol "Putar pratinjau kelas".
-        $this->assertLessThan($this->pos($html, 'data-preview-open data-video-id'), $this->pos($html, 'line-clamp-2'));
     }
 
     public function test_fokus_keyboard_terlihat_juga_pada_mode_warna_paksa_dan_pada_sampul_terang(): void

@@ -36,7 +36,7 @@ class ProgramPage
     /** @var Collection<int, \App\Models\CourseModule> */
     public Collection $modules;
 
-    /** @var array{video_id: string, poster: string, title: string}|null */
+    /** @var array{video_id: string, poster: string, title: string, poster_small?: string}|null */
     public ?array $preview = null;
 
     public bool $hasBonus = false;
@@ -161,43 +161,70 @@ class ProgramPage
     }
 
     /**
-     * Satu pelajaran video bertanda `is_preview` (modul paling awal lebih dulu) dengan tautan YouTube yang sah.
+     * Video pratinjau halaman publik. Aturan pemilihannya ada di ProgramPreviewSource (dipakai juga oleh tampilan admin); di sini
+     * hanya pembacaan isi pelajaran (satu kueri per pelajaran video bertanda, karena kolom isi tidak dimuat halaman) dan sampulnya.
      * Hanya ID video ini yang pernah sampai ke halaman: tautan video, PDF, dan isi pelajaran lain tidak.
      */
     private function resolvePreview(): ?array
     {
-        // Video perkenalan dari admin (E5, courses.intro_video_url) lebih dulu bila diisi dan sah. Hanya ID video yang sampai
-        // ke halaman; ini video pemasaran, bukan pelajaran, jadi tidak membuka isi kelas apa pun.
-        $intro = YouTube::id(is_string($this->course->intro_video_url) ? $this->course->intro_video_url : null);
+        $pilihan = ProgramPreviewSource::pilih($this->course, $this->modules, fn (Lesson $lesson) => Lesson::whereKey($lesson->id)->value('content'));
 
-        if ($intro !== null) {
-            return [
-                'video_id' => $intro,
-                'poster' => ProgramContent::image(ProgramContent::get($this->course, 'preview_poster')) ?? 'https://i.ytimg.com/vi/'.$intro.'/hqdefault.jpg',
-                'title' => 'Video perkenalan',
-            ];
+        if ($pilihan === null) {
+            return null;
         }
 
-        foreach ($this->modules as $module) {
-            foreach ($module->lessons as $lesson) {
-                if (! $lesson->is_preview || $lesson->type !== 'video') {
-                    continue;
-                }
+        // L-15: sampul unggahan disajikan dari salinan WebP yang dikecilkan bila ada (ProgramPoster); selain itu berkas asli, aset config,
+        // atau thumbnail YouTube. `poster_small` (salinan 640 px untuk kartu ponsel, S20) hanya ada bila salinannya ada.
+        $poster = ProgramPoster::resolve($this->course);
 
-                $videoId = YouTube::id((string) Lesson::whereKey($lesson->id)->value('content'));
+        return [
+            'video_id' => $pilihan['video_id'],
+            'poster' => $poster['url'] ?? 'https://i.ytimg.com/vi/'.$pilihan['video_id'].'/hqdefault.jpg',
+            'title' => $pilihan['judul'],
+        ] + ($poster !== null && $poster['small'] !== null ? ['poster_small' => $poster['small']] : []);
+    }
 
-                if ($videoId === null) {
-                    continue;
-                }
+    /**
+     * L-15: video yang SEKARANG tayang sebagai pratinjau di halaman program, untuk tampilan admin (Kurikulum, isi program). Aturan
+     * yang sama persis dengan halaman publik karena memanggil ProgramPreviewSource::pilih() juga.
+     *
+     * $modules = modul + pelajaran yang sudah dimuat pemanggil (Kurikulum memuat kolom penuh, termasuk `content`, jadi tanpa kueri
+     * tambahan). Tanpa itu dimuat modulKandidat(): dua kueri ringan. Sengaja BUKAN `new ProgramPage`: konstruktornya menjalankan promo,
+     * FAQ, dan klaim (puluhan kueri pada kursus besar) yang tidak dibutuhkan admin.
+     *
+     * @return array{sumber: 'perkenalan'|'pelajaran', video_id: string, judul: string, lesson_id: int|null}|null
+     */
+    public static function sumberPratinjau(Course $course, ?iterable $modules = null, bool $denganPerkenalan = true): ?array
+    {
+        return ProgramPreviewSource::pilih(
+            $course,
+            $modules ?? self::modulKandidat($course),
+            // Pengaman: modul gaya halaman publik tidak memuat kolom `content`. Membaca atribut yang tidak ada akan diam-diam
+            // dianggap "tidak ada tautan"; jatuh ke kueri supaya hasilnya tetap benar.
+            fn (Lesson $lesson) => array_key_exists('content', $lesson->getAttributes())
+                ? $lesson->content
+                : Lesson::whereKey($lesson->id)->value('content'),
+            $denganPerkenalan,
+        );
+    }
 
-                $poster = ProgramContent::image(ProgramContent::get($this->course, 'preview_poster'))
-                    ?? 'https://i.ytimg.com/vi/'.$videoId.'/hqdefault.jpg';
+    /** L-15: pelajaran yang akan tayang bila Video perkenalan dikosongkan (null = belum ada pelajaran video YouTube bertanda pratinjau). */
+    public static function pelajaranPratinjau(Course $course, ?iterable $modules = null): ?array
+    {
+        return self::sumberPratinjau($course, $modules, false);
+    }
 
-                return ['video_id' => $videoId, 'poster' => $poster, 'title' => (string) $lesson->title];
-            }
-        }
-
-        return null;
+    /**
+     * L-15: modul kursus dengan HANYA pelajaran video bertanda pratinjau (kandidat pratinjau), lengkap dengan isinya. Tidak mengubah
+     * relasi pada $course.
+     *
+     * @return Collection<int, \App\Models\CourseModule>
+     */
+    public static function modulKandidat(Course $course): Collection
+    {
+        return $course->modules()
+            ->with(['lessons' => fn ($lessons) => $lessons->where('is_preview', true)->where('type', 'video')])
+            ->get();
     }
 
     // ------------------------------------------------------------------ konten
@@ -534,8 +561,12 @@ class ProgramPage
      * muat di layar (butir "selesai bila" E20). Dikalibrasi dengan pengukuran Chromium pada lebar kartu desktop (konstan di >= lg):
      * kartu standar (harga, 2 manfaat, tombol beli, catatan) 370, tautan in-house +87, tiap manfaat ke-3 dst +43, kotak batch dan
      * kuota +69 (salah satu saja +49), harga coret atau harga asli promo +22, catatan harga +21 (+20 bila membungkus), promo terpasang
-     * +32 (+49 bila ada batas waktunya), tombol pratinjau +58, tiap kartu promo +232. Perkiraan, bukan jaminan: teks yang membungkus
-     * berbeda dari contoh bisa meleset belasan piksel.
+     * +32 (+49 bila ada batas waktunya), tiap kartu promo +232. Perkiraan, bukan jaminan: teks yang membungkus berbeda dari contoh
+     * bisa meleset belasan piksel.
+     *
+     * L-15: pemutar pratinjau TIDAK menambah apa pun. Di desktop pemutar ada di hero (kolom kiri), bukan di kartu beli; salinan di
+     * kartu hanya tampil di ponsel (lg:hidden), tempat batas tinggi flyer ini tidak berlaku. Tambahan +58 untuk tombol pratinjau
+     * dibuang karena tombolnya sudah dihapus dari kartu desktop sejak L-14 (usulan S1 audit L-14).
      *
      * @param  int  $promoCards  jumlah kartu promo yang akan dirender di kartu (ProgramPage::promos() sesudah disaring)
      */
@@ -574,10 +605,6 @@ class ProgramPage
             }
 
             $reserve += 232 * max(0, $promoCards);
-        }
-
-        if ($this->preview !== null) {
-            $reserve += 58;
         }
 
         return $reserve;

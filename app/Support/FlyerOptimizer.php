@@ -57,31 +57,43 @@ class FlyerOptimizer
      */
     public function make(string $source, string $directory, string $name, bool $write = true): array
     {
+        return $this->makeScaled($source, $directory, $name, self::MAX_WIDTH, $write);
+    }
+
+    /**
+     * L-15: sama dengan make() tetapi dengan lebar maksimum yang ditentukan pemanggil (sampul pratinjau 1280 px dan 640 px). make()
+     * TIDAK berubah perilaku: ia memanggil ini dengan MAX_WIDTH (800). Tanda tangan make() sengaja tidak diubah: belasan tes mewarisi
+     * kelas ini dan menimpa make() dengan tanda tangan itu (menambah parameter membuat mereka tidak kompatibel).
+     *
+     * @param  string  $label  awalan pesan log bila gagal ("Flyer program" bawaan; "Sampul pratinjau" untuk sampul)
+     */
+    public function makeScaled(string $source, string $directory, string $name, int $maxWidth, bool $write = true, string $label = 'Flyer program'): array
+    {
         $info = [];
 
         try {
             $disk = Storage::disk('public');
 
             if (! $disk->exists($source)) {
-                return $this->failed('berkas sumber tidak ada', $source, $write, $info);
+                return $this->failed('berkas sumber tidak ada', $source, $write, $info, $label);
             }
 
             $size = (int) $disk->size($source);
             $info['source_bytes'] = $size;
 
             if ($size <= 0) {
-                return $this->failed('berkas sumber kosong (ukuran 0)', $source, $write, $info);
+                return $this->failed('berkas sumber kosong (ukuran 0)', $source, $write, $info, $label);
             }
 
             if ($size > $this->maxBytes()) {
-                return $this->failed('berkas sumber terlalu besar untuk diproses', $source, $write, $info);
+                return $this->failed('berkas sumber terlalu besar untuk diproses', $source, $write, $info, $label);
             }
 
             $bytes = (string) $disk->get($source);
             $dimensions = @getimagesizefromstring($bytes);
 
             if ($dimensions === false || ($dimensions[0] ?? 0) < 1 || ($dimensions[1] ?? 0) < 1) {
-                return $this->failed('bukan gambar yang sah atau ukuran gambar 0', $source, $write, $info);
+                return $this->failed('bukan gambar yang sah atau ukuran gambar 0', $source, $write, $info, $label);
             }
 
             [$width, $height, $type] = $dimensions;
@@ -90,30 +102,30 @@ class FlyerOptimizer
             $info['source_height'] = (int) ($orientation >= 5 ? $width : $height);
 
             if (! in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-                return $this->failed('jenis gambar tidak didukung (hanya jpg, png, webp)', $source, $write, $info);
+                return $this->failed('jenis gambar tidak didukung (hanya jpg, png, webp)', $source, $write, $info, $label);
             }
 
             if (! $this->webpAvailable()) {
-                return $this->failed('GD di server ini tanpa dukungan WebP', $source, $write, $info);
+                return $this->failed('GD di server ini tanpa dukungan WebP', $source, $write, $info, $label);
             }
 
             if ($width * $height > $this->maxPixels()) {
-                return $this->failed('gambar terlalu besar untuk memori (tidak didekode)', $source, $write, $info);
+                return $this->failed('gambar terlalu besar untuk memori (tidak didekode)', $source, $write, $info, $label);
             }
 
             $image = $this->decode($bytes);
             unset($bytes);
 
             if ($image === false || $image === null) {
-                return $this->failed('gambar rusak (gagal dibaca)', $source, $write, $info);
+                return $this->failed('gambar rusak (gagal dibaca)', $source, $write, $info, $label);
             }
 
             $image = $this->orient($image, $orientation);
-            $webp = $this->resizeToWebp($image, $targetWidth, $targetHeight);
+            $webp = $this->resizeToWebp($image, $targetWidth, $targetHeight, $maxWidth);
             unset($image);
 
             if ($webp === null || $webp === '') {
-                return $this->failed('konversi ke WebP gagal', $source, $write, $info);
+                return $this->failed('konversi ke WebP gagal', $source, $write, $info, $label);
             }
 
             // Salinan hanya dipakai bila benar-benar lebih ringan dari aslinya.
@@ -124,12 +136,12 @@ class FlyerOptimizer
             $path = trim($directory, '/').'/'.$name.'.webp';
 
             if ($write && ! $disk->put($path, $webp)) {
-                return $this->failed('salinan tidak bisa ditulis ke disk', $source, $write, $info);
+                return $this->failed('salinan tidak bisa ditulis ke disk', $source, $write, $info, $label);
             }
 
             return ['status' => 'copy', 'path' => $path, 'width' => $targetWidth, 'height' => $targetHeight, 'bytes' => strlen($webp)] + $info;
         } catch (Throwable $e) {
-            return $this->failed('galat tak terduga ('.class_basename($e).')', $source, $write, $info);
+            return $this->failed('galat tak terduga ('.class_basename($e).')', $source, $write, $info, $label);
         }
     }
 
@@ -318,7 +330,7 @@ class FlyerOptimizer
     }
 
     /** Skala ke lebar maks (tanpa memperbesar), pertahankan alfa, lalu kodekan WebP. Ukuran sumber = ukuran gambar yang sudah diputar. */
-    private function resizeToWebp(mixed $image, ?int &$targetWidth, ?int &$targetHeight): ?string
+    private function resizeToWebp(mixed $image, ?int &$targetWidth, ?int &$targetHeight, int $maxWidth): ?string
     {
         if (! $image instanceof \GdImage) {
             return null;
@@ -326,7 +338,7 @@ class FlyerOptimizer
 
         $width = imagesx($image);
         $height = imagesy($image);
-        $targetWidth = min($width, self::MAX_WIDTH);
+        $targetWidth = min($width, $maxWidth);
         $targetHeight = max(1, (int) round($height * $targetWidth / $width));
 
         $canvas = imagecreatetruecolor($targetWidth, $targetHeight);
@@ -351,11 +363,11 @@ class FlyerOptimizer
     }
 
     /** @return array{status: 'failed', reason: string} */
-    private function failed(string $reason, string $source, bool $log, array $info): array
+    private function failed(string $reason, string $source, bool $log, array $info, string $label = 'Flyer program'): array
     {
         if ($log) {
             // Hanya jalur berkas (nama acak) dan alasan: tanpa data pembeli atau pengguna.
-            Log::warning('Flyer program: salinan WebP tidak dibuat, memakai berkas asli.', ['berkas' => $source, 'alasan' => $reason]);
+            Log::warning($label.': salinan WebP tidak dibuat, memakai berkas asli.', ['berkas' => $source, 'alasan' => $reason]);
         }
 
         return ['status' => 'failed', 'reason' => $reason] + $info;

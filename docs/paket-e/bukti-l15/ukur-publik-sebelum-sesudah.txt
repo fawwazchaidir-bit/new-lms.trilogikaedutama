@@ -1,0 +1,72 @@
+Pengukuran halaman publik, SEBELUM (9cdaef5, salinan dasar, port 8200) vs SESUDAH (HEAD L-15, port 8208), Chromium, tanpa banner persetujuan, host luar diblokir.
+Alat: tools/measure.cjs (di luar repo). Fixture L-15: K8 = kartu padat (flyer + batch + kuota + promo + BNSP) dengan sampul unggahan 1280x720 JPG 197.921 B (grafik bergaris);
+K10 = sama dengan sampul foto berderau 199.837 B; K6 = kartu padat TANPA pratinjau (pembanding tanpa video); A2 = kartu meniru mockup produksi (flyer persegi + video + sampul 197.921 B);
+A2n = A2 tanpa video; A2s = A2 tanpa sampul unggahan; A = kursus config professional-trainer. SESUDAH: `php artisan program:posters` sudah dijalankan untuk sampul lama (lihat program-posters-keluaran.txt).
+Kolom: flyer = y-atas-bawah dan WxH (px, koordinat dokumen, scrollY=0); reserve = nilai --flyer-reserve; lihat = harga/Beli seluruhnya di layar pertama tanpa scroll (T/F); sisa = tinggi layar - bawah tombol Beli.
+
+== Posisi/ukuran (px, koordinat dokumen, scrollY=0), SEBELUM (9cdaef5) vs SESUDAH (HEAD L-15) ==
+kursus viewport  | flyer sebelum          reserve  harga     Beli       lihat sisa | flyer sesudah          reserve  harga     Beli       lihat sisa
+A     1440x900  | y124-284 360x160       772px    y319-370  y555-613   T/T   287  | y124-310 360x186       714px    y345-396  y581-639   T/T   261
+A     1366x768  | y124-284 360x160       772px    y319-370  y555-613   T/T   155  | y124-284 360x160       714px    y319-370  y555-613   T/T   155
+A     390x844   | y984-1322 338x338      772px    y374-414  y592-648   T/T   196  | y984-1322 338x338      714px    y374-414  y592-648   T/T   196
+A2    1440x900  | y124-484 360x360       471px    y519-570  y686-744   T/T   156  | y124-484 360x360       413px    y519-570  y686-744   T/T   156
+A2    1366x768  | y124-421 360x297       471px    y456-507  y623-681   T/T   87   | y124-479 360x355       413px    y514-565  y681-739   T/T   29
+A2    390x844   | y917-1255 338x338      471px    y374-414  y525-581   T/T   263  | y917-1255 338x338      413px    y374-414  y525-581   T/T   263
+A2n   1440x900  | y124-484 360x360       413px    y519-570  y686-744   T/T   156  | y124-484 360x360       413px    y519-570  y686-744   T/T   156
+A2n   1366x768  | y124-479 360x355       413px    y514-565  y681-739   T/T   29   | y124-479 360x355       413px    y514-565  y681-739   T/T   29
+A2n   390x844   | y715-1053 338x338      413px    y374-414  y525-581   T/T   263  | y715-1053 338x338      413px    y374-414  y525-581   T/T   263
+A2s   1440x900  | y124-484 360x360       471px    y519-570  y686-744   T/T   156  | y124-484 360x360       413px    y519-570  y686-744   T/T   156
+A2s   1366x768  | y124-421 360x297       471px    y456-507  y623-681   T/T   87   | y124-479 360x355       413px    y514-565  y681-739   T/T   29
+A2s   390x844   | y917-1255 338x338      471px    y374-414  y525-581   T/T   263  | y917-1255 338x338      413px    y374-414  y525-581   T/T   263
+K10   1440x900  | y124-284 360x160       772px    y319-370  y555-613   T/T   287  | y124-310 360x186       714px    y345-396  y581-639   T/T   261
+K10   1366x768  | y124-284 360x160       772px    y319-370  y555-613   T/T   155  | y124-284 360x160       714px    y319-370  y555-613   T/T   155
+K10   390x844   | y1023-1361 338x338     772px    y413-453  y631-687   T/T   157  | y1023-1361 338x338     714px    y413-453  y631-687   T/T   157
+K6    1440x900  | y124-310 360x186       714px    y345-396  y581-639   T/T   261  | y124-310 360x186       714px    y345-396  y581-639   T/T   261
+K6    1366x768  | y124-284 360x160       714px    y319-370  y555-613   T/T   155  | y124-284 360x160       714px    y319-370  y555-613   T/T   155
+K6    390x844   | y804-1142 338x338      714px    y397-436  y614-670   T/T   174  | y804-1142 338x338      714px    y397-436  y614-670   T/T   174
+K8    1440x900  | y124-284 360x160       772px    y319-370  y555-613   T/T   287  | y124-310 360x186       714px    y345-396  y581-639   T/T   261
+K8    1366x768  | y124-284 360x160       772px    y319-370  y555-613   T/T   155  | y124-284 360x160       714px    y319-370  y555-613   T/T   155
+K8    390x844   | y1023-1361 338x338     772px    y413-453  y631-687   T/T   157  | y1023-1361 338x338     714px    y413-453  y631-687   T/T   157
+
+== Sampul pratinjau unggahan yang disajikan (byte), SEBELUM vs SESUDAH ==
+A     1440x900  sebelum=[('GebiTZfD37.jpg', 197921)]  sesudah=[('WOw-w1280.webp', 97258)]
+A     1366x768  sebelum=[('GebiTZfD37.jpg', 197921)]  sesudah=[('WOw-w1280.webp', 97258)]
+A     390x844   sebelum=[('GebiTZfD37.jpg', 197921)]  sesudah=[('CWOw-w640.webp', 27984)]
+A2    1440x900  sebelum=[('gLJ4geTUaA.jpg', 197921)]  sesudah=[('Tbu-w1280.webp', 97258)]
+A2    1366x768  sebelum=[('gLJ4geTUaA.jpg', 197921)]  sesudah=[('Tbu-w1280.webp', 97258)]
+A2    390x844   sebelum=[('gLJ4geTUaA.jpg', 197921)]  sesudah=[('9Tbu-w640.webp', 27984)]
+A2n   1440x900  sebelum=-  sesudah=-
+A2n   1366x768  sebelum=-  sesudah=-
+A2n   390x844   sebelum=-  sesudah=-
+A2s   1440x900  sebelum=-  sesudah=-
+A2s   1366x768  sebelum=-  sesudah=-
+A2s   390x844   sebelum=-  sesudah=-
+K10   1440x900  sebelum=[('dxzGituvH0.jpg', 199837)]  sesudah=[('Bsh-w1280.webp', 107864)]
+K10   1366x768  sebelum=[('dxzGituvH0.jpg', 199837)]  sesudah=[('Bsh-w1280.webp', 107864)]
+K10   390x844   sebelum=[('dxzGituvH0.jpg', 199837)]  sesudah=[('6Bsh-w640.webp', 46502)]
+K6    1440x900  sebelum=-  sesudah=-
+K6    1366x768  sebelum=-  sesudah=-
+K6    390x844   sebelum=-  sesudah=-
+K8    1440x900  sebelum=[('TUjq4WERqB.jpg', 197921)]  sesudah=[('OV6-w1280.webp', 97258)]
+K8    1366x768  sebelum=[('TUjq4WERqB.jpg', 197921)]  sesudah=[('OV6-w1280.webp', 97258)]
+K8    390x844   sebelum=[('TUjq4WERqB.jpg', 197921)]  sesudah=[('KOV6-w640.webp', 27984)]
+
+== Judul di atas gambar dan label tombol pemutar ==
+SEBELUM A2  1440x900  hero : judul-di-atas-gambar=['Pengantar Instruktur Profesional (pratinjau)'] teks-terlihat='Putar pratinjau kelas' aria-label='Putar pratinjau kelas' tombol=680x382.5 sama=True
+SEBELUM A2  1366x768  hero : judul-di-atas-gambar=['Pengantar Instruktur Profesional (pratinjau)'] teks-terlihat='Putar pratinjau kelas' aria-label='Putar pratinjau kelas' tombol=680x382.5 sama=True
+SEBELUM A2  390x844   card : judul-di-atas-gambar=[] teks-terlihat='Putar pratinjau kelas' aria-label='Putar pratinjau kelas' tombol=338x190.1 sama=True
+SEBELUM K8  1440x900  hero : judul-di-atas-gambar=['Pengantar Instruktur Profesional (pratinjau)'] teks-terlihat='Putar pratinjau kelas' aria-label='Putar pratinjau kelas' tombol=680x382.5 sama=True
+SEBELUM K8  1366x768  hero : judul-di-atas-gambar=['Pengantar Instruktur Profesional (pratinjau)'] teks-terlihat='Putar pratinjau kelas' aria-label='Putar pratinjau kelas' tombol=680x382.5 sama=True
+SEBELUM K8  390x844   card : judul-di-atas-gambar=[] teks-terlihat='Putar pratinjau kelas' aria-label='Putar pratinjau kelas' tombol=338x190.1 sama=True
+SESUDAH A2  1440x900  hero : judul-di-atas-gambar=[] teks-terlihat='Putar: Pengantar Instruktur Profesional (pratinjau)' aria-label='Putar: Pengantar Instruktur Profesional (pratinjau)' tombol=680x382.5 sama=True
+SESUDAH A2  1366x768  hero : judul-di-atas-gambar=[] teks-terlihat='Putar: Pengantar Instruktur Profesional (pratinjau)' aria-label='Putar: Pengantar Instruktur Profesional (pratinjau)' tombol=680x382.5 sama=True
+SESUDAH A2  390x844   card : judul-di-atas-gambar=[] teks-terlihat='Putar pratinjau kelas' aria-label='Putar pratinjau kelas' tombol=338x190.1 sama=True
+SESUDAH K8  1440x900  hero : judul-di-atas-gambar=[] teks-terlihat='Putar: Pengantar Instruktur Profesional (pratinjau)' aria-label='Putar: Pengantar Instruktur Profesional (pratinjau)' tombol=680x382.5 sama=True
+SESUDAH K8  1366x768  hero : judul-di-atas-gambar=[] teks-terlihat='Putar: Pengantar Instruktur Profesional (pratinjau)' aria-label='Putar: Pengantar Instruktur Profesional (pratinjau)' tombol=680x382.5 sama=True
+SESUDAH K8  390x844   card : judul-di-atas-gambar=[] teks-terlihat='Putar pratinjau kelas' aria-label='Putar pratinjau kelas' tombol=338x190.1 sama=True
+
+Pembacaan:
+- Tinggi flyer: pada 1440x900 flyer kursus dengan pemutar di hero (K8, K10, A) naik dari 160 ke 186 px (kini sama dengan K6 tanpa pemutar); pada 1366x768 flyer A2 naik dari 297 ke 355 px (sama dengan A2n). Pada 1366x768 kartu padat (K8) tetap di lantai 160 px.
+- Tombol Beli: terlihat tanpa scroll di SEMUA kasus sebelum dan sesudah. Sisa di bawah Beli turun dari 87 ke 29 px pada A2 1366x768 (sama dengan A2n tanpa pemutar, 29 px) dan dari 287 ke 261 px pada K8 1440x900 (sama dengan K6, 261 px); tidak berubah pada kasus lain.
+- Sampul unggahan yang disajikan: 197.921 B (JPG asli) menjadi 97.258 B (WebP 1280 px, hero) dan 27.984 B (WebP 640 px, kartu ponsel); K10 (foto berderau) 199.837 B menjadi 107.864 B (di atas 100 KB, lihat dokumen bagian 8) dan 46.502 B. Tepat satu gambar sampul diminta per halaman.
+- Judul: di atas gambar tidak ada lagi (sebelum: satu judul bertumpuk dengan teks "PRATINJAU GRATIS" milik sampul); label bawah hero = aria-label (WCAG 2.5.3); kartu ponsel tetap "Putar pratinjau kelas" (usulan S34).

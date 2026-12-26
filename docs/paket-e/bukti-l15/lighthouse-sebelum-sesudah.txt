@@ -1,0 +1,123 @@
+L-15 tahap Bukti: Lighthouse 13.9.1, ponsel (412x823, throttling simulasi bawaan), kategori performa saja, 5 run per kursus, host luar diblokir (fonts, gtm, google-analytics, facebook, youtube, ytimg).
+Server php -S lokal tanpa opcache, tanpa internet: BUKAN angka produksi. Yang bermakna adalah perbandingan pada kondisi yang sama. Mesin dibagi dengan sesi lain: bila rentang tumpang tindih, bedanya TIDAK bermakna.
+Alat: tools/lh.sh (di luar repo). Kursus fixture yang sama (A2 = kartu meniru mockup produksi: flyer persegi + video + sampul unggahan 1280x720 JPG 197.921 B).
+
+=== SEBELUM (salinan 9cdaef5 = main sesudah L-14, sampul disajikan apa adanya), port 8200 ===
+
+label          skor   LCP ms median [min-maks]   FCP ms   TBT ms  CLS  req  bobot KiB  elemen LCP
+K8        100[98-100]       1114 [962-1834]     1114       38    0    9        456  section.relative > div.max-w-[1200px] > div.bg-primary > p.text-[16px]
+         rincian LCP: {'timeToFirstByte': 48, 'elementRenderDelay': 182}  | semua LCP: [1114, 1119, 1066, 1834, 962]
+K6        100[100-100]        943 [917-1045]      943       34    0    7        257  section.relative > div.max-w-[1200px] > div.bg-primary > p.text-[16px]
+         rincian LCP: {'timeToFirstByte': 56, 'elementRenderDelay': 169}  | semua LCP: [917, 1045, 939, 959, 943]
+A2         95[94-96]       2851 [2850-2910]     1078       59    0    9        454  div.relative > button.group > picture > img.absolute
+         rincian LCP: {'timeToFirstByte': 47, 'resourceLoadDelay': 50, 'resourceLoadDuration': 11, 'elementRenderDelay': 96}  | semua LCP: [2850, 2910, 2851, 2910, 2850]
+A2n       100[99-100]       1577 [1575-1591]      937       58    0    7        255  aside.relative > div.flex > a.block > img.block
+         rincian LCP: {'timeToFirstByte': 47, 'resourceLoadDelay': 19, 'resourceLoadDuration': 25, 'elementRenderDelay': 94}  | semua LCP: [1591, 1577, 1576, 1575, 1577]
+A2s       100[100-100]        948 [935-1040]      948       40    0    9        260  section.relative > div.max-w-[1200px] > div.bg-primary > p.text-[16px]
+         rincian LCP: {'timeToFirstByte': 47, 'elementRenderDelay': 155}  | semua LCP: [935, 939, 1040, 957, 948]
+
+Catatan: K8 = K8 trainer + sampul berat (kartu padat: sampul di bawah layar pertama); K6 = K6 trainer tanpa pratinjau (pembanding K8); A2 = A2 mockup + sampul unggahan 198 KB (sampul di layar pertama ponsel); A2n = A2n mockup TANPA video (keadaan sebelum L-14); A2s = A2s mockup TANPA sampul unggahan (sampul YouTube diblokir)
+
+=== SESUDAH, diukur ulang pada HEAD (tahap Bukti akhir: kode publik dan salinan WebP final; server php -S port 8208, DB fixture bersih,
+    `program:posters` sudah dijalankan untuk sampul lama; Lighthouse 13.9.1 seluler, throttling simulasi, 5 run, median [min-maks]) ===
+Dijalankan SAAT mesin dipakai dua suite PHPUnit milik sesi lain (beban rata-rata 3,4 pada 4 inti): rentang tumpang tindih berarti bedanya tidak bermakna.
+
+bukti-K8  (kartu padat, sampul di bawah lipatan)  http://127.0.0.1:8208/courses/l15-k8-trainer-sampul-berat
+  skor kinerja median 100 [100-100]  | semua skor [100, 100, 100, 100, 100]
+  LCP  median 965 ms [920-1014]  elemen: section.relative > div.max-w-[1200px] > div.bg-primary > p.text-[16px]
+       semua LCP (ms): [965, 983, 920, 1014, 954]  rincian (run median): {"timeToFirstByte": 41, "elementRenderDelay": 150}
+  CLS  median 0   TBT median 9 ms [0-46]   FCP median 965 ms [920-1014]
+  permintaan (run median) 9, bobot 290 KiB
+.....
+bukti-K6  (kartu padat, tanpa pratinjau (pembanding "tanpa video"))  http://127.0.0.1:8208/courses/l15-k6-tanpa-pratinjau
+  skor kinerja median 100 [100-100]  | semua skor [100, 100, 100, 100, 100]
+  LCP  median 943 ms [924-948]  elemen: section.relative > div.max-w-[1200px] > div.bg-primary > p.text-[16px]
+       semua LCP (ms): [948, 943, 944, 924, 936]  rincian (run median): {"timeToFirstByte": 36, "elementRenderDelay": 129}
+  CLS  median 0   TBT median 36 ms [10-65]   FCP median 943 ms [924-948]
+  permintaan (run median) 7, bobot 258 KiB
+.....
+bukti-A2  (kartu ponsel dengan sampul unggahan di layar pertama)  http://127.0.0.1:8208/courses/professional-trainer-mockup
+  skor kinerja median 99 [99-100]  | semua skor [99, 100, 100, 99, 99]
+  LCP  median 1426 ms [1426-2010]  elemen: div.relative > button.group > picture > img.absolute
+       semua LCP (ms): [1426, 1877, 1426, 1426, 2010]  rincian (run median): {"timeToFirstByte": 50, "resourceLoadDelay": 66, "resourceLoadDuration": 19, "elementRenderDelay": 102}
+  CLS  median 0   TBT median 33 ms [4-104]   FCP median 948 ms [921-1060]
+  permintaan (run median) 9, bobot 288 KiB
+.....
+bukti-A2n  (sama seperti A2 tetapi TANPA video (keadaan sebelum L-14))  http://127.0.0.1:8208/courses/professional-trainer-mockup-tanpa-video
+  skor kinerja median 100 [99-100]  | semua skor [99, 100, 100, 100, 100]
+  LCP  median 1576 ms [1575-1582]  elemen: aside.relative > div.flex > a.block > img.block
+       semua LCP (ms): [1582, 1577, 1576, 1576, 1575]  rincian (run median): {"timeToFirstByte": 48, "resourceLoadDelay": 29, "resourceLoadDuration": 28, "elementRenderDelay": 72}
+  CLS  median 0   TBT median 17 ms [4-99]   FCP median 927 ms [914-950]
+  permintaan (run median) 7, bobot 255 KiB
+
+=== RINGKAS HEAD vs SEBELUM (median LCP, ms [min-maks]; skor; bobot) ===
+kursus                                      sebelum (9cdaef5)                        sesudah (HEAD)
+K8  kartu padat, sampul di bawah lipatan    1114 [962-1834]  skor 100  456 KiB       965 [920-1014]  skor 100  290 KiB
+K6  kartu padat, tanpa pratinjau (pembanding) 943 [917-1045]  skor 100  257 KiB      943 [924-948]   skor 100  258 KiB
+A2  ponsel, sampul unggahan di layar pertama 2851 [2850-2910] skor 95   454 KiB      1426 [1426-2010] skor 99  288 KiB
+A2n sama, tanpa video (pembanding)          1577 [1575-1591] skor 100  255 KiB       1576 [1575-1582] skor 100 255 KiB
+K8 sesudah (965 ms, elemen LCP teks) tidak dapat dibedakan dari K6 tanpa pratinjau (943 ms): rentang tumpang tindih. Yang berubah pada K8 adalah BOBOT (456 -> 290 KiB, -166 KiB).
+A2 sesudah (1426 ms) setara dengan A2n tanpa video (1576 ms), bahkan sedikit lebih cepat; TIDAK setara dengan kartu tanpa sampul sama sekali (949 ms pada putaran awal di bawah, elemen LCP-nya teks).
+Lima run A2 sesudah: [1426, 1877, 1426, 1426, 2010] ms: dua run lebih lambat adalah pencilan karena beban mesin; median 1426 ms.
+
+=== SESUDAH, putaran awal tahap Bukti (kode pemutar dan salinan sampul sudah final pada putaran ini; komit sesudahnya hanya mengubah tampilan admin dan dokumen), port 8202 ===
+(perintah program:posters dijalankan lebih dulu pada DB fixture; lihat program-posters-keluaran.txt)
+.....
+sesudah-A2  (5 run, Lighthouse 13.9.1, mobile, throttling simulate)  http://127.0.0.1:8202/courses/professional-trainer-mockup
+  skor kinerja median 100 [100-100]
+  LCP  median 1429 ms [1426-1876]  elemen: div.relative > button.group > picture > img.absolute
+       rincian LCP (run median): {"timeToFirstByte":52,"resourceLoadDelay":51,"resourceLoadDuration":25,"elementRenderDelay":75}
+  CLS  median 0 [0-0]
+  TBT  median 17 ms [12-43]
+  FCP  median 1003 ms [953-1073]   SI median 1003 ms
+  permintaan (run median) 9, bobot 287 KiB
+.....
+sesudah-A2s  (5 run, Lighthouse 13.9.1, mobile, throttling simulate)  http://127.0.0.1:8202/courses/professional-trainer-mockup-tanpa-sampul
+  skor kinerja median 100 [100-100]
+  LCP  median 949 ms [923-1027]  elemen: section.relative > div.max-w-[1200px] > div.bg-primary > p.text-[16px]
+       rincian LCP (run median): {"timeToFirstByte":39,"elementRenderDelay":121}
+  CLS  median 0 [0-0]
+  TBT  median 17 ms [0-31]
+  FCP  median 949 ms [923-1027]   SI median 949 ms
+  permintaan (run median) 9, bobot 260 KiB
+.....
+sesudah-A2n  (5 run, Lighthouse 13.9.1, mobile, throttling simulate)  http://127.0.0.1:8202/courses/professional-trainer-mockup-tanpa-video
+  skor kinerja median 100 [99-100]
+  LCP  median 1577 ms [1576-1876]  elemen: aside.relative > div.flex > a.block > img.block
+       rincian LCP (run median): {"timeToFirstByte":41,"resourceLoadDelay":52,"resourceLoadDuration":27,"elementRenderDelay":103}
+  CLS  median 0 [0-0]
+  TBT  median 7 ms [0-131]
+  FCP  median 922 ms [913-1014]   SI median 922 ms
+  permintaan (run median) 7, bobot 255 KiB
+.....
+sesudah-K8  (5 run, Lighthouse 13.9.1, mobile, throttling simulate)  http://127.0.0.1:8202/courses/l15-k8-trainer-sampul-berat
+  skor kinerja median 100 [100-100]
+  LCP  median 1030 ms [929-1042]  elemen: section.relative > div.max-w-[1200px] > div.bg-primary > p.text-[16px]
+       rincian LCP (run median): {"timeToFirstByte":41,"elementRenderDelay":128}
+  CLS  median 0 [0-0]
+  TBT  median 24 ms [0-58]
+  FCP  median 1030 ms [929-1042]   SI median 1030 ms
+  permintaan (run median) 9, bobot 290 KiB
+.....
+sesudah-K6  (5 run, Lighthouse 13.9.1, mobile, throttling simulate)  http://127.0.0.1:8202/courses/l15-k6-tanpa-pratinjau
+  skor kinerja median 100 [100-100]
+  LCP  median 923 ms [915-1015]  elemen: section.relative > div.max-w-[1200px] > div.bg-primary > p.text-[16px]
+       rincian LCP (run median): {"timeToFirstByte":35,"elementRenderDelay":126}
+  CLS  median 0 [0-0]
+  TBT  median 32 ms [15-57]
+  FCP  median 923 ms [915-1015]   SI median 923 ms
+  permintaan (run median) 7, bobot 258 KiB
+
+=== RINGKAS (median LCP, ms) ===
+kursus                                   sebelum (9cdaef5)      sesudah (L-15)
+A2  kartu ponsel dengan sampul unggahan   2851 [2850-2910] skor 95  1429 [1426-1876] skor 100   (454 -> 287 KiB)
+A2s sama tanpa sampul unggahan (teks LCP)  948 [935-1040]            949 [923-1027]
+A2n sama tanpa video (keadaan sebelum L-14) 1577 [1575-1591]        1577 [1576-1876]
+K8  kartu padat, sampul di bawah lipatan  1114 [962-1834]           1030 [929-1042]
+K6  kartu padat, tanpa pratinjau           943 [917-1045]            923 [915-1015]
+
+Catatan jujur:
+ - LCP A2 sesudah (1429 ms) setara dengan kartu TANPA VIDEO (A2n 1577 ms, pembanding L-14 sebelum video) dan dengan sampul seukuran thumbnail YouTube (1282 ms, tahap rancangan);
+   TIDAK setara dengan kartu tanpa gambar sampul sama sekali (A2s 949 ms): di sana elemen LCP adalah teks subjudul, sedangkan sampul apa pun di layar pertama menjadi elemen LCP.
+ - Satu salinan 1280 px saja belum cukup (tahap rancangan, 7 putaran berselang: asli 2777-2851 ms, WebP 1280 2102 ms); salinan 640 px untuk kartu ponsel (usulan S20) membawanya ke 1431 ms.
+ - Perbandingan sebelum/sesudah di atas TIDAK berselang-seling (sebelum dijalankan tahap baseline, sesudah tahap ini); tahap rancangan memuat perbandingan berselang 7 putaran pada prototipe: 1431 [1426-1953] vs 2851 [2776-2910] ms.
