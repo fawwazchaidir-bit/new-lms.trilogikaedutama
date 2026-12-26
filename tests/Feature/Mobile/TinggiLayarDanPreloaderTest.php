@@ -90,6 +90,14 @@ class TinggiLayarDanPreloaderTest extends TestCase
         }
     }
 
+    /** Survivor mutasi L7: preloader yang sudah memudar dilepas dari DOM 600 ms kemudian (bukan menggantung transparan menutupi halaman). */
+    public function test_preloader_dilepas_dari_dom_600ms_sesudah_memudar_di_tiga_layout(): void
+    {
+        foreach (self::LAYOUT_DVH as $nama) {
+            $this->assertStringContainsString('setTimeout(function () { preloader.remove(); }, 600);', $this->layout($nama), "layouts/$nama: preloader harus dilepas 600 ms sesudah mulai memudar.");
+        }
+    }
+
     public function test_skrip_preloader_ditaruh_tepat_sesudah_elemen_agar_batas_waktu_tidak_menunggu_skrip_lain(): void
     {
         foreach (self::LAYOUT_DVH as $nama) {

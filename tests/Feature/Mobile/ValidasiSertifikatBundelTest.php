@@ -166,6 +166,25 @@ class ValidasiSertifikatBundelTest extends TestCase
         $this->assertStringContainsString("from 'pdfjs-dist/legacy/build/pdf.mjs'", $viewer);
     }
 
+    /**
+     * Survivor mutasi C4 dan C5: jalur galat harus mengisi pesan ramah DAN menghentikan spinner di KEDUA catch (load dan draw); ResizeObserver harus
+     * benar-benar dipasang (render ulang tajam saat layar diputar), bukan hanya disebut. (Harness e2e B5 membunuhnya, tetapi CI hanya menjalankan PHPUnit.)
+     */
+    public function test_entri_mengisi_pesan_galat_di_kedua_catch_dan_memasang_resizeobserver(): void
+    {
+        $js = file_get_contents(base_path('resources/js/certificate-validate.js'));
+
+        $this->assertSame(2, preg_match_all('~console\.error\([^)]*\);\s*this\.error = LOAD_ERROR;\s*this\.loading = false;~', $js), 'load() dan draw(): catch harus mengisi pesan ramah dan menghentikan spinner.');
+        $this->assertSame(1, preg_match("~if \('ResizeObserver' in window\) \{\s*observer = new ResizeObserver\(~", $js), 'ResizeObserver harus dipasang bila tersedia.');
+        $this->assertStringContainsString('observer.observe(root);', $js);
+    }
+
+    /** Survivor mutasi C6: tombol "Coba lagi" adalah aksi utama jalur galat: >= 44 px. */
+    public function test_tombol_coba_lagi_minimal_44px(): void
+    {
+        $this->assertMatchesRegularExpression('~<button[^>]*@click="retry\(\)"\s+class="[^"]*\bmin-h-\[44px\]~', $this->halamanUuid(), 'Coba lagi harus min-h-[44px].');
+    }
+
     public function test_entri_kecil_dan_tidak_membawa_pustaka_pdfjs(): void
     {
         $manifest = $this->manifest();

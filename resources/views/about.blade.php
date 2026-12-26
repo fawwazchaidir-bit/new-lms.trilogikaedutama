@@ -4,7 +4,7 @@
         <section
             class="min-h-screen flex items-center pt-24 bg-gradient-to-br from-white to-red-200 dark:from-darkmode dark:to-secondary">
             <div class="container mx-auto px-7 max-w-[75rem]">
-                <img src="{{ asset('img/symposium/images/hero/bg-hero-multisquare.png') }}" alt="Student"
+                <img src="{{ asset('img/symposium/images/hero/bg-hero-multisquare.png') }}" alt="Student" width="1440" height="707" fetchpriority="high"
                     class="absolute top-0 right-0 h-auto w-full overflow-hidden pointer-events-none">
                 <div class="grid lg:grid-cols-2 gap-12 items-center">
                     <!-- Text Content -->

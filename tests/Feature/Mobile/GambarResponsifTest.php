@@ -198,14 +198,47 @@ class GambarResponsifTest extends TestCase
 
     public function test_transparansi_png_hero_terjaga_di_webp(): void
     {
-        if (! function_exists('imagecreatefromwebp')) {
-            $this->markTestSkipped('GD tanpa dukungan WebP.');
-        }
+        // Tanpa dukungan WebP di GD pengaman alfa ini harus GAGAL KERAS, bukan hilang diam-diam (aturan: tanpa tes yang dilewati).
+        $this->assertTrue(function_exists('imagecreatefromwebp'), 'GD tanpa dukungan WebP: pengaman transparansi PNG tidak bisa diperiksa.');
         foreach (['hero/hero1-960.webp', 'hero/hero2-960.webp'] as $rel) {
             $gd = imagecreatefromwebp(public_path(self::DASAR.$rel));
             // Pojok PNG ini transparan penuh (alfa GD 127) dan pusatnya tubuh gambar yang opak: alfa tidak hilang saat konversi.
             $this->assertSame(127, (imagecolorat($gd, 0, 0) >> 24) & 0x7f, "$rel: pojok harus tetap transparan.");
             $this->assertSame(0, (imagecolorat($gd, intdiv(imagesx($gd), 2), intdiv(imagesy($gd), 2)) >> 24) & 0x7f, "$rel: pusat harus opak.");
+        }
+    }
+
+    /**
+     * Survivor mutasi G8: nilai `sizes` menentukan kandidat srcset yang dipilih peramban (bukan hanya keberadaannya). Hero beranda/tentang
+     * tampil dalam kotak tetap `w-[900px]` (kandidat 960, bukan 1440); kolom masuk/daftar = setengah layar atau setinggi layar (sisi persegi
+     * `object-cover`), sehingga `max(50vw, 100vh)`.
+     */
+    public function test_sizes_hero_sama_dengan_lebar_slot_desktop(): void
+    {
+        $harapan = ['/' => '900px', '/about' => '900px', '/login' => 'max(50vw, 100vh)', '/register' => 'max(50vw, 100vh)'];
+        foreach ($harapan as $url => $sizes) {
+            $this->assertSame(1, preg_match('~<source\b[^>]*type="image/webp"[^>]*>~', $this->html($url), $m), "$url: <source> WebP tidak ditemukan.");
+            $this->assertStringContainsString('sizes="'.$sizes.'"', $m[0], "$url: sizes hero harus '$sizes' (lebar slot desktop), bukan nilai lain.");
+        }
+        // Kotak hero beranda/tentang memang 900 px, sehingga sizes="900px" bukan angka sembarang.
+        foreach (['welcome', 'about'] as $tampilan) {
+            $this->assertStringContainsString('w-[900px]', file_get_contents(resource_path("views/$tampilan.blade.php")), "$tampilan: kotak hero 900 px berubah; sesuaikan sizes.");
+        }
+    }
+
+    /**
+     * Tinjauan (Lighthouse seluler): `bg-hero-multisquare.png` (45 KB) adalah elemen LCP beranda/tentang di HP sekarang karena hero besar tidak diunduh lagi.
+     * Diberi fetchpriority="high" dan width/height asli (1440x707; kelas w-full h-auto tetap menentukan tampilan, jadi desktop tidak bergeser).
+     */
+    public function test_latar_hero_elemen_lcp_di_hp_berprioritas_tinggi_dan_berdimensi(): void
+    {
+        [$lebar, $tinggi] = getimagesize(public_path(self::DASAR.'hero/bg-hero-multisquare.png'));
+        foreach (['/', '/about'] as $url) {
+            $this->assertSame(1, preg_match('~<img\s[^>]*src="[^"]*bg-hero-multisquare\.png"[^>]*>~', $this->html($url), $m), "$url: <img> latar hero tidak ditemukan.");
+            $this->assertStringContainsString('fetchpriority="high"', $m[0], "$url: latar hero = elemen LCP di HP.");
+            $this->assertStringContainsString('width="'.$lebar.'" height="'.$tinggi.'"', $m[0], "$url: width/height harus dimensi asli berkas.");
+            $this->assertStringNotContainsString('loading="lazy"', $m[0], "$url: elemen LCP tidak boleh lazy.");
+            $this->assertStringContainsString('h-auto w-full', $m[0], "$url: kelas h-auto w-full yang menentukan tampilan (desktop tidak bergeser) harus tetap.");
         }
     }
 
