@@ -1,5 +1,5 @@
 <div 
-    class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 lg:p-12 w-full max-w-4xl mx-auto"
+    class="lg:bg-white dark:lg:bg-gray-800 lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-200 dark:lg:border-gray-700 p-0 lg:p-12 w-full max-w-4xl mx-auto"
     x-data="{
         quizStarted: @js($quizStarted),
         remainingTime: {{ $remainingTime ?? 'null' }},
@@ -71,28 +71,19 @@
         </div>
     @endif
 
-    <!-- Countdown Timer (Fixed Position) -->
-    @if($timeLimit && $quizStarted && !$submitted)
-    <div class="fixed top-4 right-4 z-50 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 border border-gray-200 dark:border-gray-700">
-        <div class="flex items-center gap-3">
-            <svg class="w-6 h-6" :class="remainingTime < 60 ? 'text-red-500' : 'text-amber-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <span class="font-bold text-xl transition-colors" 
-                  :class="remainingTime < 60 ? 'text-red-600 animate-pulse' : 'text-gray-900 dark:text-white'"
-                  x-text="formatTime(remainingTime)"></span>
-        </div>
-        <template x-if="remainingTime <= 60 && remainingTime > 0">
-            <p class="text-xs text-red-500 mt-1">⚠️ Waktu hampir habis!</p>
-        </template>
-    </div>
-    @endif
+    {{-- L-16a: pewaktu kuis dipindah ke blok kuis aktif di bawah (satu elemen, dua tampilan): di bawah lg bar satu baris yang menempel di bawah header,
+         dari lg ke atas kartu melayang di kanan atas seperti semula. Dulu kartu melayang itu tampil di semua ukuran dan menutupi menu akun di HP. --}}
 
+    @php
+        // Sebelum kuis dimulai $questions masih kosong, jadi judul menampilkan "0 pertanyaan" padahal layar awal menyebut jumlah yang benar.
+        // Pakai sumber yang sama dengan baris "Siap Mengerjakan Quiz?"; sesudah mulai/selesai, jumlah soal yang terkunci pada percobaan itu.
+        $jumlahSoal = count($questions) > 0 ? count($questions) : $lesson->quizQuestionCount($lesson->questions()->count());
+    @endphp
     <!-- Quiz Header -->
     <div class="mb-8 text-center">
         <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-2">{{ $lesson->title }}</h2>
         <p class="text-gray-600 dark:text-gray-400">
-            {{ count($questions) }} pertanyaan • Nilai minimum: {{ $lesson->passing_score ?? 70 }}%
+            {{ $jumlahSoal }} pertanyaan • Nilai minimum: {{ $lesson->passing_score ?? 70 }}%
             @if($lesson->quiz_time_limit)
                 • Waktu: {{ $lesson->quiz_time_limit }} menit
             @endif
@@ -124,7 +115,7 @@
             </svg>
             <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Siap Mengerjakan Quiz?</h3>
             <div class="text-gray-500 mb-6 space-y-1">
-                <p>📋 {{ $lesson->quizQuestionCount($lesson->questions()->count()) }} pertanyaan</p>
+                <p>📋 {{ $jumlahSoal }} pertanyaan</p>
                 @if($lesson->quiz_time_limit)
                     <p>⏱️ Batas waktu: {{ $lesson->quiz_time_limit }} menit</p>
                 @else
@@ -441,6 +432,26 @@
                                 }
                             }" @quiz-submitted.window="clearSaved()" @quiz-answers-missing.window="markMissing($event.detail.ids)">
 
+            @if($timeLimit)
+                {{-- L-16a: SATU elemen pewaktu. Di bawah lg: bar waktu satu baris (~40px) yang menempel tepat di bawah header, memuat sisa waktu dan
+                     jumlah terjawab. Dari lg ke atas: kartu melayang di kanan atas seperti semula. Hitung mundur (remainingTime, deadline, tick, expire,
+                     visibilitychange) dan sinkronisasi server TIDAK diubah: elemen ini hanya membaca remainingTime/formatTime dari akar. --}}
+                <div class="sticky top-[var(--kelas-header)] z-20 -mx-4 mb-4 flex h-10 items-center gap-2 border-b border-yellow-200 bg-yellow-50 px-4 lg:fixed lg:top-4 lg:right-4 lg:z-50 lg:m-0 lg:block lg:h-auto lg:rounded-xl lg:border lg:border-gray-200 lg:bg-white lg:p-4 lg:shadow-lg dark:lg:border-gray-700 dark:lg:bg-gray-800" data-timer-kuis>
+                    <div class="flex items-center gap-2 lg:gap-3">
+                        <svg class="w-5 h-5 lg:w-6 lg:h-6" :class="remainingTime < 60 ? 'text-red-500' : 'text-amber-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span class="font-bold text-base max-lg:tabular-nums transition-colors lg:text-xl"
+                              :class="remainingTime < 60 ? 'text-red-600 animate-pulse' : 'text-gray-900 dark:text-white'"
+                              x-text="formatTime(remainingTime)"></span>
+                    </div>
+                    <template x-if="remainingTime <= 60 && remainingTime > 0">
+                        <p class="text-xs text-red-500 lg:mt-1">⚠️ Waktu hampir habis!</p>
+                    </template>
+                    <span class="ml-auto text-sm font-semibold text-yellow-900 tabular-nums lg:hidden" data-terjawab-kuis><span x-text="answeredCount"></span>/<span x-text="totalQuestions"></span> terjawab</span>
+                </div>
+            @endif
+
             <!-- Progress & Navigation Header -->
             <div class="mb-8 bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4 border border-gray-100 dark:border-gray-700">
                 <div class="flex items-center justify-between text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">
@@ -489,7 +500,7 @@
                                                                                 'bg-emerald-500 text-white shadow-emerald-500/20': currentQuestion !== {{ $index }} && isAnswered({{ $question->id }}),
                                                                                 'bg-white dark:bg-gray-800 text-gray-500 border border-gray-200 dark:border-gray-600 hover:border-indigo-300': currentQuestion !== {{ $index }} && !isAnswered({{ $question->id }})
                                                                             }"
-                                    class="flex-shrink-0 w-10 h-10 rounded-xl font-bold text-sm transition-all duration-200 flex items-center justify-center snap-center hover:-translate-y-0.5">
+                                    class="flex-shrink-0 w-10 h-10 rounded-xl font-bold text-sm transition-all duration-200 flex items-center justify-center snap-center hover:-translate-y-0.5 max-lg:scroll-mt-[calc(var(--kelas-header)+3.5rem)]">
                                     {{ $index + 1 }}
 
                                     <!-- Status Dot -->
@@ -524,7 +535,7 @@
                                 :class="answers[{{ $question->id }}] == {{ $option->id }} 
                                                                                                 ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20 ring-2 ring-indigo-600' 
                                                                                                 : 'border-gray-200 dark:border-gray-600 hover:border-indigo-300 hover:bg-gray-50'"
-                                class="flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all duration-150">
+                                class="flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all duration-150 max-lg:scroll-mt-[calc(var(--kelas-header)+3.5rem)]">
                                 <span
                                     :class="answers[{{ $question->id }}] == {{ $option->id }} 
                                                                                                     ? 'bg-indigo-600 text-white scale-110' 
@@ -540,11 +551,14 @@
             @endforeach
 
             <!-- Navigation Buttons -->
-            <div class="flex items-center justify-between mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+            {{-- L-16a: di 320 px kartu tanpa padding (baris 288 px); Sebelumnya (162) + Selanjutnya (157) = 319 px melebarkan dokumen 16 px. Di bawah sm
+                 padding dan jarak ikon-teks dikecilkan (total ~279 px) dan tombol boleh menyusut; di bawah 360 px padding diperkecil lagi supaya
+                 "Submit Quiz" tetap satu baris di soal terakhir; dari sm ke atas tidak berubah. --}}
+            <div class="flex items-center justify-between max-sm:gap-2 max-[359px]:gap-1 mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <button @click="prevQuestion()" :disabled="currentQuestion === 0"
                     :class="currentQuestion === 0 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-100'"
-                    class="flex items-center gap-2 px-5 py-3 rounded-xl text-gray-700 dark:text-gray-300 font-medium transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="flex items-center gap-2 px-5 py-3 max-sm:gap-1 max-sm:px-3 max-[359px]:px-2 min-w-0 rounded-xl text-gray-700 dark:text-gray-300 font-medium transition">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                     </svg>
                     Sebelumnya
@@ -552,9 +566,9 @@
 
                 <template x-if="currentQuestion < totalQuestions - 1">
                     <button @click="nextQuestion()"
-                        class="flex items-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/20">
+                        class="flex items-center gap-2 px-5 py-3 max-sm:gap-1 max-sm:px-3 max-[359px]:px-2 min-w-0 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/20">
                         Selanjutnya
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                         </svg>
                     </button>
@@ -563,7 +577,7 @@
                 <template x-if="currentQuestion === totalQuestions - 1">
                     <button type="button" @click="submit()" wire:loading.attr="disabled" wire:target="submitQuiz" :disabled="submitting || answeredCount < totalQuestions"
                         :class="(submitting || answeredCount < totalQuestions) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-700'"
-                        class="flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold transition shadow-lg shadow-emerald-500/20">
+                        class="flex items-center gap-2 px-6 py-3 max-sm:px-3 max-[359px]:px-2 min-w-0 bg-emerald-600 text-white rounded-xl font-bold transition shadow-lg shadow-emerald-500/20">
                         <span x-show="!submitting" class="flex items-center gap-2">
                             <span wire:loading.remove wire:target="submitQuiz">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

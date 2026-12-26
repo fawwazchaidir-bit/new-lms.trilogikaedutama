@@ -1,4 +1,28 @@
-<div>
+<div x-data="{
+        mulai: false,
+        // L-16a: pilihan yang belum dikonfirmasi server ({ soalId: opsiId }), HANYA untuk tampilan: sentuhan langsung tampak terpilih, juga
+        // saat permintaan lain (poll simpan 5 detik) sedang berjalan dan jaringan lambat. $answers di server tetap sumber kebenaran:
+        // entri dibuang begitu permintaan selectOption-nya DIBALAS server (berhasil atau gagal), lalu kelas dari server yang berlaku.
+        // Atribut ini sengaja konstan (tanpa nilai server): bila berubah antar-render, Alpine membuat objek data baru.
+        p: {},
+        off: null,
+        init() {
+            try {
+                this.off = $wire.$hook('commit', ({ commit, succeed, fail }) => {
+                    const kirim = commit.calls.filter((c) => c.method === 'selectOption');
+                    if (!kirim.length) return;
+                    const bersih = () => kirim.forEach((c) => { if (this.p[c.params[0]] === Number(c.params[1])) delete this.p[c.params[0]]; });
+                    succeed(bersih);
+                    fail(bersih);
+                });
+            } catch (e) {}
+        },
+        destroy() { if (this.off) this.off(); },
+        kelas(el) {
+            const s = this.p[el.dataset.q];
+            return s === undefined ? '' : (s === Number(el.dataset.o) ? 'opsi-dipilih' : 'opsi-lain');
+        }
+    }">
     @php
         // Sebelum mulai, $questions berisi seluruh bank (pratinjau): tampilkan jumlah soal PER PERCOBAAN.
         $soalCount = ($currentAttempt || $submitted) ? $questions->count() : $postTest->questionsPerAttempt();
@@ -107,7 +131,7 @@
                     </svg>
                     Perbandingan Hasil Belajar
                 </h4>
-                <div class="grid grid-cols-3 gap-4 text-center">
+                <div class="grid grid-cols-1 min-[480px]:grid-cols-3 gap-4 text-center">
                     <!-- Pre-Test -->
                     <div class="bg-white rounded-lg p-4 shadow-sm">
                         <p class="text-xs text-gray-500 mb-1">Pre-Test</p>
@@ -175,12 +199,12 @@
                 <div class="bg-white border {{ $isCorrect ? 'border-green-200' : 'border-red-200' }} rounded-lg p-4">
                     <div class="flex items-start gap-2 mb-3">
                         <span
-                            class="w-6 h-6 rounded-full {{ $isCorrect ? 'bg-green-500' : 'bg-red-500' }} text-white flex items-center justify-center text-xs font-medium">
+                            class="w-6 h-6 rounded-full {{ $isCorrect ? 'bg-green-500' : 'bg-red-500' }} text-white flex items-center justify-center text-xs font-medium flex-shrink-0">
                             {{ $index + 1 }}
                         </span>
                         <p class="text-gray-900 font-medium flex-1">{{ $question->question_text }}</p>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 ml-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 ml-0 lg:ml-8">
                         @foreach($this->getShuffledOptions($question) as $option)
                             @php
                                 $isSelected = $selectedOptionId == $option->id;
@@ -191,7 +215,7 @@
                                             @elseif($isSelected && !$isOptionCorrect) bg-red-50 text-red-800 border border-red-200
                                             @else text-gray-600
                                             @endif">
-                                <span class="w-5 h-5 rounded-full border flex items-center justify-center text-xs
+                                <span class="w-5 h-5 rounded-full border flex items-center justify-center text-xs flex-shrink-0
                                                 @if($isSelected && $isOptionCorrect) bg-green-500 border-green-500 text-white
                                                 @elseif($isSelected && !$isOptionCorrect) bg-red-500 border-red-500 text-white
                                                 @else border-gray-300
@@ -209,11 +233,18 @@
 
     @elseif($currentAttempt)
         <!-- Active Attempt -->
+        @php
+            // Dihitung sekali: dipakai bar waktu, bar kirim, dan teks konfirmasi kirim.
+            $answered = collect($answers)->filter(fn($v) => !is_null($v))->count();
+            $kosong = $questions->count() - $answered;
+        @endphp
+        {{-- L-16a: di bawah lg bar waktu = SATU baris (~40px) yang menempel TEPAT di bawah header: sisa waktu + jumlah terjawab. Dari lg ke
+             atas sama seperti semula. wire:poll, nilai server di x-data timer, dan hitung mundur dari deadline TIDAK diubah. --}}
         @if($remainingSeconds !== null)
-            <div class="sticky top-0 z-10 bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4 flex items-center justify-between"
+            <div class="sticky top-0 z-10 bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4 flex items-center justify-between max-lg:top-[var(--kelas-header)] max-lg:z-20 max-lg:-mx-4 max-lg:h-10 max-lg:justify-start max-lg:gap-2 max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0 max-lg:px-4 max-lg:py-0"
                 wire:poll.30s="refreshRemainingTime" wire:poll.5s="saveAnswers">
-                <span class="text-sm font-medium text-yellow-800">Waktu Tersisa:</span>
-                <span class="text-lg font-bold text-yellow-800" x-data="{ 
+                <span class="text-sm font-medium text-yellow-800 max-lg:text-xs">Waktu Tersisa:</span>
+                <span class="text-lg font-bold text-yellow-800 max-lg:text-base max-lg:tabular-nums" x-data="{ 
                                 seconds: {{ (int) $remainingSeconds }},
                                 deadline: Date.now() + {{ (int) $remainingSeconds }} * 1000,
                                 formatTime(secs) {
@@ -233,15 +264,18 @@
                                 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
                             " x-text="formatTime(seconds)">
                 </span>
+                <span class="ml-auto text-sm font-semibold text-yellow-900 tabular-nums lg:hidden" data-terjawab>{{ $answered }}/{{ $questions->count() }} terjawab</span>
             </div>
         @endif
 
-        <div class="space-y-4">
+        {{-- wire:key: daftar soal selalu elemen BARU saat peserta menekan Mulai (bukan hasil morph dari layar awal), jadi x-init berjalan hanya pada
+             transisi itu: gulir ke soal 1 (di bawah lg) setelah Mulai, dan TIDAK memaksa gulir saat halaman dimuat ulang di tengah tes (mulai = false). --}}
+        <div class="space-y-4" wire:key="soal-aktif" x-init="$nextTick(() => { if (mulai) { mulai = false; if (window.innerWidth < 1024) $el.firstElementChild?.scrollIntoView({ block: 'start' }); } })">
             @foreach($questions as $index => $question)
-                <div class="bg-white border border-gray-200 rounded-lg p-4">
+                <div class="bg-white border border-gray-200 rounded-lg p-4 max-lg:p-3 {{ $remainingSeconds !== null ? 'scroll-mt-[calc(var(--kelas-header)+3.5rem)]' : 'scroll-mt-[calc(var(--kelas-header)+1rem)]' }}">
                     <div class="flex items-start gap-2 mb-3">
                         <span
-                            class="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-xs font-medium">
+                            class="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-xs font-medium flex-shrink-0">
                             {{ $index + 1 }}
                         </span>
                         <div class="flex-1">
@@ -249,14 +283,17 @@
                             <span class="text-xs text-gray-400">{{ $question->point }} poin</span>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 ml-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 ml-0 lg:ml-8">
                         @foreach($this->getShuffledOptions($question) as $option)
-                            <button wire:click="selectOption({{ $question->id }}, {{ $option->id }})"
-                                class="flex items-center gap-2 p-3 rounded-lg text-sm text-left transition
+                            <button wire:click="selectOption({{ $question->id }}, {{ $option->id }})" type="button"
+                                data-q="{{ $question->id }}" data-o="{{ $option->id }}" @click="p[$el.dataset.q] = Number($el.dataset.o)" :class="kelas($el)"
+                                aria-pressed="{{ ($answers[$question->id] ?? null) == $option->id ? 'true' : 'false' }}"
+                                class="flex items-center gap-2 p-3 rounded-lg text-sm text-left transition max-lg:min-h-[48px] max-lg:text-[16px] {{ $remainingSeconds !== null ? 'max-lg:scroll-mt-[calc(var(--kelas-header)+3.5rem)]' : 'max-lg:scroll-mt-[calc(var(--kelas-header)+1rem)]' }} max-lg:scroll-mb-36
                                                 {{ ($answers[$question->id] ?? null) == $option->id
                             ? 'bg-indigo-100 border-2 border-indigo-500 text-indigo-800'
                             : 'bg-gray-50 border border-gray-200 hover:border-indigo-300 text-gray-700' }}">
-                                <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs
+                                <span
+                                    class="opsi-bulat w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs flex-shrink-0
                                                 {{ ($answers[$question->id] ?? null) == $option->id
                             ? 'bg-indigo-500 border-indigo-500 text-white'
                             : 'border-gray-300' }}">
@@ -271,17 +308,20 @@
         </div>
 
         <!-- Submit Button -->
-        <div class="sticky bottom-0 bg-white border-t border-gray-200 p-4 mt-6 -mx-4 -mb-4">
-            <div class="flex items-center justify-between">
-                <div class="text-sm text-gray-500">
-                    @php
-                        $answered = collect($answers)->filter(fn($v) => !is_null($v))->count();
-                    @endphp
+        {{-- L-16a: menempel di dasar layar TANPA celah (di HP juga di atas area aman iPhone); konfirmasi menyebut jumlah soal yang masih kosong. --}}
+        <div class="kelas-bar-bawah sticky bottom-0 z-20 bg-white border-t border-gray-200 p-4 mt-6 -mx-4 -mb-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {{-- Pesan galat server (mis. masih ada soal kosong dan waktu belum habis) tampil di bagian ATAS komponen, jauh dari bar ini saat daftar
+                 soal digulir; di HP salinannya ditaruh di sini supaya peserta yang menekan Kirim tidak mengira tombolnya mati. Server tidak diubah. --}}
+            @if (session()->has('error'))
+                <p role="alert" class="mb-2 text-sm font-medium text-red-600 lg:hidden" data-galat-kirim>{{ session('error') }}</p>
+            @endif
+            <div class="flex items-center justify-between max-lg:gap-3">
+                <div class="text-sm text-gray-500 max-sm:text-xs">
                     {{ $answered }}/{{ $questions->count() }} soal dijawab
                 </div>
                 <button wire:click="submitPostTest"
-                    wire:confirm="Yakin ingin submit? Jawaban tidak dapat diubah setelah submit."
-                    class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
+                    wire:confirm="{{ $kosong > 0 ? $kosong.' soal belum dijawab. '.($remainingSeconds !== null ? 'Selama waktu masih ada, tes' : 'Tes').' baru bisa dikirim setelah semua soal terjawab.' : 'Yakin ingin submit? Jawaban tidak dapat diubah setelah submit.' }}"
+                    class="px-6 py-3 max-lg:px-4 max-lg:whitespace-nowrap bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     Submit Post-Test
                 </button>
             </div>
@@ -338,7 +378,7 @@
             </div>
 
             @if($postTest->canUserRetry(auth()->id()))
-                <button wire:click="startAttempt"
+                <button wire:click="startAttempt" @click="mulai = true"
                     class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     Mulai Post-Test
                 </button>

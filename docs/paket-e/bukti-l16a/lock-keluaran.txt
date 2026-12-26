@@ -1,0 +1,45 @@
+# Layar HP terkunci 60 detik NYATA (lock.cjs, 360x640): seluruh JS halaman dihentikan lewat CDP Debugger.pause selama 60 detik, jam dinding dan jam server tetap berjalan; lalu resume + visibilitychange + pageshow.
+# Diukur: sisa waktu yang tampil dibanding sisa waktu seharusnya (dihitung dari tenggat di DB, jam server), jawaban sebelum/sesudah (layar dan DB), bukti pembekuan (detak selama kunci; hitung-mundur naif akan menampilkan angka lebih kecil), galat JS.
+# Lulus bila |selisih waktu| <= 2 detik, jawaban utuh (layar dan DB), JS benar-benar beku, tanpa galat JS. Selisih 1 detik = pembulatan ke atas pada pembacaan.
+
+## SEBELUM (server 826df75) target post
+RINGKAS [post/real] terkunci 60 dtk: sisa waktu tampil 28:52 (=1732 dtk) vs seharusnya 1733 dtk, selisih -1 dtk; jawaban 3/12 soal dijawab -> 3/12 soal dijawab; di DB 3 -> 3; galat JS 0; pembekuan efektif=true (detak selama kunci 2, hitung-mundur naif akan menampil 1791). LULUS
+  sebelum dikunci: 29:53 3/12 soal dijawab terpilih 3 DB 3
+  sesudah dibuka : 28:52 (seharusnya 1733 dtk, selisih -1 dtk) 3/12 soal dijawab terpilih 3
+  sesudah poll   : 28:45 (selisih -1 dtk) DB 3
+  pembekuan      : detak 2, hitung-mundur naif 1791 dtk, efektif=True; galat JS 0; lulus=True
+
+## SEBELUM (server 826df75) target pre
+RINGKAS [pre/real] terkunci 60 dtk: sisa waktu tampil 28:52 (=1732 dtk) vs seharusnya 1732 dtk, selisih 0 dtk; jawaban 3/12 soal dijawab -> 3/12 soal dijawab; di DB 3 -> 3; galat JS 0; pembekuan efektif=true (detak selama kunci 2, hitung-mundur naif akan menampil 1791). LULUS
+  sebelum dikunci: 29:53 3/12 soal dijawab terpilih 3 DB 3
+  sesudah dibuka : 28:52 (seharusnya 1732 dtk, selisih 0 dtk) 3/12 soal dijawab terpilih 3
+  sesudah poll   : 28:45 (selisih 0 dtk) DB 3
+  pembekuan      : detak 2, hitung-mundur naif 1791 dtk, efektif=True; galat JS 0; lulus=True
+
+## SEBELUM (server 826df75) target kuis
+RINGKAS [kuis/real] terkunci 60 dtk: sisa waktu tampil 08:51 (=531 dtk) vs seharusnya 532 dtk, selisih -1 dtk; jawaban 3 selesai -> 3 selesai; di DB 3 -> 3; galat JS 0; pembekuan efektif=true (detak selama kunci 2, hitung-mundur naif akan menampil 590). LULUS
+  sebelum dikunci: 09:52 3 selesai terpilih 3 DB 3
+  sesudah dibuka : 08:51 (seharusnya 532 dtk, selisih -1 dtk) 3 selesai terpilih 3
+  sesudah poll   : 08:44 (selisih -1 dtk) DB 3
+  pembekuan      : detak 2, hitung-mundur naif 590 dtk, efektif=True; galat JS 0; lulus=True
+
+## SESUDAH (server HEAD 46d1e07) target post
+RINGKAS [post/real] terkunci 60 dtk: sisa waktu tampil 28:52 (=1732 dtk) vs seharusnya 1732 dtk, selisih 0 dtk; jawaban 3/12 soal dijawab -> 3/12 soal dijawab; di DB 3 -> 3; galat JS 0; pembekuan efektif=true (detak selama kunci 2, hitung-mundur naif akan menampil 1791). LULUS
+  sebelum dikunci: 29:53 3/12 soal dijawab terpilih 3 DB 3
+  sesudah dibuka : 28:52 (seharusnya 1732 dtk, selisih 0 dtk) 3/12 soal dijawab terpilih 3
+  sesudah poll   : 28:45 (selisih 0 dtk) DB 3
+  pembekuan      : detak 2, hitung-mundur naif 1791 dtk, efektif=True; galat JS 0; lulus=True
+
+## SESUDAH (server HEAD 46d1e07) target pre
+RINGKAS [pre/real] terkunci 60 dtk: sisa waktu tampil 28:52 (=1732 dtk) vs seharusnya 1733 dtk, selisih -1 dtk; jawaban 3/12 soal dijawab -> 3/12 soal dijawab; di DB 3 -> 3; galat JS 0; pembekuan efektif=true (detak selama kunci 2, hitung-mundur naif akan menampil 1791). LULUS
+  sebelum dikunci: 29:53 3/12 soal dijawab terpilih 3 DB 3
+  sesudah dibuka : 28:52 (seharusnya 1733 dtk, selisih -1 dtk) 3/12 soal dijawab terpilih 3
+  sesudah poll   : 28:45 (selisih -1 dtk) DB 3
+  pembekuan      : detak 2, hitung-mundur naif 1791 dtk, efektif=True; galat JS 0; lulus=True
+
+## SESUDAH (server HEAD 46d1e07) target kuis
+RINGKAS [kuis/real] terkunci 60 dtk: sisa waktu tampil 08:51 (=531 dtk) vs seharusnya 531 dtk, selisih 0 dtk; jawaban 3 selesai -> 3 selesai; di DB 3 -> 3; galat JS 0; pembekuan efektif=true (detak selama kunci 2, hitung-mundur naif akan menampil 590). LULUS
+  sebelum dikunci: 09:52 3 selesai terpilih 3 DB 3
+  sesudah dibuka : 08:51 (seharusnya 531 dtk, selisih 0 dtk) 3 selesai terpilih 3
+  sesudah poll   : 08:44 (selisih 0 dtk) DB 3
+  pembekuan      : detak 2, hitung-mundur naif 590 dtk, efektif=True; galat JS 0; lulus=True
