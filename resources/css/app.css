@@ -534,11 +534,33 @@ body .pdf-layar-penuh .pdf-bar {
     .tabel-gulir {
         display: contents;
     }
+
+    /* Pembungkus menyisip di antara tabel dan saudaranya, sehingga selektor struktur milik @tailwindcss/typography yang menyasar tabel sebagai
+       saudara/anak langsung (`h2 + *`, `h3 + *`, `h4 + *`, `hr + *`, `> :first-child`, `> :last-child`) tidak lagi mengenainya dan margin 2em
+       tabel kembali berlaku (diukur: tabel sesudah <h3> turun 16 px, sesudah <h4> 24 px, artikel +40 px). Aturan di bawah mengembalikan margin yang
+       dulu: hanya dari lg ke atas, jadi HP tidak berubah. Spesifisitasnya di atas `.prose :where(table)`. */
+    .materi-teks :is(h2, h3, h4, hr) + .tabel-gulir > table {
+        margin-top: 0;
+    }
+
+    .materi-teks > .tabel-gulir:first-child > table {
+        margin-top: 0;
+    }
+
+    .materi-teks > .tabel-gulir:last-child > table {
+        margin-bottom: 0;
+    }
 }
 
 @media (max-width: 1023.98px) {
     .materi-teks :is(p, li, a, h1, h2, h3, h4, h5, h6, blockquote, figcaption) {
         overflow-wrap: anywhere;
+    }
+
+    /* `overflow-wrap` diwarisi: sel tabel yang berada di dalam blockquote atau li ikut `anywhere` dari leluhurnya, sehingga tabel menyusut dan selnya
+       terpecah per huruf alih-alih menggulir. Sel selalu `normal` (tabel harus menggulir, bukan memotong kata). */
+    .materi-teks :is(td, th) {
+        overflow-wrap: normal;
     }
 
     .materi-teks :is(pre, img, iframe, video, figure) {

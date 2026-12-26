@@ -207,15 +207,23 @@ class MateriTeksHpTest extends TestCase
         $css = file_get_contents(resource_path('css/app.css'));
 
         $this->assertMatchesRegularExpression('/\.tabel-gulir\s*\{[^}]*max-width:\s*100%;[^}]*overflow-x:\s*auto;[^}]*\}/s', $css);
-        $this->assertMatchesRegularExpression('/@media \(min-width: 1024px\) \{\s*\.tabel-gulir \{\s*display: contents;\s*\}\s*\}/', $css, 'Dari lg wadah tidak boleh membentuk kotak (desktop 0 piksel beda).');
+        // Dari lg: pembungkus tidak membentuk kotak, DAN margin tabel yang dulu diatur selektor struktur typography dikembalikan (temuan peninjau R1).
+        $this->assertSame(1, preg_match('/@media \(min-width: 1024px\) \{\s*\.tabel-gulir \{\s*display: contents;\s*\}(?<sisa>.*?)\n\}\n/s', $css, $lg), 'Dari lg wadah tidak boleh membentuk kotak (desktop 0 piksel beda).');
+        // `h2 + *`, `h3 + *`, `h4 + *`, `hr + *` (margin-top 0) dan `> :first-child` / `> :last-child` milik typography tidak lagi mengenai <table> yang kini
+        // anak pembungkus: tanpa aturan ini tabel sesudah <h3> turun 16 px, sesudah <h4> 24 px, dan tabel pertama/terakhir artikel mendapat margin 2em.
+        $sisa = preg_replace('/\s+/', ' ', (string) preg_replace('#/\*.*?\*/#s', '', $lg['sisa']));
+        $this->assertStringContainsString('.materi-teks :is(h2, h3, h4, hr) + .tabel-gulir > table { margin-top: 0; }', $sisa);
+        $this->assertStringContainsString('.materi-teks > .tabel-gulir:first-child > table { margin-top: 0; }', $sisa);
+        $this->assertStringContainsString('.materi-teks > .tabel-gulir:last-child > table { margin-bottom: 0; }', $sisa);
 
-        preg_match('/@media \(max-width: 1023\.98px\) \{\s*\.materi-teks :is\((?<teks>[^)]*)\) \{\s*overflow-wrap: anywhere;\s*\}\s*\.materi-teks :is\((?<blok>[^)]*)\) \{\s*max-width: 100%;\s*\}\s*\}/', $css, $m);
-        $this->assertNotEmpty($m, 'Aturan HP untuk materi teks tidak ditemukan.');
+        preg_match('/@media \(max-width: 1023\.98px\) \{\s*\.materi-teks :is\((?<teks>[^)]*)\) \{\s*overflow-wrap: anywhere;\s*\}\s*(?:\/\*.*?\*\/\s*)?\.materi-teks :is\(td, th\) \{\s*overflow-wrap: normal;\s*\}\s*\.materi-teks :is\((?<blok>[^)]*)\) \{\s*max-width: 100%;\s*\}\s*\}/s', $css, $m);
+        $this->assertNotEmpty($m, 'Aturan HP untuk materi teks tidak ditemukan (termasuk `overflow-wrap: normal` untuk td/th).');
         $teks = array_map('trim', explode(',', $m['teks']));
         foreach (['p', 'li', 'a', 'h1', 'h2', 'blockquote', 'figcaption'] as $tag) {
             $this->assertContains($tag, $teks, "`overflow-wrap: anywhere` harus berlaku untuk <{$tag}> (tautan panjang).");
         }
-        // Sel tabel sengaja dikecualikan: `anywhere` memperkecil lebar minimum sehingga tabel memotong kata alih-alih menggulir.
+        // Sel tabel sengaja dikecualikan: `anywhere` memperkecil lebar minimum sehingga tabel memotong kata alih-alih menggulir. `overflow-wrap` DIWARISI,
+        // jadi sel di dalam blockquote/li yang `anywhere` ikut terpecah per huruf kecuali sel diberi `normal` (temuan peninjau R2).
         $this->assertNotContains('td', $teks);
         $this->assertNotContains('th', $teks);
         $this->assertNotContains('table', $teks);
