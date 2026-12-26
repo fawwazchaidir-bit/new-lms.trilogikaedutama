@@ -1,13 +1,20 @@
-Suite penuh L-15 (php artisan test, tanpa filter). Waktu dibekukan Carbon::setTestNow, semua HTTP dipalsukan; tiap DB memakai basis data dan storage milik sendiri.
+Suite penuh L-15 (php artisan test, tanpa filter; log JUnit dibandingkan per testcase). Waktu dibekukan Carbon::setTestNow, semua HTTP dipalsukan;
+tiap basis data memakai skema dan storage milik sendiri. Dijalankan pada komit e3fe235 (kode final). Komit sesudahnya hanya mengubah berkas di
+docs/paket-e/ (dokumen ini dan L15-SUMBER-VIDEO-PRATINJAU-JELAS.md), yang tidak dibaca tes mana pun.
 
-Baseline (9cdaef5, sebelum L-15):  MariaDB 10.11: 6320 lulus (64.395 asersi), 0 gagal | MySQL 8.0.46: 6320 lulus (64.395 asersi), 0 gagal
+Baseline (9cdaef5, sebelum L-15):   MariaDB 10.11: 6320 lulus (64.395 asersi), 0 gagal | MySQL 8.0.46: 6320 lulus (64.395 asersi), 0 gagal
 
-Sesudah L-15:
-  MariaDB 10.11 (sandbox, PHP 8.3.6) : 6549 lulus (65.699 asersi), 0 gagal
-  MySQL 8.0.46  (replika CI, port 3307): 6549 lulus (65.702 asersi), 0 gagal
-  Selisih terhadap baseline: +229 tes baru = 179 (bagian admin: ProgramPreviewSourceTest 134, CourseCurriculumPratinjauTest 31, CourseProgramContentPratinjauTest 14)
-  + 50 (bagian 2.5: ProgramPosterCopiesTest 18, ProgramPostersCommandTest 15, ProgramPreviewLabelTest 9, FlyerOptimizerScaledTest 8).
-  Tes lama: 8 tes diubah di 2 berkas (docs/paket-e/L15-SUMBER-VIDEO-PRATINJAU-JELAS.md bagian 5); tidak ada yang dihapus, dilewati, atau ditandai skip.
+Sesudah L-15 (komit e3fe235):
+  MariaDB 10.11 (sandbox, PHP 8.3.6)    : 6549 lulus (65.702 asersi), 0 gagal, 0 dilewati
+  MySQL 8.0.46  (replika CI, port 3307) : 6549 lulus (65.702 asersi), 0 gagal, 0 dilewati
+  Per testcase (JUnit): jumlah asersi IDENTIK di kedua basis data untuk seluruh 6549 testcase.
+  Selisih terhadap baseline: +229 tes baru = 179 (bagian admin: ProgramPreviewSourceTest 134, CourseCurriculumPratinjauTest 31,
+  CourseProgramContentPratinjauTest 14) + 50 (bagian 2.5: ProgramPosterCopiesTest 18, ProgramPostersCommandTest 15, ProgramPreviewLabelTest 9,
+  FlyerOptimizerScaledTest 8). Tes lama: 8 tes di 2 berkas diubah (L15-SUMBER-VIDEO-PRATINJAU-JELAS.md bagian 5); tidak ada yang dihapus,
+  dilewati, atau ditandai skip.
 
-Catatan: jumlah asersi MariaDB dan MySQL 8 berbeda 3. Pada semua berkas tes yang ditambah atau diubah L-15 jumlah asersinya IDENTIK di kedua basis data
-(dibandingkan per berkas); selisih itu berasal dari berkas tes lain yang tidak disentuh L-15 (lihat bagian "selisih asersi" bila sudah dianalisis di bawah).
+Temuan selama verifikasi (sudah diperbaiki, komit e3fe235): putaran suite sebelumnya melaporkan 65.705 asersi (MariaDB dan MySQL 8) dan putaran awal
+65.699 (MariaDB) dan 65.702 (MySQL 8), yaitu jumlah asersi yang berubah antarputaran. Penelusuran lewat JUnit: dua kasus data
+ProgramPreviewSourceTest (tes properti kesetaraan) memakai Lesson::inRandomOrder() untuk menghapus satu pelajaran. RAND() basis data tidak berbenih, dan
+tabel pelajaran dipakai semua kursus uji, jadi yang terhapus bisa pelajaran kursus lain. Tes tidak pernah salah (selalu dibandingkan dengan rujukan),
+tetapi datanya tidak deterministik. Kini pilihan dari benih dan hanya dari kursus itu; 744 asersi pada setiap putaran di kedua basis data.
