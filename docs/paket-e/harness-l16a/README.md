@@ -1,6 +1,6 @@
 # Harness L-16a: kelas dan tes nyaman di HP
 
-Harness Chromium untuk bagian L-16a (kerangka kelas, menu materi, bar navigasi pelajaran, layar miring). Mengukur angka sungguhan di
+Harness Chromium untuk bagian L-16a (kerangka kelas, menu materi, bar navigasi pelajaran, layar miring, Pre-Test, Post-Test, dan kuis). Mengukur angka sungguhan di
 Chromium dengan emulasi sentuh dan mencetak angkanya, bukan hanya lulus/gagal. **Hanya untuk mesin lokal dengan database kosong khusus uji
 (`APP_ENV=local`).** Jangan pernah dijalankan terhadap produksi atau staging: skrip data uji mengganti kata sandi SEMUA akun di database itu.
 
@@ -14,7 +14,7 @@ YouTube, Google, dan Meta diblokir; video YouTube tampak hitam. Pengujian di per
 |---|---|
 | `seed-l16a.php` | Data uji (kursus, pelajaran aneka tipe, Pre-Test/Post-Test 12 soal, kuis, persona peserta) dan `--reset=<email>` per peserta |
 | `lib.cjs` | Pustaka bersama (browser, login, konteks ponsel, pemblokiran jaringan luar) |
-| `e2e.cjs` | Suite: `kerangka`, `bar`, `menu`, `miring`, `putar`, `desktop` (bagian tes ditambahkan di bawah garis penanda) |
+| `e2e.cjs` | Suite: `kerangka`, `bar`, `menu`, `miring`, `putar`, `tes`, `tes-miring`, `tes-desktop`, `kunci`, `desktop` |
 
 ## Persiapan
 
@@ -34,12 +34,18 @@ Aplikasi harus memakai bundel Vite (`public/build`); CDN tidak terjangkau dan me
 ```bash
 node docs/paket-e/harness-l16a/e2e.cjs http://127.0.0.1:8000 --urls /tmp/l16a-urls.json --app .            # semua suite
 node docs/paket-e/harness-l16a/e2e.cjs http://127.0.0.1:8000 --urls /tmp/l16a-urls.json --suite menu,bar --sizes 360x640
+node docs/paket-e/harness-l16a/e2e.cjs http://127.0.0.1:8000 --urls /tmp/l16a-urls.json --app . --suite tes,tes-miring,tes-desktop
+node docs/paket-e/harness-l16a/e2e.cjs http://127.0.0.1:8000 --urls /tmp/l16a-urls.json --app . --suite kunci --kunci post --detik 65   # layar terkunci 65 detik NYATA
 node docs/paket-e/harness-l16a/e2e.cjs http://127.0.0.1:8000 --urls /tmp/l16a-urls.json --out docs/paket-e/bukti-l16a --shots
 ```
 
 `--app <dir>` dibutuhkan untuk pemeriksaan yang mengubah data (mis. menekan Mark Complete): peserta lalu diatur ulang lewat
 `seed-l16a.php --reset`, yang harus bisa terhubung ke database yang SAMA dengan server (variabel `DB_*` dan `APP_ENV=local` di lingkungan).
 Tanpa `--app`, pemeriksaan itu dilewati dan dicetak sebagai `LEWAT`.
+
+Suite `tes`, `tes-miring`, `tes-desktop`, dan `kunci` MENGUBAH data peserta (mulai tes, menjawab, mengirim) lalu mengaturnya ulang; semuanya memerlukan `--app`
+dan lingkungan DB yang sama dengan server. Percobaan "sedang berjalan" (`david`, `eve`) dibuat 1 menit sebelum seeder dijalankan dan berbatas 30 menit, jadi
+suite ini mengaturnya ulang tepat sebelum dipakai. Suite `kunci` memakan sekitar 90 detik per target (`post`, `pre`, `kuis`).
 
 Keluaran: ringkasan per suite, daftar pemeriksaan yang GAGAL beserta angkanya, `hasil.json` dan tangkapan layar di `--out`
 (bawaan: `<dir sementara>/l16a-bukti`; bukti yang dikomit ada di `docs/paket-e/bukti-l16a/`). Kode keluar 1 bila ada yang gagal. `--verbose` mencetak juga yang lulus.
@@ -53,7 +59,11 @@ Keluaran: ringkasan per suite, daftar pemeriksaan yang GAGAL beserta angkanya, `
 | `menu` | idem | tertutup = di luar layar dan `inert`; terbuka dari kiri; dialog berlabel; fokus masuk ke panel; gulir latar terkunci (roda tidak menggeser halaman); pelajaran aktif tepat di tengah daftar; 48 kali Tab tidak keluar panel; Escape, sentuhan di latar, dan tombol X menutup dan fokus kembali ke tombol Materi; diperbesar ke 1100 px saat terbuka melepas kunci; isi panel lengkap |
 | `miring` | 640x360, 568x320 | header dan bar tidak sticky; video 16:9, tidak lebih tinggi dari layar, di tengah; terlihat 100% setelah digulir ke video; `allowfullscreen` tetap |
 | `putar` | 360x640 <-> 640x360 | simpul iframe/video sama, nol mutasi anak pembungkus, nol permintaan Livewire, nol navigasi bingkai setelah empat kali memutar |
-| `desktop` | 1440x900, 1280x800, 1024x768 | kerangka lama utuh (header 64 px statis, `body` overflow hidden, panel statis, tanpa tombol Materi, video 1022x575 di y=121 pada 1440); dengan `--banding <URL>`: selisih piksel dan rect kunci terhadap server kode SEBELUM harus 0 |
+| `tes` | 320x568, 360x640, 390x844 | tes berjalan (`posttest_jalan`, `pretest_jalan`): satu area gulir; muat ulang di tengah tes tidak memaksa gulir; ruang baca soal >= 440 px di 360x640 (380 di 320, 640 di 390); header 52 px; bar waktu 40 px menempel TEPAT di bawah header dan memuat sisa waktu + "n/12 terjawab"; bar kirim menempel di dasar tanpa celah; lebar pilihan >= 302 px; pilihan >= 48 px dan 16 px; bulatan 20x20 dan nomor 24x24; dialog konfirmasi menyebut jumlah soal kosong; server tetap menolak kirim dengan soal kosong dan pesannya terlihat di bar kirim. Layar awal (`posttest_awal`, `pretest_awal`): setelah Mulai kartu soal 1 terlihat di bawah bar waktu; sentuhan tampak terpilih < 100 ms pada jaringan yang ditunda 1500 ms; ganti jawaban; tanpa kedipan saat peralihan ke kelas dari server; tes 12 soal dikerjakan hanya dengan sentuhan sampai terkirim (0 sentuhan tertutup bar). `posttest_lulus`: grid perbandingan 1 kolom di < 400 px. Kuis: bar timer sticky 40 px di bawah header tanpa elemen fixed, judul tanpa "0 pertanyaan" |
+| `tes-miring` | 640x360 | header tidak sticky, bar waktu menempel di y=0, bar kirim tidak sticky, pilihan dapat disentuh |
+| `tes-desktop` | 1440x900, 1280x800, 1024x768 | bulatan 20x20, pilihan tetap 14 px, bar waktu bentuk lama, header 64 px statis; timer kuis tetap kartu melayang di kanan atas (16 px dari atas dan kanan) |
+| `kunci` | 360x640 | layar HP terkunci (seluruh JS dihentikan lewat CDP `Debugger.pause`) selama `--detik` (65) NYATA pada Post-Test, Pre-Test, dan kuis: JS benar-benar beku; sisa waktu yang tampil sesudah dibuka sama dengan sisa waktu seharusnya (selisih <= 2 dtk, dihitung dari waktu dinding); jawaban utuh di layar; sesudah satu siklus poll tetap benar; jawaban tersimpan di server (muat ulang) |
+| `desktop` | 1440x900, 1280x800, 1024x768 | kerangka lama utuh (header 64 px statis, `body` overflow hidden, panel statis, tanpa tombol Materi, video 1022x575 di y=121 pada 1440); dengan `--banding <URL>`: selisih piksel dan rect kunci terhadap server kode SEBELUM harus 0 untuk 25 halaman (pelajaran dan tes), kecuali yang diizinkan |
 
 ### Perbandingan desktop dengan kode sebelum perubahan
 
@@ -65,7 +75,10 @@ node docs/paket-e/harness-l16a/e2e.cjs http://127.0.0.1:8000 --urls /tmp/l16a-ur
 
 Kedua server harus memakai database yang sama (peserta dan waktu yang sama), supaya perbedaan hanya berasal dari kode. Jam hitung mundur, iframe,
 dan video disembunyikan, animasi dimatikan, dan pengambilan diulang sampai 3 kali sebelum dianggap berbeda (tepi bulat beranti-alias kadang beda
-beberapa piksel). Perbedaan yang disengaja didaftarkan dengan `--izinkan <kunci halaman>` dan harus dijelaskan di dokumen bagian itu.
+beberapa piksel). Perbedaan yang disengaja didaftarkan dengan `--izinkan <kunci halaman>` dan harus dijelaskan di dokumen bagian itu. Untuk L-16a (3.5):
+`--izinkan kuis_tanpa_batas,menu_lengkap,posttest_jalan,pretest_jalan`: judul kuis tidak lagi "0 pertanyaan" (dua halaman memuat kuis), dan bulatan
+pilihan Pre/Post-Test aktif kini bundar 20x20 (bukan gepeng 10-14 px) sehingga teks pilihan bergeser; semua rect kunci tetap identik. Teks
+sisa waktu disembunyikan pada tangkapan (berubah tiap detik).
 
 ## Catatan teknis
 
