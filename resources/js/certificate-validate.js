@@ -28,23 +28,27 @@ function certificatePdf() {
     let observer = null;
     let timer = null;
     let lastWidth = 0;
+    // Elemen akar x-data, diambil SEKALI di init(). `this.$el` TIDAK dapat dipakai di tempat lain: di dalam metode yang dipanggil dari
+    // handler anak (mis. @click="retry()" pada tombol) `$el` menunjuk tombol itu, bukan akarnya (url PDF hilang, lebar salah).
+    let root = null;
 
     return {
         loading: true,
         error: null,
 
         init() {
+            root = this.$el;
             this.load();
             if ('ResizeObserver' in window) {
                 observer = new ResizeObserver(() => {
                     clearTimeout(timer);
                     timer = setTimeout(() => {
-                        const w = Math.round(this.$el.clientWidth);
+                        const w = Math.round(root.clientWidth);
                         if (destroyed || !pdfPage || w === 0 || w === lastWidth) return;
                         this.draw();
                     }, 150);
                 });
-                observer.observe(this.$el);
+                observer.observe(root);
             }
         },
 
@@ -68,7 +72,7 @@ function certificatePdf() {
                 const lib = await loadPdfjs();
                 if (destroyed) return;
                 loadingTask?.destroy();
-                loadingTask = lib.getDocument({ url: this.$el.dataset.src, isEvalSupported: false });
+                loadingTask = lib.getDocument({ url: root.dataset.src, isEvalSupported: false });
                 const pdf = await loadingTask.promise;
                 pdfPage = await pdf.getPage(1);
                 if (destroyed) return;
@@ -87,8 +91,8 @@ function certificatePdf() {
                 renderTask?.cancel();
                 const canvas = this.$refs.canvas;
                 const base = pdfPage.getViewport({ scale: 1 });
-                lastWidth = Math.round(this.$el.clientWidth);
-                const avail = Math.max(this.$el.clientWidth - 48, 120); // p-6 kiri-kanan
+                lastWidth = Math.round(root.clientWidth);
+                const avail = Math.max(root.clientWidth - 48, 120); // p-6 kiri-kanan
                 const cssW = Math.min(avail, base.width * 2);
                 const cssH = cssW * base.height / base.width;
                 // Bitmap = ukuran CSS x devicePixelRatio (tidak lagi diperbesar browser = tidak buram di layar 2x/3x), dibatasi area canvas.
