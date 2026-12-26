@@ -190,6 +190,9 @@ Tes (`tests/Feature/Kelas/`, nama dan komentar Bahasa Indonesia, lulus di MariaD
 | `TesHpStrukturTest` | 36 (B; Pre dan Post-Test lewat data provider) | bulatan dan nomor `flex-shrink-0` (juga tinjauan), `ml-0 lg:ml-8`, pilihan 48 px dan 16 px, bar waktu dan `wire:poll` tetap, tes tanpa batas tanpa bar, bar kirim sticky tanpa celah, konfirmasi untuk 0/1/3 soal kosong, penolakan server tetap dan pesan di bar kirim, simpan otomatis dan penilaian tidak berubah, grid hasil, x-data akar konstan dan identik antar render dan antar kedua pemutar, `data-q`/`data-o`/`aria-pressed`, flag `mulai` dan `wire:key`, muat ulang dengan flag false, aturan `.opsi-*` di luar `@layer` |
 | `KuisHpStrukturTest` | 9 (B) | "0 pertanyaan" hilang dan jumlah sama di judul dan isi, pewaktu satu elemen sticky tanpa `fixed` polos, hanya pada kuis berbatas waktu, hitung mundur tidak berubah, kartu tanpa bingkai ganda |
 
+Suite penuh (`php artisan test`) pada komit `9387d6f` (satu-satunya selisih dengan komit yang memuat baris ini adalah dokumen ini): **MariaDB 10.11 dan MySQL 8.0.46 masing-masing
+6352 lulus (64165 asersi), 0 gagal.** Dasar `826df75`: 6273 lulus (63009 asersi); selisih = 79 tes baru (34 pelaksana A + 45 pelaksana B) dan 1156 asersi. Lama lari: 1080 detik (MariaDB), 1356 detik (MySQL 8), keduanya bersamaan.
+
 Pada kode sebelumnya (`826df75`) 35 dari 45 tes B gagal; 10 yang lulus memang penjaga perilaku yang tidak boleh berubah (hitung mundur, penilaian,
 simpan otomatis, konfirmasi tanpa soal kosong, jawaban kuis).
 
