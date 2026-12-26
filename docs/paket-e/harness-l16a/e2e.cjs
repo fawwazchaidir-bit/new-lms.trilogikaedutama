@@ -257,6 +257,17 @@ const PROBE = `(() => {
     return true;
   };
   P.hasilPantau = (n) => ({ tSentuh: window.__pantau.tSentuh, catatan: window.__pantau.per[n] || [] });
+  // Indeks pilihan pertama pada soal pertama yang BELUM terjawab (-1 bila semua terjawab).
+  P.indeksOpsiSoalKosong = () => {
+    const daftar = document.querySelector('[wire\\\\:key="soal-aktif"]');
+    const semua = [...document.querySelectorAll(SEL_OPSI)];
+    if (!daftar) return -1;
+    for (const k of daftar.children) {
+      const o = [...k.querySelectorAll(SEL_OPSI)];
+      if (o.length && !o.some((b) => b.getAttribute('aria-pressed') === 'true')) return semua.indexOf(o[0]);
+    }
+    return -1;
+  };
   // Indeks pilihan pertama tiap kartu soal (untuk menjawab satu pilihan per soal).
   P.indeksOpsiPertama = () => {
     const daftar = document.querySelector('[wire\\\\:key="soal-aktif"]');
@@ -761,13 +772,26 @@ async function suiteTes(env, lap) {
       const sisa = 12 - parseInt((/(\d+)\/12 soal dijawab/.exec(t.teksKirim || '') || [0, 0])[1], 10);
       lap.cek('tes', `${id}: dialog konfirmasi menyebut "${sisa} soal belum dijawab"`, pesan !== null && pesan.startsWith(`${sisa} soal belum dijawab.`), `pesan=${JSON.stringify(pesan)}`);
 
+      // Jawab satu soal lagi: teks dialog harus ikut diperbarui sesudah render ulang (wire:confirm dibaca ulang), bukan tertinggal di nilai awal.
+      const idx = await P(page, 'indeksOpsiSoalKosong');
+      const so = await P(page, 'siapkanSentuh', SEL_OPSI, idx, 0.5);
+      await page.touchscreen.tap(so.cx, so.cy);
+      await page.waitForFunction((n) => new RegExp(`${n}/12 soal dijawab`).test(document.body.innerText), 12 - sisa + 1, { timeout: 15000 }).catch(() => {});
+      await P(page, 'siapkanSentuh', SEL_KIRIM, 0, 0.9);
+      let pesan2 = null;
+      page.once('dialog', async (d) => { pesan2 = d.message(); await d.dismiss(); });
+      await page.touchscreen.tap(sk.cx, sk.cy);
+      await page.waitForTimeout(400);
+      const sisa2 = sisa - 1;
+      lap.cek('tes', `${id}: sesudah menjawab satu soal lagi dialog menyebut "${sisa2} soal belum dijawab" (teks ikut diperbarui)`, pesan2 !== null && pesan2.startsWith(`${sisa2} soal belum dijawab.`), `pesan=${JSON.stringify(pesan2)}`);
+
       // Kirim dengan soal kosong: server menolak (perilaku lama, tidak diubah); pesannya tampil di bar kirim (HP) supaya terlihat.
       page.once('dialog', (d) => d.accept());
       await page.touchscreen.tap(sk.cx, sk.cy);
       await page.waitForFunction(() => !!document.querySelector('[data-galat-kirim]'), null, { timeout: 8000 }).catch(() => {});
       const g = await P(page, 'tes');
       lap.cek('tes', `${id}: server tetap menolak kirim dengan soal kosong dan pesannya tampil di bar kirim (terlihat di layar)`,
-        g.galatKirim && /^Masih ada \d+ soal yang belum dijawab\.$/.test(g.galatKirim.teks) && g.galatKirim.y >= 0 && g.galatKirim.b <= g.H, JSON.stringify(g.galatKirim));
+        g.galatKirim && g.galatKirim.teks === `Masih ada ${sisa2} soal yang belum dijawab.` && g.galatKirim.y >= 0 && g.galatKirim.b <= g.H, JSON.stringify(g.galatKirim));
       const masihAktif = await page.evaluate(() => !!document.querySelector('button[wire\\:click^="selectOption"]'));
       lap.cek('tes', `${id}: percobaan tetap berjalan (tidak terkirim)`, masihAktif);
       const ge = L.galatBaru(galat);
