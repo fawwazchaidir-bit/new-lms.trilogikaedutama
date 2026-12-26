@@ -216,7 +216,7 @@ Diff 0 byte terhadap `df51886`: `routes/`, `database/`, `composer.*`, `phpunit.x
 
 **Uji mutasi** (salinan kode di luar repo, satu perubahan kecil per mutan, tes terkait dijalankan di MariaDB): 19 mutan untuk bagian indikator, semuanya **dibunuh** (membuang `markReceived()`; mencatat sebelum tanda tangan, untuk bukan-LMS, atau pada 404; membuang batas 60 detik; penanda masa depan tidak ditimpa; `Cache::forever` sebagai ganti berkas; `markReceived()` melempar; kotak kuning tanpa syarat lunas atau ambang 6 hari; lunas gratis, manual, atau sebelum penanda ikut dihitung; satuan waktu bergeser; zona UTC; teks diubah; baris waktu dihapus; indikator selalu `null`). Pelaksana webhook dan rekonsiliasi menjalankan uji mutasi sendiri (20 mutan, semuanya dibunuh).
 
-**Hasil suite penuh** (`php artisan test`, komit `4530d34`, PHP 8.3.6):
+**Hasil suite penuh pada putaran pertama** (`php artisan test`, komit `4530d34`, PHP 8.3.6; angka final sesudah perbaikan tinjauan ada di bagian 14):
 
 | Database | Lulus | Gagal | Asersi | Waktu |
 |---|---|---|---|---|
@@ -255,4 +255,13 @@ Sesudah komit `680b9af` dilakukan tinjauan terpisah (tiga lensa: keselamatan uan
 
 **Tidak diverifikasi (tetap)**: Midtrans sungguhan, cPanel, cron sungguhan, PHP 8.2 produksi, `CACHE_STORE`/`APP_TIMEZONE`/`LOG_LEVEL`/`MAIL_MAILER` produksi, SMTP sungguhan. Satu hal baru yang tidak diukur: perilaku `Cache::add` pada store `file` dan `database` di bawah banyak proses cron yang tumpang tindih (diasumsikan atomik, sama seperti penahan FMS).
 
-**Hasil uji sesudah perbaikan**: TBD_SUITE
+**Hasil uji sesudah perbaikan** (`php artisan test`, komit `4da8c94`, PHP 8.3.6, dua database dijalankan bersamaan pada DB dan storage terpisah):
+
+| Database | Lulus | Gagal | Asersi | Waktu |
+|---|---|---|---|---|
+| MariaDB 10.11 | **6793** | **0** | 74.590 | 1332,1 detik |
+| MySQL 8.0.46 | **6793** | **0** | 74.590 | 1637,7 detik |
+
+6793 = 6561 tes lama (tidak ada yang diubah) + 232 tes baru (195 pada putaran pertama + 37 dari perbaikan tinjauan). Satu putaran penuh sebelumnya pada komit `50f8f18` juga 6793 lulus dan 0 gagal di kedua database; komit `4da8c94` hanya menyederhanakan satu kunci penahan (mutan setara, lihat di bawah), mengganti nama satu tes, dan mengubah teks bantuan serta dokumen, dan seluruh suite dijalankan ulang sesudahnya. Komit sesudah `4da8c94` hanya mengubah dokumen ini; tes dokumen dijalankan ulang sesudahnya.
+
+**Audit mutasi atas perbaikan** (26 mutan pada kode baru, di salinan di luar repo, satu perubahan per mutan, tes terkait di MariaDB): 25 dibunuh, 1 selamat. Yang selamat, W04 (penahan "mirip kode LMS" digabung dengan penahan "diabaikan"), adalah mutan **setara**: kunci memakai hash `order_id` dan satu `order_id` selalu jatuh ke satu kelas saja, sehingga dua prefiks kunci tidak pernah bertabrakan. Kodenya disederhanakan menjadi satu prefiks (komit `4da8c94`). Mutan yang dibunuh mencakup: cache `null`, penahan email tanpa penerima, galat email `DITERAPKAN`, pelepasan penahan saat email gagal, penggabungan penahan log dan email, peringatan penerima tidak sah (dibalik dan tanpa penahan harian), urutan selalu naik dan selalu turun, temuan terpotong dibuang atau dikirim di dry-run, subjek dan judul email terpotong, awalan log mentah atau tanpa daftar putih, level `info` untuk yang mirip, regex tanpa huruf kecil atau tanpa `bdl`, zona waktu (dibuang atau ke UTC), dua kelas `min-w-0 break-words`, dan Gate `keuangan.lihat`.
