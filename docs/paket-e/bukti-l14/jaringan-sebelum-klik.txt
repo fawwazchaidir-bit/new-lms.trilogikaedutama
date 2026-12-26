@@ -1,0 +1,47 @@
+L-14 tahap Bukti: permintaan jaringan SEBELUM klik pemutar (Chromium, server 127.0.0.1, DB fixture). Host luar dipalsukan/diblokir oleh alat ukur;
+"font(dipalsukan)" = fonts.googleapis.com/gstatic.com (sudah ada sebelum L-14, usulan S10). Nol permintaan ke youtube/youtube-nocookie/google/meta di semua halaman.
+Pada kursus A (unggahan sampul): TEPAT SATU berkas sampul (poster-fixture.jpg) di 1440x900 dan di 390x844 (salinan yang tersembunyi tidak meminta apa pun).
+Kursus B (tanpa unggahan sampul): TEPAT SATU permintaan i.ytimg.com/vi/<id>/hqdefault.jpg (palsu) di kedua viewport. Kursus C1 (tanpa video): tanpa sampul/ytimg.
+
+A-1440x900: lokal=6 font(dipalsukan)=6 lainnya=[] ytimg/youtube/google/meta=[]
+     document /courses/professional-trainer
+     stylesheet /build/assets/app-BKsuXD4n.css
+     image /img/TE.png
+     image /storage/program/1/flyer/flyer-fixture-web.webp
+     script /build/assets/program-page-Bso76M32.js
+     image /storage/program/1/poster-fixture.jpg
+   konsol: []
+A-390x844: lokal=6 font(dipalsukan)=6 lainnya=[] ytimg/youtube/google/meta=[]
+     document /courses/professional-trainer
+     stylesheet /build/assets/app-BKsuXD4n.css
+     image /img/TE.png
+     image /storage/program/1/flyer/flyer-fixture-web.webp
+     script /build/assets/program-page-Bso76M32.js
+     image /storage/program/1/poster-fixture.jpg
+   konsol: []
+B-1440x900: lokal=4 font(dipalsukan)=6 lainnya=[('fake:ytimg', 'https://i.ytimg.com/vi/BvideoB1234/hqdefault.jpg')] ytimg/youtube/google/meta=['https://i.ytimg.com/vi/BvideoB1234/hqdefault.jpg']
+     document /courses/kelas-b-video-tanpa-flyer
+     stylesheet /build/assets/app-BKsuXD4n.css
+     image /img/TE.png
+     script /build/assets/program-page-Bso76M32.js
+   konsol: []
+B-390x844: lokal=4 font(dipalsukan)=6 lainnya=[('fake:ytimg', 'https://i.ytimg.com/vi/BvideoB1234/hqdefault.jpg')] ytimg/youtube/google/meta=['https://i.ytimg.com/vi/BvideoB1234/hqdefault.jpg']
+     document /courses/kelas-b-video-tanpa-flyer
+     stylesheet /build/assets/app-BKsuXD4n.css
+     image /img/TE.png
+     script /build/assets/program-page-Bso76M32.js
+   konsol: []
+C1-1440x900: lokal=5 font(dipalsukan)=6 lainnya=[] ytimg/youtube/google/meta=[]
+     document /courses/kelas-c1-tanpa-video-dengan-flyer
+     stylesheet /build/assets/app-BKsuXD4n.css
+     image /img/TE.png
+     image /storage/program/5/flyer/thumb-4fd98c58d7c6.webp
+     script /build/assets/program-page-Bso76M32.js
+   konsol: []
+C1-390x844: lokal=5 font(dipalsukan)=6 lainnya=[] ytimg/youtube/google/meta=[]
+     document /courses/kelas-c1-tanpa-video-dengan-flyer
+     stylesheet /build/assets/app-BKsuXD4n.css
+     image /img/TE.png
+     image /storage/program/5/flyer/thumb-4fd98c58d7c6.webp
+     script /build/assets/program-page-Bso76M32.js
+   konsol: []

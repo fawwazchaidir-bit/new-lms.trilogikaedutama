@@ -1,0 +1,35 @@
+php artisan program:posters terhadap DB fixture L-15 (lms_l15_b, MariaDB, storage sementara di luar repo). 5 kursus punya sampul unggahan LAMA (diunggah lewat kode
+produksi sebelum perintah ada, tanpa catatan salinan). Urutan yang direkomendasikan untuk pemilik setelah deploy: --dry-run, nyata, ulang (harus 'salinan baru 0').
+Berkas di storage: 26 sebelum; --dry-run: diff kosong (tidak ada berkas berubah).
+
+26
+--- dry-run
+[DRY-RUN] Hanya menghitung: tidak ada berkas ditulis dan tidak ada data diubah.
+  - l15-k8-trainer-sampul-berat (id 8): sampul 193 KB, 1280x720 -> WebP 1280px 95 KB, ponsel 640px 27 KB (perkiraan)
+  - l15-k10-trainer-sampul-foto-berat (id 10): sampul 195 KB, 1280x720 -> WebP 1280px 105 KB, ponsel 640px 45 KB (perkiraan)
+  - professional-trainer (id 13): sampul 193 KB, 1280x720 -> WebP 1280px 95 KB, ponsel 640px 27 KB (perkiraan)
+  - professional-trainer-mockup (id 14): sampul 193 KB, 1280x720 -> WebP 1280px 95 KB, ponsel 640px 27 KB (perkiraan)
+  - professional-trainer-potret (id 17): sampul 193 KB, 1280x720 -> WebP 1280px 95 KB, ponsel 640px 27 KB (perkiraan)
+
+Ringkasan (DRY-RUN): kursus bersampul diperiksa 5 | akan dibuat 5 | asli sudah cukup 0 | dilewati 0 | akan gagal 0
+dry-run: tidak ada berkas berubah
+--- nyata
+Membuat salinan WebP untuk sampul pratinjau unggahan yang belum punya salinan.
+  - l15-k8-trainer-sampul-berat (id 8): sampul 193 KB, 1280x720 -> WebP 1280px 95 KB, ponsel 640px 27 KB
+  - l15-k10-trainer-sampul-foto-berat (id 10): sampul 195 KB, 1280x720 -> WebP 1280px 105 KB, ponsel 640px 45 KB
+  - professional-trainer (id 13): sampul 193 KB, 1280x720 -> WebP 1280px 95 KB, ponsel 640px 27 KB
+  - professional-trainer-mockup (id 14): sampul 193 KB, 1280x720 -> WebP 1280px 95 KB, ponsel 640px 27 KB
+  - professional-trainer-potret (id 17): sampul 193 KB, 1280x720 -> WebP 1280px 95 KB, ponsel 640px 27 KB
+
+Ringkasan: kursus bersampul diperiksa 5 | salinan baru 5 | asli sudah cukup 0 | dilewati 0 | gagal 0
+--- ulang
+Membuat salinan WebP untuk sampul pratinjau unggahan yang belum punya salinan.
+  - l15-k8-trainer-sampul-berat (id 8): dilewati (sudah ada salinan)
+  - l15-k10-trainer-sampul-foto-berat (id 10): dilewati (sudah ada salinan)
+  - professional-trainer (id 13): dilewati (sudah ada salinan)
+  - professional-trainer-mockup (id 14): dilewati (sudah ada salinan)
+  - professional-trainer-potret (id 17): dilewati (sudah ada salinan)
+
+Ringkasan: kursus bersampul diperiksa 5 | salinan baru 0 | asli sudah cukup 0 | dilewati 5 | gagal 0
+
+Catatan: K10 (foto berderau sintetis) menghasilkan WebP 1280 px 105 KB, di atas 100 KB: kualitas dibiarkan tetap 80 sesuai instruksi (usulan S27, bawaan TIDAK).

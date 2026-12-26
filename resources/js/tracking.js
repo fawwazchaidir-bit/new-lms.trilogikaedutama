@@ -16,7 +16,11 @@ document.addEventListener('click', (event) => {
     if (!el) return;
 
     window.dispatchEvent(new CustomEvent('program:track', {
-        detail: { event: el.getAttribute('data-track'), source: el.getAttribute('data-track-source') || null },
+        detail: {
+            event: el.getAttribute('data-track'),
+            source: el.getAttribute('data-track-source') || null,
+            title: el.getAttribute('data-track-title') || null, // judul video untuk event 'preview_play' (L-14)
+        },
     }));
 });
 
@@ -67,6 +71,14 @@ if (cfg && (metaId || ga4Id || adsId)) {
         eventId ? window.fbq('track', name, params, { eventID: eventId }) : window.fbq('track', name, params);
     };
 
+    // Event kustom (bukan e-commerce standar), mis. PreviewPlay. Tanpa persetujuan tidak ada panggilan sama sekali: skrip sudah dimuat
+    // (metaLoaded) DAN persetujuan SAAT INI masih 'granted'. Syarat kedua menutup pengunjung yang menarik persetujuan di halaman yang
+    // sama (tautan "Cookie", lalu "Tolak"): skrip yang sudah dimuat tidak dibongkar, tetapi event baru tidak lagi terkirim (tinjauan F1).
+    const metaTrackCustom = (name, params = {}) => {
+        if (!metaLoaded || readConsent() !== 'granted' || typeof window.fbq !== 'function') return;
+        window.fbq('trackCustom', name, params);
+    };
+
     const loadMeta = () => {
         if (!metaId || metaLoaded) return;
         metaLoaded = true;
@@ -88,6 +100,13 @@ if (cfg && (metaId || ga4Id || adsId)) {
     const gtagEvent = (name, extra = {}) => {
         if (!googleLoaded || typeof window.gtag !== 'function') return;
         window.gtag('event', name, { currency: 'IDR', value: cfg.product ? cfg.product.value : 0, items: items(), ...extra });
+    };
+
+    // Event GA4 polos: tanpa currency/value/items karena bukan e-commerce (mis. video_start). Guard sama dengan metaTrackCustom:
+    // skrip sudah dimuat (googleLoaded) DAN persetujuan saat ini 'granted' (tinjauan F1).
+    const gtagPlain = (name, params = {}) => {
+        if (!googleLoaded || readConsent() !== 'granted' || typeof window.gtag !== 'function') return;
+        window.gtag('event', name, params);
     };
 
     const loadGoogle = () => {
@@ -125,6 +144,13 @@ if (cfg && (metaId || ga4Id || adsId)) {
         if (kind === 'initiate_checkout') { metaTrack('InitiateCheckout', productParams()); gtagEvent('begin_checkout'); }
         else if (kind === 'contact') metaTrack('Contact');
         else if (kind === 'add_payment_info') { metaTrack('AddPaymentInfo', productParams()); gtagEvent('add_payment_info'); }
+        else if (kind === 'preview_play') {
+            // L-14 (U4): video pratinjau diputar. Hanya id kursus dan judul video; tanpa data pribadi, nilai, atau mata uang, dan tanpa
+            // CAPI (tidak ada panggilan server). metaTrackCustom/gtagPlain diam bila persetujuan belum diberikan atau sudah ditarik.
+            const ids = cfg.product ? cfg.product.ids : [];
+            metaTrackCustom('PreviewPlay', { content_ids: ids });
+            gtagPlain('video_start', { video_title: String(event.detail.title || '').slice(0, 100), course_id: ids[0] || '' });
+        }
     });
 
     const current = readConsent();

@@ -1,0 +1,18 @@
+Jumlah kueri basis data (alat: tools/querycount.php, di luar repo; DB fixture L-15, MariaDB; kursus fixture K1 sampai K8 dan A2). SEBELUM = 9cdaef5, SESUDAH = HEAD L-15.
+
+Halaman publik (tidak berubah):
+  ProgramPage::resolvePreview()  (hasilnya properti $preview, dihitung di konstruktor)     sebelum        sesudah
+    perkenalan sah (K2), tanpa pratinjau (K4, K6), pratinjau PDF                              0 kueri        0 kueri
+    satu kandidat video YouTube (K1, K3, K5, K8, A2)                                          1 kueri        1 kueri
+    dua kandidat (K7: video unggahan dibaca lebih dulu, lalu YouTube)                         2 kueri        2 kueri
+  new ProgramPage(): K2 = 1, K1/K3/K5/K8/A2 = 2, K7 = 3 (1 kueri dasar + resolvePreview)       sama           sama
+  Penyebab 1 kueri per kandidat: halaman publik tidak memuat kolom `content` pelajaran; satu kueri `select content from lessons where id = ?` per kandidat (perilaku lama, dibekukan oleh tes kesetaraan).
+
+Admin (komponen Livewire, mount + render, sebagai admin):
+  Kurikulum (CourseCurriculum) K1, K2, K3, K7, K8, A                                        3 kueri        3 kueri   (kotak keterangan dan lencana 0 kueri tambahan: dihitung dari relasi modules.lessons yang sudah dimuat)
+  Kurikulum, halaman penuh HTTP 200 (+ layout dan middleware)                               6 kueri        6 kueri
+  Isi program (CourseProgramContent) K1, K2, K3, K7, K8, A                                  1 kueri        3 kueri   (+2: modul dan HANYA pelajaran video bertanda pratinjau, untuk status Video perkenalan)
+  ProgramPage::sumberPratinjau() dipanggil sendiri (tanpa relasi yang sudah dimuat)         -              2 kueri   (modul + pelajaran video bertanda pratinjau; di Kurikulum 0 karena relasi dipakai ulang)
+  Admin sengaja TIDAK memakai `new ProgramPage` (konstruktornya menjalankan promo, FAQ, dan klaim: 34 kueri pada kursus 30 modul).
+
+Keluaran mentah: querycount sebelum (9cdaef5) dan sesudah (HEAD) di scratchpad sesi; angka di atas disalin apa adanya.
