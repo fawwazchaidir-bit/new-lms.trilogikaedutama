@@ -500,7 +500,7 @@
                                                                                 'bg-emerald-500 text-white shadow-emerald-500/20': currentQuestion !== {{ $index }} && isAnswered({{ $question->id }}),
                                                                                 'bg-white dark:bg-gray-800 text-gray-500 border border-gray-200 dark:border-gray-600 hover:border-indigo-300': currentQuestion !== {{ $index }} && !isAnswered({{ $question->id }})
                                                                             }"
-                                    class="flex-shrink-0 w-10 h-10 rounded-xl font-bold text-sm transition-all duration-200 flex items-center justify-center snap-center hover:-translate-y-0.5">
+                                    class="flex-shrink-0 w-10 h-10 rounded-xl font-bold text-sm transition-all duration-200 flex items-center justify-center snap-center hover:-translate-y-0.5 max-lg:scroll-mt-[calc(var(--kelas-header)+3.5rem)]">
                                     {{ $index + 1 }}
 
                                     <!-- Status Dot -->
@@ -535,7 +535,7 @@
                                 :class="answers[{{ $question->id }}] == {{ $option->id }} 
                                                                                                 ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20 ring-2 ring-indigo-600' 
                                                                                                 : 'border-gray-200 dark:border-gray-600 hover:border-indigo-300 hover:bg-gray-50'"
-                                class="flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all duration-150">
+                                class="flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all duration-150 max-lg:scroll-mt-[calc(var(--kelas-header)+3.5rem)]">
                                 <span
                                     :class="answers[{{ $question->id }}] == {{ $option->id }} 
                                                                                                     ? 'bg-indigo-600 text-white scale-110' 
@@ -551,11 +551,14 @@
             @endforeach
 
             <!-- Navigation Buttons -->
-            <div class="flex items-center justify-between mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+            {{-- L-16a: di 320 px kartu tanpa padding (baris 288 px); Sebelumnya (162) + Selanjutnya (157) = 319 px melebarkan dokumen 16 px. Di bawah sm
+                 padding dan jarak ikon-teks dikecilkan (total ~279 px) dan tombol boleh menyusut; di bawah 360 px padding diperkecil lagi supaya
+                 "Submit Quiz" tetap satu baris di soal terakhir; dari sm ke atas tidak berubah. --}}
+            <div class="flex items-center justify-between max-sm:gap-2 max-[359px]:gap-1 mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <button @click="prevQuestion()" :disabled="currentQuestion === 0"
                     :class="currentQuestion === 0 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-100'"
-                    class="flex items-center gap-2 px-5 py-3 rounded-xl text-gray-700 dark:text-gray-300 font-medium transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="flex items-center gap-2 px-5 py-3 max-sm:gap-1 max-sm:px-3 max-[359px]:px-2 min-w-0 rounded-xl text-gray-700 dark:text-gray-300 font-medium transition">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                     </svg>
                     Sebelumnya
@@ -563,9 +566,9 @@
 
                 <template x-if="currentQuestion < totalQuestions - 1">
                     <button @click="nextQuestion()"
-                        class="flex items-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/20">
+                        class="flex items-center gap-2 px-5 py-3 max-sm:gap-1 max-sm:px-3 max-[359px]:px-2 min-w-0 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/20">
                         Selanjutnya
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                         </svg>
                     </button>
@@ -574,7 +577,7 @@
                 <template x-if="currentQuestion === totalQuestions - 1">
                     <button type="button" @click="submit()" wire:loading.attr="disabled" wire:target="submitQuiz" :disabled="submitting || answeredCount < totalQuestions"
                         :class="(submitting || answeredCount < totalQuestions) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-700'"
-                        class="flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold transition shadow-lg shadow-emerald-500/20">
+                        class="flex items-center gap-2 px-6 py-3 max-sm:px-3 max-[359px]:px-2 min-w-0 bg-emerald-600 text-white rounded-xl font-bold transition shadow-lg shadow-emerald-500/20">
                         <span x-show="!submitting" class="flex items-center gap-2">
                             <span wire:loading.remove wire:target="submitQuiz">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -228,6 +228,25 @@ class TesHpStrukturTest extends TestCase
         $this->assertCount(3, $kartuSoal);
     }
 
+    #[DataProvider('jenisTes')]
+    public function test_pilihan_tidak_berhenti_di_balik_header_bar_waktu_atau_bar_kirim_saat_difokus_papan_ketik(string $jenis): void
+    {
+        // Fokus (Tab, pembaca layar) menggulir elemen ke tepi layar; tanpa scroll-margin 8 dari 30 pilihan berhenti TEPAT di bawah bar kirim
+        // (81 px) atau di bawah header + bar waktu (92 px). Jarak atas mengikuti kartu soal: 3,5 rem bila ada bar waktu, 1 rem bila tidak.
+        foreach ([[30, '3.5rem'], [null, '1rem']] as [$menit, $jarakAtas]) {
+            [, $tes, $peserta] = $this->tesDenganPeserta($jenis, $menit === null ? [] : ['duration_minutes' => $menit]);
+            $xp = $this->domKelas($this->pemainAktif($jenis, $peserta, $tes)->html());
+
+            $opsi = $xp->query($this->denganAtribut('button', 'wire:click', 'selectOption'));
+            $this->assertSame(9, $opsi->length);
+            foreach ($opsi as $e) {
+                $token = $this->tokenKelas($e);
+                $this->assertContains("max-lg:scroll-mt-[calc(var(--kelas-header)+{$jarakAtas})]", $token, 'Pilihan berhenti di balik header (dan bar waktu) yang menempel.');
+                $this->assertContains('max-lg:scroll-mb-36', $token, 'Pilihan berhenti di balik bar kirim yang menempel di dasar (81 px; 109 px bila pesan galat penolakan tampil di bar).');
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- bar waktu
 
     #[DataProvider('jenisTes')]
@@ -355,17 +374,31 @@ class TesHpStrukturTest extends TestCase
     }
 
     #[DataProvider('jumlahKosong')]
-    public function test_konfirmasi_kirim_menyebut_jumlah_soal_kosong(string $jenis, int $terjawab): void
+    public function test_konfirmasi_kirim_menyebut_jumlah_soal_kosong_dan_jujur_bahwa_server_menolak(string $jenis, int $terjawab): void
     {
-        [, $tes, $peserta] = $this->tesDenganPeserta($jenis);
-        $pemain = $this->pemainAktif($jenis, $peserta, $tes);
-        $this->jawabSebagian($pemain, $terjawab);
-        $xp = $this->domKelas($pemain->html());
+        foreach ([null, 30] as $menit) {
+            [, $tes, $peserta] = $this->tesDenganPeserta($jenis, $menit === null ? [] : ['duration_minutes' => $menit]);
+            $pemain = $this->pemainAktif($jenis, $peserta, $tes);
+            $this->jawabSebagian($pemain, $terjawab);
+            $xp = $this->domKelas($pemain->html());
 
-        $konfirmasi = $this->atribut($this->satu($xp, $this->denganAtribut('button', 'wire:click', $this->kirimMetode($jenis))), 'wire:confirm');
-        $kosong = 3 - $terjawab;
-        $akhiran = $jenis === 'pre' ? 'Yakin ingin submit? Pre-Test hanya bisa dikerjakan 1 kali.' : 'Yakin ingin submit? Jawaban tidak dapat diubah setelah submit.';
-        $this->assertSame(($kosong > 0 ? "{$kosong} soal belum dijawab. " : '').$akhiran, $konfirmasi);
+            $konfirmasi = $this->atribut($this->satu($xp, $this->denganAtribut('button', 'wire:click', $this->kirimMetode($jenis))), 'wire:confirm');
+            $kosong = 3 - $terjawab;
+            if ($kosong === 0) {
+                // Semua terjawab: konfirmasi lama utuh (kalimat peringatan tidak berubah).
+                $akhiran = $jenis === 'pre' ? 'Yakin ingin submit? Pre-Test hanya bisa dikerjakan 1 kali.' : 'Yakin ingin submit? Jawaban tidak dapat diubah setelah submit.';
+                $this->assertSame($akhiran, $konfirmasi);
+
+                continue;
+            }
+
+            // Ada soal kosong: server MENOLAK kirim selama waktu masih ada (PostTestPlayer/PreTestPlayer::submit*), jadi dialog tidak boleh
+            // mengajak "Yakin ingin submit?" untuk pengiriman yang pasti ditolak. Ia menyebut jumlahnya dan syarat sebenarnya; tes tanpa batas
+            // waktu tidak punya "waktu" yang bisa habis, jadi kalimat syaratnya lebih pendek.
+            $syarat = $menit === null ? 'Tes baru bisa dikirim setelah semua soal terjawab.' : 'Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.';
+            $this->assertSame("{$kosong} soal belum dijawab. {$syarat}", $konfirmasi);
+            $this->assertStringNotContainsString('Yakin ingin submit', $konfirmasi);
+        }
     }
 
     #[DataProvider('jenisTes')]
@@ -417,7 +450,7 @@ class TesHpStrukturTest extends TestCase
 
     // ---------------------------------------------------------------- perbandingan hasil
 
-    public function test_grid_perbandingan_hasil_satu_kolom_di_bawah_400px(): void
+    public function test_grid_perbandingan_hasil_satu_kolom_di_bawah_480px(): void
     {
         [$course, $tes, $peserta] = $this->tesDenganPeserta('post');
         $pre = $this->makeTest($course, 'pre_test', 1);
@@ -432,8 +465,10 @@ class TesHpStrukturTest extends TestCase
         $grid = $this->satu($xp, $this->berkelas('gap-4', 'div').'[.//*[contains(., "Peningkatan")]]');
         $token = $this->tokenKelas($grid);
         $this->assertContains('grid-cols-1', $token);
-        $this->assertContains('min-[400px]:grid-cols-3', $token);
-        $this->assertNotContains('grid-cols-3', $token, 'Tiga kolom polos membuat angka sempit di layar < 400 px.');
+        // Ambang 480 px (bukan 400): di 412 px (lebar HP yang paling umum) tiap kotak hanya 99 px dan angka 87 px meluber dari kotaknya.
+        $this->assertContains('min-[480px]:grid-cols-3', $token);
+        $this->assertNotContains('min-[400px]:grid-cols-3', $token);
+        $this->assertNotContains('grid-cols-3', $token, 'Tiga kolom polos membuat angka sempit di layar sempit.');
         $this->assertCount(3, $xp->query('./div', $grid), 'Pre-Test, Post-Test, dan Peningkatan tetap ada.');
     }
 

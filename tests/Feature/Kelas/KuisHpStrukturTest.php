@@ -212,6 +212,60 @@ class KuisHpStrukturTest extends TestCase
         }
     }
 
+    // ---------------------------------------------------------------- baris navigasi di layar 320 px
+
+    public function test_baris_navigasi_kuis_muat_di_layar_320_px_tanpa_melebarkan_dokumen(): void
+    {
+        $lesson = $this->makeQuizLesson($this->course, 3, ['quiz_time_limit' => 10]);
+        $xp = $this->domKelas($this->pemain($lesson)->call('startQuiz')->html());
+
+        // Kartu kuis kini tanpa padding di HP (lebar baris 288 px di 320 px). Sebelumnya (162 px) + Selanjutnya (157 px) = 319 px sehingga
+        // dokumen melebar 16 px (scrollWidth 336 > 320) dan halaman bisa digeser ke samping. Di bawah sm tombol diringkas: padding dan jarak
+        // ikon-teks dikecilkan, dan kedua tombol boleh menyusut (min-w-0) bila jenis huruf perangkat lebih lebar dari perkiraan.
+        $baris = $this->satu($xp, '//div[.//button[contains(normalize-space(.), "Sebelumnya")]][contains(concat(" ", normalize-space(@class), " "), " border-t ")]');
+        $tokenBaris = $this->tokenKelas($baris);
+        foreach (['flex', 'items-center', 'justify-between', 'max-sm:gap-2', 'max-[359px]:gap-1'] as $t) {
+            $this->assertContains($t, $tokenBaris, "Baris navigasi kuis kehilangan `{$t}`.");
+        }
+
+        $tombol = [
+            'Sebelumnya' => $this->satu($xp, '//button[contains(normalize-space(.), "Sebelumnya")]'),
+            'Selanjutnya' => $this->satu($xp, '//button[contains(normalize-space(.), "Selanjutnya")]'),
+        ];
+        foreach ($tombol as $nama => $e) {
+            $token = $this->tokenKelas($e);
+            foreach (['max-sm:px-3', 'max-sm:gap-1', 'max-[359px]:px-2', 'min-w-0', 'px-5', 'gap-2'] as $t) {
+                $this->assertContains($t, $token, "Tombol {$nama} kehilangan `{$t}` (px-5 dan gap-2 tetap untuk sm ke atas).");
+            }
+        }
+
+        // Soal terakhir: Sebelumnya + Submit Quiz. Tanpa ini Submit Quiz menyusut dan teksnya membungkus (tombol setinggi 72 px di 320 px);
+        // di bawah 360 px padding diperkecil lagi (Inter 16 px: 142 + 152 + 8 = 302 px > 288 px dengan px-3, 282 px dengan px-2).
+        $kirim = $this->tokenKelas($this->satu($xp, '//button[contains(normalize-space(.), "Submit Quiz")]'));
+        foreach (['px-6', 'max-sm:px-3', 'max-[359px]:px-2', 'min-w-0'] as $t) {
+            $this->assertContains($t, $kirim, "Tombol Submit Quiz kehilangan `{$t}`.");
+        }
+    }
+
+    public function test_kotak_nomor_dan_pilihan_kuis_tidak_berhenti_di_balik_header_dan_bar_waktu(): void
+    {
+        $lesson = $this->makeQuizLesson($this->course, 3, ['quiz_time_limit' => 10]);
+        $xp = $this->domKelas($this->pemain($lesson)->call('startQuiz')->html());
+
+        // scrollIntoView({block: 'nearest'}) pada kotak nomor aktif dan fokus papan ketik pada pilihan menggulir ke tepi layar; header (52 px)
+        // dan bar waktu (40 px) menempel di atas, jadi kotak nomor dan "Soal x / N" tertutup bila tidak ada scroll-margin.
+        $nomor = $xp->query('//button[contains(@class, "snap-center")]');   // kotak nomor (atribut @click tidak selamat dari parser libxml)
+        $this->assertSame(3, $nomor->length);
+        foreach ($nomor as $e) {
+            $this->assertContains('max-lg:scroll-mt-[calc(var(--kelas-header)+3.5rem)]', $this->tokenKelas($e));
+        }
+        $pilihan = $xp->query('//button[contains(@class, "border-2") and contains(@class, "rounded-xl")]');   // pilihan jawaban
+        $this->assertSame(9, $pilihan->length);
+        foreach ($pilihan as $e) {
+            $this->assertContains('max-lg:scroll-mt-[calc(var(--kelas-header)+3.5rem)]', $this->tokenKelas($e));
+        }
+    }
+
     public function test_perilaku_kuis_tidak_berubah_jawaban_hanya_lewat_selectOption_dan_dinilai_server(): void
     {
         $lesson = $this->makeQuizLesson($this->course, 3, ['quiz_time_limit' => 10]);

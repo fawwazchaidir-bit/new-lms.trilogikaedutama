@@ -131,7 +131,7 @@
                     </svg>
                     Perbandingan Hasil Belajar
                 </h4>
-                <div class="grid grid-cols-1 min-[400px]:grid-cols-3 gap-4 text-center">
+                <div class="grid grid-cols-1 min-[480px]:grid-cols-3 gap-4 text-center">
                     <!-- Pre-Test -->
                     <div class="bg-white rounded-lg p-4 shadow-sm">
                         <p class="text-xs text-gray-500 mb-1">Pre-Test</p>
@@ -288,7 +288,7 @@
                             <button wire:click="selectOption({{ $question->id }}, {{ $option->id }})" type="button"
                                 data-q="{{ $question->id }}" data-o="{{ $option->id }}" @click="p[$el.dataset.q] = Number($el.dataset.o)" :class="kelas($el)"
                                 aria-pressed="{{ ($answers[$question->id] ?? null) == $option->id ? 'true' : 'false' }}"
-                                class="flex items-center gap-2 p-3 rounded-lg text-sm text-left transition max-lg:min-h-[48px] max-lg:text-[16px]
+                                class="flex items-center gap-2 p-3 rounded-lg text-sm text-left transition max-lg:min-h-[48px] max-lg:text-[16px] {{ $remainingSeconds !== null ? 'max-lg:scroll-mt-[calc(var(--kelas-header)+3.5rem)]' : 'max-lg:scroll-mt-[calc(var(--kelas-header)+1rem)]' }} max-lg:scroll-mb-36
                                                 {{ ($answers[$question->id] ?? null) == $option->id
                             ? 'bg-indigo-100 border-2 border-indigo-500 text-indigo-800'
                             : 'bg-gray-50 border border-gray-200 hover:border-indigo-300 text-gray-700' }}">
@@ -320,7 +320,7 @@
                     {{ $answered }}/{{ $questions->count() }} soal dijawab
                 </div>
                 <button wire:click="submitPostTest"
-                    wire:confirm="{{ $kosong > 0 ? $kosong.' soal belum dijawab. ' : '' }}Yakin ingin submit? Jawaban tidak dapat diubah setelah submit."
+                    wire:confirm="{{ $kosong > 0 ? $kosong.' soal belum dijawab. '.($remainingSeconds !== null ? 'Selama waktu masih ada, tes' : 'Tes').' baru bisa dikirim setelah semua soal terjawab.' : 'Yakin ingin submit? Jawaban tidak dapat diubah setelah submit.' }}"
                     class="px-6 py-3 max-lg:px-4 max-lg:whitespace-nowrap bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     Submit Post-Test
                 </button>
