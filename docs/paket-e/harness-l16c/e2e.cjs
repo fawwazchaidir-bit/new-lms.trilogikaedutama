@@ -163,9 +163,12 @@ async function kelompokA(browser) {
             const gambar = await ukurPreloader(url, peran, tahanGambar(6000));
             check(`A2 ${nama}: semua gambar ditahan 6 dtk, preloader tetap hilang < 1,2 dtk (dulu menunggu load = 6,6 dtk)`, gambar.removed !== null && gambar.removed < 1200 && (gambar.load === null || gambar.removed < gambar.load), `hilang ${gambar.removed} ms, DCL ${gambar.dcl} ms, load ${gambar.load}`);
         }
-        const js = await ukurPreloader('/dashboard', 'student', tahanJs(4000));
-        // DCL tertunda 4 dtk (skrip modul app.js ditahan): batas 1,5 dtk + transisi 0,6 dtk + sedikit kelonggaran.
-        check('A2 DCL tertunda 4 dtk: preloader hilang paling lama 1,5 dtk + 0,6 dtk transisi (<= 2,6 dtk)', js.removed !== null && js.removed >= 1500 && js.removed <= 2600, `hilang ${js.removed} ms, DCL ${js.dcl} ms`);
+        // DCL tertunda 4 dtk (skrip modul app.js ditahan): batas 1,5 dtk + transisi 0,6 dtk + sedikit kelonggaran. Di layout user DAN admin (survivor mutasi L5:
+        // batas 1,5 dtk hanya diuji di layouts/user); layouts/app memakai skrip yang sama dan dijaga tes PHPUnit.
+        for (const [nama, url, peran] of [['layouts/user', '/dashboard', 'student'], ['layouts/admin', '/admin/dashboard', 'admin']]) {
+            const js = await ukurPreloader(url, peran, tahanJs(4000));
+            check(`A2 ${nama}: DCL tertunda 4 dtk, preloader hilang paling lama 1,5 dtk + 0,6 dtk transisi (<= 2,6 dtk)`, js.removed !== null && js.removed >= 1500 && js.removed <= 2600, `hilang ${js.removed} ms, DCL ${js.dcl} ms`);
+        }
         // Tanpa JavaScript preloader tidak akan pernah dihilangkan skrip; <noscript> menyembunyikannya (harus menang atas #preloader { display: flex }).
         {
             const ctx = await konteks(browser, 360, 640, { js: false });
@@ -248,7 +251,9 @@ async function kelompokA(browser) {
     console.log('\n# A5 dashboard peserta: kartu Program aktif di layar pertama HP, tidak ada isi yang hilang');
     {
         const ISI = ['Halo,', 'Dashboard siswa', 'Jam belajar', 'Progres rata-rata', 'Jelajahi program baru', 'Lihat program yang selesai', 'Buka pusat bantuan', 'Belajar sekarang', 'Tambah program', 'Langkah berikutnya', 'Aksi cepat', 'Riwayat belajar', 'Lanjutkan belajar'];
-        for (const [w, h, maksY, minLihat] of [[360, 640, 340, 100], [390, 844, 340, 100], [640, 360, 300, 40]]) {
+        // Kartu "Program aktif" kini DI BAWAH kartu ringkas "Kelas prioritas" (tinjauan butir 6), jadi cukup dimulai di dalam layar pertama portrait
+        // (dulu y=763 di 360x640; awal HEAD-1: y=323). Tombol belajarnya sendiri dijamin oleh kartu ringkas (di bawah).
+        for (const [w, h, maksY, minLihat] of [[360, 640, 600, 30], [390, 844, 600, 100], [640, 360, 520, -200]]) {
             const { ctx, page } = await buka(browser, '/dashboard', { w, h, peran: 'student' });
             const m = await page.evaluate(() => {
                 const a = document.querySelector('#program-aktif');
@@ -257,21 +262,39 @@ async function kelompokA(browser) {
                 const main = document.querySelector('main');
                 return { atas: Math.round(r.top), tinggiLayar: innerHeight, lebarDoc: doc.scrollWidth, lebar: innerWidth, teks: document.body.textContent.replace(/\s+/g, ' '), header: getComputedStyle(document.querySelector('main header')).display };
             });
-            check(`A5 ${w}x${h}: #program-aktif dimulai di y <= ${maksY} px dan minimal ${minLihat} px-nya terlihat di layar pertama (dulu 763 px di 360x640)`, m.atas <= maksY && m.atas <= m.tinggiLayar - minLihat, `y=${m.atas}, layar ${m.tinggiLayar}`);
+            check(`A5 ${w}x${h}: #program-aktif dimulai di y <= ${maksY} px (dulu 763 px di 360x640)${minLihat > 0 ? ` dan minimal ${minLihat} px-nya terlihat di layar pertama` : ''}`, m.atas <= maksY && (minLihat <= 0 || m.atas <= m.tinggiLayar - minLihat), `y=${m.atas}, layar ${m.tinggiLayar}`);
             check(`A5 ${w}x${h}: <header> menjadi display: contents di HP`, m.header === 'contents', m.header);
             check(`A5 ${w}x${h}: tidak ada gulir mendatar`, m.lebarDoc <= m.lebar, `${m.lebarDoc}/${m.lebar}`);
             const hilang = ISI.filter((t) => !m.teks.includes(t));
             check(`A5 ${w}x${h}: seluruh isi dashboard masih ada`, hilang.length === 0, hilang.join(','));
             await ctx.close();
         }
-        // Urutan visual di HP: sapaan -> Program aktif -> kotak angka -> tombol -> Program selesai.
+        // Kartu ringkas "Kelas prioritas" (tinjauan butir 6): tombol belajar TERLIHAT PENUH di layar pertama HP portrait; hanya di bawah md.
+        for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) {
+            const { ctx, page } = await buka(browser, '/dashboard', { w, h, peran: 'student' });
+            const m = await page.evaluate(() => {
+                const k = document.querySelector('[data-kelas-ringkas]'); const a = k && k.querySelector('a');
+                if (!a) return null; const r = a.getBoundingClientRect(); const rk = k.getBoundingClientRect();
+                return { atas: Math.round(r.top), bawah: Math.round(r.bottom), tinggi: Math.round(r.height), kartuAtas: Math.round(rk.top), teks: a.textContent.trim(), tinggiLayar: innerHeight, href: a.getAttribute('href') };
+            });
+            check(`A5 ${w}x${h}: tombol kartu "Kelas prioritas" terlihat PENUH di layar pertama (y ${m && m.atas}-${m && m.bawah} <= ${h})`, !!m && m.atas >= 0 && m.bawah <= h, JSON.stringify(m));
+            check(`A5 ${w}x${h}: tombol kartu ringkas >= 44 px, teks "Lanjutkan kelas", menuju kelas`, !!m && m.tinggi >= 44 && m.teks === 'Lanjutkan kelas' && /\/courses\/[^/]+\/learn$/.test(m.href), JSON.stringify(m));
+            await ctx.close();
+        }
+        for (const [w, h] of [[768, 1024], [1024, 768], [1440, 900]]) {
+            const { ctx, page } = await buka(browser, '/dashboard', { w, h, peran: 'student' });
+            const d = await page.evaluate(() => { const k = document.querySelector('[data-kelas-ringkas]'); return k ? getComputedStyle(k).display : 'tidak ada'; });
+            check(`A5 ${w}x${h}: kartu ringkas disembunyikan dari md ke atas (display: none)`, d === 'none', d);
+            await ctx.close();
+        }
+        // Urutan visual di HP: sapaan -> kartu ringkas -> Program aktif -> kotak angka -> tombol -> Program selesai.
         {
             const { ctx, page } = await buka(browser, '/dashboard', { w: 390, h: 844, peran: 'student' });
             const y = await page.evaluate(() => {
                 const t = (s) => { const e = document.evaluate(s, document, null, 9, null).singleNodeValue; return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; };
-                return { sapaan: t('//h1'), aktif: t('//*[@id="program-aktif"]'), angka: t('//p[normalize-space()="Jam belajar"]'), tombol: t('//a[normalize-space()="Jelajahi program baru"]'), selesai: t('//*[@id="program-selesai"]') };
+                return { sapaan: t('//h1'), ringkas: t('//*[@data-kelas-ringkas]'), aktif: t('//*[@id="program-aktif"]'), angka: t('//p[normalize-space()="Jam belajar"]'), tombol: t('//a[normalize-space()="Jelajahi program baru"]'), selesai: t('//*[@id="program-selesai"]') };
             });
-            check('A5 390x844: urutan visual sapaan < Program aktif < angka < tombol < Program selesai', y.sapaan < y.aktif && y.aktif < y.angka && y.angka < y.tombol && y.tombol < y.selesai, JSON.stringify(y));
+            check('A5 390x844: urutan visual sapaan < kartu ringkas < Program aktif < angka < tombol < Program selesai', y.sapaan < y.ringkas && y.ringkas < y.aktif && y.aktif < y.angka && y.angka < y.tombol && y.tombol < y.selesai, JSON.stringify(y));
             await ctx.close();
         }
         // md ke atas: tata letak lama (header bergaya kartu, di atas Program aktif; blok sederhana, bukan flex/contents).
@@ -313,7 +336,27 @@ async function kelompokA(browser) {
         await sh.page.waitForTimeout(500);
         const tutup = await sh.page.evaluate(() => { const e = document.querySelector('button[aria-label="Tutup menu navigasi"]'); const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
         check('A6 360x640 sidebar terbuka: tombol "Tutup menu navigasi" 44x44 px', tutup[0] >= 44 && tutup[1] >= 44, tutup.join('x'));
+        // Menu akun: aria-expanded mengikuti keadaan panel (pengganti aria-haspopup yang dibuang).
+        await sh.page.click('button[aria-label="Tutup menu navigasi"]');
+        await sh.page.waitForTimeout(400);
+        const ex = [];
+        ex.push(await sh.page.getAttribute('button[aria-label="Menu akun"]', 'aria-expanded'));
+        await sh.page.click('button[aria-label="Menu akun"]');
+        ex.push(await sh.page.getAttribute('button[aria-label="Menu akun"]', 'aria-expanded'));
+        await sh.page.locator('div.fixed.inset-0.z-10[x-show="dropdownOpen"]').click({ position: { x: 20, y: 400 } });   // lapisan transparan layar penuh menutup panel
+        await sh.page.waitForTimeout(400);
+        ex.push(await sh.page.getAttribute('button[aria-label="Menu akun"]', 'aria-expanded'));
+        check('A6 360x640 tombol Menu akun: aria-expanded false -> true -> false mengikuti panel', ex.join(',') === 'false,true,false', ex.join(','));
         await sh.ctx.close();
+        // Sidebar ADMIN (survivor mutasi A3: sebelumnya hanya sidebar peserta yang diukur).
+        {
+            const ad = await buka(browser, '/admin/dashboard', { w: 360, h: 640, peran: 'admin' });
+            await ad.page.click('button[aria-label="Buka menu navigasi"]');
+            await ad.page.waitForTimeout(500);
+            const t2 = await ad.page.evaluate(() => { const e = document.querySelector('aside button[aria-label="Tutup menu navigasi"], button[aria-label="Tutup menu navigasi"]'); const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+            check('A6 360x640 sidebar admin terbuka: tombol "Tutup menu navigasi" 44x44 px', t2[0] >= 44 && t2[1] >= 44, t2.join('x'));
+            await ad.ctx.close();
+        }
         // Desktop: bilah atas tidak bergeser oleh padding tambahan (tinggi bilah atas peserta di 1440).
         const dk = await buka(browser, '/dashboard', { w: 1440, h: 900, peran: 'student' });
         const hb = await dk.page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height));
@@ -387,7 +430,10 @@ function pantau(page) {
 }
 const guliran = (page) => page.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); });
 
-/** Kandidat srcset yang seharusnya dipilih: terkecil dengan lebar >= (lebar slot x DPR), selain itu terbesar. Lebar slot = naturalWidth (sourceSize terevaluasi). */
+/** Kandidat srcset yang seharusnya dipilih: terkecil dengan lebar >= (lebar slot x DPR), selain itu terbesar.
+ *  Hero di <picture>: slot = sisi terpanjang kotak TAMPIL (900x672 beranda, 900x900 tentang, kolom 672x852 masuk/daftar: object-cover menutup sisi terpanjang),
+ *  diukur dari geometri, BUKAN dari naturalWidth: naturalWidth diturunkan dari `sizes` yang justru diuji, sehingga nilai `sizes` yang salah akan
+ *  selalu "konsisten" (sirkular; survivor mutasi G8). Gambar lain (about1, contact): slot = naturalWidth (sourceSize terevaluasi). */
 const KANDIDAT = (dpr) => {
     const hasil = [];
     for (const img of document.images) {
@@ -397,10 +443,12 @@ const KANDIDAT = (dpr) => {
         const ss = sumber ? sumber.getAttribute('srcset') : img.getAttribute('srcset');
         if (!ss || !/\s\d+w/.test(ss)) continue;
         const cand = ss.split(',').map((x) => x.trim().split(/\s+/)).map(([u, w]) => [u, parseInt(w, 10)]).sort((a, b) => a[1] - b[1]);
-        const perlu = img.naturalWidth * dpr;
+        const kotak = img.getBoundingClientRect();
+        const slot = sumber ? Math.round(Math.max(kotak.width, kotak.height)) : img.naturalWidth;
+        const perlu = slot * dpr;
         const harus = (cand.find((c) => c[1] >= perlu - 1) || cand[cand.length - 1])[0];
         const nama = (u) => new URL(u, location.href).pathname.split('/').pop();
-        hasil.push({ img: nama(img.currentSrc), harus: nama(harus), slot: img.naturalWidth, perlu: Math.round(perlu) });
+        hasil.push({ img: nama(img.currentSrc), harus: nama(harus), slot, perlu: Math.round(perlu) });
     }
     return hasil;
 };
