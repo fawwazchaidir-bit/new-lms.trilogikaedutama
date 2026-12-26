@@ -138,7 +138,7 @@ Satu selisih 142 piksel (selisih maksimum 7 dari 765) pada `tugas_pending.tinggi
 
 **Temuan tes (tidak ada bug aplikasi):** Livewire memasang tampilan paginasinya sebagai status STATIS saat komponen berpaginasi dirender dan memulihkannya sesudah render; aksi yang mengembalikan unduhan (`LessonSubmissionManager::downloadFile`) berhenti sebelum render sehingga tampilan itu tersisa. Terukur: bila tes unduhan berjalan sebelum `LocaleIndonesiaTest` dalam satu proses, tes "Navigasi Halaman" gagal. `UnggahTugasHarianTest` memulihkannya di `tearDown`.
 
-**Suite penuh** (MariaDB 10.11 dan MySQL 8.0.46, `php artisan test` tanpa saringan): {{SUITE}}
+**Suite penuh** (`php artisan test` tanpa saringan, DB dan storage milik sendiri, pada komit `9c63d48`; komit sesudahnya hanya mengubah dokumen ini dan `bukti-l16b/suite.txt`): **MariaDB 10.11: 6.807 lulus, 0 gagal (69.351 asersi); MySQL 8.0.46: 6.807 lulus, 0 gagal (69.351 asersi).** Baseline terukur dasar `15fe595` = 6.721 lulus (68.487 asersi); + 20 tes bagian A (381 asersi) + 66 tes bagian B (483 asersi) = 6.807. Rincian: `bukti-l16b/suite.txt`.
 
 ## 6. Berkas
 
@@ -184,7 +184,7 @@ Diubah: `app/Livewire/Classroom/Show.php` (satu aturan validasi dan pesan), `lan
 | Video YouTube: putar, layar penuh, tombol selesai terkunci, pesan galat | Tidak disentuh (`lesson-video.js`, blok video, bar pelajaran 0 baris berubah); tes lama lulus. YouTube diblokir di sandbox: tidak diuji di browser |
 | Video unggahan (`<video controls>`) | Tidak disentuh; tes lama lulus |
 | PDF: pindah halaman, zoom, tajam di layar 3x, Hand Tool di desktop | Harness: tombol Previous/Next/zoom bekerja; bitmap/CSS = 3,00 di DPR 3 (390 px) dan <= 16 MP; Hand Tool desktop menggeser dokumen dengan mouse; viewer 85vh 0 piksel beda |
-| Materi teks, gambar, blok kode | Harness `teks` dan 0 piksel beda di desktop; isi database dan `RichText` tidak berubah |
+| Materi teks, gambar, blok kode | Harness `teks` dan 0 piksel beda di desktop; isi database dan `RichText` tidak berubah; sesudah pembaruan Livewire (`$wire.$refresh()`) pembungkus tabel dan `pre` tetap satu per elemen dengan `tabindex`, `role`, dan `aria-label` utuh |
 | Tugas harian dan Tugas Akhir: unduh soal, unggah, kirim ulang, status, umpan balik | Harness `tugas`, `akhir`, `instruktur` (unggah foto/PNG/PDF/PowerPoint, kirim ulang, status menunggu dan dinilai, unduhan peserta dan instruktur); 0 piksel beda pada tugas terkirim, dinilai, dan Tugas Akhir di desktop. Umpan balik dinilai: markup tidak diubah |
 | Pre-Test, Post-Test, Kuis (mulai, acak, timer, simpan otomatis, luring, kirim, hasil, ulang, tinjau, Bank Soal) | Tidak disentuh (0 byte); tes lama lulus; harness L-16a `kerangka`/`bar`/`menu`/`miring`/`desktop` 702/702 |
 | Kunci urutan materi, pelajaran bonus, Mode Preview admin | Tidak ada logika yang diubah; staf pratinjau tetap ditolak mengunggah (tes baru dan `PenguatanMutasiKelasTest`) |
