@@ -561,8 +561,12 @@ class ProgramPage
      * muat di layar (butir "selesai bila" E20). Dikalibrasi dengan pengukuran Chromium pada lebar kartu desktop (konstan di >= lg):
      * kartu standar (harga, 2 manfaat, tombol beli, catatan) 370, tautan in-house +87, tiap manfaat ke-3 dst +43, kotak batch dan
      * kuota +69 (salah satu saja +49), harga coret atau harga asli promo +22, catatan harga +21 (+20 bila membungkus), promo terpasang
-     * +32 (+49 bila ada batas waktunya), tombol pratinjau +58, tiap kartu promo +232. Perkiraan, bukan jaminan: teks yang membungkus
-     * berbeda dari contoh bisa meleset belasan piksel.
+     * +32 (+49 bila ada batas waktunya), tiap kartu promo +232. Perkiraan, bukan jaminan: teks yang membungkus berbeda dari contoh
+     * bisa meleset belasan piksel.
+     *
+     * L-15: pemutar pratinjau TIDAK menambah apa pun. Di desktop pemutar ada di hero (kolom kiri), bukan di kartu beli; salinan di
+     * kartu hanya tampil di ponsel (lg:hidden), tempat batas tinggi flyer ini tidak berlaku. Tambahan +58 untuk tombol pratinjau
+     * dibuang karena tombolnya sudah dihapus dari kartu desktop sejak L-14 (usulan S1 audit L-14).
      *
      * @param  int  $promoCards  jumlah kartu promo yang akan dirender di kartu (ProgramPage::promos() sesudah disaring)
      */
@@ -601,10 +605,6 @@ class ProgramPage
             }
 
             $reserve += 232 * max(0, $promoCards);
-        }
-
-        if ($this->preview !== null) {
-            $reserve += 58;
         }
 
         return $reserve;

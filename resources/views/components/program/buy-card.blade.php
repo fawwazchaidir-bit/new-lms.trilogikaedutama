@@ -99,9 +99,8 @@
                  flyer (ProgramPage::flyerReserve + 43 px ruang napas), antara 160 dan 420 px: kartu standar 500 px (400 px pada layar 900),
                  kartu dengan batch atau promo memberi flyer lebih pendek. Tombol beli tetap di atas lipatan; kartu yang
                  sangat penuh tetap bisa lebih tinggi dari layar (flyer sudah di batas bawah). object-contain menjaga flyer tidak
-                 terpotong atau meregang. L-14: flyerReserve masih menghitung +58 untuk tombol pratinjau yang kini tidak ada di kartu
-                 desktop, jadi pada kursus bervideo batas ini konservatif (flyer paling banyak 58 px lebih pendek dari yang muat):
-                 aman, tidak ada yang meluap; konstanta sengaja tidak diubah (usulan S1 di docs/paket-e/L14-VIDEO-PRATINJAU-HERO.md). --}}
+                 terpotong atau meregang. L-15: flyerReserve tidak lagi menambah tinggi untuk pemutar pratinjau: di desktop pemutar ada
+                 di hero, dan salinan di kartu ini (lg:hidden) hanya tampil di ponsel, jadi tidak mengambil tinggi kartu desktop. --}}
             <a href="{{ $flyer['full_url'] }}" target="_blank" rel="noopener" data-flyer-link
                 class="block rounded-[14px] lg:rounded-2xl overflow-hidden bg-soft-rose-2">
                 <img src="{{ $flyer['url'] }}" alt="{{ $flyer['alt'] }}" width="{{ $flyer['width'] }}" height="{{ $flyer['height'] }}" decoding="async"

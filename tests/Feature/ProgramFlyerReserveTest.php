@@ -104,9 +104,13 @@ class ProgramFlyerReserveTest extends TestCase
         $this->assertSame(370 + 41, $this->reserve($this->course(['price_note' => 'Sekali bayar, akses 12 bulan penuh untuk semua materi dan pembaruan'])), 'membungkus jadi dua baris');
     }
 
-    public function test_pratinjau_menambah_tombol_dan_bonus_menambah_satu_manfaat(): void
+    public function test_pratinjau_tidak_menambah_cadangan_dan_bonus_menambah_satu_manfaat(): void
     {
-        $this->assertSame(370 + 58, $this->reserve($this->course([], preview: true)));
+        // L-15: pemutar pratinjau ada di hero (desktop), bukan di kartu beli, jadi tidak menambah tinggi kartu (dulu +58 untuk tombol
+        // pratinjau yang sudah dihapus L-14). Tanpa pratinjau dan dengan pratinjau sama persis.
+        $tanpa = $this->reserve($this->course());
+        $this->assertSame(370, $this->reserve($this->course([], preview: true)));
+        $this->assertSame($tanpa, $this->reserve($this->course([], preview: true)));
         $this->assertSame(370 + 43, $this->reserve($this->course([], bonus: true)));
     }
 
@@ -132,8 +136,8 @@ class ProgramFlyerReserveTest extends TestCase
         $course = $this->course(['next_batch_at' => now()->addDays(10), 'seats_left' => 12, 'price_compare' => 999000, 'price_note' => 'Sekali bayar, akses 12 bulan'], preview: true);
         config(['program_pages.admin_whatsapp' => '6281234567890']);
 
-        // 457 + 69 + 22 + 21 + 58 + 2 x 232 = 1091 (terukur 1093 px).
-        $this->assertSame(1091, $this->reserve($course, 2));
+        // 457 + 69 + 22 + 21 + 2 x 232 = 1033 (L-15: tanpa +58 tombol pratinjau; hasil ukur Chromium E20 1093 px memuatnya, dihitung ulang).
+        $this->assertSame(1033, $this->reserve($course, 2));
     }
 
     // ------------------------------------------------------------ HTML
@@ -177,8 +181,8 @@ class ProgramFlyerReserveTest extends TestCase
         $html = $this->get('/courses/'.$course->slug)->assertOk()->getContent();
 
         $this->assertSame(2, substr_count($html, 'data-promo-card'), 'dua kartu promo dirender');
-        // 457 + 69 + 58 + 2 x 232 = 1048, + 43 = 1091 px.
-        $this->assertSame('--flyer-reserve: 1091px', $this->img($html)->getAttribute('style'));
+        // 457 + 69 + 2 x 232 = 990, + 43 = 1033 px (L-15: tanpa +58 tombol pratinjau).
+        $this->assertSame('--flyer-reserve: 1033px', $this->img($html)->getAttribute('style'));
     }
 
     public function test_kartu_promo_hanya_dikueri_sekali_walau_flyer_membutuhkan_jumlahnya(): void
