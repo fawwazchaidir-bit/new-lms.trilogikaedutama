@@ -1,0 +1,6 @@
+# Regresi harness L-16a (docs/paket-e/harness-l16a/e2e.cjs) pada build akhir L-16b: 702/702 lulus
+kerangka: 333/333
+bar: 178/178
+menu: 51/51
+miring: 127/127
+desktop: 13/13
