@@ -10,6 +10,7 @@ Basis: `main` @ `9cdaef5` (sudah memuat L-14 / #68). Satu PR, judul diawali `L-1
 | 2.1 sampai 2.4 (admin) | Satu sumber kebenaran "video yang tayang"; kotak keterangan, lencana, dan tiga catatan di modal pelajaran pada Kurikulum; status di bawah kolom Video perkenalan pada isi program. Semuanya langsung diperbarui setelah simpan, tanpa muat ulang halaman. |
 | 2.5 (tindak lanjut audit L-14) | Sampul pratinjau dikecilkan otomatis menjadi salinan WebP (1280 px untuk hero, 640 px untuk kartu ponsel); perintah sekali jalan untuk sampul lama; judul video tidak lagi ditimpakan di atas sampul; label bawah `Putar: {judul}` dengan `aria-label` sama; cadangan tinggi flyer tanpa `+58`; teks bantu admin. |
 | Hasil terukur | LCP ponsel kartu dengan sampul unggahan 198 KB: **2851 ms menjadi 1429 ms** (skor 95 menjadi 100, 454 KiB menjadi 287 KiB), lebih cepat dari kartu tanpa video (1577 ms, keadaan sebelum L-14). Belum sama dengan kartu tanpa sampul sama sekali (949 ms, elemen LCP-nya teks); lihat bagian 8. Sampul yang disajikan 46 KB untuk sampul uji 203 KB (target 100 KB). Rincian di bagian 9 dan `bukti-l15/`. |
+| Tindak lanjut tinjauan (tinjauan UI, sampul publik, logika, dan audit mutasi) | Tes baru menutup enam celah mutasi (S05, E05, E07, E09, E10, E30) dan penjaga teks bantu sampul (H1); lima perbaikan tampilan admin kecil (R1 sampai R5, D10); komentar asal angka 1033 (Z-5); harness Chromium 130 asersi. **Dua target 2.5.1 belum tercapai penuh dan dilaporkan apa adanya** (H2, Z-1, Z-3; bagian 8): LCP ponsel dengan sampul setara halaman TANPA VIDEO (1429 dan 1485 ms vs 1577 ms), bukan setara halaman tanpa sampul (949 dan 979 ms); salinan 1280 px untuk gambar sangat berderau bisa di atas 100 KB (foto nyata 19 sampai 38 KB). |
 
 ## 2. Yang dibuat
 
@@ -22,6 +23,7 @@ Basis: `main` @ `9cdaef5` (sudah memuat L-14 / #68). Satu PR, judul diawali `L-1
 | 2.5.2 judul pemutar | `resources/views/components/program/preview-player.blade.php` |
 | 2.5.3 cadangan flyer | `ProgramPage::flyerReserve()`, komentar di `components/program/buy-card.blade.php` |
 | 2.5.4 dan 2.5.5 teks bantu | `course-program-content.blade.php` (Video perkenalan dan kolom sampul) |
+| Tindak lanjut tinjauan | `course-curriculum.blade.php` (R1, R2, R3, R5), `course-program-content.blade.php` (R4); tes di `CourseCurriculumPratinjauTest`, `CourseProgramContentPratinjauTest`, `ProgramPosterCopiesTest`; grup R di `harness-l15/e2e.cjs` |
 | Build | `public/build/*` (komit terpisah; build kedua dari keadaan bersih tidak mengubah apa pun) |
 
 Tidak disentuh (diff 0 byte terhadap `9cdaef5`): `routes/`, `config/`, `database/`, `composer.*`, `phpunit.xml`, `.github`, kode uang D3 (CheckoutService, Transaction, TransactionCode), `Enrollment.php`, FMS, aturan akses dan kewenangan (Gate, Kewenangan), `ProgramContent.php`, `CourseController`.
@@ -47,6 +49,21 @@ Pembersihan, tanpa berkas yatim (diuji dengan menghitung `allFiles` sebelum dan 
 
 **D9. Delapan tes lama diubah, daftar tertutup** (bagian 5).
 
+**D10. Tindak lanjut tinjauan: lima perbaikan tampilan kecil dan tujuh tes baru, tanpa mengubah logika.** Semua perubahan view berupa kelas dan atribut; aturan pemilihan video, kewenangan, dan halaman publik tidak disentuh. Dua kelas Tailwind baru (`gap-x-3`, `scroll-mt-16`) sudah masuk `public/build`.
+
+| Temuan | Perbaikan | Bukti |
+|---|---|---|
+| R1 | Lencana "Tayang di halaman program" terjepit 66 x 68 px (4 baris) dan keluar dari kartu pada ponsel 390 px. Baris lencana kini `flex-wrap` (`gap-x-3 gap-y-1`), lencana baru `whitespace-nowrap` | harness R1: lencana 20 px (satu baris), kanan 344 px <= kartu 345 px; tes kelas |
+| R2 | Saklar "Izinkan Pratinjau Gratis" tanpa nama aksesibel. Kini `aria-label` sama dengan teks terlihat (WCAG 2.5.3), `aria-describedby` ke catatan, peringatan kuning `role="alert"` | harness R2: pohon aksesibilitas `checkbox "Izinkan Pratinjau Gratis"`; tes atribut |
+| R3 | Judul tanpa spasi (URL, 170 karakter) meluap dari kotak keterangan dan catatan modal; kini `break-words` | harness R3: `scrollWidth` = `clientWidth` (332 dan 302 px) |
+| R4 | Area gulir halaman admin adalah `<main>` (di bawah header), jadi tautan "Ubah Video perkenalan" mendarat dengan label di atas kolom ikut tergulir keluar. `scroll-mt-16` pada `#pc-video` (id dan tautan tidak berubah) | harness R4: label 111 px (1440) dan 91 px (390) >= atas area gulir 73 px |
+| R5, H4 | Instruktur pemilik melihat kotak tanpa petunjuk siapa yang bisa mengubah Video perkenalan. Kini "Video perkenalan hanya dapat diubah oleh admin." (tanpa tautan; admin tidak melihat catatan ini). Teks kotak menurut instruksi tidak diubah | harness R5; tes pemilik dan admin |
+| H1 | Teks bantu sampul hanya dijaga harness manual (mutan M26 lolos). Kini tes PHPUnit: tepat satu `[data-sampul-bantuan]` di slot Poster video pratinjau, di bawah kolom unggah | mutasi: gagal |
+| S05, E05, E07, E09, E10, E30 | Enam mutan tidak setara yang selamat dari audit mutasi; kode sudah benar, tesnya yang kurang (ganti sampul tanpa catatan baru, kunci baris `FOR UPDATE`, jalur salinan di luar `poster/`, kualitas WebP sekitar 80, jalur salinan baru sama dengan lama, berkas asli ditimpa selama konversi) | tiap tes baru gagal pada mutannya (MariaDB), lulus di kode asli (MariaDB dan MySQL 8) |
+| Z-5 | Tes `..._sama_dengan_hasil_ukur_chromium` kini mengunci 1033 yang DITURUNKAN dari rumus terkalibrasi, bukan ukuran baru. Nama tes tidak diubah (tes lama); komentar menyatakan asalnya | tanpa perubahan asersi |
+
+Tidak diambil (alasan di bagian 4): H3 (S22), H5 (S39), Z-4 (S38), Z-6 (S36), R3 pada baris daftar lama (S37).
+
 ## 4. Usulan baru (nomor mulai S20; bawaan konservatif dipakai; cara membalik)
 
 | ID | Usulan | Bawaan | Cara membalik |
@@ -65,6 +82,11 @@ Pembersihan, tanpa berkas yatim (diuji dengan menghitung `allFiles` sebelum dan 
 | S31 | Tautan "Buka Kurikulum" di isi program, miniatur YouTube di kotak | TIDAK | tambah anchor atau `<img>` |
 | S34 | Label kartu ponsel tetap "Putar pratinjau kelas" | tetap | samakan dengan hero dan beri `truncate` |
 | S35 | Ubah satu frasa "+58 pratinjau" di `E20-FLYER-HALAMAN-PROGRAM.md` baris 50 | TIDAK (dokumen itu dijaga `ProgramFlyerDocsGuardTest` dan `ProgramFlyerDocsAccuracyTest`); frasa itu kini usang dan dicatat di sini | ubah frasa, lalu jalankan kedua tes itu |
+| S36 | `program:posters`: kode keluar non-nol bila ada kursus gagal; lewati salinan 640 px bila lebar asli <= 640 px (kini dua berkas identik untuk gambar sempit); dekode sumber sekali untuk kedua ukuran (tinjauan Z-6; 4000x3000 sekitar 1,1 detik) | TIDAK (kode keluar sengaja 0 kecuali GD tanpa WebP, D6; gambar sempit jarang) | ubah kode keluar di `ProgramPosters` dan `ProgramPosterCopies::make` |
+| S37 | Judul tanpa spasi di baris daftar pelajaran lama (`h4`) masih meluap (pola SEBELUM L-15; kotak keterangan dan catatan modal baru sudah `break-words`) | TIDAK (di luar L-15) | `min-w-0 break-words` pada kolom judul baris pelajaran |
+| S38 | Jalur sampul berisi karakter NUL membuat halaman publik dan formulir isi program 500 (`CorruptedPathDetected` dari Flysystem). PRA-ADA (`ProgramContent.php` diff 0 byte terhadap `9cdaef5`); hanya bisa dicapai admin yang memanipulasi properti Livewire; tinjauan Z-4 | TIDAK (di luar lingkup; tugas terpisah) | tolak karakter kontrol di `ProgramContent::image` dan `sanitizeImagePaths` |
+| S39 | Kotak keterangan tidak hidup lintas tab browser: segar pada permintaan Livewire berikutnya (keterbatasan Livewire tanpa polling; tinjauan H5) | TIDAK | `wire:poll.30s` pada kotak |
+| S40 | Catatan "Video perkenalan hanya dapat diubah oleh admin." untuk non-admin di kotak keterangan (R5, H4) | YA | hapus cabang `@else` di `@can('kursus.ubah-halaman-program')` |
 
 ## 5. Tes lama yang berubah
 
@@ -81,14 +103,14 @@ Pembersihan, tanpa berkas yatim (diuji dengan menghitung `allFiles` sebelum dan 
 | 7 | `...::test_tombol_sungguhan_berlabel_dengan_penanda_stabil_target_besar_dan_cincin_fokus` | mengunci `aria-label` "Putar pratinjau kelas" di kedua salinan | hero `Putar: Video 1`, kartu `Putar pratinjau kelas`; sisa asersi tidak diubah |
 | 8 | `...::test_teks_terlihat_di_dalam_tombol_sama_dengan_aria_label_dan_judul_ada_di_luar_tombol` | seluruh tes mengunci keputusan D13 L-14 (judul sebagai saudara tombol), dibalik butir 2.5.2 | ditulis ulang `..._di_kedua_salinan`: teks tombol = `aria-label` di hero dan kartu, tidak ada judul di atas gambar, label `truncate`, kapsul 44 px, kotak tetap `isolate` |
 
-Tes baru: `ProgramPreviewSourceTest`, `CourseCurriculumPratinjauTest`, `CourseProgramContentPratinjauTest` (bagian admin); `FlyerOptimizerScaledTest`, `ProgramPosterCopiesTest`, `ProgramPostersCommandTest`, `ProgramPreviewLabelTest` (butir 2.5). Harness Chromium: `docs/paket-e/harness-l15/e2e.cjs` (112 asersi).
+Tes baru: `ProgramPreviewSourceTest`, `CourseCurriculumPratinjauTest`, `CourseProgramContentPratinjauTest` (bagian admin); `FlyerOptimizerScaledTest`, `ProgramPosterCopiesTest`, `ProgramPostersCommandTest`, `ProgramPreviewLabelTest` (butir 2.5). Harness Chromium: `docs/paket-e/harness-l15/e2e.cjs` (130 asersi: 112 awal, 14 grup R dari tindak lanjut tinjauan, dan 4 asersi "tepat satu pemutar terlihat" per viewport yang menutup celah harness dari audit mutasi H3 dan H4). Tindak lanjut tinjauan (D10) menambah 12 tes ke berkas baru tadi (`ProgramPosterCopiesTest` +7, `CourseCurriculumPratinjauTest` +3, `CourseProgramContentPratinjauTest` +2) serta menambah asersi pada dua tes L-15 yang sudah ada (pemilik dan admin di `CourseCurriculumPratinjauTest`); satu tes lama hanya mendapat komentar (Z-5, `ProgramFlyerReserveTest`, tanpa perubahan asersi).
 
 ## 6. Aturan konten untuk admin
 
 - **Unggah sampul sendiri untuk setiap kursus berbayar** (isi program, "Poster video pratinjau"), supaya halaman tidak memuat thumbnail YouTube sebelum persetujuan cookie (usulan S7 L-14).
 - Ukuran yang disarankan **1280x720 (16:9)**; jpg, png, atau webp, maksimal 1 MB. Sistem membuat salinan WebP yang lebih ringan secara otomatis saat disimpan (teks bantu ada di bawah kolom unggah); berkas yang Anda unggah tetap tersimpan.
 - Jangan menaruh judul video di dalam gambar sampul bila tidak perlu: judul pelajaran kini tampil di label tombol bawah hero.
-- Gambar yang sangat detail atau berderau tetap bisa menghasilkan salinan di atas 100 KB (kualitas tetap 80, usulan S27); foto biasa 23-81 KB.
+- Gambar yang sangat detail atau berderau tetap bisa menghasilkan salinan di atas 100 KB (kualitas tetap 80, usulan S27); foto biasa 23-81 KB. Terukur pada tinjauan: grafik bergaris 97 KB, foto berderau sintetis 105-108 KB (di atas 100 KB), foto nyata dari repo 19-38 KB (salinan 1280 px).
 
 ## 7. Langkah rilis
 
@@ -114,8 +136,9 @@ Tes baru: `ProgramPreviewSourceTest`, `CourseCurriculumPratinjauTest`, `CoursePr
 - Browser selain Chromium, pembaca layar sungguhan, ketajaman salinan 640 px pada tablet dpr 2.
 - Balapan simpan admin dan `program:posters` secara paralel sungguhan: dimitigasi (transaksi, kunci baris, pembawaan catatan) dan diuji dengan seam, tidak dengan dua proses.
 - Dua pelajaran dalam satu modul dengan `order` sama: urutan pilih tidak terdefinisi di kedua sisi (sama dengan kode lama; UI selalu membuat `order` unik).
-- **Sisa layar tombol Beli menipis**: tanpa `+58` flyer lebih tinggi pada layar pendek. Kartu dengan batch dan kuota tanpa promo (kursus fixture KR) di 1366x768 dan 1280x720: tombol Beli berakhir 7 px dari tepi bawah (tangkapan `kartu-flyer-tanpa-plus58-1366x768.jpg`); tetap terlihat, tetapi font produksi atau teks catatan harga yang membungkus bisa mendorongnya. Kartu dengan promo atau tautan in-house memakai lantai flyer 160 px dan aman. Keputusan pemilik (butir 2.5.3) dijalankan apa adanya; bila perlu margin lebih, naikkan konstanta ruang napas `+43` di `buy-card.blade.php` (di luar lingkup L-15).
-- Target "LCP ponsel setara dengan tanpa sampul" tidak dapat dicapai secara harfiah: sampul apa pun di layar pertama menjadi elemen LCP, sedangkan tanpa sampul elemen LCP adalah teks (949 ms). Hasil terbaik yang dapat dicapai: 1429 ms, setara dengan halaman tanpa video dan dengan sampul seukuran thumbnail YouTube.
+- **Sisa layar tombol Beli menipis**: tanpa `+58` flyer lebih tinggi pada layar pendek. Kartu dengan batch dan kuota tanpa promo (kursus fixture KR) di 1366x768 dan 1280x720: tombol Beli berakhir 7 px dari tepi bawah (tangkapan `kartu-flyer-tanpa-plus58-1366x768.jpg`); tetap terlihat, tetapi font produksi atau teks catatan harga yang membungkus bisa mendorongnya. Kartu dengan promo atau tautan in-house memakai lantai flyer 160 px dan aman. Keputusan pemilik (butir 2.5.3) dijalankan apa adanya; bila perlu margin lebih, naikkan konstanta ruang napas `+43` di `buy-card.blade.php` (di luar lingkup L-15). Tinjauan sampul publik mengukur kartu setara tanpa promo (A2, A3, D, K8, K10) di tujuh ukuran layar (1440x900 sampai 1280x720, 1024x768, 1920x1080, 1440x700): harga dan tombol Beli selalu terlihat tanpa scroll; sisa layar sebelum 87 px menjadi **29 px** (tidak 7 px: 7 px adalah kartu fixture KR dengan batch dan kuota), konstan di luar lantai flyer 160 px. Kartu terpadat (promo, batch, tautan BNSP) berada di lantai 160 px dan tidak berubah. Pra-ada: satu kartu dengan lantai flyer 160 px (zp-kr2) terpotong 19 sampai 52 px pada viewport tinggi 657 dan 624 px baik sebelum maupun sesudah L-15.
+- Target "LCP ponsel setara dengan tanpa sampul" tidak dapat dicapai secara harfiah: sampul apa pun di layar pertama menjadi elemen LCP, sedangkan tanpa sampul elemen LCP adalah teks (949 ms). Hasil terbaik yang dapat dicapai: 1429 ms, setara dengan halaman tanpa video dan dengan sampul seukuran thumbnail YouTube. **Tinjauan sampul publik mengukur ulang** (Lighthouse 13.9.1 seluler, 5 putaran berselang-seling, median): A2 dengan sampul 198 KB sebelum 2851 ms, sesudah 1485 ms (skor 91 menjadi 99, 454 menjadi 288 KiB); pembanding tanpa sampul unggahan 979 ms (elemen LCP teks), tanpa video 1578 ms; `fetchpriority=high` pada sampul hanya 1426 ms, jadi bukan tuas; sampul di bawah lipatan (K8) setara tanpa sampul (987 vs 960 ms). Saran untuk pemilik: ubah kalimat target menjadi "setara dengan halaman tanpa video" (tercapai), atau terima sisa sekitar 500 ms.
+- **Target "sampul disajikan <= 100 KB" tercapai untuk gambar biasa, tidak untuk semua gambar** (tinjauan H2, Z-3): salinan 1280 px gambar 1280x720: grafik bergaris 97.258 B (tipis di bawah 102.400 B), foto berderau sintetis 107.864 B (di atas). Foto nyata dari repo (potong 16:9, q85-92): asli 56-135 KB menjadi 19-38 KB (1280 px) dan 8-18 KB (640 px). Hero (desktop) memakai salinan 1280 px, ponsel 640 px (28 sampai 47 KB), jadi pelanggaran 100 KB hanya mungkin di desktop dan hanya untuk gambar ekstrem. Kualitas adaptif (S27) sengaja tidak diambil: instruksi mematok kualitas sekitar 80.
 
 ## 9. Selesai bila (instruksi bagian 5)
 
@@ -127,7 +150,7 @@ Tes baru: `ProgramPreviewSourceTest`, `CourseCurriculumPratinjauTest`, `CoursePr
 | Sampul dikecilkan otomatis | Unggah lewat formulir admin: 203 KB menjadi 46.518 B (`-w1280.webp`) dan 19.752 B (`-w640.webp`), tepat satu permintaan sampul per viewport (harness U); perintah untuk sampul lama (harness C, `bukti-l15/program-posters-keluaran.txt`); LCP A2 2851 menjadi 1429 ms (`bukti-l15/lighthouse-sebelum-sesudah.txt`) |
 | Judul tidak bertumpuk | Harness F: nol elemen atau teks di dalam kotak selain tombol; `pemutar-sebelum-judul-bertumpuk-1440.jpg` vs `pemutar-sesudah-hero-1440.jpg`; `ProgramPreviewLabelTest` |
 | Cadangan tinggi flyer benar | `--flyer-reserve` dan tinggi flyer sama dengan dan tanpa pemutar (harness G: 482 px, 360 px di 1440x900 dan 286 px di 1366x768); `ProgramFlyerReserveTest` (370, 1033); `ProgramPreviewLabelTest` |
-| Seluruh suite lulus di MySQL 8 (dan MariaDB) | MariaDB 6549 lulus dan MySQL 8 6549 lulus (masing-masing 65.702 asersi, identik per testcase), 0 gagal dan 0 dilewati; baseline 6320 + 229 tes baru (`bukti-l15/suite-hasil.txt`). GitHub CI belum dijalankan oleh sesi ini |
+| Seluruh suite lulus di MySQL 8 (dan MariaDB) | MariaDB 6561 lulus dan MySQL 8 6561 lulus (masing-masing 65.770 asersi, identik per testcase), 0 gagal dan 0 dilewati; baseline 6320 + 241 tes baru (229 + 12 dari tindak lanjut tinjauan); putaran sebelum tinjauan: 6549 dan 65.702 asersi (`bukti-l15/suite-hasil.txt`). GitHub CI belum dijalankan oleh sesi ini |
 | Satu PR, judul diawali `L-15:` | semua komit diawali `L-15:` pada satu cabang |
 
 ## 10. Catatan untuk admin (instruksi bagian 6)
@@ -141,6 +164,7 @@ Bila video di halaman program tidak berubah setelah pratinjau pelajaran dimatika
 | `lighthouse-sebelum-sesudah.txt` | Lighthouse seluler 5 putaran: A2, A2s, A2n, K8, K6 sebelum dan sesudah |
 | `program-posters-keluaran.txt` | keluaran `--dry-run`, nyata, dan ulang pada fixture |
 | `ukuran-sampul.txt` | ukuran asli, WebP 1280, dan WebP 640 |
-| `e2e-keluaran.txt` | keluaran harness Chromium (112 asersi) |
+| `e2e-keluaran.txt` | keluaran harness Chromium (130 asersi: 112 awal + grup R + tepat satu pemutar terlihat) |
 | `suite-hasil.txt` | ringkasan suite penuh MariaDB dan MySQL 8 |
+| `kurikulum-k1-lencana-ponsel-390.jpg`, `isi-program-jangkar-ubah-video-perkenalan-390.jpg` | bukti perbaikan R1 (lencana membungkus di 390 px) dan R4 (label "Video perkenalan" terlihat setelah klik "Ubah Video perkenalan") |
 | `*.jpg` | tangkapan layar: Kurikulum (kotak, lencana, pemilik tanpa tautan Ubah), modal (kuning, abu-abu), isi program (status, teks bantu sampul), pemutar sebelum dan sesudah, kartu beli tanpa `+58` |

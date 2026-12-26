@@ -18,3 +18,14 @@ Temuan selama verifikasi (sudah diperbaiki, komit e3fe235): putaran suite sebelu
 ProgramPreviewSourceTest (tes properti kesetaraan) memakai Lesson::inRandomOrder() untuk menghapus satu pelajaran. RAND() basis data tidak berbenih, dan
 tabel pelajaran dipakai semua kursus uji, jadi yang terhapus bisa pelajaran kursus lain. Tes tidak pernah salah (selalu dibandingkan dengan rujukan),
 tetapi datanya tidak deterministik. Kini pilihan dari benih dan hanya dari kursus itu; 744 asersi pada setiap putaran di kedua basis data.
+
+---------------------------------------------------------------------------------------------------------------------------------
+Tindak lanjut tinjauan (komit 6bdf6d6 = kode final; komit sesudahnya hanya mengubah berkas di docs/paket-e/): suite penuh diulang di kedua basis data BERSAMAAN (DB dan storage berbeda).
+
+  MariaDB 10.11 (sandbox, PHP 8.3.6)    : 6561 lulus (65.770 asersi), 0 gagal, 0 dilewati (1031,9 dtk)
+  MySQL 8.0.46  (replika CI, port 3307) : 6561 lulus (65.770 asersi), 0 gagal, 0 dilewati (1285,0 dtk)
+  Per testcase (JUnit): 6561 testcase di kedua log, jumlah asersi IDENTIK untuk setiap testcase, tanpa testcase gagal, error, atau dilewati.
+  Selisih terhadap putaran sebelumnya (6549 lulus, 65.702 asersi): +12 tes (+68 asersi) = ProgramPosterCopiesTest +7, CourseCurriculumPratinjauTest +3,
+  CourseProgramContentPratinjauTest +2. Selisih terhadap baseline 9cdaef5 (6320 lulus, 64.395 asersi): +241 tes = 229 + 12.
+  Tes lama: tetap delapan tes di dua berkas yang berubah sejak L-15 (bagian 5 dokumen); satu tes lama (ProgramFlyerReserveTest) hanya mendapat komentar.
+  Harness Chromium (bukan bagian suite PHPUnit): 130 lulus, 0 gagal (e2e-keluaran.txt).

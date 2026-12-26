@@ -1,4 +1,4 @@
-BASE=http://127.0.0.1:8202  PETA=<tmp>/harness-l15-courses.json
+BASE=http://127.0.0.1:8201  PETA=<tmp>/harness-l15-courses.json
 
 LULUS  K K1: tepat satu kotak keterangan, data-sumber=pelajaran   pelajaran
 LULUS  K K1: teks kotak persis menurut instruksi   Video pratinjau di halaman program: Pratinjau K1 (dari pelajaran Pratinjau K1)
@@ -66,6 +66,20 @@ LULUS  W pemilik: Kurikulum kursus instruktur lain = 403   HTTP 403
 LULUS  W instruktur lain: Kurikulum kursus pemilik lain = 403, tanpa kotak keterangan   HTTP 403
 LULUS  W instruktur lain: Kurikulum kursusnya sendiri terbuka dengan kotak, tanpa tautan Ubah   HTTP 200
 LULUS  W peserta: Kurikulum = 403   HTTP 403
+LULUS  R1 K1 390 px: lencana "Tayang di halaman program" satu baris (tinggi <= 28 px)   {"kiri":166,"kanan":344.15625,"tinggi":20,"kartuKanan":345,"barisKanan":344.15625,"lebarLayar":390,"dokumen":390}
+LULUS  R1 K1 390 px: lencana seluruhnya di dalam kartu pelajaran dan di dalam layar   {"kiri":166,"kanan":344.15625,"tinggi":20,"kartuKanan":345,"barisKanan":344.15625,"lebarLayar":390,"dokumen":390}
+LULUS  R1 K1 390 px: tanpa luapan horizontal halaman
+LULUS  R3 K3 390 px: judul 170 karakter tanpa spasi tidak keluar dari kotak keterangan   {"scroll":332,"klien":332,"dokumen":390,"layar":390}
+LULUS  R3 modal K3: catatan modal tidak keluar dari pembungkusnya   {"scroll":302,"klien":302}
+LULUS  R3 K3: judul dikembalikan
+LULUS  R2 K2: saklar Pratinjau punya nama aksesibel = teks yang terlihat   Izinkan Pratinjau Gratis
+LULUS  R2 K2: saklar menunjuk catatannya lewat aria-describedby (id ada tepat satu)   catatan-pratinjau-pelajaran
+LULUS  R2 K2: peringatan kuning ber-role=alert
+LULUS  R2 K2: pohon aksesibilitas memuat checkbox bernama "Izinkan Pratinjau Gratis"   - checkbox "Izinkan Pratinjau Gratis" [checked] | - checkbox
+LULUS  R4 1440x900: label "Video perkenalan" terlihat di dalam area gulir (label 111 >= atas area 73)   {"labelAtas":111,"kolomAtas":137,"header":73}
+LULUS  R4 390x844: label "Video perkenalan" terlihat di dalam area gulir (label 91 >= atas area 73)   {"labelAtas":91,"kolomAtas":137,"header":73}
+LULUS  R5 pemilik K2: catatan "Video perkenalan hanya dapat diubah oleh admin." terlihat, tanpa tautan Ubah
+LULUS  R5 admin K2: tanpa catatan "hanya admin", dengan tautan Ubah
 LULUS  C sebelum perintah: halaman menyajikan berkas ASLI yang berat (bukan WebP)   [{"path":"/storage/program/10/72d6da16400c53422ba456ee.jpg","status":200,"bytes":208109}]
 LULUS  C --dry-run: melaporkan "akan dibuat 1" dengan perkiraan ukuran   [DRY-RUN] Hanya menghitung: tidak ada berkas ditulis dan tidak ada data diubah. - h15-kp-sampul-lama (id 10): sampul 203 KB, 1280x720 -> WebP 1280px 45 KB, ponsel 640px 19 KB (perkiraan) Ringkasan (DRY-RUN): kursus bersa
 LULUS  C --dry-run tidak mengubah apa pun: halaman TETAP menyajikan berkas asli   [{"path":"/storage/program/10/72d6da16400c53422ba456ee.jpg","status":200,"bytes":208109}]
@@ -76,13 +90,14 @@ LULUS  C berkas asli TETAP ada dan tidak berubah ukuran
 LULUS  C dijalankan ulang: "salinan baru 0" (idempoten)   Membuat salinan WebP untuk sampul pratinjau unggahan yang belum punya salinan. - h15-kp-sampul-lama (id 10): dilewati (sudah ada salinan) Ringkasan: kursus bersampul diperiksa 1 | salinan baru 0 | asl
 LULUS  U berkas sampul uji tersedia (1280x720, >= 150 KB)   /tmp/harness-l15-sampul-berat.jpg
 LULUS  U teks bantu di bawah kolom unggah sampul   Disarankan 1280x720 (16:9). Gambar dikecilkan otomatis.
-LULUS  U sesudah simpan: pratinjau sampul di formulir = berkas asli (.jpg) yang bisa dibuka   http://127.0.0.1:8202/storage/program/9/NytAKcwj216fUj2PBGa7IYcotSuFvIVJtGbQJzhh.jpg
+LULUS  U sesudah simpan: pratinjau sampul di formulir = berkas asli (.jpg) yang bisa dibuka   http://127.0.0.1:8201/storage/program/9/gIBxyPBPy1nwHdLrZYDByo8QQU8ozR113dWCF7GO.jpg
 LULUS  U tanpa galat JavaScript di formulir
-LULUS  U hero 1440 px: TEPAT SATU permintaan sampul, salinan -w1280.webp   [{"path":"/storage/program/9/poster/NytAKcwj216fUj2PBGa7IYcotSuFvIVJtGbQJzhh-w1280.webp","status":200,"bytes":46518}]
-LULUS  U kartu ponsel 390 px: TEPAT SATU permintaan sampul, salinan -w640.webp   [{"path":"/storage/program/9/poster/NytAKcwj216fUj2PBGa7IYcotSuFvIVJtGbQJzhh-w640.webp","status":200,"bytes":19752}]
+LULUS  U hero 1440 px: TEPAT SATU permintaan sampul, salinan -w1280.webp   [{"path":"/storage/program/9/poster/gIBxyPBPy1nwHdLrZYDByo8QQU8ozR113dWCF7GO-w1280.webp","status":200,"bytes":46518}]
+LULUS  U kartu ponsel 390 px: TEPAT SATU permintaan sampul, salinan -w640.webp   [{"path":"/storage/program/9/poster/gIBxyPBPy1nwHdLrZYDByo8QQU8ozR113dWCF7GO-w640.webp","status":200,"bytes":19752}]
 LULUS  U sampul yang disajikan <= 100 KB (1280x720 biasa) dan jauh lebih ringan dari asli   46518 B vs asli 208109 B
 LULUS  U tidak ada galat JavaScript di halaman publik
 LULUS  F KS hero 1440: tidak ada elemen/teks di atas gambar selain tombol (judul tidak bertumpuk)   {"aria":"Putar: Pratinjau KS","teks":"Putar: Pratinjau KS","tampil":"Putar: Pratinjau KS","terpotong":false,"tinggiKapsul":44,"tinggiTombol":382.5,"kapsulDiDalamKotak":true,"anakSelainTombol":0,"teksDiLuarTombol":0,"data":"Pratinjau KS"}
+LULUS  F KS 1440: TEPAT SATU pemutar terlihat (hero; salinan kartu ponsel tersembunyi)
 LULUS  F KS hero: label bawah = "Putar: {judul}" dan aria-label SAMA PERSIS   Putar: Pratinjau KS | Putar: Pratinjau KS
 LULUS  F KS hero: judul pendek tidak terpotong   terpotong=false
 LULUS  F KS hero: target >= 44 px (kapsul 44, tombol 382.5)
@@ -90,6 +105,7 @@ LULUS  F KS hero: data-track-title tetap judul asli (pelacakan tidak berubah)   
 LULUS  F KS hero: klik memutar (iframe youtube-nocookie untuk video pratinjau ini)   https://www.youtube-nocookie.com/embed/KSPreviewVd?autoplay=1&rel=0&playsinline=1
 LULUS  F KS: tanpa galat JavaScript
 LULUS  F KL hero 1440: tidak ada elemen/teks di atas gambar selain tombol (judul tidak bertumpuk)   {"aria":"Putar: Pelatihan instruktur profesional dari nol hingga mahir Pelatihan instruktur profesional dari nol hingga mahir Pelatihan instruktur profesional dari no","teks":"Putar: Pelatihan instruktur profesional dari nol hingga mahir Pelatihan instruktur profesional dari nol hingga mahir Pelatih
+LULUS  F KL 1440: TEPAT SATU pemutar terlihat (hero; salinan kartu ponsel tersembunyi)
 LULUS  F KL hero: label bawah = "Putar: {judul}" dan aria-label SAMA PERSIS   Putar: Pelatihan instruktur profesional dari nol hingga mahir Pelatihan instruktur profesional dari nol hingga mahir Pelatihan instruktur profesional dari no | Putar: Pelatihan instruktur profesional dari nol hingga mahir Pelatihan instruktur profesional dari nol hingga mahir Pelatihan instruktur pr
 LULUS  F KL hero: judul panjang dipotong CSS (elipsis) tetapi tetap di dalam kotak   terpotong=true
 LULUS  F KL hero: target >= 44 px (kapsul 44, tombol 382.5)
@@ -98,9 +114,11 @@ LULUS  F KL hero: judul 150 karakter (uji memang panjang)   150
 LULUS  F KL hero: klik memutar (iframe youtube-nocookie untuk video pratinjau ini)   https://www.youtube-nocookie.com/embed/KLPreviewVd?autoplay=1&rel=0&playsinline=1
 LULUS  F KL: tanpa galat JavaScript
 LULUS  F KS hero: Enter pada tombol yang difokus memutar
+LULUS  F KS 390: TEPAT SATU pemutar terlihat (kartu ponsel; hero desktop tersembunyi)
 LULUS  F KS kartu 390: label dan aria-label "Putar pratinjau kelas" (tanpa judul)   Putar pratinjau kelas | Putar pratinjau kelas
 LULUS  F KS kartu 390: tidak ada elemen/teks di atas gambar selain tombol; kapsul 44 px, tombol 190.125 px
 LULUS  F KS kartu 390: tidak ada luapan horizontal halaman
+LULUS  F KL 390: TEPAT SATU pemutar terlihat (kartu ponsel; hero desktop tersembunyi)
 LULUS  F KL kartu 390: label dan aria-label "Putar pratinjau kelas" (tanpa judul)   Putar pratinjau kelas | Putar pratinjau kelas
 LULUS  F KL kartu 390: tidak ada elemen/teks di atas gambar selain tombol; kapsul 44 px, tombol 190.125 px
 LULUS  F KL kartu 390: tidak ada luapan horizontal halaman
@@ -113,4 +131,4 @@ LULUS  G 1366x768: --flyer-reserve SAMA dengan dan tanpa pemutar (tanpa +58): 48
 LULUS  G 1366x768: tinggi flyer SAMA dengan dan tanpa pemutar: 286 vs 286
 LULUS  G 1366x768: harga dan tombol Beli terlihat tanpa scroll (bawah Beli 761 <= 768)
 
-RINGKASAN: 112 lulus, 0 gagal
+RINGKASAN: 130 lulus, 0 gagal
