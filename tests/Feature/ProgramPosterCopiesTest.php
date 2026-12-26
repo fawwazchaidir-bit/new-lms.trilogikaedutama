@@ -11,10 +11,16 @@ use App\Support\HapusKursusAman;
 use App\Support\ProgramPage;
 use App\Support\ProgramPoster;
 use App\Support\ProgramPosterCopies;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\Concerns\MakesTestImages;
@@ -41,6 +47,13 @@ class ProgramPosterCopiesTest extends TestCase
 
         Storage::fake('public');
         config(['program_pages.admin_whatsapp' => '', 'tracking.meta.pixel_id' => null]);
+    }
+
+    protected function tearDown(): void
+    {
+        Str::createRandomStringsNormally();
+
+        parent::tearDown();
     }
 
     private function course(array $attrs = []): Course
@@ -425,5 +438,207 @@ class ProgramPosterCopiesTest extends TestCase
         $this->assertSame(1280, $record['web']['width']);
         $this->assertTrue(Storage::disk('public')->exists(substr($record['web']['path'], 8)));
         $this->assertSame(asset($record['web']['path']), (new ProgramPage($course->fresh()))->preview['poster']);
+    }
+
+    // ------------------------------------------------------------ celah dari audit mutasi (S05, E05, E07, E09, E10, E30)
+
+    /**
+     * S05. Unggahan pengganti yang TIDAK menghasilkan catatan (salinannya tidak lebih ringan dari berkas asli) tetap harus membuang
+     * ketiga berkas sampul lama; hanya jalur "ada catatan baru" yang dibahas tes ganti sampul di atas.
+     */
+    public function test_ganti_sampul_dengan_gambar_yang_salinannya_tidak_lebih_ringan_tetap_menghapus_salinan_lama(): void
+    {
+        $course = $this->course();
+        $form = $this->simpan($course, $this->upload());
+        $lama = [$course->fresh()->page_content['preview_poster'], $this->record($course)['web']['path'], $this->record($course)['web_sm']['path']];
+        $this->assertCount(3, $this->files($course));
+
+        // WebP kualitas rendah yang sudah kecil: salinannya tidak lebih ringan, jadi TIDAK ada catatan baru.
+        $form->set('uploads.preview_poster', UploadedFile::fake()->createWithContent('sampul.webp', $this->webpBytes(600, 338, 15)))->call('save')->assertHasNoErrors();
+
+        $fresh = $course->fresh();
+        $this->assertArrayNotHasKey(ProgramPoster::KEY, $fresh->page_content, 'tanpa catatan: salinan baru tidak dibuat');
+        foreach ($lama as $jalur) {
+            $this->assertFalse(Storage::disk('public')->exists(substr($jalur, 8)), "tidak boleh ada berkas yatim: {$jalur}");
+        }
+        $this->assertCount(1, $this->files($course), 'hanya berkas asli yang baru');
+        $this->assertSame(asset($fresh->page_content['preview_poster']), (new ProgramPage($fresh))->preview['poster']);
+    }
+
+    /** S05, varian GD tanpa WebP pada simpanan kedua: salinan lama tetap dibuang, halaman memakai berkas asli yang baru. */
+    public function test_ganti_sampul_saat_gd_tanpa_webp_tetap_menghapus_salinan_lama(): void
+    {
+        $course = $this->course();
+        $form = $this->simpan($course, $this->upload());
+        $lama = [$this->record($course)['web']['path'], $this->record($course)['web_sm']['path']];
+
+        $this->app->instance(FlyerOptimizer::class, new class extends FlyerOptimizer
+        {
+            public function webpAvailable(): bool
+            {
+                return false;
+            }
+        });
+        $form->set('uploads.preview_poster', $this->upload(1700, 956, 88, 900))->call('save')->assertHasNoErrors();
+
+        $this->assertArrayNotHasKey(ProgramPoster::KEY, $course->fresh()->page_content);
+        foreach ($lama as $jalur) {
+            $this->assertFalse(Storage::disk('public')->exists(substr($jalur, 8)), "tidak boleh ada berkas yatim: {$jalur}");
+        }
+        $this->assertCount(1, $this->files($course));
+    }
+
+    /**
+     * E07. Catatan di basis data bisa rusak atau diubah di luar aplikasi: jalur salinan yang bukan di `program/{id}/poster/` kursus
+     * ini (berkas lain kursus ini, atau berkas kursus lain) tidak pernah disajikan, walau berkasnya ada di disk.
+     */
+    public function test_catatan_dengan_jalur_salinan_di_luar_folder_poster_tidak_pernah_disajikan(): void
+    {
+        $course = $this->course();
+        $this->simpan($course, $this->upload());
+        $fresh = $course->fresh();
+        $original = $fresh->page_content['preview_poster'];
+
+        Storage::disk('public')->put('program/'.$course->id.'/rahasia-kursus-ini.webp', 'x');
+        Storage::disk('public')->put('program/999/poster/milik-lain-w1280.webp', 'x');
+        $content = $fresh->page_content;
+        $content[ProgramPoster::KEY]['web']['path'] = 'storage/program/'.$course->id.'/rahasia-kursus-ini.webp';
+        $content[ProgramPoster::KEY]['web_sm']['path'] = 'storage/program/999/poster/milik-lain-w1280.webp';
+        $fresh->forceFill(['page_content' => $content])->save();
+
+        $preview = (new ProgramPage($fresh->fresh()))->preview;
+        $this->assertSame(asset($original), $preview['poster'], 'hero jatuh ke berkas asli, bukan jalur dari catatan');
+        $this->assertArrayNotHasKey('poster_small', $preview, 'kartu ponsel tidak memakai jalur di luar poster/ kursus ini');
+    }
+
+    /**
+     * E09. Instruksi 2.5: kualitas WebP sekitar 80. Tes ukuran 100 KB saja masih lulus pada kualitas 95, jadi bandingkan dengan dua
+     * rujukan yang dikodekan GD yang sama (kualitas 80 dan 95) pada gambar berdetail: salinan harus lebih dekat ke yang pertama.
+     */
+    public function test_kualitas_webp_salinan_sampul_sekitar_80(): void
+    {
+        $this->assertSame(80, FlyerOptimizer::QUALITY, 'instruksi 2.5: kualitas sekitar 80');
+
+        $course = $this->course();
+        $bytes = $this->jpegBytes(1920, 1080, 92, 1500);
+        $this->simpan($course, UploadedFile::fake()->createWithContent('sampul.jpg', $bytes));
+
+        $ref = imagescale(imagecreatefromstring($bytes), 1280, 720);
+        $ukuran = function (int $kualitas) use ($ref): int {
+            ob_start();
+            imagewebp($ref, null, $kualitas);
+
+            return strlen((string) ob_get_clean());
+        };
+        $q80 = $ukuran(80);
+        $q95 = $ukuran(95);
+        $this->assertGreaterThan($q80, $q95, 'prasyarat: rujukan kualitas 95 lebih berat dari 80');
+
+        $this->assertLessThan(($q80 + $q95) / 2, $this->sizeOf($this->record($course)['web']['path']), 'salinan lebih dekat ke kualitas 80 daripada 95');
+    }
+
+    /**
+     * E10. Nama berkas salinan deterministik dari nama berkas asli; bila unggahan pengganti kebetulan bernama sama, salinan baru jatuh
+     * di jalur salinan lama. Penghapusan salinan lama tidak boleh ikut menghapus berkas yang baru dipakai catatan baru. (Lewat antarmuka
+     * nama asli selalu acak, jadi tabrakan dipaksa dengan nama acak tetap.)
+     */
+    public function test_salinan_baru_yang_jalurnya_sama_dengan_yang_lama_tidak_ikut_dihapus(): void
+    {
+        Str::createRandomStringsUsing(fn (int $length = 16) => str_repeat('a', $length));
+        $course = $this->course();
+        $form = $this->simpan($course, $this->upload());
+        $lama = $this->record($course);
+
+        $form->set('uploads.preview_poster', $this->upload(1700, 956, 88, 900))->call('save')->assertHasNoErrors();
+
+        $baru = $this->record($course);
+        $this->assertSame($lama['web']['path'], $baru['web']['path'], 'prasyarat: jalur salinan sama');
+        $this->assertTrue(Storage::disk('public')->exists(substr($baru['web']['path'], 8)), 'salinan yang baru dipakai tidak boleh terhapus');
+        $this->assertTrue(Storage::disk('public')->exists(substr($baru['web_sm']['path'], 8)));
+        $this->assertCount(3, $this->files($course), 'asli + dua salinan');
+        $this->assertSame(asset($baru['web']['path']), (new ProgramPage($course->fresh()))->preview['poster']);
+    }
+
+    /**
+     * E05. Pencatatan salinan sampul oleh perintah dan sinkronisasi membaca ulang baris kursus dengan SELECT ... FOR UPDATE di dalam
+     * transaksi, sebelum menulis (simpanan admin yang bersamaan tidak tertimpa). Tes satu proses tidak melihat kunci itu, jadi rekam
+     * urutan SQL yang sebenarnya (pola ProgramFlyerRowLockTest).
+     */
+    public function test_pencatatan_salinan_sampul_mengunci_baris_kursus_sebelum_menulis(): void
+    {
+        $course = $this->course();
+        $this->simpan($course, $this->upload());
+        $content = $course->fresh()->page_content;
+        unset($content[ProgramPoster::KEY]);
+        $course->fresh()->forceFill(['page_content' => $content])->save();
+
+        $trace = [];
+        Event::listen(TransactionBeginning::class, function () use (&$trace) {
+            $trace[] = 'BEGIN';
+        });
+        Event::listen(TransactionCommitted::class, function () use (&$trace) {
+            $trace[] = 'COMMIT';
+        });
+        DB::listen(function (QueryExecuted $query) use (&$trace) {
+            $trace[] = strtolower($query->sql);
+        });
+
+        $hasil = ProgramPosterCopies::sync($course->fresh());
+
+        $this->assertSame(ProgramPosterCopies::CREATED, $hasil['status']);
+        $begin = array_search('BEGIN', $trace, true);
+        $this->assertNotFalse($begin, 'ada transaksi');
+        $lock = $write = $commit = null;
+        foreach ($trace as $i => $line) {
+            if ($i <= $begin) {
+                continue;
+            }
+            if ($lock === null && str_contains($line, 'from `courses`') && str_contains($line, 'for update')) {
+                $lock = $i;
+            } elseif ($lock !== null && $write === null && str_starts_with($line, 'update `courses`')) {
+                $write = $i;
+            } elseif ($write !== null && $commit === null && $line === 'COMMIT') {
+                $commit = $i;
+            }
+        }
+        $this->assertNotNull($lock, 'baris kursus dibaca dengan SELECT ... FOR UPDATE di dalam transaksi, sebelum ditulis');
+        $this->assertNotNull($write, 'UPDATE courses datang sesudah kunci, di transaksi yang sama');
+        $this->assertNotNull($commit, 'COMMIT datang sesudah UPDATE (kunci dipegang sampai penulisan selesai)');
+    }
+
+    /**
+     * E30. Hasil konversi basi dibuang bila BERKAS ASLI ditimpa di jalur yang sama selama konversi (mis. lewat File Manager) walau
+     * jalur sampul di basis data tidak berubah: yang menentukan hanya tanda tangan berkas (ukuran dan waktu ubah). Tes basi yang lain
+     * hanya mengganti jalur sampul.
+     */
+    public function test_berkas_sampul_yang_ditimpa_di_jalur_sama_selama_konversi_tidak_dicatat_dan_salinannya_dibuang(): void
+    {
+        $course = $this->course();
+        Storage::disk('public')->put('program/'.$course->id.'/asli.jpg', $this->jpegBytes(1920, 1080, 90, 1500));
+        $course->forceFill(['page_content' => ['preview_poster' => 'storage/program/'.$course->id.'/asli.jpg']])->save();
+
+        $optimizer = new class extends FlyerOptimizer
+        {
+            public string $timpa = '';
+
+            public string $jalur = '';
+
+            public function makeScaled(string $source, string $directory, string $name, int $maxWidth, bool $write = true, string $label = 'Flyer program'): array
+            {
+                $hasil = parent::makeScaled($source, $directory, $name, $maxWidth, $write, $label);
+                Storage::disk('public')->put($this->jalur, $this->timpa);
+
+                return $hasil;
+            }
+        };
+        $optimizer->jalur = 'program/'.$course->id.'/asli.jpg';
+        $optimizer->timpa = $this->jpegBytes(1700, 956, 70, 300);
+
+        $hasil = ProgramPosterCopies::sync($course->fresh(), true, $optimizer);
+
+        $this->assertSame(ProgramPosterCopies::SKIPPED, $hasil['status']);
+        $this->assertStringContainsString('sampul berubah', (string) $hasil['reason']);
+        $this->assertArrayNotHasKey(ProgramPoster::KEY, (array) $course->fresh()->page_content, 'hasil basi tidak dicatat');
+        $this->assertSame(['program/'.$course->id.'/asli.jpg'], $this->files($course), 'salinan yang baru ditulis dibuang');
     }
 }

@@ -169,6 +169,29 @@ class CourseProgramContentPratinjauTest extends TestCase
         $this->assertStringContainsString('id="pc-video"', $html, 'jangkar tautan "Ubah Video perkenalan" di Kurikulum');
     }
 
+    /**
+     * Instruksi 2.5 butir 5: teks bantu di bawah kolom unggah sampul. Dikunci di PHPUnit (sebelumnya hanya dijaga harness Chromium
+     * manual, jadi menghapus kalimatnya tidak menggagalkan CI; mutasi M26 dari audit). Tepat satu, di slot Poster video pratinjau saja.
+     */
+    public function test_teks_bantu_sampul_ada_tepat_satu_di_bawah_kolom_unggah_poster_pratinjau(): void
+    {
+        $xp = $this->dom($this->isiProgram($this->kursusPratinjau(null, [])));
+        $bantuan = $xp->query('//*[@data-sampul-bantuan]');
+
+        $this->assertSame(1, $bantuan->length, 'satu teks bantu sampul');
+        $this->assertSame('Disarankan 1280x720 (16:9). Gambar dikecilkan otomatis.', trim(preg_replace('/\s+/', ' ', $bantuan->item(0)->textContent)));
+
+        // Di dalam kotak slot "Poster video pratinjau" dan SESUDAH kolom unggah berkasnya; tidak ada di slot unggah lain.
+        $slot = $bantuan->item(0)->parentNode;
+        $this->assertSame('img-preview_poster', $slot->getAttribute('wire:key'));
+        $this->assertStringContainsString('Poster video pratinjau', $slot->textContent);
+        $this->assertSame('uploads.preview_poster', $xp->query('.//input[@type="file"]', $slot)->item(0)->getAttribute('wire:model'));
+        $this->assertSame(1, $xp->query('.//input[@type="file"]/following::*[@data-sampul-bantuan][1]', $slot)->length, 'teks bantu di bawah kolom unggah');
+        foreach (['img-persona_photo', 'img-class_screenshot'] as $lain) {
+            $this->assertSame(0, $this->jumlah($xp, '//*[@*[name()="wire:key"]="'.$lain.'"]//*[@data-sampul-bantuan]'), "tidak ada di slot {$lain}");
+        }
+    }
+
     public function test_halaman_isi_program_tetap_khusus_admin(): void
     {
         $pemilik = $this->makeUser('instructor');
