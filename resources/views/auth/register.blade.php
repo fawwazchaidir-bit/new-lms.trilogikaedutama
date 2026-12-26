@@ -38,7 +38,7 @@
                     <!-- Nama Lengkap -->
                     <div>
                         <input id="name" type="text" name="name" placeholder="Nama Lengkap" value="{{ old('name') }}"
-                            required autofocus
+                            required autofocus autocomplete="name"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('name') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
@@ -46,14 +46,14 @@
                     <!-- Email -->
                     <div>
                         <input id="email" type="email" name="email" placeholder="Email" value="{{ old('email') }}"
-                            required
+                            required autocomplete="email"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('email') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
                     <!-- Password -->
                     <div>
-                        <input id="password" type="password" name="password" placeholder="Password" required
+                        <input id="password" type="password" name="password" placeholder="Password" required autocomplete="new-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
@@ -61,7 +61,7 @@
                     <!-- Confirm Password -->
                     <div>
                         <input id="password_confirmation" type="password" name="password_confirmation"
-                            placeholder="Konfirmasi Password" required
+                            placeholder="Konfirmasi Password" required autocomplete="new-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password_confirmation') <span class="text-red-500 text-xs mt-1">{{ $message }}</span>
                         @enderror
