@@ -1,4 +1,4 @@
-BASE=http://127.0.0.1:8201  PETA=<tmp>/harness-l15-courses.json
+BASE=http://127.0.0.1:8208  PETA=<tmp>/harness-l15-courses.json
 
 LULUS  K K1: tepat satu kotak keterangan, data-sumber=pelajaran   pelajaran
 LULUS  K K1: teks kotak persis menurut instruksi   Video pratinjau di halaman program: Pratinjau K1 (dari pelajaran Pratinjau K1)
@@ -90,10 +90,10 @@ LULUS  C berkas asli TETAP ada dan tidak berubah ukuran
 LULUS  C dijalankan ulang: "salinan baru 0" (idempoten)   Membuat salinan WebP untuk sampul pratinjau unggahan yang belum punya salinan. - h15-kp-sampul-lama (id 10): dilewati (sudah ada salinan) Ringkasan: kursus bersampul diperiksa 1 | salinan baru 0 | asl
 LULUS  U berkas sampul uji tersedia (1280x720, >= 150 KB)   /tmp/harness-l15-sampul-berat.jpg
 LULUS  U teks bantu di bawah kolom unggah sampul   Disarankan 1280x720 (16:9). Gambar dikecilkan otomatis.
-LULUS  U sesudah simpan: pratinjau sampul di formulir = berkas asli (.jpg) yang bisa dibuka   http://127.0.0.1:8201/storage/program/9/gIBxyPBPy1nwHdLrZYDByo8QQU8ozR113dWCF7GO.jpg
+LULUS  U sesudah simpan: pratinjau sampul di formulir = berkas asli (.jpg) yang bisa dibuka   http://127.0.0.1:8208/storage/program/9/OvW1aPgFUWZzve0n7EKJOhkpZDG59ocR2wurrnRE.jpg
 LULUS  U tanpa galat JavaScript di formulir
-LULUS  U hero 1440 px: TEPAT SATU permintaan sampul, salinan -w1280.webp   [{"path":"/storage/program/9/poster/gIBxyPBPy1nwHdLrZYDByo8QQU8ozR113dWCF7GO-w1280.webp","status":200,"bytes":46518}]
-LULUS  U kartu ponsel 390 px: TEPAT SATU permintaan sampul, salinan -w640.webp   [{"path":"/storage/program/9/poster/gIBxyPBPy1nwHdLrZYDByo8QQU8ozR113dWCF7GO-w640.webp","status":200,"bytes":19752}]
+LULUS  U hero 1440 px: TEPAT SATU permintaan sampul, salinan -w1280.webp   [{"path":"/storage/program/9/poster/OvW1aPgFUWZzve0n7EKJOhkpZDG59ocR2wurrnRE-w1280.webp","status":200,"bytes":46518}]
+LULUS  U kartu ponsel 390 px: TEPAT SATU permintaan sampul, salinan -w640.webp   [{"path":"/storage/program/9/poster/OvW1aPgFUWZzve0n7EKJOhkpZDG59ocR2wurrnRE-w640.webp","status":200,"bytes":19752}]
 LULUS  U sampul yang disajikan <= 100 KB (1280x720 biasa) dan jauh lebih ringan dari asli   46518 B vs asli 208109 B
 LULUS  U tidak ada galat JavaScript di halaman publik
 LULUS  F KS hero 1440: tidak ada elemen/teks di atas gambar selain tombol (judul tidak bertumpuk)   {"aria":"Putar: Pratinjau KS","teks":"Putar: Pratinjau KS","tampil":"Putar: Pratinjau KS","terpotong":false,"tinggiKapsul":44,"tinggiTombol":382.5,"kapsulDiDalamKotak":true,"anakSelainTombol":0,"teksDiLuarTombol":0,"data":"Pratinjau KS"}
