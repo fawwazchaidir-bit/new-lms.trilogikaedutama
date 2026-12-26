@@ -93,3 +93,10 @@ Tanggal: 26 Des 2026 · `main` @ `f24b4c5` · Kedua PR sudah memuat `main` dan *
 | S9, S11–S13, S22–S28, S31 | Ditunda / sebagian ke L-16b | Setujui |
 
 **Uji perangkat nyata** (iPhone + Android) tetap wajib sebelum rilis gabungan.
+
+## C. Keputusan pemilik dan merge (26 Des 2026)
+
+- Pemilik **menyetujui** semua butir A dan B sesuai saran auditor.
+- Cadangan `vh` untuk aturan layar miring dan label tombol viewer PDF dimasukkan ke **instruksi L-16 §4.4 (L-16b)**.
+- `lang="id"` (S27) dikumpulkan untuk PR rapi-rapi.
+- #72 di-merge (`109cbea`) dan #73 di-merge (`498df0c`). Tree `main` identik dengan gabungan yang diuji (MySQL 8: 6.953 lulus).
