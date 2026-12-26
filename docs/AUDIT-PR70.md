@@ -54,3 +54,10 @@ Tanggal: 26 Des 2026 · Head: `c5a711c` · Sudah memuat `main` @ `9cdaef5`
 | Tidak diambil | S36 (perintah keluar 0 walau ada kursus gagal), S38 (byte NUL di path sampul → 500, sudah ada sebelumnya), S35 (kalimat "+58" usang di dokumen E20) | Kumpulkan untuk PR rapi-rapi berikutnya |
 
 **Langkah rilis tambahan:** setelah deploy, jalankan `php artisan program:posters --dry-run`, lalu `php artisan program:posters`, untuk membuat salinan sampul yang sudah ada.
+
+## Keputusan pemilik dan merge (26 Des 2026)
+
+- Pemilik **menyetujui** S20, S21, S23, S24/S25, S26, S28, S40, dan risiko yang tercantum, sesuai saran auditor.
+- S22 (judul ganda), pemecah seri urutan (`orderBy('id')`), S35, S36, dan S38 dikumpulkan untuk PR rapi-rapi berikutnya.
+- #70 di-merge (`df51886`). Tree `main` identik dengan head yang diuji (MySQL 8: 6.561 lulus).
+- Checklist rilis gabungan: jalankan `program:posters --dry-run` lalu `program:posters` setelah deploy.
