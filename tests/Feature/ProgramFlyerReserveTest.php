@@ -137,6 +137,8 @@ class ProgramFlyerReserveTest extends TestCase
         config(['program_pages.admin_whatsapp' => '6281234567890']);
 
         // 457 + 69 + 22 + 21 + 2 x 232 = 1033 (L-15: tanpa +58 tombol pratinjau; hasil ukur Chromium E20 1093 px memuatnya, dihitung ulang).
+        // Angka ini TURUNAN dari rumus yang terkalibrasi, bukan ukuran baru kartu kaya: untuk kartu tanpa promo, sisa layar di bawah tombol Beli
+        // terukur konstan 29 px di Chromium (L-15, tinjauan Z-5); kartu dua promo berada di lantai flyer 160 px sehingga tinggi flyernya tak teramati.
         $this->assertSame(1033, $this->reserve($course, 2));
     }
 
