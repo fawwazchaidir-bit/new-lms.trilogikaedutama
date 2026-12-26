@@ -11,7 +11,9 @@ use App\Models\LessonTaskSubmission;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use Livewire\Livewire;
@@ -46,9 +48,13 @@ class UnggahTugasHarianTest extends TestCase
 
     private Lesson $tugas;
 
+    /** @var array{0: string, 1: string} tampilan paginasi bawaan sebelum tes (dipulihkan di tearDown). */
+    private array $tampilanPaginasi = [];
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->tampilanPaginasi = [Paginator::$defaultView, Paginator::$defaultSimpleView];
         Storage::fake('local');
         Storage::fake('public');
 
@@ -58,6 +64,16 @@ class UnggahTugasHarianTest extends TestCase
         $this->tugas = Lesson::factory()->create(['module_id' => $modul->id, 'type' => 'task', 'content' => 'lesson_tasks/soal.pdf', 'order' => 1, 'slug' => 'tugas-foto']);
         $this->siswa = $this->makeUser('student');
         $this->enroll($this->siswa, $this->course);
+    }
+
+    protected function tearDown(): void
+    {
+        // Livewire memasang tampilan paginasinya (status STATIS) saat komponen berpaginasi dirender dan memulihkannya sesudah render. Aksi yang
+        // mengembalikan unduhan (LessonSubmissionManager::downloadFile) berhenti sebelum render, jadi tampilan itu tersisa dan mencemari tes lain
+        // dalam proses yang sama (mis. LocaleIndonesiaTest memeriksa "Navigasi Halaman"). Pulihkan seperti semula.
+        Paginator::defaultView($this->tampilanPaginasi[0]);
+        Paginator::defaultSimpleView($this->tampilanPaginasi[1]);
+        parent::tearDown();
     }
 
     private function kelas(?User $pengguna = null)
@@ -318,6 +334,19 @@ class UnggahTugasHarianTest extends TestCase
         $this->assertSame('throttle:20,1', config('livewire.temporary_file_upload.middleware'));
         $this->assertSame('local', config('livewire.temporary_file_upload.disk'));
         $this->assertSame(['required', 'file', 'max:12288'], FileUploadConfiguration::rules());
+    }
+
+    public function test_galat_tahap_unggahan_sementara_menyebut_berkas_bukan_nama_properti(): void
+    {
+        // Livewire memeriksa unggahan sementara dengan atribut files.0 (lihat FileUploadController::validateAndStore). Bila PHP menolak berkas lebih dulu
+        // (upload_max_filesize terlampaui), aturan `uploaded` gagal dan pesannya memakai nama atribut itu. Tanpa terjemahan 'files.0', peserta melihat
+        // nama properti mentah ("taskFile gagal diunggah."): S22.
+        $rusak = new UploadedFile(tempnam(sys_get_temp_dir(), 'ul'), 'besar.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
+        $validator = Validator::make(['files' => [$rusak]], ['files.*' => FileUploadConfiguration::rules()]);
+
+        $this->assertTrue($validator->fails());
+        $this->assertSame('Berkas gagal diunggah.', $validator->errors()->first('files.0'));
+        $this->assertSame('berkas', trans('validation.attributes')['files.0']);
     }
 
     // ---------------------------------------------------------------- unduh dan izin (tidak berubah)
