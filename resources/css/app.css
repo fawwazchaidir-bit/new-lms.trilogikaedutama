@@ -402,3 +402,23 @@ section {
         margin-right: auto;
     }
 }
+
+/* L-16a (3.5): pilihan jawaban Pre-Test/Post-Test yang baru disentuh tampak terpilih SEKETIKA, tanpa menunggu server. Kelas dipasang Alpine
+   (state `p` di akar pemutar) dan dibuang begitu permintaan selectOption-nya dibalas; sesudah itu kelas dari server yang berlaku.
+   Sengaja di luar @layer dan memakai !important: harus mengalahkan kelas server (bg-gray-50, border-gray-200, ...) yang berspesifisitas sama,
+   termasuk kelas "terpilih" lama dari server pada pilihan yang baru ditinggalkan. */
+.opsi-dipilih {
+    @apply bg-indigo-100 border-2 border-indigo-500 text-indigo-800 !important;
+}
+
+.opsi-dipilih .opsi-bulat {
+    @apply bg-indigo-500 border-indigo-500 text-white !important;
+}
+
+.opsi-lain {
+    @apply bg-gray-50 border border-gray-200 text-gray-700 !important;
+}
+
+.opsi-lain .opsi-bulat {
+    @apply bg-transparent border-gray-300 !important;
+}
