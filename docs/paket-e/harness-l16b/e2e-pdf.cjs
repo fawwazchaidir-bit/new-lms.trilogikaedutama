@@ -252,6 +252,11 @@ async function suitePdf(browser) {
     z = await zona(page);
     await sentuh.cubit(z.x, z.y, 200, 70); k = await diam(page);
     cek(S, 'cubit memperkecil: zoom turun ke langkah yang lebih kecil', k.zoom < 2, `zoom=${k.zoom}`);
+    // Tempat A4 yang dipesan sebelum dimuat sudah dilepas: pada zoom kecil kontainer menyusut mengikuti kanvas (tanpa ruang kosong di bawah dokumen)
+    if (k.zoom < 1) {
+      const t = await page.evaluate(() => { const c = document.querySelector('.pdf-kontainer'); const cv = document.getElementById('pdf-canvas'); return { ch: c.clientHeight, cv: cv.getBoundingClientRect().height, menunggu: c.classList.contains('pdf-menunggu') }; });
+      cek(S, 'zoom kecil: tempat yang dipesan dilepas, kontainer = kanvas + padding 16 px', !t.menunggu && Math.abs(t.ch - (t.cv + 16)) <= 1.5, `kontainer ${t.ch} px, kanvas ${t.cv.toFixed(1)} px, kelas pdf-menunggu=${t.menunggu}`);
+    }
 
     // ketuk dua kali 100% <-> 200%
     for (let i = 0; i < 6 && (await keadaan(page)).zoom !== 1; i++) { z = await zona(page); await sentuh.ketukDua(z.x, z.y); await diam(page); }
