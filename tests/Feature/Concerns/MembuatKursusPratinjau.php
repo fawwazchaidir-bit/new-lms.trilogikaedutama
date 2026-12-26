@@ -5,6 +5,8 @@ namespace Tests\Feature\Concerns;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use DOMDocument;
+use DOMXPath;
 
 /**
  * L-15: pembuat kursus kecil untuk menguji "video mana yang tayang sebagai pratinjau di halaman program". Dipakai bersama oleh tes
@@ -56,6 +58,31 @@ trait MembuatKursusPratinjau
         }
 
         return $course->fresh();
+    }
+
+    // ------------------------------------------------------------ pembaca HTML komponen Livewire
+
+    /** Pembaca XPath atas HTML komponen Livewire uji (`$komponen->html()`). */
+    protected function dom($komponen): DOMXPath
+    {
+        $dokumen = new DOMDocument;
+        @$dokumen->loadHTML('<?xml encoding="UTF-8">'.$komponen->html());
+
+        return new DOMXPath($dokumen);
+    }
+
+    /** Teks (spasi dirapatkan) dari TEPAT satu simpul. */
+    protected function teks(DOMXPath $xp, string $query): string
+    {
+        $simpul = $xp->query($query);
+        $this->assertSame(1, $simpul->length, "harus tepat satu simpul untuk {$query}, ada {$simpul->length}");
+
+        return trim(preg_replace('/\s+/', ' ', $simpul->item(0)->textContent));
+    }
+
+    protected function jumlah(DOMXPath $xp, string $query): int
+    {
+        return $xp->query($query)->length;
     }
 
     protected function idPelajaran(Course $course, string $judul): int

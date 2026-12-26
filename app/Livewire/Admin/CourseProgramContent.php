@@ -10,6 +10,7 @@ use App\Support\FlyerOptimizer;
 use App\Support\ProgramContent;
 use App\Support\ProgramFlyer;
 use App\Support\ProgramFlyerCopies;
+use App\Support\ProgramPage;
 use App\Support\ProgramUploads;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -588,6 +589,29 @@ class CourseProgramContent extends Component
                 ? ProgramContent::image('storage/'.ProgramFlyer::thumbnailPath($course)) : null,
             'cardUrls' => array_map(fn ($card) => ProgramContent::image($card['image'] ?? null), $this->learn_cards),
             'slug' => $course->slug,
+            'pratinjau' => $this->statusPratinjau($course),
         ]);
+    }
+
+    /**
+     * L-15: status kolom Video perkenalan menurut data TERSIMPAN (bukan yang sedang diketik): apa yang tayang sekarang di halaman
+     * program dan pelajaran mana yang akan tayang bila kolom dikosongkan. Dihitung di render() dan dikirim sebagai variabel view
+     * (bukan properti publik: tidak bisa basi dan tidak bisa diubah dari browser), jadi segar sesudah simpan tanpa muat ulang.
+     * Dua kueri ringan (modul + pelajaran video bertanda pratinjau saja).
+     *
+     * @return array{sumber: array|null, pelajaran: array|null, introTidakSah: bool, belumDisimpan: bool}
+     */
+    protected function statusPratinjau(Course $course): array
+    {
+        $modules = ProgramPage::modulKandidat($course);
+        $sumber = ProgramPage::sumberPratinjau($course, $modules);
+        $tersimpan = trim((string) $course->intro_video_url);
+
+        return [
+            'sumber' => $sumber,
+            'pelajaran' => ProgramPage::pelajaranPratinjau($course, $modules),
+            'introTidakSah' => $tersimpan !== '' && ($sumber['sumber'] ?? null) !== 'perkenalan',
+            'belumDisimpan' => trim($this->intro_video_url) !== $tersimpan,
+        ];
     }
 }

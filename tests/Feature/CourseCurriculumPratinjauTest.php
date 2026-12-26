@@ -6,8 +6,6 @@ use App\Livewire\Admin\CourseCurriculum;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
-use DOMDocument;
-use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Exceptions\MethodNotFoundException;
@@ -35,27 +33,6 @@ class CourseCurriculumPratinjauTest extends TestCase
     private function kurikulum(Course $course, $pengguna = null)
     {
         return Livewire::actingAs($pengguna ?? $this->makeUser('admin'))->test(CourseCurriculum::class, ['course' => $course]);
-    }
-
-    private function dom($komponen): DOMXPath
-    {
-        $dokumen = new DOMDocument;
-        @$dokumen->loadHTML('<?xml encoding="UTF-8">'.$komponen->html());
-
-        return new DOMXPath($dokumen);
-    }
-
-    private function teks(DOMXPath $xp, string $query): string
-    {
-        $simpul = $xp->query($query);
-        $this->assertSame(1, $simpul->length, "harus tepat satu simpul untuk {$query}, ada {$simpul->length}");
-
-        return trim(preg_replace('/\s+/', ' ', $simpul->item(0)->textContent));
-    }
-
-    private function jumlah(DOMXPath $xp, string $query): int
-    {
-        return $xp->query($query)->length;
     }
 
     private function modulId(Course $course, int $nomor): int
