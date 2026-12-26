@@ -81,6 +81,7 @@ function pdfViewer() {
         layarPenuh: false,
         tinggiAsal: 0, // tinggi akar sebelum lapisan menjadi fixed: dijaga supaya halaman di belakang tidak melompat
         petunjuk: false,
+        pernahTampil: false, // render pertama selesai: tempat yang dipesan CSS (.pdf-menunggu) dilepas
 
         get canZoomIn() { return this.zoom < ZOOM_STEPS[ZOOM_STEPS.length - 1]; },
         get canZoomOut() { return this.zoom > ZOOM_STEPS[0]; },
@@ -260,6 +261,7 @@ function pdfViewer() {
 
                 renderedPage = num;
                 this.loading = false;
+                this.pernahTampil = true;
                 this.meluap = container.scrollWidth > container.clientWidth + 1;
                 if (opsi.jangkar) {
                     // gulir sudah diatur lewat terapkanJangkar() di atas

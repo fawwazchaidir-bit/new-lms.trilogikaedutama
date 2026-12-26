@@ -648,11 +648,13 @@
                                     <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
                                          scrollbar-gutter menjaga lebar tetap agar render ulang tidak berulang karena scrollbar.
                                          touch-action pan-y (dokumen pas lebar) / pan-x pan-y (dokumen lebih lebar): gulir vertikal halaman TIDAK pernah terkunci, geser mendatar
-                                         sampai ke pdf-viewer.js (ganti halaman) hanya bila tidak ada yang bisa digeser. -->
-                                    <div class="pdf-kontainer w-full lg:h-[calc(100%-60px)] overflow-auto bg-gray-100 p-2 lg:p-4" x-ref="container" wire:ignore
+                                         sampai ke pdf-viewer.js (ganti halaman) hanya bila tidak ada yang bisa digeser.
+                                         pdf-menunggu (app.css): di HP tempat sebuah halaman A4 dipesan sebelum berkas dimuat, dilepas Alpine sesudah render pertama,
+                                         supaya halaman tidak bergeser saat PDF selesai digambar (CLS). Statis di sini agar sudah berlaku sebelum Alpine siap. -->
+                                    <div class="pdf-kontainer pdf-menunggu w-full lg:h-[calc(100%-60px)] overflow-auto bg-gray-100 p-2 lg:p-4" x-ref="container" wire:ignore
                                         style="scrollbar-gutter: stable"
                                         :style="{ touchAction: meluap ? 'pan-x pan-y' : 'pan-y' }"
-                                        :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
+                                        :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging, 'pdf-menunggu': !pernahTampil && !error}"
                                         @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
                                         @mouseleave="stopDrag()">
                                         <canvas id="pdf-canvas" x-ref="canvas" class="shadow-lg mx-auto block select-none [-webkit-touch-callout:none]"></canvas>

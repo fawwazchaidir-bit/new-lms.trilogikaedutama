@@ -119,6 +119,9 @@ class ViewerPdfHpStrukturTest extends TestCase
             $this->assertContains($t, $kontainer, "Kontainer kehilangan `{$t}`.");
         }
         $this->assertNotContains('h-[calc(100%-60px)]', $kontainer, 'Tinggi kontainer bergantung pada tinggi viewer: hanya dari lg.');
+        // Tempat sebuah halaman A4 dipesan sebelum berkas dimuat (tanpa tinggi tetap viewer, kanvas 150 px yang membesar menggeser seluruh halaman: CLS 0,38).
+        // Kelas statis supaya berlaku sebelum Alpine siap; Alpine melepasnya sesudah render pertama atau saat galat.
+        $this->assertContains('pdf-menunggu', $kontainer);
         $this->assertNotContains('p-4', $kontainer, 'Di HP padding 16 px total (p-2); p-4 hanya dari lg.');
     }
 
@@ -325,6 +328,30 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertMatchesRegularExpression('/catch \(e\) \{ window\.scrollBy\(0, dy\); \}/', $js);
         // Desktop: tidak ada window.scrollBy di luar HP (kontainerlah yang bergulir di sana).
         $this->assertStringContainsString('!layarKecil()) return;', $js);
+    }
+
+    public function test_tempat_pdf_dipesan_sebelum_dimuat_dan_dilepas_sesudah_render_pertama(): void
+    {
+        [$html] = $this->halamanDokumen();
+        $js = file_get_contents(resource_path('js/pdf-viewer.js'));
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        // Lepas lewat Alpine: kunci kelas bergantung pada state, bukan konstanta.
+        $kontainer = $this->tagPembuka($html, 'x-ref="container"');
+        $this->assertStringContainsString("'pdf-menunggu': !pernahTampil && !error", $kontainer);
+        $this->assertStringContainsString('pernahTampil: false,', $js);
+        $this->assertStringContainsString('this.pernahTampil = true;', $js);
+
+        // Hanya di bawah lg (desktop tetap kotak 85vh), memperkirakan A4 potret selebar kanvas (lebar layar - padding 16 px).
+        $this->assertSame(1, preg_match('/@media \(max-width: 1023\.98px\) \{\s*\.pdf-menunggu \{(?<isi>[^}]*)\}.*?\.pdf-menunggu canvas \{(?<kanvas>[^}]*)\}\s*\}/s', $css, $m), 'Aturan .pdf-menunggu (dan kanvasnya) harus di dalam kueri media di bawah lg.');
+        $this->assertStringContainsString('min-height: calc((100vw - 1rem) * 1.4143 + 1rem);', $m['isi']);
+        // Kanvas kosong bawaan (300x150, di tengah) juga dipesan: kalau tidak kanvas itu sendiri yang bergeser saat membesar (CLS 0,04).
+        $this->assertStringContainsString('width: calc(100vw - 1rem);', $m['kanvas']);
+        $this->assertStringContainsString('height: calc((100vw - 1rem) * 1.4143);', $m['kanvas']);
+        // Nisbah A4: 841,89 / 595,28.
+        $this->assertEqualsWithDelta(841.89 / 595.28, 1.4143, 0.0002);
+        // Lapisan penuh tidak boleh terkunci min-height perkiraan itu.
+        $this->assertMatchesRegularExpression('/body \.pdf-layar-penuh \.pdf-kontainer \{[^}]*min-height: 0;/s', $css);
     }
 
     // ---------------------------------------------------------------- Layar penuh dan tombol kembali

@@ -445,6 +445,23 @@ section {
     }
 }
 
+/* L-16b (4.1): tempat PDF dipesan SEBELUM berkas selesai dimuat (hanya di bawah lg). Di HP viewer tidak lagi berkotak 85vh yang tingginya tetap, jadi
+   tanpa ini kanvas bertambah tinggi dari 150px ke tinggi halaman saat PDF.js selesai menggambar dan seluruh halaman bergeser (Lighthouse CLS 0,38;
+   sebelumnya 0). Perkiraan = halaman A4 potret selebar kanvas (lebar layar - padding 16px, tinggi = lebar x 841,89/595,28, ditambah padding 16px).
+   Kelas dilepas Alpine sesudah render pertama (pernahTampil) atau bila gagal memuat; dokumen non-A4 menggeser SATU kali saat itu. */
+@media (max-width: 1023.98px) {
+    .pdf-menunggu {
+        min-height: calc((100vw - 1rem) * 1.4143 + 1rem);
+    }
+
+    /* Kanvas kosong bawaan 300x150 di tengah: ukurannya juga dipesan (JS memasang ukuran sebenarnya lewat style inline), kalau tidak kanvas itu sendiri
+       yang bergeser (Lighthouse CLS 0,04) saat berubah menjadi selebar kontainer. */
+    .pdf-menunggu canvas {
+        width: calc(100vw - 1rem);
+        height: calc((100vw - 1rem) * 1.4143);
+    }
+}
+
 /* L-16b (4.1): lapisan "Layar penuh". Elemen viewer yang SAMA (kanvas TIDAK dipindah atau dimuat ulang) menjadi fixed di atas header (z-30), bar
    pelajaran (z-20), dan menu materi (z-50). Ditulis di luar @layer dengan awalan `body`: spesifisitas di atas utilitas bervarian (max-lg:sticky,
    lg:h-[85vh], ...) yang terbit sesudah CSS biasa di berkas hasil build. Tanpa kueri media: lapisan bekerja sama di semua lebar, jadi tombolnya

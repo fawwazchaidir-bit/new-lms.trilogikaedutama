@@ -97,11 +97,26 @@ async function diam(page, ms = 6000) {
 }
 
 async function bukaPdf(browser, kunciUkuran, kunci = 'pdf30', ekstra = {}) {
-  const h = await L.bukaHalaman(browser, BASE, HALAMAN, kunciUkuran, kunci, ekstra);
-  await h.page.waitForFunction(() => { const c = document.getElementById('pdf-canvas'); return c && c.width > 100; }, null, { timeout: 25000 });
+  const def = HALAMAN[kunci];
+  if (!def) throw new Error(`halaman tak dikenal: ${kunci}`);
+  const ctx = await L.konteksPengguna(browser, BASE, kunciUkuran, def.siapa, ekstra);
+  // Pergeseran tata letak (CLS) dikumpulkan sejak dokumen mulai dimuat: tanpa tempat yang dipesan, kanvas yang membesar saat PDF selesai digambar
+  // menggeser seluruh halaman (Lighthouse seluler: CLS 0,38 sebelum perbaikan; kotak 85vh lama selalu 0).
+  await ctx.addInitScript(() => {
+    window.__cls = 0;
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) { /* peramban tanpa layout-shift */ }
+  });
+  const page = await ctx.newPage();
+  const galat = [];
+  page.on('pageerror', (e) => galat.push(String(e.message).slice(0, 160)));
+  page.on('console', (m) => { if (m.type() === 'error') galat.push(`console: ${m.text().slice(0, 160)}`); });
+  await page.goto(BASE + def.path, { waitUntil: 'load', timeout: 30000 });
+  if (page.url().includes('/login')) throw new Error(`Diarahkan ke /login untuk ${def.siapa}: sesi tersimpan kedaluwarsa atau SANDI_UJI salah (hapus ${L.STATE_DIR}).`);
+  await L.tunggu(page);
+  await page.waitForFunction(() => { const c = document.getElementById('pdf-canvas'); return c && c.width > 100; }, null, { timeout: 25000 });
   await dormir(500);
-  await diam(h.page);
-  return h;
+  await diam(page);
+  return { ctx, page, galat, def };
 }
 
 /** Daerah dokumen yang terlihat di layar (di bawah header yang menempel, di atas bar kontrol): titik aman untuk gestur. */
@@ -162,6 +177,8 @@ async function suitePdf(browser) {
       };
     });
     cek(S, 'pointer: coarse = true (emulasi sentuh)', g.coarse);
+    const cls = await page.evaluate(() => window.__cls);
+    cek(S, 'halaman tidak bergeser saat PDF selesai dimuat: CLS <= 0,02 (tempat A4 dipesan; tanpa itu 0,38)', cls <= 0.02, `CLS ${cls.toFixed(4)}`);
     cek(S, 'tinggi mengikuti dokumen: tidak ada gulir bertingkat di dalam kartu', g.kontainer.sh <= g.kontainer.ch + 1 && g.bertingkat.length === 0, `kontainer ${g.kontainer.sh}/${g.kontainer.ch}, area gulir vertikal: ${JSON.stringify(g.bertingkat)}`);
     const isi = g.kontainer.ch + g.bar.h + 2; // kontainer + bar + bingkai atas/bawah (1 px)
     cek(S, 'viewer tidak punya tinggi tetap: tinggi viewer = isi (kontainer + bar + bingkai)', Math.abs(g.viewer.h - isi) <= 1.5, `viewer ${g.viewer.h.toFixed(1)} px, isi ${isi.toFixed(1)} px (85vh akan ${(0.85 * u.h).toFixed(1)} px)`);
@@ -426,6 +443,10 @@ async function suiteDesktop(browser) {
         overlayPE: getComputedStyle(document.querySelector('[x-show="loading && !error"]')).pointerEvents, cw: ct.clientWidth, cssW: parseFloat(document.getElementById('pdf-canvas').style.width),
         hand: getComputedStyle(hand).display, layar: layar ? getComputedStyle(layar).display : 'tidak ada', kelas: v.className, coarse: matchMedia('(pointer: coarse)').matches, sy: scrollY, padL: parseFloat(getComputedStyle(ct).paddingLeft), ta: getComputedStyle(ct).touchAction };
     });
+    const cls = await page.evaluate(() => window.__cls);
+    // Desktop TIDAK diubah (aturan 2.1). Pergeseran kanvas bawaan 300x150 -> lebar penuh sudah ada di kode dasar (diukur: 1440x900 = 0,1287; 1024x768 = 0,0563),
+    // jadi di sini hanya dijaga agar tidak memburuk. Memesan ukuran kanvas juga di desktop = usul S23 (tidak dikerjakan).
+    cek(S, 'pergeseran tata letak saat dimuat tidak memburuk dibanding kode dasar (<= 0,14; pra-ada, tidak diubah)', cls <= 0.14, `CLS ${cls.toFixed(4)}`);
     cek(S, 'tinggi viewer tetap 85vh', Math.abs(g.vh - 0.85 * u.h) <= 1.5, `${g.vh.toFixed(1)} px dari ${(0.85 * u.h).toFixed(1)} (85% x ${u.h})`);
     cek(S, 'kontainer menggulir sendiri (kotak 85vh seperti semula)', g.sh > g.ch + 5 && Math.abs(g.ct - (g.vh - 62)) <= 1.5, `isi ${g.sh} > kotak ${g.ct.toFixed(1)} (viewer ${g.vh.toFixed(1)} - bingkai 2 - bar 60)`);
     cek(S, 'bar kontrol absolute di dasar viewer (60 px)', g.barPos === 'absolute' && Math.abs(g.barB - g.vb) <= 1.5 && g.barH > 40, `${g.barPos}, bar bawah ${g.barB.toFixed(1)} = viewer bawah ${g.vb.toFixed(1)}, tinggi ${g.barH.toFixed(1)}`);
