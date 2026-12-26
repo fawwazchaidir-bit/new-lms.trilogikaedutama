@@ -20,6 +20,17 @@
         @apply ring-4 ring-maroon-300;
     }
 
+    /* L-16c (T12): iPhone memperbesar halaman sendiri saat isian berhuruf < 16 px mendapat fokus. Di bawah lg semua isian teks >= 16 px
+       lewat SATU aturan; desktop (>= 1024 px) tidak tersentuh. Selektor sengaja ditinggikan (:is() + :not([hidden]) = 0,2,1): di Tailwind 3
+       aturan @layer base hanya dipindah ke posisi @tailwind base, sehingga utilitas text-sm/text-xs (0,1,0) mengalahkan selektor elemen
+       biasa (0,0,1) pada select dan textarea walau terbit lebih dulu (terukur: tanpa ini 24 isian masih 14 px; dengan ini 0).
+       Dikecualikan: kotak centang, radio, rentang, warna, berkas, tersembunyi, gambar, dan tombol (bukan isian teks). */
+    @media (max-width: 1023.98px) {
+        :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="image"], [type="submit"], [type="button"], [type="reset"]), select, textarea):not([hidden]) {
+            font-size: 16px;
+        }
+    }
+
     /* Reduced Motion Support */
     @media (prefers-reduced-motion: reduce) {
         * {
