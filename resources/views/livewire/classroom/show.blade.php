@@ -680,7 +680,7 @@
                                     <div
                                         class="pdf-bar touch-manipulation bg-white border-t border-gray-200 px-2 sm:px-4 py-1 sm:py-3 flex items-center justify-between gap-1 sm:gap-2 max-lg:sticky max-lg:bottom-[var(--pdf-bawah,65px)] max-lg:z-10 lg:absolute lg:bottom-0 lg:left-0 lg:right-0">
                                         <button @click="previousPage()" :disabled="currentPage <= 1"
-                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
+                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-lg:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M15 19l-7-7 7-7"></path>
@@ -708,7 +708,7 @@
                                                 </button>
                                                 <div class="w-px h-6 bg-gray-300 mx-1 [@media(pointer:coarse)]:hidden"></div>
                                                 <button @click="zoomOut()" :disabled="!canZoomOut"
-                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-sm:flex max-sm:min-h-[44px] max-sm:min-w-[36px] max-sm:items-center max-sm:justify-center"
+                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-lg:flex max-lg:min-h-[44px] max-lg:min-w-[44px] max-lg:items-center max-lg:justify-center max-sm:min-w-[36px]"
                                                     title="Zoom Out">
                                                     <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
                                                         stroke="currentColor" viewBox="0 0 24 24">
@@ -720,7 +720,7 @@
                                                     class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] max-sm:min-w-0 max-sm:px-0 text-center"
                                                     x-text="Math.round(zoom * 100) + '%'"></span>
                                                 <button @click="zoomIn()" :disabled="!canZoomIn"
-                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-sm:flex max-sm:min-h-[44px] max-sm:min-w-[36px] max-sm:items-center max-sm:justify-center"
+                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-lg:flex max-lg:min-h-[44px] max-lg:min-w-[44px] max-lg:items-center max-lg:justify-center max-sm:min-w-[36px]"
                                                     title="Zoom In">
                                                     <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
                                                         stroke="currentColor" viewBox="0 0 24 24">
@@ -741,7 +741,7 @@
                                         </button>
 
                                         <button @click="nextPage()" :disabled="currentPage >= totalPages"
-                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
+                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-lg:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
                                             <span class="max-sm:sr-only">Next</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

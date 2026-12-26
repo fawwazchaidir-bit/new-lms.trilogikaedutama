@@ -36,6 +36,8 @@ function pdfViewer() {
     let popHandler = null;
     let timerPetunjuk = null;
     let tokenRiwayat = null;      // penanda entri riwayat milik pembukaan lapisan INI (entri basi sesudah muat ulang tidak boleh dianggap milik kita)
+    let sedangMenutup = false;    // history.back() sudah dipanggil tetapi popstate-nya belum tiba (asinkron): panggilan tutup berikutnya TIDAK boleh mundur lagi
+    let timerTutup = null;        // cadangan bila popstate tidak pernah tiba (riwayat dibersihkan peramban): tutup langsung
 
     const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 3];
     const MAX_PIXELS = 16000000; // batas aman canvas di HP (Safari iOS ketat)
@@ -143,6 +145,7 @@ function pdfViewer() {
             destroyed = true;
             clearTimeout(resizeTimer);
             clearTimeout(timerPetunjuk);
+            clearTimeout(timerTutup);
             resizeObserver?.disconnect();
             pengamatBar?.disconnect();
             if (keyHandler) document.removeEventListener('keydown', keyHandler);
@@ -349,13 +352,22 @@ function pdfViewer() {
 
         // Tombol tutup dan Escape: bila entri riwayat kita ada di puncak, history.back() yang menutup (lewat popstate), jadi tidak ada entri
         // riwayat sisa. Tanpa entri itu (mis. riwayat dibersihkan), tutup langsung.
+        // history.back() asinkron: layarPenuh baru menjadi false di popstate. Klik dua kali atau Escape beruntun pada jeda itu sebelumnya memanggil
+        // history.back() dua kali, dan yang kedua KELUAR dari kelas (terukur di Chromium). Penanda sedangMenutup menahan panggilan berikutnya.
         tutupLayarPenuh() {
-            if (!this.layarPenuh) return;
-            if (tokenRiwayat && history.state && history.state.pdfLayarPenuh === tokenRiwayat) history.back();
-            else this.selesaiTutup();
+            if (!this.layarPenuh || sedangMenutup) return;
+            if (tokenRiwayat && history.state && history.state.pdfLayarPenuh === tokenRiwayat) {
+                sedangMenutup = true;
+                history.back();
+                // Bila popstate tidak tiba (peramban membuang entri riwayat), lapisan tidak boleh tersangkut: tutup langsung dan izinkan tutup lagi.
+                clearTimeout(timerTutup);
+                timerTutup = setTimeout(() => { if (!destroyed && this.layarPenuh) this.selesaiTutup(); }, 1000);
+            } else this.selesaiTutup();
         },
 
         selesaiTutup() {
+            sedangMenutup = false;
+            clearTimeout(timerTutup);
             this.layarPenuh = false;
             this.petunjuk = false;
             clearTimeout(timerPetunjuk);

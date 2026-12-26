@@ -172,7 +172,8 @@ class ViewerPdfHpStrukturTest extends TestCase
         $berikutnya = $this->satu($xp, '//*[contains(concat(" ", normalize-space(@class), " "), " pdf-bar ")]//button[.//span[normalize-space(.)="Next"]]');
         foreach ([$sebelumnya, $berikutnya] as $tombol) {
             $token = $this->tokenKelas($tombol);
-            $this->assertContains('max-sm:min-h-[44px]', $token);
+            // 44 px di bawah lg (HP DAN tablet potret 640-1023 px, temuan peninjau R3); lebar 44 px hanya di bawah sm (label sr-only).
+            $this->assertContains('max-lg:min-h-[44px]', $token);
             $this->assertContains('max-sm:min-w-[44px]', $token);
             // Teks tombol tinggal untuk pembaca layar (sr-only), BUKAN display: none (hidden sm:inline) yang membuat tombol tanpa nama.
             $label = $this->satu($xp, './/span', $tombol);
@@ -182,10 +183,11 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertSame('Previous', trim($this->satu($xp, './/span', $sebelumnya)->textContent), 'Teks viewer tetap Inggris di paket ini (U4).');
         $this->assertSame('Next', trim($this->satu($xp, './/span', $berikutnya)->textContent));
 
-        // Zoom +/-: tinggi 44 px (lebar 36 px di bawah sm supaya lima kontrol muat di 320 px).
+        // Zoom +/-: 44x44 di bawah lg (tablet potret), lebar 36 px di bawah sm supaya lima kontrol muat di 320 px.
         foreach (['Zoom Out', 'Zoom In'] as $judul) {
             $zoom = $this->tokenKelas($this->satu($xp, '//button[@title="'.$judul.'"]'));
-            $this->assertContains('max-sm:min-h-[44px]', $zoom);
+            $this->assertContains('max-lg:min-h-[44px]', $zoom);
+            $this->assertContains('max-lg:min-w-[44px]', $zoom);
             $this->assertContains('max-sm:min-w-[36px]', $zoom);
         }
     }
@@ -209,6 +211,8 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertStringContainsString('const MAX_PIXELS = 16000000;', $js, 'Batas piksel kanvas (HP lama kehabisan memori) tidak boleh dilepas atau dinaikkan.');
         $this->assertStringContainsString('const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 3];', $js);
         $this->assertStringContainsString('out = Math.sqrt(MAX_PIXELS / (cssW * cssH));', $js);
+        // Syarat yang MENGAKTIFKAN batas itu juga dijaga (tanpa ini baris di atas tidak pernah jalan: 110 MP di 1000x700 dpr 3).
+        $this->assertStringContainsString('if (cssW * cssH * out * out > MAX_PIXELS) {', $js);
         // Pembatalan render yang lama sebelum memakai kanvas yang sama.
         $this->assertStringContainsString('previous.cancel();', $js);
         $this->assertStringContainsString('const seq = ++renderSeq;', $js);
@@ -301,6 +305,11 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertStringContainsString("canvas.style.transform = ''", $js);
         // Ketuk dua kali: 100% <-> 200%.
         $this->assertStringContainsString('this.aturZoom(this.zoom <= 1 ? 2 : 1,', $js);
+        // Jangkar zoom: titik dokumen di bawah jari tetap di tempatnya (tanpa ini titik melompat ratusan px pada cubit dan ketuk dua kali).
+        $this->assertStringContainsString('if (opsi.jangkar) this.terapkanJangkar(opsi.jangkar);', $js);
+        $this->assertStringContainsString('container.scrollLeft += dx;', $js);
+        $this->assertStringContainsString('this.aturZoom(this.zoom <= 1 ? 2 : 1, this.jangkarDari(e.clientX, e.clientY));', $js);
+        $this->assertStringContainsString('this.aturZoom(target, { fx: g.fx, fy: g.fy, sx: g.tx, sy: g.ty });', $js);
         // Sisa pointer yang tak pernah mengirim up/cancel dibuang saat jari utama baru menyentuh (kalau tidak jari berikutnya dikira jari kedua = cubit).
         $this->assertStringContainsString('if (e.isPrimary) self.resetGestur();', $js);
         $this->assertStringContainsString('pointers.clear();', $js);
@@ -321,6 +330,9 @@ class ViewerPdfHpStrukturTest extends TestCase
         // Pindah halaman (tombol, geser): kembali ke atas. Di HP yang bergulir halaman web, jadi scrollTop kontainer saja tidak cukup.
         $this->assertSame(2, substr_count($js, 'this.kembaliKeAtas();'), 'nextPage dan previousPage harus kembali ke atas dokumen.');
         $this->assertStringContainsString('c.scrollTop = 0;', $js);
+        // Atas dokumen dibawa tepat di bawah header: halaman web digulir instan sebesar selisihnya (tanpa baris ini halaman tidak ikut kembali ke atas).
+        $this->assertStringContainsString('const atas = c.getBoundingClientRect().top;', $js);
+        $this->assertStringContainsString('if (atas < header) gulirInstan(atas - header);', $js);
         $this->assertStringContainsString("getPropertyValue('--kelas-header')", $js, 'Atas dokumen berhenti tepat di bawah header kelas yang menempel.');
         // html memakai scroll-behavior: smooth: gulir terprogram harus instan, dengan cadangan untuk peramban yang tidak mengenal `instant`.
         $this->assertStringContainsString("behavior: 'instant'", $js);
@@ -423,6 +435,10 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertStringContainsString('tokenRiwayat = String(Date.now()) + Math.random().toString(36).slice(2, 8);', $js);
         $this->assertStringContainsString('history.state.pdfLayarPenuh === tokenRiwayat', $js);
         $this->assertStringContainsString('history.replaceState(', $js, 'Penanda basi dibuang saat init sesudah muat ulang.');
+        // popstate menutup lapisan HANYA bila entri puncak bukan milik pembukaan ini (kita sudah mundur), lewat selesaiTutup() yang menurunkan layarPenuh
+        // (inilah yang melepas x-trap dan kunci gulir latar).
+        $this->assertMatchesRegularExpression('/popHandler = \(\) => \{\s*if \(this\.layarPenuh && !\(history\.state && history\.state\.pdfLayarPenuh === tokenRiwayat\)\) this\.selesaiTutup\(\);/', $js);
+        $this->assertMatchesRegularExpression('/selesaiTutup\(\) \{\s*sedangMenutup = false;\s*clearTimeout\(timerTutup\);\s*this\.layarPenuh = false;\s*this\.petunjuk = false;/', $js);
         // Tombol X dan Escape memakai history.back() bila entri puncak milik kita, supaya tidak ada entri riwayat sisa.
         $this->assertStringContainsString('history.back();', $js);
         // Fullscreen API tidak dipakai (iPhone tidak mendukungnya untuk elemen selain video); zoom pengguna tidak dikunci.
@@ -434,6 +450,22 @@ class ViewerPdfHpStrukturTest extends TestCase
         $this->assertStringContainsString('else if (!this.layarPenuh) gulirInstan(dy);', $js);
         $this->assertStringContainsString('if (this.layarPenuh || !layarKecil()) return;', $js);
         $this->assertStringContainsString('!this.layarPenuh && layarKecil() && getComputedStyle(bar).position', $js);
+    }
+
+    public function test_tutup_layar_penuh_beruntun_hanya_mundur_satu_entri_riwayat(): void
+    {
+        $js = file_get_contents(resource_path('js/pdf-viewer.js'));
+
+        // history.back() asinkron (layarPenuh baru false di popstate): klik dua kali atau Escape beruntun pada jeda itu sebelumnya memanggil
+        // history.back() dua kali dan yang kedua KELUAR dari kelas (temuan peninjau R1, terukur di Chromium). Penanda closure menahannya.
+        $this->assertStringContainsString('let sedangMenutup = false;', $js);
+        $this->assertStringContainsString('if (!this.layarPenuh || sedangMenutup) return;', $js);
+        $this->assertMatchesRegularExpression('/sedangMenutup = true;\s*history\.back\(\);/', $js, 'Penanda harus dipasang SEBELUM history.back().');
+        // Hanya SATU panggilan history.back() di kode (komentar tidak dihitung): satu-satunya jalan mundur, dan dijaga penanda di atas.
+        $this->assertSame(1, substr_count((string) preg_replace('#//[^\n]*#', '', $js), 'history.back()'));
+        // Cadangan bila popstate tidak pernah tiba: lapisan tidak boleh tersangkut tanpa jalan tutup.
+        $this->assertMatchesRegularExpression('/timerTutup = setTimeout\(\(\) => \{ if \(!destroyed && this\.layarPenuh\) this\.selesaiTutup\(\); \}, 1000\);/', $js);
+        $this->assertStringContainsString('clearTimeout(timerTutup);', $js);
     }
 
     public function test_css_lapisan_penuh_menutupi_layar_di_atas_header_bar_dan_menu_materi(): void
