@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Transaction;
 use App\Models\TransactionCode;
 use App\Services\CheckoutService;
+use App\Services\ReconcileAlert;
 use Illuminate\Console\Command;
 
 /**
@@ -31,6 +32,10 @@ use Illuminate\Console\Command;
  * L-17 (jaring pengaman per jam): --ringkas mengganti SELURUH keluaran bawaan (kepala, tabel, ringkasan, catatan) dengan
  * SATU baris untuk log cron, tanpa email/nama/user_id/nominal. Tanpa --ringkas keluaran dan perilaku TIDAK berubah.
  * Webhook adalah jalur utama; cron hanya jaring pengaman, dan memakai jalur idempoten yang sama (applyGatewayStatus).
+ * Hanya pada --ringkas bersama --execute --yes (yang dijalankan cron) perintah juga memperingatkan admin lewat ReconcileAlert
+ * (Log::warning + satu email ringkas): lunas-cocok yang diterapkan berarti webhook gagal untuk transaksi itu, dan lunas-selisih,
+ * lunas-ganda, serta lunas yang ditandai perlu tinjauan harus diputuskan manual. Dry-run dan --execute tanpa --ringkas tidak
+ * mengirim apa pun.
  */
 class ReconcileTransactions extends Command
 {
@@ -210,6 +215,10 @@ class ReconcileTransactions extends Command
         if ($ringkas) {
             $this->senyap = false;
             $this->line($this->summaryLine($rows, $applied, $abortReason, $truncated, $execute));
+
+            if ($execute) {
+                $this->warnAdmin($this->findings($rows, $applied, $batch->pluck('code', 'id')->all()));
+            }
 
             return $abort !== null ? self::FAILURE : self::SUCCESS;
         }
@@ -498,5 +507,45 @@ class ReconcileTransactions extends Command
         }
 
         return now()->timezone(Transaction::REPORT_TIMEZONE)->format('Y-m-d H:i').' WIB reconcile: '.implode(' ', $parts);
+    }
+
+    /**
+     * L-17: yang perlu diperingatkan ke admin: kode transaksi (kode AKTIF, bukan kode lama) + kategori saja. Satu temuan per
+     * transaksi per kategori (lunas-ganda adalah dua baris kode untuk satu transaksi).
+     *
+     * @param  array<int, string>  $activeCodes  id transaksi => kode aktif
+     * @return list<array{code: string, category: string}>
+     */
+    private function findings(array $rows, ?array $applied, array $activeCodes): array
+    {
+        $out = [];
+        $add = function (int $transactionId, string $fallback, string $category) use (&$out, $activeCodes): void {
+            $code = (string) ($activeCodes[$transactionId] ?? $fallback);
+            $out[$code.'|'.$category] = ['code' => $code, 'category' => $category];
+        };
+
+        foreach ($applied['applied_tx'] ?? [] as $transactionId) {
+            $add($transactionId, '', ReconcileAlert::DITERAPKAN);
+        }
+        foreach ($applied['flagged_tx'] ?? [] as $transactionId) {
+            $add($transactionId, '', ReconcileAlert::PERLU_TINJAUAN);
+        }
+        foreach ($rows as $row) {
+            if ($row['category'] === self::SELISIH || $row['category'] === self::GANDA) {
+                $add($row['tx_id'], $row['order_id'], $row['category']);
+            }
+        }
+
+        return array_values($out);
+    }
+
+    /** Peringatan tidak boleh menggagalkan rekonsiliasi: hasilnya (baris ringkasan, kode keluar) sudah final. */
+    private function warnAdmin(array $findings): void
+    {
+        try {
+            app(ReconcileAlert::class)->handle($findings);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }
