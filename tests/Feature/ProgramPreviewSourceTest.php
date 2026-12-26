@@ -138,9 +138,14 @@ class ProgramPreviewSourceTest extends TestCase
             }
         }
 
-        // Satu pelajaran dihapus sesudah dibuat (urutan sisanya tetap).
-        if ($r->getInt(0, 3) === 0 && ($doomed = Lesson::inRandomOrder()->first())) {
-            $doomed->delete();
+        // Satu pelajaran KURSUS INI dihapus sesudah dibuat (urutan sisanya tetap). Dipilih dari benih, bukan dengan RAND() basis data
+        // (yang tidak berbenih dan bisa memilih pelajaran kursus lain): data dan jumlah asersi harus sama pada setiap putaran dan di kedua DB.
+        if ($r->getInt(0, 3) === 0) {
+            $ids = Lesson::whereIn('module_id', $course->modules()->pluck('id'))->orderBy('id')->pluck('id');
+
+            if ($ids->isNotEmpty()) {
+                Lesson::whereKey($ids[$r->getInt(0, $ids->count() - 1)])->delete();
+            }
         }
 
         return Course::findOrFail($course->id);
