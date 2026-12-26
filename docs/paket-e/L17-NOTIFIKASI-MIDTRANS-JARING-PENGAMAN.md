@@ -208,4 +208,15 @@ Diff 0 byte terhadap `df51886`: `routes/`, `database/`, `composer.*`, `phpunit.x
 
 **Uji mutasi** (salinan kode di luar repo, satu perubahan kecil per mutan, tes terkait dijalankan di MariaDB): 19 mutan untuk bagian indikator, semuanya **dibunuh** (membuang `markReceived()`; mencatat sebelum tanda tangan, untuk bukan-LMS, atau pada 404; membuang batas 60 detik; penanda masa depan tidak ditimpa; `Cache::forever` sebagai ganti berkas; `markReceived()` melempar; kotak kuning tanpa syarat lunas atau ambang 6 hari; lunas gratis, manual, atau sebelum penanda ikut dihitung; satuan waktu bergeser; zona UTC; teks diubah; baris waktu dihapus; indikator selalu `null`). Pelaksana webhook dan rekonsiliasi menjalankan uji mutasi sendiri (20 mutan, semuanya dibunuh).
 
-HASIL_SUITE_PLACEHOLDER
+**Hasil suite penuh** (`php artisan test`, komit `4530d34`, PHP 8.3.6):
+
+| Database | Lulus | Gagal | Asersi | Waktu |
+|---|---|---|---|---|
+| MariaDB 10.11 | **6756** | **0** | 74.401 | 1194,7 detik |
+| MySQL 8.0.46 | **6756** | **0** | 74.401 | 1476,8 detik |
+
+6756 = 6561 tes lama (tidak ada yang diubah) + 195 tes baru: 133 dari webhook dan rekonsiliasi (`TransactionLmsCodeTest`, `WebhookBukanLmsTest`, `DokumenCronRekonsiliasiTest`, `ReconcileRingkasTest`, `ReconcilePeringatanTest`) dan 62 dari penanda, indikator, dan dokumen (`WebhookPenandaTest` 17, `IndikatorWebhookPembayaranTest` 30, `DokumenMidtransTest` 15).
+
+Putaran penuh pertama (komit `fa2824d`) menemukan **satu** kegagalan di MariaDB dan MySQL 8 (6755 lulus): `LocaleIndonesiaTest::test_pagination_navigation_is_indonesian`. Penyebabnya keadaan statis di proses uji, bukan kode produksi: `TransactionManager` memakai `WithPagination`, Livewire menimpa `Paginator::defaultView` dan tidak mengembalikannya bila komponen ditolak (403), sehingga tes lain di proses yang sama melihat `livewire::tailwind` (aria-label Inggris). Tes indikator yang baru (kasus instruktur dan peserta 403) memicunya karena berkasnya berada tepat sebelum `Notifications/` dalam urutan berkas. Diperbaiki di komit `4530d34` dengan memulihkan tampilan bawaan di `tearDown` (pola yang dipakai tes lama). Kebocoran serupa sudah ada pada tes lama (`PeranBerubahDiTengahSesiTest` lalu `LocaleIndonesiaTest` di proses yang sama gagal) dan hanya tertutup oleh urutan berkas; itu di luar cakupan L-17 dan tidak diubah.
+
+Komit sesudah `4530d34` hanya mengubah dokumen ini; `DokumenMidtransTest`, `DokumenCronRekonsiliasiTest`, dan tes dokumen FMS dijalankan ulang sesudahnya (lulus di kedua database).
