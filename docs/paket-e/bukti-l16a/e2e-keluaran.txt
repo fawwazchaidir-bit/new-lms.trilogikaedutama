@@ -1,0 +1,1147 @@
+# Keluaran harness docs/paket-e/harness-l16a/e2e.cjs terhadap komit 46d1e07 (kode sama dengan komit yang memuat berkas ini; selisihnya hanya docs/paket-e/).
+# Dua lari berurutan. Server sesudah = salinan HEAD (git archive + public/build yang dikomit), server sebelum = salinan 826df75, basis data uji lokal yang sama untuk kedua server.
+# Lari 1 (suite fungsional, satu proses): e2e.cjs <server sesudah> --urls <alamat> --app <salinan HEAD> --suite kerangka,bar,menu,miring,putar,tes,tes-miring,tes-desktop,visibilitas,aman,kunci --verbose
+# Lari 2 (banding desktop terhadap 826df75): e2e.cjs <server sesudah> --urls <alamat> --app <salinan HEAD> --suite desktop,tes-desktop --banding <server sebelum> --izinkan kuis_tanpa_batas,menu_lengkap,posttest_jalan,pretest_jalan --verbose
+# Setiap baris: LULUS atau GAGAL, [suite], pemeriksaan, dan angka yang diukur.
+
+################################ LARI 1 ################################
+# HEAD 46d1e07, server sesudah :8198 (salinan HEAD), server sebelum :8199 (salinan 826df75), DB lms_l16_bukti_h
+# mulai 2026-12-26T07:28:13Z
+
+=== suite kerangka ===
+LULUS  [kerangka] 320x568 video_yt_terkunci: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 320x568 video_yt_terkunci: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 video_yt_terkunci: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 video_yt_terkunci: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 video_yt_terkunci: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 video_yt_terkunci: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 video_yt_terkunci: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 video_yt_terkunci: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 video_yt_terkunci: video selebar layar, tepi ke tepi  ::  x=0 w=320 W=320
+LULUS  [kerangka] 320x568 video_yt_terkunci: tanpa galat JS baru
+LULUS  [kerangka] 320x568 video_yt_selesai: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 320x568 video_yt_selesai: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 video_yt_selesai: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 video_yt_selesai: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 video_yt_selesai: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 video_yt_selesai: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 video_yt_selesai: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 video_yt_selesai: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 video_yt_selesai: video selebar layar, tepi ke tepi  ::  x=0 w=320 W=320
+LULUS  [kerangka] 320x568 video_yt_selesai: tanpa galat JS baru
+LULUS  [kerangka] 320x568 video_mp4: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 320x568 video_mp4: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 video_mp4: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 video_mp4: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 video_mp4: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 video_mp4: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 video_mp4: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 video_mp4: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 video_mp4: video selebar layar, tepi ke tepi  ::  x=0 w=320 W=320
+LULUS  [kerangka] 320x568 video_mp4: tanpa galat JS baru
+LULUS  [kerangka] 320x568 teks_tabel: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 320x568 teks_tabel: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 teks_tabel: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 teks_tabel: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 teks_tabel: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 teks_tabel: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 teks_tabel: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 teks_tabel: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 teks_tabel: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=116 atasHeader=0
+LULUS  [kerangka] 320x568 teks_tabel: wilayah gulir ke samping materi teks dapat difokus papan ketik dan berlabel (tabindex=0, role=region)  ::  {"overflowX":"auto","tabindex":"0","role":"region","label":"Isi materi, dapat digulir ke samping","sw":718,"cw":288}
+LULUS  [kerangka] 320x568 teks_tabel: tanpa galat JS baru
+LULUS  [kerangka] 320x568 teks_panjang: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 320x568 teks_panjang: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 teks_panjang: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 teks_panjang: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 teks_panjang: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 teks_panjang: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 teks_panjang: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 teks_panjang: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 teks_panjang: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=1971 atasHeader=0
+LULUS  [kerangka] 320x568 teks_panjang: wilayah gulir ke samping materi teks dapat difokus papan ketik dan berlabel (tabindex=0, role=region)  ::  {"overflowX":"auto","tabindex":"0","role":"region","label":"Isi materi, dapat digulir ke samping","sw":791,"cw":288}
+LULUS  [kerangka] 320x568 teks_panjang: tanpa galat JS baru
+LULUS  [kerangka] 320x568 pdf: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 320x568 pdf: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 pdf: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 pdf: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 pdf: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 pdf: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 pdf: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 pdf: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 pdf: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=63 atasHeader=0
+LULUS  [kerangka] 320x568 pdf: tanpa galat JS baru
+LULUS  [kerangka] 320x568 tugas: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 320x568 tugas: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 tugas: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 tugas: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 tugas: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 tugas: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 tugas: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 tugas: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 tugas: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=259 atasHeader=0
+LULUS  [kerangka] 320x568 tugas: tanpa galat JS baru
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=92 atasHeader=0
+LULUS  [kerangka] 320x568 kuis_tanpa_batas: tanpa galat JS baru
+LULUS  [kerangka] 320x568 judul_panjang: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 320x568 judul_panjang: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 judul_panjang: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 judul_panjang: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 judul_panjang: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 judul_panjang: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 judul_panjang: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 judul_panjang: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 judul_panjang: video selebar layar, tepi ke tepi  ::  x=0 w=320 W=320
+LULUS  [kerangka] 320x568 judul_panjang: judul sangat panjang tetap satu baris di header (52 px)
+LULUS  [kerangka] 320x568 judul_panjang: tanpa galat JS baru
+LULUS  [kerangka] 320x568 bonus: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 320x568 bonus: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 bonus: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 bonus: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 bonus: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 bonus: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 bonus: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 bonus: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 bonus: tanpa galat JS baru
+LULUS  [kerangka] 320x568 admin_preview: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 320x568 admin_preview: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 320x568 admin_preview: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 320x568 admin_preview: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [kerangka] 320x568 admin_preview: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 320x568 admin_preview: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 320x568 admin_preview: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 320x568 admin_preview: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 320x568 admin_preview: video selebar layar, tepi ke tepi  ::  x=0 w=320 W=320
+LULUS  [kerangka] 320x568 admin_preview: tanpa galat JS baru
+LULUS  [kerangka] 360x640 video_yt_terkunci: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 360x640 video_yt_terkunci: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 video_yt_terkunci: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 video_yt_terkunci: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 video_yt_terkunci: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 video_yt_terkunci: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 video_yt_terkunci: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 video_yt_terkunci: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 video_yt_terkunci: video selebar layar, tepi ke tepi  ::  x=0 w=360 W=360
+LULUS  [kerangka] 360x640 video_yt_terkunci: tanpa galat JS baru
+LULUS  [kerangka] 360x640 video_yt_selesai: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 360x640 video_yt_selesai: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 video_yt_selesai: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 video_yt_selesai: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 video_yt_selesai: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 video_yt_selesai: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 video_yt_selesai: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 video_yt_selesai: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 video_yt_selesai: video selebar layar, tepi ke tepi  ::  x=0 w=360 W=360
+LULUS  [kerangka] 360x640 video_yt_selesai: tanpa galat JS baru
+LULUS  [kerangka] 360x640 video_mp4: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 360x640 video_mp4: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 video_mp4: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 video_mp4: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 video_mp4: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 video_mp4: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 video_mp4: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 video_mp4: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 video_mp4: video selebar layar, tepi ke tepi  ::  x=0 w=360 W=360
+LULUS  [kerangka] 360x640 video_mp4: tanpa galat JS baru
+LULUS  [kerangka] 360x640 teks_tabel: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 360x640 teks_tabel: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 teks_tabel: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 teks_tabel: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 teks_tabel: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 teks_tabel: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 teks_tabel: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 teks_tabel: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 teks_tabel: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=66 atasHeader=0
+LULUS  [kerangka] 360x640 teks_tabel: wilayah gulir ke samping materi teks dapat difokus papan ketik dan berlabel (tabindex=0, role=region)  ::  {"overflowX":"auto","tabindex":"0","role":"region","label":"Isi materi, dapat digulir ke samping","sw":718,"cw":328}
+LULUS  [kerangka] 360x640 teks_tabel: tanpa galat JS baru
+LULUS  [kerangka] 360x640 teks_panjang: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 360x640 teks_panjang: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 teks_panjang: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 teks_panjang: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 teks_panjang: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 teks_panjang: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 teks_panjang: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 teks_panjang: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 teks_panjang: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=1715 atasHeader=0
+LULUS  [kerangka] 360x640 teks_panjang: wilayah gulir ke samping materi teks dapat difokus papan ketik dan berlabel (tabindex=0, role=region)  ::  {"overflowX":"auto","tabindex":"0","role":"region","label":"Isi materi, dapat digulir ke samping","sw":791,"cw":328}
+LULUS  [kerangka] 360x640 teks_panjang: tanpa galat JS baru
+LULUS  [kerangka] 360x640 pdf: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 360x640 pdf: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 pdf: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 pdf: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 pdf: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 pdf: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 pdf: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 pdf: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 pdf: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=57 atasHeader=0
+LULUS  [kerangka] 360x640 pdf: tanpa galat JS baru
+LULUS  [kerangka] 360x640 tugas: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 360x640 tugas: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 tugas: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 tugas: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 tugas: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 tugas: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 tugas: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 tugas: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 tugas: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=205 atasHeader=0
+LULUS  [kerangka] 360x640 tugas: tanpa galat JS baru
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=56 atasHeader=0
+LULUS  [kerangka] 360x640 kuis_tanpa_batas: tanpa galat JS baru
+LULUS  [kerangka] 360x640 judul_panjang: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 360x640 judul_panjang: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 judul_panjang: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 judul_panjang: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 judul_panjang: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 judul_panjang: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 judul_panjang: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 judul_panjang: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 judul_panjang: video selebar layar, tepi ke tepi  ::  x=0 w=360 W=360
+LULUS  [kerangka] 360x640 judul_panjang: judul sangat panjang tetap satu baris di header (52 px)
+LULUS  [kerangka] 360x640 judul_panjang: tanpa galat JS baru
+LULUS  [kerangka] 360x640 bonus: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 360x640 bonus: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 bonus: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 bonus: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 bonus: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 bonus: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 bonus: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 bonus: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 bonus: tanpa galat JS baru
+LULUS  [kerangka] 360x640 admin_preview: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 360x640 admin_preview: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 360x640 admin_preview: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 360x640 admin_preview: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [kerangka] 360x640 admin_preview: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 360x640 admin_preview: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 360x640 admin_preview: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 360x640 admin_preview: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 360x640 admin_preview: video selebar layar, tepi ke tepi  ::  x=0 w=360 W=360
+LULUS  [kerangka] 360x640 admin_preview: tanpa galat JS baru
+LULUS  [kerangka] 390x844 video_yt_terkunci: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 390x844 video_yt_terkunci: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 video_yt_terkunci: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 video_yt_terkunci: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 video_yt_terkunci: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 video_yt_terkunci: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 video_yt_terkunci: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 video_yt_terkunci: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 video_yt_terkunci: video selebar layar, tepi ke tepi  ::  x=0 w=390 W=390
+LULUS  [kerangka] 390x844 video_yt_terkunci: tanpa galat JS baru
+LULUS  [kerangka] 390x844 video_yt_selesai: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 390x844 video_yt_selesai: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 video_yt_selesai: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 video_yt_selesai: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 video_yt_selesai: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 video_yt_selesai: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 video_yt_selesai: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 video_yt_selesai: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 video_yt_selesai: video selebar layar, tepi ke tepi  ::  x=0 w=390 W=390
+LULUS  [kerangka] 390x844 video_yt_selesai: tanpa galat JS baru
+LULUS  [kerangka] 390x844 video_mp4: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 390x844 video_mp4: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 video_mp4: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 video_mp4: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 video_mp4: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 video_mp4: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 video_mp4: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 video_mp4: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 video_mp4: video selebar layar, tepi ke tepi  ::  x=0 w=390 W=390
+LULUS  [kerangka] 390x844 video_mp4: tanpa galat JS baru
+LULUS  [kerangka] 390x844 teks_tabel: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 390x844 teks_tabel: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 teks_tabel: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 teks_tabel: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 teks_tabel: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 teks_tabel: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 teks_tabel: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 teks_tabel: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 teks_tabel: wilayah gulir ke samping materi teks dapat difokus papan ketik dan berlabel (tabindex=0, role=region)  ::  {"overflowX":"auto","tabindex":"0","role":"region","label":"Isi materi, dapat digulir ke samping","sw":718,"cw":358}
+LULUS  [kerangka] 390x844 teks_tabel: tanpa galat JS baru
+LULUS  [kerangka] 390x844 teks_panjang: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 390x844 teks_panjang: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 teks_panjang: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 teks_panjang: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 teks_panjang: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 teks_panjang: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 teks_panjang: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 teks_panjang: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 teks_panjang: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=1613 atasHeader=0
+LULUS  [kerangka] 390x844 teks_panjang: wilayah gulir ke samping materi teks dapat difokus papan ketik dan berlabel (tabindex=0, role=region)  ::  {"overflowX":"auto","tabindex":"0","role":"region","label":"Isi materi, dapat digulir ke samping","sw":791,"cw":358}
+LULUS  [kerangka] 390x844 teks_panjang: tanpa galat JS baru
+LULUS  [kerangka] 390x844 pdf: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 390x844 pdf: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 pdf: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 pdf: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 pdf: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 pdf: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 pdf: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 pdf: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 pdf: tanpa galat JS baru
+LULUS  [kerangka] 390x844 tugas: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotakBersarang=[]
+LULUS  [kerangka] 390x844 tugas: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 tugas: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 tugas: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 tugas: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 tugas: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 tugas: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 tugas: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 tugas: header tetap menempel di y=0 setelah halaman digulir ke tengah (sticky hidup)  ::  scrollY=103 atasHeader=0
+LULUS  [kerangka] 390x844 tugas: tanpa galat JS baru
+LULUS  [kerangka] 390x844 kuis_tanpa_batas: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 390x844 kuis_tanpa_batas: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 kuis_tanpa_batas: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 kuis_tanpa_batas: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 kuis_tanpa_batas: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 kuis_tanpa_batas: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 kuis_tanpa_batas: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 kuis_tanpa_batas: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 kuis_tanpa_batas: tanpa galat JS baru
+LULUS  [kerangka] 390x844 judul_panjang: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 390x844 judul_panjang: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 judul_panjang: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 judul_panjang: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 judul_panjang: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 judul_panjang: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 judul_panjang: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 judul_panjang: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 judul_panjang: video selebar layar, tepi ke tepi  ::  x=0 w=390 W=390
+LULUS  [kerangka] 390x844 judul_panjang: judul sangat panjang tetap satu baris di header (52 px)
+LULUS  [kerangka] 390x844 judul_panjang: tanpa galat JS baru
+LULUS  [kerangka] 390x844 bonus: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 390x844 bonus: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 bonus: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 bonus: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 bonus: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 bonus: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 bonus: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 bonus: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 bonus: tanpa galat JS baru
+LULUS  [kerangka] 390x844 admin_preview: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=0 kotakBersarang=[]
+LULUS  [kerangka] 390x844 admin_preview: html dan body overflow visible di HP  ::  html=visible body=visible
+LULUS  [kerangka] 390x844 admin_preview: tidak ada leluhur tombol selesai yang overflow hidden/auto  ::  leluhur=[]
+LULUS  [kerangka] 390x844 admin_preview: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [kerangka] 390x844 admin_preview: header satu baris 52 px sticky  ::  pos=sticky h=52
+LULUS  [kerangka] 390x844 admin_preview: viewport-fit=cover tanpa user-scalable/maximum-scale  ::  width=device-width, initial-scale=1, viewport-fit=cover
+LULUS  [kerangka] 390x844 admin_preview: kembali, Materi, akun >= 44 px  ::  {"kembali":{"w":44,"h":44},"materi":{"w":95.4,"h":44},"akun":{"w":44,"h":44}}
+LULUS  [kerangka] 390x844 admin_preview: baris "Menu Materi" terpisah sudah hilang
+LULUS  [kerangka] 390x844 admin_preview: video selebar layar, tepi ke tepi  ::  x=0 w=390 W=390
+LULUS  [kerangka] 390x844 admin_preview: tanpa galat JS baru
+--- kerangka: 333/333 lulus
+
+=== suite bar ===
+LULUS  [bar] 320x568 video_yt_terkunci: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":0,"berikutnya":1}
+LULUS  [bar] 320x568 video_yt_terkunci: bar menempel di dasar layar (awal)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 video_yt_terkunci: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Watch to Compl:48, Next Lesson:48
+LULUS  [bar] 320x568 video_yt_terkunci: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=null,12,260
+LULUS  [bar] 320x568 video_yt_terkunci: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 320x568 video_yt_terkunci: bar menempel di dasar layar (tengah)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 video_yt_terkunci: bar menempel di dasar layar (akhir)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 video_yt_terkunci: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=356 atasBar=503
+LULUS  [bar] 320x568 video_mp4: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 320x568 video_mp4: bar menempel di dasar layar (awal)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 video_mp4: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 320x568 video_mp4: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,260
+LULUS  [bar] 320x568 video_mp4: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 320x568 video_mp4: bar menempel di dasar layar (tengah)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 video_mp4: bar menempel di dasar layar (akhir)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 video_mp4: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=326 atasBar=503
+LULUS  [bar] 320x568 teks_panjang: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 320x568 teks_panjang: bar menempel di dasar layar (awal)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 teks_panjang: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 320x568 teks_panjang: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,260
+LULUS  [bar] 320x568 teks_panjang: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 320x568 teks_panjang: bar menempel di dasar layar (tengah)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 teks_panjang: bar menempel di dasar layar (akhir)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 teks_panjang: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=503.2 atasBar=503
+LULUS  [bar] 320x568 pdf: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 320x568 pdf: bar menempel di dasar layar (awal)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 pdf: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 320x568 pdf: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,260
+LULUS  [bar] 320x568 pdf: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 320x568 pdf: bar menempel di dasar layar (tengah)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 pdf: bar menempel di dasar layar (akhir)  ::  bawah=567.8 H=568 pos=sticky
+LULUS  [bar] 320x568 pdf: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=502.8 atasBar=502.8
+LULUS  [bar] 320x568 tugas: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":0,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 320x568 tugas: bar menempel di dasar layar (awal)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 tugas: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 320x568 tugas: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,null,260
+LULUS  [bar] 320x568 tugas: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 320x568 tugas: bar menempel di dasar layar (tengah)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 tugas: bar menempel di dasar layar (akhir)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 tugas: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=487 atasBar=487
+LULUS  [bar] 320x568 kuis_tanpa_batas: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":0,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 320x568 kuis_tanpa_batas: bar menempel di dasar layar (awal)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 kuis_tanpa_batas: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 320x568 kuis_tanpa_batas: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,null,260
+LULUS  [bar] 320x568 kuis_tanpa_batas: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 320x568 kuis_tanpa_batas: bar menempel di dasar layar (tengah)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 kuis_tanpa_batas: bar menempel di dasar layar (akhir)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 kuis_tanpa_batas: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=503 atasBar=503
+LULUS  [bar] 320x568 judul_panjang: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":0}
+LULUS  [bar] 320x568 judul_panjang: bar menempel di dasar layar (awal)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 judul_panjang: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Lanjut ke Post:48
+LULUS  [bar] 320x568 judul_panjang: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,180.6
+LULUS  [bar] 320x568 judul_panjang: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 320x568 judul_panjang: bar menempel di dasar layar (tengah)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 judul_panjang: bar menempel di dasar layar (akhir)  ::  bawah=568 H=568 pos=sticky
+LULUS  [bar] 320x568 judul_panjang: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=503 atasBar=503
+LULUS  [bar] 360x640 video_yt_terkunci: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":0,"berikutnya":1}
+LULUS  [bar] 360x640 video_yt_terkunci: bar menempel di dasar layar (awal)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 video_yt_terkunci: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Watch to Compl:48, Next Lesson:48
+LULUS  [bar] 360x640 video_yt_terkunci: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=null,12,300
+LULUS  [bar] 360x640 video_yt_terkunci: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 360x640 video_yt_terkunci: bar menempel di dasar layar (tengah)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 video_yt_terkunci: bar menempel di dasar layar (akhir)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 video_yt_terkunci: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=348.5 atasBar=575
+LULUS  [bar] 360x640 video_mp4: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 360x640 video_mp4: bar menempel di dasar layar (awal)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 video_mp4: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 360x640 video_mp4: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,300
+LULUS  [bar] 360x640 video_mp4: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 360x640 video_mp4: bar menempel di dasar layar (tengah)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 video_mp4: bar menempel di dasar layar (akhir)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 video_mp4: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=348.5 atasBar=575
+LULUS  [bar] 360x640 teks_panjang: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 360x640 teks_panjang: bar menempel di dasar layar (awal)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 teks_panjang: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 360x640 teks_panjang: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,300
+LULUS  [bar] 360x640 teks_panjang: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 360x640 teks_panjang: bar menempel di dasar layar (tengah)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 teks_panjang: bar menempel di dasar layar (akhir)  ::  bawah=639.7 H=640 pos=sticky
+LULUS  [bar] 360x640 teks_panjang: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=574.7 atasBar=574.7
+LULUS  [bar] 360x640 pdf: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 360x640 pdf: bar menempel di dasar layar (awal)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 pdf: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 360x640 pdf: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,300
+LULUS  [bar] 360x640 pdf: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 360x640 pdf: bar menempel di dasar layar (tengah)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 pdf: bar menempel di dasar layar (akhir)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 pdf: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=575 atasBar=575
+LULUS  [bar] 360x640 tugas: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":0,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 360x640 tugas: bar menempel di dasar layar (awal)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 tugas: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 360x640 tugas: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,null,300
+LULUS  [bar] 360x640 tugas: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 360x640 tugas: bar menempel di dasar layar (tengah)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 tugas: bar menempel di dasar layar (akhir)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 tugas: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=575 atasBar=575
+LULUS  [bar] 360x640 kuis_tanpa_batas: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":0,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 360x640 kuis_tanpa_batas: bar menempel di dasar layar (awal)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 kuis_tanpa_batas: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 360x640 kuis_tanpa_batas: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,null,300
+LULUS  [bar] 360x640 kuis_tanpa_batas: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 360x640 kuis_tanpa_batas: bar menempel di dasar layar (tengah)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 kuis_tanpa_batas: bar menempel di dasar layar (akhir)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 kuis_tanpa_batas: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=575 atasBar=575
+LULUS  [bar] 360x640 judul_panjang: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":0}
+LULUS  [bar] 360x640 judul_panjang: bar menempel di dasar layar (awal)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 judul_panjang: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Lanjut ke Post:48
+LULUS  [bar] 360x640 judul_panjang: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,220.6
+LULUS  [bar] 360x640 judul_panjang: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 360x640 judul_panjang: bar menempel di dasar layar (tengah)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 judul_panjang: bar menempel di dasar layar (akhir)  ::  bawah=640 H=640 pos=sticky
+LULUS  [bar] 360x640 judul_panjang: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=528.5 atasBar=575
+LULUS  [bar] 390x844 video_yt_terkunci: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":0,"berikutnya":1}
+LULUS  [bar] 390x844 video_yt_terkunci: bar menempel di dasar layar (awal)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 video_yt_terkunci: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Watch to Compl:48, Next Lesson:48
+LULUS  [bar] 390x844 video_yt_terkunci: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=null,12,330
+LULUS  [bar] 390x844 video_yt_terkunci: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 390x844 video_yt_terkunci: bar menempel di dasar layar (tengah)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 video_yt_terkunci: bar menempel di dasar layar (akhir)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 video_yt_terkunci: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=365.4 atasBar=779
+LULUS  [bar] 390x844 video_mp4: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 390x844 video_mp4: bar menempel di dasar layar (awal)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 video_mp4: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 390x844 video_mp4: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,330
+LULUS  [bar] 390x844 video_mp4: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 390x844 video_mp4: bar menempel di dasar layar (tengah)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 video_mp4: bar menempel di dasar layar (akhir)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 video_mp4: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=365.4 atasBar=779
+LULUS  [bar] 390x844 teks_panjang: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 390x844 teks_panjang: bar menempel di dasar layar (awal)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 teks_panjang: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 390x844 teks_panjang: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,330
+LULUS  [bar] 390x844 teks_panjang: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 390x844 teks_panjang: bar menempel di dasar layar (tengah)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 teks_panjang: bar menempel di dasar layar (akhir)  ::  bawah=843.7 H=844 pos=sticky
+LULUS  [bar] 390x844 teks_panjang: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=778.7 atasBar=778.7
+LULUS  [bar] 390x844 pdf: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 390x844 pdf: bar menempel di dasar layar (awal)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 pdf: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 390x844 pdf: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,330
+LULUS  [bar] 390x844 pdf: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 390x844 pdf: bar menempel di dasar layar (tengah)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 pdf: bar menempel di dasar layar (akhir)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 pdf: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=779.4 atasBar=779
+LULUS  [bar] 390x844 tugas: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":0,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 390x844 tugas: bar menempel di dasar layar (awal)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 tugas: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 390x844 tugas: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,null,330
+LULUS  [bar] 390x844 tugas: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 390x844 tugas: bar menempel di dasar layar (tengah)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 tugas: bar menempel di dasar layar (akhir)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 tugas: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=779 atasBar=779
+LULUS  [bar] 390x844 kuis_tanpa_batas: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":0,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] 390x844 kuis_tanpa_batas: bar menempel di dasar layar (awal)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 kuis_tanpa_batas: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Previous Lesso:48, Next Lesson:48
+LULUS  [bar] 390x844 kuis_tanpa_batas: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,null,330
+LULUS  [bar] 390x844 kuis_tanpa_batas: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 390x844 kuis_tanpa_batas: bar menempel di dasar layar (tengah)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 kuis_tanpa_batas: bar menempel di dasar layar (akhir)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 kuis_tanpa_batas: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=688 atasBar=779
+LULUS  [bar] 390x844 judul_panjang: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)  ::  {"selesai":1,"sebelumnya":1,"berikutnya":0}
+LULUS  [bar] 390x844 judul_panjang: bar menempel di dasar layar (awal)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 judul_panjang: semua kontrol tinggi >= 48 px  ::  min=48 kontrol=Completed:48, Previous Lesso:48, Lanjut ke Post:48
+LULUS  [bar] 390x844 judul_panjang: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya  ::  x(sebelumnya,selesai,berikutnya)=12,68,250.6
+LULUS  [bar] 390x844 judul_panjang: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)  ::  8px
+LULUS  [bar] 390x844 judul_panjang: bar menempel di dasar layar (tengah)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 judul_panjang: bar menempel di dasar layar (akhir)  ::  bawah=844 H=844 pos=sticky
+LULUS  [bar] 390x844 judul_panjang: isi terakhir tidak tertutup bar di akhir gulir  ::  bawahIsi=515.4 atasBar=779
+LULUS  [bar] 360x640 pretest_awal: tidak ada bar navigasi pelajaran
+LULUS  [bar] 360x640 posttest_awal: tidak ada bar navigasi pelajaran
+LULUS  [bar] 360x640 tugas_akhir: tidak ada bar navigasi pelajaran
+LULUS  [bar] video_yt_selesai: sesudah pembaruan Livewire (Mark Complete) iframe dan pembungkus video simpul yang sama, 0 mutasi (wire:ignore)  ::  {"kotakSama":true,"iframeSama":true,"mutasi":0}
+LULUS  [bar] teks_tabel: awalnya "Mark Complete" aktif
+LULUS  [bar] teks_tabel: sesudah klik menjadi "Completed" dan tetap satu tombol, satu bar sticky di dasar  ::  {"selesai":1,"sebelumnya":1,"berikutnya":1}
+LULUS  [bar] teks_tabel: sesudah Livewire memperbarui halaman, tombol Berikutnya aktif (bukan disabled)
+LULUS  [bar] teks_tabel: menu materi masih bisa dibuka setelah pembaruan Livewire (atribut Alpine selamat dari morph)  ::  {"x":0,"role":"dialog","inert":false,"aktif":1}
+LULUS  [bar] teks_tabel: sesudah ditutup panel inert lagi dan di luar layar  ::  {"x":-320,"inert":true}
+LULUS  [bar] teks_tabel: tanpa galat JS baru selama interaksi
+--- bar: 178/178 lulus
+
+=== suite menu ===
+LULUS  [menu] 320x568: tertutup = di luar layar dan inert  ::  {"x":-280,"inert":true}
+LULUS  [menu] 320x568: terbuka dari kiri (x=0), lebar tidak menutup seluruh layar  ::  x=0 w=280
+LULUS  [menu] 320x568: dialog modal berlabel (peran dialog pada <div> di dalam <aside>, <aside> tanpa role)  ::  {"aside":null,"role":"dialog","modal":"true","label":"Menu materi"}
+LULUS  [menu] 320x568: fokus masuk ke panel (tombol X)  ::  {"desc":"button.absolute.right-2.top-3","dalamPanel":true,"label":"Tutup menu materi","adalahTombolMateri":false}
+LULUS  [menu] 320x568: gulir latar dikunci (html overflow hidden)  ::  hidden
+LULUS  [menu] 320x568: aria-expanded tombol Materi = true  ::  true
+LULUS  [menu] 320x568: tombol X 44x44 dengan aria-label  ::  {"x":211,"y":29,"w":44,"h":44,"b":73,"r":255,"type":"button"}
+LULUS  [menu] 320x568: tepat satu pelajaran aktif (aria-current) dan terlihat di tengah daftar (selisih <= 2 px)  ::  {"selisihDariTengah":-0.5,"terlihat":true,"scrollTop":933,"bisaGulir":true,"teks":"Materi PDF uji (30 halaman) PDF"}
+LULUS  [menu] 320x568: roda di atas latar tidak menggeser halaman  ::  scrollY 60 -> 60
+LULUS  [menu] 320x568: fokus terjebak di panel (48 penekanan Tab, 0 keluar)  ::  keluar=0
+LULUS  [menu] 320x568: Escape menutup, fokus kembali ke tombol Materi, kunci gulir dilepas  ::  {"x":-280,"fokus":"button#tombol-materi.inline-flex.min-h-[44px].items-center","ov":"visible","exp":"false"}
+LULUS  [menu] 320x568: Escape tetap menutup saat fokus jatuh ke BODY (sentuhan di bagian panel yang tidak dapat difokus)  ::  {"fokus":"BODY","x":-280,"kembali":true}
+LULUS  [menu] 320x568: sentuhan di latar menutup panel  ::  {"x":-280,"ov":"visible"}
+LULUS  [menu] 320x568: tombol X menutup panel  ::  {"x":-280,"fokus":"button#tombol-materi.inline-flex.min-h-[44px].items-center"}
+LULUS  [menu] 320x568: diperbesar ke 1100 px saat terbuka: kunci gulir lepas, panel statis, tombol Materi hilang  ::  {"ov":"visible","pos":"static","tombol":false}
+LULUS  [menu] 320x568: tanpa galat JS baru
+LULUS  [menu] 360x640: tertutup = di luar layar dan inert  ::  {"x":-320,"inert":true}
+LULUS  [menu] 360x640: terbuka dari kiri (x=0), lebar tidak menutup seluruh layar  ::  x=0 w=320
+LULUS  [menu] 360x640: dialog modal berlabel (peran dialog pada <div> di dalam <aside>, <aside> tanpa role)  ::  {"aside":null,"role":"dialog","modal":"true","label":"Menu materi"}
+LULUS  [menu] 360x640: fokus masuk ke panel (tombol X)  ::  {"desc":"button.absolute.right-2.top-3","dalamPanel":true,"label":"Tutup menu materi","adalahTombolMateri":false}
+LULUS  [menu] 360x640: gulir latar dikunci (html overflow hidden)  ::  hidden
+LULUS  [menu] 360x640: aria-expanded tombol Materi = true  ::  true
+LULUS  [menu] 360x640: tombol X 44x44 dengan aria-label  ::  {"x":251,"y":29,"w":44,"h":44,"b":73,"r":295,"type":"button"}
+LULUS  [menu] 360x640: tepat satu pelajaran aktif (aria-current) dan terlihat di tengah daftar (selisih <= 2 px)  ::  {"selisihDariTengah":-0.5,"terlihat":true,"scrollTop":867,"bisaGulir":true,"teks":"Materi PDF uji (30 halaman) PDF"}
+LULUS  [menu] 360x640: roda di atas latar tidak menggeser halaman  ::  scrollY 60 -> 60
+LULUS  [menu] 360x640: fokus terjebak di panel (48 penekanan Tab, 0 keluar)  ::  keluar=0
+LULUS  [menu] 360x640: Escape menutup, fokus kembali ke tombol Materi, kunci gulir dilepas  ::  {"x":-320,"fokus":"button#tombol-materi.inline-flex.min-h-[44px].items-center","ov":"visible","exp":"false"}
+LULUS  [menu] 360x640: Escape tetap menutup saat fokus jatuh ke BODY (sentuhan di bagian panel yang tidak dapat difokus)  ::  {"fokus":"BODY","x":-320,"kembali":true}
+LULUS  [menu] 360x640: sentuhan di latar menutup panel  ::  {"x":-320,"ov":"visible"}
+LULUS  [menu] 360x640: tombol X menutup panel  ::  {"x":-320,"fokus":"button#tombol-materi.inline-flex.min-h-[44px].items-center"}
+LULUS  [menu] 360x640: diperbesar ke 1100 px saat terbuka: kunci gulir lepas, panel statis, tombol Materi hilang  ::  {"ov":"visible","pos":"static","tombol":false}
+LULUS  [menu] 360x640: tanpa galat JS baru
+LULUS  [menu] 390x844: tertutup = di luar layar dan inert  ::  {"x":-320,"inert":true}
+LULUS  [menu] 390x844: terbuka dari kiri (x=0), lebar tidak menutup seluruh layar  ::  x=0 w=320
+LULUS  [menu] 390x844: dialog modal berlabel (peran dialog pada <div> di dalam <aside>, <aside> tanpa role)  ::  {"aside":null,"role":"dialog","modal":"true","label":"Menu materi"}
+LULUS  [menu] 390x844: fokus masuk ke panel (tombol X)  ::  {"desc":"button.absolute.right-2.top-3","dalamPanel":true,"label":"Tutup menu materi","adalahTombolMateri":false}
+LULUS  [menu] 390x844: gulir latar dikunci (html overflow hidden)  ::  hidden
+LULUS  [menu] 390x844: aria-expanded tombol Materi = true  ::  true
+LULUS  [menu] 390x844: tombol X 44x44 dengan aria-label  ::  {"x":251,"y":29,"w":44,"h":44,"b":73,"r":295,"type":"button"}
+LULUS  [menu] 390x844: tepat satu pelajaran aktif (aria-current) dan terlihat di tengah daftar (selisih <= 2 px)  ::  {"selisihDariTengah":-0.5,"terlihat":true,"scrollTop":765,"bisaGulir":true,"teks":"Materi PDF uji (30 halaman) PDF"}
+LULUS  [menu] 390x844: roda di atas latar tidak menggeser halaman  ::  scrollY 60 -> 60
+LULUS  [menu] 390x844: fokus terjebak di panel (48 penekanan Tab, 0 keluar)  ::  keluar=0
+LULUS  [menu] 390x844: Escape menutup, fokus kembali ke tombol Materi, kunci gulir dilepas  ::  {"x":-320,"fokus":"button#tombol-materi.inline-flex.min-h-[44px].items-center","ov":"visible","exp":"false"}
+LULUS  [menu] 390x844: Escape tetap menutup saat fokus jatuh ke BODY (sentuhan di bagian panel yang tidak dapat difokus)  ::  {"fokus":"BODY","x":-320,"kembali":true}
+LULUS  [menu] 390x844: sentuhan di latar menutup panel  ::  {"x":-320,"ov":"visible"}
+LULUS  [menu] 390x844: tombol X menutup panel  ::  {"x":-320,"fokus":"button#tombol-materi.inline-flex.min-h-[44px].items-center"}
+LULUS  [menu] 390x844: diperbesar ke 1100 px saat terbuka: kunci gulir lepas, panel statis, tombol Materi hilang  ::  {"ov":"visible","pos":"static","tombol":false}
+LULUS  [menu] 390x844: tanpa galat JS baru
+LULUS  [menu] menu_lengkap: progres, masa akses, Perpanjang, Pre-Test, Post-Test, Tugas Akhir, Syarat Kelulusan tetap ada  ::  hilang=[]
+LULUS  [menu] menu_lengkap: tombol sertifikat tetap ada
+LULUS  [menu] menu_lengkap: semua 21 kontrol di panel (Perpanjang Akses, header modul, tautan, X) >= 44 px  ::  []
+--- menu: 51/51 lulus
+
+=== suite miring ===
+LULUS  [miring] 640x360 video_yt_selesai: header tidak sticky  ::  static
+LULUS  [miring] 640x360 video_yt_selesai: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 640x360 video_yt_selesai: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=608 h=342 rasio=1.8 maks=640
+LULUS  [miring] 640x360 video_yt_selesai: video di tengah  ::  x=16 r=624 W=640
+LULUS  [miring] 640x360 video_yt_selesai: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=342 H=360
+LULUS  [miring] 640x360 video_yt_selesai: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 640x360 video_yt_terkunci: header tidak sticky  ::  static
+LULUS  [miring] 640x360 video_yt_terkunci: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 640x360 video_yt_terkunci: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=608 h=342 rasio=1.8 maks=640
+LULUS  [miring] 640x360 video_yt_terkunci: video di tengah  ::  x=16 r=624 W=640
+LULUS  [miring] 640x360 video_yt_terkunci: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=342 H=360
+LULUS  [miring] 640x360 video_yt_terkunci: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 640x360 judul_panjang: header tidak sticky  ::  static
+LULUS  [miring] 640x360 judul_panjang: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 640x360 judul_panjang: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=608 h=342 rasio=1.8 maks=640
+LULUS  [miring] 640x360 judul_panjang: video di tengah  ::  x=16 r=624 W=640
+LULUS  [miring] 640x360 judul_panjang: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=342 H=360
+LULUS  [miring] 640x360 judul_panjang: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 640x360 video_mp4: header tidak sticky  ::  static
+LULUS  [miring] 640x360 video_mp4: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 640x360 video_mp4: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=608 h=342 rasio=1.8 maks=640
+LULUS  [miring] 640x360 video_mp4: video di tengah  ::  x=16 r=624 W=640
+LULUS  [miring] 640x360 video_mp4: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=342 H=360
+LULUS  [miring] 568x320 video_yt_selesai: header tidak sticky  ::  static
+LULUS  [miring] 568x320 video_yt_selesai: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 568x320 video_yt_selesai: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=536 h=301.5 rasio=1.8 maks=568
+LULUS  [miring] 568x320 video_yt_selesai: video di tengah  ::  x=16 r=552 W=568
+LULUS  [miring] 568x320 video_yt_selesai: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=301.5 H=320
+LULUS  [miring] 568x320 video_yt_selesai: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 568x320 video_yt_terkunci: header tidak sticky  ::  static
+LULUS  [miring] 568x320 video_yt_terkunci: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 568x320 video_yt_terkunci: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=536 h=301.5 rasio=1.8 maks=568
+LULUS  [miring] 568x320 video_yt_terkunci: video di tengah  ::  x=16 r=552 W=568
+LULUS  [miring] 568x320 video_yt_terkunci: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=301.5 H=320
+LULUS  [miring] 568x320 video_yt_terkunci: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 568x320 judul_panjang: header tidak sticky  ::  static
+LULUS  [miring] 568x320 judul_panjang: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 568x320 judul_panjang: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=536 h=301.5 rasio=1.8 maks=568
+LULUS  [miring] 568x320 judul_panjang: video di tengah  ::  x=16 r=552 W=568
+LULUS  [miring] 568x320 judul_panjang: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=301.5 H=320
+LULUS  [miring] 568x320 judul_panjang: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 568x320 video_mp4: header tidak sticky  ::  static
+LULUS  [miring] 568x320 video_mp4: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 568x320 video_mp4: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=536 h=301.5 rasio=1.8 maks=568
+LULUS  [miring] 568x320 video_mp4: video di tengah  ::  x=16 r=552 W=568
+LULUS  [miring] 568x320 video_mp4: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=301.5 H=320
+LULUS  [miring] 740x360 video_yt_selesai: header tidak sticky  ::  static
+LULUS  [miring] 740x360 video_yt_selesai: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 740x360 video_yt_selesai: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=640 h=360 rasio=1.8 maks=640
+LULUS  [miring] 740x360 video_yt_selesai: video di tengah  ::  x=50 r=690 W=740
+LULUS  [miring] 740x360 video_yt_selesai: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=640 seharusnya=640 W=740
+LULUS  [miring] 740x360 video_yt_selesai: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=360 H=360
+LULUS  [miring] 740x360 video_yt_selesai: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 740x360 video_yt_terkunci: header tidak sticky  ::  static
+LULUS  [miring] 740x360 video_yt_terkunci: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 740x360 video_yt_terkunci: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=640 h=360 rasio=1.8 maks=640
+LULUS  [miring] 740x360 video_yt_terkunci: video di tengah  ::  x=50 r=690 W=740
+LULUS  [miring] 740x360 video_yt_terkunci: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=640 seharusnya=640 W=740
+LULUS  [miring] 740x360 video_yt_terkunci: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=360 H=360
+LULUS  [miring] 740x360 video_yt_terkunci: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 740x360 judul_panjang: header tidak sticky  ::  static
+LULUS  [miring] 740x360 judul_panjang: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 740x360 judul_panjang: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=640 h=360 rasio=1.8 maks=640
+LULUS  [miring] 740x360 judul_panjang: video di tengah  ::  x=50 r=690 W=740
+LULUS  [miring] 740x360 judul_panjang: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=640 seharusnya=640 W=740
+LULUS  [miring] 740x360 judul_panjang: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=360 H=360
+LULUS  [miring] 740x360 judul_panjang: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 740x360 video_mp4: header tidak sticky  ::  static
+LULUS  [miring] 740x360 video_mp4: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 740x360 video_mp4: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=640 h=360 rasio=1.8 maks=640
+LULUS  [miring] 740x360 video_mp4: video di tengah  ::  x=50 r=690 W=740
+LULUS  [miring] 740x360 video_mp4: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=640 seharusnya=640 W=740
+LULUS  [miring] 740x360 video_mp4: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=360 H=360
+LULUS  [miring] 812x375 video_yt_selesai: header tidak sticky  ::  static
+LULUS  [miring] 812x375 video_yt_selesai: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 812x375 video_yt_selesai: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=666.7 h=375 rasio=1.8 maks=666.7
+LULUS  [miring] 812x375 video_yt_selesai: video di tengah  ::  x=72.7 r=739.3 W=812
+LULUS  [miring] 812x375 video_yt_selesai: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=666.7 seharusnya=666.7 W=812
+LULUS  [miring] 812x375 video_yt_selesai: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=375 H=375
+LULUS  [miring] 812x375 video_yt_selesai: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 812x375 video_yt_terkunci: header tidak sticky  ::  static
+LULUS  [miring] 812x375 video_yt_terkunci: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 812x375 video_yt_terkunci: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=666.7 h=375 rasio=1.8 maks=666.7
+LULUS  [miring] 812x375 video_yt_terkunci: video di tengah  ::  x=72.7 r=739.3 W=812
+LULUS  [miring] 812x375 video_yt_terkunci: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=666.7 seharusnya=666.7 W=812
+LULUS  [miring] 812x375 video_yt_terkunci: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=375 H=375
+LULUS  [miring] 812x375 video_yt_terkunci: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 812x375 judul_panjang: header tidak sticky  ::  static
+LULUS  [miring] 812x375 judul_panjang: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 812x375 judul_panjang: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=666.7 h=375 rasio=1.8 maks=666.7
+LULUS  [miring] 812x375 judul_panjang: video di tengah  ::  x=72.7 r=739.3 W=812
+LULUS  [miring] 812x375 judul_panjang: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=666.7 seharusnya=666.7 W=812
+LULUS  [miring] 812x375 judul_panjang: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=375 H=375
+LULUS  [miring] 812x375 judul_panjang: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 812x375 video_mp4: header tidak sticky  ::  static
+LULUS  [miring] 812x375 video_mp4: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 812x375 video_mp4: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=666.7 h=375 rasio=1.8 maks=666.7
+LULUS  [miring] 812x375 video_mp4: video di tengah  ::  x=72.7 r=739.3 W=812
+LULUS  [miring] 812x375 video_mp4: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=666.7 seharusnya=666.7 W=812
+LULUS  [miring] 812x375 video_mp4: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=375 H=375
+LULUS  [miring] 844x390 video_yt_selesai: header tidak sticky  ::  static
+LULUS  [miring] 844x390 video_yt_selesai: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 844x390 video_yt_selesai: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=693.3 h=390 rasio=1.8 maks=693.3
+LULUS  [miring] 844x390 video_yt_selesai: video di tengah  ::  x=75.3 r=768.7 W=844
+LULUS  [miring] 844x390 video_yt_selesai: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=693.3 seharusnya=693.3 W=844
+LULUS  [miring] 844x390 video_yt_selesai: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=390 H=390
+LULUS  [miring] 844x390 video_yt_selesai: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 844x390 video_yt_terkunci: header tidak sticky  ::  static
+LULUS  [miring] 844x390 video_yt_terkunci: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 844x390 video_yt_terkunci: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=693.3 h=390 rasio=1.8 maks=693.3
+LULUS  [miring] 844x390 video_yt_terkunci: video di tengah  ::  x=75.3 r=768.7 W=844
+LULUS  [miring] 844x390 video_yt_terkunci: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=693.3 seharusnya=693.3 W=844
+LULUS  [miring] 844x390 video_yt_terkunci: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=390 H=390
+LULUS  [miring] 844x390 video_yt_terkunci: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 844x390 judul_panjang: header tidak sticky  ::  static
+LULUS  [miring] 844x390 judul_panjang: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 844x390 judul_panjang: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=693.3 h=390 rasio=1.8 maks=693.3
+LULUS  [miring] 844x390 judul_panjang: video di tengah  ::  x=75.3 r=768.7 W=844
+LULUS  [miring] 844x390 judul_panjang: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=693.3 seharusnya=693.3 W=844
+LULUS  [miring] 844x390 judul_panjang: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=390 H=390
+LULUS  [miring] 844x390 judul_panjang: layar penuh YouTube tetap (allowfullscreen)
+LULUS  [miring] 844x390 video_mp4: header tidak sticky  ::  static
+LULUS  [miring] 844x390 video_mp4: bar navigasi tidak sticky (tidak menutupi seperlima layar maupun tepi bawah video)  ::  static
+LULUS  [miring] 844x390 video_mp4: video 16:9 terjaga dan tidak lebih tinggi dari layar  ::  w=693.3 h=390 rasio=1.8 maks=693.3
+LULUS  [miring] 844x390 video_mp4: video di tengah  ::  x=75.3 r=768.7 W=844
+LULUS  [miring] 844x390 video_mp4: layar lebih lebar dari 16:9: lebar video mengikuti TINGGI layar (bukan lebar layar)  ::  w=693.3 seharusnya=693.3 W=844
+LULUS  [miring] 844x390 video_mp4: video terlihat 100% setelah digulir ke video  ::  terlihat=100% y=0 b=390 H=390
+--- miring: 127/127 lulus
+
+=== suite putar ===
+LULUS  [putar] putar video_yt_selesai: simpul pembungkus, iframe, dan video sama setelah 4 kali putar  ::  {"kotakSama":true,"iframeSama":true,"videoSama":true,"mutasi":0,"tanda":{"iframe":true,"video":false}}
+LULUS  [putar] putar video_yt_selesai: nol mutasi anak pembungkus video  ::  mutasi=0
+LULUS  [putar] putar video_yt_selesai: nol permintaan Livewire  ::  permintaan=0
+LULUS  [putar] putar video_yt_selesai: nol navigasi bingkai (iframe tidak dimuat ulang)  ::  navigasi=[]
+LULUS  [putar] putar video_mp4: simpul pembungkus, iframe, dan video sama setelah 4 kali putar  ::  {"kotakSama":true,"iframeSama":true,"videoSama":true,"mutasi":0,"tanda":{"iframe":false,"video":true}}
+LULUS  [putar] putar video_mp4: nol mutasi anak pembungkus video  ::  mutasi=0
+LULUS  [putar] putar video_mp4: nol permintaan Livewire  ::  permintaan=0
+LULUS  [putar] putar video_mp4: nol navigasi bingkai (iframe tidak dimuat ulang)  ::  navigasi=[]
+--- putar: 8/8 lulus
+
+=== suite tes ===
+LULUS  [tes] 320x568 posttest_jalan: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotak=[]
+LULUS  [tes] 320x568 posttest_jalan: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [tes] 320x568 posttest_jalan: dimuat di tengah tes TIDAK memaksa gulir (scrollY=0, mulai=false)  ::  scrollY=0 mulai=false
+LULUS  [tes] 320x568 posttest_jalan: ruang baca soal >= 380 px (sebelum: 315 px di 360x640)  ::  ruangBaca=395 atasBarKirim=487 bawahBarWaktu=92
+LULUS  [tes] 320x568 posttest_jalan: header 52 px sticky di atas  ::  {"pos":"sticky","x":0,"y":0,"w":320,"h":52,"b":52,"r":320}
+LULUS  [tes] 320x568 posttest_jalan: bar waktu satu baris ~40 px, sticky, menempel TEPAT di bawah header  ::  {"pos":"sticky","x":0,"y":52,"w":320,"h":40,"b":92,"r":320}
+LULUS  [tes] 320x568 posttest_jalan: bar waktu memuat sisa waktu dan jumlah terjawab  ::  Waktu Tersisa: 28:59 3/12 terjawab
+LULUS  [tes] 320x568 posttest_jalan: bar kirim menempel di dasar layar TANPA celah  ::  bawahBar=568 H=568
+LULUS  [tes] 320x568 posttest_jalan: bar kirim tetap memuat "x/12 soal dijawab"  ::  3/12 soal dijawab Submit Post-Test
+LULUS  [tes] 320x568 posttest_jalan: lebar pilihan jawaban >= 262 px (sebelum: 188 px)  ::  lebar=262
+LULUS  [tes] 320x568 posttest_jalan: tinggi setiap pilihan >= 48 px dan teks 16 px  ::  min=86 font=16px
+LULUS  [tes] 320x568 posttest_jalan: bulatan pilihan bundar 20x20 dan nomor soal 24x24 (tidak gepeng)  ::  bulat={"w":20,"h":20} nomor={"w":24,"h":24}
+LULUS  [tes] 320x568 posttest_jalan: konfirmasi kirim menyebut jumlah soal kosong dan syarat sebenarnya (server menolak selama waktu masih ada), tanpa "Yakin ingin submit?"  ::  9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.
+LULUS  [tes] 320x568 posttest_jalan: tombol Kirim tidak tertutup apa pun  ::  {"cx":222.9,"cy":528,"tepat":true,"penutup":null}
+LULUS  [tes] 320x568 posttest_jalan: dialog konfirmasi menyebut "9 soal belum dijawab"  ::  pesan="9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 320x568 posttest_jalan: sesudah menjawab satu soal lagi dialog menyebut "8 soal belum dijawab" (teks ikut diperbarui)  ::  pesan="8 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 320x568 posttest_jalan: server tetap menolak kirim dengan soal kosong dan pesannya tampil di bar kirim (terlihat di layar)  ::  {"teks":"Masih ada 8 soal yang belum dijawab.","x":16,"y":476,"w":288,"h":20,"b":496,"r":304}
+LULUS  [tes] 320x568 posttest_jalan: percobaan tetap berjalan (tidak terkirim)
+LULUS  [tes] 320x568 posttest_jalan: tanpa galat JS baru
+LULUS  [tes] 320x568 posttest_jalan: fokus papan ketik (60 perhentian Tab) tidak mendarat di balik header, bar waktu, atau bar kirim (sebelum perbaikan 8 dari 30 pilihan di 360x640)  ::  perhentian=60 tertutup=[]
+LULUS  [tes] 320x568 posttest_jalan: pilihan satu baris (teks pendek) tetap >= 48 px: 48 px  ::  {"h":48,"minH":"48px"}
+LULUS  [tes] 320x568 posttest_jalan: teks soal berisi token panjang tanpa spasi: nomor soal tetap 24x24 (flex-shrink-0)  ::  {"w":24,"h":24}
+LULUS  [tes] 320x568 pretest_jalan: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotak=[]
+LULUS  [tes] 320x568 pretest_jalan: dokumen tidak melebihi lebar layar  ::  docW=320 W=320
+LULUS  [tes] 320x568 pretest_jalan: dimuat di tengah tes TIDAK memaksa gulir (scrollY=0, mulai=false)  ::  scrollY=0 mulai=false
+LULUS  [tes] 320x568 pretest_jalan: ruang baca soal >= 380 px (sebelum: 315 px di 360x640)  ::  ruangBaca=395 atasBarKirim=487 bawahBarWaktu=92
+LULUS  [tes] 320x568 pretest_jalan: header 52 px sticky di atas  ::  {"pos":"sticky","x":0,"y":0,"w":320,"h":52,"b":52,"r":320}
+LULUS  [tes] 320x568 pretest_jalan: bar waktu satu baris ~40 px, sticky, menempel TEPAT di bawah header  ::  {"pos":"sticky","x":0,"y":52,"w":320,"h":40,"b":92,"r":320}
+LULUS  [tes] 320x568 pretest_jalan: bar waktu memuat sisa waktu dan jumlah terjawab  ::  Waktu Tersisa: 28:58 2/12 terjawab
+LULUS  [tes] 320x568 pretest_jalan: bar kirim menempel di dasar layar TANPA celah  ::  bawahBar=568 H=568
+LULUS  [tes] 320x568 pretest_jalan: bar kirim tetap memuat "x/12 soal dijawab"  ::  2/12 soal dijawab Submit Pre-Test
+LULUS  [tes] 320x568 pretest_jalan: lebar pilihan jawaban >= 262 px (sebelum: 188 px)  ::  lebar=262
+LULUS  [tes] 320x568 pretest_jalan: tinggi setiap pilihan >= 48 px dan teks 16 px  ::  min=86 font=16px
+LULUS  [tes] 320x568 pretest_jalan: bulatan pilihan bundar 20x20 dan nomor soal 24x24 (tidak gepeng)  ::  bulat={"w":20,"h":20} nomor={"w":24,"h":24}
+LULUS  [tes] 320x568 pretest_jalan: konfirmasi kirim menyebut jumlah soal kosong dan syarat sebenarnya (server menolak selama waktu masih ada), tanpa "Yakin ingin submit?"  ::  10 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.
+LULUS  [tes] 320x568 pretest_jalan: tombol Kirim tidak tertutup apa pun  ::  {"cx":226.9,"cy":528,"tepat":true,"penutup":null}
+LULUS  [tes] 320x568 pretest_jalan: dialog konfirmasi menyebut "10 soal belum dijawab"  ::  pesan="10 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 320x568 pretest_jalan: sesudah menjawab satu soal lagi dialog menyebut "9 soal belum dijawab" (teks ikut diperbarui)  ::  pesan="9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 320x568 pretest_jalan: server tetap menolak kirim dengan soal kosong dan pesannya tampil di bar kirim (terlihat di layar)  ::  {"teks":"Masih ada 9 soal yang belum dijawab.","x":16,"y":476,"w":288,"h":20,"b":496,"r":304}
+LULUS  [tes] 320x568 pretest_jalan: percobaan tetap berjalan (tidak terkirim)
+LULUS  [tes] 320x568 pretest_jalan: tanpa galat JS baru
+LULUS  [tes] 320x568 pretest_jalan: fokus papan ketik (60 perhentian Tab) tidak mendarat di balik header, bar waktu, atau bar kirim (sebelum perbaikan 8 dari 30 pilihan di 360x640)  ::  perhentian=60 tertutup=[]
+LULUS  [tes] 320x568 pretest_jalan: pilihan satu baris (teks pendek) tetap >= 48 px: 48 px  ::  {"h":48,"minH":"48px"}
+LULUS  [tes] 320x568 pretest_jalan: teks soal berisi token panjang tanpa spasi: nomor soal tetap 24x24 (flex-shrink-0)  ::  {"w":24,"h":24}
+LULUS  [tes] 360x640 posttest_jalan: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotak=[]
+LULUS  [tes] 360x640 posttest_jalan: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [tes] 360x640 posttest_jalan: dimuat di tengah tes TIDAK memaksa gulir (scrollY=0, mulai=false)  ::  scrollY=0 mulai=false
+LULUS  [tes] 360x640 posttest_jalan: ruang baca soal >= 440 px (sebelum: 315 px di 360x640)  ::  ruangBaca=467 atasBarKirim=559 bawahBarWaktu=92
+LULUS  [tes] 360x640 posttest_jalan: header 52 px sticky di atas  ::  {"pos":"sticky","x":0,"y":0,"w":360,"h":52,"b":52,"r":360}
+LULUS  [tes] 360x640 posttest_jalan: bar waktu satu baris ~40 px, sticky, menempel TEPAT di bawah header  ::  {"pos":"sticky","x":0,"y":52,"w":360,"h":40,"b":92,"r":360}
+LULUS  [tes] 360x640 posttest_jalan: bar waktu memuat sisa waktu dan jumlah terjawab  ::  Waktu Tersisa: 28:59 3/12 terjawab
+LULUS  [tes] 360x640 posttest_jalan: bar kirim menempel di dasar layar TANPA celah  ::  bawahBar=640 H=640
+LULUS  [tes] 360x640 posttest_jalan: bar kirim tetap memuat "x/12 soal dijawab"  ::  3/12 soal dijawab Submit Post-Test
+LULUS  [tes] 360x640 posttest_jalan: lebar pilihan jawaban >= 302 px (sebelum: 228 px)  ::  lebar=302
+LULUS  [tes] 360x640 posttest_jalan: tinggi setiap pilihan >= 48 px dan teks 16 px  ::  min=86 font=16px
+LULUS  [tes] 360x640 posttest_jalan: bulatan pilihan bundar 20x20 dan nomor soal 24x24 (tidak gepeng)  ::  bulat={"w":20,"h":20} nomor={"w":24,"h":24}
+LULUS  [tes] 360x640 posttest_jalan: konfirmasi kirim menyebut jumlah soal kosong dan syarat sebenarnya (server menolak selama waktu masih ada), tanpa "Yakin ingin submit?"  ::  9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.
+LULUS  [tes] 360x640 posttest_jalan: tombol Kirim tidak tertutup apa pun  ::  {"cx":262.9,"cy":600,"tepat":true,"penutup":null}
+LULUS  [tes] 360x640 posttest_jalan: dialog konfirmasi menyebut "9 soal belum dijawab"  ::  pesan="9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 360x640 posttest_jalan: sesudah menjawab satu soal lagi dialog menyebut "8 soal belum dijawab" (teks ikut diperbarui)  ::  pesan="8 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 360x640 posttest_jalan: server tetap menolak kirim dengan soal kosong dan pesannya tampil di bar kirim (terlihat di layar)  ::  {"teks":"Masih ada 8 soal yang belum dijawab.","x":16,"y":548,"w":328,"h":20,"b":568,"r":344}
+LULUS  [tes] 360x640 posttest_jalan: percobaan tetap berjalan (tidak terkirim)
+LULUS  [tes] 360x640 posttest_jalan: tanpa galat JS baru
+LULUS  [tes] 360x640 posttest_jalan: fokus papan ketik (60 perhentian Tab) tidak mendarat di balik header, bar waktu, atau bar kirim (sebelum perbaikan 8 dari 30 pilihan di 360x640)  ::  perhentian=60 tertutup=[]
+LULUS  [tes] 360x640 posttest_jalan: pilihan satu baris (teks pendek) tetap >= 48 px: 48 px  ::  {"h":48,"minH":"48px"}
+LULUS  [tes] 360x640 posttest_jalan: teks soal berisi token panjang tanpa spasi: nomor soal tetap 24x24 (flex-shrink-0)  ::  {"w":24,"h":24}
+LULUS  [tes] 360x640 pretest_jalan: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotak=[]
+LULUS  [tes] 360x640 pretest_jalan: dokumen tidak melebihi lebar layar  ::  docW=360 W=360
+LULUS  [tes] 360x640 pretest_jalan: dimuat di tengah tes TIDAK memaksa gulir (scrollY=0, mulai=false)  ::  scrollY=0 mulai=false
+LULUS  [tes] 360x640 pretest_jalan: ruang baca soal >= 440 px (sebelum: 315 px di 360x640)  ::  ruangBaca=467 atasBarKirim=559 bawahBarWaktu=92
+LULUS  [tes] 360x640 pretest_jalan: header 52 px sticky di atas  ::  {"pos":"sticky","x":0,"y":0,"w":360,"h":52,"b":52,"r":360}
+LULUS  [tes] 360x640 pretest_jalan: bar waktu satu baris ~40 px, sticky, menempel TEPAT di bawah header  ::  {"pos":"sticky","x":0,"y":52,"w":360,"h":40,"b":92,"r":360}
+LULUS  [tes] 360x640 pretest_jalan: bar waktu memuat sisa waktu dan jumlah terjawab  ::  Waktu Tersisa: 28:59 2/12 terjawab
+LULUS  [tes] 360x640 pretest_jalan: bar kirim menempel di dasar layar TANPA celah  ::  bawahBar=640 H=640
+LULUS  [tes] 360x640 pretest_jalan: bar kirim tetap memuat "x/12 soal dijawab"  ::  2/12 soal dijawab Submit Pre-Test
+LULUS  [tes] 360x640 pretest_jalan: lebar pilihan jawaban >= 302 px (sebelum: 228 px)  ::  lebar=302
+LULUS  [tes] 360x640 pretest_jalan: tinggi setiap pilihan >= 48 px dan teks 16 px  ::  min=86 font=16px
+LULUS  [tes] 360x640 pretest_jalan: bulatan pilihan bundar 20x20 dan nomor soal 24x24 (tidak gepeng)  ::  bulat={"w":20,"h":20} nomor={"w":24,"h":24}
+LULUS  [tes] 360x640 pretest_jalan: konfirmasi kirim menyebut jumlah soal kosong dan syarat sebenarnya (server menolak selama waktu masih ada), tanpa "Yakin ingin submit?"  ::  10 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.
+LULUS  [tes] 360x640 pretest_jalan: tombol Kirim tidak tertutup apa pun  ::  {"cx":266.9,"cy":600,"tepat":true,"penutup":null}
+LULUS  [tes] 360x640 pretest_jalan: dialog konfirmasi menyebut "10 soal belum dijawab"  ::  pesan="10 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 360x640 pretest_jalan: sesudah menjawab satu soal lagi dialog menyebut "9 soal belum dijawab" (teks ikut diperbarui)  ::  pesan="9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 360x640 pretest_jalan: server tetap menolak kirim dengan soal kosong dan pesannya tampil di bar kirim (terlihat di layar)  ::  {"teks":"Masih ada 9 soal yang belum dijawab.","x":16,"y":548,"w":328,"h":20,"b":568,"r":344}
+LULUS  [tes] 360x640 pretest_jalan: percobaan tetap berjalan (tidak terkirim)
+LULUS  [tes] 360x640 pretest_jalan: tanpa galat JS baru
+LULUS  [tes] 360x640 pretest_jalan: fokus papan ketik (60 perhentian Tab) tidak mendarat di balik header, bar waktu, atau bar kirim (sebelum perbaikan 8 dari 30 pilihan di 360x640)  ::  perhentian=60 tertutup=[]
+LULUS  [tes] 360x640 pretest_jalan: pilihan satu baris (teks pendek) tetap >= 48 px: 48 px  ::  {"h":48,"minH":"48px"}
+LULUS  [tes] 360x640 pretest_jalan: teks soal berisi token panjang tanpa spasi: nomor soal tetap 24x24 (flex-shrink-0)  ::  {"w":24,"h":24}
+LULUS  [tes] 390x844 posttest_jalan: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotak=[]
+LULUS  [tes] 390x844 posttest_jalan: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [tes] 390x844 posttest_jalan: dimuat di tengah tes TIDAK memaksa gulir (scrollY=0, mulai=false)  ::  scrollY=0 mulai=false
+LULUS  [tes] 390x844 posttest_jalan: ruang baca soal >= 640 px (sebelum: 315 px di 360x640)  ::  ruangBaca=671 atasBarKirim=763 bawahBarWaktu=92
+LULUS  [tes] 390x844 posttest_jalan: header 52 px sticky di atas  ::  {"pos":"sticky","x":0,"y":0,"w":390,"h":52,"b":52,"r":390}
+LULUS  [tes] 390x844 posttest_jalan: bar waktu satu baris ~40 px, sticky, menempel TEPAT di bawah header  ::  {"pos":"sticky","x":0,"y":52,"w":390,"h":40,"b":92,"r":390}
+LULUS  [tes] 390x844 posttest_jalan: bar waktu memuat sisa waktu dan jumlah terjawab  ::  Waktu Tersisa: 28:59 3/12 terjawab
+LULUS  [tes] 390x844 posttest_jalan: bar kirim menempel di dasar layar TANPA celah  ::  bawahBar=844 H=844
+LULUS  [tes] 390x844 posttest_jalan: bar kirim tetap memuat "x/12 soal dijawab"  ::  3/12 soal dijawab Submit Post-Test
+LULUS  [tes] 390x844 posttest_jalan: lebar pilihan jawaban >= 332 px (sebelum: 258 px)  ::  lebar=332
+LULUS  [tes] 390x844 posttest_jalan: tinggi setiap pilihan >= 48 px dan teks 16 px  ::  min=66 font=16px
+LULUS  [tes] 390x844 posttest_jalan: bulatan pilihan bundar 20x20 dan nomor soal 24x24 (tidak gepeng)  ::  bulat={"w":20,"h":20} nomor={"w":24,"h":24}
+LULUS  [tes] 390x844 posttest_jalan: konfirmasi kirim menyebut jumlah soal kosong dan syarat sebenarnya (server menolak selama waktu masih ada), tanpa "Yakin ingin submit?"  ::  9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.
+LULUS  [tes] 390x844 posttest_jalan: tombol Kirim tidak tertutup apa pun  ::  {"cx":292.9,"cy":804,"tepat":true,"penutup":null}
+LULUS  [tes] 390x844 posttest_jalan: dialog konfirmasi menyebut "9 soal belum dijawab"  ::  pesan="9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 390x844 posttest_jalan: sesudah menjawab satu soal lagi dialog menyebut "8 soal belum dijawab" (teks ikut diperbarui)  ::  pesan="8 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 390x844 posttest_jalan: server tetap menolak kirim dengan soal kosong dan pesannya tampil di bar kirim (terlihat di layar)  ::  {"teks":"Masih ada 8 soal yang belum dijawab.","x":16,"y":752,"w":358,"h":20,"b":772,"r":374}
+LULUS  [tes] 390x844 posttest_jalan: percobaan tetap berjalan (tidak terkirim)
+LULUS  [tes] 390x844 posttest_jalan: tanpa galat JS baru
+LULUS  [tes] 390x844 posttest_jalan: fokus papan ketik (60 perhentian Tab) tidak mendarat di balik header, bar waktu, atau bar kirim (sebelum perbaikan 8 dari 30 pilihan di 360x640)  ::  perhentian=60 tertutup=[]
+LULUS  [tes] 390x844 posttest_jalan: pilihan satu baris (teks pendek) tetap >= 48 px: 48 px  ::  {"h":48,"minH":"48px"}
+LULUS  [tes] 390x844 posttest_jalan: teks soal berisi token panjang tanpa spasi: nomor soal tetap 24x24 (flex-shrink-0)  ::  {"w":24,"h":24}
+LULUS  [tes] 390x844 pretest_jalan: hanya satu area gulir vertikal (dokumen), tanpa kotak gulir dalam kartu  ::  areaGulir=1 kotak=[]
+LULUS  [tes] 390x844 pretest_jalan: dokumen tidak melebihi lebar layar  ::  docW=390 W=390
+LULUS  [tes] 390x844 pretest_jalan: dimuat di tengah tes TIDAK memaksa gulir (scrollY=0, mulai=false)  ::  scrollY=0 mulai=false
+LULUS  [tes] 390x844 pretest_jalan: ruang baca soal >= 640 px (sebelum: 315 px di 360x640)  ::  ruangBaca=671 atasBarKirim=763 bawahBarWaktu=92
+LULUS  [tes] 390x844 pretest_jalan: header 52 px sticky di atas  ::  {"pos":"sticky","x":0,"y":0,"w":390,"h":52,"b":52,"r":390}
+LULUS  [tes] 390x844 pretest_jalan: bar waktu satu baris ~40 px, sticky, menempel TEPAT di bawah header  ::  {"pos":"sticky","x":0,"y":52,"w":390,"h":40,"b":92,"r":390}
+LULUS  [tes] 390x844 pretest_jalan: bar waktu memuat sisa waktu dan jumlah terjawab  ::  Waktu Tersisa: 28:59 2/12 terjawab
+LULUS  [tes] 390x844 pretest_jalan: bar kirim menempel di dasar layar TANPA celah  ::  bawahBar=844 H=844
+LULUS  [tes] 390x844 pretest_jalan: bar kirim tetap memuat "x/12 soal dijawab"  ::  2/12 soal dijawab Submit Pre-Test
+LULUS  [tes] 390x844 pretest_jalan: lebar pilihan jawaban >= 332 px (sebelum: 258 px)  ::  lebar=332
+LULUS  [tes] 390x844 pretest_jalan: tinggi setiap pilihan >= 48 px dan teks 16 px  ::  min=66 font=16px
+LULUS  [tes] 390x844 pretest_jalan: bulatan pilihan bundar 20x20 dan nomor soal 24x24 (tidak gepeng)  ::  bulat={"w":20,"h":20} nomor={"w":24,"h":24}
+LULUS  [tes] 390x844 pretest_jalan: konfirmasi kirim menyebut jumlah soal kosong dan syarat sebenarnya (server menolak selama waktu masih ada), tanpa "Yakin ingin submit?"  ::  10 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.
+LULUS  [tes] 390x844 pretest_jalan: tombol Kirim tidak tertutup apa pun  ::  {"cx":296.9,"cy":804,"tepat":true,"penutup":null}
+LULUS  [tes] 390x844 pretest_jalan: dialog konfirmasi menyebut "10 soal belum dijawab"  ::  pesan="10 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 390x844 pretest_jalan: sesudah menjawab satu soal lagi dialog menyebut "9 soal belum dijawab" (teks ikut diperbarui)  ::  pesan="9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+LULUS  [tes] 390x844 pretest_jalan: server tetap menolak kirim dengan soal kosong dan pesannya tampil di bar kirim (terlihat di layar)  ::  {"teks":"Masih ada 9 soal yang belum dijawab.","x":16,"y":752,"w":358,"h":20,"b":772,"r":374}
+LULUS  [tes] 390x844 pretest_jalan: percobaan tetap berjalan (tidak terkirim)
+LULUS  [tes] 390x844 pretest_jalan: tanpa galat JS baru
+LULUS  [tes] 390x844 pretest_jalan: fokus papan ketik (60 perhentian Tab) tidak mendarat di balik header, bar waktu, atau bar kirim (sebelum perbaikan 8 dari 30 pilihan di 360x640)  ::  perhentian=60 tertutup=[]
+LULUS  [tes] 390x844 pretest_jalan: pilihan satu baris (teks pendek) tetap >= 48 px: 48 px  ::  {"h":48,"minH":"48px"}
+LULUS  [tes] 390x844 pretest_jalan: teks soal berisi token panjang tanpa spasi: nomor soal tetap 24x24 (flex-shrink-0)  ::  {"w":24,"h":24}
+LULUS  [tes] 320x568 posttest_awal: layar awal tidak memuat daftar soal dan tidak ada bar waktu
+LULUS  [tes] 320x568 posttest_awal: setelah Mulai halaman tergulir ke soal 1 (kartu soal 1 terlihat penuh di bawah bar waktu, tidak tertutup)  ::  kartu1.y=108 bawahBar=92 scrollY=128 mulai=false
+LULUS  [tes] 320x568 posttest_awal: bendera mulai kembali false (gulir hanya sekali)  ::  mulai=false
+LULUS  [tes] 320x568 posttest_awal: sentuhan langsung tampak terpilih (jaringan ditunda 1500 ms): 3 ms  ::  dt=3.099999999255033 segera={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"} bgAwal=rgb(249, 250, 251)
+LULUS  [tes] 320x568 posttest_awal: ganti jawaban: pilihan baru terpilih dan yang lama langsung netral (tanpa menunggu server)  ::  lama={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"false"} baru={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 320x568 posttest_awal: ganti jawaban: bulatan pilihan lama netral (transparan) dan bulatan pilihan baru terisi (indigo)  ::  lama=rgba(0, 0, 0, 0) baru=rgb(99, 102, 241)
+LULUS  [tes] 320x568 posttest_awal: sesudah server membalas pilihan terakhir tetap terpilih (aria-pressed dari server) dan pilihan lama tetap netral  ::  akhir0={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"","pressed":"false"} akhir1={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"","pressed":"true"}
+LULUS  [tes] 320x568 posttest_awal: tidak ada kedipan netral pada pilihan pertama saat peralihan optimistis -> server  ::  {"lama":[{"t":1956.9,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2055.6,"bg":"rgb(228, 234, 254)","pressed":"false"},{"t":3550.1,"bg":"rgb(249, 250, 251)","pressed":"true"},{"t":5124.2,"bg":"rgb(249, 250, 251)","pressed":"false"}],"baru":[{"t":1957.9,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2056,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":5124.7,"bg":"rgb(224, 231, 255)","pressed":"true"}]}
+LULUS  [tes] 320x568 posttest_awal: hitungan terjawab di bar kirim mengikuti server (1/12)  ::  1/12 soal dijawab Submit Post-Test
+LULUS  [tes] 320x568 posttest_awal: pilihan yang sudah dikonfirmasi server lalu ditinggalkan: bulatannya langsung netral (transparan) dan bulatan pilihan baru terisi, tanpa menunggu server  ::  lama={"bg":"rgb(241, 244, 252)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"true"} baru={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 320x568 posttest_awal: tanpa galat JS baru
+LULUS  [tes] 360x640 posttest_awal: layar awal tidak memuat daftar soal dan tidak ada bar waktu
+LULUS  [tes] 360x640 posttest_awal: setelah Mulai halaman tergulir ke soal 1 (kartu soal 1 terlihat penuh di bawah bar waktu, tidak tertutup)  ::  kartu1.y=108 bawahBar=92 scrollY=98 mulai=false
+LULUS  [tes] 360x640 posttest_awal: bendera mulai kembali false (gulir hanya sekali)  ::  mulai=false
+LULUS  [tes] 360x640 posttest_awal: sentuhan langsung tampak terpilih (jaringan ditunda 1500 ms): 3 ms  ::  dt=2.700000000745149 segera={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"} bgAwal=rgb(249, 250, 251)
+LULUS  [tes] 360x640 posttest_awal: ganti jawaban: pilihan baru terpilih dan yang lama langsung netral (tanpa menunggu server)  ::  lama={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"false"} baru={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 360x640 posttest_awal: ganti jawaban: bulatan pilihan lama netral (transparan) dan bulatan pilihan baru terisi (indigo)  ::  lama=rgba(0, 0, 0, 0) baru=rgb(99, 102, 241)
+LULUS  [tes] 360x640 posttest_awal: sesudah server membalas pilihan terakhir tetap terpilih (aria-pressed dari server) dan pilihan lama tetap netral  ::  akhir0={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"","pressed":"false"} akhir1={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"","pressed":"true"}
+LULUS  [tes] 360x640 posttest_awal: tidak ada kedipan netral pada pilihan pertama saat peralihan optimistis -> server  ::  {"lama":[{"t":1932.9,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2034.1,"bg":"rgb(228, 234, 254)","pressed":"false"},{"t":3529.3,"bg":"rgb(249, 250, 251)","pressed":"true"},{"t":5090.3,"bg":"rgb(249, 250, 251)","pressed":"false"}],"baru":[{"t":1933.5,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2034.8,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":5090.7,"bg":"rgb(224, 231, 255)","pressed":"true"}]}
+LULUS  [tes] 360x640 posttest_awal: hitungan terjawab di bar kirim mengikuti server (1/12)  ::  1/12 soal dijawab Submit Post-Test
+LULUS  [tes] 360x640 posttest_awal: pilihan yang sudah dikonfirmasi server lalu ditinggalkan: bulatannya langsung netral (transparan) dan bulatan pilihan baru terisi, tanpa menunggu server  ::  lama={"bg":"rgb(241, 244, 252)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"true"} baru={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 360x640 posttest_awal: tanpa galat JS baru
+LULUS  [tes] 390x844 posttest_awal: layar awal tidak memuat daftar soal dan tidak ada bar waktu
+LULUS  [tes] 390x844 posttest_awal: setelah Mulai halaman tergulir ke soal 1 (kartu soal 1 terlihat penuh di bawah bar waktu, tidak tertutup)  ::  kartu1.y=108 bawahBar=92 scrollY=98 mulai=false
+LULUS  [tes] 390x844 posttest_awal: bendera mulai kembali false (gulir hanya sekali)  ::  mulai=false
+LULUS  [tes] 390x844 posttest_awal: sentuhan langsung tampak terpilih (jaringan ditunda 1500 ms): 3 ms  ::  dt=2.900000000744967 segera={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"} bgAwal=rgb(249, 250, 251)
+LULUS  [tes] 390x844 posttest_awal: ganti jawaban: pilihan baru terpilih dan yang lama langsung netral (tanpa menunggu server)  ::  lama={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"false"} baru={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 390x844 posttest_awal: ganti jawaban: bulatan pilihan lama netral (transparan) dan bulatan pilihan baru terisi (indigo)  ::  lama=rgba(0, 0, 0, 0) baru=rgb(99, 102, 241)
+LULUS  [tes] 390x844 posttest_awal: sesudah server membalas pilihan terakhir tetap terpilih (aria-pressed dari server) dan pilihan lama tetap netral  ::  akhir0={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"","pressed":"false"} akhir1={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"","pressed":"true"}
+LULUS  [tes] 390x844 posttest_awal: tidak ada kedipan netral pada pilihan pertama saat peralihan optimistis -> server  ::  {"lama":[{"t":1927.6,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2028.3,"bg":"rgb(228, 234, 254)","pressed":"false"},{"t":3513,"bg":"rgb(249, 250, 251)","pressed":"true"},{"t":5084.6,"bg":"rgb(249, 250, 251)","pressed":"false"}],"baru":[{"t":1928.4,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2028.8,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":5085.1,"bg":"rgb(224, 231, 255)","pressed":"true"}]}
+LULUS  [tes] 390x844 posttest_awal: hitungan terjawab di bar kirim mengikuti server (1/12)  ::  1/12 soal dijawab Submit Post-Test
+LULUS  [tes] 390x844 posttest_awal: pilihan yang sudah dikonfirmasi server lalu ditinggalkan: bulatannya langsung netral (transparan) dan bulatan pilihan baru terisi, tanpa menunggu server  ::  lama={"bg":"rgb(241, 244, 252)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"true"} baru={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 390x844 posttest_awal: tanpa galat JS baru
+LULUS  [tes] 320x568 pretest_awal: layar awal tidak memuat daftar soal dan tidak ada bar waktu
+LULUS  [tes] 320x568 pretest_awal: setelah Mulai halaman tergulir ke soal 1 (kartu soal 1 terlihat penuh di bawah bar waktu, tidak tertutup)  ::  kartu1.y=108 bawahBar=92 scrollY=138 mulai=false
+LULUS  [tes] 320x568 pretest_awal: bendera mulai kembali false (gulir hanya sekali)  ::  mulai=false
+LULUS  [tes] 320x568 pretest_awal: sentuhan langsung tampak terpilih (jaringan ditunda 1500 ms): 3 ms  ::  dt=2.900000000372529 segera={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"} bgAwal=rgb(249, 250, 251)
+LULUS  [tes] 320x568 pretest_awal: ganti jawaban: pilihan baru terpilih dan yang lama langsung netral (tanpa menunggu server)  ::  lama={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"false"} baru={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 320x568 pretest_awal: ganti jawaban: bulatan pilihan lama netral (transparan) dan bulatan pilihan baru terisi (indigo)  ::  lama=rgba(0, 0, 0, 0) baru=rgb(99, 102, 241)
+LULUS  [tes] 320x568 pretest_awal: sesudah server membalas pilihan terakhir tetap terpilih (aria-pressed dari server) dan pilihan lama tetap netral  ::  akhir0={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"","pressed":"false"} akhir1={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"","pressed":"true"}
+LULUS  [tes] 320x568 pretest_awal: tidak ada kedipan netral pada pilihan pertama saat peralihan optimistis -> server  ::  {"lama":[{"t":1914.5,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2015,"bg":"rgb(228, 234, 254)","pressed":"false"},{"t":3507.7,"bg":"rgb(249, 250, 251)","pressed":"true"},{"t":5064.4,"bg":"rgb(249, 250, 251)","pressed":"false"}],"baru":[{"t":1915.2,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2015.6,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":5064.9,"bg":"rgb(224, 231, 255)","pressed":"true"}]}
+LULUS  [tes] 320x568 pretest_awal: hitungan terjawab di bar kirim mengikuti server (1/12)  ::  1/12 soal dijawab Submit Pre-Test
+LULUS  [tes] 320x568 pretest_awal: pilihan yang sudah dikonfirmasi server lalu ditinggalkan: bulatannya langsung netral (transparan) dan bulatan pilihan baru terisi, tanpa menunggu server  ::  lama={"bg":"rgb(241, 244, 252)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"true"} baru={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 320x568 pretest_awal: tanpa galat JS baru
+LULUS  [tes] 360x640 pretest_awal: layar awal tidak memuat daftar soal dan tidak ada bar waktu
+LULUS  [tes] 360x640 pretest_awal: setelah Mulai halaman tergulir ke soal 1 (kartu soal 1 terlihat penuh di bawah bar waktu, tidak tertutup)  ::  kartu1.y=108 bawahBar=92 scrollY=118 mulai=false
+LULUS  [tes] 360x640 pretest_awal: bendera mulai kembali false (gulir hanya sekali)  ::  mulai=false
+LULUS  [tes] 360x640 pretest_awal: sentuhan langsung tampak terpilih (jaringan ditunda 1500 ms): 2 ms  ::  dt=2.2000000000000455 segera={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"} bgAwal=rgb(249, 250, 251)
+LULUS  [tes] 360x640 pretest_awal: ganti jawaban: pilihan baru terpilih dan yang lama langsung netral (tanpa menunggu server)  ::  lama={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"false"} baru={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 360x640 pretest_awal: ganti jawaban: bulatan pilihan lama netral (transparan) dan bulatan pilihan baru terisi (indigo)  ::  lama=rgba(0, 0, 0, 0) baru=rgb(99, 102, 241)
+LULUS  [tes] 360x640 pretest_awal: sesudah server membalas pilihan terakhir tetap terpilih (aria-pressed dari server) dan pilihan lama tetap netral  ::  akhir0={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"","pressed":"false"} akhir1={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"","pressed":"true"}
+LULUS  [tes] 360x640 pretest_awal: tidak ada kedipan netral pada pilihan pertama saat peralihan optimistis -> server  ::  {"lama":[{"t":1892.7,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":1994.5,"bg":"rgb(228, 234, 254)","pressed":"false"},{"t":3468.5,"bg":"rgb(249, 250, 251)","pressed":"true"},{"t":5027.4,"bg":"rgb(249, 250, 251)","pressed":"false"}],"baru":[{"t":1893.3,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":1995,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":5027.7,"bg":"rgb(224, 231, 255)","pressed":"true"}]}
+LULUS  [tes] 360x640 pretest_awal: hitungan terjawab di bar kirim mengikuti server (1/12)  ::  1/12 soal dijawab Submit Pre-Test
+LULUS  [tes] 360x640 pretest_awal: pilihan yang sudah dikonfirmasi server lalu ditinggalkan: bulatannya langsung netral (transparan) dan bulatan pilihan baru terisi, tanpa menunggu server  ::  lama={"bg":"rgb(241, 244, 252)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"true"} baru={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 360x640 pretest_awal: tanpa galat JS baru
+LULUS  [tes] 390x844 pretest_awal: layar awal tidak memuat daftar soal dan tidak ada bar waktu
+LULUS  [tes] 390x844 pretest_awal: setelah Mulai halaman tergulir ke soal 1 (kartu soal 1 terlihat penuh di bawah bar waktu, tidak tertutup)  ::  kartu1.y=108 bawahBar=92 scrollY=118 mulai=false
+LULUS  [tes] 390x844 pretest_awal: bendera mulai kembali false (gulir hanya sekali)  ::  mulai=false
+LULUS  [tes] 390x844 pretest_awal: sentuhan langsung tampak terpilih (jaringan ditunda 1500 ms): 2 ms  ::  dt=2.2999999999999545 segera={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"} bgAwal=rgb(249, 250, 251)
+LULUS  [tes] 390x844 pretest_awal: ganti jawaban: pilihan baru terpilih dan yang lama langsung netral (tanpa menunggu server)  ::  lama={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"false"} baru={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 390x844 pretest_awal: ganti jawaban: bulatan pilihan lama netral (transparan) dan bulatan pilihan baru terisi (indigo)  ::  lama=rgba(0, 0, 0, 0) baru=rgb(99, 102, 241)
+LULUS  [tes] 390x844 pretest_awal: sesudah server membalas pilihan terakhir tetap terpilih (aria-pressed dari server) dan pilihan lama tetap netral  ::  akhir0={"bg":"rgb(249, 250, 251)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"","pressed":"false"} akhir1={"bg":"rgb(224, 231, 255)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"","pressed":"true"}
+LULUS  [tes] 390x844 pretest_awal: tidak ada kedipan netral pada pilihan pertama saat peralihan optimistis -> server  ::  {"lama":[{"t":1910.3,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2012.6,"bg":"rgb(228, 234, 254)","pressed":"false"},{"t":3490.9,"bg":"rgb(249, 250, 251)","pressed":"true"},{"t":5062.6,"bg":"rgb(249, 250, 251)","pressed":"false"}],"baru":[{"t":1910.9,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":2013.3,"bg":"rgb(249, 250, 251)","pressed":"false"},{"t":5063.1,"bg":"rgb(224, 231, 255)","pressed":"true"}]}
+LULUS  [tes] 390x844 pretest_awal: hitungan terjawab di bar kirim mengikuti server (1/12)  ::  1/12 soal dijawab Submit Pre-Test
+LULUS  [tes] 390x844 pretest_awal: pilihan yang sudah dikonfirmasi server lalu ditinggalkan: bulatannya langsung netral (transparan) dan bulatan pilihan baru terisi, tanpa menunggu server  ::  lama={"bg":"rgb(241, 244, 252)","bulatBg":"rgba(0, 0, 0, 0)","kelasOpsi":"lain","pressed":"true"} baru={"bg":"rgb(232, 237, 254)","bulatBg":"rgb(99, 102, 241)","kelasOpsi":"dipilih","pressed":"false"}
+LULUS  [tes] 390x844 pretest_awal: tanpa galat JS baru
+LULUS  [tes] 360x640 posttest muat ulang di tengah tes: tidak ada gulir paksa ke soal 1 (scrollY=1800, bukan posisi soal 1)  ::  scrollY=1800 mulai=false kartu1.y=-1594
+LULUS  [tes] 360x640 satu tangan: 12 dari 12 soal terjawab hanya dengan sentuhan, 0 sentuhan tertutup bar (12/12, tertutup=0)  ::  terjawab=12 tertutup=[] kirim=12/12 soal dijawab Submit Post-Test
+LULUS  [tes] 360x640 satu tangan: setelah semua terjawab konfirmasi tidak lagi menyebut soal kosong  ::  Yakin ingin submit? Jawaban tidak dapat diubah setelah submit.
+LULUS  [tes] 360x640 satu tangan: tombol Kirim tersentuh tanpa tertutup  ::  {"cx":262.9,"cy":600,"tepat":true,"penutup":null}
+LULUS  [tes] 360x640 satu tangan: tes terkirim dan layar hasil tampil  ::  hasil=Belum Lulus
+LULUS  [tes] 360x640 satu tangan: tanpa galat JS baru
+LULUS  [tes] 320x568 posttest_lulus: perbandingan hasil 1 kolom (lebar layar 320 px), angka tidak meluber dari kotaknya  ::  {"kolom":1,"anak":[238,238,238],"meluber":[],"W":320,"docW":320}
+LULUS  [tes] 360x640 posttest_lulus: perbandingan hasil 1 kolom (lebar layar 360 px), angka tidak meluber dari kotaknya  ::  {"kolom":1,"anak":[278,278,278],"meluber":[],"W":360,"docW":360}
+LULUS  [tes] 390x844 posttest_lulus: perbandingan hasil 1 kolom (lebar layar 390 px), angka tidak meluber dari kotaknya  ::  {"kolom":1,"anak":[308,308,308],"meluber":[],"W":390,"docW":390}
+LULUS  [tes] 412x915 posttest_lulus: perbandingan hasil 1 kolom (lebar layar 412 px), angka tidak meluber dari kotaknya  ::  {"kolom":1,"anak":[330,330,330],"meluber":[],"W":412,"docW":412}
+LULUS  [tes] 480x854 posttest_lulus: perbandingan hasil 3 kolom (lebar layar 480 px), angka tidak meluber dari kotaknya  ::  {"kolom":3,"anak":[122,122,122],"meluber":[],"W":480,"docW":480}
+LULUS  [tes] 640x360 posttest_lulus: perbandingan hasil 3 kolom (lebar layar 640 px), angka tidak meluber dari kotaknya  ::  {"kolom":3,"anak":[175.3,175.3,175.3],"meluber":[],"W":640,"docW":640}
+LULUS  [tes] 320x568 kuis_awal: layar awal menyebut jumlah soal yang sama di judul dan isi, tanpa "0 pertanyaan"  ::  {"judul":"5","isi":"5","nol":false}
+LULUS  [tes] 320x568 kuis_awal: timer kuis = bar satu baris ~40 px, menempel di bawah header (bukan kartu melayang), memuat "n/5 terjawab"  ::  {"pos":"sticky","x":0,"y":52,"w":320,"h":40,"b":92,"r":320,"teks":"09:59 0/5 terjawab"}
+LULUS  [tes] 320x568 kuis_awal: tidak ada elemen fixed yang terlihat (timer tidak lagi menutupi menu akun)  ::  [{"el":"aside#menu-materi.fixed.inset-y-0.left-0","x":-280,"y":0,"w":280,"h":568,"b":568,"r":0}]
+LULUS  [tes] 320x568 kuis_awal: bar timer tetap menempel tepat di bawah header setelah halaman digulir  ::  atasBar=52 bawahHeader=52
+LULUS  [tes] 320x568 kuis_awal: kuis berjalan: dokumen tidak melebihi lebar layar nominal (320 px) di kelima soal  ::  [320,320,320,320,320]
+LULUS  [tes] 320x568 kuis_awal: Submit Quiz tidak membungkus teks (tinggi 48 px, <= 56)  ::  tinggi=48
+LULUS  [tes] 320x568 kuis_awal: sesudah Selanjutnya kotak nomor aktif tidak tertutup header dan bar waktu  ::  []
+LULUS  [tes] 320x568 kuis_awal: tanpa galat JS baru
+LULUS  [tes] 360x640 kuis_awal: layar awal menyebut jumlah soal yang sama di judul dan isi, tanpa "0 pertanyaan"  ::  {"judul":"5","isi":"5","nol":false}
+LULUS  [tes] 360x640 kuis_awal: timer kuis = bar satu baris ~40 px, menempel di bawah header (bukan kartu melayang), memuat "n/5 terjawab"  ::  {"pos":"sticky","x":0,"y":186,"w":360,"h":40,"b":226,"r":360,"teks":"09:59 0/5 terjawab"}
+LULUS  [tes] 360x640 kuis_awal: tidak ada elemen fixed yang terlihat (timer tidak lagi menutupi menu akun)  ::  [{"el":"aside#menu-materi.fixed.inset-y-0.left-0","x":-320,"y":0,"w":320,"h":640,"b":640,"r":0}]
+LULUS  [tes] 360x640 kuis_awal: bar timer tetap menempel tepat di bawah header setelah halaman digulir  ::  atasBar=52 bawahHeader=52
+LULUS  [tes] 360x640 kuis_awal: kuis berjalan: dokumen tidak melebihi lebar layar nominal (360 px) di kelima soal  ::  [360,360,360,360,360]
+LULUS  [tes] 360x640 kuis_awal: Submit Quiz tidak membungkus teks (tinggi 48 px, <= 56)  ::  tinggi=48
+LULUS  [tes] 360x640 kuis_awal: sesudah Selanjutnya kotak nomor aktif tidak tertutup header dan bar waktu  ::  []
+LULUS  [tes] 360x640 kuis_awal: tanpa galat JS baru
+LULUS  [tes] 390x844 kuis_awal: layar awal menyebut jumlah soal yang sama di judul dan isi, tanpa "0 pertanyaan"  ::  {"judul":"5","isi":"5","nol":false}
+LULUS  [tes] 390x844 kuis_awal: timer kuis = bar satu baris ~40 px, menempel di bawah header (bukan kartu melayang), memuat "n/5 terjawab"  ::  {"pos":"sticky","x":0,"y":186,"w":390,"h":40,"b":226,"r":390,"teks":"09:59 0/5 terjawab"}
+LULUS  [tes] 390x844 kuis_awal: tidak ada elemen fixed yang terlihat (timer tidak lagi menutupi menu akun)  ::  [{"el":"aside#menu-materi.fixed.inset-y-0.left-0","x":-320,"y":0,"w":320,"h":844,"b":844,"r":0}]
+LULUS  [tes] 390x844 kuis_awal: bar timer tetap menempel tepat di bawah header setelah halaman digulir  ::  atasBar=52 bawahHeader=52
+LULUS  [tes] 390x844 kuis_awal: kuis berjalan: dokumen tidak melebihi lebar layar nominal (390 px) di kelima soal  ::  [390,390,390,390,390]
+LULUS  [tes] 390x844 kuis_awal: Submit Quiz tidak membungkus teks (tinggi 48 px, <= 56)  ::  tinggi=48
+LULUS  [tes] 390x844 kuis_awal: sesudah Selanjutnya kotak nomor aktif tidak tertutup header dan bar waktu  ::  []
+LULUS  [tes] 390x844 kuis_awal: tanpa galat JS baru
+--- tes: 234/234 lulus
+
+=== suite tes-miring ===
+LULUS  [tes-miring] 640x360 posttest_jalan: header tidak sticky, dokumen bisa digulir, satu area gulir  ::  header=static areaGulir=1
+LULUS  [tes-miring] 640x360 posttest_jalan: bar waktu menempel di y=0 (header tidak memakan tinggi)  ::  {"pos":"sticky","x":0,"y":0,"w":640,"h":40,"b":40,"r":640}
+LULUS  [tes-miring] 640x360 posttest_jalan: bar kirim tidak menempel (tidak menutupi seperlima layar)  ::  {"pos":"static","x":0,"y":4006,"w":640,"h":81,"b":4087,"r":640}
+LULUS  [tes-miring] 640x360 posttest_jalan: pilihan dapat disentuh tanpa tertutup  ::  {"cx":320,"cy":180,"tepat":true,"penutup":null}
+LULUS  [tes-miring] 640x360 posttest_jalan: tanpa galat JS baru
+--- tes-miring: 5/5 lulus
+
+=== suite tes-desktop ===
+LULUS  [tes-desktop] 1440x900 posttest_jalan: bulatan pilihan 20x20 dan nomor soal 24x24 (bug gepeng yang sama diperbaiki juga di desktop)  ::  {"bulat":{"w":20,"h":20},"nomor":{"w":24,"h":24}}
+LULUS  [tes-desktop] 1440x900 posttest_jalan: pilihan tetap 14 px (text-sm) dan tanpa tinggi minimum HP  ::  {"x":537,"y":376,"w":347,"h":68,"b":444,"r":884,"fontSize":"14px","minH":"auto"}
+LULUS  [tes-desktop] 1440x900 posttest_jalan: bar waktu bentuk lama (kotak bersudut, > 44 px) dan tanpa "terjawab" di bar waktu  ::  {"bar":{"pos":"sticky","x":488,"y":203,"w":768,"h":56,"b":259,"r":1256},"teks":"Waktu Tersisa: 28:59"}
+LULUS  [tes-desktop] 1440x900 posttest_jalan: header tetap 64 px tidak sticky  ::  {"pos":"static","x":0,"y":0,"w":1440,"h":64,"b":64,"r":1440}
+LULUS  [tes-desktop] 1440x900 posttest_jalan: tanpa galat JS baru
+LULUS  [tes-desktop] 1280x800 posttest_jalan: bulatan pilihan 20x20 dan nomor soal 24x24 (bug gepeng yang sama diperbaiki juga di desktop)  ::  {"bulat":{"w":20,"h":20},"nomor":{"w":24,"h":24}}
+LULUS  [tes-desktop] 1280x800 posttest_jalan: pilihan tetap 14 px (text-sm) dan tanpa tinggi minimum HP  ::  {"x":457,"y":376,"w":347,"h":68,"b":444,"r":804,"fontSize":"14px","minH":"auto"}
+LULUS  [tes-desktop] 1280x800 posttest_jalan: bar waktu bentuk lama (kotak bersudut, > 44 px) dan tanpa "terjawab" di bar waktu  ::  {"bar":{"pos":"sticky","x":408,"y":203,"w":768,"h":56,"b":259,"r":1176},"teks":"Waktu Tersisa: 28:59"}
+LULUS  [tes-desktop] 1280x800 posttest_jalan: header tetap 64 px tidak sticky  ::  {"pos":"static","x":0,"y":0,"w":1280,"h":64,"b":64,"r":1280}
+LULUS  [tes-desktop] 1280x800 posttest_jalan: tanpa galat JS baru
+LULUS  [tes-desktop] 1024x768 posttest_jalan: bulatan pilihan 20x20 dan nomor soal 24x24 (bug gepeng yang sama diperbaiki juga di desktop)  ::  {"bulat":{"w":20,"h":20},"nomor":{"w":24,"h":24}}
+LULUS  [tes-desktop] 1024x768 posttest_jalan: pilihan tetap 14 px (text-sm) dan tanpa tinggi minimum HP  ::  {"x":410,"y":400,"w":266,"h":88,"b":488,"r":676,"fontSize":"14px","minH":"auto"}
+LULUS  [tes-desktop] 1024x768 posttest_jalan: bar waktu bentuk lama (kotak bersudut, > 44 px) dan tanpa "terjawab" di bar waktu  ::  {"bar":{"pos":"sticky","x":361,"y":203,"w":606,"h":56,"b":259,"r":967},"teks":"Waktu Tersisa: 28:59"}
+LULUS  [tes-desktop] 1024x768 posttest_jalan: header tetap 64 px tidak sticky  ::  {"pos":"static","x":0,"y":0,"w":1024,"h":64,"b":64,"r":1024}
+LULUS  [tes-desktop] 1024x768 posttest_jalan: tanpa galat JS baru
+LULUS  [tes-desktop] 1440x900 kuis_awal: timer kuis tetap kartu melayang di kanan atas (fixed, 16 px dari atas dan kanan)  ::  {"timer":{"pos":"fixed","x":1280.3,"y":16,"w":143.7,"h":64,"b":80,"r":1424,"teks":"09:59"},"W":1440}
+LULUS  [tes-desktop] 1280x800 kuis_awal: timer kuis tetap kartu melayang di kanan atas (fixed, 16 px dari atas dan kanan)  ::  {"timer":{"pos":"fixed","x":1120.3,"y":16,"w":143.7,"h":64,"b":80,"r":1264,"teks":"09:59"},"W":1280}
+LULUS  [tes-desktop] 1024x768 kuis_awal: timer kuis tetap kartu melayang di kanan atas (fixed, 16 px dari atas dan kanan)  ::  {"timer":{"pos":"fixed","x":864.3,"y":16,"w":143.7,"h":64,"b":80,"r":1008,"teks":"09:59"},"W":1024}
+--- tes-desktop: 18/18 lulus
+
+=== suite visibilitas ===
+LULUS  [visibilitas] posttest_jalan: dibuka sesudah 60 detik, sisa waktu langsung turun 60 detik lewat visibilitychange (28:59 -> 27:59)  ::  selisih=60 detik
+LULUS  [visibilitas] pretest_jalan: dibuka sesudah 60 detik, sisa waktu langsung turun 60 detik lewat visibilitychange (28:59 -> 27:59)  ::  selisih=60 detik
+--- visibilitas: 2/2 lulus
+
+=== suite aman ===
+LULUS  [aman] 390x844 (bawah 34): bar navigasi pelajaran memakai padding bawah area aman (>= 34 px)  ::  {"atas":8,"kanan":12,"bawah":34,"kiri":12}
+LULUS  [aman] 390x844 (bawah 34): kartu panel menu memakai padding bawah area aman (>= 34 px)  ::  {"atas":16,"kanan":16,"bawah":34,"kiri":16}
+LULUS  [aman] 390x844 (bawah 34): bar kirim posttest_jalan memakai padding bawah area aman (>= 34 px) dan tetap menempel di dasar  ::  {"pad":{"atas":16,"kanan":16,"bawah":34,"kiri":16},"bawahBar":844,"H":844}
+LULUS  [aman] 390x844 (bawah 34): bar kirim pretest_jalan memakai padding bawah area aman (>= 34 px) dan tetap menempel di dasar  ::  {"pad":{"atas":16,"kanan":16,"bawah":34,"kiri":16},"bawahBar":844,"H":844}
+LULUS  [aman] 812x375 miring (kiri/kanan 47): header memberi ruang poni (padding kiri dan kanan >= 47 px)  ::  {"atas":0,"kanan":47,"bawah":0,"kiri":47}
+LULUS  [aman] 812x375 miring (kiri/kanan 47): kolom utama memberi ruang poni (padding kiri dan kanan >= 47 px)  ::  {"kiri":47,"kanan":47}
+LULUS  [aman] 812x375 miring (kiri 47): kartu panel menu memberi ruang poni (padding kiri >= 47 px)  ::  {"atas":16,"kanan":16,"bawah":21,"kiri":47}
+--- aman: 7/7 lulus
+
+=== suite kunci ===
+LULUS  [kunci] 360x640 Post-Test layar terkunci 65 dtk: JS benar-benar beku selama kunci (detak 2, hitung-mundur naif akan menampilkan 1788)  ::  {"naif":1788,"detak":2}
+LULUS  [kunci] 360x640 Post-Test layar terkunci 65 dtk: sisa waktu benar saat dibuka (tampil 28:45, seharusnya 28:44, selisih 1 dtk)  ::  tampil=28:45 seharusnya=1724dtk selisih=1dtk (waktu dinding 66 dtk)
+LULUS  [kunci] 360x640 Post-Test layar terkunci 65 dtk: jawaban utuh di layar (3/12 -> 3/12, terpilih 3 -> 3)  ::  {"sebelum":{"jam":"29:50","hitung":"3/12","dipilih":3},"sesudah":{"jam":"28:45","hitung":"3/12","dipilih":3}}
+LULUS  [kunci] 360x640 Post-Test layar terkunci 65 dtk: sesudah satu siklus poll waktu dan jawaban tetap benar (28:37, 3/12)  ::  {"jam":"28:37","hitung":"3/12","dipilih":3}
+LULUS  [kunci] 360x640 Post-Test layar terkunci 65 dtk: jawaban tersimpan di server (muat ulang: 3/12, terpilih 3)  ::  {"jam":"28:36","hitung":"3/12","dipilih":3}
+LULUS  [kunci] 360x640 Post-Test layar terkunci 65 dtk: tanpa galat JS baru
+LULUS  [kunci] 360x640 Pre-Test layar terkunci 65 dtk: JS benar-benar beku selama kunci (detak 2, hitung-mundur naif akan menampilkan 1788)  ::  {"naif":1788,"detak":2}
+LULUS  [kunci] 360x640 Pre-Test layar terkunci 65 dtk: sisa waktu benar saat dibuka (tampil 28:44, seharusnya 28:44, selisih 0 dtk)  ::  tampil=28:44 seharusnya=1724dtk selisih=0dtk (waktu dinding 66 dtk)
+LULUS  [kunci] 360x640 Pre-Test layar terkunci 65 dtk: jawaban utuh di layar (3/12 -> 3/12, terpilih 3 -> 3)  ::  {"sebelum":{"jam":"29:50","hitung":"3/12","dipilih":3},"sesudah":{"jam":"28:44","hitung":"3/12","dipilih":3}}
+LULUS  [kunci] 360x640 Pre-Test layar terkunci 65 dtk: sesudah satu siklus poll waktu dan jawaban tetap benar (28:37, 3/12)  ::  {"jam":"28:37","hitung":"3/12","dipilih":3}
+LULUS  [kunci] 360x640 Pre-Test layar terkunci 65 dtk: jawaban tersimpan di server (muat ulang: 3/12, terpilih 3)  ::  {"jam":"28:35","hitung":"3/12","dipilih":3}
+LULUS  [kunci] 360x640 Pre-Test layar terkunci 65 dtk: tanpa galat JS baru
+LULUS  [kunci] 360x640 Kuis layar terkunci 65 dtk: JS benar-benar beku selama kunci (detak 2, hitung-mundur naif akan menampilkan 587)  ::  {"naif":587,"detak":2}
+LULUS  [kunci] 360x640 Kuis layar terkunci 65 dtk: sisa waktu benar saat dibuka (tampil 08:43, seharusnya 8:43, selisih 0 dtk)  ::  tampil=08:43 seharusnya=523dtk selisih=0dtk (waktu dinding 66 dtk)
+LULUS  [kunci] 360x640 Kuis layar terkunci 65 dtk: jawaban utuh di layar (3/5 -> 3/5, terpilih 3 -> 3)  ::  {"sebelum":{"jam":"09:49","hitung":"3/5","dipilih":3},"sesudah":{"jam":"08:43","hitung":"3/5","dipilih":3}}
+LULUS  [kunci] 360x640 Kuis layar terkunci 65 dtk: sesudah satu siklus poll waktu dan jawaban tetap benar (08:36, 3/5)  ::  {"jam":"08:36","hitung":"3/5","dipilih":3}
+LULUS  [kunci] 360x640 Kuis layar terkunci 65 dtk: jawaban tersimpan di server (muat ulang: 3/5, terpilih 3)  ::  {"jam":"08:35","hitung":"3/5","dipilih":3}
+LULUS  [kunci] 360x640 Kuis layar terkunci 65 dtk: tanpa galat JS baru
+--- kunci: 18/18 lulus
+
+RINGKASAN: 981/981 pemeriksaan lulus. Hasil: <keluaran>/lari1/hasil.json
+# kode keluar 0
+# selesai 2026-12-26T07:36:52Z
+
+################################ LARI 2 ################################
+# HEAD 46d1e07, banding terhadap server 826df75 :8199 (DB sama lms_l16_bukti_h)
+# mulai 2026-12-26T07:37:02Z
+
+=== suite desktop ===
+LULUS  [desktop] 1440x900 video_yt_selesai: header 64 px tidak sticky  ::  pos=static h=64
+LULUS  [desktop] 1440x900 video_yt_selesai: body overflow hidden (kerangka terkunci seperti semula), html visible  ::  html=visible body=hidden
+LULUS  [desktop] 1440x900 video_yt_selesai: tombol Materi disembunyikan, panel menjadi kolom statis di kiri  ::  {"tombol":false,"pos":"static","x":0,"role":null}
+LULUS  [desktop] 1440x900 video_yt_selesai: bar pelajaran tidak sticky (baris bawah biasa)  ::  static
+LULUS  [desktop] 1440x900 video_yt_selesai: video 1022x575 di y=121 (angka audit pemilik)  ::  w=1022 h=574.9 y=121
+LULUS  [desktop] 1280x800 video_yt_selesai: header 64 px tidak sticky  ::  pos=static h=64
+LULUS  [desktop] 1280x800 video_yt_selesai: body overflow hidden (kerangka terkunci seperti semula), html visible  ::  html=visible body=hidden
+LULUS  [desktop] 1280x800 video_yt_selesai: tombol Materi disembunyikan, panel menjadi kolom statis di kiri  ::  {"tombol":false,"pos":"static","x":0,"role":null}
+LULUS  [desktop] 1280x800 video_yt_selesai: bar pelajaran tidak sticky (baris bawah biasa)  ::  static
+LULUS  [desktop] 1024x768 video_yt_selesai: header 64 px tidak sticky  ::  pos=static h=64
+LULUS  [desktop] 1024x768 video_yt_selesai: body overflow hidden (kerangka terkunci seperti semula), html visible  ::  html=visible body=hidden
+LULUS  [desktop] 1024x768 video_yt_selesai: tombol Materi disembunyikan, panel menjadi kolom statis di kiri  ::  {"tombol":false,"pos":"static","x":0,"role":null}
+LULUS  [desktop] 1024x768 video_yt_selesai: bar pelajaran tidak sticky (baris bawah biasa)  ::  static
+LULUS  [desktop] 1440x900 video_yt_terkunci: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 video_yt_selesai: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 video_mp4: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 teks_tabel: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 teks_panjang: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 pdf: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 tugas: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 tugas_terkirim: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 bonus: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 judul_panjang: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 admin_preview: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 instruktur_preview: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 kuis_tanpa_batas: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=940  rect=
+LULUS  [desktop] 1440x900 tugas_akhir: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 tugas_akhir_dinilai: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 menu_lengkap: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=2127  rect=
+LULUS  [desktop] 1440x900 menu_c1_tengah: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 dashboard: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 pretest_awal: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 pretest_hasil: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 posttest_awal: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 posttest_gagal: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 posttest_lulus: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1440x900 posttest_jalan: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=28818  rect=
+LULUS  [desktop] 1440x900 pretest_jalan: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=28792  rect=
+LULUS  [desktop] 1280x800 video_yt_terkunci: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 video_yt_selesai: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 video_mp4: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 teks_tabel: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 teks_panjang: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 pdf: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 tugas: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 tugas_terkirim: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 bonus: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 judul_panjang: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 admin_preview: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 instruktur_preview: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 kuis_tanpa_batas: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=940  rect=
+LULUS  [desktop] 1280x800 tugas_akhir: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 tugas_akhir_dinilai: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 menu_lengkap: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=2127  rect=
+LULUS  [desktop] 1280x800 menu_c1_tengah: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 dashboard: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 pretest_awal: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 pretest_hasil: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 posttest_awal: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 posttest_gagal: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 posttest_lulus: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1280x800 posttest_jalan: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=23781  rect=
+LULUS  [desktop] 1280x800 pretest_jalan: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=23391  rect=
+LULUS  [desktop] 1024x768 video_yt_terkunci: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 video_yt_selesai: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 video_mp4: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 teks_tabel: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 teks_panjang: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 pdf: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 tugas: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 tugas_terkirim: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 bonus: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 judul_panjang: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 admin_preview: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 instruktur_preview: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 kuis_tanpa_batas: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=940  rect=
+LULUS  [desktop] 1024x768 tugas_akhir: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 tugas_akhir_dinilai: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 menu_lengkap: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=2127  rect=
+LULUS  [desktop] 1024x768 menu_c1_tengah: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 dashboard: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 pretest_awal: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 pretest_hasil: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 posttest_awal: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 posttest_gagal: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 posttest_lulus: identik dengan SEBELUM (piksel dan rect)  ::  piksel=0
+LULUS  [desktop] 1024x768 posttest_jalan: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=15921  rect=
+LULUS  [desktop] 1024x768 pretest_jalan: berbeda tetapi DIIZINKAN (--izinkan)  ::  piksel=15921  rect=
+--- desktop: 88/88 lulus
+
+=== suite tes-desktop ===
+LULUS  [tes-desktop] 1440x900 posttest_jalan: bulatan pilihan 20x20 dan nomor soal 24x24 (bug gepeng yang sama diperbaiki juga di desktop)  ::  {"bulat":{"w":20,"h":20},"nomor":{"w":24,"h":24}}
+LULUS  [tes-desktop] 1440x900 posttest_jalan: pilihan tetap 14 px (text-sm) dan tanpa tinggi minimum HP  ::  {"x":537,"y":376,"w":347,"h":68,"b":444,"r":884,"fontSize":"14px","minH":"auto"}
+LULUS  [tes-desktop] 1440x900 posttest_jalan: bar waktu bentuk lama (kotak bersudut, > 44 px) dan tanpa "terjawab" di bar waktu  ::  {"bar":{"pos":"sticky","x":488,"y":203,"w":768,"h":56,"b":259,"r":1256},"teks":"Waktu Tersisa: 28:59"}
+LULUS  [tes-desktop] 1440x900 posttest_jalan: header tetap 64 px tidak sticky  ::  {"pos":"static","x":0,"y":0,"w":1440,"h":64,"b":64,"r":1440}
+LULUS  [tes-desktop] 1440x900 posttest_jalan: tanpa galat JS baru
+LULUS  [tes-desktop] 1280x800 posttest_jalan: bulatan pilihan 20x20 dan nomor soal 24x24 (bug gepeng yang sama diperbaiki juga di desktop)  ::  {"bulat":{"w":20,"h":20},"nomor":{"w":24,"h":24}}
+LULUS  [tes-desktop] 1280x800 posttest_jalan: pilihan tetap 14 px (text-sm) dan tanpa tinggi minimum HP  ::  {"x":457,"y":376,"w":347,"h":68,"b":444,"r":804,"fontSize":"14px","minH":"auto"}
+LULUS  [tes-desktop] 1280x800 posttest_jalan: bar waktu bentuk lama (kotak bersudut, > 44 px) dan tanpa "terjawab" di bar waktu  ::  {"bar":{"pos":"sticky","x":408,"y":203,"w":768,"h":56,"b":259,"r":1176},"teks":"Waktu Tersisa: 28:59"}
+LULUS  [tes-desktop] 1280x800 posttest_jalan: header tetap 64 px tidak sticky  ::  {"pos":"static","x":0,"y":0,"w":1280,"h":64,"b":64,"r":1280}
+LULUS  [tes-desktop] 1280x800 posttest_jalan: tanpa galat JS baru
+LULUS  [tes-desktop] 1024x768 posttest_jalan: bulatan pilihan 20x20 dan nomor soal 24x24 (bug gepeng yang sama diperbaiki juga di desktop)  ::  {"bulat":{"w":20,"h":20},"nomor":{"w":24,"h":24}}
+LULUS  [tes-desktop] 1024x768 posttest_jalan: pilihan tetap 14 px (text-sm) dan tanpa tinggi minimum HP  ::  {"x":410,"y":400,"w":266,"h":88,"b":488,"r":676,"fontSize":"14px","minH":"auto"}
+LULUS  [tes-desktop] 1024x768 posttest_jalan: bar waktu bentuk lama (kotak bersudut, > 44 px) dan tanpa "terjawab" di bar waktu  ::  {"bar":{"pos":"sticky","x":361,"y":203,"w":606,"h":56,"b":259,"r":967},"teks":"Waktu Tersisa: 28:59"}
+LULUS  [tes-desktop] 1024x768 posttest_jalan: header tetap 64 px tidak sticky  ::  {"pos":"static","x":0,"y":0,"w":1024,"h":64,"b":64,"r":1024}
+LULUS  [tes-desktop] 1024x768 posttest_jalan: tanpa galat JS baru
+LULUS  [tes-desktop] 1440x900 kuis_awal: timer kuis tetap kartu melayang di kanan atas (fixed, 16 px dari atas dan kanan)  ::  {"timer":{"pos":"fixed","x":1280.3,"y":16,"w":143.7,"h":64,"b":80,"r":1424,"teks":"09:59"},"W":1440}
+LULUS  [tes-desktop] 1280x800 kuis_awal: timer kuis tetap kartu melayang di kanan atas (fixed, 16 px dari atas dan kanan)  ::  {"timer":{"pos":"fixed","x":1120.3,"y":16,"w":143.7,"h":64,"b":80,"r":1264,"teks":"09:59"},"W":1280}
+LULUS  [tes-desktop] 1024x768 kuis_awal: timer kuis tetap kartu melayang di kanan atas (fixed, 16 px dari atas dan kanan)  ::  {"timer":{"pos":"fixed","x":864.3,"y":16,"w":143.7,"h":64,"b":80,"r":1008,"teks":"09:59"},"W":1024}
+--- tes-desktop: 18/18 lulus
+
+RINGKASAN: 106/106 pemeriksaan lulus. Hasil: <keluaran>/lari2/hasil.json
+# kode keluar 0
+# selesai 2026-12-26T07:42:11Z
