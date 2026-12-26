@@ -23,8 +23,9 @@ const DAFTAR = [
     'contact-page/contact.jpg' => [526],
 ];
 
-if (! function_exists('imagewebp')) { fwrite(STDERR, "GD tanpa dukungan WebP.\n"); exit(2); }
 $cek = in_array('--cek', $argv, true);
+// --cek hanya membaca ukuran berkas (getimagesize), jadi tidak butuh GD/WebP: tes PHPUnit dan CI boleh memanggilnya di mesin tanpa GD WebP.
+if (! $cek && ! function_exists('imagewebp')) { fwrite(STDERR, "GD tanpa dukungan WebP.\n"); exit(2); }
 
 /** Komposit di atas satu warna (hitam/putih): hasil skala keduanya cukup untuk memulihkan warna DAN alfa tanpa halo. */
 function di_atas(GdImage $im, int $w, int $h, int $rgb): GdImage
