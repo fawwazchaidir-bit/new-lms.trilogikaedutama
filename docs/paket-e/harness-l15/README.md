@@ -1,13 +1,13 @@
-# Harness uji L-15 (admin tahu video mana yang tayang sebagai pratinjau)
+# Harness uji L-15 (admin tahu video mana yang tayang sebagai pratinjau; sampul yang dikecilkan; pemutar tanpa judul bertumpuk)
 
-**Hanya untuk developer**, tidak ikut deploy. Bukti Chromium yang dapat diulang untuk L-15. Bukan tes PHPUnit (tes PHP-nya: `tests/Feature/ProgramPreviewSourceTest.php`, `CourseCurriculumPratinjauTest.php`, `CourseProgramContentPratinjauTest.php`). Dijalankan tangan terhadap server uji dengan database SEMENTARA; **jangan pernah diarahkan ke database nyata**.
+**Hanya untuk developer**, tidak ikut deploy. Bukti Chromium yang dapat diulang untuk L-15. Bukan tes PHPUnit (tes PHP-nya: `tests/Feature/ProgramPreviewSourceTest.php`, `CourseCurriculumPratinjauTest.php`, `CourseProgramContentPratinjauTest.php`, `ProgramPosterCopiesTest.php`, `ProgramPostersCommandTest.php`, `ProgramPreviewLabelTest.php`, `tests/Unit/FlyerOptimizerScaledTest.php`). Dijalankan tangan terhadap server uji dengan database SEMENTARA; **jangan pernah diarahkan ke database nyata**.
 
 Tidak ada kata sandi di repo: `seed.php` dan `e2e.cjs` membaca kata sandi uji dari lingkungan `SANDI_UJI` (acak, minimal 12 karakter, buat sendiri). Semua host luar dipalsukan atau diblokir lewat `page.route` (Sortable dan Trix di CDN = stub kosong, gambar YouTube = PNG 1x1, font dan host lain diblokir), jadi harness tidak menghubungi YouTube, Google, Meta, maupun CDN.
 
 | Berkas | Fungsi |
 |---|---|
-| `seed.php` | mengisi DB uji: akun `admin@`, `pemilik@`, `lain@`, `peserta@l15.test` dan kursus `h15-*` (K1 perkenalan kosong + satu pratinjau, K2 perkenalan terisi, K3 dua pratinjau, K4 pratinjau PDF saja, K5 perkenalan tidak sah, RP skenario laporan pemilik, KD draf, KX milik instruktur lain). Menolak jalan bila `APP_ENV=production`, `SANDI_UJI` pendek, atau nama DB tidak memuat `l15`/`test`. Menulis peta kursus ke `$PETA` |
-| `e2e.cjs` | asersi Playwright (66 untuk bagian admin). Keluar kode 0 bila semua lulus, 1 bila ada yang gagal, 2 bila skrip crash; mencetak `RINGKASAN: N lulus, M gagal` |
+| `seed.php` | mengisi DB uji: akun `admin@`, `pemilik@`, `lain@`, `peserta@l15.test` dan kursus `h15-*`: bagian admin (K1 perkenalan kosong + satu pratinjau, K2 perkenalan terisi, K3 dua pratinjau, K4 pratinjau PDF saja, K5 perkenalan tidak sah, RP skenario laporan pemilik, KD draf, KX milik instruktur lain) dan bagian publik (KS unggah sampul berat, KP sampul LAMA sebelum L-15, KL judul pratinjau 150 karakter, KR dan KQ kartu padat dengan flyer persegi, dengan dan tanpa pemutar di hero). Menulis gambar uji buatan GD (sampul 1280x720 +-200 KB, flyer 1080x1080) ke disk publik. Menolak jalan bila `APP_ENV=production`, `SANDI_UJI` pendek, atau nama DB tidak memuat `l15`/`test`. Menulis peta kursus (dan jalur berkas sampul uji) ke `$PETA` |
+| `e2e.cjs` | asersi Playwright: 66 bagian admin (K, M, T, P, S, W) + 46 bagian publik (C, U, F, G) = 112. Keluar kode 0 bila semua lulus, 1 bila ada yang gagal, 2 bila skrip crash; mencetak `RINGKASAN: N lulus, M gagal` |
 
 ## Menjalankan (dari root repo; DB uji lokal, BUKAN produksi)
 
@@ -17,12 +17,13 @@ export DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=lms_l15_e2
        SESSION_DRIVER=file CACHE_STORE=file QUEUE_CONNECTION=sync APP_ENV=local \
        SANDI_UJI="$(openssl rand -hex 12)" PETA=/tmp/harness-l15-courses.json
 php artisan migrate --force && php artisan storage:link && php docs/paket-e/harness-l15/seed.php
+# (bila storage:link tidak diinginkan, sajikan /storage/* lewat router sendiri; yang penting URL /storage/program/... terbuka di server uji)
 
 cd public && PHP_CLI_SERVER_WORKERS=6 php -d variables_order=EGPCS -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php &
 cd ../docs/paket-e/harness-l15 && node e2e.cjs http://127.0.0.1:8000      # BASE juga bisa lewat variabel lingkungan BASE
 ```
 
-Pakai nilai `SANDI_UJI` dan `PETA` yang SAMA saat menjalankan `seed.php` dan `e2e.cjs`. Opsional: `SHOTS=/tmp/bukti-l15` menyimpan tangkapan layar (kotak keterangan, modal, status isi program).
+Pakai nilai `SANDI_UJI` dan `PETA` yang SAMA saat menjalankan `seed.php` dan `e2e.cjs`. Opsional: `SHOTS=/tmp/bukti-l15` menyimpan tangkapan layar (kotak keterangan, modal, status isi program, pemutar, kartu beli). Bagian `C` menjalankan `php artisan program:posters` sebagai proses anak dari `REPO` (bawaan: root repo; lingkungan `DB_*` dan `LARAVEL_STORAGE_PATH` diwarisi dari shell yang sama dengan server), jadi jalankan `e2e.cjs` dari shell yang sudah memuat variabel yang sama dengan server.
 
 `php -S` memerlukan `PHP_CLI_SERVER_WORKERS` (Livewire memanggil banyak permintaan paralel) dan `-d variables_order=EGPCS` (agar `$_ENV` terisi). Kursus `h15-rp` DIUBAH oleh e2e (skenario laporan pemilik) dan `h15-k1` diubah lalu dikembalikan; jalankan ulang `seed.php` untuk memulihkan sebelum mengulang.
 
@@ -37,6 +38,11 @@ Prasyarat: Node dengan paket `playwright` dan Chromium terpasang (`require('play
 - **S** skenario laporan pemilik (tabel instruksi bagian 1) langkah demi langkah lewat antarmuka, tiap langkah dibandingkan dengan halaman publik; langkah 6 (pratinjau dimatikan, perkenalan masih terisi) kini terbaca di Kurikulum sebagai sumber Video perkenalan.
 - **W** kewenangan L-13: instruktur pemilik melihat kotak tanpa tautan "Ubah Video perkenalan" dan halaman edit-nya tanpa bagian isi program; instruktur lain 403 di kursus orang lain dan 200 di kursusnya sendiri; peserta 403.
 
-Bagian lain L-15 (sampul pratinjau yang dikecilkan, pemutar tanpa judul bertumpuk, tinggi flyer) dibuktikan oleh tahap berikutnya di berkas yang sama.
+- **C** perintah sekali jalan `program:posters` untuk sampul LAMA (KP, diunggah sebelum L-15, tanpa salinan): sebelum perintah halaman menyajikan berkas asli yang berat; `--dry-run` melaporkan "akan dibuat 1" dengan perkiraan ukuran dan TIDAK mengubah halaman; perintah nyata membuat salinan ("salinan baru 1"); sesudahnya hero 1440 px menyajikan `-w1280.webp` (<= 100 KB) dan kartu ponsel 390 px `-w640.webp` yang lebih ringan; berkas asli tetap ada dan tidak berubah ukuran; dijalankan ulang "salinan baru 0".
+- **U** unggah sampul berat (1280x720, +-200 KB) LEWAT FORMULIR ADMIN (KS): teks bantu "Disarankan 1280x720 (16:9). Gambar dikecilkan otomatis." terlihat; sesudah simpan halaman publik meminta TEPAT SATU gambar sampul per viewport (`-w1280.webp` di 1440 px, `-w640.webp` di 390 px), yang disajikan <= 100 KB dan kurang dari separuh berkas asli.
+- **F** pemutar publik di 1440 dan 390 px: tidak ada elemen atau teks di dalam kotak 16:9 selain tombol (judul tidak bertumpuk di atas sampul); label bawah hero "Putar: {judul}" dengan `aria-label` yang SAMA PERSIS dengan teks terlihat; judul 150 karakter dipotong CSS (elipsis) dan tetap di dalam kotak, judul pendek tidak terpotong; kapsul dan tombol >= 44 px; klik dan Enter memutar (iframe youtube-nocookie dibuat); kartu ponsel tetap "Putar pratinjau kelas"; tanpa luapan horizontal halaman.
+- **G** tinggi flyer (KR dengan pemutar di hero, KQ tanpa): `--flyer-reserve` dan tinggi flyer SAMA (tanpa tambahan +58), harga dan tombol Beli terlihat tanpa scroll di 1440x900 dan 1366x768.
 
-Keterbatasan: hanya Chromium; seret-lepas urutan pelajaran tidak diuji di peramban (Sortable di-stub; urut ulang dan hapus diuji lewat tes Livewire); tombol hapus bergantung pada dialog konfirmasi dan tidak dijalankan di sini.
+Pengganti asersi `harness-l14/e2e.cjs`: A4 (aria-label hero "Putar pratinjau kelas") dan J1 (judul di atas sampul, klik pada judul memutar) mengunci perilaku L-14 yang diubah L-15; di sini diganti oleh F (label = aria-label, tanpa judul di atas gambar).
+
+Keterbatasan: hanya Chromium; kualitas visual pemutar pada Safari/Firefox tidak diuji; angka ukuran sampul memakai gambar sintetis buatan GD (foto nyata biasanya lebih ringan); seret-lepas urutan pelajaran tidak diuji di peramban (Sortable di-stub; urut ulang dan hapus diuji lewat tes Livewire); tombol hapus bergantung pada dialog konfirmasi dan tidak dijalankan di sini.

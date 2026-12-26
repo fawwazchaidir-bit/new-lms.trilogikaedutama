@@ -7,7 +7,9 @@
 //   SHOTS  (opsional) direktori untuk menyimpan tangkapan layar bukti (kosong = tidak menyimpan)
 // Keluar dengan kode 0 bila semua asersi lulus, 1 bila ada yang gagal, 2 bila skrip crash. Mencetak "RINGKASAN: N lulus, M gagal".
 //
-// Cakupan (bagian ADMIN dari L-15; bagian sampul, pemutar, dan tinggi flyer ditambahkan oleh tahap berikutnya):
+//   REPO   (opsional) root repo untuk menjalankan `php artisan program:posters` (bawaan: tiga tingkat di atas berkas ini); lingkungan DB_* sama
+//          dengan yang dipakai server dan seed.php
+// Cakupan: bagian ADMIN (K, M, T, P, S, W) dan bagian PUBLIK sampul/pemutar/flyer (C, U, F, G) dari L-15:
 //   K kotak keterangan di Kurikulum untuk lima kombinasi instruksi + kursus draf: teks, tautan, lencana, dan KESAMAAN dengan video yang
 //     benar-benar tayang di halaman publik (dibaca dari tombol pemutar hero, tanpa login)
 //   M modal pelajaran: peringatan kuning hanya saat saklar Pratinjau menyala, catatan abu-abu non-YouTube dan "pratinjau paling awal"
@@ -15,10 +17,20 @@
 //   P status Video perkenalan di halaman isi program (terisi, kosong, tidak sah), teks bantu baru, simpan tanpa muat ulang
 //   S skenario laporan pemilik (tabel instruksi bagian 1) langkah demi langkah lewat antarmuka, dibandingkan dengan halaman publik
 //   W kewenangan L-13: instruktur pemilik (kotak tanpa tautan Ubah), instruktur lain (403), peserta (403), isi program khusus admin
+//   C perintah sekali jalan program:posters untuk sampul LAMA (kursus KP): --dry-run tidak mengubah halaman, perintah nyata membuat salinan
+//     yang disajikan halaman (1280 px hero, 640 px kartu ponsel), dijalankan ulang = salinan baru 0
+//   U unggah sampul berat (1280x720, +-200 KB) lewat formulir admin (KS): teks bantu, salinan WebP dibuat, halaman menyajikan salinan
+//     (tepat SATU permintaan sampul per viewport: -w1280 di 1440 px, -w640 di 390 px), sampul yang disajikan <= 100 KB, berkas asli tetap ada
+//   F pemutar publik di 1440 dan 390 px: tanpa judul di atas gambar, label bawah hero "Putar: {judul}" (judul 150 karakter dipotong CSS tanpa
+//     meluap), aria-label = teks terlihat, tinggi >= 44 px, klik dan Enter memutar (iframe youtube-nocookie dibuat)
+//   G tinggi flyer: dengan dan tanpa pemutar di hero (KR, KQ) --flyer-reserve dan tinggi flyer SAMA (tanpa +58), harga dan tombol Beli
+//     terlihat tanpa scroll di 1440x900 dan 1366x768
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+
+const { execFileSync } = require('child_process');
 
 const BASE = (process.argv[2] || process.env.BASE || 'http://127.0.0.1:8000').replace(/\/$/, '');
 const SANDI = process.env.SANDI_UJI || '';
@@ -27,7 +39,10 @@ const SHOTS = process.env.SHOTS || '';
 
 if (SANDI.length < 12) { console.error('SANDI_UJI kosong atau kurang dari 12 karakter (kata sandi uji dari seed.php).'); process.exit(2); }
 if (!fs.existsSync(PETA)) { console.error(`peta kursus tidak ditemukan: ${PETA} (jalankan seed.php dulu)`); process.exit(2); }
-const peta = JSON.parse(fs.readFileSync(PETA, 'utf8')).kursus;
+const petaPenuh = JSON.parse(fs.readFileSync(PETA, 'utf8'));
+const peta = petaPenuh.kursus;
+const BERKAS_SAMPUL = (petaPenuh.berkas || {}).sampul || '';
+const REPO = process.env.REPO || path.resolve(__dirname, '..', '..', '..');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -42,6 +57,18 @@ const urlKurikulum = (k) => `${BASE}/admin/courses/${peta[k].id}/curriculum`;
 const urlIsiProgram = (k) => `${BASE}/admin/courses/${peta[k].id}/edit`;
 const yt = (id) => `https://www.youtube.com/watch?v=${id}`;
 
+/** Semua host luar dipalsukan atau diblokir: tidak ada permintaan ke YouTube, CDN, Google, atau Meta. */
+async function blokirLuar(ctx) {
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
+        const u = route.request().url();
+        if (/i\.ytimg\.com/.test(u)) return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
+        if (/cdn\.jsdelivr\.net.*sortablejs/i.test(u)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.Sortable=function(){return{destroy(){},option(){}}};window.Sortable.create=function(){return{destroy(){}}};' });
+        if (/unpkg\.com.*trix/i.test(u)) return route.fulfill({ status: 200, contentType: /\.css/.test(u) ? 'text/css' : 'application/javascript', body: '/* stub trix */' });
+        if (/googletagmanager|google-analytics|facebook\.net/.test(u)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* stub */' });
+        return route.abort();
+    });
+}
+
 /** Konteks baru (peran = admin|pemilik|lain|peserta) dengan host luar dipalsukan dan pencatat galat; sudah login. */
 async function sesi(browser, peran, { w = 1440, h = 900 } = {}) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
@@ -51,20 +78,39 @@ async function sesi(browser, peran, { w = 1440, h = 900 } = {}) {
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
     page.on('framenavigated', (f) => { if (f === page.mainFrame()) navigasi.push(f.url()); });
-    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
-        const u = route.request().url();
-        if (/i\.ytimg\.com/.test(u)) return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
-        if (/cdn\.jsdelivr\.net.*sortablejs/i.test(u)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.Sortable=function(){return{destroy(){},option(){}}};window.Sortable.create=function(){return{destroy(){}}};' });
-        if (/unpkg\.com.*trix/i.test(u)) return route.fulfill({ status: 200, contentType: /\.css/.test(u) ? 'text/css' : 'application/javascript', body: '/* stub trix */' });
-        if (/googletagmanager|google-analytics|facebook\.net/.test(u)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* stub */' });
-        return route.abort();
-    });
+    await blokirLuar(ctx);
     await page.goto(`${BASE}/login`, { waitUntil: 'load' });
     await page.fill('#email', `${peran}@l15.test`);
     await page.fill('#password', SANDI);
     await Promise.all([page.waitForURL((u) => !/\/login(\?|$)/.test(u.pathname + u.search), { timeout: 15000 }), page.click('form[action$="/login"] button[type="submit"]')]);
     return { ctx, page, errors, navigasi };
 }
+
+/** Konteks TANPA login untuk halaman publik; mencatat setiap gambar program yang diminta (jalur, status, byte), kecuali flyer. */
+async function publik(browser, { w, h }) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w < 500 ? 2 : 1 });
+    const page = await ctx.newPage();
+    const errors = [];
+    const sampul = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    page.on('response', async (r) => {
+        const u = new URL(r.url());
+        if (u.origin === new URL(BASE).origin && /\/storage\/program\//.test(u.pathname) && !/\/flyer\//.test(u.pathname)) {
+            try { sampul.push({ path: u.pathname, status: r.status(), bytes: (await r.body()).length }); } catch { /* sumber ditutup sebelum selesai */ }
+        }
+    });
+    await blokirLuar(ctx);
+    return { ctx, page, errors, sampul };
+}
+
+const bukaPublik = async (browser, kode, ukuran) => {
+    const sesiPublik = await publik(browser, ukuran);
+    await sesiPublik.page.goto(`${BASE}/courses/${peta[kode].slug}`, { waitUntil: 'networkidle' });
+    await sesiPublik.page.waitForTimeout(400);
+
+    return sesiPublik;
+};
 
 /** Video yang tayang di halaman publik (ID dari tombol pemutar hero), tanpa login; null bila tidak ada pemutar. */
 async function videoPublik(slug) {
@@ -160,6 +206,7 @@ const tangkap = async (page, nama) => { if (SHOTS) await page.screenshot({ path:
         check('M K2: saklar Pratinjau menyala, peringatan kuning terlihat dengan teks persis',
             (await kuning.isVisible()) && rapat(await kuning.innerText()) === 'Video perkenalan sedang terisi, sehingga halaman program menampilkan video perkenalan, bukan pratinjau pelajaran ini. Pelajaran ini tetap bisa dibuka gratis oleh pengguna yang login.');
         check('M K2: peringatan berlatar kuning (amber)', /rgb\(255, 251, 235\)/.test(await kuning.evaluate((e) => getComputedStyle(e).backgroundColor)), await kuning.evaluate((e) => getComputedStyle(e).backgroundColor));
+        await kuning.scrollIntoViewIfNeeded();   // gulir isi modal supaya peringatan ikut tertangkap
         await tangkap(page, 'modal-k2-kuning');
         await saklar(page).click();   // dimatikan
         await page.waitForTimeout(200);
@@ -178,6 +225,7 @@ const tangkap = async (page, nama) => { if (SHOTS) await page.screenshot({ path:
         const lebihAwal = page.locator('[data-pratinjau-catatan="lebih-awal"]');
         check('M K3: pelajaran kedua -> catatan abu-abu "pratinjau paling awal: Pratinjau pertama K3."',
             (await lebihAwal.isVisible()) && rapat(await lebihAwal.innerText()) === 'Halaman program menampilkan pratinjau paling awal: Pratinjau pertama K3.');
+        await lebihAwal.scrollIntoViewIfNeeded();
         await tangkap(page, 'modal-k3-lebih-awal');
         await page.locator('button[wire\\:click="closeLessonModal()"]').first().click();
         await page.waitForTimeout(300);
@@ -189,6 +237,7 @@ const tangkap = async (page, nama) => { if (SHOTS) await page.screenshot({ path:
         const bukanYt = page.locator('[data-pratinjau-catatan="bukan-youtube"]');
         check('M K4: pelajaran PDF -> catatan abu-abu "tidak tampil sebagai video di halaman program (hanya video YouTube yang bisa)"',
             (await bukanYt.isVisible()) && rapat(await bukanYt.innerText()) === 'Pelajaran ini bisa dibuka gratis, tetapi tidak tampil sebagai video di halaman program (hanya video YouTube yang bisa).');
+        await bukanYt.scrollIntoViewIfNeeded();
         await tangkap(page, 'modal-k4-pdf');
 
         await buka(page, urlKurikulum('K5'));
@@ -341,6 +390,167 @@ const tangkap = async (page, nama) => { if (SHOTS) await page.screenshot({ path:
         const kp = await peserta.page.goto(urlKurikulum('K1'));
         check('W peserta: Kurikulum = 403', kp.status() === 403, `HTTP ${kp.status()}`);
         await peserta.ctx.close();
+    }
+
+
+    // ============================================================ C. perintah sekali jalan program:posters untuk sampul LAMA (KP)
+    {
+        const artisan = (...args) => execFileSync('php', ['artisan', 'program:posters', ...args], { cwd: REPO, env: process.env, encoding: 'utf8' });
+        const posterKP = async (ukuran) => {
+            const p = await bukaPublik(browser, 'KP', ukuran);
+            const sampul = p.sampul.slice();
+            await p.ctx.close();
+
+            return sampul;
+        };
+        const sebelum = await posterKP({ w: 1440, h: 900 });
+        check('C sebelum perintah: halaman menyajikan berkas ASLI yang berat (bukan WebP)', sebelum.length === 1 && /\.jpg$/.test(sebelum[0].path) && sebelum[0].bytes > 150 * 1024, JSON.stringify(sebelum));
+
+        const kering = artisan('--dry-run');
+        check('C --dry-run: melaporkan "akan dibuat 1" dengan perkiraan ukuran', /\[DRY-RUN\]/.test(kering) && /akan dibuat 1\b/.test(kering) && /h15-kp-sampul-lama/.test(kering) && /\(perkiraan\)/.test(kering), rapat(kering).slice(0, 220));
+        const sesudahKering = await posterKP({ w: 1440, h: 900 });
+        check('C --dry-run tidak mengubah apa pun: halaman TETAP menyajikan berkas asli', sesudahKering.length === 1 && /\.jpg$/.test(sesudahKering[0].path), JSON.stringify(sesudahKering));
+
+        const nyata = artisan();
+        check('C perintah nyata: "salinan baru 1", tanpa gagal', /salinan baru 1\b/.test(nyata) && /gagal 0\b/.test(nyata), rapat(nyata).slice(0, 260));
+        const hero = await posterKP({ w: 1440, h: 900 });
+        const kartu = await posterKP({ w: 390, h: 844 });
+        check('C sesudah perintah: hero 1440 px menyajikan salinan -w1280.webp <= 100 KB', hero.length === 1 && /-w1280\.webp$/.test(hero[0].path) && hero[0].bytes <= 100 * 1024, JSON.stringify(hero));
+        check('C sesudah perintah: kartu ponsel 390 px menyajikan salinan -w640.webp yang lebih ringan', kartu.length === 1 && /-w640\.webp$/.test(kartu[0].path) && kartu[0].bytes < hero[0].bytes, JSON.stringify(kartu));
+        const asli = await fetch(`${BASE}${sebelum[0].path}`);
+        check('C berkas asli TETAP ada dan tidak berubah ukuran', asli.status === 200 && (await asli.arrayBuffer()).byteLength === sebelum[0].bytes);
+        const ulang = artisan();
+        check('C dijalankan ulang: "salinan baru 0" (idempoten)', /salinan baru 0\b/.test(ulang) && /dilewati 1\b/.test(ulang), rapat(ulang).slice(0, 200));
+    }
+
+    // ============================================================ U. unggah sampul berat lewat formulir admin (KS)
+    {
+        check('U berkas sampul uji tersedia (1280x720, >= 150 KB)', BERKAS_SAMPUL !== '' && fs.existsSync(BERKAS_SAMPUL) && fs.statSync(BERKAS_SAMPUL).size >= 150 * 1024, BERKAS_SAMPUL);
+        const { ctx, page, errors } = await sesi(browser, 'admin');
+        await buka(page, urlIsiProgram('KS'));
+        const bantuan = rapat(await page.locator('[data-sampul-bantuan]').innerText());
+        check('U teks bantu di bawah kolom unggah sampul', bantuan === 'Disarankan 1280x720 (16:9). Gambar dikecilkan otomatis.', bantuan);
+        await page.locator('input[type="file"][wire\\:model="uploads.preview_poster"]').setInputFiles(BERKAS_SAMPUL);
+        await page.waitForTimeout(1500);   // unggahan sementara Livewire
+        await page.locator('button:has-text("Simpan isi halaman")').click();
+        await page.waitForSelector('text=Isi halaman program disimpan', { timeout: 30000 });
+        const asliUrl = await page.locator('img.h-16.w-28').last().getAttribute('src');
+        check('U sesudah simpan: pratinjau sampul di formulir = berkas asli (.jpg) yang bisa dibuka', /\.jpg$/.test(asliUrl || '') && (await fetch(asliUrl)).status === 200, asliUrl);
+        const asliBytes = (await (await fetch(asliUrl)).arrayBuffer()).byteLength;
+        check('U tanpa galat JavaScript di formulir', errors.length === 0, errors.join(' | '));
+        await ctx.close();
+
+        const hero = await bukaPublik(browser, 'KS', { w: 1440, h: 900 });
+        const kartu = await bukaPublik(browser, 'KS', { w: 390, h: 844 });
+        check('U hero 1440 px: TEPAT SATU permintaan sampul, salinan -w1280.webp', hero.sampul.length === 1 && /-w1280\.webp$/.test(hero.sampul[0].path), JSON.stringify(hero.sampul));
+        check('U kartu ponsel 390 px: TEPAT SATU permintaan sampul, salinan -w640.webp', kartu.sampul.length === 1 && /-w640\.webp$/.test(kartu.sampul[0].path), JSON.stringify(kartu.sampul));
+        check('U sampul yang disajikan <= 100 KB (1280x720 biasa) dan jauh lebih ringan dari asli', hero.sampul[0].bytes <= 100 * 1024 && hero.sampul[0].bytes < asliBytes / 2, `${hero.sampul[0].bytes} B vs asli ${asliBytes} B`);
+        check('U tidak ada galat JavaScript di halaman publik', hero.errors.length === 0 && kartu.errors.length === 0, [...hero.errors, ...kartu.errors].join(' | '));
+        await hero.ctx.close();
+        await kartu.ctx.close();
+    }
+
+    // ============================================================ F. pemutar publik: tanpa judul bertumpuk, label bawah, aria-label, 44 px, klik memutar
+    {
+        const ukur = (hero) => async (page) => page.evaluate((varian) => {
+            const wadah = document.querySelector(varian === 'hero' ? '[data-preview-hero]' : '[data-preview-card]');
+            const kotak = wadah.querySelector('[data-preview-box]');
+            const tombol = kotak.querySelector('button[data-preview-open]');
+            const kapsul = tombol.querySelector('span.min-h-\\[44px\\]');
+            const label = kapsul.querySelector('span.truncate');
+            const rk = kotak.getBoundingClientRect();
+            const rc = kapsul.getBoundingClientRect();
+            return {
+                aria: tombol.getAttribute('aria-label'),
+                teks: tombol.textContent.replace(/\s+/g, ' ').trim(),
+                tampil: label.textContent.trim(),
+                terpotong: label.scrollWidth > label.clientWidth,
+                tinggiKapsul: rc.height,
+                tinggiTombol: tombol.getBoundingClientRect().height,
+                kapsulDiDalamKotak: rc.left >= rk.left - 0.5 && rc.right <= rk.right + 0.5,
+                anakSelainTombol: [...kotak.children].filter((e) => e.tagName !== 'BUTTON').length,
+                teksDiLuarTombol: [...kotak.querySelectorAll('*')].filter((e) => !tombol.contains(e) && e.textContent.trim() !== '').length,
+                data: tombol.getAttribute('data-track-title'),
+            };
+        }, hero ? 'hero' : 'card');
+
+        // Judul pendek (KS): label lengkap, tidak terpotong. Judul 150 karakter (KL): terpotong CSS, tetap di dalam kotak, teks DOM = aria-label.
+        for (const [kode, terpotong] of [['KS', false], ['KL', true]]) {
+            const p = await bukaPublik(browser, kode, { w: 1440, h: 900 });
+            const judul = peta[kode].pelajaran[0].judul;
+            const r = await ukur(true)(p.page);
+            check(`F ${kode} hero 1440: tidak ada elemen/teks di atas gambar selain tombol (judul tidak bertumpuk)`, r.anakSelainTombol === 0 && r.teksDiLuarTombol === 0, JSON.stringify(r));
+            check(`F ${kode} hero: label bawah = "Putar: {judul}" dan aria-label SAMA PERSIS`, r.tampil === `Putar: ${judul}` && r.aria === r.tampil && r.teks === r.tampil, `${r.aria} | ${r.tampil}`);
+            check(`F ${kode} hero: judul ${terpotong ? 'panjang dipotong CSS (elipsis) tetapi tetap di dalam kotak' : 'pendek tidak terpotong'}`, r.terpotong === terpotong && r.kapsulDiDalamKotak, `terpotong=${r.terpotong}`);
+            check(`F ${kode} hero: target >= 44 px (kapsul ${r.tinggiKapsul}, tombol ${r.tinggiTombol})`, r.tinggiKapsul >= 44 && r.tinggiTombol >= 44);
+            check(`F ${kode} hero: data-track-title tetap judul asli (pelacakan tidak berubah)`, r.data === judul, r.data);
+            if (kode === 'KL') {
+                check('F KL hero: judul 150 karakter (uji memang panjang)', judul.length >= 140, String(judul.length));
+                await tangkap(p.page, 'pemutar-hero-judul-panjang-1440');
+            } else {
+                await tangkap(p.page, 'pemutar-hero-1440');
+            }
+            const tombol = p.page.locator('[data-preview-hero] button[data-preview-open]');
+            await tombol.click();
+            await p.page.waitForSelector('[data-preview-hero] [data-preview-box] iframe', { timeout: 5000 });
+            const src = await p.page.locator('[data-preview-hero] [data-preview-box] iframe').getAttribute('src');
+            check(`F ${kode} hero: klik memutar (iframe youtube-nocookie untuk video pratinjau ini)`, new RegExp(`^https://www\\.youtube-nocookie\\.com/embed/${kode}PreviewVd\\?`).test(src || ''), src);
+            check(`F ${kode}: tanpa galat JavaScript`, p.errors.length === 0, p.errors.join(' | '));
+            await p.ctx.close();
+        }
+
+        // Enter pada tombol yang difokus juga memutar (tombol sungguhan).
+        {
+            const p = await bukaPublik(browser, 'KS', { w: 1440, h: 900 });
+            await p.page.focus('[data-preview-hero] button[data-preview-open]');
+            await p.page.keyboard.press('Enter');
+            await p.page.waitForSelector('[data-preview-hero] [data-preview-box] iframe', { timeout: 5000 });
+            check('F KS hero: Enter pada tombol yang difokus memutar', (await p.page.locator('[data-preview-hero] [data-preview-box] iframe').count()) === 1);
+            await p.ctx.close();
+        }
+
+        // Kartu ponsel: label umum, tanpa judul, tombol dan kapsul >= 44 px.
+        for (const kode of ['KS', 'KL']) {
+            const p = await bukaPublik(browser, kode, { w: 390, h: 844 });
+            const r = await ukur(false)(p.page);
+            check(`F ${kode} kartu 390: label dan aria-label "Putar pratinjau kelas" (tanpa judul)`, r.tampil === 'Putar pratinjau kelas' && r.aria === 'Putar pratinjau kelas' && r.teks === 'Putar pratinjau kelas', `${r.aria} | ${r.tampil}`);
+            check(`F ${kode} kartu 390: tidak ada elemen/teks di atas gambar selain tombol; kapsul ${r.tinggiKapsul} px, tombol ${r.tinggiTombol} px`, r.anakSelainTombol === 0 && r.teksDiLuarTombol === 0 && r.tinggiKapsul >= 44 && r.tinggiTombol >= 44);
+            check(`F ${kode} kartu 390: tidak ada luapan horizontal halaman`, !(await p.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
+            if (kode === 'KL') {
+                await p.page.locator('[data-preview-card]').scrollIntoViewIfNeeded();
+                await tangkap(p.page, 'pemutar-kartu-ponsel-390');
+            }
+            await p.ctx.close();
+        }
+    }
+
+    // ============================================================ G. tinggi flyer tanpa +58: dengan dan tanpa pemutar di hero
+    {
+        for (const [w, h] of [[1440, 900], [1366, 768]]) {
+            const ukur = async (kode) => {
+                const p = await bukaPublik(browser, kode, { w, h });
+                const r = await p.page.evaluate(() => {
+                    const kotak = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, height: b.height }; };
+                    const flyer = document.querySelector('[data-flyer]');
+
+                    return {
+                        harga: kotak('[data-price]'), beli: kotak('[data-buy-hero]'), flyer: kotak('[data-flyer]'), tinggiLayar: innerHeight,
+                        reserve: flyer ? flyer.style.getPropertyValue('--flyer-reserve').trim() : null, pemutarHero: document.querySelectorAll('[data-preview-hero]').length,
+                    };
+                });
+                await tangkap(p.page, `kartu-${kode}-${w}x${h}`);
+                await p.ctx.close();
+
+                return r;
+            };
+            const dengan = await ukur('KR');
+            const tanpa = await ukur('KQ');
+            check(`G ${w}x${h}: KR punya pemutar di hero, KQ tidak`, dengan.pemutarHero === 1 && tanpa.pemutarHero === 0);
+            check(`G ${w}x${h}: --flyer-reserve SAMA dengan dan tanpa pemutar (tanpa +58): ${dengan.reserve} vs ${tanpa.reserve}`, dengan.reserve !== '' && dengan.reserve === tanpa.reserve);
+            check(`G ${w}x${h}: tinggi flyer SAMA dengan dan tanpa pemutar: ${dengan.flyer.height} vs ${tanpa.flyer.height}`, Math.abs(dengan.flyer.height - tanpa.flyer.height) < 0.5);
+            check(`G ${w}x${h}: harga dan tombol Beli terlihat tanpa scroll (bawah Beli ${Math.round(dengan.beli.bottom)} <= ${dengan.tinggiLayar})`,
+                dengan.harga.bottom <= dengan.tinggiLayar && dengan.beli.bottom <= dengan.tinggiLayar && dengan.harga.top >= 0 && dengan.beli.top >= 0);
+        }
     }
 
     await browser.close();

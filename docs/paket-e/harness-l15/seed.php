@@ -9,6 +9,7 @@
 // Idempoten: pengguna dicari lewat email, kursus lewat slug, modul dan pelajarannya dibuat ulang (jalankan ulang untuk mengembalikan
 // kursus yang diubah e2e.cjs, mis. h15-rp). Menolak jalan bila APP_ENV=production atau nama DB tidak memuat "l15" atau "test".
 // Menulis peta kursus (kode -> id, slug, pelajaran) ke $PETA (bawaan: <tmp>/harness-l15-courses.json) yang dibaca e2e.cjs.
+// Bagian sampul dan pemutar (KS, KP, KL, KR, KQ) memakai disk publik (storage/app/public): jalankan `php artisan storage:link` sekali.
 require getcwd().'/vendor/autoload.php';
 $app = require getcwd().'/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
@@ -19,6 +20,7 @@ use App\Models\CourseModule;
 use App\Models\Lesson;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -56,6 +58,28 @@ $kategori = Category::firstOrCreate(['slug' => 'harness-l15'], ['name' => 'Harne
 
 $yt = fn (string $id) => 'https://www.youtube.com/watch?v='.$id;
 
+// Gambar uji buatan GD (tanpa berkas dari luar repo, deterministik). Sampul berat: 1280x720 JPG +-200 KB, seperti sampul yang membuat LCP L-14 memburuk.
+$gambar = function (int $lebar, int $tinggi, int $bentuk, int $kualitas): string {
+    mt_srand(20261226);
+    $img = imagecreatetruecolor($lebar, $tinggi);
+    for ($y = 0; $y < $tinggi; $y += 2) {
+        imagefilledrectangle($img, 0, $y, $lebar, $y + 2, imagecolorallocate($img, 140 + ($y % 100), 30 + ($y % 60), 40));
+    }
+    for ($i = 0; $i < $bentuk; $i++) {
+        imagefilledellipse($img, mt_rand(0, $lebar), mt_rand(0, $tinggi), mt_rand(8, 60), mt_rand(8, 60),
+            imagecolorallocatealpha($img, mt_rand(0, 255), mt_rand(0, 255), mt_rand(0, 255), mt_rand(40, 100)));
+    }
+    ob_start();
+    imagejpeg($img, null, $kualitas);
+
+    return (string) ob_get_clean();
+};
+$berkasSampul = sys_get_temp_dir().'/harness-l15-sampul-berat.jpg';
+file_put_contents($berkasSampul, $gambar(1280, 720, 300, 90));
+Storage::disk('public')->put('thumbnails/harness-l15-flyer.jpg', $gambar(1080, 1080, 600, 85));
+$judulPanjang = trim(substr(str_repeat('Pelatihan instruktur profesional dari nol hingga mahir ', 4), 0, 150));
+$kartuPadat = ['thumbnail' => 'thumbnails/harness-l15-flyer.jpg', 'next_batch_at' => now()->addDays(21), 'seats_left' => 18];
+
 /**
  * Pelajaran: [judul, tipe, isi, pratinjau, nomor modul]. Isi video = tautan YouTube; document = jalur PDF (berkas tidak perlu ada).
  * Kursus: kode => [slug, judul, perkenalan, status, pemilik, pelajaran[]].
@@ -92,16 +116,37 @@ $kursus = [
     'KX' => ['h15-kx-milik-lain', 'KX milik instruktur lain', null, 'published', $lain, [
         ['Pratinjau KX', 'video', $yt('KXPreviewVd'), true, 1],
     ]],
+    // Bagian publik L-15 (sampul yang dikecilkan, pemutar tanpa judul bertumpuk, tinggi flyer). Elemen ke-7 = atribut kursus tambahan.
+    // KS: sampul diunggah e2e lewat formulir admin (berkas berat dari $berkasSampul). KP: sampul LAMA (diunggah sebelum L-15, tanpa
+    // salinan) untuk perintah program:posters. KL: judul pratinjau 150 karakter. KR/KQ: kartu padat (batch + kuota) dengan flyer persegi,
+    // dengan dan tanpa pemutar di hero: tinggi flyer harus sama dan harga + tombol Beli terlihat.
+    'KS' => ['h15-ks-unggah-sampul', 'KS unggah sampul berat', null, 'published', $pemilik, [
+        ['Pratinjau KS', 'video', $yt('KSPreviewVd'), true, 1],
+    ]],
+    'KP' => ['h15-kp-sampul-lama', 'KP sampul lama sebelum L-15', null, 'published', $pemilik, [
+        ['Pratinjau KP', 'video', $yt('KPPreviewVd'), true, 1],
+    ]],
+    'KL' => ['h15-kl-judul-panjang', 'KL judul pratinjau panjang', null, 'published', $pemilik, [
+        [$judulPanjang, 'video', $yt('KLPreviewVd'), true, 1],
+    ]],
+    'KR' => ['h15-kr-flyer-dengan-pratinjau', 'KR flyer dengan pratinjau', null, 'published', $pemilik, [
+        ['Pratinjau KR', 'video', $yt('KRPreviewVd'), true, 1],
+    ], $kartuPadat],
+    'KQ' => ['h15-kq-flyer-tanpa-pratinjau', 'KQ flyer tanpa pratinjau', null, 'published', $pemilik, [
+        ['Video biasa KQ', 'video', $yt('KQBiasaVid1'), false, 1],
+    ], $kartuPadat],
 ];
 
 $peta = ['db' => $db, 'kursus' => []];
 
-foreach ($kursus as $kode => [$slug, $judul, $perkenalan, $status, $pengajar, $pelajaran]) {
+foreach ($kursus as $kode => $definisi) {
+    [$slug, $judul, $perkenalan, $status, $pengajar, $pelajaran] = $definisi;
     $course = Course::firstOrNew(['slug' => $slug]);
-    $course->forceFill([
+    $course->forceFill(array_merge([
         'title' => $judul, 'description' => 'Kelas uji L-15: '.$judul.'.', 'price' => 299000, 'status' => $status, 'submission_enabled' => true,
         'category_id' => $kategori->id, 'instructor_id' => $pengajar->id, 'intro_video_url' => $perkenalan, 'page_content' => null,
-    ])->save();
+        'thumbnail' => null, 'next_batch_at' => null, 'seats_left' => null,
+    ], $definisi[6] ?? []))->save();
 
     CourseModule::where('course_id', $course->id)->get()->each(function ($module) {
         $module->lessons()->delete();
@@ -122,7 +167,21 @@ foreach ($kursus as $kode => [$slug, $judul, $perkenalan, $status, $pengajar, $p
     }
 
     $peta['kursus'][$kode] = ['id' => $course->id, 'slug' => $slug, 'judul' => $judul, 'status' => $status, 'perkenalan' => $perkenalan, 'pelajaran' => $daftar];
+
+    if ($kode === 'KP') {
+        // Sampul LAMA: diunggah sebelum L-15 (tanpa catatan salinan), jadi page_content hanya memuat jalurnya. Ditulis lewat ProgramUploads,
+        // seperti kode produksi (nama berkas acak di program/{id}/).
+        Storage::disk('public')->deleteDirectory('program/'.$course->id);
+        $jalur = 'program/'.$course->id.'/'.substr(sha1($slug), 0, 24).'.jpg';
+        Storage::disk('public')->put($jalur, file_get_contents($berkasSampul));
+        $course->forceFill(['page_content' => ['preview_poster' => 'storage/'.$jalur]])->save();
+    }
+
+    if ($kode === 'KS') {
+        Storage::disk('public')->deleteDirectory('program/'.$course->id); // unggahan e2e sebelumnya dibersihkan
+    }
 }
+$peta['berkas'] = ['sampul' => $berkasSampul, 'bytes' => filesize($berkasSampul)];
 
 $berkas = getenv('PETA') ?: sys_get_temp_dir().'/harness-l15-courses.json';
 file_put_contents($berkas, json_encode($peta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));

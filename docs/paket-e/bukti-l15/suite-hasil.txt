@@ -1,0 +1,13 @@
+Suite penuh L-15 (php artisan test, tanpa filter). Waktu dibekukan Carbon::setTestNow, semua HTTP dipalsukan; tiap DB memakai basis data dan storage milik sendiri.
+
+Baseline (9cdaef5, sebelum L-15):  MariaDB 10.11: 6320 lulus (64.395 asersi), 0 gagal | MySQL 8.0.46: 6320 lulus (64.395 asersi), 0 gagal
+
+Sesudah L-15:
+  MariaDB 10.11 (sandbox, PHP 8.3.6) : 6549 lulus (65.699 asersi), 0 gagal
+  MySQL 8.0.46  (replika CI, port 3307): 6549 lulus (65.702 asersi), 0 gagal
+  Selisih terhadap baseline: +229 tes baru = 179 (bagian admin: ProgramPreviewSourceTest 134, CourseCurriculumPratinjauTest 31, CourseProgramContentPratinjauTest 14)
+  + 50 (bagian 2.5: ProgramPosterCopiesTest 18, ProgramPostersCommandTest 15, ProgramPreviewLabelTest 9, FlyerOptimizerScaledTest 8).
+  Tes lama: 8 tes diubah di 2 berkas (docs/paket-e/L15-SUMBER-VIDEO-PRATINJAU-JELAS.md bagian 5); tidak ada yang dihapus, dilewati, atau ditandai skip.
+
+Catatan: jumlah asersi MariaDB dan MySQL 8 berbeda 3. Pada semua berkas tes yang ditambah atau diubah L-15 jumlah asersinya IDENTIK di kedua basis data
+(dibandingkan per berkas); selisih itu berasal dari berkas tes lain yang tidak disentuh L-15 (lihat bagian "selisih asersi" bila sudah dianalisis di bawah).

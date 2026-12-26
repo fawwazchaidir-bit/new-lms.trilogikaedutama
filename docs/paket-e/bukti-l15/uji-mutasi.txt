@@ -1,0 +1,17 @@
+Uji mutasi atas kode L-15 bagian 2.5 (tahap Bukti): 12 mutasi disisipkan satu per satu pada kode produksi, tes terarah dijalankan (MariaDB), lalu berkas dipulihkan (git status bersih untuk app/ dan resources/).
+DITANGKAP = sedikitnya satu tes gagal.
+
+M1  +58 dipasang lagi di flyerReserve                           DITANGKAP (4 tes gagal: ProgramPreviewLabelTest, ProgramFlyerReserveTest)
+M2  salinan diperbesar melewati lebar sumber                    DITANGKAP (2: FlyerOptimizerScaledTest, ProgramPosterCopiesTest)
+M3  halaman selalu menyajikan berkas asli                       DITANGKAP (4)
+M4  salinan lama tidak dihapus sesudah ganti/hapus sampul       DITANGKAP (2)
+M5  reset ke bawaan tidak membersihkan salinan                  DITANGKAP (1)
+M6  salinan/flyer dianggap unggahan sampul (isUpload)           DITANGKAP (1)
+M7  aria-label hero konstan, bukan label terlihat               DITANGKAP (7: ProgramPreviewLabelTest, ProgramPreviewPlayerTest)
+M8  --dry-run menulis catatan ke basis data                     DITANGKAP (2)
+M9  hasil konversi basi tetap dicatat                           DITANGKAP (1)
+M10 hero memakai salinan 640 px                                 DITANGKAP (2)
+M11 catatan baru dari perintah tidak dibawa saat admin simpan   DITANGKAP (1)
+M12 kegagalan salinan melempar ke admin                         DITANGKAP (2)
+
+Hasil: 12 dari 12 mutasi ditangkap. (Mutasi atas bagian admin 2.1 sampai 2.4, tahap A: tujuh mutasi pada aturan, lencana, urutan, gate tautan Ubah, status, dan draf, semuanya ditangkap.)

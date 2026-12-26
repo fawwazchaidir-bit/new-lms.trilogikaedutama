@@ -52,3 +52,12 @@ Prasyarat: Node dengan paket `playwright` dan Chromium terpasang (`require('play
 Permintaan ke `fonts.googleapis.com` (layout program, sudah ada sebelum L-14) sengaja tidak dihitung sebagai permintaan Google di harness; lihat usulan S10 di dokumen L-14.
 
 Keterbatasan: hanya Chromium; pemutaran video nyata, GA4 DebugView, dan Meta Pixel Helper dengan ID asli tidak diuji.
+
+## Catatan L-15: dua asersi digantikan sebagian
+
+L-15 (butir 2.5) mengubah dua perilaku yang dikunci harness ini, jadi `e2e.cjs` L-14 **tidak lagi seluruhnya benar** pada HEAD sesudah L-15 (harness manual, tidak ikut CI; berkasnya sengaja tidak diubah supaya jumlah asersi 91/95 yang didokumentasikan tetap sama):
+
+- **A4** (aria-label hero = "Putar pratinjau kelas"): kini aria-label hero = label terlihat "Putar: {judul}"; kartu ponsel tetap "Putar pratinjau kelas".
+- **J1** (judul di atas sampul, klik pada judul memutar; teks = nama = "Putar pratinjau kelas"): judul di atas sampul DIHAPUS (bertumpuk dengan teks sampul); judul ada di label bawah hero dan aria-label sama persis.
+
+Penggantinya: bagian **F** di `docs/paket-e/harness-l15/e2e.cjs`. Asersi L-14 lain tidak terpengaruh.
