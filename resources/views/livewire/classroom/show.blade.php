@@ -869,7 +869,7 @@
                                                         <p class="text-xs text-gray-400 mt-0.5">{{ $studentSubmission->file_size_formatted }} • Dikirim pada {{ $studentSubmission->created_at->format('d M Y H:i') }}</p>
                                                     </div>
                                                     <div class="flex-shrink-0">
-                                                        <button wire:click="downloadSubmission" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Unduh Berkas</button>
+                                                        <button wire:click="downloadSubmission" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline max-lg:inline-flex max-lg:min-h-[44px] max-lg:items-center max-lg:px-2">Unduh Berkas</button>
                                                     </div>
                                                 </div>
 
@@ -933,19 +933,23 @@
                                             </button>
 
                                             <div x-show="open" class="p-6 border-t border-gray-100 dark:border-gray-700 bg-gray-50/20 space-y-6">
-                                                <form wire:submit.prevent="submitTask" class="space-y-4">
+                                                <form wire:submit.prevent="submitTask" class="space-y-4" x-data="{ unggahBerlangsung: false }" @unggah-berlangsung="unggahBerlangsung = $event.detail">
                                                     <div>
                                                         <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Unggah Berkas Baru</label>
-                                                        <div class="relative bg-white dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-6 text-center hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                                                            <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
-                                                            <div class="pointer-events-none space-y-1 text-gray-500">
-                                                                <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                                                                </svg>
-                                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">Klik atau seret berkas Anda ke sini</p>
-                                                                <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)</p>
+                                                        {{-- L-16b: perilaku unggah (pemeriksaan ukuran/jenis di browser, nama + ukuran, pratinjau foto, kemajuan, Batalkan) ada di komponen; zona unggah di bawah tetap milik form ini. --}}
+                                                        <x-unggah-berkas model="taskFile">
+                                                            <div class="relative bg-white dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-6 text-center hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                                                <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png">
+                                                                <div class="pointer-events-none space-y-1 text-gray-500">
+                                                                    <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                                                    </svg>
+                                                                    <p class="text-sm font-semibold text-gray-900 dark:text-white">Klik atau seret berkas Anda ke sini</p>
+                                                                    <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)</p>
+                                                                    <p class="text-xs text-gray-400">Lebih dari satu halaman? Gabungkan menjadi PDF atau ZIP.</p>
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        </x-unggah-berkas>
                                                         @error('taskFile') <p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p> @enderror
                                                     </div>
 
@@ -956,7 +960,7 @@
                                                     </div>
 
                                                     <div class="flex justify-end pt-2">
-                                                        <button type="submit" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-md transition-all flex items-center gap-2">
+                                                        <button type="submit" :disabled="unggahBerlangsung" class="px-6 py-2.5 max-lg:min-h-[48px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-md transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                                                             <div wire:loading wire:target="taskFile" class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
                                                             Simpan Perubahan
                                                         </button>
@@ -971,27 +975,23 @@
                                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">Kirimkan Jawaban Tugas Anda</h3>
 
 
-                                        <form wire:submit.prevent="submitTask" class="space-y-6">
+                                        <form wire:submit.prevent="submitTask" class="space-y-6" x-data="{ unggahBerlangsung: false }" @unggah-berlangsung="unggahBerlangsung = $event.detail">
                                             <div>
                                                 <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Unggah Berkas Tugas</label>
-                                                <div class="relative bg-gray-50 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center hover:bg-gray-100/50 dark:hover:bg-gray-800/50 transition-colors">
-                                                    <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
-                                                    <div class="pointer-events-none space-y-1 text-gray-500">
-                                                        <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                                                        </svg>
-                                                        <p class="text-sm font-bold text-gray-900 dark:text-white">Klik atau seret berkas jawaban Anda ke sini</p>
-                                                        <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)</p>
+                                                {{-- L-16b: bilah kemajuan sungguhan (event livewire-upload-progress), nama + ukuran, pratinjau foto, dan pemeriksaan di browser ada di komponen. Bilah lama (animate-pulse tanpa angka) digantikan. --}}
+                                                <x-unggah-berkas model="taskFile">
+                                                    <div class="relative bg-gray-50 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center hover:bg-gray-100/50 dark:hover:bg-gray-800/50 transition-colors">
+                                                        <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png">
+                                                        <div class="pointer-events-none space-y-1 text-gray-500">
+                                                            <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                                            </svg>
+                                                            <p class="text-sm font-bold text-gray-900 dark:text-white">Klik atau seret berkas jawaban Anda ke sini</p>
+                                                            <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)</p>
+                                                            <p class="text-xs text-gray-400">Lebih dari satu halaman? Gabungkan menjadi PDF atau ZIP.</p>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                                
-                                                <!-- Loading bar for Livewire upload -->
-                                                <div wire:loading wire:target="taskFile" class="w-full mt-3">
-                                                    <div class="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                                                        <div class="h-full bg-indigo-600 animate-pulse w-full"></div>
-                                                    </div>
-                                                    <p class="text-xs text-indigo-600 text-center mt-1">Mengunggah file ke sistem...</p>
-                                                </div>
+                                                </x-unggah-berkas>
 
                                                 @error('taskFile') <p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p> @enderror
                                             </div>
@@ -1003,7 +1003,7 @@
                                             </div>
 
                                             <div class="flex justify-end">
-                                                <button type="submit" class="w-full sm:w-auto px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all flex items-center justify-center gap-2">
+                                                <button type="submit" :disabled="unggahBerlangsung" class="w-full sm:w-auto px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                                                     <div wire:loading wire:target="taskFile" class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
                                                     Kirim Tugas
                                                 </button>
