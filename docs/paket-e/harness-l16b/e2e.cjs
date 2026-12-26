@@ -597,17 +597,25 @@ async function suiteInstruktur(browser) {
 
   const ukuranAsli = fs.statSync(berkasUji('foto-kecil.jpg')).size;
   async function unduhSebagai(email, ket, bolehMengunduh) {
-    const ctx = await L.konteksPengguna(browser, BASE, '1440x900', email);
-    const page = await ctx.newPage();
-    const resp = await page.goto(BASE + HALAMAN.owner_tugas.path, { waitUntil: 'load', timeout: 30000 });
+    let ctx = await L.konteksPengguna(browser, BASE, '1440x900', email);
+    let page = await ctx.newPage();
+    let resp = await page.goto(BASE + HALAMAN.owner_tugas.path, { waitUntil: 'load', timeout: 30000 });
+    if (page.url().includes('/login')) {
+      // Sesi tersimpan basi (mis. server yang sama dipakai untuk database lain): hapus, masuk ulang, coba sekali lagi.
+      try { fs.unlinkSync(L.berkasSesi(BASE, email)); } catch (e) { /* abaikan */ }
+      await ctx.close();
+      ctx = await L.konteksPengguna(browser, BASE, '1440x900', email);
+      page = await ctx.newPage();
+      resp = await page.goto(BASE + HALAMAN.owner_tugas.path, { waitUntil: 'load', timeout: 30000 });
+    }
     await L.tunggu(page, 900);
-    const status = resp ? resp.status() : 0;
+    const status = page.url().includes('/login') ? 302 : (resp ? resp.status() : 0);   // /login berstatus 200: jangan dikira halaman tugas masuk terbuka
     if (!bolehMengunduh) {
       cek('instruktur', `${ket}: halaman tugas masuk ditolak (403)`, status === 403, `status=${status}`);
       await ctx.close();
       return;
     }
-    cek('instruktur', `${ket}: halaman tugas masuk terbuka`, status === 200, `status=${status}`);
+    cek('instruktur', `${ket}: halaman tugas masuk terbuka (bukan /login)`, status === 200 && page.url().includes('/admin/courses/'), `status=${status} url=${new URL(page.url()).pathname}`);
     const tombol = page.locator('button[wire\\:click^="downloadFile("]').first();
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }).catch(() => null), tombol.click({ timeout: 8000 }).catch(() => null)]);
     let ukuran = -1;
