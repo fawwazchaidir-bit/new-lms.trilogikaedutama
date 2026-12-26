@@ -66,11 +66,42 @@ class AturanIsianHpTest extends TestCase
         $css = file_get_contents(public_path('build/'.$manifest['resources/css/app.css']['file']));
 
         $pengecualian = implode(',', array_map(fn ($j) => "[type=$j]", self::PENGECUALIAN));
-        $pola = '/@media\s*\(max-width:\s*1023\.98px\)\s*\{\s*:is\(input:not\('.preg_quote($pengecualian, '/').'\),\s*select,\s*textarea\)\s*:not\(\[hidden\]\)\s*\{\s*font-size:\s*16px\s*;?\s*\}\s*\}/';
+        $pola = '/@media\s*\(max-width:\s*1023\.98px\)\s*\{\s*:is\(input:not\('.preg_quote($pengecualian, '/').'\),\s*select,\s*textarea\)\s*:not\(\[hidden\]\)\s*\{\s*font-size:\s*16px\s*;?\s*\}\s*fieldset\s*\{\s*min-width:\s*0(?:px)?\s*;?\s*\}\s*\}/';
         $this->assertSame(1, preg_match($pola, $css, $cocok, PREG_OFFSET_CAPTURE), 'Aturan isian 16 px tidak ada di CSS hasil build (jalankan npm run build dari storage/framework/views kosong).');
 
         // Aturan ada di area base: terbit SEBELUM utilitas; yang menjamin menangnya adalah spesifisitasnya, bukan urutan.
         $this->assertLessThan(strpos($css, '.text-sm{'), $cocok[0][1]);
+    }
+
+    /**
+     * Tinjauan: isian 16 px lebih lebar secara intrinsik, dan <fieldset> membawa `min-width: min-content` dari peramban. Tanpa reset ini satu isian
+     * lebar melebarkan seluruh fieldset melewati layar 320 px (Edit Kursus, tab Program) dan <main overflow-x-hidden> memotongnya.
+     */
+    public function test_fieldset_tidak_melebar_melewati_layar_di_bawah_lg_dan_desktop_tidak_tersentuh(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+        $this->assertSame(1, preg_match_all('/(?<![\w-])fieldset\s*\{/', $css), 'Tepat satu aturan fieldset.');
+        $this->assertSame(1, preg_match('/@media\s*\(max-width:\s*1023\.98px\)\s*\{/', $this->layerBase(), $m, PREG_OFFSET_CAPTURE));
+        $isiMedia = $this->blok($this->layerBase(), $m[0][1] + strlen($m[0][0]) - 1);
+        $this->assertMatchesRegularExpression('/fieldset\s*\{\s*min-width:\s*0\s*;?\s*\}/', $isiMedia, 'Reset fieldset harus di dalam media di bawah lg (desktop tidak berubah).');
+
+        $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true);
+        $build = file_get_contents(public_path('build/'.$manifest['resources/css/app.css']['file']));
+        $this->assertMatchesRegularExpression('/@media\s*\(max-width:\s*1023\.98px\)\s*\{[^@]*fieldset\s*\{\s*min-width:\s*0(?:px)?\s*;?\s*\}/', $build, 'Reset fieldset tidak ada di CSS hasil build.');
+    }
+
+    /** Baris flex/grid admin yang melewati layar 320 px sesudah isian menjadi 16 px (terukur di Chromium; geser kiri-kanan tidak mungkin: main overflow-x-hidden). */
+    public function test_baris_admin_yang_melebar_karena_isian_16px_diberi_min_w_0_max_w_full_dan_grid_cols_1(): void
+    {
+        $edit = file_get_contents(resource_path('views/livewire/admin/course-edit.blade.php'));
+        $this->assertMatchesRegularExpression('/<input type="text" wire:model\.defer="new_takeaway"[^>]*class="min-w-0 flex-1 /s', $edit, 'Isian poin materi (flex-1) butuh min-w-0 agar menyusut di 320 px.');
+
+        $postTest = file_get_contents(resource_path('views/livewire/admin/post-test-manager.blade.php'));
+        $this->assertMatchesRegularExpression('/<select wire:model="moveTargetModuleId" class="min-w-0 max-w-full /', $postTest, 'Pilihan UK tujuan butuh max-w-full: opsinya panjang.');
+
+        $program = file_get_contents(resource_path('views/livewire/admin/course-program-content.blade.php'));
+        $this->assertSame(3, preg_match_all('/class="grid grid-cols-1 md:grid-cols-2 gap-[34]"/', $program), 'Grid kolom isian: satu kolom minmax(0,1fr) di HP, bukan trek auto yang melebar mengikuti isian.');
+        $this->assertDoesNotMatchRegularExpression('/class="grid md:grid-cols-2/', $program);
     }
 
     public function test_tidak_ada_isian_dengan_text_penting_atau_text_lebih_besar_dari_16px_yang_akan_dikecilkan_atau_mengalahkan_aturan(): void

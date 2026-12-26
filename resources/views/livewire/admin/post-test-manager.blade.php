@@ -263,7 +263,7 @@
             <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
                 <span class="text-gray-600">{{ count($selectedQuestionIds) }} soal dipilih →</span>
                 @if($modules->count() > 0)
-                    <select wire:model="moveTargetModuleId" class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm" aria-label="UK tujuan">
+                    <select wire:model="moveTargetModuleId" class="min-w-0 max-w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm" aria-label="UK tujuan">
                         {{-- Placeholder TIDAK disabled: nilai server kosong (null) harus tampil sebagai placeholder, bukan UK pertama (opsi non-disabled pertama dipilih browser bila tak ada yang cocok). --}}
                         <option value="">— {{ $showArchive ? 'UK tujuan (untuk soal yang UK-nya sudah dihapus)' : 'Pilih UK tujuan' }} —</option>
                         @if(!$showArchive)
