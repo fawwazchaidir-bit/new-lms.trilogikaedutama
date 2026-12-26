@@ -170,6 +170,18 @@ class CourseProgramContentPratinjauTest extends TestCase
     }
 
     /**
+     * Temuan tinjauan R4: tautan "Ubah Video perkenalan" mendarat di #pc-video; area gulirnya <main> di bawah header, jadi tanpa margin
+     * gulir label di atas kolom ikut tergulir keluar dan admin melihat kolom tanpa judulnya.
+     */
+    public function test_jangkar_video_perkenalan_punya_margin_gulir_supaya_labelnya_ikut_terlihat(): void
+    {
+        $kolom = $this->dom($this->isiProgram($this->kursusPratinjau(null, [])))->query('//input[@id="pc-video"]');
+
+        $this->assertSame(1, $kolom->length);
+        $this->assertContains('scroll-mt-16', preg_split('/\s+/', trim($kolom->item(0)->getAttribute('class'))));
+    }
+
+    /**
      * Instruksi 2.5 butir 5: teks bantu di bawah kolom unggah sampul. Dikunci di PHPUnit (sebelumnya hanya dijaga harness Chromium
      * manual, jadi menghapus kalimatnya tidak menggagalkan CI; mutasi M26 dari audit). Tepat satu, di slot Poster video pratinjau saja.
      */

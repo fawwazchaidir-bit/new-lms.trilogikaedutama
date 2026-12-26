@@ -123,6 +123,27 @@ class CourseCurriculumPratinjauTest extends TestCase
         }
     }
 
+    /**
+     * Temuan tinjauan R1: di ponsel 390 px baris lencana (tipe, durasi, Preview, Tayang di halaman program) tidak boleh menjepit
+     * lencana baru sampai 4 baris dan keluar dari kartu. Baris itu membungkus, dan lencana baru tidak dipecah per kata.
+     */
+    public function test_baris_lencana_membungkus_di_layar_sempit_dan_lencana_baru_tidak_dipecah(): void
+    {
+        $xp = $this->dom($this->kurikulum($this->kursusDuaPratinjau()));
+
+        $lencana = $xp->query('//span[@data-tayang-di-program]');
+        $this->assertSame(1, $lencana->length);
+        $this->assertStringContainsString('whitespace-nowrap', $lencana->item(0)->getAttribute('class'));
+
+        $baris = $lencana->item(0)->parentNode;
+        $kelas = preg_split('/\s+/', trim($baris->getAttribute('class')));
+        $this->assertContains('flex', $kelas);
+        $this->assertContains('flex-wrap', $kelas, 'baris lencana membungkus alih-alih menjepit');
+        $this->assertNotContains('gap-3', $kelas, 'jarak antar-baris diatur terpisah (gap-y-1) supaya baris yang membungkus tetap rapat');
+        // Lencana tipe, dan Preview yang sudah ada, tetap di baris yang sama.
+        $this->assertGreaterThanOrEqual(2, $xp->query('./span', $baris)->length);
+    }
+
     // ------------------------------------------------------------ modal pelajaran (instruksi 4 butir 3)
 
     private function bukaModal(Course $course, string $judul, ?int $modul = null)
@@ -164,6 +185,40 @@ class CourseCurriculumPratinjauTest extends TestCase
         $this->assertSame('$wire.lessonIsPreview', $pembungkus->item(0)->getAttribute('x-show'));
         $this->assertTrue($pembungkus->item(0)->hasAttribute('x-cloak'), 'tidak berkedip sebelum Alpine siap');
         $this->assertStringContainsString('wire:model="lessonIsPreview"', $this->kurikulum($course)->call('openLessonModal', $this->modulId($course, 1))->html(), 'saklar tetap tidak .live');
+    }
+
+    /**
+     * Temuan tinjauan R2: saklar Pratinjau tidak punya nama (teks "Izinkan Pratinjau Gratis" hanya saudara di luar <label>), dan
+     * catatan di bawahnya tidak diumumkan. Saklar kini bernama dan menunjuk catatannya lewat aria-describedby; peringatan kuning
+     * (yang mengubah apa yang tayang) ber-role=alert supaya pembaca layar diberi tahu saat saklar dinyalakan.
+     */
+    public function test_saklar_pratinjau_bernama_dan_catatan_serta_peringatan_diumumkan_ke_teknologi_bantu(): void
+    {
+        $course = $this->kursusPratinjau(self::urlYoutube(self::ID_PERKENALAN), [['judul' => 'Pengantar', 'preview' => true, 'content' => self::urlYoutube(self::ID_A)]]);
+        $xp = $this->dom($this->bukaModal($course, 'Pengantar'));
+
+        $saklar = $xp->query('//input[@type="checkbox"][@*[name()="wire:model"]="lessonIsPreview"]');
+        $this->assertSame(1, $saklar->length);
+        $this->assertSame('Izinkan Pratinjau Gratis', $saklar->item(0)->getAttribute('aria-label'), 'nama aksesibel sama dengan teks yang terlihat (WCAG 2.5.3)');
+        $this->assertStringContainsString('Izinkan Pratinjau Gratis', $saklar->item(0)->parentNode->parentNode->textContent, 'prasyarat: teks terlihat memang itu');
+
+        $id = $saklar->item(0)->getAttribute('aria-describedby');
+        $this->assertNotSame('', $id, 'saklar menunjuk catatannya');
+        $catatan = $xp->query('//*[@id="'.$id.'"]');
+        $this->assertSame(1, $catatan->length, 'id yang ditunjuk ada tepat satu');
+        $this->assertTrue($catatan->item(0)->hasAttribute('data-catatan-pratinjau'), 'yang ditunjuk adalah pembungkus catatan');
+
+        $this->assertSame('alert', $xp->query('//p[@data-pratinjau-peringatan="perkenalan"]')->item(0)->getAttribute('role'));
+    }
+
+    /** Temuan tinjauan R3: judul tanpa spasi (mis. URL) tidak boleh keluar dari kotak keterangan dan catatan modal. */
+    public function test_kotak_dan_catatan_modal_memutus_judul_panjang_tanpa_spasi(): void
+    {
+        $panjang = 'https://contoh.example/'.str_repeat('A', 150);
+        $course = $this->kursusPratinjau(null, [['judul' => $panjang, 'preview' => true, 'content' => self::urlYoutube(self::ID_A)]]);
+
+        $this->assertStringContainsString('break-words', $this->dom($this->kurikulum($course))->query('//*[@data-sumber-pratinjau]')->item(0)->getAttribute('class'));
+        $this->assertStringContainsString('break-words', $this->dom($this->bukaModal($course, $panjang))->query('//*[@data-catatan-pratinjau]')->item(0)->getAttribute('class'));
     }
 
     /** @return array<string, array{0: string, 1: string|null}> */
@@ -400,6 +455,7 @@ class CourseCurriculumPratinjauTest extends TestCase
         $this->assertSame(1, $ubah->length);
         $this->assertSame(route('admin.courses.edit', $course).'#pc-video', $ubah->item(0)->getAttribute('href'));
         $this->assertSame('Ubah Video perkenalan', trim($ubah->item(0)->textContent));
+        $this->assertSame(0, $this->jumlah($xp, '//*[@data-video-perkenalan-hanya-admin]'), 'admin boleh mengubahnya: tanpa catatan "hanya admin"');
     }
 
     public function test_instruktur_pemilik_melihat_kotak_tanpa_tautan_ke_isi_program_yang_khusus_admin(): void
@@ -413,6 +469,11 @@ class CourseCurriculumPratinjauTest extends TestCase
         $this->assertSame(1, $this->jumlah($xp, '//a[@data-lihat-halaman-program]'));
         $this->assertSame(0, $this->jumlah($xp, '//a[@data-ubah-video-perkenalan]'), 'halaman isi program khusus admin: tanpa tautan yang akan berujung buntu');
         $this->assertStringNotContainsString('#pc-video', $c->html());
+        // Temuan tinjauan R5/H4: pemilik tidak dibiarkan bertanya-tanya siapa yang bisa mengubah Video perkenalan.
+        $this->assertSame(
+            'Video perkenalan hanya dapat diubah oleh admin.',
+            $this->teks($xp, '//*[@data-sumber-pratinjau]//span[@data-video-perkenalan-hanya-admin]'),
+        );
     }
 
     public function test_instruktur_lain_dan_peserta_tetap_ditolak_dan_tidak_pernah_melihat_kotak(): void

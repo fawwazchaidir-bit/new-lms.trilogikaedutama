@@ -212,7 +212,8 @@
                 </div>
                 <div class="md:col-span-2">
                     <label class="{{ $label }}" for="pc-video">Video perkenalan (tautan YouTube)</label>
-                    <input id="pc-video" type="url" wire:model="intro_video_url" maxlength="255" class="{{ $input }}" placeholder="https://www.youtube.com/watch?v=...">
+                    {{-- scroll-mt-16: tautan "Ubah Video perkenalan" di Kurikulum mendarat di #pc-video; area gulirnya <main> (di bawah header), jadi tanpa margin ini label di atas kolom ikut tergulir keluar dari area itu. --}}
+                    <input id="pc-video" type="url" wire:model="intro_video_url" maxlength="255" class="{{ $input }} scroll-mt-16" placeholder="https://www.youtube.com/watch?v=...">
                     <p class="text-xs text-gray-500 mt-1">Bila diisi, menjadi video pratinjau di halaman program (menggantikan pelajaran bertanda Pratinjau di Kurikulum). Video dimuat hanya saat diklik.</p>
                     {{-- L-15: status menurut data TERSIMPAN; dihitung di render() jadi segar sesudah simpan tanpa muat ulang. --}}
                     <div data-status-video-perkenalan role="status"

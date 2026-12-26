@@ -17,6 +17,9 @@
 //   P status Video perkenalan di halaman isi program (terisi, kosong, tidak sah), teks bantu baru, simpan tanpa muat ulang
 //   S skenario laporan pemilik (tabel instruksi bagian 1) langkah demi langkah lewat antarmuka, dibandingkan dengan halaman publik
 //   W kewenangan L-13: instruktur pemilik (kotak tanpa tautan Ubah), instruktur lain (403), peserta (403), isi program khusus admin
+//   R perbaikan temuan tinjauan (Chromium): R1 baris lencana di 390 px (lencana "Tayang di halaman program" satu baris dan di dalam kartu), R2 nama
+//     aksesibel saklar Pratinjau dan peringatan role=alert, R3 judul 170 karakter tanpa spasi tidak keluar dari kotak keterangan, R4 tautan
+//     "Ubah Video perkenalan" mendarat dengan label kolom terlihat di dalam area gulir (<main>), R5 pemilik diberi tahu "hanya dapat diubah oleh admin"
 //   C perintah sekali jalan program:posters untuk sampul LAMA (kursus KP): --dry-run tidak mengubah halaman, perintah nyata membuat salinan
 //     yang disajikan halaman (1280 px hero, 640 px kartu ponsel), dijalankan ulang = salinan baru 0
 //   U unggah sampul berat (1280x720, +-200 KB) lewat formulir admin (KS): teks bantu, salinan WebP dibuat, halaman menyajikan salinan
@@ -390,6 +393,98 @@ const tangkap = async (page, nama) => { if (SHOTS) await page.screenshot({ path:
         const kp = await peserta.page.goto(urlKurikulum('K1'));
         check('W peserta: Kurikulum = 403', kp.status() === 403, `HTTP ${kp.status()}`);
         await peserta.ctx.close();
+    }
+
+
+    // ============================================================ R. perbaikan temuan tinjauan: lencana, aksesibilitas, judul panjang, jangkar, catatan pemilik
+    {
+        // R1: lencana di ponsel 390 px. Baris lencana membungkus; lencana baru satu baris dan seluruhnya di dalam kartu pelajaran.
+        const m = await sesi(browser, 'admin', { w: 390, h: 844 });
+        await buka(m.page, urlKurikulum('K1'));
+        const r1 = await m.page.evaluate(() => {
+            const l = document.querySelector('[data-tayang-di-program]');
+            if (!l) return null;
+            const kartu = l.closest('.group').getBoundingClientRect();
+            const b = l.getBoundingClientRect();
+            const baris = l.parentElement.getBoundingClientRect();
+
+            return { kiri: b.left, kanan: b.right, tinggi: b.height, kartuKanan: kartu.right, barisKanan: baris.right, lebarLayar: innerWidth, dokumen: document.documentElement.scrollWidth };
+        });
+        check('R1 K1 390 px: lencana "Tayang di halaman program" satu baris (tinggi <= 28 px)', r1 !== null && r1.tinggi <= 28, JSON.stringify(r1));
+        check('R1 K1 390 px: lencana seluruhnya di dalam kartu pelajaran dan di dalam layar', r1 !== null && r1.kiri >= 0 && r1.kanan <= r1.kartuKanan + 0.5 && r1.kanan <= r1.lebarLayar, JSON.stringify(r1));
+        check('R1 K1 390 px: tanpa luapan horizontal halaman', r1 !== null && r1.dokumen <= r1.lebarLayar);
+        await tangkap(m.page, 'r1-lencana-390');
+
+        // R3: judul 170 karakter tanpa spasi (mis. URL) pada pelajaran yang tayang (K3, pelajaran pertama). Diubah lewat formulir lalu dikembalikan.
+        const panjang = 'https://contoh.example/' + 'A'.repeat(147);
+        const judulAsli = 'Pratinjau pertama K3';
+        const ubahJudul = async (dari, ke) => {
+            await bukaModal(m.page, dari);
+            await m.page.fill('input[wire\\:model="lessonTitle"]', ke);
+            await simpanPelajaran(m.page);
+        };
+        await buka(m.page, urlKurikulum('K3'));
+        await ubahJudul(judulAsli, panjang);
+        const r3 = await m.page.evaluate(() => {
+            const k = document.querySelector('[data-sumber-pratinjau]');
+            return { scroll: k.scrollWidth, klien: k.clientWidth, dokumen: document.documentElement.scrollWidth, layar: innerWidth };
+        });
+        check('R3 K3 390 px: judul 170 karakter tanpa spasi tidak keluar dari kotak keterangan', r3.scroll <= r3.klien + 1, JSON.stringify(r3));
+        await tangkap(m.page, 'r3-judul-panjang-390');
+        await bukaModal(m.page, panjang.slice(0, 20));
+        await saklar(m.page).evaluate((el) => { const i = el.querySelector('input'); if (!i.checked) i.click(); });
+        await m.page.waitForTimeout(200);
+        const r3b = await m.page.evaluate(() => { const c = document.querySelector('[data-catatan-pratinjau]'); return { scroll: c.scrollWidth, klien: c.clientWidth }; });
+        check('R3 modal K3: catatan modal tidak keluar dari pembungkusnya', r3b.scroll <= r3b.klien + 1, JSON.stringify(r3b));
+        await m.page.locator('form[wire\\:submit\\.prevent="saveLesson()"] button:has-text("Cancel")').click();
+        await m.page.waitForSelector('form[wire\\:submit\\.prevent="saveLesson()"]', { state: 'detached', timeout: 15000 });
+        await ubahJudul(panjang.slice(0, 20), judulAsli);
+        check('R3 K3: judul dikembalikan', (await m.page.locator('h4', { hasText: judulAsli }).count()) >= 1);
+        await m.ctx.close();
+
+        // R2: nama aksesibel saklar dan peringatan role=alert (K2: perkenalan terisi + pelajaran bertanda Pratinjau).
+        const a = await sesi(browser, 'admin');
+        await buka(a.page, urlKurikulum('K2'));
+        await bukaModal(a.page, 'Pratinjau K2');
+        const input = a.page.locator('input[wire\\:model="lessonIsPreview"]');
+        const nama = await input.getAttribute('aria-label');
+        const deskripsi = await input.getAttribute('aria-describedby');
+        check('R2 K2: saklar Pratinjau punya nama aksesibel = teks yang terlihat', nama === 'Izinkan Pratinjau Gratis' && (await a.page.locator('form[wire\\:submit\\.prevent="saveLesson()"]').innerText()).includes('Izinkan Pratinjau Gratis'), nama);
+        check('R2 K2: saklar menunjuk catatannya lewat aria-describedby (id ada tepat satu)', !!deskripsi && (await a.page.locator(`[id="${deskripsi}"]`).count()) === 1, deskripsi);
+        check('R2 K2: peringatan kuning ber-role=alert', (await a.page.locator('[data-pratinjau-peringatan="perkenalan"]').getAttribute('role')) === 'alert');
+        const snap = await a.page.locator('form[wire\\:submit\\.prevent="saveLesson()"]').ariaSnapshot();
+        check('R2 K2: pohon aksesibilitas memuat checkbox bernama "Izinkan Pratinjau Gratis"', /checkbox "Izinkan Pratinjau Gratis"/.test(snap), snap.split('\n').filter((x) => /checkbox/.test(x)).join(' | '));
+        await a.ctx.close();
+
+        // R4: klik "Ubah Video perkenalan" di Kurikulum K2 (admin): label kolom terlihat di dalam area gulir <main> (390 dan 1440 px).
+        for (const [w, h] of [[1440, 900], [390, 844]]) {
+            const s4 = await sesi(browser, 'admin', { w, h });
+            await buka(s4.page, urlKurikulum('K2'));
+            await Promise.all([s4.page.waitForURL(/\/edit#pc-video$/), s4.page.locator('a[data-ubah-video-perkenalan]').click()]);
+            await s4.page.waitForSelector('#pc-video', { timeout: 15000 });
+            await s4.page.waitForTimeout(600);
+            const r4 = await s4.page.evaluate(() => {
+                const label = document.querySelector('label[for="pc-video"]').getBoundingClientRect();
+                const kolom = document.querySelector('#pc-video').getBoundingClientRect();
+                // Area gulir halaman admin adalah <main> (di bawah header); label harus berada di dalam area itu.
+                const header = document.querySelector('main').getBoundingClientRect().top;
+                return { labelAtas: label.top, kolomAtas: kolom.top, header };
+            });
+            check(`R4 ${w}x${h}: label "Video perkenalan" terlihat di dalam area gulir (label ${Math.round(r4.labelAtas)} >= atas area ${Math.round(r4.header)})`, r4.labelAtas >= r4.header - 0.5 && r4.kolomAtas > r4.labelAtas, JSON.stringify(r4));
+            await tangkap(s4.page, `r4-jangkar-${w}`);
+            await s4.ctx.close();
+        }
+
+        // R5: instruktur pemilik diberi tahu siapa yang bisa mengubah Video perkenalan; admin tidak melihat catatan itu.
+        const pemilik = await sesi(browser, 'pemilik');
+        await buka(pemilik.page, urlKurikulum('K2'));
+        check('R5 pemilik K2: catatan "Video perkenalan hanya dapat diubah oleh admin." terlihat, tanpa tautan Ubah',
+            (await jumlah(pemilik.page, '[data-video-perkenalan-hanya-admin]')) === 1 && rapat(await pemilik.page.locator('[data-video-perkenalan-hanya-admin]').innerText()) === 'Video perkenalan hanya dapat diubah oleh admin.' && (await jumlah(pemilik.page, 'a[data-ubah-video-perkenalan]')) === 0);
+        await pemilik.ctx.close();
+        const admin5 = await sesi(browser, 'admin');
+        await buka(admin5.page, urlKurikulum('K2'));
+        check('R5 admin K2: tanpa catatan "hanya admin", dengan tautan Ubah', (await jumlah(admin5.page, '[data-video-perkenalan-hanya-admin]')) === 0 && (await jumlah(admin5.page, 'a[data-ubah-video-perkenalan]')) === 1);
+        await admin5.ctx.close();
     }
 
 
