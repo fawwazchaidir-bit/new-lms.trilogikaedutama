@@ -106,6 +106,10 @@ async function bukaPdf(browser, kunciUkuran, kunci = 'pdf30', ekstra = {}) {
     window.__cls = 0;
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) { /* peramban tanpa layout-shift */ }
   });
+  // Di loopback PDF tiba dalam milidetik, jadi keadaan "kanvas kosong sebelum PDF.js selesai" tidak pernah sempat dicat dan CLS terlihat 0 walau tempatnya
+  // tidak dipesan. Permintaan PERTAMA berkas PDF ditahan 1,5 dtk (seperti jaringan seluler) supaya keadaan itu benar-benar tampil dan teruji.
+  let tunda = !opt.tanpaTunda;
+  await ctx.route(/\/lesson-document\//, async (rute) => { if (tunda) { tunda = false; await dormir(1500); } await rute.continue(); });
   const page = await ctx.newPage();
   const galat = [];
   page.on('pageerror', (e) => galat.push(String(e.message).slice(0, 160)));
