@@ -442,6 +442,19 @@ class CourseCurriculumPratinjauTest extends TestCase
         $this->assertSame(1, $this->jumlah($xp, '//p[@data-sumber="pelajaran"]'));
     }
 
+    public function test_kotak_juga_tampil_di_tab_kurikulum_halaman_edit_kursus_dan_di_rute_kurikulum_penuh(): void
+    {
+        $pemilik = $this->makeUser('instructor');
+        $course = $this->kursusDuaPratinjau(['instructor_id' => $pemilik->id]);
+
+        foreach ([$this->makeUser('admin'), $pemilik] as $pengguna) {
+            foreach ([route('admin.courses.edit', ['course' => $course, 'tab' => 'curriculum']), route('admin.courses.curriculum', $course)] as $url) {
+                $respons = $this->actingAs($pengguna)->get($url)->assertOk();
+                $respons->assertSee('Video pratinjau di halaman program:', false)->assertSee('Tayang di halaman program', false);
+            }
+        }
+    }
+
     // ------------------------------------------------------------ permukaan baru dan kueri
 
     public function test_tidak_ada_properti_atau_metode_publik_baru_yang_bisa_dipanggil_atau_diubah_dari_browser(): void
