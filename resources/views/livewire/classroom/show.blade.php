@@ -1,4 +1,17 @@
-<div class="flex-1 flex overflow-hidden w-full h-full relative" x-data="{ 
+@php
+    // L-16a: judul di header kelas (layouts/classroom) untuk layar < lg. Baris kedua: modul (pelajaran) atau judul kursus (tes, tugas akhir).
+    $judulHeader = $showSubmission ? 'Tugas Akhir'
+        : ($showPreTest && $preTest ? $preTest->title
+        : ($showPostTest && $postTest ? $postTest->title
+        : ($activeLesson?->title ?? $course->title)));
+    $subjudulHeader = ($activeLesson && ! $showSubmission && ! $showPreTest && ! $showPostTest) ? $activeLesson->module?->title : $course->title;
+    // @section dengan isi null membuka penyangga keluaran dan tidak pernah ditutup; jadi paksa menjadi string.
+    $judulHeader = (string) $judulHeader;
+    $subjudulHeader = (string) $subjudulHeader;
+@endphp
+@section('judul-kelas', $judulHeader)
+@section('subjudul-kelas', $subjudulHeader)
+<div class="flex-1 flex min-w-0 w-full relative lg:overflow-hidden lg:h-full" x-data="{ 
          sidebarOpen: window.innerWidth >= 1024,
          isMobile: window.innerWidth < 1024,
          init() {
@@ -10,7 +23,8 @@
                  }
              });
          }
-     }">
+     }" @materi-buka.window="if (isMobile) sidebarOpen = true"
+     x-effect="$dispatch('materi-status', isMobile && sidebarOpen)">
 
     <!-- Mobile Backdrop -->
     <div x-show="isMobile && sidebarOpen" @click="sidebarOpen = false"
@@ -24,7 +38,7 @@
     <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
         class="fixed inset-y-0 left-0 z-50 w-80 lg:static lg:inset-auto lg:w-80 transition-transform duration-300 ease-in-out flex flex-col h-full">
         <!-- The Card Itself -->
-        <div class="h-full flex flex-col p-4 lg:py-6 lg:pl-6 lg:pr-2">
+        <div class="h-full flex flex-col p-4 pl-[max(1rem,env(safe-area-inset-left))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:py-6 lg:pl-6 lg:pr-2">
             <div
                 class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 flex-1 flex flex-col overflow-hidden relative">
 
@@ -505,26 +519,14 @@
 </aside>
 
 <!-- Main Content Container -->
-<div class="flex-1 flex flex-col h-full overflow-hidden relative min-w-0">
-    <div class="flex-1 flex flex-col h-full p-4 lg:py-6 lg:pr-6 lg:pl-2">
+<div class="flex-1 flex flex-col lg:h-full lg:overflow-hidden relative min-w-0">
+    <div class="flex-1 flex flex-col lg:h-full pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:py-6 lg:pr-6 lg:pl-2">
 
-        <!-- Mobile Toggle -->
-        <div class="lg:hidden mb-4 flex items-center justify-between gap-3">
-            <button @click="sidebarOpen = true"
-                class="flex items-center gap-2 bg-white dark:bg-gray-800 py-2.5 px-4 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 transition-colors">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7">
-                    </path>
-                </svg>
-                <span class="text-sm font-semibold">Menu Materi</span>
-            </button>
-            <div class="font-bold text-gray-900 dark:text-white truncate flex-1 text-right">{{ $course->title }}
-            </div>
-        </div>
+        {{-- L-16a: baris "Menu Materi" dilebur ke header kelas (tombol Materi + judul), jadi tidak ada lagi di sini. --}}
 
         {{-- Preview Mode Banner --}}
         @if($isPreviewMode)
-            <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
+            <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex items-center gap-3 max-lg:mb-0 max-lg:rounded-none max-lg:border-x-0">
                 <div class="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0">
                     <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -544,31 +546,31 @@
 
         <!-- Content Card -->
         <div
-            class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 flex-1 flex flex-col overflow-hidden relative">
+            class="bg-white dark:bg-gray-800 lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-200 dark:lg:border-gray-700 flex-1 flex flex-col lg:overflow-hidden relative">
             @if($showSubmission)
                 {{-- Dedicated Final Assignment Page --}}
-                <div class="flex-1 overflow-y-auto bg-white dark:bg-gray-800 p-4 lg:p-8 flex flex-col items-center">
+                <div class="flex-1 lg:overflow-y-auto bg-white dark:bg-gray-800 p-4 lg:p-8 flex flex-col items-center">
                     <div class="w-full max-w-3xl space-y-6">
                         <livewire:classroom.submission-form :course="$course" />
                     </div>
                 </div>
             @elseif($showPreTest && $preTest)
                 {{-- Dedicated Pre-Test Page --}}
-                <div class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
+                <div class="flex-1 lg:overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
                     <div class="w-full max-w-3xl space-y-6">
                         <livewire:classroom.pre-test-player :preTest="$preTest" :key="$preTest->id" />
                     </div>
                 </div>
             @elseif($showPostTest && $postTest)
                 {{-- Dedicated Post-Test Page --}}
-                <div class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
+                <div class="flex-1 lg:overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
                     <div class="w-full max-w-3xl space-y-6">
                         <livewire:classroom.post-test-player :postTest="$postTest" :key="$postTest->id" />
                     </div>
                 </div>
             @elseif($activeLesson)
                 <!-- Viewer -->
-                <div class="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-gray-900 p-4 lg:p-8 flex flex-col items-center">
+                <div class="flex-1 lg:overflow-y-auto bg-gray-50/50 dark:bg-gray-900 px-4 pt-4 pb-0 lg:p-8 flex flex-col items-center">
                     <div class="w-full max-w-[1600px] space-y-6 flex-1 flex flex-col">
 
                         <!-- Media Player / Content Area -->
@@ -579,7 +581,7 @@
                             @endphp
                             <div x-data="{ videoError: null }" wire:ignore
                                 @lesson-video-error.window="videoError = $event.detail.message"
-                                class="bg-black rounded-2xl shadow-2xl overflow-hidden aspect-video relative group w-full max-w-6xl mx-auto ring-1 ring-gray-900/5">
+                                class="kelas-video bg-black overflow-hidden aspect-video relative group -mx-4 w-[calc(100%+2rem)] max-w-none rounded-none shadow-none lg:mx-auto lg:w-full lg:max-w-6xl lg:rounded-2xl lg:shadow-2xl lg:ring-1 lg:ring-gray-900/5">
                                 @if($videoId)
                                     <iframe id="youtube-player" title="{{ $activeLesson->title }}"
                                         src="{{ \App\Support\YouTube::embedUrl($videoId, request()->getSchemeAndHttpHost()) }}"
@@ -716,7 +718,7 @@
                                 @vite('resources/js/pdf-viewer.js')
                             @endpush
                         @elseif($activeLesson->type === 'text')
-                            <div class="w-full max-w-3xl mx-auto">
+                            <div class="w-full max-w-3xl mx-auto max-lg:overflow-x-auto">
                                 <div class="bg-white dark:bg-gray-800 rounded-3xl p-2 lg:p-8">
                                     <article class="prose prose-lg prose-indigo dark:prose-invert max-w-none 
                                                    prose-img:rounded-2xl prose-img:shadow-lg prose-img:mx-auto prose-img:border prose-img:border-gray-100

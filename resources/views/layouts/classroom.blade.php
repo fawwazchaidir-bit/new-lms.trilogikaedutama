@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="lg:h-full">
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{-- L-16a: viewport-fit=cover supaya env(safe-area-inset-*) bernilai di iPhone berponi. TANPA user-scalable/maximum-scale: peserta tetap bisa memperbesar halaman. --}}
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ config('app.name', 'Laravel') }} - Classroom</title>
@@ -17,30 +18,52 @@
     @livewireStyles
 </head>
 
-<body class="font-sans antialiased h-full bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 overflow-hidden">
+{{-- L-16a: kunci tinggi (h-full overflow-hidden) hanya dari lg ke atas. Di bawah lg DOKUMEN yang bergulir, supaya header dan bar bawah bisa sticky. --}}
+<body class="font-sans antialiased bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 lg:h-full lg:overflow-hidden">
 
     <!-- Classroom Layout: Sidebar + Main Content -->
-    <div class="h-full flex flex-col">
+    <div class="kelas-wadah flex flex-col lg:h-full">
         <!-- Minimal Header -->
         <header
-            class="h-16 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between px-4 z-20 flex-shrink-0">
-            <div class="flex items-center gap-4">
+            class="kelas-header sticky top-0 z-30 h-[52px] bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] flex-shrink-0 lg:static lg:z-20 lg:h-16 lg:px-4">
+            <div class="flex items-center gap-1 min-w-0 flex-1 lg:flex-initial lg:gap-4">
                 <a href="{{ Gate::allows('panel.masuk') ? route('admin.dashboard') : route('dashboard') }}"
-                    class="text-gray-500 hover:text-indigo-600 transition-colors">
+                    aria-label="Kembali ke dashboard"
+                    class="text-gray-500 hover:text-indigo-600 transition-colors -ml-2 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center lg:ml-0 lg:h-auto lg:w-auto">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                     </svg>
                 </a>
-                <h1 class="font-bold text-lg hidden sm:block truncate max-w-md">@yield('title', 'Classroom')</h1>
+                {{-- L-16a: di bawah lg judul pelajaran (dan modul/kursus) dari komponen kelas; dari lg ke atas h1 "Classroom" seperti semula. --}}
+                <div class="min-w-0 flex-1 lg:hidden">
+                    <h1 class="truncate text-[15px] font-bold leading-tight text-gray-900 dark:text-white">@yield('judul-kelas', 'Classroom')</h1>
+                    @if(trim($__env->yieldContent('subjudul-kelas')) !== '')
+                        <p class="truncate text-xs leading-tight text-gray-500 dark:text-gray-400">@yield('subjudul-kelas')</p>
+                    @endif
+                </div>
+                <h1 class="font-bold text-lg hidden lg:block truncate max-w-md">@yield('title', 'Classroom')</h1>
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 flex-shrink-0 lg:gap-3">
+                {{-- L-16a: tombol Materi menggantikan baris "Menu Materi" di bawah header. Membuka panel lewat peristiwa window (panel ada di komponen kelas). --}}
+                <div class="lg:hidden" x-data="{ terbuka: false }" @materi-status.window="terbuka = $event.detail">
+                    <button type="button" id="tombol-materi" @click="$dispatch('materi-buka')" aria-haspopup="dialog"
+                        aria-controls="menu-materi" :aria-expanded="terbuka ? 'true' : 'false'"
+                        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                        </svg>
+                        <span>Materi</span>
+                    </button>
+                </div>
+
                 <!-- User Dropdown (Simplified) -->
                 <div class="relative" x-data="{ open: false }">
-                    <button @click="open = !open"
-                        class="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors">
-                        <span>{{ Auth::user()->name }}</span>
+                    <button @click="open = !open" type="button" aria-haspopup="menu" :aria-expanded="open ? 'true' : 'false'"
+                        class="flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors lg:min-h-0 lg:min-w-0">
+                        {{-- L-16a: nama lengkap disembunyikan di bawah lg (tetap terbaca pembaca layar); inisial tetap tampil. --}}
+                        <span class="sr-only lg:not-sr-only">{{ Auth::user()->name }}</span>
                         <!-- <img class="w-8 h-8 rounded-full object-cover border border-gray-200"
                             src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=random"
                             alt="Avatar"> -->
@@ -66,11 +89,11 @@
         </header>
 
         <!-- Main Workspace -->
-        <main class="flex-1 flex overflow-hidden relative">
+        <main class="flex-1 flex min-w-0 relative lg:overflow-hidden">
             <!-- Flash Messages -->
             @if(session()->has('success') || session()->has('error') || session()->has('info'))
                 <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
-                    class="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 transition-all duration-300"
+                    class="fixed top-[calc(var(--kelas-header)+1rem)] left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 transition-all duration-300 lg:absolute lg:top-4"
                     :class="{
                                         'bg-emerald-500 text-white': '{{ session('success') }}',
                                         'bg-red-500 text-white': '{{ session('error') }}',

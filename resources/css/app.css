@@ -348,3 +348,35 @@ section {
         bottom: var(--buy-bar-offset, 0px);
     }
 }
+
+
+/* L-16a: kerangka kelas di HP. --kelas-header = tinggi header kelas yang MENEMPEL di atas layar. Bar waktu tes menempel TEPAT di bawahnya
+   lewat top-[var(--kelas-header)]. Dari lg ke atas header tidak menempel (0); pada HP miring (tinggi <= 500px) header juga tidak
+   menempel, jadi 0. */
+@layer base {
+    :root {
+        --kelas-header: 52px;
+    }
+
+    @media (min-width: 1024px) {
+        :root {
+            --kelas-header: 0px;
+        }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+        :root {
+            --kelas-header: 0px;
+        }
+    }
+}
+
+/* L-16a: tinggi minimum pembungkus kelas di bawah lg. vh sebagai cadangan, dvh (tinggi layar yang terlihat, tanpa bilah browser) bila
+   didukung. Utilitas min-h-screen dan min-h-[100dvh] TIDAK boleh dipasang bersama: di CSS hasil build min-h-screen terbit SESUDAH
+   min-h-[100dvh], sehingga vh menang dan dvh sia-sia. Karena itu dipakai satu kelas ini. */
+@media not all and (min-width: 1024px) {
+    .kelas-wadah {
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+}
