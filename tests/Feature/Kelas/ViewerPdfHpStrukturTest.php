@@ -1,0 +1,289 @@
+<?php
+
+namespace Tests\Feature\Kelas;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Kelas\Concerns\MembangunKelasHp;
+use Tests\Feature\Security\BuildsLmsFixtures;
+use Tests\TestCase;
+
+/**
+ * L-16b (4.1): viewer PDF kelas di HP.
+ *
+ * Tes ini mengunci STRUKTUR yang membuat perilaku HP terjadi (nilai piksel dan gestur diukur harness Chromium
+ * docs/paket-e/harness-l16b/e2e.cjs): tinggi mengikuti dokumen di bawah lg (tanpa `h-[85vh]` polos), tidak ada leluhur `sticky` yang
+ * overflow, bar kontrol menempel di atas bar navigasi pelajaran, Hand Tool disembunyikan pada pointer kasar, tombol >= 44 px, dan hal-hal
+ * yang TIDAK boleh dilepas (wire:ignore, MAX_PIXELS, pembatalan render, objek PDF.js di closure, larangan klik kanan).
+ */
+class ViewerPdfHpStrukturTest extends TestCase
+{
+    use BuildsLmsFixtures;
+    use MembangunKelasHp;
+    use RefreshDatabase;
+
+    /** Token yang TIDAK boleh ada tanpa awalan `lg:` pada viewer dan semua leluhur bar kontrolnya (kotak gulir/tinggi terkunci mematikan `sticky`). */
+    private const TOKEN_TERKUNCI = ['h-full', 'h-screen', 'overflow-hidden', 'overflow-auto', 'overflow-y-auto', 'overflow-x-auto', 'overflow-scroll', 'overflow-y-scroll', 'overflow-clip'];
+
+    private function halamanDokumen(): array
+    {
+        $k = $this->kursusKelasHp(['dokumen']);
+        $html = $this->halamanKelas($k['siswa'], $k['course'], $k['pelajaran']['dokumen']->slug)->getContent();
+
+        return [$html, $this->domKelas($html), $k];
+    }
+
+    /** Tag pembuka (teks mentah) elemen yang memuat penanda itu, supaya atribut Alpine (@click, :class, x-trap.noscroll) dapat diperiksa apa adanya. */
+    private function tagPembuka(string $html, string $penanda): string
+    {
+        $this->assertSame(1, preg_match('/<[a-z]+\b[^<>]*'.preg_quote($penanda, '/').'[^<>]*>/s', $html, $m), "Elemen dengan `{$penanda}` tidak ditemukan.");
+
+        return $m[0];
+    }
+
+    // ---------------------------------------------------------------- tinggi dan struktur
+
+    public function test_tidak_ada_h_85vh_tanpa_awalan_lg_di_view_kelas(): void
+    {
+        $isi = file_get_contents(resource_path('views/livewire/classroom/show.blade.php'));
+        preg_match_all('/(?<![:\w@-])class="([^"]*)"/', $isi, $atribut);
+
+        $polos = $berawalan = 0;
+        foreach ($atribut[1] as $nilai) {
+            foreach (preg_split('/\s+/', trim($nilai)) ?: [] as $token) {
+                $token === 'h-[85vh]' && $polos++;
+                $token === 'lg:h-[85vh]' && $berawalan++;
+            }
+        }
+
+        $this->assertSame(0, $polos, '`h-[85vh]` polos mengunci tinggi viewer di HP: pakai `lg:h-[85vh]`.');
+        $this->assertSame(1, $berawalan, 'Viewer PDF harus memakai `lg:h-[85vh]` (desktop tetap 85vh) tepat satu kali.');
+    }
+
+    public function test_viewer_di_hp_tanpa_tinggi_tetap_dan_tanpa_overflow_di_viewer_maupun_leluhur_bar(): void
+    {
+        [, $xp] = $this->halamanDokumen();
+
+        $viewer = $this->satu($xp, $this->berkelas('pdf-viewer', 'div'));
+        $token = $this->tokenKelas($viewer);
+        foreach (self::TOKEN_TERKUNCI as $terlarang) {
+            $this->assertNotContains($terlarang, $token, "Viewer memasang `{$terlarang}` tanpa awalan lg:.");
+        }
+        $this->assertNotContains('h-[85vh]', $token);
+        foreach (['lg:h-[85vh]', 'lg:overflow-hidden', 'lg:rounded-2xl', 'lg:shadow-sm', 'lg:border', 'relative', 'w-full'] as $t) {
+            $this->assertContains($t, $token, "Viewer kehilangan `{$t}` (desktop harus tetap seperti semula).");
+        }
+        // Di HP: selebar layar (keluar dari padding 16 px kolom isi), seperti video.
+        foreach (['max-lg:-mx-4', 'max-lg:w-[calc(100%+2rem)]', 'max-lg:max-w-none'] as $t) {
+            $this->assertContains($t, $token);
+        }
+
+        // Semua leluhur bar kontrol sampai <html>: tanpa kotak gulir atau tinggi terkunci tanpa awalan lg:, kalau tidak `sticky` mati di HP.
+        $bar = $this->satu($xp, $this->berkelas('pdf-bar', 'div'));
+        $rantai = $this->leluhur($bar);
+        $this->assertGreaterThan(6, count($rantai), 'Rantai leluhur terlalu pendek: struktur halaman berubah.');
+        foreach ($rantai as $leluhur) {
+            foreach (self::TOKEN_TERKUNCI as $terlarang) {
+                $this->assertNotContains(
+                    $terlarang,
+                    $this->tokenKelas($leluhur),
+                    "Leluhur <{$leluhur->nodeName} class=\"{$leluhur->getAttribute('class')}\"> memasang `{$terlarang}` tanpa lg: (bar PDF tidak lagi menempel di HP)."
+                );
+            }
+        }
+    }
+
+    public function test_akar_dan_kontainer_tetap_wire_ignore_dengan_satu_pdf_viewer_dan_larangan_klik_kanan(): void
+    {
+        [$html, $xp, $k] = $this->halamanDokumen();
+
+        $this->assertSame(1, substr_count($html, 'pdfViewer('), 'Tepat satu x-data="pdfViewer()" (MarkCompleteButtonTest mensyaratkan entri Vite ada bila dipakai).');
+        $akar = $this->tagPembuka($html, 'x-data="pdfViewer()"');
+        $this->assertStringContainsString('wire:ignore', $akar, 'Akar viewer harus wire:ignore: kanvas digambar JS, Livewire tidak boleh meresetnya.');
+        $this->assertStringContainsString('@contextmenu.prevent', $akar, 'Larangan klik kanan tidak boleh dilepas.');
+        $this->assertStringContainsString('data-src="'.route('lesson.document', ['lesson' => $k['pelajaran']['dokumen'], 'v' => substr(md5((string) $k['pelajaran']['dokumen']->content), 0, 10)]).'"', $akar);
+
+        $kontainer = $this->tagPembuka($html, 'x-ref="container"');
+        $this->assertStringContainsString('wire:ignore', $kontainer, 'Kontainer kanvas harus tetap wire:ignore.');
+        $this->assertSame(1, $xp->query('//canvas[@id="pdf-canvas"]')->length);
+        // Akar membungkus lapisan viewer, lapisan membungkus kontainer, bar, dan overlay (satu pohon, tanpa salinan kedua).
+        $this->assertSame(1, $xp->query('//*[@x-data="pdfViewer()"]//*[contains(concat(" ", normalize-space(@class), " "), " pdf-viewer ")]//*[contains(concat(" ", normalize-space(@class), " "), " pdf-bar ")]')->length);
+        $this->assertSame(1, $xp->query('//*[contains(concat(" ", normalize-space(@class), " "), " pdf-viewer ")]//*[contains(concat(" ", normalize-space(@class), " "), " pdf-kontainer ")]//canvas')->length);
+    }
+
+    public function test_kontainer_memakai_padding_kecil_di_hp_dan_tinggi_tetap_hanya_dari_lg(): void
+    {
+        [, $xp] = $this->halamanDokumen();
+
+        $kontainer = $this->tokenKelas($this->satu($xp, $this->berkelas('pdf-kontainer', 'div')));
+        foreach (['overflow-auto', 'p-2', 'lg:p-4', 'lg:h-[calc(100%-60px)]', 'bg-gray-100', 'w-full'] as $t) {
+            $this->assertContains($t, $kontainer, "Kontainer kehilangan `{$t}`.");
+        }
+        $this->assertNotContains('h-[calc(100%-60px)]', $kontainer, 'Tinggi kontainer bergantung pada tinggi viewer: hanya dari lg.');
+        $this->assertNotContains('p-4', $kontainer, 'Di HP padding 16 px total (p-2); p-4 hanya dari lg.');
+    }
+
+    // ---------------------------------------------------------------- bar kontrol
+
+    public function test_bar_kontrol_menempel_di_atas_bar_pelajaran_di_hp_dan_absolute_di_dasar_viewer_di_desktop(): void
+    {
+        [, $xp] = $this->halamanDokumen();
+
+        $bar = $this->tokenKelas($this->satu($xp, $this->berkelas('pdf-bar', 'div')));
+        foreach (['max-lg:sticky', 'max-lg:bottom-[var(--pdf-bawah,65px)]', 'max-lg:z-10', 'lg:absolute', 'lg:bottom-0', 'lg:left-0', 'lg:right-0'] as $t) {
+            $this->assertContains($t, $bar, "Bar PDF kehilangan `{$t}`.");
+        }
+        foreach (['absolute', 'fixed', 'sticky', 'bottom-0'] as $polos) {
+            $this->assertNotContains($polos, $bar, "`{$polos}` tanpa awalan akan mengubah desktop atau mengikat bar di HP.");
+        }
+
+        // Bar pelajaran (L-16a) tetap SATU dan z-20: bar PDF (z-10) berada tepat di atasnya, bukan di bawahnya.
+        $this->assertSame(1, $xp->query('//*[@data-bar-pelajaran]')->length);
+        $this->assertContains('max-lg:z-20', $this->tokenKelas($this->satu($xp, '//*[@data-bar-pelajaran]')));
+    }
+
+    public function test_hand_tool_tetap_ada_untuk_mouse_dan_disembunyikan_pada_pointer_kasar(): void
+    {
+        [$html, $xp] = $this->halamanDokumen();
+
+        $tombol = $this->satu($xp, '//button[@title="Hand Tool (Pan)"]');
+        $this->assertContains('[@media(pointer:coarse)]:hidden', $this->tokenKelas($tombol), 'Hand Tool harus disembunyikan pada pointer kasar (layar sentuh).');
+        $this->assertStringContainsString('@click="toggleHandTool()"', $html);
+        // Pemisah di sebelah Hand Tool ikut hilang supaya tidak tersisa garis yatim.
+        $pemisah = $this->satu($xp, '//button[@title="Hand Tool (Pan)"]/following-sibling::div[contains(concat(" ", normalize-space(@class), " "), " w-px ")]');
+        $this->assertContains('[@media(pointer:coarse)]:hidden', $this->tokenKelas($pemisah));
+        // Handler mouse Hand Tool pada kontainer tidak dilepas.
+        $kontainer = $this->tagPembuka($html, 'x-ref="container"');
+        foreach (['@mousedown="startDrag($event)"', '@mousemove="drag($event)"', '@mouseup="stopDrag()"', '@mouseleave="stopDrag()"'] as $handler) {
+            $this->assertStringContainsString($handler, $kontainer);
+        }
+        // Bukan disembunyikan untuk semua lebar kecil: tombol tetap tampil di desktop (tidak ada `hidden` polos atau `max-lg:hidden`).
+        $this->assertNotContains('hidden', $this->tokenKelas($tombol));
+        $this->assertNotContains('max-lg:hidden', $this->tokenKelas($tombol));
+    }
+
+    public function test_tombol_bar_di_hp_minimal_44px_dan_previous_next_punya_nama_aksesibel(): void
+    {
+        [, $xp] = $this->halamanDokumen();
+
+        $sebelumnya = $this->satu($xp, '//*[contains(concat(" ", normalize-space(@class), " "), " pdf-bar ")]//button[.//span[normalize-space(.)="Previous"]]');
+        $berikutnya = $this->satu($xp, '//*[contains(concat(" ", normalize-space(@class), " "), " pdf-bar ")]//button[.//span[normalize-space(.)="Next"]]');
+        foreach ([$sebelumnya, $berikutnya] as $tombol) {
+            $token = $this->tokenKelas($tombol);
+            $this->assertContains('max-sm:min-h-[44px]', $token);
+            $this->assertContains('max-sm:min-w-[44px]', $token);
+            // Teks tombol tinggal untuk pembaca layar (sr-only), BUKAN display: none (hidden sm:inline) yang membuat tombol tanpa nama.
+            $label = $this->satu($xp, './/span', $tombol);
+            $this->assertContains('max-sm:sr-only', $this->tokenKelas($label));
+            $this->assertNotContains('hidden', $this->tokenKelas($label));
+        }
+        $this->assertSame('Previous', trim($this->satu($xp, './/span', $sebelumnya)->textContent), 'Teks viewer tetap Inggris di paket ini (U4).');
+        $this->assertSame('Next', trim($this->satu($xp, './/span', $berikutnya)->textContent));
+
+        // Zoom +/-: tinggi 44 px (lebar 36 px di bawah sm supaya lima kontrol muat di 320 px).
+        foreach (['Zoom Out', 'Zoom In'] as $judul) {
+            $zoom = $this->tokenKelas($this->satu($xp, '//button[@title="'.$judul.'"]'));
+            $this->assertContains('max-sm:min-h-[44px]', $zoom);
+            $this->assertContains('max-sm:min-w-[36px]', $zoom);
+        }
+    }
+
+    public function test_overlay_loading_tidak_menelan_sentuhan_di_hp_dan_spinner_menempel(): void
+    {
+        [$html] = $this->halamanDokumen();
+
+        $overlay = $this->tagPembuka($html, 'x-show="loading && !error"');
+        $this->assertStringContainsString('max-lg:pointer-events-none', $overlay, 'Gestur harus bekerja saat render: overlay tidak boleh menelan sentuhan di HP.');
+        $this->assertStringContainsString('lg:items-center', $overlay, 'Desktop: spinner tetap di tengah.');
+        $this->assertStringContainsString('max-lg:sticky', $html, 'Spinner menempel supaya terlihat pada dokumen tinggi.');
+    }
+
+    // ---------------------------------------------------------------- sumber pdf-viewer.js: yang TIDAK boleh dilepas
+
+    public function test_sumber_viewer_mempertahankan_batas_pembatalan_render_dan_closure_pdfjs(): void
+    {
+        $js = file_get_contents(resource_path('js/pdf-viewer.js'));
+
+        $this->assertStringContainsString('const MAX_PIXELS = 16000000;', $js, 'Batas piksel kanvas (HP lama kehabisan memori) tidak boleh dilepas atau dinaikkan.');
+        $this->assertStringContainsString('const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 3];', $js);
+        $this->assertStringContainsString('out = Math.sqrt(MAX_PIXELS / (cssW * cssH));', $js);
+        // Pembatalan render yang lama sebelum memakai kanvas yang sama.
+        $this->assertStringContainsString('previous.cancel();', $js);
+        $this->assertStringContainsString('const seq = ++renderSeq;', $js);
+        $this->assertStringContainsString("error.name === 'RenderingCancelledException'", $js);
+
+        // Objek PDF.js hidup di closure (let sebelum `return {`), BUKAN properti objek Alpine (Proxy merusak private member PDF.js).
+        $posisiReturn = strpos($js, 'return {');
+        $this->assertNotFalse($posisiReturn);
+        foreach (['pdfDocument', 'loadingTask', 'renderTask'] as $nama) {
+            $deklarasi = strpos($js, 'let '.$nama.' = null;');
+            $this->assertNotFalse($deklarasi, "{$nama} harus dideklarasikan sebagai variabel closure.");
+            $this->assertLessThan($posisiReturn, $deklarasi);
+            $this->assertDoesNotMatchRegularExpression('/\bthis\.'.$nama.'\b/', $js, "{$nama} tidak boleh menjadi properti state Alpine.");
+            $this->assertDoesNotMatchRegularExpression('/^\s{8}'.$nama.'\s*:/m', $js, "{$nama} tidak boleh menjadi properti objek yang dikembalikan.");
+        }
+
+        // Pendaftaran di dua jalur (alpine:init dan langsung) supaya x-data="pdfViewer()" tidak gagal di koneksi lambat.
+        $this->assertStringContainsString("document.addEventListener('alpine:init', register);", $js);
+        $this->assertMatchesRegularExpression('/\nregister\(\);\s*$/', $js);
+        // Tetap PDF.js bundel Vite (tanpa CDN).
+        $this->assertStringContainsString("from 'pdfjs-dist/legacy/build/pdf.mjs'", $js);
+        $this->assertDoesNotMatchRegularExpression('#https?://#', $js);
+    }
+
+    public function test_sumber_viewer_mengukur_bar_pelajaran_dan_mematikan_hand_tool_pada_pointer_kasar(): void
+    {
+        $js = file_get_contents(resource_path('js/pdf-viewer.js'));
+
+        // Tinggi bar navigasi pelajaran DIUKUR (bukan ditebak) dan ditulis ke --pdf-bawah pada akar.
+        $this->assertStringContainsString("'[data-bar-pelajaran]'", $js);
+        $this->assertStringContainsString("setProperty('--pdf-bawah'", $js);
+        $this->assertStringContainsString('new ResizeObserver(ukur)', $js);
+        $this->assertStringContainsString("getComputedStyle(bar).position === 'sticky'", $js, 'Pada HP miring bar pelajaran statis: --pdf-bawah harus 0.');
+        // Padding kontainer dibaca dari gaya terhitung (32 px desktop, 16 px HP), bukan konstanta 32.
+        $this->assertStringContainsString('lebarTersedia(container)', $js);
+        $this->assertStringNotContainsString('container.clientWidth - 32', $js);
+        // Hand Tool tidak boleh tersangkut aktif ketika pointer menjadi kasar.
+        $this->assertStringContainsString("matchMedia('(pointer: coarse)')", $js);
+        $this->assertStringContainsString('this.isHandToolActive = false;', $js);
+        // Peta viewer tidak memakai Fullscreen API (iPhone tidak mendukungnya untuk elemen selain video) dan tidak mengunci zoom.
+        $this->assertDoesNotMatchRegularExpression('/requestFullscreen|webkitRequestFullscreen|user-scalable|maximum-scale/', $js);
+    }
+
+    // ---------------------------------------------------------------- CSS
+
+    public function test_css_hp_miring_viewer_memakai_kueri_berbeda_dan_tidak_membajak_blok_l16a(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        // Blok L-16b: --pdf-bawah 0, bar ramping, tombol >= 44 px. Penulisan kueri SENGAJA berbeda dari blok L-16a.
+        $this->assertSame(1, preg_match('/@media \(max-width: 1023px\) and \(max-height: 500px\) and \(orientation: landscape\) \{(?<isi>.*?)\n\}\n/s', $css, $m), 'Blok HP miring viewer PDF tidak ditemukan.');
+        foreach (['body .pdf-viewer {', '--pdf-bawah: 0px;', 'body .pdf-viewer .pdf-bar {', 'env(safe-area-inset-left)', 'env(safe-area-inset-right)', 'body .pdf-viewer .pdf-bar button {', 'min-height: 44px;', 'min-width: 44px;'] as $potongan) {
+            $this->assertStringContainsString($potongan, $m['isi']);
+        }
+
+        // KerangkaKelasHpTest mengambil blok landscape TERAKHIR yang berbunyi persis seperti L-16a: harus tetap blok L-16a (bukan blok viewer).
+        preg_match_all('/@media \(orientation: landscape\) and \(max-height: 500px\) and \(max-width: 1023px\) \{(?<isi>.*?)\n\}\n/s', $css, $semua);
+        $terakhir = (string) end($semua['isi']);
+        $this->assertStringContainsString('body .kelas-header', $terakhir);
+        $this->assertStringNotContainsString('.pdf-viewer', $terakhir);
+    }
+
+    public function test_css_build_yang_dikomit_memuat_kelas_baru_viewer_pdf(): void
+    {
+        $manifest = json_decode((string) file_get_contents(base_path('public/build/manifest.json')), true);
+        $css = (string) file_get_contents(base_path('public/build/'.$manifest['resources/css/app.css']['file']));
+
+        // Kelas bervarian yang bukan dari keluarga lg:/max-lg: (tidak dicakup tes M35 L-16a) dan blok CSS kustom.
+        foreach ([
+            '.max-lg\\:bottom-\\[var\\(--pdf-bawah\\,65px\\)\\]{bottom:var(--pdf-bawah,65px)}',
+            '.\\[\\@media\\(pointer\\:coarse\\)\\]\\:hidden{display:none}',
+            '.max-sm\\:sr-only',
+            '.lg\\:h-\\[85vh\\]',
+            '.max-lg\\:pointer-events-none',
+            'body .pdf-viewer{--pdf-bawah: 0px}',
+            'body .pdf-viewer .pdf-bar button{min-height:44px;min-width:44px}',
+        ] as $potongan) {
+            $this->assertStringContainsString($potongan, $css, "CSS build tidak memuat `{$potongan}`: jalankan npm run build dan commit public/build.");
+        }
+    }
+}

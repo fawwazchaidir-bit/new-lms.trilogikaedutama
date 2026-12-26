@@ -633,105 +633,112 @@
                                 @endpush
                             @endif
                         @elseif($activeLesson->type === 'document')
-                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full relative"
-                                x-data="pdfViewer()" data-src="{{ route('lesson.document', ['lesson' => $activeLesson, 'v' => substr(md5((string) $activeLesson->content), 0, 10)]) }}"
+                            {{-- L-16b (4.1): viewer PDF nyaman di HP. Akar (x-data, wire:ignore) membungkus lapisan `pdf-viewer`.
+                                 Di bawah lg: tanpa tinggi tetap dan tanpa overflow-hidden (leluhur `sticky` tidak boleh overflow), selebar layar, dan bar
+                                 kontrol menempel di bawah DI ATAS bar navigasi pelajaran L-16a (--pdf-bawah diukur pdf-viewer.js, cadangan 65px).
+                                 Dari lg ke atas: 85vh dan bar `absolute` seperti semula. --}}
+                            <div class="w-full" x-data="pdfViewer()" wire:ignore
+                                data-src="{{ route('lesson.document', ['lesson' => $activeLesson, 'v' => substr(md5((string) $activeLesson->content), 0, 10)]) }}"
                                 @contextmenu.prevent>
+                                <div x-ref="lapisan"
+                                    class="pdf-viewer bg-white relative w-full max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:max-w-none max-lg:border-y max-lg:border-gray-200 lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-200 lg:overflow-hidden lg:h-[85vh]">
 
-                                <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
-                                     scrollbar-gutter menjaga lebar tetap agar render ulang tidak berulang karena scrollbar. -->
-                                <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100 p-4" x-ref="container" wire:ignore
-                                    style="scrollbar-gutter: stable"
-                                    :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
-                                    @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
-                                    @mouseleave="stopDrag()">
-                                    <canvas id="pdf-canvas" x-ref="canvas" class="shadow-lg mx-auto block"></canvas>
-                                </div>
-
-                                <!-- Custom Controls -->
-                                <div
-                                    class="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
-                                    <button @click="previousPage()" :disabled="currentPage <= 1"
-                                        class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M15 19l-7-7 7-7"></path>
-                                        </svg>
-                                        <span class="hidden sm:inline">Previous</span>
-                                    </button>
-
-                                    <div class="flex items-center gap-2 sm:gap-4 flex-1 justify-center min-w-0">
-                                        <span class="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
-                                            <span class="hidden sm:inline">Page</span> <span x-text="currentPage"></span>
-                                            / <span x-text="totalPages"></span>
-                                        </span>
-                                        <div class="flex gap-1 sm:gap-2">
-                                            <!-- Hand Tool Button -->
-                                            <button @click="toggleHandTool()"
-                                                class="p-1.5 sm:p-2 rounded-lg transition-colors border"
-                                                :class="isHandToolActive ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'hover:bg-gray-100 border-transparent text-gray-600'"
-                                                title="Hand Tool (Pan)">
-                                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11">
-                                                    </path>
-                                                </svg>
-                                            </button>
-                                            <div class="w-px h-6 bg-gray-300 mx-1"></div>
-                                            <button @click="zoomOut()" :disabled="!canZoomOut"
-                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                                                title="Zoom Out">
-                                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
-                                                    stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"></path>
-                                                </svg>
-                                            </button>
-                                            <span
-                                                class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] text-center"
-                                                x-text="Math.round(zoom * 100) + '%'"></span>
-                                            <button @click="zoomIn()" :disabled="!canZoomIn"
-                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                                                title="Zoom In">
-                                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
-                                                    stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7">
-                                                    </path>
-                                                </svg>
-                                            </button>
-                                        </div>
+                                    <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
+                                         scrollbar-gutter menjaga lebar tetap agar render ulang tidak berulang karena scrollbar. -->
+                                    <div class="pdf-kontainer w-full lg:h-[calc(100%-60px)] overflow-auto bg-gray-100 p-2 lg:p-4" x-ref="container" wire:ignore
+                                        style="scrollbar-gutter: stable"
+                                        :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
+                                        @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
+                                        @mouseleave="stopDrag()">
+                                        <canvas id="pdf-canvas" x-ref="canvas" class="shadow-lg mx-auto block select-none [-webkit-touch-callout:none]"></canvas>
                                     </div>
 
-                                    <button @click="nextPage()" :disabled="currentPage >= totalPages"
-                                        class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
-                                        <span class="hidden sm:inline">Next</span>
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M9 5l7 7-7 7"></path>
-                                        </svg>
-                                    </button>
-                                </div>
+                                    <!-- Custom Controls -->
+                                    <div
+                                        class="pdf-bar touch-manipulation bg-white border-t border-gray-200 px-2 sm:px-4 py-1 sm:py-3 flex items-center justify-between gap-1 sm:gap-2 max-lg:sticky max-lg:bottom-[var(--pdf-bawah,65px)] max-lg:z-10 lg:absolute lg:bottom-0 lg:left-0 lg:right-0">
+                                        <button @click="previousPage()" :disabled="currentPage <= 1"
+                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M15 19l-7-7 7-7"></path>
+                                            </svg>
+                                            <span class="max-sm:sr-only">Previous</span>
+                                        </button>
 
-                                <!-- Pesan galat (menggantikan alert()) -->
-                                <div x-show="error" style="display: none;" role="alert"
-                                    class="absolute inset-0 bg-white flex items-center justify-center p-6 text-center">
-                                    <p class="text-sm text-gray-700" x-text="error"></p>
-                                </div>
+                                        <div class="flex items-center gap-1 sm:gap-4 flex-1 justify-center min-w-0">
+                                            <span class="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
+                                                <span class="hidden sm:inline">Page</span> <span x-text="currentPage"></span>
+                                                / <span x-text="totalPages"></span>
+                                            </span>
+                                            <div class="flex max-sm:items-center gap-1 sm:gap-2">
+                                                <!-- Hand Tool Button: pointer kasar (layar sentuh) tidak memerlukannya, geser jari sudah menggantikannya. Desktop tetap ada. -->
+                                                <button @click="toggleHandTool()"
+                                                    class="p-1.5 sm:p-2 rounded-lg transition-colors border [@media(pointer:coarse)]:hidden"
+                                                    :class="isHandToolActive ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'hover:bg-gray-100 border-transparent text-gray-600'"
+                                                    title="Hand Tool (Pan)">
+                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11">
+                                                        </path>
+                                                    </svg>
+                                                </button>
+                                                <div class="w-px h-6 bg-gray-300 mx-1 [@media(pointer:coarse)]:hidden"></div>
+                                                <button @click="zoomOut()" :disabled="!canZoomOut"
+                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-sm:flex max-sm:min-h-[44px] max-sm:min-w-[36px] max-sm:items-center max-sm:justify-center"
+                                                    title="Zoom Out">
+                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
+                                                        stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"></path>
+                                                    </svg>
+                                                </button>
+                                                <span
+                                                    class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] max-sm:min-w-0 max-sm:px-0 text-center"
+                                                    x-text="Math.round(zoom * 100) + '%'"></span>
+                                                <button @click="zoomIn()" :disabled="!canZoomIn"
+                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-sm:flex max-sm:min-h-[44px] max-sm:min-w-[36px] max-sm:items-center max-sm:justify-center"
+                                                    title="Zoom In">
+                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
+                                                        stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7">
+                                                        </path>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
 
-                                <!-- Loading Indicator -->
-                                <div x-show="loading && !error"
-                                    class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center">
-                                    <div class="text-center">
-                                        <svg class="animate-spin h-12 w-12 text-indigo-600 mx-auto mb-4" fill="none"
-                                            viewBox="0 0 24 24">
-                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                                stroke-width="4"></circle>
-                                            <path class="opacity-75" fill="currentColor"
-                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                                            </path>
-                                        </svg>
-                                        <p class="text-gray-600">Loading PDF...</p>
+                                        <button @click="nextPage()" :disabled="currentPage >= totalPages"
+                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
+                                            <span class="max-sm:sr-only">Next</span>
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 5l7 7-7 7"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+
+                                    <!-- Pesan galat (menggantikan alert()) -->
+                                    <div x-show="error" style="display: none;" role="alert"
+                                        class="absolute inset-0 z-20 bg-white flex items-center justify-center p-6 text-center">
+                                        <p class="text-sm text-gray-700" x-text="error"></p>
+                                    </div>
+
+                                    <!-- Loading Indicator. Di HP tidak menelan sentuhan (geser/cubit tetap bekerja saat render) dan spinnernya menempel agar terlihat pada dokumen tinggi. -->
+                                    <div x-show="loading && !error"
+                                        class="absolute inset-0 bg-white bg-opacity-90 flex items-start lg:items-center justify-center max-lg:pointer-events-none">
+                                        <div class="text-center max-lg:sticky max-lg:top-[35vh] max-lg:mt-24">
+                                            <svg class="animate-spin h-12 w-12 text-indigo-600 mx-auto mb-4" fill="none"
+                                                viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                    stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor"
+                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                                </path>
+                                            </svg>
+                                            <p class="text-gray-600">Loading PDF...</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

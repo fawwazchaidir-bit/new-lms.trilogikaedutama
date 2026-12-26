@@ -423,6 +423,28 @@ section {
     }
 }
 
+/* L-16b (4.1): viewer PDF kelas di HP.
+   --pdf-bawah = tinggi bar navigasi pelajaran (L-16a) yang menempel di bawah layar; bar kontrol PDF menempel TEPAT di atasnya
+   (bottom: var(--pdf-bawah)). pdf-viewer.js mengukur nilainya (bergantung pada safe-area dan isi bar) dan menimpanya di elemen akar; 65px di
+   Blade hanyalah cadangan sebelum JS siap. HP miring: bar pelajaran tidak menempel (aturan L-16a di atas), jadi 0 dan bar PDF lebih ramping
+   dengan tombol tetap >= 44px; padding samping mengikuti inset iPhone berponi.
+   Kueri media ditulis dengan urutan yang berbeda dari blok L-16a di atas dengan sengaja: tes L-16a (KerangkaKelasHpTest) mengambil blok
+   @media landscape TERAKHIR yang berbunyi persis seperti itu, jadi blok baru tidak boleh memakai penulisan yang sama. */
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+    body .pdf-viewer {
+        --pdf-bawah: 0px;
+    }
+
+    body .pdf-viewer .pdf-bar {
+        padding: 0.25rem max(0.5rem, env(safe-area-inset-right)) 0.25rem max(0.5rem, env(safe-area-inset-left));
+    }
+
+    body .pdf-viewer .pdf-bar button {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
 /* L-16a (3.5): pilihan jawaban Pre-Test/Post-Test yang baru disentuh tampak terpilih SEKETIKA, tanpa menunggu server. Kelas dipasang Alpine
    (state `p` di akar pemutar) dan dibuang begitu permintaan selectOption-nya dibalas; sesudah itu kelas dari server yang berlaku.
    Sengaja di luar @layer dan memakai !important: harus mengalahkan kelas server (bg-gray-50, border-gray-200, ...) yang berspesifisitas sama,

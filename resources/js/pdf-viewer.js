@@ -1,5 +1,7 @@
 // Viewer PDF kelas (Paket C4/C5). PDF.js dibundel Vite (tanpa CDN) dan hanya dimuat pada halaman lesson dokumen.
 // Memakai build `legacy` agar HP Android/iOS lama tetap didukung.
+// L-16b (4.1): viewer nyaman di HP. Di bawah lg tidak ada kotak 85vh: halaman web yang bergulir, dan bar kontrol menempel di bawah
+// DI ATAS bar navigasi pelajaran (L-16a) sehingga selalu terlihat dan terjangkau. Hand Tool tidak dipakai di layar sentuh.
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
@@ -19,9 +21,19 @@ function pdfViewer() {
     let keyHandler = null;
     let destroyed = false;
 
+    // L-16b: pembantu tampilan HP juga di closure (bukan state Alpine): tidak perlu reaktif dan tidak boleh memicu render ulang Alpine.
+    let akar = null;              // elemen akar x-data, disimpan SEKALI di init(): this.$el di metode yang dipanggil dari elemen anak menunjuk anak itu
+    let pengamatBar = null;
+    let resizeBarHandler = null;
+    let mqSentuh = null;
+    let mqSentuhHandler = null;
+
     const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 3];
     const MAX_PIXELS = 16000000; // batas aman canvas di HP (Safari iOS ketat)
     const LOAD_ERROR = 'Dokumen tidak dapat dimuat. Muat ulang halaman atau hubungi admin.';
+
+    // Sama dengan batas lg Tailwind (1024px): di bawahnya yang bergulir adalah HALAMAN web, bukan kontainer viewer.
+    const layarKecil = () => window.matchMedia('(max-width: 1023.98px)').matches;
 
     return {
         currentPage: 1,
@@ -71,6 +83,7 @@ function pdfViewer() {
         // Alpine memanggil init() otomatis satu kali.
         init() {
             const url = this.$el.dataset.src;
+            akar = this.$el;
             if (!url) {
                 console.error('Invalid PDF URL:', url);
                 this.fail(LOAD_ERROR);
@@ -85,6 +98,8 @@ function pdfViewer() {
             };
             document.addEventListener('keydown', keyHandler);
 
+            this.pasangHandTool();
+            this.pasangBar();
             this.load(url);
         },
 
@@ -92,7 +107,10 @@ function pdfViewer() {
             destroyed = true;
             clearTimeout(resizeTimer);
             resizeObserver?.disconnect();
+            pengamatBar?.disconnect();
             if (keyHandler) document.removeEventListener('keydown', keyHandler);
+            if (resizeBarHandler) window.removeEventListener('resize', resizeBarHandler);
+            if (mqSentuh && mqSentuhHandler) mqSentuh.removeEventListener('change', mqSentuhHandler);
             renderTask?.cancel();
             loadingTask?.destroy();
             pdfDocument = null;
@@ -139,6 +157,13 @@ function pdfViewer() {
             resizeObserver.observe(this.$refs.container);
         },
 
+        // Lebar kanvas yang tersedia = lebar isi kontainer (tanpa padding). Padding dibaca dari gaya terhitung: 32px di desktop (p-4), 16px di HP (p-2).
+        lebarTersedia(container) {
+            const cs = getComputedStyle(container);
+            const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+            return Math.max(container.clientWidth - pad, 200);
+        },
+
         async renderPage(num) {
             if (!pdfDocument) return;
             const seq = ++renderSeq;
@@ -162,7 +187,7 @@ function pdfViewer() {
 
                 // Ukuran CSS: pas lebar kontainer x zoom. Ukuran bitmap: ukuran CSS x devicePixelRatio,
                 // supaya tidak diperbesar oleh browser (penyebab utama tulisan buram di layar 2x/3x).
-                const avail = Math.max(container.clientWidth - 32, 200);
+                const avail = this.lebarTersedia(container);
                 const base = page.getViewport({ scale: 1 });
                 const cssScale = (avail / base.width) * this.zoom;
                 const cssW = base.width * cssScale;
@@ -206,6 +231,43 @@ function pdfViewer() {
             }
         },
 
+        // ------------------------------------------------------------------------------------------------ Hand Tool, bar kontrol
+        // Hand Tool tidak ada di layar sentuh utama (pointer: coarse; disembunyikan di Blade): geser jari sudah menggantikannya. Bila pointer berubah
+        // menjadi kasar saat alat itu aktif (mis. tablet dilepas dari mouse), matikan: keadaan aktif tidak boleh tersangkut tanpa tombolnya.
+        pasangHandTool() {
+            mqSentuh = window.matchMedia('(pointer: coarse)');
+            mqSentuhHandler = () => {
+                if (mqSentuh.matches) {
+                    this.isHandToolActive = false;
+                    this.isDragging = false;
+                }
+            };
+            mqSentuh.addEventListener('change', mqSentuhHandler);
+            mqSentuhHandler();
+        },
+
+        // Bar kontrol PDF menempel di bawah layar DI ATAS bar navigasi pelajaran (L-16a, juga menempel). Tingginya diukur (bukan ditebak): bergantung
+        // pada safe-area, isi bar, dan HP miring (di sana bar pelajaran tidak menempel, jadi 0).
+        pasangBar() {
+            const ukur = () => this.ukurBawah();
+            const bar = document.querySelector('[data-bar-pelajaran]');
+            if (bar && 'ResizeObserver' in window) {
+                pengamatBar = new ResizeObserver(ukur);
+                pengamatBar.observe(bar);
+            }
+            resizeBarHandler = ukur;
+            window.addEventListener('resize', resizeBarHandler);
+            ukur();
+        },
+
+        ukurBawah() {
+            let px = 0;
+            const bar = document.querySelector('[data-bar-pelajaran]');
+            if (bar && layarKecil() && getComputedStyle(bar).position === 'sticky') px = Math.round(bar.getBoundingClientRect().height);
+            akar?.style.setProperty('--pdf-bawah', px + 'px');
+        },
+
+        // ------------------------------------------------------------------------------------------------ halaman
         nextPage() {
             if (this.currentPage < this.totalPages) {
                 this.currentPage++;
