@@ -56,8 +56,15 @@
                 <div class="hidden lg:block">
                     <div class="absolute right-0 bottom-0 w-[900px] h-auto">
                         <!-- <div class="bg-electric-aqua rounded-tl-[10rem] rounded-br-[10rem] overflow-hidden"> -->
-                        <img src="{{ asset('img/symposium/images/hero/hero1.png') }}" alt="Student"
-                            class="w-full h-auto object-contain">
+                        {{-- L-16c (T9, T10): gambar khusus desktop. <picture> + GIF 1x1: di bawah lg tidak ada <source> yang cocok, jadi TIDAK ada unduhan
+                             (display:none pada pembungkus saja tidak mencegah <img src> diminta). WebP 640/960/1440 dibuat make-webp.php; PNG asli = cadangan. --}}
+                        <picture>
+                            <source media="(min-width: 1024px)" type="image/webp" sizes="900px"
+                                srcset="{{ asset('img/symposium/images/hero/hero1-640.webp') }} 640w, {{ asset('img/symposium/images/hero/hero1-960.webp') }} 960w, {{ asset('img/symposium/images/hero/hero1-1440.webp') }} 1440w">
+                            <source media="(min-width: 1024px)" srcset="{{ asset('img/symposium/images/hero/hero1.png') }}">
+                            <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Student" width="2400" height="1792"
+                                decoding="async" fetchpriority="high" class="w-full h-auto object-contain">
+                        </picture>
                         <!-- </div> -->
                         <!-- <div
                             class="absolute top-64 left-64 bg-light-yellow size-40 rounded-full shadow-lg p-4 flex flex-col items-center justify-center">
@@ -100,7 +107,7 @@
                         <div class="aspect-square overflow-hidden">
                             @if($course->thumbnail)
                                 <img src="{{ str_starts_with($course->thumbnail, 'http') ? $course->thumbnail : Storage::url($course->thumbnail) }}"
-                                    alt="{{ $course->title }}" class="w-full h-full object-cover">
+                                    alt="{{ $course->title }}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                             @else
                                 <div
                                     class="w-full h-full bg-gradient-to-br from-primary to-electric-aqua flex items-center justify-center">
