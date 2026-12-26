@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Transaction;
 use App\Models\TransactionCode;
 use App\Services\CheckoutService;
+use App\Support\MidtransWebhookHealth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -53,6 +54,12 @@ class MidtransWebhookController extends Controller
 
             return response()->json(['message' => 'Transaction not found'], 404);
         }
+
+        // 1c. L-17 (indikator di halaman Pembayaran): sampai di sini berarti tanda tangan benar DAN transaksi LMS ditemukan,
+        // yaitu Midtrans memang menjangkau LMS. Dicatat SEBELUM menanyakan status ke Midtrans, jadi 503 (cek status gagal)
+        // tetap terhitung. Tidak pernah melempar dan tidak menyentuh kode uang: kegagalan menyimpan penanda tidak
+        // boleh menggagalkan pelunasan.
+        MidtransWebhookHealth::markReceived();
 
         try {
             // 2. Status otoritatif diambil dari API Midtrans, bukan dari body request.
