@@ -1,0 +1,246 @@
+# Matriks HTTP webhook Midtrans, SEBELUM (df51886) vs SESUDAH (7664e5c)
+# Server uji php -S port 8248, DB sementara lms_u17_bukti (fixture 11 transaksi + 1 transaksi rantai promo), APP_DEBUG=false.
+# mode real = Midtrans TIDAK terjangkau (proxy tertutup lokal); mode fake = API status Midtrans dipalsukan. Midtrans sungguhan tidak pernah dijangkau.
+# tx = kueri ke tabel transactions/transaction_codes; total = semua kueri DB (CACHE_STORE=file: penahan tidak memakai DB); http-keluar = panggilan HTTP ke Midtrans.
+# Kasus a..k, h1..h3 = baseline pengukur (diulang di sini dan identik 34 dari 34); m, n1, n2, o, p, q = kasus tambahan sesudah tinjauan.
+
+====================================================================================================
+MODE real: Midtrans tidak terjangkau
+====================================================================================================
+a   TTD benar + payment_notif_test_xxx (Test notification URL)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"INFO": 1}
+      BERUBAH
+b1  TTD benar + ORD-2026-0001 (web utama)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"INFO": 1}
+      BERUBAH
+b2  TTD benar + UUID (web utama)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"INFO": 1}
+      BERUBAH
+c1  TTD SALAH + payment_notif_test_xxx
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+c2  TTD SALAH + ORD-2026-0001
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+c3  TTD SALAH + TRX-ULID yang ada
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+d   TTD benar + TRX-ULID yang TIDAK ada
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+e1  TTD benar + TRX-ULID pending ada
+      sebelum  500 Internal error                             tx=1   total=1   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      sesudah  500 Internal error                             tx=1   total=1   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      tidak berubah
+e2  TTD benar + BDL-ULID pending ada
+      sebelum  500 Internal error                             tx=1   total=1   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      sesudah  500 Internal error                             tx=1   total=1   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      tidak berubah
+f   TTD benar + format lama TRX-<10digit>-<n> ada
+      sebelum  500 Internal error                             tx=1   total=1   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      sesudah  500 Internal error                             tx=1   total=1   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      tidak berubah
+g   TTD benar + kode LAMA di transaction_codes
+      sebelum  500 Internal error                             tx=3   total=3   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      sesudah  500 Internal error                             tx=3   total=3   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      tidak berubah
+i   TTD benar + order_id KOSONG
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"INFO": 1}
+      BERUBAH
+j   TTD benar + TRX-ULID ada, HURUF KECIL
+      sebelum  500 Internal error                             tx=1   total=1   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      BERUBAH
+k   TTD benar + TRX-ULID ada + spasi di akhir
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+h1  20x payment_notif_test_xxx (sama) x20
+      sebelum  404 Transaction not found                      tx=40  total=40  http-keluar=0(gagal 0)  log={"WARNING": 20}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={}
+      BERUBAH
+h2  20x ORD-2026-0001 (sama) x20
+      sebelum  404 Transaction not found                      tx=40  total=40  http-keluar=0(gagal 0)  log={"WARNING": 20}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={}
+      BERUBAH
+h3  20x TRX-ULID tidak ada (sama) x20
+      sebelum  404 Transaction not found                      tx=40  total=40  http-keluar=0(gagal 0)  log={"WARNING": 20}
+      sesudah  404 Transaction not found                      tx=40  total=40  http-keluar=0(gagal 0)  log={"WARNING": 20}
+      tidak berubah
+m   TTD benar + TRX-... 56 karakter (> 50), tidak ada (S19)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      BERUBAH
+n1  TTD benar + kode aktif RANTAI PROMO TRX-<10d>-<n>-P<10d> ada
+      sebelum  500 Internal error                             tx=1   total=1   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      sesudah  500 Internal error                             tx=1   total=1   http-keluar=1(gagal 1)  log={"ERROR": 1}
+      tidak berubah
+n2  TTD benar + kode rantai promo yang TIDAK ada
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+o   order_id berbentuk LARIK (TTD tidak cocok) (S3)
+      sebelum  500 Server Error                               tx=0   total=0   http-keluar=0(gagal 0)  log={"ERROR": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      BERUBAH
+p   TTD benar tetapi TANPA field order_id (S16)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={}
+      BERUBAH
+q   TTD SALAH + TRX-... 56 karakter
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+
+====================================================================================================
+MODE fake: API status Midtrans dipalsukan
+====================================================================================================
+a   TTD benar + payment_notif_test_xxx (Test notification URL)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"INFO": 1}
+      BERUBAH
+b1  TTD benar + ORD-2026-0001 (web utama)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"INFO": 1}
+      BERUBAH
+b2  TTD benar + UUID (web utama)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"INFO": 1}
+      BERUBAH
+c1  TTD SALAH + payment_notif_test_xxx
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+c2  TTD SALAH + ORD-2026-0001
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+c3  TTD SALAH + TRX-ULID yang ada
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+d   TTD benar + TRX-ULID yang TIDAK ada
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+e1  TTD benar + TRX-ULID pending ada
+      sebelum  200 OK (paid)                                  tx=10  total=45  http-keluar=1(gagal 0)  log={}
+      sesudah  200 OK (paid)                                  tx=10  total=45  http-keluar=1(gagal 0)  log={}
+      tidak berubah
+e2  TTD benar + BDL-ULID pending ada
+      sebelum  200 OK (paid)                                  tx=10  total=54  http-keluar=1(gagal 0)  log={}
+      sesudah  200 OK (paid)                                  tx=10  total=54  http-keluar=1(gagal 0)  log={}
+      tidak berubah
+f   TTD benar + format lama TRX-<10digit>-<n> ada
+      sebelum  200 OK (paid)                                  tx=10  total=45  http-keluar=1(gagal 0)  log={}
+      sesudah  200 OK (paid)                                  tx=10  total=45  http-keluar=1(gagal 0)  log={}
+      tidak berubah
+g   TTD benar + kode LAMA di transaction_codes
+      sebelum  200 OK (paid)                                  tx=13  total=48  http-keluar=1(gagal 0)  log={"NOTICE": 1}
+      sesudah  200 OK (paid)                                  tx=13  total=48  http-keluar=1(gagal 0)  log={"NOTICE": 1}
+      tidak berubah
+i   TTD benar + order_id KOSONG
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"INFO": 1}
+      BERUBAH
+j   TTD benar + TRX-ULID ada, HURUF KECIL
+      sebelum  503 Status check failed                        tx=1   total=1   http-keluar=1(gagal 0)  log={}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      BERUBAH
+k   TTD benar + TRX-ULID ada + spasi di akhir
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+h1  20x payment_notif_test_xxx (sama) x20
+      sebelum  404 Transaction not found                      tx=40  total=40  http-keluar=0(gagal 0)  log={"WARNING": 20}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={}
+      BERUBAH
+h2  20x ORD-2026-0001 (sama) x20
+      sebelum  404 Transaction not found                      tx=40  total=40  http-keluar=0(gagal 0)  log={"WARNING": 20}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={}
+      BERUBAH
+h3  20x TRX-ULID tidak ada (sama) x20
+      sebelum  404 Transaction not found                      tx=40  total=40  http-keluar=0(gagal 0)  log={"WARNING": 20}
+      sesudah  404 Transaction not found                      tx=40  total=40  http-keluar=0(gagal 0)  log={"WARNING": 20}
+      tidak berubah
+m   TTD benar + TRX-... 56 karakter (> 50), tidak ada (S19)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      BERUBAH
+n1  TTD benar + kode aktif RANTAI PROMO TRX-<10d>-<n>-P<10d> ada
+      sebelum  200 OK (paid)                                  tx=10  total=45  http-keluar=1(gagal 0)  log={}
+      sesudah  200 OK (paid)                                  tx=10  total=45  http-keluar=1(gagal 0)  log={}
+      tidak berubah
+n2  TTD benar + kode rantai promo yang TIDAK ada
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+o   order_id berbentuk LARIK (TTD tidak cocok) (S3)
+      sebelum  500 Server Error                               tx=0   total=0   http-keluar=0(gagal 0)  log={"ERROR": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      BERUBAH
+p   TTD benar tetapi TANPA field order_id (S16)
+      sebelum  404 Transaction not found                      tx=2   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=0   http-keluar=0(gagal 0)  log={}
+      BERUBAH
+q   TTD SALAH + TRX-... 56 karakter
+      sebelum  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      sesudah  403 Invalid signature                          tx=0   total=0   http-keluar=0(gagal 0)  log={"WARNING": 1}
+      tidak berubah
+
+# Ringkas: 20 baris (kasus x mode) berubah, 26 tidak berubah, dari 46.
+
+====================================================================================================
+CACHE_STORE=database (SESUDAH): penahan memakai tabel cache; kueri tx tetap 0 untuk yang bukan milik LMS
+====================================================================================================
+a   TTD benar + payment_notif_test_xxx (Test notification URL)
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=2   http-keluar=0(gagal 0)  log={"INFO": 1}   kueri-cache=2
+b1  TTD benar + ORD-2026-0001 (web utama)
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=2   http-keluar=0(gagal 0)  log={"INFO": 1}   kueri-cache=2
+b2  TTD benar + UUID (web utama)
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=2   http-keluar=0(gagal 0)  log={"INFO": 1}   kueri-cache=2
+i   TTD benar + order_id KOSONG
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=2   http-keluar=0(gagal 0)  log={"INFO": 1}   kueri-cache=2
+j   TTD benar + TRX-ULID ada, HURUF KECIL
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}   kueri-cache=2
+h1  20x payment_notif_test_xxx (sama) x20
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=20  http-keluar=0(gagal 0)  log={}   kueri-cache=20
+h2  20x ORD-2026-0001 (sama) x20
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=20  http-keluar=0(gagal 0)  log={}   kueri-cache=20
+m   TTD benar + TRX-... 56 karakter (> 50), tidak ada (S19)
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=2   http-keluar=0(gagal 0)  log={"WARNING": 1}   kueri-cache=2
+p   TTD benar tetapi TANPA field order_id (S16)
+      sesudah  200 Ignored: not an LMS order                  tx=0   total=1   http-keluar=0(gagal 0)  log={}   kueri-cache=1
+
+====================================================================================================
+AUDIT log webhook SESUDAH: baris "diabaikan" tidak memuat order_id penuh, IP, nominal, maupun payload
+====================================================================================================
+real a   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"payment_notif_test_","panjang":35,"ref":"a117f56dc7fc"} 
+real b1  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"ORD-","panjang":13,"ref":"39cde477ed1c"} 
+real b2  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":36,"ref":"43621a0c7185"} 
+real i   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":0,"ref":"e3b0c44298fc"} 
+real j   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":30,"ref":"f54875ef0ba4"} 
+real m   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":56,"ref":"36c6c76c30ef"} 
+fake a   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"payment_notif_test_","panjang":35,"ref":"a117f56dc7fc"} 
+fake b1  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"ORD-","panjang":13,"ref":"39cde477ed1c"} 
+fake b2  LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":36,"ref":"43621a0c7185"} 
+fake i   LULUS  INFO: Midtrans webhook: bukan pesanan LMS, diabaikan {"awalan":"-","panjang":0,"ref":"e3b0c44298fc"} 
+fake j   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":30,"ref":"f54875ef0ba4"} 
+fake m   LULUS  WARNING: Midtrans webhook: order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan {"awalan":"TRX-","panjang":56,"ref":"36c6c76c30ef"} 
+# Audit: 12 baris diperiksa, 0 bermasalah.
+
+====================================================================================================
+Contoh baris log kasus lain (SESUDAH, mode real)
+====================================================================================================
+c1  WARNING: Midtrans webhook: signature mismatch {"order_id":"payment_notif_test_a7af71e145a31d12","ip":"127.0.0.1"} 
+d   WARNING: Midtrans webhook: transaksi tidak ditemukan {"order_id":"TRX-01MART6TEVRBK517AR17G3BATR"} 
+e1  ERROR: Midtrans webhook error {"order_id":"TRX-01MART6TDZT4BY2BCVHSM6KSR0","error":"cURL error 7: Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server (see https://curl.haxx.se/libcurl/c/libcurl-errors.html
+n2  WARNING: Midtrans webhook: transaksi tidak ditemukan {"order_id":"TRX-1793279000-999-P1793279500"} 

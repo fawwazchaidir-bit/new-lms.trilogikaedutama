@@ -1,0 +1,20 @@
+{
+  "admin_1440": {
+    "status": 200,
+    "notifikasi_terakhir": false,
+    "kotak_kuning": false,
+    "judul": true
+  },
+  "admin_390": {
+    "status": 200,
+    "notifikasi_terakhir": false,
+    "kotak_kuning": false,
+    "judul": true
+  },
+  "instruktur": {
+    "status": 403
+  },
+  "peserta": {
+    "status": 403
+  }
+}

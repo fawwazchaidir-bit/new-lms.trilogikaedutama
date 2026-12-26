@@ -1,5 +1,6 @@
-# rekon d-lengkap | mode=fake | artisan transactions:reconcile --days=3 --delay-ms=0
-# kode keluar: 0   waktu: 234 ms
+# rekon d-lengkap | app=sesudah mode=fake cache=file | artisan transactions:reconcile --days=3 --limit=100 --delay-ms=0
+# env: MAIL_MAILER=log RECONCILE_NOTIFY_EMAIL=(kosong) FMS_REVIEW_NOTIFY_EMAIL=(kosong)
+# kode keluar: 0   waktu: 241 ms
 # probe: kueri total=14 per-verb={"select":14} http_keluar=12 (gagal 0, jawaban {"200":6,"404":6})
 # DB sebelum: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
 # DB sesudah: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
@@ -42,3 +43,6 @@ Catatan
 
 Ada transaksi yang lunas di Midtrans dengan nominal sama. Setelah tabel di atas diperiksa, terapkan HANYA baris itu dengan: php artisan transactions:reconcile --execute --yes
 
+
+# --- log baru (midtrans.reconcile.*): 0 baris ---
+# --- email terkirim (MAIL_MAILER=log): 0; dari peringatan rekonsiliasi: 0 ---

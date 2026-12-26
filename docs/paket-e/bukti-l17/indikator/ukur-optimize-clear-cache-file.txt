@@ -1,5 +1,7 @@
 CACHE_STORE=file
-sebelum        : Cache::forever=ADA penanda-berkas=ADA
-cache:clear    : Cache::forever=HILANG penanda-berkas=ADA
-optimize:clear : Cache::forever=HILANG penanda-berkas=ADA
-isi penanda    : 2026-12-26T11:04:28+00:00
+Cache::forever('midtrans.webhook.last_ok') ditulis (pembanding: contoh di instruksi)
+sebelum        : Cache::forever=ADA penanda-berkas=ADA berkasCache=6
+cache:clear    : Cache::forever=HILANG penanda-berkas=ADA berkasCache=1   (artisan: kode 0: INFO Application cache cleared successfully.)
+Cache::forever('midtrans.webhook.last_ok') ditulis (pembanding: contoh di instruksi)
+optimize:clear : Cache::forever=HILANG penanda-berkas=ADA berkasCache=1   (artisan: kode 0)
+isi penanda    : 2026-12-26T14:48:08+00:00

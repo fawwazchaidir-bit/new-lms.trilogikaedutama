@@ -31,7 +31,7 @@ Semuanya diukur di sandbox (PHP 8.3.6, MariaDB 10.11 = MA, MySQL 8.0.46 = M8); y
 | D1 | Pola kode LMS `^(?:TRX\|BDL)-[A-Z0-9][A-Z0-9-]{0,45}\z`, satu konstanta `Transaction::LMS_CODE_PATTERN` dan metode `Transaction::isLmsCode()` di sebelah `generateCode()`. Memakai `\z`, bukan `$` (`$` menerima satu newline di ujung). | Semua bentuk historis tercakup: ULID (sejak 6 Des 2026), `TRX-<time()>-<rand>` (sejak 13 Jan 2026), rantai promo `-P<time()>` (sejak 12 Feb 2026, `git log -S`), bundel `BDL-`, dan kode yang dibuat ulang di `CheckoutService`. Pola sempit instruksi: suite penuh MA **4 gagal** (3 nyata). Pola D1: 0 gagal. 40.000 kode dari `generateCode()` semuanya cocok, panjang maksimum 30. Lihat S1. |
 | D2 | Urutan `handle()`: pembantu skalar, tanda tangan (tidak berubah), `isLmsCode`, (bukan LMS) `Cache::add` kunci SHA-256 TTL 3600 lalu `Log::info` lalu 200; (kode LMS) alur lama utuh, lalu `MidtransWebhookHealth::markReceived()` sesudah transaksi ditemukan dan sebelum `try`. | Terukur lewat server uji: bukan-LMS = 0 kueri ke `transactions`/`transaction_codes` dan 0 panggilan HTTP keluar (bagian 5). Dengan `CACHE_STORE=database` tepat 2 kueri, keduanya ke tabel `cache`. Isi log: `awalan` (hanya dari daftar putih `payment_notif_test_`/`ORD-`, selain itu `-`), panjang, dan 12 heks SHA-256; `order_id` penuh, karakter `order_id` di luar daftar putih, dan IP tidak dicatat (S11, direvisi sesudah tinjauan). Yang berawalan `trx-`/`bdl-` tetapi bukan pola kode LMS: level WARNING, satu baris per `order_id` per jam (S19). |
 | D3 | `--ringkas` membisukan keluaran bawaan lalu mencetak satu baris persis seperti contoh pemilik. Peringatan dan email hanya pada `--ringkas --execute --yes`. | Keluaran bawaan tanpa opsi baru **identik byte demi byte** dengan sebelum L-17 (`bukti-l17/rekonsiliasi/`, bagian 6). 18 tes reconcile lama tetap lulus tanpa diubah. Lihat S9, S10, S15. |
-| D4 | Penanda "notifikasi sah terakhir" = **berkas** `storage/app/private/midtrans/webhook-terakhir.txt` (disk `local`, satu baris ISO-8601 UTC). Ditulis paling banyak sekali per 60 detik, tidak pernah melempar. | Terukur: `cache:clear` dan `optimize:clear` menghapus `Cache::forever` (baris tabel `cache` 6 menjadi 0 pada `CACHE_STORE=database`; hilang juga pada store `file`), sedangkan berkas penanda selamat di kedua store (`bukti-l17/indikator/ukur-optimize-clear-*.txt`). Tahan multi-proses cPanel (`LOCK_EX` adaptor lokal), tanpa migrasi (produksi tanpa SSH), uji dengan `Storage::fake('local')`, rollback = hapus berkas. SOP rilis mengecualikan `storage/app` dari ekstrak, cadangan kode, dan normalisasi izin. Perbandingan lengkap di bawah tabel ini. |
+| D4 | Penanda "notifikasi sah terakhir" = **berkas** `storage/app/private/midtrans/webhook-terakhir.txt` (disk `local`, satu baris ISO-8601 UTC). Ditulis paling banyak sekali per 60 detik, tidak pernah melempar. | Terukur: `cache:clear` dan `optimize:clear` menghapus `Cache::forever` (baris tabel `cache` 6 menjadi 0 pada `CACHE_STORE=database` tepat sesudah `cache:clear`; pengukuran ulang yang membuka aplikasi sesudahnya melihat 1 baris, kunci bawaan aplikasi yang ditulis ulang saat boot, bukan penanda; hilang juga pada store `file`), sedangkan berkas penanda selamat di kedua store (`bukti-l17/indikator/ukur-optimize-clear-*.txt`). Tahan multi-proses cPanel (`LOCK_EX` adaptor lokal), tanpa migrasi (produksi tanpa SSH), uji dengan `Storage::fake('local')`, rollback = hapus berkas. SOP rilis mengecualikan `storage/app` dari ekstrak, cadangan kode, dan normalisasi izin. Perbandingan lengkap di bawah tabel ini. |
 | D5 | Peringatan "satu per kode per kategori per hari" memakai `Cache::add` (kunci `sha1(kode\|kategori)` + tanggal WIB, TTL 36 jam) dengan **dua penahan terpisah**, log dan email (direvisi sesudah tinjauan, S23). Satu email ringkasan per putaran cron berisi hanya kode yang baru hari itu. | `cache:clear` hanya terjadi saat rilis dan paling banyak menambah **satu** email dan satu baris log untuk kode yang masih `lunas-selisih`/`lunas-ganda` pada hari rilis, tanpa efek ke uang atau akses (diuji). `lunas-cocok-diterapkan` sekali alami karena transaksi tidak pending lagi. Penyimpanan tahan (berkas/tabel) menambah kode dan jalur gagal untuk menghemat hal itu. Lihat S8. |
 | D6 | Kunci baru `RECONCILE_NOTIFY_EMAIL` dipetakan ke `config/services.php` (`midtrans.reconcile_notify_email`) dan `.env.example`, **bukan** `config/fms.php`. | `FmsL7cDocsTest::test_tidak_ada_kunci_env_fms_baru_di_konfigurasi_dan_contoh_env` mengunci daftar kunci `config/fms.php` persis, dan tes lama tidak boleh diubah. Lihat S7. |
 | D7 | Dokumentasi: `docs/ops/MIDTRANS-DASHBOARD.md` (baru), `docs/ops/CRON-CPANEL.md` bagian 14, satu butir di `docs/SOP-RILIS-CPANEL.md` bagian 8. | Tes dokumen lama yang memindai `CRON-CPANEL.md` (`FmsCronFlockDocsTest`, `FmsFollowUpDocsTest`, `FmsL7cDocsTest`, `TeksMasaAksesPenjagaTest`) diperiksa satu per satu: bagian 14 ada di akhir, tanpa `artisan fms:` dan tanpa alamat email. |
@@ -100,7 +100,7 @@ Tes baru mengunci 404 untuk kode LMS yang tidak ada (ULID, format lama, rantai p
 
 ## 5. Matriks HTTP sebelum dan sesudah
 
-Server uji `php -S` pada salinan kode di luar repo, DB sementara, fixture 11 transaksi, panggilan Midtrans keluar **dipalsukan** (mode `fake`) atau ditutup (mode `real` = Midtrans tidak terjangkau; tidak pernah menjangkau Midtrans sungguhan). Kueri dihitung per kasus pada tabel `transactions`/`transaction_codes` (tx) dan seluruhnya (total). Berkas mentah: `bukti-l17/matriks-webhook-sebelum.txt`, `matriks-webhook-sesudah.txt` (`CACHE_STORE=file`), `matriks-webhook-sesudah-cache-database.txt`.
+Server uji `php -S` pada salinan kode di luar repo, DB sementara, fixture 11 transaksi, panggilan Midtrans keluar **dipalsukan** (mode `fake`) atau ditutup (mode `real` = Midtrans tidak terjangkau; tidak pernah menjangkau Midtrans sungguhan). Kueri dihitung per kasus pada tabel `transactions`/`transaction_codes` (tx) dan seluruhnya (total). Berkas mentah: `bukti-l17/matriks-webhook-sebelum.txt`, `matriks-webhook-sesudah.txt` (`CACHE_STORE=file`), `matriks-webhook-sesudah-cache-database.txt`; **tabel berdampingan** sebelum dan sesudah per kasus: [`bukti-l17/matriks-webhook-sebelum-vs-sesudah.txt`](bukti-l17/matriks-webhook-sebelum-vs-sesudah.txt). Diukur ulang pada HEAD `7664e5c` (sesudah perbaikan tinjauan): dari 46 baris (23 kasus x 2 mode), 20 berubah dan 26 tidak berubah; pengukuran SEBELUM diulang pada salinan `df51886` dan **identik 34 dari 34** dengan pengukuran dasar.
 
 | Kasus (semua `order_id` dikirim sesuai pola Midtrans) | Sebelum | Sesudah |
 |---|---|---|
@@ -114,42 +114,54 @@ Server uji `php -S` pada salinan kode di luar repo, DB sementara, fixture 11 tra
 | ULID + spasi di ujung (k) | 403 | 403 |
 | 20x `order_id` bukan-LMS yang sama (h1, h2) | 404, 40 kueri tx, 20 WARNING | 200, **0 kueri tx**, **0 baris log tambahan** (penahan 1 jam) |
 | 20x ULID tidak ada yang sama (h3) | 40 kueri tx, 20 WARNING | sama (memang tidak ditahan: perlu diperhatikan) |
+| `TRX-` + 52 karakter lain (total 56, lebih dari 50), tidak ada, tanda tangan benar (m) | 404, 2 kueri tx, WARNING | **200 "Ignored"**, 0 kueri tx, **WARNING** (S19) |
+| Kode aktif **rantai promo** `TRX-<10 digit>-<n>-P<10 digit>` yang ada (n1) / yang tidak ada (n2) | Midtrans palsu: 200 `paid`, 10/45 kueri / 404, 2 kueri, WARNING | sama persis: 200 `paid`, 10/45 / 404, 2, WARNING (tidak diabaikan) |
+| `order_id` berbentuk **larik**, tanda tangan tidak cocok (o) | **500** "Server Error" (`Array to string conversion`), ERROR | **403**, 0 kueri (S3) |
+| Tanda tangan benar tetapi **tanpa field** `order_id` (p) | 404, 2 kueri tx | **200 "Ignored"**, 0 kueri tx (S16) |
+| Tanda tangan SALAH + `TRX-` 56 karakter (q) | 403, 0 kueri | 403, 0 kueri (tidak berubah) |
 | `CACHE_STORE=database`, bukan-LMS (a, b1, b2, i, j) | n/a | 0 kueri tx, **2 kueri total, keduanya ke tabel `cache`** |
 
 Penanda indikator tidak menambah kueri database (berkas): jumlah kueri sesudah sama dengan sebelum pada kasus yang diproses.
 
 ## 6. Rekonsiliasi: keluaran
 
-`bukti-l17/rekonsiliasi/` (fixture 11 transaksi dengan satu `lunas-cocok`, satu `lunas-selisih`, satu `lunas-ganda`, satu expire):
+`bukti-l17/rekonsiliasi/` (fixture 11 transaksi dengan satu `lunas-cocok`, satu `lunas-selisih`, satu `lunas-ganda` (dua baris kode), satu expire; Midtrans dipalsukan; `MAIL_MAILER=log`, `RECONCILE_NOTIFY_EMAIL` berisi alamat uji `.test`). Tiap berkas memuat perintah, kode keluar, jumlah kueri dan panggilan HTTP, keadaan DB sebelum dan sesudah, keluaran, baris log `midtrans.reconcile.*` yang baru, dan email yang terkirim (isi email peringatan dicetak sebagai teks; email jalur lunas D3 ke pembeli hanya ditulis ringkas dan alamatnya ditutup). Diukur ulang pada HEAD `7664e5c`.
 
 | Berkas | Perintah | Hasil |
 |---|---|---|
-| `rekon-b-exec.txt` | `--execute --yes --days=3 --limit=100 --ringkas` | `2026-12-26 17:24 WIB reconcile: diperiksa=12 lunas-cocok-diterapkan=1 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0`; 1 transaksi menjadi lunas, 1 enrollment |
-| `rekon-c-exec2.txt` | putaran kedua | tidak ada perubahan data, tidak ada email lagi |
-| `rekon-a-dry.txt` | tanpa `--execute` | `... lunas-cocok-belum-diterapkan=1 mode=dry-run`; DB tidak berubah |
-| `rekon-d-lengkap.txt` vs `rekon-sebelum-dry-bawaan.txt` | bawaan (tanpa `--ringkas`) | **keluaran identik byte demi byte** dengan sebelum L-17 |
+| `rekon-b-exec.txt` | `--execute --yes --days=3 --limit=100 --ringkas` (**argumen persis baris cron**, tanpa `--delay-ms`) | `2026-12-26 21:52 WIB reconcile: diperiksa=12 lunas-cocok-diterapkan=1 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0`; 1 transaksi menjadi lunas, 1 enrollment; **3 baris `WARNING`** (kode dan kategori saja) dan **1 email ringkas** (3 transaksi) ke alamat uji |
+| `rekon-c-exec2.txt` | putaran kedua | tidak ada perubahan data, **0 baris log, 0 email** (penahan harian) |
+| `rekon-c3-setelah-cache-clear.txt` | putaran ketiga sesudah `cache:clear` (langkah rilis) | 1 email lagi, hanya untuk `lunas-selisih` dan `lunas-ganda` (2 transaksi); `lunas-cocok-diterapkan` tidak muncul lagi: akibat `cache:clear` seperti di D5 |
+| `rekon-a-dry.txt` | tanpa `--execute` | `... lunas-cocok-belum-diterapkan=1 mode=dry-run`; DB tidak berubah; 0 log, 0 email |
+| `rekon-d-lengkap.txt` vs `rekon-sebelum-dry-bawaan.txt` | bawaan (tanpa `--ringkas`), dry-run | keluaran **identik byte demi byte** (md5 sama `0f5aca57...`) antara `df51886` dan HEAD |
+| `rekon-d2-exec-tanpa-ringkas.txt` vs `rekon-sebelum-exec-bawaan.txt` | bawaan `--execute --yes` tanpa `--ringkas`, alamat penerima terisi | keluaran **identik byte demi byte**; **0 peringatan, 0 email peringatan** (hanya email jalur lunas D3 ke pembeli, sama seperti sebelum L-17) (S10) |
+| `rekon-d3-tanpa-penerima.txt` | cron tanpa `RECONCILE_NOTIFY_EMAIL` dan `FMS_REVIEW_NOTIFY_EMAIL` | 3 baris `WARNING` tertulis, **0 email peringatan** |
 | `rekon-e-tanpa-yes.txt` | `--execute` tanpa `--yes` | ditolak, kode keluar 1, DB tidak berubah |
-| `rekon-f-real.txt` | Midtrans tidak terjangkau | `galat=5 dihentikan=galat-beruntun`, kode keluar 1 |
-| `rekon-h-limit.txt` | `--limit=3` | `terpotong=ya` |
+| `rekon-f-real.txt`, `rekon-g-real-dry.txt` | Midtrans tidak terjangkau | `galat=5 dihentikan=galat-beruntun`, kode keluar 1, DB tidak berubah; **tanpa** peringatan atau email (jejaknya hanya baris di `~/lms-reconcile.log`; lihat bagian 15.5, T1) |
+| `rekon-h-limit.txt`, `rekon-h2-limit-cron.txt` | `--limit=3` (dry-run; lalu mode cron dengan penerima) | `terpotong=ya`; mode cron: `WARNING` dan email untuk kategori `terpotong` dengan "kode" `--limit=3` |
+| `rekon-i-baris-cron-persis.txt` | baris cron persis dengan `/usr/bin/flock -n` dan `>> ~/lms-reconcile.log 2>&1` (HOME sementara) | putaran 1 dan 2 menambah satu baris tiap putaran; saat kunci dipegang proses lain putaran dilewati (kode keluar 1, log tidak bertambah); rotasi `tail -n 1000` memangkas 1202 baris menjadi 1000 |
+| `rekon-periksa-pii.txt` | pencarian nama, email, `user_id`, nominal, `Rp` | 12 bagian (baris ringkas, log, email peringatan) **0 temuan**; kontrol positif menemukan data pembeli di email jalur lunas D3 |
 
 Contoh persis pemilik (`diperiksa=5 ... tidak-ditemukan=4 galat=0`) dikunci di tes dengan waktu dibekukan.
 
 ## 7. Indikator di halaman Pembayaran: bukti
 
-`bukti-l17/indikator/` (tangkapan layar 1440x900, akun uji `.test`, Midtrans dipalsukan; langkah demi langkah di `skenario.json`, versi `CACHE_STORE=file` di `skenario-cache-file.json`):
+`bukti-l17/indikator/` (tangkapan layar JPEG kualitas 78 pada 1440x900 dan 390x844, akun uji dari seeder, Midtrans dipalsukan; langkah demi langkah di `skenario.json` untuk `CACHE_STORE=database` (seperti `.env.example`) dan `skenario-cache-file.json` untuk `file`; keduanya diukur ulang pada HEAD `7664e5c`, dan hasilnya sama di kedua store):
 
 | Langkah | Hasil |
 |---|---|
-| 1. Belum ada notifikasi | "Notifikasi Midtrans terakhir diterima: belum pernah" + kotak kuning dengan teks persis instruksi (`1-belum-pernah-1440x900.png`) |
+| 0. Sebelum L-17 (`df51886`) | halaman Pembayaran tanpa baris notifikasi dan tanpa kotak kuning (`01-sebelum-1440x900.jpg`, `01-sebelum-390x844.jpg`; `sebelum-akses.json`) |
+| 1. Belum ada notifikasi | "Notifikasi Midtrans terakhir diterima: belum pernah" + kotak kuning dengan teks persis instruksi (`02-sesudah-belum-pernah-1440x900.jpg`, `02-sesudah-belum-pernah-390x844.jpg`) |
 | 2. Test notification URL, pesanan website utama, tanda tangan salah, ULID yang tidak ada | 200, 200, 403, 404: penanda tetap kosong, tetap "belum pernah" |
-| 3. Notifikasi sah untuk transaksi LMS | 200 `paid`; "26 Des 2026 18:04 WIB (0 menit lalu)", kotak kuning hilang (`2-sesudah-notifikasi-sah-1440x900.png`) |
-| 4. `optimize:clear` (langkah rilis) | `Cache::forever` HILANG, **penanda berkas ADA**, halaman tetap menampilkan baris yang sama (`ukur-optimize-clear-cache-*.txt`); tabel `cache` 6 baris menjadi 0 |
-| 5. Penanda 10 hari lalu + transaksi lunas berbayar sesudahnya | "(10 hari lalu)" + kotak kuning (`4-lebih-dari-7-hari-1440x900.png`) |
-| 6. Penanda 3 hari lalu | tanpa kotak kuning |
-| 7. Berkas penanda dihapus | kembali "belum pernah" + kotak kuning (aman) |
-| 8. Instruktur dan peserta membuka `/admin/transactions` | 403, tanpa teks indikator |
+| 3. Notifikasi sah untuk transaksi LMS | 200 `paid`; "26 Des 2026 21:46 WIB (0 menit lalu)", kotak kuning hilang (`03-sesudah-notifikasi-sah-1440x900.jpg`, `03-sesudah-notifikasi-sah-390x844.jpg`) |
+| 4. `cache:clear` lalu `optimize:clear` (langkah rilis) | `Cache::forever` HILANG, **penanda berkas ADA** di kedua store (`ukur-optimize-clear-cache-database.txt`, `ukur-optimize-clear-cache-file.txt`); `CACHE_STORE=database`: tabel `cache` 6 baris menjadi 1 (yang tersisa hanya kunci bawaan aplikasi `notif_setting_reminder_send_time`, ditulis ulang saat aplikasi boot) |
+| 5. Sesudah 1 menit lebih | halaman tetap menampilkan baris yang sama, kini "(1 menit lalu)", tanpa kotak kuning (`03b-sesudah-optimize-clear-1440x900.jpg`) |
+| 6. Penanda 10 hari lalu + transaksi lunas berbayar sesudahnya | "(10 hari lalu)" + kotak kuning (`05-lebih-dari-7-hari-1440x900.jpg`) |
+| 7. Penanda 3 hari lalu | tanpa kotak kuning |
+| 8. Berkas penanda dihapus | kembali "belum pernah" + kotak kuning (gagal-aman) |
+| 9. Instruktur dan peserta | `/admin/transactions` dijawab 403 tanpa teks indikator; menu instruktur hanya "Dashboard, Kursus Saya, Pengaturan Profil" (`04a-instruktur-menu-tanpa-pembayaran-1440x900.jpg`, `04b-instruktur-403-1440x900.jpg`, `04b-instruktur-403-390x844.jpg`) |
 
-Kelas Tailwind kotak kuning dan baris kecil semuanya sudah ada di CSS hasil build (diverifikasi satu per satu dengan `grep` pada `public/build/assets/app-*.css`). Build percobaan di salinan HEAD menghasilkan `public/build` **identik** dengan yang di-commit (`bukti-l17/build-percobaan.txt`): **tanpa perubahan build**, jadi PR ini tidak ikut berebut berkas build dengan PR lain.
+Kelas Tailwind kotak kuning dan baris kecil semuanya sudah ada di CSS hasil build (diverifikasi satu per satu dengan `grep` pada `public/build/assets/app-*.css`). Build percobaan di salinan HEAD `7664e5c` (diulang sesudah perbaikan tinjauan Z1, `min-w-0 break-words`) menghasilkan `public/build` **identik** dengan yang di-commit (`bukti-l17/build-percobaan.txt`): **tanpa perubahan build**, jadi PR ini tidak ikut berebut berkas build dengan PR lain.
 
 ## 8. Membalik (rollback)
 
@@ -210,6 +222,8 @@ Catatan jujur tambahan: peringatan `lunas-cocok-diterapkan` tidak bisa dicoba ul
 | 3: tanpa migrasi, kode uang D3 tidak berubah, tes lama tidak berubah | `git diff --stat df51886...HEAD` (bagian 13); `git diff --name-status df51886...HEAD -- tests` hanya `A` |
 | 4.4: seluruh suite lulus di MySQL 8 | bagian 13 |
 
+Angka terukur per kriteria (pengukuran ulang dari HEAD, dengan tautan ke berkas bukti) ada di bagian 15.3.
+
 ## 13. Hasil uji dan diff
 
 Diff 0 byte terhadap `df51886`: `routes/`, `database/`, `composer.*`, `phpunit.xml`, `.github`, `public/build`, `CheckoutService.php`, `Enrollment.php`, FMS (`app/Services/Fms`, `config/fms.php`), `Kewenangan`, `Transaction::booted`. Perubahan konfigurasi: satu kunci kecil `RECONCILE_NOTIFY_EMAIL` (`config/services.php` dan `.env.example`, kosong).
@@ -265,3 +279,80 @@ Sesudah komit `680b9af` dilakukan tinjauan terpisah (tiga lensa: keselamatan uan
 6793 = 6561 tes lama (tidak ada yang diubah) + 232 tes baru (195 pada putaran pertama + 37 dari perbaikan tinjauan). Satu putaran penuh sebelumnya pada komit `50f8f18` juga 6793 lulus dan 0 gagal di kedua database; komit `4da8c94` hanya menyederhanakan satu kunci penahan (mutan setara, lihat di bawah), mengganti nama satu tes, dan mengubah teks bantuan serta dokumen, dan seluruh suite dijalankan ulang sesudahnya. Komit sesudah `4da8c94` hanya mengubah dokumen ini; tes dokumen dijalankan ulang sesudahnya.
 
 **Audit mutasi atas perbaikan** (26 mutan pada kode baru, di salinan di luar repo, satu perubahan per mutan, tes terkait di MariaDB): 25 dibunuh, 1 selamat. Yang selamat, W04 (penahan "mirip kode LMS" digabung dengan penahan "diabaikan"), adalah mutan **setara**: kunci memakai hash `order_id` dan satu `order_id` selalu jatuh ke satu kelas saja, sehingga dua prefiks kunci tidak pernah bertabrakan. Kodenya disederhanakan menjadi satu prefiks (komit `4da8c94`). Mutan yang dibunuh mencakup: cache `null`, penahan email tanpa penerima, galat email `DITERAPKAN`, pelepasan penahan saat email gagal, penggabungan penahan log dan email, peringatan penerima tidak sah (dibalik dan tanpa penahan harian), urutan selalu naik dan selalu turun, temuan terpotong dibuang atau dikirim di dry-run, subjek dan judul email terpotong, awalan log mentah atau tanpa daftar putih, level `info` untuk yang mirip, regex tanpa huruf kecil atau tanpa `bdl`, zona waktu (dibuang atau ke UTC), dua kelas `min-w-0 break-words`, dan Gate `keuangan.lihat`.
+
+## 15. Bukti ujung ke ujung dari HEAD (diukur ulang sesudah semua perbaikan tinjauan)
+
+Bukti di `docs/paket-e/bukti-l17/` pada putaran pertama (komit `fa2824d`) dibuat **sebelum** perbaikan tinjauan (bagian 14). Bagian ini dan seluruh berkas bukti diganti dengan pengukuran ulang dari HEAD `7664e5c` (kode yang sama dengan yang digabung; komit bukti hanya menyentuh dokumen dan berkas di `bukti-l17/`). Tiga tangkapan layar PNG lama di `indikator/` (masing-masing sekitar 200 kB) diganti JPEG kualitas 78 (tiap berkas kurang dari 110 kB; seluruh `bukti-l17/`, termasuk berkas teks dan dua PNG kecil di `tinjauan/`, kurang dari 1 MB).
+
+### 15.1 Cara bukti dibuat
+
+- Dua salinan di luar repo: `git archive` dari `df51886` (SEBELUM) dan `7664e5c` (SESUDAH), `vendor` hardlink, ditambah satu penyedia layanan probe (hanya di salinan; mencatat kueri DB, panggilan HTTP keluar, dan memalsukan API status Midtrans). Repo kerja tidak diubah selain dokumen dan `bukti-l17/`.
+- Server `php -S` (6 pekerja) pada `127.0.0.1:8248`, DB sementara `lms_u17_bukti` (MariaDB 10.11), fixture 11 transaksi (ditambah satu transaksi rantai promo untuk matriks webhook), `APP_DEBUG=false`, `LOG_LEVEL=debug`, kunci Midtrans uji acak. `HTTPS_PROXY` server dan CLI diarahkan ke port tertutup lokal: **tidak ada paket yang keluar dari sandbox dan Midtrans sungguhan tidak pernah dijangkau**; API status dipalsukan (mode `fake`) atau dibiarkan gagal sambung (mode `real`).
+- Notifikasi dihitung `signature_key = sha512(order_id + status_code + gross_amount + server_key)` oleh pengirim uji. Rekonsiliasi dijalankan lewat `php artisan` dengan `MAIL_MAILER=log` dan alamat penerima uji `peninjau-uji@contoh.test`; email dibaca dari log surat.
+- Tangkapan layar: Chromium (Playwright). Kredensial uji acak di luar repo; tidak ada data produksi.
+- Alat (skrip Node, PHP, dan bash) ada di luar repo dan tidak ikut PR; semua berkas bukti memuat perintah dan keadaan awalnya sendiri.
+
+### 15.2 Tangkapan layar halaman Pembayaran (admin)
+
+| | 1440x900 | 390x844 |
+|---|---|---|
+| Sebelum L-17 (tanpa indikator) | ![sebelum, 1440x900](bukti-l17/indikator/01-sebelum-1440x900.jpg) | ![sebelum, 390x844](bukti-l17/indikator/01-sebelum-390x844.jpg) |
+| Sesudah, belum pernah ada notifikasi (baris "belum pernah" + kotak kuning) | ![belum pernah, 1440x900](bukti-l17/indikator/02-sesudah-belum-pernah-1440x900.jpg) | ![belum pernah, 390x844](bukti-l17/indikator/02-sesudah-belum-pernah-390x844.jpg) |
+| Sesudah notifikasi sah (baris waktu WIB, tanpa kotak kuning) | ![notifikasi sah, 1440x900](bukti-l17/indikator/03-sesudah-notifikasi-sah-1440x900.jpg) | ![notifikasi sah, 390x844](bukti-l17/indikator/03-sesudah-notifikasi-sah-390x844.jpg) |
+| Instruktur: `/admin/transactions` dijawab 403 | ![instruktur 403, 1440x900](bukti-l17/indikator/04b-instruktur-403-1440x900.jpg) | ![instruktur 403, 390x844](bukti-l17/indikator/04b-instruktur-403-390x844.jpg) |
+
+Tambahan (1440x900): [menu instruktur tanpa "Pembayaran"](bukti-l17/indikator/04a-instruktur-menu-tanpa-pembayaran-1440x900.jpg), [sesudah `optimize:clear` dan lebih dari 1 menit (penanda tetap ada)](bukti-l17/indikator/03b-sesudah-optimize-clear-1440x900.jpg), [lebih dari 7 hari dan ada lunas sesudahnya (kotak kuning)](bukti-l17/indikator/05-lebih-dari-7-hari-1440x900.jpg). Kotak kuning di ponsel 390 px tidak meluap (perbaikan Z1; ukur sebelum dan sesudah di `bukti-l17/tinjauan/`).
+
+### 15.3 Kriteria instruksi (bagian 2 dan 4) dengan hasil terukur
+
+| Butir instruksi | Hasil terukur (HEAD `7664e5c`, sandbox) | Bukti |
+|---|---|---|
+| 2.1 Bukan milik LMS + tanda tangan benar = 200 `{"message":"Ignored: not an LMS order"}` | `payment_notif_test_...`, `ORD-2026-0001`, UUID, `order_id` kosong, tanpa field, huruf kecil, dan `TRX-` lebih dari 50 karakter: semuanya 200 "Ignored" (sebelumnya 404; kode huruf kecil waktu itu ditemukan lewat kolasi basis data dan berakhir 500 atau 503) | `matriks-webhook-sebelum-vs-sesudah.txt` (a, b1, b2, i, j, m, p) |
+| 2.1 Tanpa kueri ke tabel transaksi dan tanpa panggilan ke Midtrans | 0 kueri ke `transactions`/`transaction_codes`, 0 panggilan HTTP keluar. `CACHE_STORE=file`: 0 kueri DB sama sekali; `CACHE_STORE=database`: tepat 2 kueri, keduanya ke tabel `cache` (penahan) | `matriks-webhook-sesudah.txt`, `matriks-webhook-sesudah-cache-database.txt` |
+| 2.1 Log level `info`, tanpa data pribadi, maksimal satu baris per `order_id` per jam | 20 kiriman `order_id` yang sama: 1 baris di jam itu (h1, h2: 0 baris tambahan sesudah baris pertama kasus a dan b1). Audit: 12 baris log "diabaikan" tidak memuat `order_id` penuh, IP, nominal, atau payload; yang dicatat awalan daftar putih, panjang, dan 12 heks SHA-256. Yang berawalan `TRX-`/`BDL-` tetapi bukan pola LMS: WARNING (S19) | bagian audit di `matriks-webhook-sebelum-vs-sesudah.txt` |
+| 2.1 Kode LMS tidak ditemukan = 404 + `Log::warning` | ULID tidak ada (d): 404, 2 kueri tx, 1 WARNING; rantai promo tidak ada (n2): sama | idem (d, n2) |
+| 2.1 Tanda tangan salah = 403 untuk SEMUA `order_id` | `payment_notif_test_`, `ORD-`, ULID ada, `TRX-` 56 karakter, spasi di ujung, dan `order_id` berbentuk larik: 403, 0 kueri, 0 HTTP (larik sebelumnya 500) | idem (c1 sampai c3, k, o, q) |
+| 2.1 Perilaku lain tidak berubah (status otoritatif dari Midtrans, kode lama lewat `transaction_codes`, format lama, rantai promo, 500 tanpa pesan exception) | Mode `fake`: ULID, BDL, format lama, kode lama, rantai promo semuanya 200 `paid` dengan jumlah kueri sama persis (10/45, 10/54, 10/45, 13/48, 10/45); mode `real`: 500 "Internal error" sama. 26 dari 46 baris tidak berubah, 20 yang berubah semuanya kasus yang memang diubah: bukan-LMS, `order_id` kosong atau tanpa field, huruf kecil, lebih dari 50 karakter, atau larik | idem |
+| 2.2 `--ringkas` satu baris tanpa tabel dan tanpa email, nama, `user_id`; bawaan tidak berubah | Satu baris `2026-12-26 21:52 WIB reconcile: diperiksa=12 ... galat=0`; pemeriksaan data pribadi 12 bagian, 0 temuan; keluaran bawaan dry-run dan `--execute --yes` **identik byte demi byte** dengan `df51886` | `rekonsiliasi/rekon-b-exec.txt`, `rekon-d-lengkap.txt` vs `rekon-sebelum-dry-bawaan.txt`, `rekon-d2-exec-tanpa-ringkas.txt` vs `rekon-sebelum-exec-bawaan.txt`, `rekon-periksa-pii.txt` |
+| 2.2 `--execute --yes --ringkas` dengan satu `lunas-cocok`: menerapkan, `Log::warning`, satu email; jalan kedua tanpa email lagi | Putaran 1: 1 transaksi lunas, 1 enrollment, 3 `WARNING` (lunas-cocok-diterapkan, lunas-ganda, lunas-selisih; hanya kode dan kategori), **1 email** "Rekonsiliasi Midtrans: 3 transaksi perlu perhatian" ke alamat uji, isi hanya kode, kategori, label tetap, tautan. Putaran 2: 0 perubahan, 0 log, 0 email | `rekon-b-exec.txt`, `rekon-c-exec2.txt` |
+| 2.2 Tanpa `--execute`: tidak ada perubahan data | DB sebelum dan sesudah identik (checksum sama), 0 log, 0 email, baris berakhiran `mode=dry-run` | `rekon-a-dry.txt` |
+| 2.2 Alamat penerima: `FMS_REVIEW_NOTIFY_EMAIL` atau `RECONCILE_NOTIFY_EMAIL`, kosong = tanpa email | Terisi: 1 email; kosong: 3 `WARNING`, 0 email | `rekon-b-exec.txt`, `rekon-d3-tanpa-penerima.txt` |
+| 2.2 Baris cron didokumentasikan, belum dipasang, tanpa `schedule:run` | Baris persis dijalankan dengan `flock -n` dan `>> ~/lms-reconcile.log 2>&1`: log bertambah satu baris per putaran; kunci dipegang = putaran dilewati; rotasi `tail -n 1000` bekerja. `/usr/local/bin/ea-php82` diganti `php` sandbox | `rekonsiliasi/rekon-i-baris-cron-persis.txt`; tes `DokumenCronRekonsiliasiTest` |
+| 2.3 Notifikasi sah memperbarui waktu terakhir; baris "Notifikasi Midtrans terakhir diterima: {waktu WIB} ({x} menit lalu)" | "26 Des 2026 21:46 WIB (0 menit lalu)", sesudah lebih dari 1 menit "(1 menit lalu)" | `indikator/skenario.json` (langkah 5 dan 7), `03-*.jpg`, `03b-*.jpg` |
+| 2.3 Kotak kuning bila belum pernah atau lebih dari 7 hari padahal ada lunas sesudahnya, teks persis | Belum pernah: ada; 10 hari lalu + lunas sesudahnya: ada; 3 hari lalu: tidak; penanda dihapus: kembali ada. Teks sama persis dengan instruksi | `indikator/skenario.json`, `02-*.jpg`, `05-*.jpg` |
+| 2.3 Penyimpanan tahan `cache:clear` | `cache:clear` dan `optimize:clear`: `Cache::forever` hilang, **penanda berkas ada**, halaman tetap menampilkan waktunya, pada `CACHE_STORE=database` dan `file` | `indikator/ukur-optimize-clear-cache-*.txt` |
+| 2.3 Hanya admin (kewenangan L-13) | Admin 200; instruktur dan peserta `/admin/transactions` = 403 tanpa teks indikator; menu instruktur tanpa "Pembayaran" | `indikator/skenario.json` (langkah 11), `04a-*.jpg`, `04b-*.jpg`; tes Gate |
+| 2.4 Dokumentasi pengaturan dashboard Midtrans | `docs/ops/MIDTRANS-DASHBOARD.md` (dua alamat dipisah koma, Test notification URL, View notification history, langkah bila webhook mati); tidak bisa diuji terhadap dashboard sungguhan: **unverified** | `DokumenMidtransTest` |
+| 3 Tanpa migrasi, kode uang D3 tidak disentuh | `git diff --stat df51886 HEAD` untuk `routes`, `database`, `composer.*`, `phpunit.xml`, `.github`, `CheckoutService.php`, `Enrollment.php`, `app/Services/Fms`, `config/fms.php`, `public/build`: kosong. `Transaction.php` hanya menambah `LMS_CODE_PATTERN` dan `isLmsCode()` | perintah di bagian 13 |
+| 3 Tes lama tidak diubah | `git diff --name-status df51886 HEAD -- tests`: 9 baris, semuanya `A` | bagian 4 |
+| 3 `public/build` tidak berubah | `npm run build` pada salinan HEAD menghasilkan berkas identik dengan yang di-commit | `build-percobaan.txt` |
+| 4.1 sampai 4.3 Tes webhook, rekonsiliasi, indikator | Kelas tes baru di bagian 12; hasil suite penuh di bagian 13 dan 14 | bagian 12 sampai 14 |
+| 4.4 Seluruh suite lulus di MySQL 8, GitHub CI hijau | Suite penuh pada `4da8c94`: 6793 lulus, 0 gagal di MariaDB dan MySQL 8 (bagian 14); komit sesudahnya hanya mengubah dokumen dan bukti (hasil tes dokumen di 15.5). **GitHub CI: unverified** (PR belum dibuka) | bagian 14 |
+
+### 15.4 Hasil tes sesudah dokumen dan bukti diubah
+
+Dijalankan pada pohon kerja yang memuat komit bukti ini (PHP 8.3.6, DB dan storage terpisah, `env -i`):
+
+| Kelompok | MariaDB 10.11 | MySQL 8.0.46 |
+|---|---|---|
+| Tes dokumen: `DokumenMidtransTest`, `DokumenCronRekonsiliasiTest`, `FmsL7cDocsTest`, `FmsCronFlockDocsTest`, `FmsFollowUpDocsTest`, `TeksMasaAksesPenjagaTest` | 66 lulus (660 asersi), 0 gagal | 66 lulus (660 asersi), 0 gagal |
+| Kelas L-17 dan tes lama terkait: `WebhookBukanLmsTest`, `WebhookPenandaTest`, `IndikatorWebhookPembayaranTest`, `TransactionLmsCodeTest`, `ReconcileRingkasTest`, `ReconcilePeringatanTest`, `ReconcileTransactionsTest`, `DokumenMidtransTest`, `DokumenCronRekonsiliasiTest`, `PaymentFlowTest`, `OldTransactionCodeTest` | 341 lulus (9720 asersi), 0 gagal | 341 lulus (9720 asersi), 0 gagal |
+
+Suite penuh tidak dijalankan ulang: komit bukti hanya menyentuh dokumen dan berkas di `bukti-l17/` (tanpa PHP, Blade, konfigurasi, atau `public/build`); angka suite penuh tetap yang di bagian 14 (6793 lulus, 0 gagal di kedua database pada `4da8c94`).
+
+### 15.5 Catatan dan temuan dari pembuatan bukti
+
+Tidak ada cacat baru pada kode yang ditemukan. Catatan berikut tidak mengubah keputusan, tetapi pemilik perlu tahu:
+
+| ID | Catatan | Bukti dan tindak lanjut |
+|---|---|---|
+| T1 | Rekonsiliasi yang **berhenti** (`dihentikan=galat-beruntun` atau `dihentikan=rate-limit`, kode keluar 1) tidak menulis peringatan di log aplikasi dan tidak mengirim email: jejaknya hanya satu baris di `~/lms-reconcile.log`. Bila `MIDTRANS_SERVER_KEY` salah atau jaringan putus, jaring pengaman mati tanpa tanda kecuali ada yang membaca log cron. Sesuai instruksi (peringatan hanya untuk selisih, ganda, dan lunas-cocok yang diterapkan) dan sudah disebut di `CRON-CPANEL.md` bagian 14 ("galat terus-menerus atau `dihentikan=...`"). | `rekonsiliasi/rekon-f-real.txt`. Usul tindak lanjut (tidak dikerjakan): satu peringatan per hari bila `dihentikan` muncul. |
+| T2 | Tabel bawaan menulis "lunas-ganda : 2 transaksi" untuk satu transaksi dengan dua baris kode; angka di `--ringkas` (`lunas-ganda=2`) juga baris kode, sedangkan email menghitung transaksi ("3 transaksi" untuk 4 baris). Perilaku bawaan lama, tidak boleh diubah; bagian 14 `CRON-CPANEL.md` sudah menyebut "baris kode". | `rekonsiliasi/rekon-d-lengkap.txt`, `rekon-b-exec.txt` |
+| T3 | Berkas penanda ditulis dengan izin berkas `0644` di direktori `storage/app/private/midtrans` berizin `0700` (diukur; milik proses yang pertama menulis). Di cPanel web dan cron satu akun, jadi aman; bila direktori dibuat akun lain (mis. `root` lewat SSH), webhook tidak bisa menulis penanda: baris `midtrans.penanda_webhook_gagal` dan kotak kuning menetap (Z3). Izin di cPanel: **unverified**. | bagian 14, Z3; `MIDTRANS-DASHBOARD.md` bagian 5 |
+| T4 | Pada `CACHE_STORE=database`, tiap notifikasi bukan-LMS tetap membuat 1 sampai 2 kueri ke tabel `cache` (penahan satu baris per jam), bukan ke tabel transaksi. Memenuhi "tanpa kueri ke tabel transaksi", tetapi bukan nol kueri DB. | `matriks-webhook-sesudah-cache-database.txt` |
+| T5 | Notifikasi kode LMS yang tidak ada diulang Midtrans tanpa penahan: 20 kiriman = 20 `WARNING` dan 40 kueri (kasus h3). Disengaja (instruksi 2.1 butir 3), tetapi bila website utama kelak mengirim kode berawalan `TRX-`/`BDL-` huruf besar log akan banjir. | `matriks-webhook-sebelum-vs-sesudah.txt` (h3) |
+| T6 | Log `signature mismatch` (perilaku lama, tidak diubah) tetap memuat `order_id` mentah dan IP. Bila website utama memakai Server Key berbeda, setiap notifikasinya menghasilkan satu `WARNING` seperti itu dan jawaban 403 yang diulang Midtrans. | contoh baris di `matriks-webhook-sebelum-vs-sesudah.txt`; bagian 11 |
+
+### 15.6 Tidak diverifikasi (tetap)
+
+Midtrans sungguhan (Test notification URL, riwayat notifikasi, pengulangan, perlakuan dua alamat), cPanel (cron sungguhan, `/usr/bin/flock`, `/usr/local/bin/ea-php82`, izin tulis), PHP 8.2 produksi (sandbox 8.3.6), nilai `.env` produksi (`CACHE_STORE`, `APP_TIMEZONE`, `LOG_LEVEL`, `MAIL_MAILER`, `SESSION_DRIVER`), email SMTP sungguhan (diuji dengan mailer `log`), data produksi (bentuk kode transaksi: kueri bagian 10), dan GitHub CI.

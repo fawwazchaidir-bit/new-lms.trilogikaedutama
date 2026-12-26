@@ -1,8 +1,11 @@
 [
   {
     "langkah": "1. belum ada notifikasi sama sekali",
+    "status": 200,
     "baris": "Notifikasi Midtrans terakhir diterima: belum pernah",
     "kotak_kuning": true,
+    "teks_kotak": "LMS belum menerima notifikasi Midtrans. Periksa Payment notification URL di dashboard Midtrans (Settings → Payment → Notification URL) memuat https://lms.trilogikaedutama.id/api/midtrans/callback.",
+    "memuat_indikator": true,
     "penanda_berkas": null,
     "baris_tabel_cache": null
   },
@@ -44,8 +47,11 @@
   },
   {
     "langkah": "3. sesudah 2a-2d: penanda tetap kosong (bukan-LMS, 403, 404 tidak dihitung)",
+    "status": 200,
     "baris": "Notifikasi Midtrans terakhir diterima: belum pernah",
     "kotak_kuning": true,
+    "teks_kotak": "LMS belum menerima notifikasi Midtrans. Periksa Payment notification URL di dashboard Midtrans (Settings → Payment → Notification URL) memuat https://lms.trilogikaedutama.id/api/midtrans/callback.",
+    "memuat_indikator": true,
     "penanda_berkas": null,
     "baris_tabel_cache": null
   },
@@ -57,13 +63,16 @@
       "message": "OK",
       "result": "paid"
     },
-    "penanda_berkas": "2026-12-26T11:04:28+00:00"
+    "penanda_berkas": "2026-12-26T14:48:08+00:00"
   },
   {
     "langkah": "5. sesudah notifikasi sah",
-    "baris": "Notifikasi Midtrans terakhir diterima: 26 Des 2026 18:04 WIB (0 menit lalu)",
+    "status": 200,
+    "baris": "Notifikasi Midtrans terakhir diterima: 26 Des 2026 21:48 WIB (0 menit lalu)",
     "kotak_kuning": false,
-    "penanda_berkas": "2026-12-26T11:04:28+00:00",
+    "teks_kotak": null,
+    "memuat_indikator": true,
+    "penanda_berkas": "2026-12-26T14:48:08+00:00",
     "baris_tabel_cache": null
   },
   {
@@ -71,50 +80,68 @@
     "status": "paid"
   },
   {
-    "langkah": "6. sesudah optimize:clear (rilis)",
+    "langkah": "6. sesudah cache:clear dan optimize:clear (rilis)",
     "ukur": [
       "CACHE_STORE=file",
-      "sebelum        : Cache::forever=ADA penanda-berkas=ADA",
-      "cache:clear    : Cache::forever=HILANG penanda-berkas=ADA",
-      "optimize:clear : Cache::forever=HILANG penanda-berkas=ADA",
-      "isi penanda    : 2026-12-26T11:04:28+00:00"
+      "Cache::forever('midtrans.webhook.last_ok') ditulis (pembanding: contoh di instruksi)",
+      "sebelum        : Cache::forever=ADA penanda-berkas=ADA berkasCache=6",
+      "cache:clear    : Cache::forever=HILANG penanda-berkas=ADA berkasCache=1   (artisan: kode 0: INFO Application cache cleared successfully.)",
+      "Cache::forever('midtrans.webhook.last_ok') ditulis (pembanding: contoh di instruksi)",
+      "optimize:clear : Cache::forever=HILANG penanda-berkas=ADA berkasCache=1   (artisan: kode 0)",
+      "isi penanda    : 2026-12-26T14:48:08+00:00"
     ]
   },
   {
-    "langkah": "7. halaman Pembayaran sesudah optimize:clear: baris tetap ada",
-    "baris": "Notifikasi Midtrans terakhir diterima: 26 Des 2026 18:04 WIB (0 menit lalu)",
+    "langkah": "7. halaman Pembayaran sesudah optimize:clear (>= 1 menit sesudah notifikasi): baris tetap ada",
+    "status": 200,
+    "baris": "Notifikasi Midtrans terakhir diterima: 26 Des 2026 21:48 WIB (1 menit lalu)",
     "kotak_kuning": false,
-    "penanda_berkas": "2026-12-26T11:04:28+00:00",
+    "teks_kotak": null,
+    "memuat_indikator": true,
+    "penanda_berkas": "2026-12-26T14:48:08+00:00",
     "baris_tabel_cache": null
   },
   {
     "langkah": "8. penanda 10 hari lalu + ada transaksi lunas berbayar sesudahnya",
-    "baris": "Notifikasi Midtrans terakhir diterima: 16 Des 2026 18:04 WIB (10 hari lalu)",
+    "status": 200,
+    "baris": "Notifikasi Midtrans terakhir diterima: 16 Des 2026 21:49 WIB (10 hari lalu)",
     "kotak_kuning": true,
-    "penanda_berkas": "2026-12-16T11:04:30+00:00",
+    "teks_kotak": "LMS belum menerima notifikasi Midtrans. Periksa Payment notification URL di dashboard Midtrans (Settings → Payment → Notification URL) memuat https://lms.trilogikaedutama.id/api/midtrans/callback.",
+    "memuat_indikator": true,
+    "penanda_berkas": "2026-12-16T14:49:15+00:00",
     "baris_tabel_cache": null
   },
   {
     "langkah": "9. penanda 3 hari lalu: tanpa kotak kuning",
-    "baris": "Notifikasi Midtrans terakhir diterima: 23 Des 2026 18:04 WIB (3 hari lalu)",
+    "status": 200,
+    "baris": "Notifikasi Midtrans terakhir diterima: 23 Des 2026 21:49 WIB (3 hari lalu)",
     "kotak_kuning": false,
-    "penanda_berkas": "2026-12-23T11:04:31+00:00",
+    "teks_kotak": null,
+    "memuat_indikator": true,
+    "penanda_berkas": "2026-12-23T14:49:16+00:00",
     "baris_tabel_cache": null
   },
   {
-    "langkah": "10. berkas penanda dihapus: kembali \"belum pernah\"",
+    "langkah": "10. berkas penanda dihapus: kembali \"belum pernah\" + kotak kuning (gagal-aman)",
+    "status": 200,
     "baris": "Notifikasi Midtrans terakhir diterima: belum pernah",
     "kotak_kuning": true,
+    "teks_kotak": "LMS belum menerima notifikasi Midtrans. Periksa Payment notification URL di dashboard Midtrans (Settings → Payment → Notification URL) memuat https://lms.trilogikaedutama.id/api/midtrans/callback.",
+    "memuat_indikator": true,
     "penanda_berkas": null,
     "baris_tabel_cache": null
   },
   {
     "langkah": "11. akses peran lain ke /admin/transactions",
     "instruktur": {
+      "mendarat_di": "/admin/dashboard",
+      "menu_memuat_pembayaran": false,
       "status": 403,
       "memuat_indikator": false
     },
     "peserta": {
+      "mendarat_di": "/dashboard",
+      "menu_memuat_pembayaran": false,
       "status": 403,
       "memuat_indikator": false
     }

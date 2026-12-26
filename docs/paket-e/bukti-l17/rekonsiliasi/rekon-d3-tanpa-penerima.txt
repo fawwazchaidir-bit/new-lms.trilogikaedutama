@@ -1,0 +1,18 @@
+# rekon d3-tanpa-penerima | app=sesudah mode=fake cache=file | artisan transactions:reconcile --execute --yes --days=3 --limit=100 --delay-ms=0 --ringkas
+# env: MAIL_MAILER=log RECONCILE_NOTIFY_EMAIL=(kosong) FMS_REVIEW_NOTIFY_EMAIL=(kosong)
+# kode keluar: 0   waktu: 323 ms
+# probe: kueri total=59 per-verb={"select":51,"update":3,"insert":5} http_keluar=12 (gagal 0, jawaban {"200":6,"404":6})
+# DB sebelum: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
+# DB sesudah: pending=9 | paid=2 | codes_settled=	1 | enrollments=	1 | tx_checksum=	25660025587
+# DB berubah: YA
+# --- stdout ---
+2026-12-26 21:52 WIB reconcile: diperiksa=12 lunas-cocok-diterapkan=1 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0
+
+
+# --- log baru (midtrans.reconcile.*): 3 baris ---
+[2026-12-26 14:52:05] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"TRX-01MART6TEZC5RJP8BB6YTMG0MK","kategori":"lunas-cocok-diterapkan"} 
+[2026-12-26 14:52:05] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"TRX-01MART6TFPYDVPE6FPTBB5QTZ2","kategori":"lunas-ganda"} 
+[2026-12-26 14:52:05] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"TRX-01MART6TF6HGWQV28QEPPG7XFX","kategori":"lunas-selisih"} 
+# --- email terkirim (MAIL_MAILER=log): 2; dari peringatan rekonsiliasi: 0 ---
+## email 1 (jalur lunas D3, bukan peringatan): To: <alamat> | Subject: =?utf-8?Q?=E2=9C=85?= Bukti Pembayaran -
+## email 2 (jalur lunas D3, bukan peringatan): To: <alamat> | Subject: Selamat Bergabung di Kelas Advanced Excel for Business

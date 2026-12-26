@@ -1,5 +1,6 @@
-# rekon e-tanpa-yes | mode=fake | artisan transactions:reconcile --execute --days=3 --delay-ms=0 --ringkas
-# kode keluar: 1   waktu: 193 ms
+# rekon e-tanpa-yes | app=sesudah mode=fake cache=file | artisan transactions:reconcile --execute --days=3 --delay-ms=0 --ringkas
+# env: MAIL_MAILER=log RECONCILE_NOTIFY_EMAIL=peninjau-uji@contoh.test FMS_REVIEW_NOTIFY_EMAIL=(kosong)
+# kode keluar: 1   waktu: 233 ms
 # probe: kueri total=2 per-verb={"select":2} http_keluar=0 (gagal 0, jawaban {})
 # DB sebelum: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
 # DB sesudah: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
@@ -8,3 +9,6 @@
 --execute wajib disertai --yes (konfirmasi). Tidak ada yang dijalankan dan tidak ada data yang diubah.
 Jalankan dulu tanpa --execute untuk melihat hasilnya, periksa tabelnya, baru ulangi dengan: --execute --yes
 
+
+# --- log baru (midtrans.reconcile.*): 0 baris ---
+# --- email terkirim (MAIL_MAILER=log): 0; dari peringatan rekonsiliasi: 0 ---

@@ -1,9 +1,42 @@
-# rekon b-exec | mode=fake | artisan transactions:reconcile --execute --yes --days=3 --limit=100 --delay-ms=0 --ringkas
-# kode keluar: 0   waktu: 311 ms
+# rekon b-exec | app=sesudah mode=fake cache=file | artisan transactions:reconcile --execute --yes --days=3 --limit=100 --ringkas
+# env: MAIL_MAILER=log RECONCILE_NOTIFY_EMAIL=peninjau-uji@contoh.test FMS_REVIEW_NOTIFY_EMAIL=(kosong)
+# kode keluar: 0   waktu: 3099 ms
 # probe: kueri total=59 per-verb={"select":51,"update":3,"insert":5} http_keluar=12 (gagal 0, jawaban {"200":6,"404":6})
 # DB sebelum: pending=10 | paid=1 | codes_settled=	0 | enrollments=	0 | tx_checksum=	23714410022
 # DB sesudah: pending=9 | paid=2 | codes_settled=	1 | enrollments=	1 | tx_checksum=	25660025587
 # DB berubah: YA
 # --- stdout ---
-2026-12-26 17:24 WIB reconcile: diperiksa=12 lunas-cocok-diterapkan=1 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0
+2026-12-26 21:52 WIB reconcile: diperiksa=12 lunas-cocok-diterapkan=1 lunas-selisih=1 lunas-ganda=2 pending=1 ditutup=1 tidak-ditemukan=6 galat=0
 
+
+# --- log baru (midtrans.reconcile.*): 3 baris ---
+[2026-12-26 14:52:04] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"TRX-01MART6TEZC5RJP8BB6YTMG0MK","kategori":"lunas-cocok-diterapkan"} 
+[2026-12-26 14:52:04] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"TRX-01MART6TFPYDVPE6FPTBB5QTZ2","kategori":"lunas-ganda"} 
+[2026-12-26 14:52:04] local.WARNING: midtrans.reconcile.perlu_perhatian {"kode":"TRX-01MART6TF6HGWQV28QEPPG7XFX","kategori":"lunas-selisih"} 
+# --- email terkirim (MAIL_MAILER=log): 3; dari peringatan rekonsiliasi: 1 ---
+## email 1 (jalur lunas D3, bukan peringatan): To: <alamat> | Subject: =?utf-8?Q?=E2=9C=85?= Bukti Pembayaran -
+## email 2 (jalur lunas D3, bukan peringatan): To: <alamat> | Subject: Selamat Bergabung di Kelas Advanced Excel for Business
+## email 3 (PERINGATAN REKONSILIASI)
+To: peninjau-uji@contoh.test
+Subject: Rekonsiliasi Midtrans: 3 transaksi perlu perhatian
+--- isi (teks) ---
+Rekonsiliasi Midtrans perlu perhatian
+Laravel
+Sistem Manajemen Pembelajaran
+3 transaksi perlu perhatian
+Ditemukan oleh pemeriksaan otomatis terhadap Midtrans (jaring pengaman per jam). Peringatan yang sama untuk kode yang sama dikirim paling banyak sekali sehari.
+TRX-01MART6TEZC5RJP8BB6YTMG0MK
+Dilunasi oleh rekonsiliasi: notifikasi Midtrans untuk kode ini tidak sampai atau gagal diproses
+(lunas-cocok-diterapkan)
+TRX-01MART6TFPYDVPE6FPTBB5QTZ2
+Beberapa kode satu transaksi lunas (uang masuk dua kali): tinjau manual
+(lunas-ganda)
+TRX-01MART6TF6HGWQV28QEPPG7XFX
+Lunas di Midtrans, nominal berbeda dengan LMS: tinjau manual
+(lunas-selisih)
+Buka Pembayaran
+Cari kode di halaman itu untuk rincian dan tindakannya. Data pembeli sengaja tidak dimuat di email ini.
+Tautan: http://127.0.0.1:8248/admin/transactions
+Email ini dikirim otomatis ke alamat yang diatur di RECONCILE_NOTIFY_EMAIL (atau FMS_REVIEW_NOTIFY_EMAIL bila itu kosong). Kosongkan keduanya untuk mematikannya.
+Jika ada pertanyaan, hubungi kami di <alamat>
+© 2026 Laravel. Semua hak dilindungi.
