@@ -119,6 +119,21 @@ class DokumenMidtransTest extends TestCase
         $this->assertArrayHasKey('midtrans:check', Artisan::all());
     }
 
+    public function test_perbaikan_tinjauan_tertulis_log_mirip_kode_lms_izin_tulis_dan_zona_waktu(): void
+    {
+        $doc = $this->baca(self::DASHBOARD);
+
+        // R3: tidak ada karakter order_id di luar daftar putih yang dicatat; R2: yang mirip kode LMS dicatat WARNING.
+        $this->assertStringContainsString('tidak ada satu karakter pun dari `order_id` website utama yang dicatat', $doc);
+        $this->assertStringContainsString('order_id mirip kode LMS tetapi bentuknya tidak dikenal, diabaikan', $doc);
+        $this->assertStringContainsString('walau `LOG_LEVEL=warning`', $doc);
+        // Z3: izin tulis yang salah meniru webhook mati; Z2: zona waktu.
+        $this->assertStringContainsString('Izin tulis salah meniru webhook mati', $doc);
+        $this->assertStringContainsString('midtrans.penanda_webhook_gagal', $doc);
+        $this->assertStringContainsString('`APP_TIMEZONE`', $doc);
+        $this->assertStringContainsString('`CACHE_STORE` produksi', $doc);
+    }
+
     public function test_yang_belum_diverifikasi_ditandai_jujur_dan_tanpa_klaim_dasbor_terverifikasi(): void
     {
         $doc = $this->baca(self::DASHBOARD);

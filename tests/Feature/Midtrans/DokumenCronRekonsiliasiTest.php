@@ -114,6 +114,29 @@ class DokumenCronRekonsiliasiTest extends TestCase
         $this->assertStringContainsString('Yang lebih tua dari 3 hari tidak diperiksa cron', $bagian);
     }
 
+    public function test_perbaikan_tinjauan_tertulis_urutan_terpotong_cache_penerima_dan_email_gagal(): void
+    {
+        $bagian = $this->bagian14();
+
+        // R1 dan R-5: urutan terbaru dulu pada --ringkas, dan yang terpotong adalah yang TERTUA.
+        $this->assertStringContainsString('urut **terbaru dulu**', $bagian);
+        $this->assertStringContainsString('yang TERTUA (bukan yang terbaru) tidak diperiksa', $bagian);
+        // R-2: store cache harus persisten antar proses.
+        $this->assertStringContainsString('`CACHE_STORE` harus persisten antar proses', $bagian);
+        $this->assertStringContainsString('`array`', $bagian);
+        $this->assertStringContainsString('`null`', $bagian);
+        // R-4: satu alamat saja, nilai tidak sah dicatat.
+        $this->assertStringContainsString('hanya mendukung **SATU alamat**', $bagian);
+        $this->assertStringContainsString('midtrans.reconcile.penerima_tidak_sah', $bagian);
+        // R-3: penerima belum ada, dan email yang gagal untuk lunas-cocok-diterapkan.
+        $this->assertStringContainsString('isi alamat **sebelum** memasang cron', $bagian);
+        $this->assertStringContainsString('midtrans.reconcile.email_gagal_tidak_diulang', $bagian);
+
+        $env = (string) file_get_contents(base_path('.env.example'));
+        $this->assertStringContainsString('HANYA SATU alamat', $env);
+        $this->assertStringContainsString('CACHE_STORE harus database atau file', $env);
+    }
+
     public function test_bagian_14_tanpa_alamat_email_tanpa_rahasia_dan_tanpa_baris_cron_fms(): void
     {
         $bagian = $this->bagian14();
