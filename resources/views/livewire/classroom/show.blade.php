@@ -22,30 +22,52 @@
                      this.sidebarOpen = !this.isMobile;
                  }
              });
+         },
+         bukaMateri() {
+             if (!this.isMobile) return;
+             this.sidebarOpen = true;
+             this.$nextTick(() => this.gulirKeAktif());
+         },
+         tutupMateri() {
+             this.sidebarOpen = false;
+             // iOS tidak memfokuskan tombol saat disentuh, jadi fokus dikembalikan sendiri ke tombol Materi.
+             this.$nextTick(() => document.getElementById('tombol-materi')?.focus({ preventScroll: true }));
+         },
+         // Gulir daftar materi (bukan halaman) agar pelajaran aktif ada di tengah panel.
+         gulirKeAktif() {
+             const daftar = this.$refs.daftarMateri;
+             const aktif = daftar?.querySelector('[aria-current=page]');
+             if (!daftar || !aktif) return;
+             const d = daftar.getBoundingClientRect(), a = aktif.getBoundingClientRect();
+             daftar.scrollTop += (a.top - d.top) - (d.height - a.height) / 2;
          }
-     }" @materi-buka.window="if (isMobile) sidebarOpen = true"
+     }" @materi-buka.window="bukaMateri()" @keydown.escape.window="if (isMobile && sidebarOpen) tutupMateri()"
      x-effect="$dispatch('materi-status', isMobile && sidebarOpen)">
 
     <!-- Mobile Backdrop -->
-    <div x-show="isMobile && sidebarOpen" @click="sidebarOpen = false"
+    <div x-show="isMobile && sidebarOpen" @click="tutupMateri()"
         x-transition:enter="transition-opacity ease-linear duration-300" x-transition:enter-start="opacity-0"
         x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-linear duration-300"
         x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-        class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-40 lg:hidden" style="display: none;">
+        class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-40 touch-none lg:hidden" style="display: none;" aria-hidden="true">
     </div>
 
     <!-- Sidebar Container -->
-    <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-        class="fixed inset-y-0 left-0 z-50 w-80 lg:static lg:inset-auto lg:w-80 transition-transform duration-300 ease-in-out flex flex-col h-full">
+    {{-- L-16a: di bawah lg panel = dialog modal (fokus masuk dan terjebak, Escape menutup, gulir latar dikunci, latar aria-hidden);
+         tertutup = inert. Dari lg ke atas tidak ada perubahan: selalu terbuka, bukan dialog. --}}
+    <aside id="menu-materi" :class="sidebarOpen ? 'translate-x-0 max-lg:!translate-x-0' : '-translate-x-full lg:translate-x-0'"
+        :role="isMobile ? 'dialog' : null" :aria-modal="isMobile ? 'true' : null" :aria-label="isMobile ? 'Menu materi' : null"
+        :inert="isMobile && !sidebarOpen" x-trap.noscroll.inert="isMobile && sidebarOpen"
+        class="fixed inset-y-0 left-0 z-50 w-80 max-w-[calc(100%-2.5rem)] max-lg:-translate-x-full lg:max-w-none lg:static lg:inset-auto lg:w-80 transition-transform duration-300 ease-in-out flex flex-col h-full">
         <!-- The Card Itself -->
         <div class="h-full flex flex-col p-4 pl-[max(1rem,env(safe-area-inset-left))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:py-6 lg:pl-6 lg:pr-2">
             <div
                 class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 flex-1 flex flex-col overflow-hidden relative">
 
                 <!-- Mobile Close Button -->
-                <button @click="sidebarOpen = false"
-                    class="absolute right-1 top-4 lg:hidden text-gray-500 hover:text-gray-700 bg-gray-50 rounded-full p-1">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button type="button" @click="tutupMateri()" aria-label="Tutup menu materi"
+                    class="absolute right-2 top-3 z-10 lg:hidden inline-flex h-11 w-11 items-center justify-center text-gray-500 hover:text-gray-700 bg-gray-50 rounded-full">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
                         </path>
                     </svg>
@@ -53,7 +75,7 @@
 
                 <!-- Sidebar Content -->
                 <div class="p-5 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
-                    <h2 class="text-base font-bold text-gray-900 dark:text-white line-clamp-2 pr-6">{{ $course->title }}
+                    <h2 class="text-base font-bold text-gray-900 dark:text-white line-clamp-2 pr-12 lg:pr-6">{{ $course->title }}
                     </h2>
                     {{-- Paket E (E17): batas akses, dan Perpanjang Akses bila tinggal <= jendela perpanjangan. --}}
                     @if($accessUntil)
@@ -85,7 +107,7 @@
                         completed ({{ round($percent) }}%)</p>
                 </div>
 
-                <div class="flex-1 overflow-y-auto custom-scrollbar">
+                <div x-ref="daftarMateri" class="flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
                     <div class="px-2 py-4 space-y-4">
                         {{-- Pre-Test Section (above modules) --}}
                         @php
@@ -96,7 +118,7 @@
                                 <div class="px-3 pb-2">
                                     <p class="text-xs font-semibold text-blue-500 uppercase tracking-wider">Pre-Test</p>
                                 </div>
-                                <a href="{{ route('classroom.show', [$course->slug, 'pre-test']) }}"
+                                <a href="{{ route('classroom.show', [$course->slug, 'pre-test']) }}" @if($showPreTest) aria-current="page" @endif
                                     class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
                                                                                                            {{ $showPreTest ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                                     <div class="mt-0.5 flex-shrink-0">
@@ -162,7 +184,7 @@
                                         @endphp
 
                                         @if($isAccessible)
-                                            <a href="{{ route('classroom.show', [$course->slug, $lesson->slug]) }}"
+                                            <a href="{{ route('classroom.show', [$course->slug, $lesson->slug]) }}" @if($isActive) aria-current="page" @endif
                                                 class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group relative
                                                                                                                                                                 {{ $isActive ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
 
@@ -280,7 +302,7 @@
                                     </div>
 
                                     @if($canAccessPostTest)
-                                        <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}"
+                                        <a href="{{ route('classroom.show', [$course->slug, 'post-test']) }}" @if($showPostTest) aria-current="page" @endif
                                             class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
                                                                                                                                             {{ $showPostTest ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                                     @else
@@ -357,7 +379,7 @@
                             @php
                                 $userSubmission = $course->getSubmissionForUser(auth()->id());
                             @endphp
-                            <a href="{{ route('classroom.show', [$course->slug, 'final-assignment']) }}"
+                            <a href="{{ route('classroom.show', [$course->slug, 'final-assignment']) }}" @if($showSubmission) aria-current="page" @endif
                                 class="flex items-start gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors group
                                                                                                        {{ $showSubmission ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                                 <div class="mt-0.5 flex-shrink-0">
