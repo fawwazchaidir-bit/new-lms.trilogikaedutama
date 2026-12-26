@@ -91,6 +91,32 @@
         </div>
     </div>
 
+    {{-- L-15: video yang tayang di halaman program dan dari mana sumbernya. Dihitung di render() (pratinjauProgram), jadi ikut segar
+         setelah simpan/hapus/urut ulang pelajaran tanpa muat ulang halaman. role=status: perubahan dibacakan pembaca layar. --}}
+    <div data-sumber-pratinjau role="status"
+        @class(['rounded-2xl border px-5 py-4 text-sm', 'bg-emerald-50 border-emerald-200 text-emerald-900' => $pratinjau['sumber'], 'bg-gray-50 border-gray-200 text-gray-700' => ! $pratinjau['sumber']])>
+        @if ($pratinjau['sumber'])
+            <p data-sumber="{{ $pratinjau['sumber']['sumber'] }}">Video pratinjau di halaman program: <strong>{{ $pratinjau['sumber']['judul'] }}</strong>
+                (dari @if ($pratinjau['sumber']['sumber'] === 'perkenalan')<strong>Video perkenalan</strong>@else pelajaran <strong>{{ $pratinjau['sumber']['judul'] }}</strong>@endif)</p>
+        @else
+            <p data-sumber="kosong">Belum ada video pratinjau di halaman program. Tandai satu pelajaran <strong>video YouTube</strong> sebagai Pratinjau, atau isi Video perkenalan.</p>
+        @endif
+        @if ($pratinjau['introTidakSah'])
+            <p class="mt-1 text-xs text-amber-700" data-intro-tidak-sah>Video perkenalan terisi tetapi bukan tautan YouTube yang sah, jadi diabaikan.</p>
+        @endif
+        <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold">
+            @if ($course->status === 'published')
+                <a href="{{ route('courses.show', $course->slug) }}" target="_blank" rel="noopener" class="text-indigo-700 underline" data-lihat-halaman-program>Lihat halaman program</a>
+            @else
+                <span class="font-normal text-gray-500" data-kursus-draf>Kursus masih draf: halaman program belum bisa dibuka publik.</span>
+            @endif
+            {{-- Isi program khusus admin (kursus.ubah-halaman-program): instruktur pemilik melihat kotak ini tanpa tautan itu. --}}
+            @can('kursus.ubah-halaman-program', $course)
+                <a href="{{ route('admin.courses.edit', $course) }}#pc-video" class="text-indigo-700 underline" data-ubah-video-perkenalan>Ubah Video perkenalan</a>
+            @endcan
+        </p>
+    </div>
+
     <!-- Modules List -->
     @forelse($course->modules as $module)
         @php
@@ -269,6 +295,12 @@
                                                 </path>
                                             </svg>
                                             Preview
+                                        </span>
+                                    @endif
+                                    @if ($pratinjau['tayangLessonId'] !== null && $pratinjau['tayangLessonId'] === (int) $lesson->id)
+                                        <span data-tayang-di-program
+                                            class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-700">
+                                            Tayang di halaman program
                                         </span>
                                     @endif
                                 </div>
@@ -1045,6 +1077,21 @@
                                     <p class="text-xs text-gray-500">User yang belum mendaftar dapat melihat pelajaran ini
                                     </p>
                                 </div>
+                            </div>
+
+                            {{-- L-15: apa yang terjadi bila pelajaran ini dijadikan Pratinjau. Tampil hanya saat saklar menyala: saklar sengaja
+                                 TIDAK .live, jadi keadaannya dibaca di klien ($wire.lessonIsPreview). Kondisi lain dihitung server (pratinjauProgram). --}}
+                            <div class="space-y-2 -mt-2" x-data x-show="$wire.lessonIsPreview" x-cloak data-catatan-pratinjau>
+                                @if ($pratinjau['modal']['perkenalan'])
+                                    <p data-pratinjau-peringatan="perkenalan" class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">Video perkenalan sedang terisi, sehingga halaman program menampilkan video perkenalan, bukan pratinjau pelajaran ini. Pelajaran ini tetap bisa dibuka gratis oleh pengguna yang login.</p>
+                                @endif
+                                @if ($pratinjau['modal']['bukanYoutube'])
+                                    <p data-pratinjau-catatan="bukan-youtube" class="px-1 text-xs text-gray-500">Pelajaran ini bisa dibuka gratis, tetapi tidak tampil sebagai video di halaman program (hanya video YouTube yang bisa).</p>
+                                @endif
+                                {{-- Bila Video perkenalan menang, "pratinjau paling awal" tidak benar: yang tayang perkenalan (kotak kuning di atas). --}}
+                                @if ($pratinjau['modal']['lebihAwal'] !== null)
+                                    <p data-pratinjau-catatan="lebih-awal" class="px-1 text-xs text-gray-500">Halaman program menampilkan pratinjau paling awal: {{ $pratinjau['modal']['lebihAwal'] }}.</p>
+                                @endif
                             </div>
 
                             <!-- Paket E (E6): Bonus Toggle -->
