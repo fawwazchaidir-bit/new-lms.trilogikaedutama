@@ -8,6 +8,7 @@
 
     <title>@yield('title', config('app.name', 'LMS'))</title>
     @include('layouts.partials.identitas')
+    <noscript><style>#preloader { display: none; }</style></noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -32,6 +33,7 @@
             transition: all 0.6s ease-out;
             width: 100%;
             height: 100vh;
+            height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -70,8 +72,26 @@
 <body class="bg-gray-200">
     <!-- Preloader -->
     <div id="preloader"></div>
+    <script>
+        // Preloader (L-16c): hilang pada DOMContentLoaded atau paling lama 1,5 detik, TIDAK menunggu semua gambar (event load).
+        // Skrip ini sengaja ditaruh tepat sesudah #preloader: batas 1,5 detik mulai dihitung sebelum skrip/gambar lain diunduh.
+        (function () {
+            var preloader = document.getElementById('preloader');
+            if (!preloader) return;
+            var hidden = false;
+            var hide = function () {
+                if (hidden) return;
+                hidden = true;
+                preloader.style.pointerEvents = 'none'; // selama memudar jangan menahan sentuhan/klik
+                preloader.style.opacity = '0';
+                setTimeout(function () { preloader.remove(); }, 600); // tunggu transisi selesai
+            };
+            if (document.readyState !== 'loading') { hide(); } else { document.addEventListener('DOMContentLoaded', hide); }
+            setTimeout(hide, 1500);
+        })();
+    </script>
 
-    <div class="flex h-screen bg-gray-200" x-data="{ sidebarOpen: false }" x-cloak>
+    <div class="flex h-screen supports-[height:100dvh]:h-[100dvh] bg-gray-200" x-data="{ sidebarOpen: false }" x-cloak>
 
         <!-- Main Content -->
         <div class="flex-1 flex flex-col overflow-hidden">
@@ -151,18 +171,6 @@
                     }
                 });
             }, 0);
-        });
-
-        // Preloader Logic
-        window.addEventListener('load', function () {
-            const preloader = document.getElementById('preloader');
-            if (preloader) {
-                preloader.style.opacity = '0';
-                setTimeout(function () {
-                    preloader.style.display = 'none';
-                    preloader.remove();
-                }, 600); // Wait for transition to finish
-            }
         });
     </script>
     @stack('scripts')
