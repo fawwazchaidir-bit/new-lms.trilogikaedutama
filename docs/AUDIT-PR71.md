@@ -59,3 +59,10 @@ Tanggal: 26 Des 2026 · Head: `c2ffee5` · Sudah memuat `main` @ `df51886` · Sp
 - **Uji perangkat nyata** (spesifikasi §9.3): satu iPhone (Safari, iOS ≥ 16.4) dan satu Android kelas menengah (Chrome). Alurnya: masuk → video (termasuk diputar miring dan layar penuh) → menu materi → Pre-Test dan Post-Test berbatas waktu, dengan layar dikunci 1 menit di tengah tes → kirim.
 - Bila developer tidak punya perangkatnya, pemilik atau tim yang menguji sebelum rilis gabungan.
 - **Rilis:** timpa berkas build tanpa menghapus aset lama, dan rilis di luar jam ramai.
+
+## Keputusan pemilik dan merge (26 Des 2026)
+
+- Pemilik **menyetujui** S2 (aturan server dipertahankan: semua soal wajib dijawab selama waktu masih ada; saat waktu habis, terkirim otomatis), S6 (sementara, dinilai ulang saat uji HP nyata), S15, S1, S4, S8, dan S13. S9 dicatat untuk nanti.
+- MINOR 3 (cadangan `vh` untuk browser tanpa `dvh`) dimasukkan ke L-16c. MINOR 1, 2, dan 4 dikumpulkan untuk PR rapi-rapi.
+- #71 di-merge (`f24b4c5`). Tree `main` identik dengan head yang diuji (MySQL 8: 6.653 lulus).
+- **Uji HP nyata tetap wajib sebelum rilis gabungan.**
