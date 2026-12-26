@@ -360,6 +360,8 @@ async function suiteLayarPenuh(browser) {
   cek(S, 'tinggi tempat semula dijaga (halaman di belakang tidak melompat)', Math.abs(f.akarH - a0.h) < 2, `${f.akarH} vs ${a0.h}`);
   cek(S, 'kanvas SAMA (tidak dipindah atau dimuat ulang) dan halaman/zoom tetap', f.kanvasSama && k.hal === 1 && k.zoom === 1, `hal=${k.hal} zoom=${k.zoom}`);
   cek(S, 'gulir latar dikunci, header dan menu aria-hidden, fokus ke tombol Tutup', f.htmlOv === 'hidden' && f.ariaHidden >= 2 && /Tutup/.test(f.fokus), `html overflow=${f.htmlOv}, aria-hidden=${f.ariaHidden}, fokus=${f.fokus}`);
+  const dlg = await page.evaluate(() => { const v = document.querySelector('.pdf-viewer'); return [v.getAttribute('role'), v.getAttribute('aria-modal'), v.getAttribute('aria-label')]; });
+  cek(S, 'lapisan terbuka menjadi dialog modal berlabel', dlg.join('|') === 'dialog|true|Dokumen PDF, layar penuh', dlg.join('|'));
   cek(S, 'riwayat bertambah SATU entri berpenanda; petunjuk tampil di potret; bar di dasar tidak menempel; tombol Layar penuh tersembunyi', f.hist === len0 + 1 && f.state && f.state.pdfLayarPenuh && f.petunjuk === 'flex' && Math.round(f.barB) === 640 && f.bawahBar === 'static' && f.tombolLayar === 'none', `riwayat ${len0} -> ${f.hist}, petunjuk ${f.petunjuk}, bar bawah ${f.barB}, posisi bar ${f.bawahBar}`);
   // geser dan zoom di dalam lapisan; halaman di belakang tidak bergulir
   await sentuh.geser(250, 300, 100, 300); k = await diam(page);
@@ -373,6 +375,8 @@ async function suiteLayarPenuh(browser) {
   let s = await page.evaluate(() => ({ penanda: window.__penanda, url: location.pathname, sy: scrollY, htmlOv: getComputedStyle(document.documentElement).overflow, aria: document.querySelectorAll('header[aria-hidden=true],aside[aria-hidden=true]').length, fokus: document.activeElement && document.activeElement.getAttribute('aria-label'), kanvasSama: window.__kv === document.getElementById('pdf-canvas'), pos: getComputedStyle(document.querySelector('.pdf-viewer')).position, layar: window.Alpine.$data(document.querySelector('[x-data="pdfViewer()"]')).layarPenuh }));
   cek(S, 'history.back() menutup lapisan TANPA keluar dari kelas (dokumen, URL, kanvas sama; kunci gulir dan aria-hidden lepas)', !s.layar && s.penanda === 'sama' && /uji-b16a-pdf-30/.test(s.url) && s.htmlOv !== 'hidden' && s.aria === 0 && s.kanvasSama && s.pos !== 'fixed', JSON.stringify(s));
   cek(S, 'posisi gulir halaman kembali seperti saat dibuka; fokus kembali ke tombol Layar penuh', Math.abs(s.sy - a0.sy) < 3 && s.fokus === 'Layar penuh', `scrollY ${a0.sy} -> ${s.sy}, fokus=${s.fokus}`);
+  const tutup = await page.evaluate(() => { const v = document.querySelector('.pdf-viewer'); return [v.hasAttribute('role'), v.hasAttribute('aria-modal'), v.hasAttribute('aria-label')]; });
+  cek(S, 'sesudah ditutup lapisan tidak lagi berperan dialog (tanpa landmark baru)', tutup.join() === 'false,false,false', tutup.join());
 
   // Maju (Forward) ke entri yang masih membawa penanda pembukaan LAMA, buka lagi, lalu kembali: harus tetap menutup. Dengan penanda yang sama
   // di semua pembukaan, entri lama itu dikira milik lapisan baru dan tombol kembali tidak menutupnya.

@@ -375,6 +375,11 @@ class ViewerPdfHpStrukturTest extends TestCase
         $lapisan = $this->tagPembuka($html, 'x-ref="lapisan"');
         $this->assertStringContainsString('x-trap.noscroll.inert="layarPenuh"', $lapisan);
         $this->assertStringContainsString(":class=\"layarPenuh ? 'pdf-layar-penuh' : ''\"", $lapisan);
+        // Saat terbuka lapisan menjadi dialog modal berlabel (pembaca layar mengumumkannya); saat tertutup tanpa peran apa pun (tidak ada landmark baru).
+        $this->assertStringContainsString(":role=\"layarPenuh ? 'dialog' : null\"", $lapisan);
+        $this->assertStringContainsString(":aria-modal=\"layarPenuh ? 'true' : null\"", $lapisan);
+        $this->assertStringContainsString(":aria-label=\"layarPenuh ? 'Dokumen PDF, layar penuh' : null\"", $lapisan);
+        $this->assertStringNotContainsString(' role=', $lapisan, 'Peran dialog hanya saat lapisan terbuka.');
         $akar = $this->tagPembuka($html, 'x-data="pdfViewer()"');
         $this->assertStringContainsString(":style=\"layarPenuh ? { minHeight: tinggiAsal + 'px' } : null\"", $akar);
         $this->assertStringContainsString('@keydown.escape.window="tutupLayarPenuh()"', $akar);

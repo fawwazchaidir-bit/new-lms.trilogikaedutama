@@ -643,6 +643,7 @@
                                 :style="layarPenuh ? { minHeight: tinggiAsal + 'px' } : null"
                                 @contextmenu.prevent @keydown.escape.window="tutupLayarPenuh()">
                                 <div x-ref="lapisan" x-trap.noscroll.inert="layarPenuh" :class="layarPenuh ? 'pdf-layar-penuh' : ''"
+                                    :role="layarPenuh ? 'dialog' : null" :aria-modal="layarPenuh ? 'true' : null" :aria-label="layarPenuh ? 'Dokumen PDF, layar penuh' : null"
                                     class="pdf-viewer bg-white relative w-full max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:max-w-none max-lg:border-y max-lg:border-gray-200 lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-200 lg:overflow-hidden lg:h-[85vh]">
 
                                     <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
