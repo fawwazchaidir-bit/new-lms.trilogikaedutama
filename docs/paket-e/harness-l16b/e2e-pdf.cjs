@@ -3,7 +3,7 @@
 // HANYA untuk server lokal dengan database uji (APP_ENV=local). Kata sandi uji dibaca dari SANDI_UJI; tidak ada kata sandi di berkas ini.
 //
 //   node docs/paket-e/harness-l16b/e2e-pdf.cjs <BASE_URL> --urls /tmp/l16b-pdf-urls.json [--suite pdf,layar-penuh,desktop,shots]
-//        [--sizes 320x568,360x640] [--out <direktori>] [--verbose] [--cepat]
+//        [--sizes 320x568,360x640] [--out <direktori>] [--verbose] [--cepat] [--tanpaTunda]
 //
 // Suite:
 //   pdf          layar HP (320x568, 360x640, 390x844, 412x915, 640x360, 568x320): tinggi mengikuti dokumen, bar kontrol terlihat dan terjangkau
