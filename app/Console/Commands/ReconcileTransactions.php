@@ -27,6 +27,10 @@ use Illuminate\Console\Command;
  *
  * Batas: hanya kode yang tercatat sejak migrasi transaction_codes yang bisa diperiksa; kode yang sudah terganti
  * SEBELUM migrasi tidak tersimpan di mana pun (cek di dasbor Midtrans); keluaran selalu mengingatkan hal ini.
+ *
+ * L-17 (jaring pengaman per jam): --ringkas mengganti SELURUH keluaran bawaan (kepala, tabel, ringkasan, catatan) dengan
+ * SATU baris untuk log cron, tanpa email/nama/user_id/nominal. Tanpa --ringkas keluaran dan perilaku TIDAK berubah.
+ * Webhook adalah jalur utama; cron hanya jaring pengaman, dan memakai jalur idempoten yang sama (applyGatewayStatus).
  */
 class ReconcileTransactions extends Command
 {
@@ -39,6 +43,7 @@ class ReconcileTransactions extends Command
         {--delay-ms=250 : Jeda antar panggilan ke Midtrans (hindari rate limit)}
         {--timeout=10 : Batas waktu tiap panggilan ke Midtrans (detik)}
         {--max-errors=5 : Berhenti bila sekian panggilan gagal berturut-turut (biasanya kunci server/jaringan bermasalah)}
+        {--ringkas : Cetak SATU baris ringkasan tanpa tabel (untuk log cron per jam), bukan keluaran lengkap}
         {--active-only : Periksa HANYA kode aktif (bawaan: kode lama yang tercatat di transaction_codes dan belum diproses ikut diperiksa)}';
 
     protected $description = 'Bandingkan transaksi pending LMS dengan Midtrans (dry-run bawaan; --execute --yes menerapkan yang lunas dan cocok)';
@@ -64,8 +69,37 @@ class ReconcileTransactions extends Command
         self::LAINNYA => 'status lain (refund, chargeback, dll.)',
     ];
 
+    /**
+     * --ringkas: selama true, semua keluaran bawaan dibuang (satu-satunya yang tercetak adalah baris ringkasan di akhir).
+     * Sengaja bukan setVerbosity(QUIET): bila ada pengecualian di tengah jalan, galatnya tetap tercetak, dan tidak ada
+     * keadaan keluaran yang tertinggal di antara dua pemanggilan perintah pada proses yang sama.
+     */
+    private bool $senyap = false;
+
+    public function line($string, $style = null, $verbosity = null)
+    {
+        if (! $this->senyap) {
+            parent::line($string, $style, $verbosity);
+        }
+    }
+
+    public function newLine($count = 1)
+    {
+        if (! $this->senyap) {
+            parent::newLine($count);
+        }
+    }
+
+    public function table($headers, $rows, $tableStyle = 'default', array $columnStyles = [])
+    {
+        if (! $this->senyap) {
+            parent::table($headers, $rows, $tableStyle, $columnStyles);
+        }
+    }
+
     public function handle(CheckoutService $checkout): int
     {
+        $this->senyap = false;
         $execute = (bool) $this->option('execute');
 
         if ($execute && ! $this->option('yes')) {
@@ -91,6 +125,10 @@ class ReconcileTransactions extends Command
 
         $production = (bool) config('services.midtrans.is_production');
 
+        // Galat validasi di atas tetap tercetak walau --ringkas (cron harus melihat kenapa tidak jalan).
+        $ringkas = (bool) $this->option('ringkas');
+        $this->senyap = $ringkas;
+
         $this->info('Rekonsiliasi transaksi pending LMS dengan Midtrans');
         $this->line('Mode Midtrans : '.($production ? 'PRODUCTION (api.midtrans.com)' : 'SANDBOX (api.sandbox.midtrans.com)'));
         $this->line('Mode jalankan : '.($execute
@@ -115,6 +153,7 @@ class ReconcileTransactions extends Command
         $rows = [];
         $consecutiveErrors = 0;
         $abort = null;
+        $abortReason = null;
         $lastDoneId = $afterId;
         $calls = 0;
 
@@ -137,6 +176,7 @@ class ReconcileTransactions extends Command
 
                 if ($result['kind'] === 'rate_limited') {
                     $abort = 'Permintaan ke Midtrans dibatasi (HTTP 429, rate limit). Pemeriksaan dihentikan; tunggu beberapa menit atau naikkan --delay-ms, lalu lanjutkan.';
+                    $abortReason = 'rate-limit';
                     break 2;
                 }
 
@@ -145,6 +185,7 @@ class ReconcileTransactions extends Command
 
                 if ($consecutiveErrors >= $maxErrors) {
                     $abort = "Berhenti: {$maxErrors} panggilan gagal berturut-turut. Periksa kunci server Midtrans (MIDTRANS_SERVER_KEY, mode production/sandbox) dan koneksi internet server, lalu ulangi.";
+                    $abortReason = 'galat-beruntun';
                     $rows = array_merge($rows, $txRows);
                     break 2;
                 }
@@ -165,6 +206,13 @@ class ReconcileTransactions extends Command
         $applied = $execute ? $this->applyMatching($checkout, $rows) : null;
         $this->renderSummary($rows, $skippedFree, $batch->count(), $applied);
         $this->renderNotes($uncheckedOld);
+
+        if ($ringkas) {
+            $this->senyap = false;
+            $this->line($this->summaryLine($rows, $applied, $abortReason, $truncated, $execute));
+
+            return $abort !== null ? self::FAILURE : self::SUCCESS;
+        }
 
         if ($abort !== null) {
             $this->newLine();
@@ -346,10 +394,14 @@ class ReconcileTransactions extends Command
         $this->line('  - Kode yang sudah diganti (pasang/lepas promo) SEBELUM migrasi transaction_codes tidak tersimpan di mana pun, jadi tidak bisa ditanyakan di sini. Untuk transaksi pending yang pernah memakai promo, periksa juga dasbor Midtrans (Transactions, saring Settlement) bila hasilnya `tidak-ditemukan`.');
     }
 
-    /** @return array{paid: int, already: int, other: int} */
+    /**
+     * @return array{paid: int, already: int, other: int, flagged: int, applied_tx: list<int>, flagged_tx: list<int>}
+     *         flagged = lunas di Midtrans tetapi applyGatewayStatus menandai transaksinya (needs_review, duplicate_payment,
+     *         underpaid); tetap dihitung di other. applied_tx dan flagged_tx = id transaksi, untuk peringatan --ringkas.
+     */
     private function applyMatching(CheckoutService $checkout, array $rows): array
     {
-        $tally = ['paid' => 0, 'already' => 0, 'other' => 0];
+        $tally = ['paid' => 0, 'already' => 0, 'other' => 0, 'flagged' => 0, 'applied_tx' => [], 'flagged_tx' => []];
 
         foreach ($rows as $row) {
             if ($row['category'] !== self::COCOK) {
@@ -371,6 +423,13 @@ class ReconcileTransactions extends Command
                 'already_paid' => $tally['already']++,
                 default => $tally['other']++,
             };
+
+            if ($outcome === 'paid') {
+                $tally['applied_tx'][] = $row['tx_id'];
+            } elseif (in_array($outcome, ['needs_review', 'duplicate_payment', 'underpaid'], true)) {
+                $tally['flagged']++;
+                $tally['flagged_tx'][] = $row['tx_id'];
+            }
         }
 
         return $tally;
@@ -385,5 +444,59 @@ class ReconcileTransactions extends Command
     private function signed(int $cents): string
     {
         return $cents === 0 ? '0' : ($cents > 0 ? '+' : '-').$this->rupiah(abs($cents));
+    }
+
+    /**
+     * L-17: SATU baris untuk log cron. Hanya hitungan: tanpa kode, nama, email, user_id, ataupun nominal. Waktu WIB.
+     *
+     * Delapan hitungan pertama selalu ada dan urutannya tetap (contoh: `2026-12-26 10:23 WIB reconcile: diperiksa=5
+     * lunas-cocok-diterapkan=0 lunas-selisih=0 lunas-ganda=0 pending=0 ditutup=1 tidak-ditemukan=4 galat=0`). Jumlah
+     * kategori = diperiksa (satuannya baris kode, seperti "Diperiksa" di ringkasan bawaan; satu transaksi dengan kode
+     * lama bisa dua baris). Token tambahan hanya muncul bila perlu, supaya keadaan normal tidak berubah tetapi dry-run,
+     * batas --limit, dan pemeriksaan yang terhenti tidak tampak seperti "semua baik".
+     */
+    private function summaryLine(array $rows, ?array $applied, ?string $abortReason, bool $truncated, bool $execute): string
+    {
+        $count = fn (string $category): int => count(array_filter($rows, fn ($r) => $r['category'] === $category));
+        $paid = $applied['paid'] ?? 0;
+        $already = $applied['already'] ?? 0;
+        $flagged = $applied['flagged'] ?? 0;
+
+        $parts = [
+            'diperiksa='.count($rows),
+            'lunas-cocok-diterapkan='.$paid,
+            'lunas-selisih='.$count(self::SELISIH),
+            'lunas-ganda='.$count(self::GANDA),
+            'pending='.$count(self::MASIH_PENDING),
+            'ditutup='.$count(self::DITUTUP),
+            'tidak-ditemukan='.$count(self::TIDAK_DITEMUKAN),
+            'galat='.$count(self::GALAT),
+        ];
+
+        // Lunas-cocok yang tidak berakhir "diterapkan": webhook mendahului (sudah lunas), transaksi ditandai tinjauan,
+        // atau (dry-run / gagal) belum diterapkan.
+        if ($already > 0) {
+            $parts[] = 'lunas-cocok-sudah-lunas='.$already;
+        }
+        if ($flagged > 0) {
+            $parts[] = 'lunas-perlu-tinjauan='.$flagged;
+        }
+        if (($belum = $count(self::COCOK) - $paid - $already - $flagged) > 0) {
+            $parts[] = 'lunas-cocok-belum-diterapkan='.$belum;
+        }
+        if (($lain = $count(self::LAINNYA)) > 0) {
+            $parts[] = 'lainnya='.$lain;
+        }
+        if ($truncated) {
+            $parts[] = 'terpotong=ya';
+        }
+        if ($abortReason !== null) {
+            $parts[] = 'dihentikan='.$abortReason;
+        }
+        if (! $execute) {
+            $parts[] = 'mode=dry-run';
+        }
+
+        return now()->timezone(Transaction::REPORT_TIMEZONE)->format('Y-m-d H:i').' WIB reconcile: '.implode(' ', $parts);
     }
 }
