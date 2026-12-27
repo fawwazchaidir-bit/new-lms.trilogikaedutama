@@ -1,19 +1,22 @@
-# Suite penuh L-16b (php artisan test, tanpa saringan; DB dan storage milik sendiri; env -i)
-# Komit yang diuji: 9c63d48dbc2dc51afc7186b8df46772f0d3cb968 (komit sesudahnya hanya mengubah dokumen L16B dan berkas ini)
-MariaDB 10.11  : Tests: 6807 passed (69351 assertions)  Duration: 1042 dtk
-MySQL 8.0.46   : Tests: 6807 passed (69351 assertions)  Duration: 1274 dtk
+# Suite penuh L-16b sesudah tindak lanjut tinjauan (php artisan test, tanpa saringan; DB dan storage milik sendiri; env -i; dua DB bersamaan)
+# Komit yang diuji: 7151021c619d74255dd49a92b379a104d5eb2303 (komit sesudahnya hanya mengubah dokumen L16B dan berkas bukti ini)
+MariaDB 10.11  : Tests: 6816 passed (69450 assertions)  Duration: 1078 dtk
+MySQL 8.0.46   : Tests: 6816 passed (69450 assertions)  Duration: 1321 dtk
 
 # Rincian angka
 Baseline dasar 15fe595 (main f24b4c5 + 68 tes L-16c)      : 6721 lulus, 68487 asersi (terukur tahap baseline)
-Bagian A (ViewerPdfHpStrukturTest)                        : +20 tes, +381 asersi
-Bagian B (MateriTeksHpTest 12, UnggahTugasHarianTest 37,
-          UnggahTugasHpStrukturTest 13, CssBuildL16bTest 4): +66 tes, +483 asersi
-Jumlah                                                    : 6807 lulus, 69351 asersi (cocok persis di kedua DB)
+Tes baru L-16b sesudah tindak lanjut (5 berkas, semua baru):
+  ViewerPdfHpStrukturTest 21, MateriTeksHpTest 12,
+  UnggahTugasHarianTest 40, UnggahTugasHpStrukturTest 17,
+  CssBuildL16bTest 5                                      : +95 tes, +956 asersi (dijalankan sendiri)
+Jumlah                                                    : 6816 lulus; asersi 69443 bila dijumlahkan, 69450 terukur (selisih 7 asersi tidak dilacak;
+                                                            cocok persis di kedua DB)
+Sebelum tindak lanjut (komit c003129)                     : 6807 lulus, 69351 asersi (20 + 66 tes baru)
 
 # Catatan kejujuran
-- Satu percobaan MySQL 8 sebelumnya gagal 295 tes ("Table lms_test_b168g.roles doesn't exist"). Penyebabnya proses phpunit yatim dari run yang saya
-  hentikan dengan kill pada proses induk `php artisan test` (anak phpunit tetap berjalan dan menjalankan migrate:fresh pada DB yang sama dengan
-  run baru). Tidak ada hubungannya dengan kode; run diulang bersih (tidak ada proses lain pada DB itu) dan lulus.
-- Tes bagian B yang berjalan sebelum LocaleIndonesiaTest dalam satu proses sempat mencemari tampilan paginasi (status statis Livewire); diperbaiki
-  di tearDown UnggahTugasHarianTest (lihat dokumen L16B, bagian 5).
-- Pemeriksaan tambahan pada build akhir (harness Chromium): bagian A 262/262, bagian B 188/188, regresi L-16a 702/702.
+- Tes lama yang berubah: tidak ada (git diff --name-status 15fe595...HEAD -- tests hanya A).
+- Dua DB dijalankan bersamaan tetapi DB dan storage berbeda (lms_test_b16g / lms_test_b168g); tidak ada proses lain pada DB itu.
+- Pemeriksaan tambahan pada build akhir (harness Chromium, bukan bagian suite): bagian A 289/289, bagian B 227/227, regresi L-16a 702/702;
+  mutasi tindak lanjut: PHPUnit 36/36 mati, harness 15/15 mati (mutasi-tindaklanjut.txt).
+- LocaleIndonesiaTest "pagination navigation is indonesian" gagal bila tests/Feature/Kewenangan dijalankan lebih dulu dalam satu proses; terukur
+  di dasar 15fe595 DAN di cabang ini; urutan bawaan suite penuh tidak terpengaruh (S31).

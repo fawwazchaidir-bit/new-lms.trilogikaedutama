@@ -1,0 +1,59 @@
+# Uji mutasi TINDAK LANJUT L-16b (salinan aplikasi di luar repo; worktree tidak disentuh). Setiap mutan = satu perubahan kecil pada kode yang diperbaiki;
+# pengujian dianggap "mati" bila ada tes yang gagal. Dasar (tanpa mutan) lulus semua. Kode mutan: F* = perbaikan temuan, V*/X*/G* = mutan yang selamat pada audit mutasi.
+
+## A. PHPUnit (5 berkas tes L-16b, MariaDB 10.11): 36 dari 36 mutan mati; dasar 95 lulus (956 asersi)
+F1    mati  R1m: aturan margin tabel sesudah h2/h3/h4/hr dihapus  | Tests:    2 failed, 15 passed (114 assertions)
+F2a   mati  R1m: aturan tabel anak pertama artikel dihapus  | Tests:    2 failed, 15 passed (116 assertions)
+F2b   mati  R1m: aturan tabel anak terakhir artikel dihapus  | Tests:    2 failed, 15 passed (118 assertions)
+F2c   mati  R1m: aturan margin bocor ke HP (dipindah keluar media lg)  | Tests:    2 failed, 15 passed (112 assertions)
+F3    mati  R2m: td/th kembali mewarisi overflow-wrap (aturan normal dihapus)  | Tests:    2 failed, 15 passed (121 assertions)
+F4    mati  R1v: penjaga sedangMenutup dilepas dari tutupLayarPenuh  | Tests:    1 failed, 20 passed (394 assertions)
+F5    mati  R1v: penanda sedangMenutup tidak dipasang  | Tests:    1 failed, 20 passed (395 assertions)
+F5b   mati  R1v: cadangan timerTutup dihapus  | Tests:    1 failed, 20 passed (397 assertions)
+F6    mati  R3v: Previous/Next kembali max-sm saja  | Tests:    1 failed, 20 passed (377 assertions)
+F7    mati  R3v: zoom tablet 44 px dilepas  | Tests:    1 failed, 25 passed (446 assertions)
+F8    mati  RI-1: penjaga unggahan berjalan dilepas  | Tests:    1 failed, 16 passed (163 assertions)
+F8b   mati  RI-1: pesan sibuk tidak ditampilkan  | Tests:    1 failed, 16 passed (167 assertions)
+F9    mati  RI-2: pengawas macet tidak dijalankan saat mulai  | Tests:    1 failed, 16 passed (171 assertions)
+F9b   mati  RI-2: pengawas tidak disetel ulang oleh kemajuan  | Tests:    1 failed, 16 passed (165 assertions)
+F9c   mati  RI-2: ambang macet 25 dtk menjadi 25 menit  | Tests:    1 failed, 16 passed (163 assertions)
+F10   mati  RI-6: pratinjau rusak tidak dibuang  | Tests:    1 failed, 16 passed (162 assertions)
+F10b  mati  RI-6: pemantau putusan server dilepas dari x-init  | Tests:    1 failed, 16 passed (163 assertions)
+F10c  mati  RI-6: status hijau tidak bergantung putusan server  | Tests:    1 failed, 16 passed (166 assertions)
+F11   mati  RI-8: batas nama berkas dilepas  | Tests:    1 failed, 16 passed (169 assertions)
+F11b  mati  RI-8: nama dihitung dalam huruf, bukan byte  | Tests:    1 failed, 16 passed (169 assertions)
+F12   mati  RI-5: aturan berkas 0 byte dilepas  | Tests:    1 failed, 39 passed (232 assertions)
+F13   mati  RI-11: pesan jenis kembali ke versi lama  | Tests:    15 failed, 25 passed (205 assertions)
+F14   mati  R4: input unggah tanpa nama aksesibel  | Tests:    1 failed, 16 passed (166 assertions)
+F14b  mati  R4: zona unggah tanpa cincin fokus  | Tests:    1 failed, 21 passed (221 assertions)
+F15   mati  R5: status hijau kembali emerald-600  | Tests:    1 failed, 21 passed (224 assertions)
+F15b  mati  R5: teks bantu HP kembali gray-400  | Tests:    1 failed, 21 passed (221 assertions)
+V11   mati  viewer: atas dokumen tidak digulir sesudah pindah halaman  | Tests:    1 failed, 20 passed (393 assertions)
+V13   mati  viewer: popstate tidak menutup lapisan  | Tests:    1 failed, 20 passed (390 assertions)
+V15   mati  viewer: selesaiTutup tidak menurunkan layarPenuh  | Tests:    1 failed, 20 passed (391 assertions)
+V16   mati  viewer: syarat MAX_PIXELS dimatikan  | Tests:    1 failed, 20 passed (378 assertions)
+V23   mati  viewer: jangkar zoom tidak diterapkan  | Tests:    1 failed, 20 passed (388 assertions)
+V23b  mati  viewer: jangkar cubit tidak dikirim  | Tests:    1 failed, 20 passed (391 assertions)
+X1    mati  komponen: HEIC hanya dikenali dari nama  | Tests:    1 failed, 16 passed (168 assertions)
+X2    mati  Show: downloadSubmission tanpa cek isEnrolled  | Tests:    1 failed, 39 passed (239 assertions)
+G09   mati  komponen: batas bawaan 100 MB, bukan 10 MB  | Tests:    1 failed, 16 passed (168 assertions)
+G11b  mati  zona unggah: tinggi dipotong (max-h-10)  | Tests:    1 failed, 16 passed (169 assertions)
+
+## B. Harness Chromium terhadap salinan bermutan (server port 8252): 15 dari 15 mutan mati (pemeriksaan harness yang gagal = pemeriksaan yang menjaga perilaku itu)
+H1   mati  tutup beruntun: penjaga sedangMenutup dilepas  | hasil ['19', '2']  | [layar-penuh 360x640] klik dua kali pada tombol Tutup: lapisan tertutup dan TETAP di halaman kelas (tidak mundur dua entri riwayat sampai /dashboard)  | null | url http://127.0.0.1:8252/dashboard
+H2   mati  jangkar zoom tidak diterapkan  | hasil ['40', '2']  | [pdf 360x640] jangkar zoom: titik dokumen di bawah jari tetap di tempatnya sesudah ketuk dua kali (selisih <= 6 px)  | zoom=2 selisih=(280, 224) px di (288, 301)
+H3   mati  tombol bar tablet kembali < 44 px  | hasil ['4', '1']  | [tablet 768x1024] lima tombol bar terjangkau dan SEMUA >= 44 x 44 px (Previous, Next, Zoom Out, Zoom In, Layar penuh)  | Previous:121x40 Zoom Out:44x44 Zoom In:44x44 Layar penuh:44x44 Next:91x44
+H4   mati  kanvas tidak dilindungi wire:ignore (akar dan kontainer)  | hasil ['40', '1']  | [pdf 360x640] sesudah pembaruan Livewire kanvas tidak direset: bitmap tetap besar (> 300 px), gaya inline utuh, dan masih berisi tulisan  | {"w":300,"h":150,"cssW":"","gelap":464}
+H5   mati  klik kanan pada dokumen diizinkan  | hasil ['40', '1']  | [pdf 360x640] klik kanan (contextmenu) pada dokumen dicegah (larangan lama tetap)
+H6   mati  margin tabel sesudah h2/h3/h4/hr dihapus  | hasil ['20', '3']  | [struktur] [struktur 1440x900] tabel sesudah h2/h3/h4/hr: margin-top 0 seperti sebelum pembungkus ada (aturan `h3 + *` typography), jarak = margin-bawah judul  | [["h2","32px",32,32],["h3","32px",32,16],["h4","
+H7   mati  margin tabel anak pertama/terakhir dihapus  | hasil ['20', '3']  | [struktur] [struktur 1440x900] tabel anak pertama artikel: margin-atas 0; anak terakhir: margin-bawah 0 (aturan `> :first-child` dan `> :last-child`)  | {"pertama":"32px","terakhir":"32px"}
+H8   mati  sel tabel mewarisi overflow-wrap anywhere  | hasil ['19', '4']  | [struktur] [struktur 320x568] tabel 8 kolom di dalam blockquote dan butir daftar: sel TIDAK mewarisi overflow-wrap: anywhere (leluhur memakainya)  | [{"dalam":"blockquote","sw":220,"cw":220,"tw":220,"tdW":21,"o
+H9   mati  unggahan berjalan: berkas lain diterima  | hasil ['63', '2']  | [tugas] [tugas 390x844] mengganti berkas saat unggahan berjalan: kartu tetap berkas pertama, pesan "masih berjalan", tanpa unggahan kedua, input dikosongkan, Kirim nonaktif  | {"nama":"foto-6mb.jpg","galat":[],
+H10  mati  pengawas macet tidak dijalankan  | hasil ['64', '1']  | [tugas] [tugas 390x844] putus koneksi: sesudah 25 detik tanpa kemajuan tampil pesan "tampak macet" (role=alert) dan Batalkan masih ada  | {"galat":[],"ev":"start"}
+H11  mati  nama berkas panjang tidak dibatasi  | hasil ['63', '2']  | [tugas] [tugas 390x844] nama 174 karakter: ditolak di browser ("terlalu panjang"), tanpa permintaan unggah, input kosong  | {"galat":[],"unggah":1}
+H12  mati  HEIC hanya dikenali dari nama  | hasil ['64', '1']  | [tugas] [tugas 390x844] IMG_0001.jpg bertipe image/heic: ditolak DI BROWSER dengan pesan HEIC, tanpa permintaan unggah  | {"galat":[],"unggah":1}
+H13  mati  pemantau putusan server dan pratinjau rusak dilepas  | hasil ['62', '3']  | [tugas] [tugas 390x844] shell-samaran.jpg: sesudah ditolak server kartu menyatakan ditolak (bukan "siap dikirim") dan tanpa pratinjau rusak  | {"info":"1 KB • siap dikirim","pratinjau":{"nw":0,"nh":0,"w":64}}
+H14  mati  pratinjau tidak dicabut saat diganti  | hasil ['64', '1']  | [tugas] [tugas 390x844] memilih berkas lain sesudah selesai mengganti kartu dan MENCABUT URL pratinjau lama (revokeObjectURL >= 1)  | nama=foto.png dicabut=0
+H15  mati  input unggah tanpa nama aksesibel  | hasil ['64', '1']  | [tugas] [tugas 390x844] input unggah bernama aksesibel "Pilih berkas tugas" dan zona menampilkan cincin fokus saat input difokus  | {"nama":null,"ring":"rgb(255, 255, 255) 0px 0px 0px 0px, rgb(99, 102, 241) 0px
+
+## C. Dasar harness pada salinan tak bermutan: e2e-pdf --suite layar-penuh = 25 lulus, 0 gagal; e2e-pdf --suite pdf --sizes 360x640 --cepat = 40 lulus, 0 gagal; e2e-pdf --suite tablet = 4 lulus, 0 gagal; e2e --suite struktur = 23 lulus, 0 gagal; e2e --suite tugas --sizes 390x844 = 65 lulus, 0 gagal

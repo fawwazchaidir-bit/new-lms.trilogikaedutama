@@ -1,4 +1,4 @@
-# Harness L-16b bagian A (e2e-pdf.cjs) pada build akhir: 262/262 lulus. Per suite: pdf 205/205, pdf1 2/2, layar-penuh 22/22, desktop 33/33
+# Harness L-16b bagian A (e2e-pdf.cjs) pada build akhir tindak lanjut: 289/289 lulus, 0 gagal. Per suite: pdf 227/227, layar-penuh 25/25, tablet 4/4, desktop 33/33
 LULUS [pdf 320x568] pointer: coarse = true (emulasi sentuh)
 LULUS [pdf 320x568] halaman tidak bergeser saat PDF selesai dimuat: CLS <= 0,02 (tempat A4 dipesan; tanpa itu 0,38)  | CLS 0.0002
 LULUS [pdf 320x568] tinggi mengikuti dokumen: tidak ada gulir bertingkat di dalam kartu  | kontainer 445/445, area gulir vertikal: []
@@ -29,8 +29,12 @@ LULUS [pdf 320x568] zoom kecil: tempat yang dipesan dilepas, kontainer = kanvas 
 LULUS [pdf 320x568] ketuk dua kali pada 100% -> 200%  | zoom=2
 LULUS [pdf 320x568] ketuk dua kali pada 200% -> 100%  | zoom=1
 LULUS [pdf 320x568] dua ketukan terpisah > 350 ms BUKAN ketuk dua kali  | zoom=1
+LULUS [pdf 320x568] jangkar zoom: titik dokumen di bawah jari tetap di tempatnya sesudah ketuk dua kali (selisih <= 6 px)  | zoom=2 selisih=(0, 0) px di (256, 267)
+LULUS [pdf 320x568] jangkar zoom: titik dokumen di bawah jari tetap di tempatnya sesudah cubit (selisih <= 6 px)  | zoom=1.5 selisih=(0, 0) px di (256, 267)
+LULUS [pdf 320x568] klik kanan (contextmenu) pada dokumen dicegah (larangan lama tetap)
 LULUS [pdf 320x568] tombol Zoom In lalu Zoom Out kembali ke 100%  | 1.25 -> 1
 LULUS [pdf 320x568] pembaruan Livewire: simpul akar dan kanvas sama, halaman dan zoom tetap  | {"kanvas":true,"akar":true,"hal":1,"zoom":1}
+LULUS [pdf 320x568] sesudah pembaruan Livewire kanvas tidak direset: bitmap tetap besar (> 300 px), gaya inline utuh, dan masih berisi tulisan  | {"w":608,"h":859,"cssW":"304px","gelap":340}
 LULUS [pdf 320x568] zoom 300%: kanvas <= MAX_PIXELS (16 MP) dan zoom benar-benar 300%  | 4.70 MP, rasio 2.00
 LULUS [pdf 320x568] tanpa galat JS baru
 LULUS [pdf 360x640] pointer: coarse = true (emulasi sentuh)
@@ -63,10 +67,14 @@ LULUS [pdf 360x640] zoom kecil: tempat yang dipesan dilepas, kontainer = kanvas 
 LULUS [pdf 360x640] ketuk dua kali pada 100% -> 200%  | zoom=2
 LULUS [pdf 360x640] ketuk dua kali pada 200% -> 100%  | zoom=1
 LULUS [pdf 360x640] dua ketukan terpisah > 350 ms BUKAN ketuk dua kali  | zoom=1
+LULUS [pdf 360x640] jangkar zoom: titik dokumen di bawah jari tetap di tempatnya sesudah ketuk dua kali (selisih <= 6 px)  | zoom=2 selisih=(0, 0) px di (288, 301)
+LULUS [pdf 360x640] jangkar zoom: titik dokumen di bawah jari tetap di tempatnya sesudah cubit (selisih <= 6 px)  | zoom=1.5 selisih=(0, 0) px di (288, 301)
+LULUS [pdf 360x640] klik kanan (contextmenu) pada dokumen dicegah (larangan lama tetap)
 LULUS [pdf 360x640] tombol Zoom In lalu Zoom Out kembali ke 100%  | 1.25 -> 1
 LULUS [pdf 360x640] pembaruan Livewire: simpul akar dan kanvas sama, halaman dan zoom tetap  | {"kanvas":true,"akar":true,"hal":1,"zoom":1}
+LULUS [pdf 360x640] sesudah pembaruan Livewire kanvas tidak direset: bitmap tetap besar (> 300 px), gaya inline utuh, dan masih berisi tulisan  | {"w":688,"h":973,"cssW":"344px","gelap":428}
 LULUS [pdf 360x640] zoom 300%: kanvas <= MAX_PIXELS (16 MP) dan zoom benar-benar 300%  | 6.02 MP, rasio 2.00
-LULUS [pdf 360x640] 30 halaman terbaca hanya dengan geser kiri (29 geser)  | halaman 30 dalam 9.3 dtk
+LULUS [pdf 360x640] 30 halaman terbaca hanya dengan geser kiri (29 geser)  | halaman 30 dalam 9.2 dtk
 LULUS [pdf 360x640] geser kiri di halaman terakhir tidak melewati batas  | hal=30
 LULUS [pdf 360x640] geser kanan 29 kali kembali ke halaman 1  | hal=1
 LULUS [pdf 360x640] tanpa galat JS baru
@@ -99,8 +107,12 @@ LULUS [pdf 390x844] zoom kecil: tempat yang dipesan dilepas, kontainer = kanvas 
 LULUS [pdf 390x844] ketuk dua kali pada 100% -> 200%  | zoom=2
 LULUS [pdf 390x844] ketuk dua kali pada 200% -> 100%  | zoom=1
 LULUS [pdf 390x844] dua ketukan terpisah > 350 ms BUKAN ketuk dua kali  | zoom=1
+LULUS [pdf 390x844] jangkar zoom: titik dokumen di bawah jari tetap di tempatnya sesudah ketuk dua kali (selisih <= 6 px)  | zoom=2 selisih=(0, 0) px di (312, 397)
+LULUS [pdf 390x844] jangkar zoom: titik dokumen di bawah jari tetap di tempatnya sesudah cubit (selisih <= 6 px)  | zoom=1.5 selisih=(0, 0) px di (312, 397)
+LULUS [pdf 390x844] klik kanan (contextmenu) pada dokumen dicegah (larangan lama tetap)
 LULUS [pdf 390x844] tombol Zoom In lalu Zoom Out kembali ke 100%  | 1.25 -> 1
 LULUS [pdf 390x844] pembaruan Livewire: simpul akar dan kanvas sama, halaman dan zoom tetap  | {"kanvas":true,"akar":true,"hal":1,"zoom":1}
+LULUS [pdf 390x844] sesudah pembaruan Livewire kanvas tidak direset: bitmap tetap besar (> 300 px), gaya inline utuh, dan masih berisi tulisan  | {"w":1122,"h":1586,"cssW":"374px","gelap":944}
 LULUS [pdf 390x844] zoom 300%: kanvas <= MAX_PIXELS (16 MP) dan zoom benar-benar 300%  | 15.99 MP, rasio 3.00
 LULUS [pdf 390x844] tanpa galat JS baru
 LULUS [pdf 412x915] pointer: coarse = true (emulasi sentuh)
@@ -132,8 +144,12 @@ LULUS [pdf 412x915] zoom kecil: tempat yang dipesan dilepas, kontainer = kanvas 
 LULUS [pdf 412x915] ketuk dua kali pada 100% -> 200%  | zoom=2
 LULUS [pdf 412x915] ketuk dua kali pada 200% -> 100%  | zoom=1
 LULUS [pdf 412x915] dua ketukan terpisah > 350 ms BUKAN ketuk dua kali  | zoom=1
+LULUS [pdf 412x915] jangkar zoom: titik dokumen di bawah jari tetap di tempatnya sesudah ketuk dua kali (selisih <= 6 px)  | zoom=2 selisih=(0, 0) px di (330, 430)
+LULUS [pdf 412x915] jangkar zoom: titik dokumen di bawah jari tetap di tempatnya sesudah cubit (selisih <= 6 px)  | zoom=1.5 selisih=(0, 0) px di (330, 430)
+LULUS [pdf 412x915] klik kanan (contextmenu) pada dokumen dicegah (larangan lama tetap)
 LULUS [pdf 412x915] tombol Zoom In lalu Zoom Out kembali ke 100%  | 1.25 -> 1
 LULUS [pdf 412x915] pembaruan Livewire: simpul akar dan kanvas sama, halaman dan zoom tetap  | {"kanvas":true,"akar":true,"hal":1,"zoom":1}
+LULUS [pdf 412x915] sesudah pembaruan Livewire kanvas tidak direset: bitmap tetap besar (> 300 px), gaya inline utuh, dan masih berisi tulisan  | {"w":1039,"h":1470,"cssW":"396px","gelap":855}
 LULUS [pdf 412x915] zoom 300%: kanvas <= MAX_PIXELS (16 MP) dan zoom benar-benar 300%  | 13.75 MP, rasio 2.62
 LULUS [pdf 412x915] tanpa galat JS baru
 LULUS [pdf 640x360] pointer: coarse = true (emulasi sentuh)
@@ -166,8 +182,10 @@ LULUS [pdf 640x360] zoom kecil: tempat yang dipesan dilepas, kontainer = kanvas 
 LULUS [pdf 640x360] ketuk dua kali pada 100% -> 200%  | zoom=2
 LULUS [pdf 640x360] ketuk dua kali pada 200% -> 100%  | zoom=1
 LULUS [pdf 640x360] dua ketukan terpisah > 350 ms BUKAN ketuk dua kali  | zoom=1
+LULUS [pdf 640x360] klik kanan (contextmenu) pada dokumen dicegah (larangan lama tetap)
 LULUS [pdf 640x360] tombol Zoom In lalu Zoom Out kembali ke 100%  | 1.25 -> 1
 LULUS [pdf 640x360] pembaruan Livewire: simpul akar dan kanvas sama, halaman dan zoom tetap  | {"kanvas":true,"akar":true,"hal":1,"zoom":1}
+LULUS [pdf 640x360] sesudah pembaruan Livewire kanvas tidak direset: bitmap tetap besar (> 300 px), gaya inline utuh, dan masih berisi tulisan  | {"w":1248,"h":1765,"cssW":"624px","gelap":1183}
 LULUS [pdf 640x360] zoom 300%: kanvas <= MAX_PIXELS (16 MP) dan zoom benar-benar 300%  | 15.99 MP, rasio 1.80
 LULUS [pdf 640x360] tanpa galat JS baru
 LULUS [pdf 568x320] pointer: coarse = true (emulasi sentuh)
@@ -200,8 +218,10 @@ LULUS [pdf 568x320] zoom kecil: tempat yang dipesan dilepas, kontainer = kanvas 
 LULUS [pdf 568x320] ketuk dua kali pada 100% -> 200%  | zoom=2
 LULUS [pdf 568x320] ketuk dua kali pada 200% -> 100%  | zoom=1
 LULUS [pdf 568x320] dua ketukan terpisah > 350 ms BUKAN ketuk dua kali  | zoom=1
+LULUS [pdf 568x320] klik kanan (contextmenu) pada dokumen dicegah (larangan lama tetap)
 LULUS [pdf 568x320] tombol Zoom In lalu Zoom Out kembali ke 100%  | 1.25 -> 1
 LULUS [pdf 568x320] pembaruan Livewire: simpul akar dan kanvas sama, halaman dan zoom tetap  | {"kanvas":true,"akar":true,"hal":1,"zoom":1}
+LULUS [pdf 568x320] sesudah pembaruan Livewire kanvas tidak direset: bitmap tetap besar (> 300 px), gaya inline utuh, dan masih berisi tulisan  | {"w":1104,"h":1561,"cssW":"552px","gelap":969}
 LULUS [pdf 568x320] zoom 300%: kanvas <= MAX_PIXELS (16 MP) dan zoom benar-benar 300%  | 15.51 MP, rasio 2.00
 LULUS [pdf 568x320] tanpa galat JS baru
 LULUS [pdf1 360x640] dokumen 1 halaman: geser tidak melewati batas; bar PDF tidak menyentuh bar pelajaran  | hal=1/1, bar PDF bawah 575.0 <= bar pelajaran 575.0
@@ -214,20 +234,27 @@ LULUS [layar-penuh 360x640] lapisan terbuka menjadi dialog modal berlabel  | dia
 LULUS [layar-penuh 360x640] riwayat bertambah SATU entri berpenanda; petunjuk tampil di potret; bar di dasar tidak menempel; tombol Layar penuh tersembunyi  | riwayat 2 -> 3, petunjuk flex, bar bawah 640, posisi bar static
 LULUS [layar-penuh 360x640] geser kiri di lapisan penuh -> halaman 2; halaman di belakang tidak bergulir  | hal=2 scrollY 80 -> 80
 LULUS [layar-penuh 360x640] ketuk dua kali di lapisan penuh -> 200%; halaman di belakang tetap  | zoom=2 scrollY=80
-LULUS [layar-penuh 360x640] history.back() menutup lapisan TANPA keluar dari kelas (dokumen, URL, kanvas sama; kunci gulir dan aria-hidden lepas)  | {"penanda":"sama","url":"/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman","sy":80,"htmlOv":"visi...
+LULUS [layar-penuh 360x640] history.back() menutup lapisan TANPA keluar dari kelas (dokumen, URL, kanvas sama; kunci gulir dan aria-hidden lepas)  | {"penanda":"sama","url":"/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman","sy":80,"htmlOv":"visible","aria":0,"fokus":"Layar penuh","kanvasSama":true,"pos":"relative","layar":false}
 LULUS [layar-penuh 360x640] posisi gulir halaman kembali seperti saat dibuka; fokus kembali ke tombol Layar penuh  | scrollY 80 -> 80, fokus=Layar penuh
 LULUS [layar-penuh 360x640] sesudah ditutup lapisan tidak lagi berperan dialog (tanpa landmark baru)  | false,false,false
-LULUS [layar-penuh 360x640] tombol Maju ke entri lama tidak membuka lapisan sendiri  | {"layar":false,"state":{"pdfLayarPenuh":"1798315788644dgfgck"}}
+LULUS [layar-penuh 360x640] tombol Maju ke entri lama tidak membuka lapisan sendiri  | {"layar":false,"state":{"pdfLayarPenuh":"1798332024227fqolad"}}
 LULUS [layar-penuh 360x640] maju, buka lagi, lalu kembali: lapisan baru tetap tertutup oleh tombol kembali (penanda unik per pembukaan)  | layarPenuh=false
-LULUS [layar-penuh 360x640] tombol kembali peramban sungguhan (page.goBack) menutup lapisan dan tetap di halaman kelas  | http://127.0.0.1:8252/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman
+LULUS [layar-penuh 360x640] tombol kembali peramban sungguhan (page.goBack) menutup lapisan dan tetap di halaman kelas  | http://127.0.0.1:8251/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman
 LULUS [layar-penuh 360x640] tiga kali buka lalu tutup dengan tombol X tidak menumpuk entri riwayat  | 4 -> 4
 LULUS [layar-penuh 360x640] Escape menutup lapisan dan fokus kembali ke tombol Layar penuh  | {"layar":false,"fokus":"Layar penuh"}
+LULUS [layar-penuh 360x640] klik dua kali pada tombol Tutup: lapisan tertutup dan TETAP di halaman kelas (tidak mundur dua entri riwayat sampai /dashboard)  | {"url":"/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman","layar":false,"penanda":"bersih"} | url http://127.0.0.1:8251/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman
+LULUS [layar-penuh 360x640] tiga Escape sinkron: lapisan tertutup dan TETAP di halaman kelas (tidak mundur dua entri riwayat sampai /dashboard)  | {"url":"/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman","layar":false,"penanda":"bersih"} | url http://127.0.0.1:8251/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman
+LULUS [layar-penuh 360x640] tiga klik X sinkron lewat DOM: lapisan tertutup dan TETAP di halaman kelas (tidak mundur dua entri riwayat sampai /dashboard)  | {"url":"/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman","layar":false,"penanda":"bersih"} | url http://127.0.0.1:8251/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman
 LULUS [layar-penuh 360x640] diputar ke miring saat terbuka: render ulang lebih lebar, kontainer menggulir sendiri, bar di dasar, petunjuk hilang  | bitmap 688 -> 1248; kontainer 898/307; bar bawah 360; petunjuk none
 LULUS [layar-penuh 360x640] inset aman: padding bawah bar >= 34 px, tombol Tutup dan atas dokumen di bawah poni (>= 47 px)  | {"barPad":34,"tutupTop":47,"kontPad":47}
 LULUS [layar-penuh 360x640] muat ulang saat terbuka: lapisan tertutup dan penanda riwayat basi dibuang  | {"state":null,"layar":false}
 LULUS [layar-penuh 360x640] sesudah muat ulang: buka lalu tutup X bekerja normal
 LULUS [layar-penuh 360x640] pembaruan Livewire saat lapisan terbuka: kanvas sama, lapisan tetap fixed di DOM, tinggi tempat tetap dijaga  | {"layar":true,"sama":true,"pos":"fixed","minTinggi":"557px"}
 LULUS [layar-penuh 360x640] tanpa galat JS baru
+LULUS [tablet 768x1024] layar sentuh (pointer: coarse), bar kontrol menempel (tata letak HP) dan Hand Tool disembunyikan  | coarse=true bar=sticky hand=none
+LULUS [tablet 768x1024] lima tombol bar terjangkau dan SEMUA >= 44 x 44 px (Previous, Next, Zoom Out, Zoom In, Layar penuh)  | Previous:121x44 Zoom Out:44x44 Zoom In:44x44 Layar penuh:44x44 Next:91x44
+LULUS [tablet 768x1024] dokumen tidak bergeser ke samping  | scrollWidth 768 <= 768
+LULUS [tablet 768x1024] tanpa galat JS baru
 LULUS [desktop 1440x900] pergeseran tata letak saat dimuat tidak memburuk dibanding kode dasar (<= 0,14; pra-ada, tidak diubah)  | CLS 0.1287
 LULUS [desktop 1440x900] tinggi viewer tetap 85vh  | 765.0 px dari 765.0 (85% x 900)
 LULUS [desktop 1440x900] kontainer menggulir sendiri (kotak 85vh seperti semula)  | isi 1408 > kotak 703.0 (viewer 765.0 - bingkai 2 - bar 60)
