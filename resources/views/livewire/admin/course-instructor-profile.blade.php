@@ -36,7 +36,7 @@
                     <img src="{{ $photoUrl }}" alt="" class="h-16 w-16 rounded-full object-cover border border-gray-200">
                     <button type="button" wire:click="removePhoto" class="{{ $btnSm }}">Hapus foto</button>
                 @endif
-                <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="text-xs">
+                <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="text-xs max-lg:w-full max-lg:min-w-0">
                 <span class="text-xs text-gray-500">jpg/png/webp, maks 1 MB. Gunakan foto yang sudah dapat izin tampil.</span>
                 @error('photo') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
             </div>

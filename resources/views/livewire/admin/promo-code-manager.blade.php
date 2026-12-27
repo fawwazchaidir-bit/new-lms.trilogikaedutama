@@ -1,6 +1,6 @@
 <div class="py-6">
     <!-- Header -->
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex items-center justify-between mb-8 max-lg:flex-wrap max-lg:gap-3">
         <div>
             <h1 class="text-base font-bold text-gray-900">Manajemen Kode Promo</h1>
             <p class="text-gray-500 text-sm mt-1">Kelola kode promo dan voucher diskon</p>
@@ -28,7 +28,7 @@
     <!-- Filters -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-6">
         <div class="p-5 flex flex-wrap gap-4 items-center">
-            <div class="relative flex-1 min-w-[280px]">
+            <div class="relative flex-1 min-w-[min(280px,100%)]">
                 <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
@@ -55,7 +55,7 @@
             <table class="w-full">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100">
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Kode</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-gray-50">Kode</th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama</th>
                         <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Diskon</th>
                         <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Pemakaian</th>
@@ -67,7 +67,7 @@
                 <tbody class="divide-y divide-gray-50">
                     @forelse($promoCodes as $promo)
                         <tr wire:key="promo-{{ $promo->id }}" class="hover:bg-gray-50/50 transition-colors duration-150">
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-white">
                                 <span class="font-mono font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg text-sm">{{ $promo->code }}</span>
                             </td>
                             <td class="px-6 py-4">
@@ -164,8 +164,8 @@
         <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; display: flex !important; align-items: center; justify-content: center; overflow-y: auto;">
             <div wire:click="closeModal()" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 40;"></div>
 
-            <div style="position: relative; z-index: 9999; width: 100%; max-width: 640px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-                <div class="bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[640px] m-5 max-h-[90vh] overflow-y-auto modal-hp">
+                <div class="bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
                             {{ $promoId ? 'Edit Kode Promo' : 'Buat Kode Promo Baru' }}
@@ -337,7 +337,7 @@
                         </div>
 
                         <!-- Footer -->
-                        <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                        <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
                                 Batal

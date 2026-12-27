@@ -19,7 +19,7 @@
     @endif
 
     <!-- Header -->
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col max-lg:gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <a href="{{ route('admin.courses.index') }}"
                 class="inline-flex items-center text-primary mb-4 hover:underline">
@@ -32,7 +32,7 @@
             <h1 class="text-base font-bold text-gray-900">Kurikulum Kursus</h1>
             <p class="text-gray-500 text-sm mt-1">Atur kursus Anda ke dalam modul dan pelajaran</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex max-lg:flex-wrap items-center gap-2">
             <!-- Pre-Test Button -->
             <a href="{{ route('admin.courses.pre-test', $course) }}"
                 class="inline-flex items-center px-4 py-2.5 bg-blue-500 text-white font-semibold rounded-lg shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 transition-all text-sm">
@@ -133,14 +133,14 @@
             class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <!-- Module Header -->
             <div class="bg-gradient-to-r from-slate-50 to-gray-50 px-5 py-4 border-b border-gray-100">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-4">
+                <div class="flex items-center justify-between max-lg:flex-wrap max-lg:gap-2">
+                    <div class="flex items-center gap-4 max-lg:min-w-0">
                         <div
-                            class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                            class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20 max-lg:flex-shrink-0">
                             <span class="text-white font-bold">{{ $loop->iteration }}</span>
                         </div>
-                        <div>
-                            <h3 class="font-bold text-gray-900 text-lg">{{ $module->title }}</h3>
+                        <div class="max-lg:min-w-0">
+                            <h3 class="font-bold text-gray-900 text-lg max-lg:break-words">{{ $module->title }}</h3>
                             @if($qc['aktif'] > 0)
                                 <a href="{{ $postTestUrl }}" data-modul-dipakai
                                     class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100 text-amber-700 hover:underline"
@@ -158,7 +158,7 @@
                     </div>
                     <div class="flex items-center gap-1">
                         <button wire:click="openModuleModal({{ $module->id }})"
-                            class="w-10 h-10 flex items-center justify-center rounded-xl text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all"
+                            class="w-10 h-10 flex items-center justify-center rounded-xl text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all max-lg:w-11 max-lg:h-11"
                             title="Edit Modul">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -175,7 +175,7 @@
                             @else
                                 wire:click="deleteModule({{ $module->id }})" wire:confirm="{{ $deleteModuleConfirm }}"
                             @endif
-                            class="w-10 h-10 flex items-center justify-center rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all"
+                            class="w-10 h-10 flex items-center justify-center rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all max-lg:w-11 max-lg:h-11"
                             title="Hapus Modul">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -192,6 +192,9 @@
                                                                                                             new Sortable($el, {
                                                                                                                 handle: '.drag-handle',
                                                                                                                 animation: 150,
+                                                                                                                delay: 150,
+                                                                                                                delayOnTouchOnly: true,
+                                                                                                                touchStartThreshold: 5,
                                                                                                                 ghostClass: 'sortable-ghost',
                                                                                                                 chosenClass: 'sortable-chosen',
                                                                                                                 onEnd: function(evt) {
@@ -202,10 +205,10 @@
                                                                                                          ">
                 @foreach($module->lessons as $lesson)
                     <div wire:key="lesson-{{ $lesson->id }}" data-lesson-id="{{ $lesson->id }}"
-                        class="flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100/80 border border-gray-100 rounded-xl transition-all group">
+                        class="flex items-center justify-between max-lg:flex-wrap p-4 max-lg:p-3 bg-gray-50 hover:bg-gray-100/80 border border-gray-100 rounded-xl transition-all group">
 
                         <!-- Drag Handle -->
-                        <div class="drag-handle flex items-center justify-center w-8 h-8 text-gray-300 hover:text-gray-500 flex-shrink-0 mr-2"
+                        <div class="drag-handle flex items-center justify-center w-8 h-8 text-gray-300 hover:text-gray-500 flex-shrink-0 mr-2 max-lg:w-11 max-lg:h-11 max-lg:mr-0 max-lg:text-gray-500"
                             title="Seret untuk mengubah urutan">
                             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                                 <path
@@ -214,11 +217,11 @@
                             </svg>
                         </div>
 
-                        <div class="flex items-center gap-4 flex-1">
+                        <div class="flex items-center gap-4 max-lg:gap-3 flex-1 max-lg:min-w-0">
                             <!-- Lesson Type Icon -->
                             @if($lesson->type === 'video')
                                 <div
-                                    class="w-12 h-12 bg-gradient-to-br from-red-500 to-rose-600 rounded-xl flex items-center justify-center shadow-lg shadow-red-500/20 flex-shrink-0">
+                                    class="w-12 h-12 bg-gradient-to-br from-red-500 to-rose-600 rounded-xl flex items-center justify-center shadow-lg shadow-red-500/20 flex-shrink-0 max-lg:w-10 max-lg:h-10">
                                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
@@ -229,7 +232,7 @@
                                 </div>
                             @elseif($lesson->type === 'document')
                                 <div
-                                    class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 flex-shrink-0">
+                                    class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 flex-shrink-0 max-lg:w-10 max-lg:h-10">
                                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z">
@@ -238,7 +241,7 @@
                                 </div>
                             @elseif($lesson->type === 'task')
                                 <div
-                                    class="w-12 h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shadow-lg flex-shrink-0 from-emerald-500 to-emerald-600 shadow-emerald-500/20">
+                                    class="w-12 h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shadow-lg flex-shrink-0 from-emerald-500 to-emerald-600 shadow-emerald-500/20 max-lg:w-10 max-lg:h-10 max-lg:flex-shrink-0">
                                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01">
@@ -247,7 +250,7 @@
                                 </div>
                             @elseif($lesson->type === 'text')
                                 <div
-                                    class="w-12 h-12 bg-gradient-to-br from-slate-500 to-gray-600 rounded-xl flex items-center justify-center shadow-lg shadow-gray-500/20 flex-shrink-0">
+                                    class="w-12 h-12 bg-gradient-to-br from-slate-500 to-gray-600 rounded-xl flex items-center justify-center shadow-lg shadow-gray-500/20 flex-shrink-0 max-lg:w-10 max-lg:h-10">
                                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M4 6h16M4 12h16m-7 6h7"></path>
@@ -255,7 +258,7 @@
                                 </div>
                             @else
                                 <div
-                                    class="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/20 flex-shrink-0">
+                                    class="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/20 flex-shrink-0 max-lg:w-10 max-lg:h-10">
                                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
@@ -264,8 +267,8 @@
                                 </div>
                             @endif
 
-                            <div>
-                                <h4 class="font-semibold text-gray-900">{{ $lesson->title }}</h4>
+                            <div class="max-lg:min-w-0">
+                                <h4 class="font-semibold text-gray-900 max-lg:break-words">{{ $lesson->title }}</h4>
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                                     <span
                                         class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium 
@@ -301,7 +304,7 @@
                                     @endif
                                     @if ($pratinjau['tayangLessonId'] !== null && $pratinjau['tayangLessonId'] === (int) $lesson->id)
                                         <span data-tayang-di-program
-                                            class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-700">
+                                            class="inline-flex items-center whitespace-nowrap max-lg:whitespace-normal px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-700">
                                             Tayang di halaman program
                                         </span>
                                     @endif
@@ -310,7 +313,7 @@
                         </div>
 
                         <!-- Lesson Actions -->
-                        <div class="flex items-center gap-1">
+                        <div class="flex items-center gap-1 max-lg:w-full max-lg:justify-end max-lg:gap-2 max-lg:pt-2 max-lg:border-t max-lg:border-gray-100">
                             <!-- Arrow Up/Down Buttons (always visible) -->
                             <!-- <button wire:click="moveLessonUp({{ $lesson->id }})" 
                                                                                                                                                                                                                 class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all" 
@@ -328,7 +331,7 @@
                             <!-- Edit & Delete (show on hover) -->
                             <a href="{{ route('classroom.show', ['course' => $course->slug, 'lesson' => $lesson->slug]) }}"
                                 target="_blank"
-                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-100 transition-all opacity-0 group-hover:opacity-100"
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-100 transition-all opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11 max-lg:bg-white max-lg:border max-lg:border-gray-200 max-lg:text-gray-600"
                                 title="Preview Lesson">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -339,7 +342,7 @@
                                 </svg>
                             </a>
                             <button wire:click="openLessonModal({{ $module->id }}, {{ $lesson->id }})"
-                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all opacity-0 group-hover:opacity-100"
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11 max-lg:bg-white max-lg:border max-lg:border-gray-200 max-lg:text-gray-600"
                                 title="Edit Lesson">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -349,7 +352,7 @@
                             </button>
                             <button wire:click="deleteLesson({{ $lesson->id }})"
                                 wire:confirm="{{ 'Hapus pelajaran ini? "'.$lesson->title.'" akan dihapus.' }}"
-                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-all opacity-0 group-hover:opacity-100"
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-all opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11 max-lg:bg-white max-lg:border max-lg:border-gray-200 max-lg:text-gray-600"
                                 title="Delete Lesson">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -401,13 +404,14 @@
 
     <!-- Module Modal -->
     @if($isModuleModalOpen)
-        <div
+        {{-- max-lg:!mt-0: margin-top space-y-6 dari induk menggeser pembungkus fixed 24 px; di HP panel harus menempel di tepi layar (L-16d). --}}
+        <div class="max-lg:!mt-0"
             style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;">
             <div wire:click="closeModuleModal()"
                 style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9998;">
             </div>
-            <div style="position: relative; z-index: 9999; width: 100%; max-width: 480px; margin: 20px;">
-                <div class="bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[480px] m-5 modal-hp">
+                <div class="bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
                             {{ $moduleId ? 'Edit Modul' : 'Tambah Modul Baru' }}
@@ -433,7 +437,7 @@
                             <p class="text-xs text-gray-500 mt-1.5">Opsional. Dicetak di halaman 2 sertifikat di bawah judul modul; kosong = tidak dicetak.</p>
                         </div>
                         <div
-                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeModuleModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
                                 Cancel
@@ -456,14 +460,13 @@
 
     <!-- Lesson Modal -->
     @if($isLessonModalOpen)
-        <div
+        <div class="max-lg:!mt-0"
             style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; overflow-y: auto;">
             <div wire:click="closeLessonModal()"
                 style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9998;">
             </div>
-            <div
-                style="position: relative; z-index: 9999; width: 100%; max-width: 720px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-                <div class="relative w-full bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[720px] m-5 max-h-[90vh] overflow-y-auto modal-hp">
+                <div class="relative w-full bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
                             {{ $lessonId ? 'Edit Lesson' : 'Add New Lesson' }}
@@ -840,7 +843,7 @@
                                                         <img src="{{ $imgUrl }}"
                                                             class="w-20 h-20 object-cover rounded-lg border border-gray-200 shadow-sm">
                                                         <button type="button" wire:click="removeArticleImage('{{ $imgUrl }}')"
-                                                            class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center shadow-lg"
+                                                            class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity flex items-center justify-center shadow-lg"
                                                             title="Hapus gambar">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -1112,7 +1115,7 @@
                             </div>
                         </div>
                         <div
-                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeLessonModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">Cancel</button>
                             <button type="submit" wire:loading.attr="disabled"

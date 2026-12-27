@@ -58,11 +58,13 @@
     </div>
 
     {{-- Submissions Table --}}
+    {{-- L-16d (3): di bawah lg tabel yang SAMA (satu loop, satu DOM) tampil sebagai kartu lewat utilitas max-lg: saja. Kartu = baris tabel: tidak ada
+         kolom atau tombol baru, kueri (courseSubmissions(): hanya pelajaran tugas di kursus ini) dan aksi Livewire tidak berubah. --}}
     @if($submissions->count() > 0)
-        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead class="bg-gray-50 border-b border-gray-200">
+        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm max-lg:bg-transparent max-lg:border-0 max-lg:shadow-none max-lg:rounded-none max-lg:overflow-visible">
+            <div class="overflow-x-auto max-lg:overflow-visible">
+                <table class="w-full max-lg:block">
+                    <thead class="bg-gray-50 border-b border-gray-200 max-lg:hidden">
                         <tr>
                             <th class="px-6 py-3.5 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Materi Tugas</th>
                             <th class="px-6 py-3.5 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Siswa</th>
@@ -73,20 +75,20 @@
                             <th class="px-6 py-3.5 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200">
+                    <tbody class="divide-y divide-gray-200 max-lg:block max-lg:divide-y-0 max-lg:space-y-3">
                         @foreach($submissions as $submission)
-                            <tr class="hover:bg-gray-50/50 transition-colors">
-                                <td class="px-6 py-4">
+                            <tr class="hover:bg-gray-50/50 transition-colors max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-4 max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-200 max-lg:shadow-sm">
+                                <td data-label="Materi tugas" class="px-6 py-4 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     <span class="text-sm font-semibold text-gray-900">{{ $submission->lesson->title }}</span>
                                     <span class="block text-xs text-gray-400 mt-0.5">{{ $submission->lesson->module->title }}</span>
                                 </td>
-                                <td class="px-6 py-4">
+                                <td class="px-6 py-4 max-lg:p-0 max-lg:col-start-1 max-lg:row-start-1 max-lg:min-w-0">
                                     <span class="text-sm font-medium text-gray-900 block">{{ $submission->user->name }}</span>
-                                    <span class="text-xs text-gray-500 block">{{ $submission->user->email }}</span>
+                                    <span class="text-xs text-gray-500 block max-lg:break-all">{{ $submission->user->email }}</span>
                                 </td>
-                                <td class="px-6 py-4">
-                                    <button wire:click="downloadFile({{ $submission->id }})" 
-                                        class="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-800 text-sm font-semibold hover:underline">
+                                <td data-label="Berkas" class="px-6 py-4 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
+                                    <button wire:click="downloadFile({{ $submission->id }})" aria-label="{{ Str::limit($submission->file_name, 20) }}, unduh berkas tugas {{ $submission->user->name }}"
+                                        class="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-800 text-sm font-semibold hover:underline max-lg:min-h-11 max-lg:max-w-full max-lg:break-all max-lg:text-left">
                                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
@@ -96,11 +98,11 @@
                                     </button>
                                     <span class="block text-xs text-gray-400 mt-1">{{ $submission->file_size_formatted }}</span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td data-label="Tanggal kirim" class="px-6 py-4 whitespace-nowrap max-lg:p-0 max-lg:col-start-1 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     <span class="text-sm text-gray-900 block">{{ $submission->created_at->format('d M Y') }}</span>
                                     <span class="text-xs text-gray-400 block">{{ $submission->created_at->format('H:i') }}</span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td class="px-6 py-4 whitespace-nowrap max-lg:p-0 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-start max-lg:text-right">
                                     @if($submission->status === 'pending')
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-yellow-50 text-yellow-700 border border-yellow-200">
                                             <span class="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-pulse"></span>
@@ -115,17 +117,17 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
+                                <td data-label="Nilai" class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-4 max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     @if($submission->score !== null)
                                         <span class="text-lg font-black text-indigo-600">{{ number_format($submission->score, 0) }}</span>
                                     @else
                                         <span class="text-gray-400">-</span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 text-right whitespace-nowrap">
+                                <td class="px-6 py-4 text-right whitespace-nowrap max-lg:p-0 max-lg:pt-3 max-lg:border-t max-lg:border-gray-100 max-lg:col-span-2 max-lg:row-start-5">
                                     <button wire:click="openGradingModal({{ $submission->id }})" 
-                                        wire:loading.attr="disabled"
-                                        class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm">
+                                        wire:loading.attr="disabled" aria-label="Nilai tugas {{ $submission->user->name }}"
+                                        class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm max-lg:w-full max-lg:min-h-11 max-lg:text-sm">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
@@ -162,7 +164,7 @@
     {{-- Grading Modal --}}
     @if($showGradingModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60" wire:click.self="closeGradingModal">
-            <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl mx-4 overflow-hidden transform transition-all">
+            <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl mx-4 overflow-hidden transform transition-all modal-hp max-lg:rounded-none">
                 <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                     <h3 class="text-lg font-bold text-gray-900">Beri Nilai Tugas Harian</h3>
                     <button wire:click="closeGradingModal" class="text-gray-400 hover:text-gray-600 transition-colors">
@@ -212,7 +214,9 @@
                         </div>
                     @endif
 
-                    <form wire:submit.prevent="saveGrading" class="space-y-4">
+                    {{-- max-lg:contents: bilah Simpan (modal-hp-foot) menempel di dasar panel hanya bila pembungkusnya (induk terdekat yang membentuk kotak)
+                         mencakup seluruh isi panel; form yang baru mulai di bawah kotak info membuat bilah baru terlihat setelah digulir di HP miring. --}}
+                    <form wire:submit.prevent="saveGrading" class="space-y-4 max-lg:contents">
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nilai Tugas (0-100)</label>
                             <input type="number" wire:model="gradingScore" min="0" max="100" step="1"
@@ -229,7 +233,7 @@
                             @error('gradingFeedback') <span class="text-red-500 text-xs mt-1 block font-medium">{{ $message }}</span> @enderror
                         </div>
 
-                        <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                        <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 modal-hp-foot">
                             <button type="button" wire:click="closeGradingModal"
                                 class="px-4 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-bold transition-colors">
                                 Batal

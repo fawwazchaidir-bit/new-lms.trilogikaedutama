@@ -89,6 +89,42 @@
     }
 }
 
+/* L-16d (6): modal panel admin di HP. Di bawah lg panel selebar layar dan setinggi layar paling banyak (isi menggulir DI DALAM panel), dan
+   bilah tombol Simpan menempel di dasar panel supaya tidak tersembunyi di bawah isi yang panjang. vh sebagai cadangan, dvh (tinggi layar
+   yang terlihat, tanpa bilah alamat) bila didukung: iOS < 15.4 dan Chrome < 108 tidak mengenal dvh. Aturan di luar @layer dan memakai awalan
+   `body` (spesifisitas lebih tinggi dari satu kelas): utilitas seperti max-w-lg, mx-4, max-h-[90vh] terbit SESUDAH CSS biasa di berkas hasil
+   build, jadi urutan saja tidak cukup. Di >= lg kelas ini tidak berefek (desktop tidak berubah). Papan ketik virtual: yang dijamin hanya
+   Simpan tidak lagi terkubur di dasar isi panjang; Simpan tidak dinaikkan di atas papan ketik (usul S3, tidak terukur di sandbox).
+   .modal-hp-foot memakai box-shadow + clip-path agar latar bilah selebar panel walau bilah bersarang di dalam padding (p-5/p-6). */
+@media (max-width: 1023.98px) {
+    body .modal-hp {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        border-radius: 0;
+        max-height: 100vh;
+        max-height: 100dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    body .modal-hp-foot {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        background-color: #fff;
+        box-shadow: 0 0 0 100vmax #fff;
+        clip-path: inset(0 -100vmax);
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Aksi utama di bilah bawah (Simpan, Batal, Tutup): target sentuh minimal 44 px, juga di modal yang tombolnya
+       bertinggi 36-40 px (Nilai Tugas, Ubah Status Transaksi, Kelola Pertanyaan). min-height tidak bentrok dengan padding/sm: bawaan. */
+    body .modal-hp-foot button {
+        min-height: 2.75rem;
+    }
+}
+
 /* Symposium Theme CSS for LMS */
 
 /* Base Reset */
@@ -415,12 +451,92 @@ section {
     /* Video tidak lebih tinggi dari layar. Rasio 16:9 dijaga lewat LEBAR (max-height pada elemen ber-aspect-ratio yang lebarnya tetap
        100% akan merusak rasio), dan video di tengah. */
     body .kelas-video {
+        width: min(100%, calc(100vh * 16 / 9));
         width: min(100%, calc(100dvh * 16 / 9));
         max-width: none;
+        max-height: 100vh;
         max-height: 100dvh;
         margin-left: auto;
         margin-right: auto;
     }
+}
+
+/* L-16b (4.1): viewer PDF kelas di HP.
+   --pdf-bawah = tinggi bar navigasi pelajaran (L-16a) yang menempel di bawah layar; bar kontrol PDF menempel TEPAT di atasnya
+   (bottom: var(--pdf-bawah)). pdf-viewer.js mengukur nilainya (bergantung pada safe-area dan isi bar) dan menimpanya di elemen akar; 65px di
+   Blade hanyalah cadangan sebelum JS siap. HP miring: bar pelajaran tidak menempel (aturan L-16a di atas), jadi 0 dan bar PDF lebih ramping
+   dengan tombol tetap >= 44px; padding samping mengikuti inset iPhone berponi.
+   Kueri media ditulis dengan urutan yang berbeda dari blok L-16a di atas dengan sengaja: tes L-16a (KerangkaKelasHpTest) mengambil blok
+   @media landscape TERAKHIR yang berbunyi persis seperti itu, jadi blok baru tidak boleh memakai penulisan yang sama. */
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+    body .pdf-viewer {
+        --pdf-bawah: 0px;
+    }
+
+    body .pdf-viewer .pdf-bar {
+        padding: 0.25rem max(0.5rem, env(safe-area-inset-right)) 0.25rem max(0.5rem, env(safe-area-inset-left));
+    }
+
+    body .pdf-viewer .pdf-bar button {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* L-16b (4.1): tempat PDF dipesan SEBELUM berkas selesai dimuat (hanya di bawah lg). Di HP viewer tidak lagi berkotak 85vh yang tingginya tetap, jadi
+   tanpa ini kanvas bertambah tinggi dari 150px ke tinggi halaman saat PDF.js selesai menggambar dan seluruh halaman bergeser (Lighthouse CLS 0,38;
+   sebelumnya 0). Perkiraan = halaman A4 potret selebar kanvas (lebar layar - padding 16px, tinggi = lebar x 841,89/595,28, ditambah padding 16px).
+   Kelas dilepas Alpine sesudah render pertama (pernahTampil) atau bila gagal memuat; dokumen non-A4 menggeser SATU kali saat itu. */
+@media (max-width: 1023.98px) {
+    .pdf-menunggu {
+        min-height: calc((100vw - 1rem) * 1.4143 + 1rem);
+    }
+
+    /* Kanvas kosong bawaan 300x150 di tengah: ukurannya juga dipesan (JS memasang ukuran sebenarnya lewat style inline), kalau tidak kanvas itu sendiri
+       yang bergeser (Lighthouse CLS 0,04) saat berubah menjadi selebar kontainer. */
+    .pdf-menunggu canvas {
+        width: calc(100vw - 1rem);
+        height: calc((100vw - 1rem) * 1.4143);
+    }
+}
+
+/* L-16b (4.1): lapisan "Layar penuh". Elemen viewer yang SAMA (kanvas TIDAK dipindah atau dimuat ulang) menjadi fixed di atas header (z-30), bar
+   pelajaran (z-20), dan menu materi (z-50). Ditulis di luar @layer dengan awalan `body`: spesifisitas di atas utilitas bervarian (max-lg:sticky,
+   lg:h-[85vh], ...) yang terbit sesudah CSS biasa di berkas hasil build. Tanpa kueri media: lapisan bekerja sama di semua lebar, jadi tombolnya
+   tinggal ditampilkan di desktop bila suatu saat diminta. top/right/bottom/left eksplisit (bukan inset) untuk peramban < iOS 14.5. */
+body .pdf-layar-penuh {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+
+body .pdf-layar-penuh .pdf-kontainer {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    overscroll-behavior: contain;
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+body .pdf-layar-penuh .pdf-bar {
+    position: static;
+    flex: 0 0 auto;
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
 }
 
 /* L-16a (3.5): pilihan jawaban Pre-Test/Post-Test yang baru disentuh tampak terpilih SEKETIKA, tanpa menunggu server. Kelas dipasang Alpine
@@ -441,4 +557,51 @@ section {
 
 .opsi-lain .opsi-bulat {
     @apply bg-transparent border-gray-300 !important;
+}
+
+/* L-16b (4.2): materi teks. Tabel dibungkus div.tabel-gulir saat tampil (show.blade.php): di bawah lg wadah itu yang menggulir ke samping (jadi teks di
+   sekitarnya TIDAK ikut bergeser); dari lg ke atas wadah tidak membentuk kotak sama sekali (display: contents), sehingga desktop tidak berubah (wadah blok
+   baru membuat margin tabel tidak lagi runtuh terhadap tetangganya; diukur). Tautan/teks panjang dipatahkan hanya di HP. overflow-wrap: anywhere
+   TIDAK dipasang pada sel tabel (td/th): tabel harus menggulir, bukan memotong kode unit di tengah kata. */
+.tabel-gulir {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+@media (min-width: 1024px) {
+    .tabel-gulir {
+        display: contents;
+    }
+
+    /* Pembungkus menyisip di antara tabel dan saudaranya, sehingga selektor struktur milik @tailwindcss/typography yang menyasar tabel sebagai
+       saudara/anak langsung (`h2 + *`, `h3 + *`, `h4 + *`, `hr + *`, `> :first-child`, `> :last-child`) tidak lagi mengenainya dan margin 2em
+       tabel kembali berlaku (diukur: tabel sesudah <h3> turun 16 px, sesudah <h4> 24 px, artikel +40 px). Aturan di bawah mengembalikan margin yang
+       dulu: hanya dari lg ke atas, jadi HP tidak berubah. Spesifisitasnya di atas `.prose :where(table)`. */
+    .materi-teks :is(h2, h3, h4, hr) + .tabel-gulir > table {
+        margin-top: 0;
+    }
+
+    .materi-teks > .tabel-gulir:first-child > table {
+        margin-top: 0;
+    }
+
+    .materi-teks > .tabel-gulir:last-child > table {
+        margin-bottom: 0;
+    }
+}
+
+@media (max-width: 1023.98px) {
+    .materi-teks :is(p, li, a, h1, h2, h3, h4, h5, h6, blockquote, figcaption) {
+        overflow-wrap: anywhere;
+    }
+
+    /* `overflow-wrap` diwarisi: sel tabel yang berada di dalam blockquote atau li ikut `anywhere` dari leluhurnya, sehingga tabel menyusut dan selnya
+       terpecah per huruf alih-alih menggulir. Sel selalu `normal` (tabel harus menggulir, bukan memotong kata). */
+    .materi-teks :is(td, th) {
+        overflow-wrap: normal;
+    }
+
+    .materi-teks :is(pre, img, iframe, video, figure) {
+        max-width: 100%;
+    }
 }

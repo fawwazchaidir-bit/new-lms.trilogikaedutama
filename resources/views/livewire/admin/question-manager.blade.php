@@ -17,7 +17,7 @@
         Back to Curriculum
     </a>
 
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center justify-between mb-4 max-lg:flex-wrap max-lg:gap-2">
         <h3 class="text-lg font-bold text-gray-900">Kelola Pertanyaan Quiz</h3>
         <div class="flex gap-2">
             <button wire:click="openBulkModal" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2">
@@ -69,7 +69,7 @@
     <!-- Modal -->
     @if($showModal)
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeModal">
-        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto modal-hp max-lg:rounded-none">
             <div class="p-6">
                 <h3 class="text-lg font-bold text-gray-900 mb-4">
                     {{ $editingQuestionId ? 'Edit Pertanyaan' : 'Tambah Pertanyaan' }}
@@ -88,12 +88,12 @@
                             @foreach($options as $index => $option)
                                 <div class="flex items-center gap-3">
                                     <button type="button" wire:click="setCorrectOption({{ $index }})" 
-                                        class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
+                                        class="w-8 h-8 max-lg:flex-shrink-0 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
                                         {{ $option['is_correct'] ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500 hover:border-indigo-400' }}">
                                         {{ chr(65 + $index) }}
                                     </button>
                                     <input type="text" wire:model="options.{{ $index }}.text" 
-                                        class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                                        class="flex-1 max-lg:min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
                                         placeholder="Opsi {{ chr(65 + $index) }}">
                                 </div>
                                 @error("options.{$index}.text") <span class="text-red-500 text-xs ml-11">{{ $message }}</span> @enderror
@@ -103,7 +103,7 @@
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
+                <div class="flex justify-end gap-3 mt-6 pt-4 border-t modal-hp-foot">
                     <button wire:click="closeModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
                         Batal
                     </button>
@@ -119,7 +119,7 @@
     {{-- Bulk Import Modal --}}
     @if($showBulkModal)
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeBulkModal">
-        <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl mx-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl mx-4 modal-hp max-lg:rounded-none">
             <div class="p-5">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-lg font-bold text-gray-900">Import Pertanyaan Massal</h3>
@@ -159,7 +159,7 @@ D. Opsi D"></textarea>
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-3 mt-4 pt-4 border-t">
+                <div class="flex justify-end gap-3 mt-4 pt-4 border-t modal-hp-foot">
                     <button wire:click="closeBulkModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
                         Batal
                     </button>

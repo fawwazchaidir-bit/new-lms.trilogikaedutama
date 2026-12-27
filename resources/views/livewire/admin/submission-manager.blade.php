@@ -26,7 +26,7 @@
         </div>
 
         <a href="{{ route('admin.courses.index') }}"
-            class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm">
+            class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm max-lg:min-h-11">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z">
@@ -81,11 +81,13 @@
     </div>
 
     {{-- Submissions Table --}}
+    {{-- L-16d (3): di bawah lg tabel yang SAMA (satu loop, satu DOM) tampil sebagai kartu lewat utilitas max-lg: saja. Kartu = baris tabel: tidak ada
+         kolom atau tombol baru, kueri (hanya pengumpulan kursus ini) dan aksi Livewire tidak berubah. --}}
     @if($submissions->count() > 0)
-        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead class="bg-gray-50 border-b border-gray-200">
+        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden max-lg:bg-transparent max-lg:border-0 max-lg:rounded-none max-lg:overflow-visible">
+            <div class="overflow-x-auto max-lg:overflow-visible">
+                <table class="w-full max-lg:block">
+                    <thead class="bg-gray-50 border-b border-gray-200 max-lg:hidden">
                         <tr>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Siswa</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">File</th>
@@ -95,18 +97,18 @@
                             <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200">
+                    <tbody class="divide-y divide-gray-200 max-lg:block max-lg:divide-y-0 max-lg:space-y-3">
                         @foreach($submissions as $submission)
-                            <tr class="hover:bg-gray-50">
-                                <td class="px-4 py-3">
+                            <tr class="hover:bg-gray-50 max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-4 max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-200 max-lg:shadow-sm">
+                                <td class="px-4 py-3 max-lg:p-0 max-lg:col-start-1 max-lg:row-start-1 max-lg:min-w-0">
                                     <div>
                                         <p class="font-medium text-gray-900 text-sm">{{ $submission->user->name }}</p>
-                                        <p class="text-xs text-gray-500">{{ $submission->user->email }}</p>
+                                        <p class="text-xs text-gray-500 max-lg:break-all">{{ $submission->user->email }}</p>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3">
-                                    <a href="{{ route('submission.download', $submission) }}" target="_blank"
-                                        class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm">
+                                <td data-label="File" class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
+                                    <a href="{{ route('submission.download', $submission) }}" target="_blank" aria-label="{{ Str::limit($submission->file_name, 25) }}, unduh file tugas akhir {{ $submission->user->name }}"
+                                        class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm max-lg:min-h-11 max-lg:max-w-full max-lg:break-all">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
@@ -116,7 +118,7 @@
                                     </a>
                                     <p class="text-xs text-gray-400 mt-1">{{ $submission->file_size_formatted }}</p>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td data-label="Tanggal submit" class="px-4 py-3 max-lg:p-0 max-lg:col-start-1 max-lg:row-start-3 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     <p class="text-sm text-gray-900">{{ $submission->created_at->format('d M Y') }}</p>
                                     <p class="text-xs text-gray-500">{{ $submission->created_at->format('H:i') }}</p>
                                     @if($submission->is_late)
@@ -126,7 +128,7 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-start max-lg:text-right">
                                     @if($submission->status === 'pending')
                                         <span
                                             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
@@ -144,7 +146,7 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3">
+                                <td data-label="Nilai" class="px-4 py-3 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-3 max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     @if($submission->score !== null)
                                         <span
                                             class="text-lg font-bold {{ $submission->score >= 70 ? 'text-green-600' : 'text-red-600' }}">
@@ -154,10 +156,10 @@
                                         <span class="text-gray-400 text-sm">-</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right">
+                                <td class="px-4 py-3 text-right max-lg:p-0 max-lg:pt-3 max-lg:border-t max-lg:border-gray-100 max-lg:col-span-2 max-lg:row-start-4">
                                     <button wire:click="openGradingModal({{ $submission->id }})" wire:loading.attr="disabled"
-                                        wire:target="openGradingModal({{ $submission->id }})"
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition disabled:opacity-50">
+                                        wire:target="openGradingModal({{ $submission->id }})" aria-label="Beri nilai tugas akhir {{ $submission->user->name }}"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition disabled:opacity-50 max-lg:justify-center max-lg:w-full max-lg:min-h-11 max-lg:text-sm">
                                         <span wire:loading.remove wire:target="openGradingModal({{ $submission->id }})">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -206,7 +208,7 @@
     {{-- Grading Modal --}}
     @if($showGradingModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeGradingModal">
-            <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto modal-hp max-lg:rounded-none">
                 <div class="p-6">
                     <h3 class="text-lg font-bold text-gray-900 mb-4">Beri Nilai Submission</h3>
 
@@ -264,7 +266,7 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
+                    <div class="flex justify-end gap-3 mt-6 pt-4 border-t modal-hp-foot">
                         <button wire:click="closeGradingModal"
                             class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
                             Batal

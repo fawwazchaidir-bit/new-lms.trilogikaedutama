@@ -233,6 +233,8 @@ return [
         'submission_instructions' => 'petunjuk tugas',
         'taskNotes' => 'catatan tugas',
         'taskFile' => 'berkas tugas',
+        // L-16b: Livewire memeriksa unggahan sementara dengan nama atribut files.0; tanpa terjemahan pesan galat tahap itu tampil "taskFile gagal diunggah.".
+        'files.0' => 'berkas',
         'gradingScore' => 'nilai',
         'gradingFeedback' => 'masukan',
         'gradingStatus' => 'status penilaian',

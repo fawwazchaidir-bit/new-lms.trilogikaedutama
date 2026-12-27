@@ -123,7 +123,7 @@
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="bg-gray-50 border-b border-gray-100">
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Transaksi</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-gray-50">Transaksi</th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Target</th>
                             <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Alasan</th>
@@ -138,7 +138,7 @@
                     <tbody class="divide-y divide-gray-50">
                         @forelse ($rows as $row)
                             <tr class="align-top hover:bg-gray-50/50" wire:key="fms-outbox-{{ $row->id }}" data-row data-kind="{{ $row->kind }}" data-status="{{ $row->status }}">
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-white">
                                     <span class="font-mono text-xs font-semibold text-gray-800">{{ $row->transaction?->code ?? ('#' . $row->transaction_id . ' (tidak ada)') }}</span>
                                 </td>
                                 <td class="px-4 py-3 text-gray-800">

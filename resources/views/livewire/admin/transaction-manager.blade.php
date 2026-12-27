@@ -123,7 +123,7 @@
                 <input wire:model.live="dateTo" type="date" data-date-to class="px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
             </label>
             <a href="{{ route('admin.transactions.export', array_filter(['from' => $dateFrom, 'to' => $dateTo, 'status' => $statusFilter])) }}" data-export-csv
-                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 font-semibold hover:bg-gray-50">
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 font-semibold hover:bg-gray-50 max-lg:min-h-11">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
                 Ekspor CSV
             </a>
@@ -132,10 +132,12 @@
     </div>
 
     {{-- Transaction Table --}}
-    <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead>
+    {{-- L-16d (3): di bawah lg tabel yang SAMA (satu loop, satu DOM) ditampilkan sebagai kartu lewat utilitas max-lg: saja. Kartu = baris tabel,
+         jadi kolom dan tombol yang tidak dirender untuk suatu peran tidak ada di kartu; kueri, @if/@can, dan aksi Livewire tidak berubah. --}}
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden max-lg:bg-transparent max-lg:border-0 max-lg:shadow-none max-lg:rounded-none max-lg:overflow-visible">
+        <div class="overflow-x-auto max-lg:overflow-visible">
+            <table class="w-full text-sm max-lg:block">
+                <thead class="max-lg:hidden">
                     <tr class="bg-gray-50 border-b border-gray-100">
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Kode</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">User</th>
@@ -146,24 +148,24 @@
                         <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-50">
+                <tbody class="divide-y divide-gray-50 max-lg:block max-lg:divide-y-0 max-lg:space-y-3">
                     @forelse($transactions as $txn)
-                        <tr class="hover:bg-gray-50/50 transition-colors" wire:key="txn-{{ $txn->id }}">
+                        <tr class="hover:bg-gray-50/50 transition-colors max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-4 max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-100 max-lg:shadow-sm" wire:key="txn-{{ $txn->id }}">
                             {{-- Code --}}
-                            <td class="px-4 py-3">
-                                <span class="font-mono text-xs font-semibold text-gray-800">{{ $txn->code }}</span>
+                            <td class="px-4 py-3 max-lg:p-0 max-lg:col-start-1 max-lg:row-start-1 max-lg:self-center max-lg:min-w-0">
+                                <span class="font-mono text-xs font-semibold text-gray-800 max-lg:break-all">{{ $txn->code }}</span>
                             </td>
 
                             {{-- User --}}
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0">
                                 <div>
                                     <p class="font-medium text-gray-900 text-sm">{{ $txn->user->name ?? '-' }}</p>
-                                    <p class="text-xs text-gray-400">{{ $txn->user->email ?? '' }}</p>
+                                    <p class="text-xs text-gray-400 max-lg:break-all">{{ $txn->user->email ?? '' }}</p>
                                 </div>
                             </td>
 
                             {{-- Item --}}
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:min-w-0">
                                 @if($txn->bundle_id)
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 text-xs rounded font-medium">
                                         📦 {{ Str::limit($txn->bundle->title ?? 'Bundle', 30) }}
@@ -179,7 +181,7 @@
                             </td>
 
                             {{-- Amount --}}
-                            <td class="px-4 py-3 text-right">
+                            <td data-label="Jumlah" class="px-4 py-3 text-right max-lg:p-0 max-lg:text-left max-lg:col-start-1 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                 @if($txn->discount_amount > 0)
                                     <p class="text-xs text-gray-400 line-through">Rp {{ number_format($txn->original_amount, 0, ',', '.') }}</p>
                                 @endif
@@ -187,7 +189,7 @@
                             </td>
 
                             {{-- Status --}}
-                            <td class="px-4 py-3 text-center">
+                            <td class="px-4 py-3 text-center max-lg:p-0 max-lg:col-start-2 max-lg:row-start-1 max-lg:flex max-lg:flex-col max-lg:items-end">
                                 @php
                                     $statusConfig = match($txn->status) {
                                         'pending' => ['bg' => 'bg-yellow-100', 'text' => 'text-yellow-700', 'label' => 'Pending'],
@@ -209,58 +211,62 @@
                             </td>
 
                             {{-- Date --}}
-                            <td class="px-4 py-3 text-center">
+                            <td data-label="Tanggal" class="px-4 py-3 text-center max-lg:p-0 max-lg:text-right max-lg:col-start-2 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                 <p class="text-xs text-gray-500">{{ $txn->created_at->timezone('Asia/Jakarta')->format('d M Y') }}</p>
                                 <p class="text-[10px] text-gray-400">{{ $txn->created_at->timezone('Asia/Jakarta')->format('H:i') }}</p>
                             </td>
 
                             {{-- Actions --}}
-                            <td class="px-4 py-3">
-                                <div class="flex items-center justify-center gap-1">
+                            <td class="px-4 py-3 max-lg:p-0 max-lg:pt-3 max-lg:border-t max-lg:border-gray-100 max-lg:col-span-2 max-lg:row-start-5">
+                                <div class="flex items-center justify-center gap-1 max-lg:justify-start max-lg:gap-2 max-lg:flex-wrap">
                                     {{-- View Detail --}}
-                                    <button wire:click="viewDetail({{ $txn->id }})" title="Detail"
-                                        class="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+                                    <button wire:click="viewDetail({{ $txn->id }})" title="Detail" aria-label="Detail {{ $txn->code }}"
+                                        class="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                         </svg>
+                                        <span class="hidden max-lg:inline text-sm font-medium">Detail</span>
                                     </button>
 
                                     {{-- Sync Midtrans --}}
                                     @if($txn->status === 'pending')
-                                        <button wire:click="syncMidtrans({{ $txn->id }})" wire:loading.attr="disabled" title="Sync Midtrans"
-                                            class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+                                        <button wire:click="syncMidtrans({{ $txn->id }})" wire:loading.attr="disabled" title="Sync Midtrans" aria-label="Sinkron Midtrans {{ $txn->code }}"
+                                            class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                             </svg>
+                                            <span class="hidden max-lg:inline text-sm font-medium">Sinkron</span>
                                         </button>
                                     @endif
 
                                     {{-- Manual Status --}}
-                                    <button wire:click="openStatusModal({{ $txn->id }})" title="Ubah Status"
-                                        class="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors">
+                                    <button wire:click="openStatusModal({{ $txn->id }})" title="Ubah Status" aria-label="Ubah status {{ $txn->code }}"
+                                        class="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                         </svg>
+                                        <span class="hidden max-lg:inline text-sm font-medium">Ubah status</span>
                                     </button>
 
                                     {{-- Delete (not success) --}}
                                     @if(!$txn->isPaid())
                                         <button wire:click="deleteTransaction({{ $txn->id }})"
                                             wire:confirm="Yakin ingin menghapus transaksi {{ $txn->code }}?"
-                                            title="Hapus"
-                                            class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                                            title="Hapus" aria-label="Hapus transaksi {{ $txn->code }}"
+                                            class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                             </svg>
+                                            <span class="hidden max-lg:inline text-sm font-medium">Hapus</span>
                                         </button>
                                     @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="px-4 py-12 text-center">
+                        <tr class="max-lg:block">
+                            <td colspan="7" class="px-4 py-12 text-center max-lg:block max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-100">
                                 <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                                 </svg>
@@ -283,7 +289,7 @@
     {{-- ==================== DETAIL MODAL ==================== --}}
     @if($showDetail && $selectedTransaction)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeDetail">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto modal-hp max-lg:rounded-none">
                 {{-- Header --}}
                 <div class="flex items-center justify-between p-6 border-b border-gray-100">
                     <h3 class="text-lg font-bold text-gray-900">Detail Transaksi</h3>
@@ -423,7 +429,7 @@
                 </div>
 
                 {{-- Footer --}}
-                <div class="flex justify-end gap-2 p-6 border-t border-gray-100">
+                <div class="flex justify-end gap-2 p-6 border-t border-gray-100 modal-hp-foot">
                     <button wire:click="closeDetail" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition-colors font-medium">
                         Tutup
                     </button>
@@ -435,7 +441,7 @@
     {{-- ==================== STATUS MODAL ==================== --}}
     @if($showStatusModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeStatusModal">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 modal-hp max-lg:rounded-none">
                 {{-- Header --}}
                 <div class="flex items-center justify-between p-6 border-b border-gray-100">
                     <h3 class="text-lg font-bold text-gray-900">Ubah Status Transaksi</h3>
@@ -485,7 +491,7 @@
                 </div>
 
                 {{-- Footer --}}
-                <div class="flex justify-end gap-2 p-6 border-t border-gray-100">
+                <div class="flex justify-end gap-2 p-6 border-t border-gray-100 modal-hp-foot">
                     <button wire:click="closeStatusModal" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition-colors font-medium">
                         Batal
                     </button>

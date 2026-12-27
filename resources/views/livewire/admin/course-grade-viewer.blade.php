@@ -12,7 +12,7 @@
         Kembali ke Courses
     </a>
 
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-col max-lg:gap-3 lg:flex-row lg:items-center lg:justify-between mb-6">
         <div>
             <h2 class="text-xl font-bold text-gray-900">Nilai Peserta: {{ $course->title }}</h2>
             <p class="text-sm text-gray-500">Lihat dan kelola nilai semua peserta</p>
@@ -80,11 +80,14 @@
     </div>
 
     <!-- Grades Table -->
+    {{-- L-16d (T14): tabel selebar 844-996 px dulu terpotong diam-diam oleh overflow-hidden (kolom Grade, Status, Aksi tak terjangkau di HP).
+         Pembungkus overflow-x-auto di DALAM kotak ber-sudut-bulat membuatnya dapat digulir; kolom Peserta menempel di bawah lg. --}}
     <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Peserta</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:bg-gray-50 max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]">Peserta</th>
                     @if($hasPreTest)
                         <th class="px-4 py-3 text-center text-xs font-medium text-blue-500 uppercase">Pre-Test</th>
                     @endif
@@ -102,14 +105,14 @@
             <tbody class="divide-y divide-gray-200">
                 @forelse($grades as $grade)
                     <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-medium text-sm">
+                        <td class="px-4 py-3 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:bg-white max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]">
+                            <div class="flex items-center gap-3 max-lg:max-w-[9rem]">
+                                <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-medium text-sm max-lg:flex-shrink-0">
                                     {{ strtoupper(substr($grade->user->name, 0, 1)) }}
                                 </div>
-                                <div>
-                                    <p class="text-sm font-medium text-gray-900">{{ $grade->user->name }}</p>
-                                    <p class="text-xs text-gray-500">{{ $grade->user->email }}</p>
+                                <div class="max-lg:min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 max-lg:break-words">{{ $grade->user->name }}</p>
+                                    <p class="text-xs text-gray-500 max-lg:break-all">{{ $grade->user->email }}</p>
                                 </div>
                             </div>
                         </td>
@@ -185,6 +188,7 @@
                 @endforelse
             </tbody>
         </table>
+        </div>
     </div>
 
     <div class="mt-4">

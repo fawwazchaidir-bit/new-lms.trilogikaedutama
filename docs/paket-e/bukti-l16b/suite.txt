@@ -1,0 +1,28 @@
+# Suite penuh L-16b sesudah tindak lanjut tinjauan (php artisan test, tanpa saringan; DB dan storage milik sendiri; env -i; dua DB bersamaan)
+# Komit yang diuji: 7151021c619d74255dd49a92b379a104d5eb2303 (komit sesudahnya hanya mengubah dokumen L16B dan berkas bukti ini)
+MariaDB 10.11  : Tests: 6816 passed (69450 assertions)  Duration: 1078 dtk
+MySQL 8.0.46   : Tests: 6816 passed (69450 assertions)  Duration: 1321 dtk
+
+# Rincian angka
+Baseline dasar 15fe595 (main f24b4c5 + 68 tes L-16c)      : 6721 lulus, 68487 asersi (terukur tahap baseline)
+Tes baru L-16b sesudah tindak lanjut (5 berkas, semua baru):
+  ViewerPdfHpStrukturTest 21, MateriTeksHpTest 12,
+  UnggahTugasHarianTest 40, UnggahTugasHpStrukturTest 17,
+  CssBuildL16bTest 5                                      : +95 tes, +956 asersi (dijalankan sendiri)
+Jumlah                                                    : 6816 lulus; asersi 69443 bila dijumlahkan, 69450 terukur (selisih 7 asersi tidak dilacak;
+                                                            cocok persis di kedua DB)
+Sebelum tindak lanjut (komit c003129)                     : 6807 lulus, 69351 asersi (20 + 66 tes baru)
+
+# Catatan kejujuran
+- Tes lama yang berubah: tidak ada (git diff --name-status 15fe595...HEAD -- tests hanya A).
+- Dua DB dijalankan bersamaan tetapi DB dan storage berbeda (lms_test_b16g / lms_test_b168g); tidak ada proses lain pada DB itu.
+- Pemeriksaan tambahan pada build akhir (harness Chromium, bukan bagian suite): bagian A 289/289, bagian B 227/227, regresi L-16a 702/702;
+  mutasi tindak lanjut: PHPUnit 36/36 mati, harness 15/15 mati (mutasi-tindaklanjut.txt).
+- LocaleIndonesiaTest "pagination navigation is indonesian" gagal bila tests/Feature/Kewenangan dijalankan lebih dulu dalam satu proses; terukur
+  di dasar 15fe595 DAN di cabang ini; urutan bawaan suite penuh tidak terpengaruh (S31).
+
+# ---- Diulang untuk bukti sebelum/sesudah pada HEAD d5ec82d (kode produksi sama dengan 7151021; php artisan test tanpa saringan; env -i; DB dan storage milik sendiri) ----
+MariaDB 10.11  : Tests: 6816 passed (69450 assertions)  Duration: 1279 dtk  (DB lms_test_b16g)
+MySQL 8.0.46   : Tests: 6816 passed (69450 assertions)  Duration: 1608 dtk  (DB lms_test_b168g, port 3307)
+# Dua proses berjalan bersamaan (DB dan storage berbeda) dan bersamaan dengan harness Chromium dan alat ukur lain di mesin yang sama, jadi durasinya lebih panjang daripada lari pertama.
+# Hasil identik dengan lari pertama pada 7151021: 6816 lulus, 69450 asersi, 0 gagal di kedua DB.

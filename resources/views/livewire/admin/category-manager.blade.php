@@ -1,6 +1,6 @@
 <div class="py-6">
     <!-- Header -->
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex items-center justify-between mb-8 max-lg:flex-wrap max-lg:gap-3">
         <div>
             <h1 class="text-base font-bold text-gray-900">Manajemen Kategori</h1>
             <p class="text-gray-500 text-sm mt-1">Kelola kategori kursus Anda</p>
@@ -154,8 +154,8 @@
             </div>
 
             <!-- Modal Panel -->
-            <div style="position: relative; z-index: 9999; width: 100%; max-width: 480px; margin: 20px;">
-                <div class="bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[480px] m-5 modal-hp">
+                <div class="bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
@@ -190,7 +190,7 @@
 
                         <!-- Footer -->
                         <div
-                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
                                 Batal

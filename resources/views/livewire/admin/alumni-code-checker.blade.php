@@ -15,7 +15,7 @@
         <label class="block text-sm font-medium text-gray-700" for="alumni-code">Kode</label>
         <div class="flex gap-2">
             <input id="alumni-code" type="text" wire:model="code" maxlength="40" autocomplete="off" placeholder="ALM-XXXXXXXX"
-                class="flex-1 px-4 py-2.5 text-sm font-mono uppercase bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
+                class="flex-1 max-lg:min-w-0 px-4 py-2.5 text-sm font-mono uppercase bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
             <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Periksa</button>
         </div>
         @error('code') <p class="text-xs text-red-500">{{ $message }}</p> @enderror

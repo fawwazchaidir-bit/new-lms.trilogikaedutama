@@ -1,6 +1,6 @@
 <div class="py-6">
     <!-- Header -->
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex items-center justify-between mb-8 max-lg:flex-wrap max-lg:gap-3">
         <div>
             <h1 class="text-base font-bold text-gray-900">Artikel Bantuan</h1>
             <p class="text-gray-500 text-sm mt-1">Pengelolaan artikel bantuan</p>
@@ -60,7 +60,7 @@
             <table class="w-full">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100">
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Judul
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-gray-50">Judul
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
                             Kategori
@@ -77,9 +77,11 @@
                     @forelse($articles as $article)
                         <tr wire:key="article-{{ $article->id }}"
                             class="hover:bg-gray-50/50 transition-colors duration-150">
-                            <td class="px-6 py-4">
-                                <div class="text-sm font-semibold text-gray-900">{{ $article->title }}</div>
-                                <div class="text-xs text-gray-500 mt-0.5 font-mono">{{ $article->slug }}</div>
+                            <td class="px-6 py-4 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-white">
+                                <div class="max-lg:max-w-[8.5rem]">
+                                <div class="text-sm font-semibold text-gray-900 max-lg:line-clamp-2 max-lg:break-words">{{ $article->title }}</div>
+                                <div class="text-xs text-gray-500 mt-0.5 font-mono max-lg:line-clamp-2 max-lg:break-all">{{ $article->slug }}</div>
+                                </div>
                             </td>
                             <td class="px-6 py-4">
                                 @if($article->category)
@@ -164,8 +166,8 @@
             </div>
 
             <!-- Modal Panel -->
-            <div style="position: relative; z-index: 9999; width: 100%; max-width: 720px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-                <div class="relative w-full bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[720px] m-5 max-h-[90vh] overflow-y-auto modal-hp">
+                <div class="relative w-full bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
@@ -269,7 +271,7 @@
                                             <div class="relative group">
                                                 <img src="{{ $imgUrl }}" class="w-20 h-20 object-cover rounded-lg border border-gray-200 shadow-sm">
                                                 <button type="button" wire:click="removeArticleImage('{{ $imgUrl }}')" 
-                                                    class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center shadow-lg"
+                                                    class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity flex items-center justify-center shadow-lg"
                                                     title="Hapus gambar">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                                                 </button>
@@ -334,7 +336,7 @@
 
                         <!-- Footer -->
                         <div
-                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
                                 Cancel

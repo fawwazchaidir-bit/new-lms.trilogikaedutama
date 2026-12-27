@@ -106,7 +106,7 @@
                     <table class="w-full text-sm text-left">
                         <thead class="text-xs text-gray-500 uppercase bg-gray-50">
                             <tr>
-                                <th class="px-6 py-3 font-medium">Kursus</th>
+                                <th class="px-6 py-3 font-medium max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-gray-50">Kursus</th>
                                 <th class="px-6 py-3 font-medium">Kategori</th>
                                 <th class="px-6 py-3 font-medium">Status</th>
                                 <th class="px-6 py-3 font-medium">Pendaftaran</th>
@@ -115,8 +115,8 @@
                         <tbody class="divide-y divide-gray-200">
                             @forelse($recentCourses as $course)
                                 <tr>
-                                    <td class="px-6 py-3 whitespace-nowrap">
-                                        <div class="flex items-center gap-3">
+                                    <td class="px-6 py-3 whitespace-nowrap max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-white">
+                                        <div class="flex items-center gap-3 max-lg:max-w-[9rem]">
                                             @if($course->thumbnail)
                                                 <img src="{{ Storage::url($course->thumbnail) }}"
                                                     class="w-10 h-10 rounded object-cover">
@@ -131,7 +131,7 @@
                                                 </div>
                                             @endif
                                             <span
-                                                class="font-medium text-gray-800">{{ Str::limit($course->title, 25) }}</span>
+                                                class="font-medium text-gray-800 max-lg:min-w-0 max-lg:line-clamp-2 max-lg:break-words">{{ Str::limit($course->title, 25) }}</span>
                                         </div>
                                     </td>
                                     <td class="px-6 py-3 text-gray-500 whitespace-nowrap">

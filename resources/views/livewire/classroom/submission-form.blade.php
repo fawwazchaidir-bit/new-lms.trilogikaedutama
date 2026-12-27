@@ -69,7 +69,7 @@
                     <p class="text-sm font-medium text-gray-900 mb-1">Submission Terakhir</p>
                     <div class="flex items-center gap-2 mb-2">
                         <a href="{{ route('submission.download', $submission) }}" target="_blank" 
-                           class="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-700 text-sm font-medium">
+                           class="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-700 text-sm font-medium max-lg:min-h-[44px]">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
@@ -171,9 +171,12 @@
         {{-- Upload Form --}}
         @if($showForm)
         <div class="mt-4 border border-gray-200 rounded-lg p-4 bg-gray-50">
-            <form wire:submit="submit">
+            <form wire:submit="submit" x-data="{ unggahBerlangsung: false }" @unggah-berlangsung="unggahBerlangsung = $event.detail">
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Upload File</label>
+                    {{-- L-16b: perilaku unggah sama dengan tugas harian (pemeriksaan di browser, nama + ukuran, pratinjau foto, kemajuan). Aturan, penyimpanan,
+                         dan tampilan zona unggah Tugas Akhir TIDAK berubah. Kotak hijau "nama berkas" dan spinner lama digantikan kartu berkas di bawah zona. --}}
+                    <x-unggah-berkas model="file" :izin="['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', 'jpg', 'jpeg', 'png']" teks-jenis="PDF, Word, Excel, PowerPoint, ZIP/RAR, atau gambar (JPG/PNG)">
                     <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-indigo-400 transition cursor-pointer"
                          x-data="{ dragging: false }"
                          x-on:dragover.prevent="dragging = true"
@@ -192,24 +195,8 @@
                             <p class="text-xs text-gray-400">Maksimal 10MB. Format: PDF, Word, Excel, PowerPoint, ZIP/RAR, JPG/PNG.</p>
                         </label>
                     </div>
-                    
-                    @if($file)
-                    <div class="mt-3 flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-lg">
-                        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span class="text-sm text-green-700">{{ $file->getClientOriginalName() }}</span>
-                    </div>
-                    @endif
-                    
-                    <div wire:loading wire:target="file" class="mt-3 flex items-center gap-2 text-indigo-600">
-                        <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                        </svg>
-                        <span class="text-sm">Mengupload file...</span>
-                    </div>
-                    
+                    </x-unggah-berkas>
+
                     @error('file') <p class="text-red-500 text-xs mt-2">{{ $message }}</p> @enderror
                 </div>
 
@@ -228,6 +215,7 @@
                     <button type="submit" 
                         class="flex-1 py-2.5 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                         wire:loading.attr="disabled"
+                        :disabled="unggahBerlangsung"
                         wire:target="submit">
                         <span wire:loading.remove wire:target="submit">Kumpulkan</span>
                         <span wire:loading wire:target="submit" class="flex items-center gap-2">
