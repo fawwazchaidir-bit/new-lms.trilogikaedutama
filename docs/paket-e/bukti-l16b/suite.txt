@@ -20,3 +20,9 @@ Sebelum tindak lanjut (komit c003129)                     : 6807 lulus, 69351 as
   mutasi tindak lanjut: PHPUnit 36/36 mati, harness 15/15 mati (mutasi-tindaklanjut.txt).
 - LocaleIndonesiaTest "pagination navigation is indonesian" gagal bila tests/Feature/Kewenangan dijalankan lebih dulu dalam satu proses; terukur
   di dasar 15fe595 DAN di cabang ini; urutan bawaan suite penuh tidak terpengaruh (S31).
+
+# ---- Diulang untuk bukti sebelum/sesudah pada HEAD d5ec82d (kode produksi sama dengan 7151021; php artisan test tanpa saringan; env -i; DB dan storage milik sendiri) ----
+MariaDB 10.11  : Tests: 6816 passed (69450 assertions)  Duration: 1279 dtk  (DB lms_test_b16g)
+MySQL 8.0.46   : Tests: 6816 passed (69450 assertions)  Duration: 1608 dtk  (DB lms_test_b168g, port 3307)
+# Dua proses berjalan bersamaan (DB dan storage berbeda) dan bersamaan dengan harness Chromium dan alat ukur lain di mesin yang sama, jadi durasinya lebih panjang daripada lari pertama.
+# Hasil identik dengan lari pertama pada 7151021: 6816 lulus, 69450 asersi, 0 gagal di kedua DB.

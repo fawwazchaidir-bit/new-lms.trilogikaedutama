@@ -2,6 +2,7 @@
 
 Bagian 4 dari "Instruksi Developer L-16: LMS nyaman di HP (Android dan iOS)". Dasar: `15fe595` (ujung L-16c, yang memuat `main` f24b4c5 dengan L-15 dan L-16a). Cabang: `claude/l16b-pdf-materi-tugas`.
 **Tanpa migrasi.** Satu-satunya perubahan logika: aturan validasi unggah tugas harian (U1, disetujui pemilik 25 Des 2026). Desktop (>= 1024 px) tidak berubah.
+Bukti sebelum dan sesudah (gambar, angka, keluaran harness) diukur ulang pada kode akhir: **bagian 12**. Panduan uji perangkat nyata (iPhone Safari, Android Chrome) untuk pemilik: **12.5**.
 
 ## 1. Ringkasan
 
@@ -11,7 +12,7 @@ Bagian 4 dari "Instruksi Developer L-16: LMS nyaman di HP (Android dan iOS)". Da
 | 4.2 Materi teks | Tabel dibungkus `div.tabel-gulir` SAAT TAMPIL (di server, tanpa mengubah isi database maupun `RichText`); tautan panjang dipatahkan; `pre`, gambar, iframe `max-width: 100%`; `prose` 16 px di HP, `prose-lg` 18 px dari `lg` | `show.blade.php` (blok teks), `app.css` |
 | 4.3 Tugas | Tugas harian menerima foto JPG/PNG dan batas 10 MB untuk semua jenis berkas; komponen unggah baru: pemeriksaan ukuran/jenis di browser, nama dan ukuran berkas, pratinjau foto, bilah kemajuan nyata dari `livewire-upload-progress`, tombol Batalkan; dipakai di tugas harian (dua form) dan Tugas Akhir; target sentuh 44 px | `Show.php` (satu aturan validasi), `components/unggah-berkas.blade.php` (baru), `show.blade.php`, `submission-form.blade.php`, `lang/id/validation.php` (satu baris) |
 
-Dikerjakan dalam dua bagian pada cabang yang sama: bagian A (4.1, viewer PDF) dan bagian B (4.2 dan 4.3). Dokumen ini mencakup keduanya. Harness: `docs/paket-e/harness-l16b/` (`README-pdf.md` untuk A, `README.md` untuk B).
+Dikerjakan dalam dua bagian pada cabang yang sama: bagian A (4.1, viewer PDF) dan bagian B (4.2 dan 4.3). Dokumen ini mencakup keduanya. Harness: `docs/paket-e/harness-l16b/` (`README-pdf.md` untuk A, `README.md` untuk B); alat bukti: `bukti.cjs`, `rakit-bukti.py`, `ringkas-audit.py`.
 Sesudah itu ada tinjauan tiga lensa (viewer PDF dan desktop, tugas dan keamanan unggahan, materi teks dan fitur) dan audit mutasi: 28 temuan dan 9 mutan yang selamat. Yang terbukti sudah diperbaiki dengan tes dan harness; sisanya dicatat sebagai usul (S28 dan seterusnya). Rinciannya di **bagian 13**; angka di bagian 2 sampai 5 dan 9 sampai 11 sudah diperbarui.
 
 ## 2. Hasil terukur (Chromium, emulasi sentuh; angka SEBELUM -> SESUDAH)
@@ -26,7 +27,7 @@ Sesudah itu ada tinjauan tiga lensa (viewer PDF dan desktop, tugas dan keamanan 
 | 640x360 (miring) | 306, dengan gulir bertingkat 244/843 -> 953 tanpa gulir bertingkat | 308..373 (melewati layar 360) -> 307..360 menempel di dasar | 5 dari 5 sesudah |
 | 1440x900 | 765 | 820..885 `absolute` | tidak berubah |
 
-Kanvas A4 di layar 360 px: 294x415 -> 344x486 (+17%). Target sentuh < 44 px pada halaman PDF: 5 -> 0. Tombol tanpa nama aksesibel: 2 -> 0. Lighthouse seluler (median 5 putaran): aksesibilitas 92 -> 100; kinerja pdf30 82 -> 86 dan pdf1 78 -> 86; CLS 0 -> 0,001 dan 0; LCP sama (sekitar 3,25 dtk).
+Kanvas A4 di layar 360 px: 294x415 -> 344x486 (+17%). Target sentuh < 44 px pada halaman PDF: 5 -> 0. Tombol tanpa nama aksesibel: 2 -> 0. Lighthouse seluler (diukur ulang pada bukti, median 5 putaran, bagian 12.2 G): aksesibilitas pdf30 92 -> 100; kinerja pdf30 87 -> 86 (dalam derau; angka tahap awal 82 -> 86 dan pdf1 78 -> 86 diukur pada kondisi lain dan digantikan); CLS 0,017 -> 0,001; LCP 3.113 -> 3.259 ms.
 PDF 30 halaman terbaca hanya dengan geser (29 geser kiri sampai halaman 30, median 218 ms per geser) dan kembali dengan 29 geser kanan.
 **Tablet potret 768x1024 (sentuh, di bawah lg):** tombol bar Previous 121x40, Next 91x40, zoom 36x36 -> semua lima tombol **44x44 px atau lebih** (suite `tablet`; di bawah 640 px tombol zoom tetap 36 px lebar supaya lima kontrol muat di 320 px). Desktop (1024 px ke atas) tidak berubah.
 **Tutup Layar penuh beruntun** (klik dua kali pada X, tiga Escape sinkron, tiga klik X sinkron): sebelumnya mundur DUA entri riwayat dan KELUAR dari kelas (mendarat di halaman sebelumnya; terukur); kini lapisan tertutup dan halaman tetap di kelas.
@@ -36,11 +37,11 @@ PDF 30 halaman terbaca hanya dengan geser (29 geser kiri sampai halaman 30, medi
 
 | Hal | Sebelum | Sesudah |
 |---|---|---|
-| Lebar isi pembungkus luar (`scrollWidth`/`clientWidth`) pada materi bertabel dan tautan panjang, 320x568 | 718 / 288 (seluruh materi bergeser ke samping) | **288 / 288** |
-| idem 360x640 | 718 / 328 | **328 / 328** |
+| Lebar isi pembungkus luar (`scrollWidth`/`clientWidth`) pada materi bertabel dan tautan panjang, 320x568 | 1.410 / 288 (seluruh materi bergeser ke samping; diukur ulang di 12.2 B) | **288 / 288** |
+| idem 360x640 | 1.410 / 328 | **328 / 328** |
 | `scrollWidth` dokumen di 320, 360, 390, 640 | sama dengan lebar layar (L-16a memindahkan gulir ke pembungkus luar) | sama dengan lebar layar, dan pembungkus luar tidak menggulir |
 | Tabel 12 kolom | menggulirkan SELURUH materi | menggulir sendiri di dalam `div.tabel-gulir` (887 px di wadah 272-342 px); dapat difokus papan ketik |
-| Tautan panjang (710 px) | `overflow-wrap: normal` | `anywhere`, tidak melebihi kolom |
+| Tautan panjang (1.072 px) | `overflow-wrap: normal` | `anywhere`, tidak melebihi kolom |
 | Blok kode lebar (2.642 px; 2.586 px sesudah huruf 16 px) | menggulir sendiri, tidak dapat difokus | menggulir sendiri, dapat difokus (`tabindex=0`, `role=region`) |
 | Ukuran huruf `prose` di HP | 18 px / 32 px | **16 px / 28 px** |
 | Desktop 1440/1280/1024 | prose-lg 18 px / 32 px | **18 px / 32 px, 0 piksel beda** (lihat 2.4) |
@@ -173,15 +174,17 @@ Viewer PDF desktop: 9 dari 9 tangkapan (`pdf30`, `pdf30_p2`, `pdf1` pada tiga uk
 
 **Batas tes yang jujur (S36):** PHPUnit mengunci TEKS SUMBER (struktur), bukan perilaku JS. Mutan viewer yang menyentuh gestur, riwayat, jangkar, dan `MAX_PIXELS` mati di PHPUnit karena string-nya, tetapi perilakunya hanya dibuktikan harness Chromium (yang tidak berjalan di CI). Setara perilaku di Chromium: V06 (`!meluap &&`: `touch-action: pan-x pan-y` sudah membuat peramban membatalkan pointer sebelum `selesaiSatuJari`, jadi hasilnya sama; dijaga tes sumber), V17/X4 (`wire:ignore` ganda saling menutupi; keduanya dijaga tes), V18 (pembatalan render hanya mengubah latensi), V20 dan X3 dan G08 (dulu buta di harness, kini ada pemeriksaan: klik kanan, kanvas tidak direset sesudah `$refresh`, `revokeObjectURL`).
 
-**Harness Chromium pada build akhir:** bagian B `e2e.cjs` 227/227 (teks 88, struktur 23, tugas 79, akhir 16, instruktur 6, desktop 15); bagian A `e2e-pdf.cjs` 289/289 (pdf 227, layar-penuh 25, tablet 4, desktop 33); regresi harness L-16a 702/702 (kerangka 333, bar 178, menu 51, miring 127, desktop 13; DB segar: migrate, db:seed, seed-l16a). Keluaran: `bukti-l16b/e2e-keluaran-b.txt`, `e2e-keluaran-pdf.txt`, `regresi-l16a.txt`.
+**Harness Chromium pada build akhir** (dijalankan ulang pada HEAD untuk bukti; kode produksi sama dengan `7151021`): bagian B `e2e.cjs` **227/227** (teks 88, struktur 23, tugas 79, akhir 16, instruktur 6, desktop 15; 303 dtk); bagian A `e2e-pdf.cjs` **289/289** (pdf 227, layar-penuh 25, tablet 4, desktop 33); regresi harness L-16a **702/702** (kerangka 333, bar 178, menu 51, miring 127, desktop 13; DB segar). Keluaran: `bukti-l16b/e2e-keluaran.txt` (bagian B), `e2e-keluaran-pdf.txt` (bagian A), `regresi-l16a.txt`. Audit HP lima ukuran dan tangkapan sebelum/sesudah: bagian 12.
 
 **Temuan tes (tidak ada bug aplikasi):** Livewire memasang tampilan paginasinya sebagai status STATIS saat komponen berpaginasi dirender dan memulihkannya sesudah render; aksi yang mengembalikan unduhan (`LessonSubmissionManager::downloadFile`) berhenti sebelum render sehingga tampilan itu tersisa. Terukur: bila tes unduhan berjalan sebelum `LocaleIndonesiaTest` dalam satu proses, tes "Navigasi Halaman" gagal. `UnggahTugasHarianTest` memulihkannya di `tearDown`. Kegagalan yang sama muncul di dasar `15fe595` bila `tests/Feature/Kewenangan` dijalankan lebih dulu (S31).
 
 **Suite penuh** (`php artisan test` tanpa saringan, DB dan storage milik sendiri, `env -i`, pada komit `7151021`): **MariaDB 10.11: 6.816 lulus, 0 gagal (69.450 asersi); MySQL 8.0.46: 6.816 lulus, 0 gagal (69.450 asersi)**, dijalankan bersamaan pada DB dan storage terpisah (asersi 69.443 bila dijumlahkan dari baseline 68.487 + 956; selisih 7 tidak dilacak, cocok persis di kedua DB). Baseline terukur dasar `15fe595` = 6.721 lulus (68.487 asersi); + 95 tes (956 asersi) = 6.816. Rincian: `bukti-l16b/suite.txt`.
 
+**Suite penuh diulang pada HEAD `d5ec82d`** (untuk bukti; kode produksi sama dengan `7151021`; `php artisan test` tanpa saringan, `env -i`, DB dan storage milik sendiri; dijalankan bersamaan dengan harness Chromium sehingga lebih lambat): **MariaDB 10.11: 6.816 lulus, 0 gagal (69.450 asersi; 1.279 dtk); MySQL 8.0.46: 6.816 lulus, 0 gagal (69.450 asersi; 1.608 dtk)**. Sama persis dengan lari pertama pada `7151021`. Rincian: `bukti-l16b/suite.txt`.
+
 ## 6. Berkas
 
-Diubah: `app/Livewire/Classroom/Show.php` (satu aturan validasi dan pesan), `lang/id/validation.php` (+1 atribut), `resources/js/pdf-viewer.js`, `resources/css/app.css`, `resources/views/livewire/classroom/show.blade.php` (hanya blok dokumen, teks, dan dua form tugas; bar pelajaran, menu, tes, kuis tidak disentuh), `resources/views/livewire/classroom/submission-form.blade.php`, `resources/views/components/unggah-berkas.blade.php` (baru), `public/build/*`, tes baru, harness dan bukti.
+Diubah: `app/Livewire/Classroom/Show.php` (satu aturan validasi dan pesan), `lang/id/validation.php` (+1 atribut), `resources/js/pdf-viewer.js`, `resources/css/app.css`, `resources/views/livewire/classroom/show.blade.php` (hanya blok dokumen, teks, dan dua form tugas; bar pelajaran, menu, tes, kuis tidak disentuh), `resources/views/livewire/classroom/submission-form.blade.php`, `resources/views/components/unggah-berkas.blade.php` (baru), `public/build/*`, tes baru, harness dan bukti. Alat bukti baru (tanpa kode produksi): `harness-l16b/bukti.cjs`, `rakit-bukti.py`, `ringkas-audit.py`.
 **0 byte terhadap `15fe595`** (diperiksa dengan `git diff --stat`): `routes/`, `database/`, `composer.*`, `phpunit.xml`, `.github`, `config/*` (termasuk `livewire.php`), `vite.config.js`, `tailwind.config.js`, `resources/views/layouts/*`, `app/Support/RichText.php`, `app/Livewire/Classroom/SubmissionForm.php`, `resources/js/certificate-validate.js`, kode uang D3, `Enrollment.php`, FMS, Gate/Kewenangan, pemutar tes dan kuis, `lang/en*`. `app/` hanya `Show.php`.
 
 ## 7. Cara membalik
@@ -201,8 +204,8 @@ Diubah: `app/Livewire/Classroom/Show.php` (satu aturan validasi dan pesan), `lan
 - [ ] Rilis di luar jam ramai: peserta yang sedang mengerjakan tes masih memuat HTML dan aset lama.
 - [ ] Bila `main` bergerak sebelum penggabungan: gabungkan `main` lalu BANGUN ULANG (`storage/framework/views/*.php` dikosongkan dulu, `npm run build`); jangan menyelesaikan konflik berkas `public/build` dengan tangan.
 - [ ] Aset lama di `public/build/assets` (`app-C6hsQljM.css`, `pdf-viewer-ZVmU8nHj.js`) **jangan dihapus pada rilis yang sama**; hapus pada rilis berikutnya. (Aset antara yang pernah dikomit di cabang ini, `app-CKU0lWZ8.css` dan `pdf-viewer-BtcmUORB.js`, tidak pernah dirilis dan sudah digantikan.)
-- [ ] Uji di iPhone nyata (Safari, iOS 16.4 ke atas): foto dari kamera DAN galeri (HEIC: apakah Safari mengirim JPG?), foto 10 MB, PDF 30 halaman (geser, cubit, ketuk dua kali, Layar penuh, tombol kembali), materi teks bertabel di 320 px.
-- [ ] Uji di Android kelas menengah (Chrome): hal yang sama, serta tombol Kembali fisik saat Layar penuh terbuka.
+- [ ] Uji di iPhone nyata (Safari, iOS 16.4 ke atas): foto dari kamera DAN galeri (HEIC: apakah Safari mengirim JPG?), foto 10 MB, PDF 30 halaman (geser, cubit, ketuk dua kali, Layar penuh, tombol kembali), materi teks bertabel di 320 px. **Langkah rinci dan hasil yang diharapkan: bagian 12.5.**
+- [ ] Uji di Android kelas menengah (Chrome): hal yang sama, serta tombol Kembali fisik saat Layar penuh terbuka (12.5).
 - [ ] Lampirkan video layar <= 3 menit per perangkat (instruksi bagian 9.3).
 
 ## 9. Yang tidak dapat diverifikasi (unverified)
@@ -222,33 +225,283 @@ Diubah: `app/Livewire/Classroom/Show.php` (satu aturan validasi dan pesan), `lan
 
 ## 10. Daftar fitur yang wajib tetap berfungsi (instruksi bagian 8)
 
-| Fitur | Hasil |
-|---|---|
-| Video YouTube: putar, layar penuh, tombol selesai terkunci, pesan galat | Tidak disentuh (`lesson-video.js`, blok video, bar pelajaran 0 baris berubah); tes lama lulus. YouTube diblokir di sandbox: tidak diuji di browser |
-| Video unggahan (`<video controls>`) | Tidak disentuh; tes lama lulus |
-| PDF: pindah halaman, zoom, tajam di layar 3x, Hand Tool di desktop | Harness: tombol Previous/Next/zoom bekerja; bitmap/CSS = 3,00 di DPR 3 (390 px) dan <= 16 MP; Hand Tool desktop menggeser dokumen dengan mouse; viewer 85vh 0 piksel beda |
-| Materi teks, gambar, blok kode | Harness `teks` dan 0 piksel beda di desktop; isi database dan `RichText` tidak berubah; sesudah pembaruan Livewire (`$wire.$refresh()`) pembungkus tabel dan `pre` tetap satu per elemen dengan `tabindex`, `role`, dan `aria-label` utuh |
-| Tugas harian dan Tugas Akhir: unduh soal, unggah, kirim ulang, status, umpan balik | Harness `tugas`, `akhir`, `instruktur` (unggah foto/PNG/PDF/PowerPoint, kirim ulang, status menunggu dan dinilai, unduhan peserta dan instruktur); 0 piksel beda pada tugas terkirim, dinilai, dan Tugas Akhir di desktop. Umpan balik dinilai: markup tidak diubah |
-| Pre-Test, Post-Test, Kuis (mulai, acak, timer, simpan otomatis, luring, kirim, hasil, ulang, tinjau, Bank Soal) | Tidak disentuh (0 byte); tes lama lulus; harness L-16a `kerangka`/`bar`/`menu`/`miring`/`desktop` 702/702 |
-| Kunci urutan materi, pelajaran bonus, Mode Preview admin | Tidak ada logika yang diubah; staf pratinjau tetap ditolak mengunggah (tes baru dan `PenguatanMutasiKelasTest`) |
-| Syarat Kelulusan, modal selesai, sertifikat dan validasi QR | Tidak disentuh; tes lama lulus |
-| Masa akses, Perpanjang Akses, Hubungi Admin | Tidak disentuh; tes lama lulus |
-| Notifikasi, Profil, Pusat Bantuan, Dashboard | Tidak disentuh |
-| Beli tamu, kode promo, Midtrans Snap, menunggu VA, bukti bayar, banner cookie, pelacakan (jumlah event tidak berubah) | Tidak disentuh; `tracking.js` 0 byte; satu-satunya permintaan jaringan baru: unggahan sementara Livewire yang sudah ada |
-| Admin dan instruktur: menu dan aksi tabel | Tidak disentuh; instruktur pemilik mengunduh foto (nama asli, isi utuh), instruktur lain 403 |
+Diperiksa di 390 px dan 1440 px. "Tidak disentuh" berarti berkas kodenya 0 byte terhadap `15fe595` (`git diff --stat`; yang berubah di `app/` hanya `Show.php`, dan di `show.blade.php` hanya blok dokumen, blok teks, dan dua form tugas: bar pelajaran, menu, video, tes, dan kuis berada di luar hunk) dan tes lama yang menjaganya lulus pada suite penuh (bagian 5). Yang disentuh L-16b diperiksa harness Chromium (12.3) dan, di desktop, perbandingan piksel (12.2). Hasil di bawah diukur ulang pada kode akhir untuk bukti ini.
+
+| Fitur | 390 px | 1440 px |
+|---|---|---|
+| Video YouTube: putar, layar penuh, tombol selesai terkunci, pesan galat | Tidak disentuh (`lesson-video.js`, blok video, dan bar pelajaran 0 baris berubah); tes lama lulus. YouTube tidak terjangkau dari sandbox, jadi **tidak dijalankan di browser (unverified)** | Sama |
+| Video unggahan (`<video controls>`) | Tidak disentuh; tes lama lulus | Sama |
+| PDF: pindah halaman, zoom, tajam di layar 3x, Hand Tool di desktop | `e2e-pdf.cjs` pdf 390x844: 5 dari 5 tombol bar terjangkau; Next/Previous bekerja; Zoom In lalu Zoom Out 1,25 -> 1; bitmap/CSS = **3,00 pada DPR 3**; sesudah cubit 4,00 MP (<= `MAX_PIXELS`); kanvas tidak direset oleh pembaruan Livewire | Hand Tool **ada** dan menggeser dokumen dengan mouse (0,0 -> 100,100); Next -> halaman 2 dengan kontainer kembali ke atas; viewer 85vh; **0 piksel beda** (`pdf30`, `pdf30_p2`, `pdf1` pada 1440, 1280, 1024) |
+| Materi teks, gambar, blok kode | `e2e.cjs` teks 390x844: tabel dibungkus (satu `div.tabel-gulir` per tabel), gambar 1600 px mengikuti kolom, blok kode menggulir sendiri dan dapat difokus, halaman tidak bergeser; isi database dan `RichText` tidak berubah | prose-lg 18 px/32 px; pembungkus tabel `display: contents`; **0 piksel beda** (`teks` dan `teks_struktur`) |
+| Tugas harian dan Tugas Akhir: unduh soal, unggah, kirim ulang, status, umpan balik | `e2e.cjs` tugas 390x844 (64 pemeriksaan) dan akhir 390x844: unggah foto/PDF/ZIP, kirim ulang, status menunggu dan dinilai, "Unduh Berkas" 44 px; PowerPoint tetap diterima Tugas Akhir; PDF 4 MB terkirim | desktop 15 dari 15 dan akhir 1440x900; instruktur pemilik mengunduh foto (nama asli, isi utuh), instruktur lain 403, admin boleh; **0 piksel beda** pada tugas menunggu, tugas dinilai, dan Tugas Akhir (idle, form, menunggu, dinilai); beda yang disengaja hanya teks bantu unggah dan keadaan "berkas dipilih" (12.2) |
+| Pre-Test, Post-Test, Kuis: mulai, acak soal, timer, simpan otomatis, jawaban tertunda saat luring, kirim, hasil, percobaan ulang, tinjau jawaban, Bank Soal per UK | Tidak disentuh (komponen tes dan kuis 0 byte); tes lama lulus; harness L-16a `kerangka`/`bar`/`menu`/`miring`/`desktop` **702/702** (333, 178, 51, 127, 13; `bukti-l16b/regresi-l16a.txt`) | Sama |
+| Kunci urutan materi, pelajaran bonus, Mode Preview admin | Tidak ada logika yang diubah; peserta uji dikunci berurutan dan harness membuka pelajaran sesuai progres; staf pratinjau tetap ditolak mengunggah (`UnggahTugasHarianTest`, `PenguatanMutasiKelasTest`) | Sama |
+| Syarat Kelulusan, modal selesai, sertifikat dan validasi QR | Tidak disentuh (`certificate-validate.js` 0 byte); tes lama lulus | Sama |
+| Masa akses, Perpanjang Akses, Hubungi Admin | Tidak disentuh; tes lama lulus; peserta yang akses kelasnya habis tidak dapat mengunduh lewat pelajaran tugas (tes baru) | Sama |
+| Notifikasi, Profil, Pusat Bantuan, Dashboard | Tidak disentuh | Tidak disentuh |
+| Beli tamu, kode promo, Midtrans Snap, menunggu VA, bukti bayar, banner cookie, pelacakan (jumlah event tidak berubah) | Tidak disentuh; `tracking.js` 0 byte; satu-satunya permintaan jaringan baru adalah unggahan sementara Livewire yang sudah ada | Sama |
+| Admin dan instruktur: menu sesuai peran dan aksi tabel | Tidak disentuh (harness `instruktur` 6 dari 6: unduh foto, 403 untuk instruktur kursus lain, admin boleh) | Sama |
 
 ## 11. Kriteria "Selesai bila" (instruksi 4.3)
 
-| Kriteria | Hasil | Sisa |
+Angka diukur ulang pada kode akhir (12.2); sebelum = server `15fe595` pada data yang sama.
+
+| Kriteria | SEBELUM | SESUDAH | Sisa |
+|---|---|---|---|
+| Bar kontrol PDF terlihat tanpa menggulir | `scrollY = 0`: **tertutup** bar pelajaran di 320x568 (bar 501..550) dan 360x640 (562..611), 0 dari 5 tombol terjangkau; 640x360: bar 308..373 melewati tinggi layar 360; hanya 390x844 terlihat (735..784) | Terlihat dan **5 dari 5 tombol terjangkau** di 320x568 (bar 450..503), 360x640 (522..575), 390x844 (613..666), 640x360 (307..360, menempel di dasar); harness juga 412x915 dan 568x320 (5/5) dan 768x1024 (semua >= 44 px) | Perangkat nyata (bilah alamat Safari yang bergerak) |
+| PDF 30 halaman bisa dibaca tanpa tombol | 29 geser kiri pada 360x640: **tetap halaman 1** (geser 200 px di 390x844: 1 -> 1) | 29 geser kiri: **halaman 30** (9,2 dtk; `e2e-pdf.cjs`) dan 29 geser kanan kembali ke halaman 1; geser 200 px di 390x844: 1 -> 2 | Geser jari nyata (di sini sentuhan sintetis CDP) |
+| Tidak ada materi teks yang membuat halaman bergeser ke samping di 320 px | `docW = 320 = W` (L-16a menahannya di pembungkus luar), tetapi pembungkus luar 1.410 px dalam 288 px: **seluruh materi (judul, paragraf) ikut bergeser** saat tabel digeser (`judulKiri` -306 px) dan tautan 1.072 px terpotong | `docW = 320 = W`; pembungkus luar 288 = 288 (tidak menggulir); hanya tabel yang bergulir di wadahnya (887 px dalam 272 px), judul tetap di tempat (`judulKiri` 24 px); tautan 272 px (`anywhere`); tidak ada elemen di luar wadah gulir yang melewati tepi kanan | Perangkat nyata. Satu pengecualian di luar materi teks: judul pelajaran 189 karakter tanpa spasi melebarkan halaman (S30; L-16a/L-16d) |
+
+## 12. Bukti sebelum dan sesudah, dan cara mengulang
+
+Semua gambar dan angka di bagian ini diukur ULANG pada kode akhir untuk bukti ini (kode produksi identik dengan komit `7151021`; komit sesudahnya hanya mengubah dokumen dan bukti), bukan disalin dari tahap sebelumnya. Kecuali ditandai, pengukurannya begini:
+
+- **SEBELUM** = salinan dasar `15fe595` (`git archive`; `app`, `resources`, `public`, `config`, `routes`, `database`, dan `lang` diperiksa sama dengan `15fe595`), `php -S` di port 8259.
+- **SESUDAH** = HEAD, `php -S` di port 8258.
+- Keduanya memakai DB MariaDB 10.11 sementara yang SAMA (`migrate`, `db:seed`, `seed-l16b.php`, `seed-pdf.php`) dan storage sementara yang sama, DIJALANKAN SERIAL; `upload_max_filesize=12M`, `post_max_size=16M`; PDF 30 halaman dan 1 halaman dibuat `make-pdf.php`.
+- Chromium + Playwright. Di bawah 700 px lebar: emulasi sentuh (`hasTouch`, `isMobile`, `pointer: coarse` terbukti true), gestur lewat CDP `Input.dispatchTouchEvent` (satu dan dua titik); jaringan luar diblokir.
+
+### 12.1 Tangkapan layar (JPEG; tiap berkas <= 150 kB, total 1,35 MB dalam 12 berkas; terbesar 145 kB)
+
+Panel berjudul merah = SEBELUM, hijau = SESUDAH, abu-abu = keterangan tanpa pembanding (fitur baru). Dirakit oleh `harness-l16b/rakit-bukti.py` dari tangkapan `bukti.cjs` (HP) dan suite `shots` (desktop). Berkas biner baru di repo: hanya 12 JPEG gabungan ini (tiga JPEG lama diganti; sisanya teks); PDF dan berkas unggah uji dibuat generator dan tidak dikomit.
+
+**PDF 30 halaman, 360x640 dan 320x568, tanpa menggulir** (`pdf-hp-360x640-sebelum-sesudah.jpg`, 80 kB). SEBELUM bar kontrol tertutup bar pelajaran (0 dari 5 tombol terjangkau); SESUDAH bar menempel tepat di atasnya (5 dari 5).
+
+![PDF 30 halaman, 360x640 dan 320x568, tanpa menggulir](bukti-l16b/pdf-hp-360x640-sebelum-sesudah.jpg)
+
+**PDF 30 halaman, 390x844: awal dan sesudah satu geser kiri 200 px** (`pdf-hp-390x844-sebelum-sesudah.jpg`, 92 kB). SEBELUM tetap halaman 1; SESUDAH halaman 2 dan tampilan kembali ke atas dokumen.
+
+![PDF 30 halaman, 390x844: awal dan sesudah satu geser kiri 200 px](bukti-l16b/pdf-hp-390x844-sebelum-sesudah.jpg)
+
+**Gestur sesudah (360x640)** (`pdf-hp-gestur-sesudah.jpg`, 101 kB). Halaman 30 dicapai hanya dengan geser; ketuk dua kali = 200%; geser pada 200% menggeser dokumen; cubit memperbesar dokumen.
+
+![Gestur sesudah (360x640)](bukti-l16b/pdf-hp-gestur-sesudah.jpg)
+
+**Layar penuh (hanya sesudah)** (`pdf-hp-layar-penuh-sesudah.jpg`, 110 kB). Lapisan `fixed` 360x640 dengan petunjuk "Putar HP agar lebih besar"; diputar ke 640x360 saat terbuka; HP miring tanpa Layar penuh.
+
+![Layar penuh (hanya sesudah)](bukti-l16b/pdf-hp-layar-penuh-sesudah.jpg)
+
+**PDF di HP miring 640x360** (`pdf-hp-miring-640x360-sebelum-sesudah.jpg`, 77 kB). SEBELUM bar melewati tinggi layar (308..373 dari 360); SESUDAH bar menempel di dasar (307..360).
+
+![PDF di HP miring 640x360](bukti-l16b/pdf-hp-miring-640x360-sebelum-sesudah.jpg)
+
+**Materi teks bertabel lebar dan tautan panjang, 320x568** (`teks-hp-320x568-sebelum-sesudah.jpg`, 142 kB). SEBELUM tabel terpotong dan, saat digeser, SELURUH materi ikut bergeser; SESUDAH hanya tabel yang bergulir di wadahnya dan tautan dipatahkan.
+
+![Materi teks bertabel lebar dan tautan panjang, 320x568](bukti-l16b/teks-hp-320x568-sebelum-sesudah.jpg)
+
+**Materi teks yang sama, 390x844** (`teks-hp-390x844-sebelum-sesudah.jpg`, 145 kB). Urutan sama dengan gambar di atas.
+
+![Materi teks yang sama, 390x844](bukti-l16b/teks-hp-390x844-sebelum-sesudah.jpg)
+
+**Tugas harian, 390x844** (`tugas-hp-390x844-sebelum-sesudah.jpg`, 116 kB). Zona unggah dengan teks bantu baru; foto dipilih (nama, ukuran, pratinjau); kemajuan nyata dengan Batalkan (PDF 4 MB pada 700 KB/s).
+
+![Tugas harian, 390x844](bukti-l16b/tugas-hp-390x844-sebelum-sesudah.jpg)
+
+**Tugas harian: pesan galat jenis dan ukuran** (`tugas-hp-galat-390x844-sebelum-sesudah.jpg`, 120 kB). SEBELUM JPG ditolak server setelah Kirim dan 13 MB gagal tanpa sebab yang jelas; SESUDAH SVG dan 13 MB ditolak di browser dengan pesan Indonesia, tanpa unggahan.
+
+![Tugas harian: pesan galat jenis dan ukuran](bukti-l16b/tugas-hp-galat-390x844-sebelum-sesudah.jpg)
+
+**Tugas Akhir, 390x844** (`akhir-hp-390x844-sebelum-sesudah.jpg`, 115 kB). Foto dipilih (kartu dan pratinjau menggantikan kotak hijau) dan 13 MB ditolak di browser; aturan server Tugas Akhir tidak berubah.
+
+![Tugas Akhir, 390x844](bukti-l16b/akhir-hp-390x844-sebelum-sesudah.jpg)
+
+**Desktop 1440x900: PDF 30 halaman dan materi teks** (`desktop-1440x900-pdf-teks-sebelum-sesudah.jpg`, 142 kB). 0 piksel beda.
+
+![Desktop 1440x900: PDF 30 halaman dan materi teks](bukti-l16b/desktop-1440x900-pdf-teks-sebelum-sesudah.jpg)
+
+**Desktop 1440x900: tugas harian dan Tugas Akhir** (`desktop-1440x900-tugas-akhir-sebelum-sesudah.jpg`, 110 kB). Tugas harian beda hanya karena satu baris teks bantu baru; formulir Tugas Akhir 0 piksel beda.
+
+![Desktop 1440x900: tugas harian dan Tugas Akhir](bukti-l16b/desktop-1440x900-tugas-akhir-sebelum-sesudah.jpg)
+
+
+### 12.2 Angka
+
+**A. Viewer PDF, bar kontrol** (`audit.cjs`; tombol terjangkau = `elementFromPoint` di tengah tombol; `bukti.cjs`)
+
+| Ukuran | Viewer (tinggi px) | Bar kontrol y (atas..bawah) | Terlihat tanpa gulir | Tombol terjangkau (dari 5) | Area gulir vertikal | Hand Tool |
+|---|---|---|---|---|---|---|
+| 320x568 | 483 -> 500 | 501..550 (absolute, tertutup bar pelajaran) -> 450..503 (sticky, di atas bar pelajaran) | TIDAK -> ya | **0 -> 5** | 0 -> 0 | tampak -> tersembunyi |
+| 360x640 | 544 -> 557 | 562..611 -> 522..575 | TIDAK -> ya | **0 -> 5** | 0 -> 0 | tampak -> tersembunyi |
+| 390x844 | 717 -> 599 | 735..784 -> 613..666 | ya -> ya | 5 -> 5 | 0 -> 0 | tampak -> tersembunyi |
+| 640x360 | 306 -> 953 | 308..373 (melewati tinggi layar 360) -> 307..360 (menempel di dasar) | TIDAK -> ya | 5 -> 5 | **1 -> 0** | tampak -> tersembunyi |
+| 1440x900 | 765 -> 765 | 820..885 -> 820..885 (absolute, tidak berubah) | ya -> ya | n/a | 2 -> 2 | tampak -> **tampak** |
+
+Tinggi bar kontrol: 49 px (320-390 px) dan 65 px (640x360) -> 53 px di semua ukuran HP (tombol 44 px); 65 px di desktop (tidak berubah). Di 640x360 sebelumnya lima tombol "terjangkau" hanya karena pusat tombol masih di dalam layar: bar-nya sendiri terpotong 13 px.
+
+**B. `scrollWidth` dokumen / elemen terpotong (`clip`) / wadah gulir mendatar (`hs`), per halaman, lima ukuran** (`audit.cjs`; format sel `docW/lebar layar, clip, hs`; `a -> b` hanya bila berubah)
+
+| Halaman | 320x568 | 360x640 | 390x844 | 640x360 | 1440x900 |
+|---|---|---|---|---|---|
+| pdf30 | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| pdf1 | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| teks | 320/320, 0, 3 | 360/360, 0, 3 | 390/390, 0, 3 | 640/640, 0, 2 | 1440/1440, 0, 2 |
+| tugas | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| tugas_pending | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| tugas_pending_form | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| tugas_graded | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| akhir | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| akhir_form | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| akhir_pending | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| akhir_pending_form | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+| akhir_graded | 320/320, 0, 0 | 360/360, 0, 0 | 390/390, 0, 0 | 640/640, 0, 0 | 1440/1440, 0, 0 |
+
+Tidak ada sel di atas yang berubah antara sebelum dan sesudah: `docW`, `clip`, dan `hs` identik pada 60 pengukuran (yang berubah ada di tabel berikut dan di catatan `hs`).
+
+Ringkasan per ukuran (12 halaman x lima ukuran = 60 pengukuran; ringkasan JSON lengkap: `bukti-l16b/audit-ringkas.json`):
+
+| Ukuran | `docW` > lebar layar | `clip` | `hs` | target < 44 px | isian < 16 px | tombol tanpa nama | galat JS |
+|---|---|---|---|---|---|---|---|
+| 320x568 | 0 -> 0 | 0 -> 0 | 3 -> 3 | 17 -> **0** | 0 -> 0 | 4 -> **0** | 0 -> 0 |
+| 360x640 | 0 -> 0 | 0 -> 0 | 3 -> 3 | 17 -> **0** | 0 -> 0 | 4 -> **0** | 0 -> 0 |
+| 390x844 | 0 -> 0 | 0 -> 0 | 3 -> 3 | 17 -> **0** | 0 -> 0 | 4 -> **0** | 0 -> 0 |
+| 640x360 | 0 -> 0 | 0 -> 0 | 2 -> 2 | 17 -> **0** | 0 -> 0 | 0 -> 0 | 0 -> 0 |
+| 1440x900 | 0 -> 0 | 0 -> 0 | 2 -> 2 | 60 -> 60 | 4 -> 4 (desktop, sudah ada) | 0 -> 0 | 0 -> 0 |
+
+Syarat lulus instruksi bagian 9 butir 2 (`docW` <= lebar layar, `clip` = 0, `inp<16` = 0 di bawah 1024 px, tanpa galat JS baru): **terpenuhi pada 60 dari 60 pengukuran** (dihitung `ringkas-audit.py`, `syarat.lulus = true`). Catatan membaca `hs`: halaman materi teks sebelumnya menghitung pembungkus luar L-16a (1.410 px dalam 288 px) dan dua blok kode; sesudahnya menghitung `div.tabel-gulir` (887 px dalam 272 px) dan dua blok kode; jumlahnya sama (3), isinya berbeda: pembungkus luar tidak lagi menggulir (`scrollWidth` 288 = 288). Pembungkus luar sebelum dan sesudah, diukur langsung: 320 px: 1.410/288 -> 288/288; 360 px: 1.410/328 -> 328/328; 390 px: 1.410/358 -> 358/358; 640 px: 1.410/608 -> 608/608.
+
+**C. Selisih piksel desktop** (`pixdiff.py`, toleransi 0; 87 tangkapan = 29 berkas x 3 ukuran: 13 adegan dalam layar biasa dan layar sangat tinggi 3400 px, ditambah `pdf30`, `pdf30_p2`, `pdf1`; keluaran `bukti-l16b/pixdiff-desktop.txt`)
+
+**58 identik (0 piksel beda), 29 berbeda; yang berbeda semuanya disengaja dan dijelaskan di 2.4.**
+
+| Adegan | 1440x900 | 1280x800 | 1024x768 |
+|---|---|---|---|
+| akhir | 0 piksel beda (2/2) | 0 piksel beda (2/2) | 0 piksel beda (2/2) |
+| akhir_dipilih | BEDA (2 dari 2) | BEDA (2 dari 2) | BEDA (2 dari 2) |
+| akhir_form | 0 piksel beda (2/2) | 0 piksel beda (2/2) | 0 piksel beda (2/2) |
+| akhir_graded | 0 piksel beda (2/2) | 0 piksel beda (2/2) | 0 piksel beda (2/2) |
+| akhir_pending | 0 piksel beda (2/2) | 0 piksel beda (2/2) | 0 piksel beda (2/2) |
+| pdf1 | 0 piksel beda (1/1) | 0 piksel beda (1/1) | 0 piksel beda (1/1) |
+| pdf30 | 0 piksel beda (1/1) | 0 piksel beda (1/1) | 0 piksel beda (1/1) |
+| pdf30_p2 | 0 piksel beda (1/1) | 0 piksel beda (1/1) | 0 piksel beda (1/1) |
+| teks | 0 piksel beda (2/2) | 0 piksel beda (2/2) | 0 piksel beda (2/2) |
+| teks_struktur | 0 piksel beda (2/2) | 0 piksel beda (2/2) | 0 piksel beda (2/2) |
+| tugas | BEDA (2 dari 2) | BEDA (2 dari 2) | BEDA (2 dari 2) |
+| tugas_dipilih | BEDA (2 dari 2) | BEDA (2 dari 2) | BEDA (2 dari 2) |
+| tugas_foto_dipilih | BEDA (2 dari 2) | BEDA (2 dari 2) | BEDA (2 dari 2) |
+| tugas_graded | 0 piksel beda (2/2) | 0 piksel beda (2/2) | 0 piksel beda (2/2) |
+| tugas_pending | 0 piksel beda (2/2) | 0 piksel beda (2/2) | 0 piksel beda (2/2) |
+| tugas_pending_form | BEDA (2 dari 2) | BEDA (2 dari 2) | BEDA (1 dari 2) |
+
+`tugas` dan `tugas_pending_form`: satu baris teks bantu baru ("Lebih dari satu halaman? ...") menggeser isi di bawahnya (di 1024x768 `tugas_pending_form` hanya varian layar sangat tinggi; di 1280x800 hanya 217 piksel di tepi bawah layar). `tugas_dipilih`, `tugas_foto_dipilih`, `akhir_dipilih`: kartu berkas menggantikan ketiadaan apa-apa (tugas harian) atau kotak hijau lama (Tugas Akhir); disengaja (S12). Viewer PDF desktop 9 dari 9 identik dan harness desktop 33 dari 33 (tinggi 85vh, Hand Tool ada, bar `absolute`).
+
+**D. PDF 30 halaman dibaca tanpa tombol** (`bukti.cjs`, 360x640 dan 390x844; `e2e-pdf.cjs`)
+
+| Uji | SEBELUM | SESUDAH |
 |---|---|---|
-| Bar kontrol PDF terlihat tanpa menggulir | Ya: `scrollY = 0`, 5 dari 5 tombol terjangkau di 320x568, 360x640, 390x844, 412x915, 640x360, 568x320 (dan 768x1024, semua >= 44 px) | Perangkat nyata |
-| PDF 30 halaman bisa dibaca tanpa tombol | Ya: 29 geser kiri sampai halaman 30, 29 geser kanan kembali; batas atas dan bawah tidak terlewati | Geser jari nyata |
-| Tidak ada materi teks yang membuat halaman bergeser ke samping di 320 px | Ya: `scrollWidth` dokumen 320 = lebar layar, pembungkus luar 288 = 288, tabel menggulir di dalam wadahnya (juga tabel di dalam blockquote dan butir daftar) | Perangkat nyata. Satu pengecualian di luar materi teks: judul pelajaran 189 karakter tanpa spasi melebarkan halaman (S30; L-16a/L-16d) |
+| 29 geser kiri pada 100% (360x640) | **halaman 1** (0 halaman berpindah; halaman 2 sampai 30 hanya lewat tombol Next) | **halaman 30**, lalu 29 geser kanan kembali ke halaman 1; `e2e-pdf.cjs`: 9,2 dtk |
+| Satu geser kiri 200 px (390x844) | halaman 1 -> 1 | halaman 1 -> 2, tampilan kembali ke atas dokumen |
+| Ketuk dua kali | tanpa efek (baseline `pdf-probe.cjs`) | 100% -> 200% dengan titik di bawah jari tetap (selisih 0 px) |
+| Cubit dua jari | memperbesar SELURUH halaman web (`visualViewport.scale` 1 -> 5; baseline) | memperbesar dokumen ke langkah zoom terdekat (cubit 70 -> 150 px: 200%), halaman web tidak ikut membesar |
+| Geser pada zoom 200% | n/a | menggeser dokumen, halaman tetap 1 |
+| Layar penuh | tidak ada | lapisan `fixed`; tombol Kembali (`history.back()`) menutupnya dan TETAP di halaman kelas; diputar ke 640x360 saat terbuka: bar di dasar layar |
 
-## 12. Bukti dan cara mengulang
+**E. Aturan unggah tugas harian dan Tugas Akhir: jenis x ukuran x hasil** (`upload-probe.cjs` pada peserta kosong; 19 berkas x 2 form; pesan di kolom adalah teks persis; SEBELUM dan SESUDAH pada DB yang sama; tangkapan pesan per berkas ada di folder kerja, bukan di repo)
 
-Tangkapan layar SEBELUM/SESUDAH 390 dan 1440 px: `docs/paket-e/bukti-l16b/`. Bukti tindak lanjut: `e2e-keluaran-b.txt`, `e2e-keluaran-pdf.txt`, `regresi-l16a.txt`, `pixdiff-desktop.txt`, `mutasi-tindaklanjut.txt`, `suite.txt`. Harness: `docs/paket-e/harness-l16b/` (`README.md` bagian B, `README-pdf.md` bagian A). Perbandingan piksel desktop: `docs/paket-e/harness-l16c/pixdiff.py`.
-Berkas biner baru di repo: hanya tiga JPEG gabungan di `bukti-l16b/` (115, 139, dan 193 KB; sisanya teks); PDF dan berkas unggah uji dibuat oleh generator (tidak dikomit).
+| Berkas | Ukuran | Tugas harian SEBELUM | Tugas harian SESUDAH | Tugas Akhir SEBELUM | Tugas Akhir SESUDAH |
+|---|---|---|---|---|---|
+| `foto-kecil.jpg` | 129 KB (131.807 B) | ditolak server (jenis) | diterima | diterima | diterima |
+| `foto-kamera.jpg` | 6,6 MB (6.954.332 B) | ditolak server (jenis) | diterima | diterima | diterima |
+| `foto.png` | 15 KB (15.049 B) | ditolak server (jenis) | diterima | diterima | diterima |
+| `foto-lebar.png` | 11,0 MB (11.484.556 B) | ditolak server (jenis) | ditolak di browser (ukuran > 10 MB), tanpa unggah | ditolak server (ukuran > 10 MB) | ditolak di browser (ukuran > 10 MB), tanpa unggah |
+| `pdf-4mb.pdf` | 4,0 MB (4.200.899 B) | diterima | diterima | diterima | diterima |
+| `pdf-6mb.pdf` | 6,0 MB (6.298.051 B) | ditolak server (ukuran > 5 MB) | diterima | diterima | diterima |
+| `foto-10mb-pas.jpg` | 10,0 MB (10.485.760 B) | ditolak server (jenis) | diterima | diterima | diterima |
+| `foto-10mb-lebih1.jpg` | 10,0 MB (10.485.761 B) | ditolak server (jenis) | ditolak di browser (ukuran > 10 MB), tanpa unggah | ditolak server (ukuran > 10 MB) | ditolak di browser (ukuran > 10 MB), tanpa unggah |
+| `foto-11mb.jpg` | 11,0 MB (11.534.336 B) | ditolak server (jenis) | ditolak di browser (ukuran > 10 MB), tanpa unggah | ditolak server (ukuran > 10 MB) | ditolak di browser (ukuran > 10 MB), tanpa unggah |
+| `foto-13mb.jpg` | 13,0 MB (13.631.488 B) | unggahan sementara gagal 422 (> 12 MB): pesan mentah | ditolak di browser (ukuran > 10 MB), tanpa unggah | unggahan sementara gagal 422 (> 12 MB): pesan mentah | ditolak di browser (ukuran > 10 MB), tanpa unggah |
+| `jawaban.zip` | 135 B (135 B) | diterima | diterima | diterima | diterima |
+| `gambar.svg` | 124 B (124 B) | ditolak server (jenis) | ditolak di browser (jenis), tanpa unggah | ditolak server (jenis) | ditolak di browser (jenis), tanpa unggah |
+| `animasi.gif` | 67 B (67 B) | ditolak server (jenis) | ditolak di browser (jenis), tanpa unggah | ditolak server (jenis) | ditolak di browser (jenis), tanpa unggah |
+| `halaman.html` | 51 B (51 B) | ditolak server (jenis) | ditolak di browser (jenis), tanpa unggah | ditolak server (jenis) | ditolak di browser (jenis), tanpa unggah |
+| `shell.php` | 21 B (21 B) | ditolak server (jenis) | ditolak di browser (jenis), tanpa unggah | ditolak server (jenis) | ditolak di browser (jenis), tanpa unggah |
+| `shell-samaran.jpg` | 21 B (21 B) | ditolak server (jenis) | ditolak server (jenis) | ditolak server (jenis) | ditolak server (jenis) |
+| `html-samaran.png` | 38 B (38 B) | ditolak server (jenis) | ditolak server (jenis) | ditolak server (jenis) | ditolak server (jenis) |
+| `polyglot.jpg` | 7 KB (7.012 B) | ditolak server (jenis) | diterima | diterima | diterima |
+| `foto-sintetis.heic` | 224 B (224 B) | ditolak server (jenis) | ditolak di browser (HEIC), tanpa unggah | ditolak server (jenis) | ditolak di browser (HEIC), tanpa unggah |
+
+Pesan galat persis, dan hasil bilah kemajuan, ada di `bukti-l16b/unggah-aturan.md`. Catatan: tugas harian kini menerima PDF 6 MB (batas 10 MB untuk semua jenis, U1); `polyglot.jpg` (JPEG sah dengan kode PHP di ujung berkas) diterima tugas harian seperti Tugas Akhir sejak lama (S26: disimpan privat dengan nama acak, tidak pernah dieksekusi); PPT/PPTX tidak ditambahkan ke tugas harian.
+
+HEIC iPhone ASLI tidak diuji (hanya berkas sintetis berkepala `ftypheic`): **unverified**; lihat 12.5.
+
+**F. Hal lain yang diukur** (`e2e.cjs`, `e2e-pdf.cjs`): CLS saat PDF dimuat 0,0001 sampai 0,0002 (tanpa tempat yang dipesan: 0,38); bar kemajuan unggah memakai nilai nyata (`bukti.cjs`, PDF 4 MB pada 700 KB/s: nilai terbaca 34, 35, 37, 39, 41, 42, 44, 46 persen; sebelumnya bilah tanpa angka); zona unggah di 390x844: 308x186 -> 308x222 px (>= 48 px, satu baris teks bantu bertambah).
+
+**G. Lighthouse seluler** (Lighthouse 13.9.1, simulasi throttling bawaan, cookie sesi peserta uji, font dan CDN diblokir, `php -S` lokal tanpa opcache; median; dijalankan saat tidak ada proses berat lain di mesin, SEBELUM dan SESUDAH bergantian per halaman; **angka mutlak BUKAN angka produksi**, hanya sebelum versus sesudah pada kondisi sama; berkas mentah di folder kerja, bukan di repo)
+
+| Halaman | Putaran | Kinerja | Aksesibilitas | Praktik terbaik | LCP (ms) | TBT (ms) | CLS | Audit aksesibilitas yang gagal |
+|---|---|---|---|---|---|---|---|---|
+| pdf30 | 5 | 87 -> 86 | 92 -> **100** | 100 -> 100 | 3.113 -> 3.259 | 106 -> 55 | 0,017 -> 0,001 | button-name(2) -> - |
+| tugas | 5 | 88 -> 86 | 88 -> **100** | 100 -> 100 | 3.098 -> 3.266 | 18 -> 54 | 0 -> 0 | color-contrast(1), label(1) -> - |
+| teks | 3 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 1.531 -> 1.531 | 29 -> 13 | 0 -> 0 | - -> - |
+| akhir | 3 | 88 -> 88 | 98 -> 98 | 100 -> 100 | 3.119 -> 3.113 | 23 -> 7 | 0 -> 0 | heading-order(1) -> heading-order(1) |
+
+Aksesibilitas naik di PDF (tombol Previous/Next bernama) dan tugas harian (label input unggah, kontras teks bantu); `heading-order` di Tugas Akhir sudah ada sebelumnya dan tidak diubah. **Kinerja tidak naik**: pdf30 sama dalam derau (87 -> 86), `tugas` turun 2 poin (88 -> 86; konsisten pada 5 putaran, LCP +168 ms), `teks` dan `akhir` sama. Kandidat penyebab pada `tugas`: CSS +9,9 KB dan komponen unggah (2.5); tidak diselidiki lebih jauh karena selisihnya kecil. Putaran pertama (3 putaran, dijalankan SAAT suite PHPUnit berjalan di mesin yang sama) memberi kinerja pdf30 87 -> 80 dan jauh lebih berderau (74-91): TIDAK dipakai; hanya skor aksesibilitas, yang tidak bergantung beban, konsisten di kedua pengukuran.
+
+### 12.3 Harness Chromium pada HEAD
+
+| Harness | Hasil | Berkas |
+|---|---|---|
+| `e2e.cjs` (bagian B, semua suite) | **227 dari 227 lulus, 0 gagal** (303 dtk): teks 88, struktur 23, tugas 79, akhir 16, instruktur 6, desktop 15 | `bukti-l16b/e2e-keluaran.txt` |
+| `e2e-pdf.cjs` (bagian A, semua suite) | **289 dari 289 lulus, 0 gagal**: pdf 227, layar-penuh 25, tablet 4, desktop 33 | `bukti-l16b/e2e-keluaran-pdf.txt` |
+| harness L-16a (regresi: `kerangka`, `bar`, `menu`, `miring`, `desktop`) | **702 dari 702 lulus, 0 gagal** (kerangka 333, bar 178, menu 51, miring 127, desktop 13; DB segar: migrate, db:seed, seed-l16a) | `bukti-l16b/regresi-l16a.txt` |
+| `audit.cjs` (lima ukuran, 12 halaman) | syarat lulus bagian 9 butir 2 terpenuhi 60 dari 60 | `bukti-l16b/audit-ringkas.json` |
+| Lighthouse seluler (pdf30, tugas, teks, akhir) | aksesibilitas pdf30 92 -> 100 dan tugas 88 -> 100; kinerja tidak naik (12.2 G) | tabel 12.2 G |
+| `npm run build` dari arsip bersih HEAD (`git archive`, `storage/framework/views` kosong) | 10 dari 10 berkas aset identik dengan `public/build` yang dikomit (nama memuat hash isi: `app-Bqdg8ZiI.css`, `pdf-viewer-CHNONlNl.js`, ...); `manifest.json` hanya beda jalur `pdfjs-dist` karena `node_modules` di-symlink pada pemeriksaan ini | build kedua tidak mengubah `public/build` |
+| `pixdiff.py` (desktop, toleransi 0) | 58 identik, 29 berbeda (disengaja) | `bukti-l16b/pixdiff-desktop.txt` |
+
+### 12.4 Cara mengulang
+
+```bash
+# DB lokal khusus uji; server dengan batas unggah produksi (artisan serve tidak meneruskan opsi -d)
+export SANDI_UJI="$(openssl rand -hex 12)"; export SEED_USER_PASSWORD="$SANDI_UJI"
+php artisan migrate --force && php artisan db:seed --force
+php docs/paket-e/harness-l16b/seed-l16b.php . --urls=/tmp/l16b-urls.json
+php docs/paket-e/harness-l16b/seed-pdf.php . --urls=/tmp/l16b-pdf-urls.json
+python3 docs/paket-e/harness-l16b/make-uploads.py /tmp/l16b-uploads
+# server SESUDAH di :8258 dan server SEBELUM (git archive 15fe595 + vendor + node_modules) di :8259, DB dan storage yang SAMA
+node docs/paket-e/harness-l16b/e2e.cjs http://127.0.0.1:8258 --urls /tmp/l16b-urls.json --uploads /tmp/l16b-uploads --app . --verbose
+node docs/paket-e/harness-l16b/e2e-pdf.cjs http://127.0.0.1:8258 --urls /tmp/l16b-pdf-urls.json --verbose
+for a in sebelum:8259 sesudah:8258; do   # SERIAL (adegan tugas dan akhir mengubah data)
+  node docs/paket-e/harness-l16b/bukti.cjs http://127.0.0.1:${a##*:} --urls /tmp/l16b-urls.json --urls-pdf /tmp/l16b-pdf-urls.json \
+       --uploads /tmp/l16b-uploads --app . --awalan ${a%%:*} --out /tmp/l16b-gambar
+done
+python3 docs/paket-e/harness-l16b/rakit-bukti.py --sebelum /tmp/l16b-gambar/sebelum --sesudah /tmp/l16b-gambar/sesudah \
+     --desktop-sebelum <out e2e shots sebelum>/desktop --desktop-sesudah <out e2e shots sesudah>/desktop --out /tmp/l16b-jpeg
+python3 docs/paket-e/harness-l16b/ringkas-audit.py audit-sebelum.json audit-sesudah.json --out audit-ringkas.json
+python3 docs/paket-e/harness-l16c/pixdiff.py <shots sebelum>/desktop <shots sesudah>/desktop --tol 0
+```
+
+`audit.cjs` dan `upload-probe.cjs` adalah alat ukur tahap baseline (di luar repo; turunan `harness-l16/audit-hp.cjs`); hasilnya dirangkum di `audit-ringkas.json` dan 12.2.
+
+### 12.5 Panduan uji perangkat nyata untuk pemilik (WAJIB sebelum rilis; tidak tergantikan sandbox)
+
+Safari iOS dan HP fisik TIDAK terverifikasi di sini (bagian 9). Pakai satu **iPhone (Safari, iOS 16.4 ke atas)** dan satu **Android kelas menengah (Chrome)**, akun peserta pada kursus uji (PDF 30 halaman, materi teks bertabel lebar dan tautan panjang, tugas harian, Tugas Akhir). Catat model, versi OS/peramban, dan hasil tiap langkah; rekam video layar <= 3 menit per perangkat.
+
+| # | Langkah | Yang diharapkan | Bila gagal, catat |
+|---|---|---|---|
+| **PDF 30 halaman** | | | |
+| 1 | Buka pelajaran PDF, jangan menggulir | Bar (Previous/Next, 1 / 30, zoom, Layar penuh) terlihat di atas bar "Mark Complete"; tiap tombol dapat diketuk | tombol tertutup/terpotong, terutama saat bilah alamat Safari naik dan turun |
+| 2 | Geser jari ke kiri, lalu ke kanan, sampai halaman 30 dan kembali | Halaman berganti tiap geser; gulir naik-turun tetap menggulir halaman web (tidak terkunci); halaman baru muncul dari atas dokumen | geser kerap tidak terbaca, gulir vertikal macet, melompat |
+| 3 | Ketuk dua kali pada dokumen, ketuk dua kali lagi | 100% -> 200% -> 100%; titik yang diketuk tetap di bawah jari | Safari ikut memperbesar halaman web |
+| 4 | Pada 200% geser jari mendatar | Dokumen bergeser, halaman TIDAK berganti | halaman berganti |
+| 5 | Cubit dengan dua jari sampai 300%, lalu lepas | Dokumen membesar (bukan halaman web), lalu tajam dalam sekitar 1 detik; tidak macet atau putih | halaman web ikut membesar, kanvas putih/kehabisan memori (catat RAM HP) |
+| 6 | Ketuk "Layar penuh"; putar HP ke miring; putar kembali | Lapisan memenuhi layar dengan petunjuk "Putar HP agar lebih besar"; miring: bar di dasar | bar terpotong, lapisan tidak menutup bilah alamat |
+| 7 | Saat Layar penuh terbuka tekan Kembali (Android: tombol atau gestur; iPhone: geser dari tepi kiri) | Hanya menutup Layar penuh; TETAP di kelas; satu Kembali lagi baru keluar | keluar dari kelas, lapisan tersangkut |
+| 8 | Ketuk X dua kali dengan cepat | Tetap di halaman kelas | keluar dari kelas |
+| **Materi teks** | | | |
+| 9 | Buka materi teks bertabel lebar (320-360 px) | Halaman tidak dapat digeser ke samping; judul dan paragraf diam; geser satu jari DI atas tabel menggulirkan hanya tabel; tautan panjang turun ke baris berikutnya; huruf nyaman dibaca | seluruh materi bergeser, teks terpotong |
+| **Tugas harian** | | | |
+| 10 | Ketuk zona unggah | iPhone: menawarkan Pustaka Foto, Ambil Foto, dan Pilih Berkas; Android: Kamera, Galeri, File (tidak ada atribut `capture`, jadi OS menawarkan pilihan) | kamera atau galeri tidak ditawarkan |
+| 11 | **Ambil foto langsung dari kamera**, lalu Kirim Tugas | Kartu: nama, ukuran, pratinjau, "siap dikirim"; "Tugas berhasil diunggah"; instruktur dapat mengunduh dan membuka fotonya | foto tidak muncul, nama aneh |
+| 12 | **Pilih foto dari galeri** (JPG dan PNG), lalu kirim | Sama dengan 11 | sama |
+| 13 | **iPhone, foto HEIC**: ambil foto dengan Pengaturan > Kamera > Format > "Berkualitas Tinggi" (HEIC), lalu pilih; ulangi dengan "Paling Kompatibel" | Idealnya Safari mengirim JPG sehingga lolos. Bila yang terkirim HEIC: pesan "berformat HEIC (foto iPhone) ... Paling Kompatibel", tanpa unggahan dan tanpa tersimpan | **catat nama berkas dan jenis yang dikirim Safari** (ini jawaban S14) |
+| 14 | Foto di atas 10 MB (kamera 48-50 MP, mode resolusi penuh) | Ditolak LANGSUNG dengan pesan ukuran (tanpa bilah kemajuan) | foto diunggah dulu baru ditolak |
+| 15 | PDF 6 MB (dulu ditolak karena batas 5 MB) | Terkirim | gagal pada tahap unggahan sementara (cek `upload_max_filesize` dan `post_max_size`) |
+| 16 | **Jaringan lambat** (seluler 3G/4G lemah, atau Network Link Conditioner di iOS Pengembang): unggah foto 6-8 MB | Bilah kemajuan naik bertahap dengan persen; Kirim nonaktif selama unggah; Batalkan membersihkan; putuskan jaringan di tengah: sesudah sekitar 25 detik muncul "Unggahan tampak macet" | bilah tanpa angka, macet tanpa pesan; **catat kecepatan dan lama sampai gagal** (S28: batas 5 menit) |
+| 17 | Buka tugas yang sudah dinilai | Tanpa formulir unggah; nilai dan umpan balik tampil | formulir masih ada |
+| **Tugas Akhir** | | | |
+| 18 | Kumpulkan foto, lalu coba berkas 13 MB | Kartu dengan pratinjau; 13 MB ditolak dengan pesan | sama dengan 11 dan 14 |
+
+Prasyarat server: `upload_max_filesize` >= 12M dan `post_max_size` >= 16M di cPanel (checklist rilis, bagian 8).
 
 ## 13. Tindak lanjut tinjauan dan audit mutasi
 

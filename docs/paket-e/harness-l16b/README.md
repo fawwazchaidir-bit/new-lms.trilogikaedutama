@@ -17,6 +17,9 @@ Pengujian di perangkat nyata tetap wajib (instruksi L-16, bagian 9).
 | `make-pdf.php` | Pembuat PDF uji (PHP murni; dari bagian A). Dipakai `seed-l16b.php` untuk soal dan contoh jawaban |
 | `make-uploads.py` | Pembuat berkas unggah uji: foto JPG/PNG di sekitar batas 10 MB (6 MB, 10 MB pas, 10 MB + 1 byte, 11 MB, 13 MB), PDF 4/6 MB, ZIP, dan berkas yang HARUS ditolak (SVG, GIF, HTML, PHP, PHP bernama `.jpg`, HEIC sintetis). Butuh Pillow dan numpy. Hasil (puluhan MB) tidak dikomit |
 | `e2e.cjs` | Suite `teks`, `struktur`, `tugas`, `akhir`, `instruktur`, `desktop`, `shots`, `bukti`. Memakai `../harness-l16a/lib.cjs` (login, konteks, pemblokiran jaringan luar) |
+| `bukti.cjs` | Tangkapan layar BUKTI sebelum/sesudah untuk dokumen dan PR (bukan pemeriksaan lulus/gagal): PDF 30 halaman (awal, setelah geser, 29 geser sampai halaman 30 dan kembali, ketuk dua kali, geser pada zoom, cubit, Layar penuh, diputar miring, tombol Kembali), materi teks (tabel, tabel digulir, tautan panjang, ukuran pembungkus luar), tugas harian (zona, foto dipilih, galat jenis dan ukuran, kemajuan), Tugas Akhir. `--awalan sebelum` dipakai terhadap server kode dasar (adegan yang hanya ada sesudahnya dilewati); `--adegan pdf,teks,tugas,akhir`. Keluaran: PNG 1x dan `catatan.json` (angka yang diukur) |
+| `rakit-bukti.py` | Merakit PNG `bukti.cjs` (dan tangkapan `shots` desktop) menjadi gambar gabungan JPEG berjudul merah (sebelum) dan hijau (sesudah), tiap berkas <= 150 kB. Butuh Pillow |
+| `ringkas-audit.py` | Meringkas dua `audit.json` (audit HP L-16: sebelum dan sesudah) menjadi `audit-ringkas.json` dan menghitung syarat lulus instruksi bagian 9 butir 2 (`docW` <= lebar layar, `clip` = 0, `inp<16` = 0 di bawah 1024 px, tanpa galat JS) |
 
 ## Persiapan dan menjalankan
 
@@ -58,3 +61,8 @@ Jalankan suite `shots` terhadap server SEBELUM (checkout dasar `15fe595`, DB dan
 lalu bandingkan dengan `docs/paket-e/harness-l16c/pixdiff.py` (toleransi 0). Pada L-16b hasilnya: seluruh adegan identik kecuali `tugas` (tugas kosong) dan `tugas_pending_form`
 (akordeon unggah ulang), karena teks bantu unggah baru menambah satu baris. Satu selisih kecil (142 piksel, selisih maksimum 7 dari 765) pada `tugas_pending.tinggi.png` 1024x768 adalah derau antarlari:
 dua tangkapan SEBELUM dari kode yang sama juga berbeda di kotak yang sama.
+
+## Bukti sebelum dan sesudah (gambar gabungan)
+
+`bukti.cjs` dijalankan DUA kali, SERIAL (adegan tugas dan akhir mengubah data; skrip memanggil `seed-l16b.php` di awal dan akhir): terhadap server SEBELUM (`git archive 15fe595` + `vendor` + `node_modules`, DB dan storage yang SAMA) dengan `--awalan sebelum`, lalu terhadap server SESUDAH dengan `--awalan sesudah`. Contoh dan perintah lengkapnya ada di dokumen `L16B-PDF-MATERI-TUGAS-HP.md`, bagian 12.4. Hasilnya dirakit `rakit-bukti.py` menjadi JPEG di `docs/paket-e/bukti-l16b/`.
+Batas yang jujur: Chromium dengan sentuhan sintetis, bukan HP fisik; adegan "tabel digulir" menggulir wadah lewat JavaScript, bukan geser jari.

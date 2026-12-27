@@ -1,0 +1,386 @@
+{
+ "keterangan": "Angka yang diukur bukti.cjs (harness-l16b) pada tiap adegan; sebelum = port 8259 (15fe595), sesudah = port 8258 (HEAD)",
+ "sebelum": {
+  "tugas-390x844-zona": {
+   "zonaTinggi": 186,
+   "zonaLebar": 308,
+   "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+   "capture": false
+  },
+  "tugas-390x844-foto-kirim": [
+   "Berkas tugas harus berupa berkas dengan tipe: pdf, doc, docx, xls, xlsx, zip, rar."
+  ],
+  "tugas-390x844-galat-svg": {
+   "berkas": "gambar.svg",
+   "galat": [
+    "Berkas tugas harus berupa berkas dengan tipe: pdf, doc, docx, xls, xlsx, zip, rar."
+   ],
+   "ms": 7282
+  },
+  "tugas-390x844-galat-heic": {
+   "berkas": "foto-sintetis.heic",
+   "galat": [
+    "Berkas tugas harus berupa berkas dengan tipe: pdf, doc, docx, xls, xlsx, zip, rar."
+   ],
+   "ms": 7288
+  },
+  "tugas-390x844-galat-11mb": {
+   "berkas": "foto-11mb.jpg",
+   "galat": [
+    "Berkas tugas harus berupa berkas dengan tipe: pdf, doc, docx, xls, xlsx, zip, rar."
+   ],
+   "ms": 7282
+  },
+  "tugas-390x844-galat-13mb": {
+   "berkas": "foto-13mb.jpg",
+   "galat": [
+    "Berkas tugas wajib diisi."
+   ],
+   "ms": 14958
+  },
+  "tugas-390x844-kemajuan": {
+   "nilaiTerbaca": [],
+   "bilahTampak": false
+  },
+  "akhir-390x844-foto-dipilih": {
+   "berkas": "foto-kecil.jpg",
+   "galat": []
+  },
+  "akhir-390x844-galat-13mb": {
+   "berkas": "foto-13mb.jpg",
+   "galat": [
+    "File tugas wajib diupload."
+   ]
+  },
+  "akhir-390x844-galat-svg": {
+   "berkas": "gambar.svg",
+   "galat": [
+    "Tipe file tidak diizinkan. Gunakan PDF, Word, Excel, PowerPoint, ZIP/RAR, atau gambar (JPG/PNG)."
+   ]
+  },
+  "akhir-1440x900-foto-dipilih": {
+   "berkas": "foto-kecil.jpg",
+   "galat": []
+  },
+  "pdf-360x640-awal": {
+   "hal": 1,
+   "total": 30,
+   "zoom": 1,
+   "memuat": false,
+   "layar": false,
+   "cssW": 294,
+   "barAtas": 562,
+   "barBawah": 611,
+   "tombolBar": 5,
+   "tombolTerjangkau": 0,
+   "scrollY": 0,
+   "H": 640
+  },
+  "pdf-360x640-setelah-geser-kiri-120px": {
+   "halaman": 1,
+   "scrollY": 0
+  },
+  "pdf-360x640-29-geser-kiri": {
+   "halaman": 1,
+   "total": 30
+  },
+  "pdf-390x844-awal": {
+   "hal": 1,
+   "total": 30,
+   "zoom": 1,
+   "memuat": false,
+   "layar": false,
+   "cssW": 324,
+   "barAtas": 735,
+   "barBawah": 784,
+   "tombolBar": 5,
+   "tombolTerjangkau": 5,
+   "scrollY": 0,
+   "H": 844
+  },
+  "pdf-390x844-setelah-geser-kiri-120px": {
+   "halaman": 1,
+   "scrollY": 0
+  },
+  "pdf-320x568-awal": {
+   "hal": 1,
+   "total": 30,
+   "zoom": 1,
+   "memuat": false,
+   "layar": false,
+   "cssW": 254,
+   "barAtas": 501,
+   "barBawah": 550,
+   "tombolBar": 5,
+   "tombolTerjangkau": 0,
+   "scrollY": 0,
+   "H": 568
+  },
+  "pdf-640x360-awal": {
+   "hal": 1,
+   "total": 30,
+   "zoom": 1,
+   "memuat": false,
+   "layar": false,
+   "cssW": 574,
+   "barAtas": 308,
+   "barBawah": 373,
+   "tombolBar": 5,
+   "tombolTerjangkau": 5,
+   "scrollY": 0,
+   "H": 360
+  },
+  "teks-320x568-tabel-digulir": {
+   "pembungkus": "w-full max-w-3xl mx-auto max-lg:overflow-x-auto",
+   "sw": 1410,
+   "cw": 288,
+   "awal": 8,
+   "akhir": 330,
+   "luar": {
+    "sw": 1410,
+    "cw": 288
+   },
+   "docW": 320,
+   "W": 320,
+   "scrollX": 0,
+   "judulKiri": -306
+  },
+  "teks-320x568-tautan-panjang": {
+   "panjang": 367,
+   "kanan": 1088,
+   "W": 320,
+   "ow": "normal"
+  },
+  "teks-390x844-tabel-digulir": {
+   "pembungkus": "w-full max-w-3xl mx-auto max-lg:overflow-x-auto",
+   "sw": 1410,
+   "cw": 358,
+   "awal": 8,
+   "akhir": 330,
+   "luar": {
+    "sw": 1410,
+    "cw": 358
+   },
+   "docW": 390,
+   "W": 390,
+   "scrollX": 0,
+   "judulKiri": -306
+  },
+  "teks-390x844-tautan-panjang": {
+   "panjang": 367,
+   "kanan": 1088,
+   "W": 390,
+   "ow": "normal"
+  }
+ },
+ "sesudah": {
+  "tugas-390x844-zona": {
+   "zonaTinggi": 222,
+   "zonaLebar": 308,
+   "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+   "capture": false
+  },
+  "tugas-390x844-galat-svg": {
+   "berkas": "gambar.svg",
+   "galat": [
+    "Berkas \"gambar.svg\" tidak bisa dikirim karena jenisnya tidak didukung. Gunakan PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG."
+   ],
+   "ms": 1320
+  },
+  "tugas-390x844-galat-heic": {
+   "berkas": "foto-sintetis.heic",
+   "galat": [
+    "Berkas \"foto-sintetis.heic\" berformat HEIC (foto iPhone) dan belum didukung. Ubah ke JPG atau PNG dulu: di iPhone buka Pengaturan > Kamera > Format > Paling Kompatibel, lalu foto ulang."
+   ],
+   "ms": 1309
+  },
+  "tugas-390x844-galat-11mb": {
+   "berkas": "foto-11mb.jpg",
+   "galat": [
+    "Berkas \"foto-11mb.jpg\" berukuran 11,0 MB, melebihi batas 10 MB. Perkecil berkas, atau kirim sebagai PDF/ZIP."
+   ],
+   "ms": 1316
+  },
+  "tugas-390x844-galat-13mb": {
+   "berkas": "foto-13mb.jpg",
+   "galat": [
+    "Berkas \"foto-13mb.jpg\" berukuran 13,0 MB, melebihi batas 10 MB. Perkecil berkas, atau kirim sebagai PDF/ZIP."
+   ],
+   "ms": 1319
+  },
+  "tugas-390x844-kemajuan": {
+   "nilaiTerbaca": [
+    34,
+    35,
+    37,
+    39,
+    41,
+    42,
+    44,
+    46
+   ],
+   "bilahTampak": true
+  },
+  "akhir-390x844-foto-dipilih": {
+   "berkas": "foto-kecil.jpg",
+   "galat": []
+  },
+  "akhir-390x844-galat-13mb": {
+   "berkas": "foto-13mb.jpg",
+   "galat": [
+    "Berkas \"foto-13mb.jpg\" berukuran 13,0 MB, melebihi batas 10 MB. Perkecil berkas, atau kirim sebagai PDF/ZIP."
+   ]
+  },
+  "akhir-390x844-galat-svg": {
+   "berkas": "gambar.svg",
+   "galat": [
+    "Berkas \"gambar.svg\" tidak bisa dikirim karena jenisnya tidak didukung. Gunakan PDF, Word, Excel, PowerPoint, ZIP/RAR, atau gambar (JPG/PNG)."
+   ]
+  },
+  "akhir-1440x900-foto-dipilih": {
+   "berkas": "foto-kecil.jpg",
+   "galat": []
+  },
+  "pdf-360x640-awal": {
+   "hal": 1,
+   "total": 30,
+   "zoom": 1,
+   "memuat": false,
+   "layar": false,
+   "cssW": 344,
+   "barAtas": 522,
+   "barBawah": 575,
+   "tombolBar": 5,
+   "tombolTerjangkau": 5,
+   "scrollY": 0,
+   "H": 640
+  },
+  "pdf-360x640-setelah-geser-kiri-120px": {
+   "halaman": 2,
+   "scrollY": 0
+  },
+  "pdf-360x640-geser-kiri-sampai-akhir": {
+   "geser": 29,
+   "halaman": 30,
+   "total": 30
+  },
+  "pdf-360x640-geser-kanan-sampai-awal": {
+   "geser": 29,
+   "halaman": 1
+  },
+  "pdf-390x844-awal": {
+   "hal": 1,
+   "total": 30,
+   "zoom": 1,
+   "memuat": false,
+   "layar": false,
+   "cssW": 374,
+   "barAtas": 613,
+   "barBawah": 666,
+   "tombolBar": 5,
+   "tombolTerjangkau": 5,
+   "scrollY": 0,
+   "H": 844
+  },
+  "pdf-390x844-setelah-geser-kiri-120px": {
+   "halaman": 2,
+   "scrollY": 0
+  },
+  "pdf-320x568-awal": {
+   "hal": 1,
+   "total": 30,
+   "zoom": 1,
+   "memuat": false,
+   "layar": false,
+   "cssW": 304,
+   "barAtas": 450,
+   "barBawah": 503,
+   "tombolBar": 5,
+   "tombolTerjangkau": 5,
+   "scrollY": 0,
+   "H": 568
+  },
+  "pdf-640x360-awal": {
+   "hal": 1,
+   "total": 30,
+   "zoom": 1,
+   "memuat": false,
+   "layar": false,
+   "cssW": 624,
+   "barAtas": 307,
+   "barBawah": 360,
+   "tombolBar": 5,
+   "tombolTerjangkau": 5,
+   "scrollY": 0,
+   "H": 360
+  },
+  "pdf-360x640-ketuk-dua": {
+   "zoom": 2,
+   "halaman": 1
+  },
+  "pdf-360x640-geser-saat-zoom-200": {
+   "zoom": 2,
+   "halaman": 1
+  },
+  "pdf-360x640-cubit-70-ke-150": {
+   "zoom": 2,
+   "halaman": 1
+  },
+  "pdf-360x640-layar-penuh": {
+   "layar": true,
+   "halaman": 1,
+   "riwayat": 3
+  },
+  "pdf-640x360-layar-penuh": {
+   "layar": true,
+   "barBawah": 360,
+   "H": 360
+  },
+  "tombol-kembali-menutup-layar-penuh": {
+   "layar": false,
+   "url": "/courses/kursus-uji-l16b-pdf/learn/uji-b16a-pdf-30-halaman"
+  },
+  "teks-320x568-tabel-digulir": {
+   "pembungkus": "tabel-gulir",
+   "sw": 887,
+   "cw": 272,
+   "awal": 0,
+   "akhir": 330,
+   "luar": {
+    "sw": 288,
+    "cw": 288
+   },
+   "docW": 320,
+   "W": 320,
+   "scrollX": 0,
+   "judulKiri": 24
+  },
+  "teks-320x568-tautan-panjang": {
+   "panjang": 367,
+   "kanan": 296,
+   "W": 320,
+   "ow": "anywhere"
+  },
+  "teks-390x844-tabel-digulir": {
+   "pembungkus": "tabel-gulir",
+   "sw": 887,
+   "cw": 342,
+   "awal": 0,
+   "akhir": 330,
+   "luar": {
+    "sw": 358,
+    "cw": 358
+   },
+   "docW": 390,
+   "W": 390,
+   "scrollX": 0,
+   "judulKiri": 24
+  },
+  "teks-390x844-tautan-panjang": {
+   "panjang": 367,
+   "kanan": 364,
+   "W": 390,
+   "ow": "anywhere"
+  }
+ }
+}

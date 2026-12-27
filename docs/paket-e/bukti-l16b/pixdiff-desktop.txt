@@ -1,92 +1,93 @@
-# Perbandingan piksel desktop SEBELUM (dasar 15fe595, port 8250) vs SESUDAH (kode akhir, port 8251); DB dan storage sama; toleransi 0. Alat: harness-l16c/pixdiff.py. Varian .tinggi = layar 3400 px (seluruh isi).
+# Perbandingan piksel desktop SEBELUM (salinan dasar 15fe595, port 8259) vs SESUDAH (kode akhir, HEAD d5ec82d, port 8258); DB dan storage sama; toleransi 0. Alat: harness-l16c/pixdiff.py. Varian .tinggi = layar 3400 px (seluruh isi).
 # 87 tangkapan: 58 identik, 29 berbeda. SEMUA yang berbeda disengaja: (a) teks bantu unggah baru ('Lebih dari satu halaman? ...') pada tugas (kosong) dan tugas_pending_form (akordeon unggah ulang); (b) keadaan 'berkas dipilih' (tugas_dipilih, tugas_foto_dipilih, akhir_dipilih): kartu berkas menggantikan ketiadaan apa-apa atau kotak hijau lama (S12).
 # Identik 0 piksel: teks dan teks_struktur (tabel di samping h2/h3/h4/hr, anak pertama dan terakhir artikel) di tiga ukuran, tugas menunggu, tugas dinilai, Tugas Akhir (awal, form, menunggu, dinilai), dan viewer PDF (pdf30, pdf30_p2, pdf1).
+# Pengukuran diulang pada bukti ini; himpunan SAMA/BEDA persis sama dengan pengukuran tahap tindak lanjut (komit 7151021); jumlah piksel beda per berkas bergeser beberapa piksel pada pratinjau foto saja (derau antarlari).
 berkas                                       status           A          B   px beda        %    MAD  bbox
-1024x768/akhir.png                           SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/akhir.tinggi.png                    SAMA     1024x3400  1024x3400         0      0.0    0.0  
+1024x768/akhir.png                           SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/akhir.tinggi.png                    SAMA     1024x3400  1024x3400         0      0.0    0.0
 1024x768/akhir_dipilih.png                   BEDA      1024x768   1024x768     67199   8.5448  1.716  [399, 585, 928, 742]
 1024x768/akhir_dipilih.tinggi.png            BEDA     1024x3400  1024x3400    136449   3.9191  1.385  [360, 585, 967, 898]
-1024x768/akhir_form.png                      SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/akhir_form.tinggi.png               SAMA     1024x3400  1024x3400         0      0.0    0.0  
-1024x768/akhir_graded.png                    SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/akhir_graded.tinggi.png             SAMA     1024x3400  1024x3400         0      0.0    0.0  
-1024x768/akhir_pending.png                   SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/akhir_pending.tinggi.png            SAMA     1024x3400  1024x3400         0      0.0    0.0  
-1024x768/pdf1.png                            SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/pdf30.png                           SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/pdf30_p2.png                        SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/teks.png                            SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/teks.tinggi.png                     SAMA     1024x3400  1024x3400         0      0.0    0.0  
-1024x768/teks_struktur.png                   SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/teks_struktur.tinggi.png            SAMA     1024x3400  1024x3400         0      0.0    0.0  
+1024x768/akhir_form.png                      SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/akhir_form.tinggi.png               SAMA     1024x3400  1024x3400         0      0.0    0.0
+1024x768/akhir_graded.png                    SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/akhir_graded.tinggi.png             SAMA     1024x3400  1024x3400         0      0.0    0.0
+1024x768/akhir_pending.png                   SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/akhir_pending.tinggi.png            SAMA     1024x3400  1024x3400         0      0.0    0.0
+1024x768/pdf1.png                            SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/pdf30.png                           SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/pdf30_p2.png                        SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/teks.png                            SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/teks.tinggi.png                     SAMA     1024x3400  1024x3400         0      0.0    0.0
+1024x768/teks_struktur.png                   SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/teks_struktur.tinggi.png            SAMA     1024x3400  1024x3400         0      0.0    0.0
 1024x768/tugas.png                           BEDA      1024x768   1024x768     31000   3.9419  1.018  [394, 460, 933, 742]
 1024x768/tugas.tinggi.png                    BEDA     1024x3400  1024x3400    101344   2.9108  0.959  [360, 460, 967, 1084]
 1024x768/tugas_dipilih.png                   BEDA      1024x768   1024x768     60903   7.7442  1.231  [394, 460, 933, 742]
 1024x768/tugas_dipilih.tinggi.png            BEDA     1024x3400  1024x3400    206647   5.9354  1.457  [360, 460, 967, 1158]
 1024x768/tugas_foto_dipilih.png              BEDA      1024x768   1024x768     61211   7.7834  1.565  [394, 460, 933, 742]
-1024x768/tugas_foto_dipilih.tinggi.png       BEDA     1024x3400  1024x3400    218153   6.2659  1.516  [360, 345, 967, 1186]
-1024x768/tugas_graded.png                    SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/tugas_graded.tinggi.png             SAMA     1024x3400  1024x3400         0      0.0    0.0  
-1024x768/tugas_pending.png                   SAMA      1024x768   1024x768         0      0.0    0.0  
-1024x768/tugas_pending.tinggi.png            SAMA     1024x3400  1024x3400         0      0.0    0.0  
-1024x768/tugas_pending_form.png              SAMA      1024x768   1024x768         0      0.0    0.0  
+1024x768/tugas_foto_dipilih.tinggi.png       BEDA     1024x3400  1024x3400    218148   6.2657  1.516  [360, 345, 967, 1186]
+1024x768/tugas_graded.png                    SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/tugas_graded.tinggi.png             SAMA     1024x3400  1024x3400         0      0.0    0.0
+1024x768/tugas_pending.png                   SAMA      1024x768   1024x768         0      0.0    0.0
+1024x768/tugas_pending.tinggi.png            SAMA     1024x3400  1024x3400         0      0.0    0.0
+1024x768/tugas_pending_form.png              SAMA      1024x768   1024x768         0      0.0    0.0
 1024x768/tugas_pending_form.tinggi.png       BEDA     1024x3400  1024x3400     95012    2.729  0.877  [360, 836, 967, 1325]
-1280x800/akhir.png                           SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/akhir.tinggi.png                    SAMA     1280x3400  1280x3400         0      0.0    0.0  
+1280x800/akhir.png                           SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/akhir.tinggi.png                    SAMA     1280x3400  1280x3400         0      0.0    0.0
 1280x800/akhir_dipilih.png                   BEDA      1280x800   1280x800    109431  10.6866  2.143  [446, 585, 1137, 774]
 1280x800/akhir_dipilih.tinggi.png            BEDA     1280x3400  1280x3400    177102   4.0694  1.395  [407, 585, 1176, 898]
-1280x800/akhir_form.png                      SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/akhir_form.tinggi.png               SAMA     1280x3400  1280x3400         0      0.0    0.0  
-1280x800/akhir_graded.png                    SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/akhir_graded.tinggi.png             SAMA     1280x3400  1280x3400         0      0.0    0.0  
-1280x800/akhir_pending.png                   SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/akhir_pending.tinggi.png            SAMA     1280x3400  1280x3400         0      0.0    0.0  
-1280x800/pdf1.png                            SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/pdf30.png                           SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/pdf30_p2.png                        SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/teks.png                            SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/teks.tinggi.png                     SAMA     1280x3400  1280x3400         0      0.0    0.0  
-1280x800/teks_struktur.png                   SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/teks_struktur.tinggi.png            SAMA     1280x3400  1280x3400         0      0.0    0.0  
+1280x800/akhir_form.png                      SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/akhir_form.tinggi.png               SAMA     1280x3400  1280x3400         0      0.0    0.0
+1280x800/akhir_graded.png                    SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/akhir_graded.tinggi.png             SAMA     1280x3400  1280x3400         0      0.0    0.0
+1280x800/akhir_pending.png                   SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/akhir_pending.tinggi.png            SAMA     1280x3400  1280x3400         0      0.0    0.0
+1280x800/pdf1.png                            SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/pdf30.png                           SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/pdf30_p2.png                        SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/teks.png                            SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/teks.tinggi.png                     SAMA     1280x3400  1280x3400         0      0.0    0.0
+1280x800/teks_struktur.png                   SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/teks_struktur.tinggi.png            SAMA     1280x3400  1280x3400         0      0.0    0.0
 1280x800/tugas.png                           BEDA      1280x800   1280x800     61567   6.0124  1.283  [394, 440, 1198, 774]
 1280x800/tugas.tinggi.png                    BEDA     1280x3400  1280x3400    124448   2.8596  0.802  [360, 440, 1223, 1064]
 1280x800/tugas_dipilih.png                   BEDA      1280x800   1280x800    122333  11.9466  1.692  [394, 440, 1198, 774]
 1280x800/tugas_dipilih.tinggi.png            BEDA     1280x3400  1280x3400    281977   6.4793  1.253  [360, 440, 1223, 1138]
 1280x800/tugas_foto_dipilih.png              BEDA      1280x800   1280x800    102848  10.0437  1.889  [394, 440, 1198, 774]
 1280x800/tugas_foto_dipilih.tinggi.png       BEDA     1280x3400  1280x3400    297592   6.8381    1.3  [360, 325, 1223, 1166]
-1280x800/tugas_graded.png                    SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/tugas_graded.tinggi.png             SAMA     1280x3400  1280x3400         0      0.0    0.0  
-1280x800/tugas_pending.png                   SAMA      1280x800   1280x800         0      0.0    0.0  
-1280x800/tugas_pending.tinggi.png            SAMA     1280x3400  1280x3400         0      0.0    0.0  
+1280x800/tugas_graded.png                    SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/tugas_graded.tinggi.png             SAMA     1280x3400  1280x3400         0      0.0    0.0
+1280x800/tugas_pending.png                   SAMA      1280x800   1280x800         0      0.0    0.0
+1280x800/tugas_pending.tinggi.png            SAMA     1280x3400  1280x3400         0      0.0    0.0
 1280x800/tugas_pending_form.png              BEDA      1280x800   1280x800       217   0.0212    0.0  [394, 713, 1195, 720]
 1280x800/tugas_pending_form.tinggi.png       BEDA     1280x3400  1280x3400    118220   2.7165  0.723  [360, 713, 1223, 1289]
-1440x900/akhir.png                           SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/akhir.tinggi.png                    SAMA     1440x3400  1440x3400         0      0.0    0.0  
+1440x900/akhir.png                           SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/akhir.tinggi.png                    SAMA     1440x3400  1440x3400         0      0.0    0.0
 1440x900/akhir_dipilih.png                   BEDA      1440x900   1440x900    174002  13.4261  4.651  [329, 585, 1256, 874]
 1440x900/akhir_dipilih.tinggi.png            BEDA     1440x3400  1440x3400    177103   3.6173   1.24  [487, 585, 1256, 898]
-1440x900/akhir_form.png                      SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/akhir_form.tinggi.png               SAMA     1440x3400  1440x3400         0      0.0    0.0  
-1440x900/akhir_graded.png                    SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/akhir_graded.tinggi.png             SAMA     1440x3400  1440x3400         0      0.0    0.0  
-1440x900/akhir_pending.png                   SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/akhir_pending.tinggi.png            SAMA     1440x3400  1440x3400         0      0.0    0.0  
-1440x900/pdf1.png                            SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/pdf30.png                           SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/pdf30_p2.png                        SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/teks.png                            SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/teks.tinggi.png                     SAMA     1440x3400  1440x3400         0      0.0    0.0  
-1440x900/teks_struktur.png                   SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/teks_struktur.tinggi.png            SAMA     1440x3400  1440x3400         0      0.0    0.0  
+1440x900/akhir_form.png                      SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/akhir_form.tinggi.png               SAMA     1440x3400  1440x3400         0      0.0    0.0
+1440x900/akhir_graded.png                    SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/akhir_graded.tinggi.png             SAMA     1440x3400  1440x3400         0      0.0    0.0
+1440x900/akhir_pending.png                   SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/akhir_pending.tinggi.png            SAMA     1440x3400  1440x3400         0      0.0    0.0
+1440x900/pdf1.png                            SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/pdf30.png                           SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/pdf30_p2.png                        SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/teks.png                            SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/teks.tinggi.png                     SAMA     1440x3400  1440x3400         0      0.0    0.0
+1440x900/teks_struktur.png                   SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/teks_struktur.tinggi.png            SAMA     1440x3400  1440x3400         0      0.0    0.0
 1440x900/tugas.png                           BEDA      1440x900   1440x900     93564   7.2194  1.557  [361, 440, 1382, 863]
 1440x900/tugas.tinggi.png                    BEDA     1440x3400  1440x3400    127931    2.613  0.719  [361, 440, 1382, 1064]
 1440x900/tugas_dipilih.png                   BEDA      1440x900   1440x900    201211  15.5255  2.347  [361, 440, 1382, 874]
 1440x900/tugas_dipilih.tinggi.png            BEDA     1440x3400  1440x3400    295941   6.0445  1.127  [361, 440, 1382, 1138]
 1440x900/tugas_foto_dipilih.png              BEDA      1440x900   1440x900    193237  14.9103  2.299  [361, 440, 1382, 874]
 1440x900/tugas_foto_dipilih.tinggi.png       BEDA     1440x3400  1440x3400    312318    6.379   1.17  [361, 325, 1382, 1166]
-1440x900/tugas_graded.png                    SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/tugas_graded.tinggi.png             SAMA     1440x3400  1440x3400         0      0.0    0.0  
-1440x900/tugas_pending.png                   SAMA      1440x900   1440x900         0      0.0    0.0  
-1440x900/tugas_pending.tinggi.png            SAMA     1440x3400  1440x3400         0      0.0    0.0  
+1440x900/tugas_graded.png                    SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/tugas_graded.tinggi.png             SAMA     1440x3400  1440x3400         0      0.0    0.0
+1440x900/tugas_pending.png                   SAMA      1440x900   1440x900         0      0.0    0.0
+1440x900/tugas_pending.tinggi.png            SAMA     1440x3400  1440x3400         0      0.0    0.0
 1440x900/tugas_pending_form.png              BEDA      1440x900   1440x900     23007   1.7752    0.3  [449, 800, 1414, 874]
 1440x900/tugas_pending_form.tinggi.png       BEDA     1440x3400  1440x3400    121558   2.4828  0.646  [361, 800, 1382, 1289]
 
