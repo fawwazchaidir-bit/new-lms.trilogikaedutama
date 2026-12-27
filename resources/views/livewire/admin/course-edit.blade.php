@@ -84,7 +84,7 @@
             <!-- Thumbnail -->
             <div>
                 <label for="thumbnail" class="block text-sm font-semibold text-gray-700 mb-2">Thumbnail</label>
-                <div class="flex items-start gap-4">
+                <div class="flex items-start gap-4 max-lg:flex-wrap">
                     @if($thumbnail)
                         <!-- Preview New Upload -->
                         <img src="{{ $thumbnail->temporaryUrl() }}"
@@ -104,7 +104,7 @@
                         </div>
                     @endif
 
-                    <div class="flex-1">
+                    <div class="flex-1 max-lg:min-w-0 max-lg:basis-48">
                         <label class="cursor-pointer inline-block">
                             <div
                                 class="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-100 transition text-center flex items-center gap-2">

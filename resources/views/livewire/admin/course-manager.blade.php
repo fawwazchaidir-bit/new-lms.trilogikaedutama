@@ -1,6 +1,6 @@
 <div class="py-6">
     <!-- Header -->
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex items-center justify-between mb-8 max-lg:flex-wrap max-lg:gap-3">
         <div>
             <h1 class="text-base font-bold text-gray-900">Manajemen Kursus</h1>
             <p class="text-gray-500 text-sm mt-1">Kelola kursus, konten, dan kurikulum Anda</p>
@@ -33,7 +33,7 @@
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-6">
         <div class="p-5 flex flex-wrap gap-4 items-center">
             <!-- Search -->
-            <div class="relative flex-1 min-w-[280px]">
+            <div class="relative flex-1 min-w-[min(280px,100%)]">
                 <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -62,7 +62,7 @@
             <table class="w-full">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100">
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Kursus
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:bg-gray-50 max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3">Kursus
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
                             Kategori</th>
@@ -80,9 +80,9 @@
                 <tbody class="divide-y divide-gray-50">
                     @forelse($courses as $course)
                         <tr wire:key="course-{{ $course->id }}" class="hover:bg-gray-50/50 transition-colors duration-150">
-                            <!-- Course Info -->
-                            <td class="px-6 py-4">
-                                <div class="flex items-center gap-4">
+                            <!-- Course Info (L-16d: di bawah lg kolom ini menempel di kiri saat tabel digulir; sampul ditumpuk di atas judul, bukan disembunyikan) -->
+                            <td class="px-6 py-4 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:bg-white max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3">
+                                <div class="flex items-center gap-4 max-lg:flex-col max-lg:items-start max-lg:gap-2">
                                     @if($course->thumbnail)
                                         <img src="{{ Storage::url($course->thumbnail) }}"
                                             class="w-20 h-12 object-cover rounded-lg shadow-sm ring-1 ring-gray-100">
@@ -97,9 +97,9 @@
                                             </svg>
                                         </div>
                                     @endif
-                                    <div class="min-w-0">
+                                    <div class="max-lg:min-w-0 max-lg:max-w-[8rem]">
                                         <button wire:click="edit({{ $course->id }})"
-                                            class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] block transition-colors duration-150 cursor-pointer text-left">
+                                            class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] max-lg:max-w-full max-lg:whitespace-normal max-lg:line-clamp-2 max-lg:break-words block transition-colors duration-150 cursor-pointer text-left">
                                             {{ $course->title }}
                                         </button>
                                         <p class="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center">
@@ -115,6 +115,9 @@
                                                 @endif
                                             @endcan
                                         </p>
+                                        {{-- Di HP kolom Aksi ada 3,9 lebar layar jauhnya: pintu masuk ke Kurikulum (pekerjaan harian instruktur) ikut kolom pertama yang menempel. Tautan yang sama dengan kolom Aksi, tanpa kondisi baru; tersembunyi di desktop. --}}
+                                        <a href="{{ route('admin.courses.curriculum', $course->id) }}" aria-label="Kurikulum: {{ $course->title }}"
+                                            class="hidden max-lg:inline-flex max-lg:items-center max-lg:min-h-11 text-sm font-semibold text-emerald-700 hover:text-emerald-800">Kurikulum</a>
                                     </div>
                                 </div>
                             </td>
@@ -278,9 +281,8 @@
             </div>
 
             <!-- Modal Panel -->
-            <div
-                style="position: relative; z-index: 9999; width: 100%; max-width: 640px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-                <div class="bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[640px] m-5 max-h-[90vh] overflow-y-auto modal-hp">
+                <div class="bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
@@ -503,7 +505,7 @@
                                 <div class="flex gap-2">
                                     <input type="text" wire:model.defer="new_takeaway"
                                         wire:keydown.enter.prevent="addTakeaway"
-                                        class="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                        class="max-lg:min-w-0 flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                         placeholder="Ketik poin lalu tekan Enter atau klik Tambah">
                                     <button type="button" wire:click="addTakeaway"
                                         class="px-4 py-2.5 bg-secondary hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
@@ -595,7 +597,7 @@
 
                         <!-- Footer -->
                         <div
-                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
                                 Batal
@@ -638,17 +640,16 @@
             </div>
 
             <!-- Modal Panel -->
-            <div
-                style="position: relative; z-index: 9999; width: 100%; max-width: 768px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-                <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="relative z-[9999] w-full max-w-[768px] m-5 max-h-[90vh] overflow-y-auto modal-hp">
+                <div class="bg-white rounded-2xl shadow-2xl overflow-hidden max-lg:rounded-none">
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
                         <div>
                             <h3 class="text-xl font-bold text-gray-900">Peserta Kursus</h3>
                             <p class="text-sm text-gray-500 mt-1">{{ $selectedCourseTitle }}</p>
                         </div>
-                        <button wire:click="closeStudentsModal()"
-                            class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <button wire:click="closeStudentsModal()" aria-label="Tutup"
+                            class="text-gray-400 hover:text-gray-600 transition-colors max-lg:p-3 max-lg:-m-3">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M6 18L18 6M6 6l12 12"></path>

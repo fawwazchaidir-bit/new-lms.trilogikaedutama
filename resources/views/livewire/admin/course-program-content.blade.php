@@ -119,7 +119,7 @@
                         @elseif (! empty($card['image']))
                             <span class="text-xs text-amber-700">Berkas gambar belum ada di server (bagian ini tampil tanpa gambar).</span>
                         @endif
-                        <input type="file" wire:model="uploads.card_{{ $i }}" accept="image/jpeg,image/png,image/webp" class="text-xs">
+                        <input type="file" wire:model="uploads.card_{{ $i }}" accept="image/jpeg,image/png,image/webp" class="text-xs max-lg:w-full max-lg:min-w-0">
                         @error('uploads.card_'.$i) <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
                         <button type="button" wire:click="removeCard({{ $i }})" class="{{ $btnSm }} ml-auto text-red-600">Hapus kartu</button>
                     </div>
@@ -151,7 +151,7 @@
                     @else
                         <span class="text-xs text-gray-500">Belum ada flyer dan kursus tanpa thumbnail: kartu beli tampil tanpa gambar.</span>
                     @endif
-                    <input type="file" wire:model="uploads.flyer" accept="image/jpeg,image/png,image/webp" class="text-xs" aria-label="Unggah flyer program">
+                    <input type="file" wire:model="uploads.flyer" accept="image/jpeg,image/png,image/webp" class="text-xs max-lg:w-full max-lg:min-w-0" aria-label="Unggah flyer program">
                 </div>
                 @error('uploads.flyer') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
                 {{-- Teks alt hanya dipakai untuk flyer UNGGAHAN. Flyer bawaan (thumbnail) memakai judul kursus, jadi kolom ini dikunci
@@ -180,7 +180,7 @@
                         @else
                             <span class="text-xs text-gray-500">Belum ada gambar.</span>
                         @endif
-                        <input type="file" wire:model="uploads.{{ $slot }}" accept="image/jpeg,image/png,image/webp" class="text-xs">
+                        <input type="file" wire:model="uploads.{{ $slot }}" accept="image/jpeg,image/png,image/webp" class="text-xs max-lg:w-full max-lg:min-w-0">
                     </div>
                     @error('uploads.'.$slot) <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
                     @if ($slot === 'preview_poster')

@@ -10,7 +10,7 @@
         </div>
     @endif
 
-    <a href="{{ route('admin.courses.curriculum', $course->id) }}" class="inline-flex items-center text-indigo-600 mb-4 hover:underline">
+    <a href="{{ route('admin.courses.curriculum', $course->id) }}" class="inline-flex items-center text-indigo-600 mb-4 hover:underline max-lg:min-h-11">
         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
         </svg>
@@ -49,8 +49,8 @@
             </div>
             
             <div class="space-y-3">
-                <label class="flex items-center gap-3">
-                    <input type="checkbox" wire:model.live="allow_retry" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                <label class="flex items-center gap-3 max-lg:min-h-11">
+                    <input type="checkbox" wire:model.live="allow_retry" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 max-lg:w-6 max-lg:h-6">
                     <span class="text-sm text-gray-700">Boleh Mengulang</span>
                 </label>
                 @if($allow_retry)
@@ -70,16 +70,16 @@
                         @endif
                     </div>
                 @endif
-                <label class="flex items-center gap-3">
-                    <input type="checkbox" wire:model="shuffle_questions" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                <label class="flex items-center gap-3 max-lg:min-h-11">
+                    <input type="checkbox" wire:model="shuffle_questions" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 max-lg:w-6 max-lg:h-6">
                     <span class="text-sm text-gray-700">Acak Urutan Soal</span>
                 </label>
-                <label class="flex items-center gap-3">
-                    <input type="checkbox" wire:model="shuffle_options" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                <label class="flex items-center gap-3 max-lg:min-h-11">
+                    <input type="checkbox" wire:model="shuffle_options" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 max-lg:w-6 max-lg:h-6">
                     <span class="text-sm text-gray-700">Acak Pilihan Jawaban</span>
                 </label>
-                <label class="flex items-center gap-3">
-                    <input type="checkbox" wire:model="is_active" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                <label class="flex items-center gap-3 max-lg:min-h-11">
+                    <input type="checkbox" wire:model="is_active" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 max-lg:w-6 max-lg:h-6">
                     <span class="text-sm text-gray-700">Aktif</span>
                 </label>
             </div>
@@ -148,7 +148,7 @@
         </div>
 
         <div class="mt-4 pt-4 border-t flex justify-end">
-            <button wire:click="savePostTest" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+            <button wire:click="savePostTest" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition max-lg:min-h-11">
                 Simpan Pengaturan
             </button>
         </div>
@@ -193,7 +193,7 @@
         </div>
         
         <div class="mt-4 flex justify-end">
-            <button wire:click="saveGradingSettings" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition">
+            <button wire:click="saveGradingSettings" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition max-lg:min-h-11">
                 Simpan Bobot Nilai
             </button>
         </div>
@@ -201,25 +201,25 @@
 
     <!-- Questions Section -->
     <div class="bg-white border border-gray-200 rounded-xl p-6">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center justify-between mb-4 max-lg:flex-wrap max-lg:gap-2">
             <div>
                 <h3 class="text-lg font-semibold text-gray-900">Daftar Soal</h3>
                 <p class="text-sm text-gray-500" data-hitungan-soal>{{ $activeCount }} soal aktif{{ $archiveReady ? ", {$archivedCount} arsip" : '' }}</p>
                 @if($archiveReady && $postTest)
                     <div class="mt-2 inline-flex gap-1" role="group" aria-label="Filter soal">
                         <button type="button" wire:click="setStatusFilter('aktif')" data-filter-aktif aria-pressed="{{ $showArchive ? 'false' : 'true' }}"
-                            class="px-3 py-1.5 rounded-lg text-xs font-medium {{ $showArchive ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-indigo-600 text-white' }}">Aktif ({{ $activeCount }})</button>
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium max-lg:min-h-11 {{ $showArchive ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-indigo-600 text-white' }}">Aktif ({{ $activeCount }})</button>
                         <button type="button" wire:click="setStatusFilter('arsip')" data-filter-arsip aria-pressed="{{ $showArchive ? 'true' : 'false' }}"
-                            class="px-3 py-1.5 rounded-lg text-xs font-medium {{ $showArchive ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Arsip ({{ $archivedCount }})</button>
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium max-lg:min-h-11 {{ $showArchive ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">Arsip ({{ $archivedCount }})</button>
                     </div>
                 @endif
             </div>
             <div class="flex gap-2">
-                <button wire:click="openBulkModal" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2">
+                <button wire:click="openBulkModal" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2 max-lg:min-h-11">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                     Import Massal
                 </button>
-                <button wire:click="openQuestionModal" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                <button wire:click="openQuestionModal" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition max-lg:min-h-11">
                     + Tambah Soal
                 </button>
             </div>
@@ -276,18 +276,18 @@
                     @if(!$showArchive)
                         <button wire:click="moveSelectedQuestions"
                             @if(!$moduleBankActive) wire:confirm="Memetakan soal ke UK mengaktifkan Bank Soal per UK: jumlah soal per percobaan di Pengaturan (bila diisi) menjadi jumlah total yang dibagi rata ke semua UK, dan soal yang belum dipetakan akan selalu ikut semua. Lanjutkan?" @endif
-                            class="px-3 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-medium hover:bg-gray-900">Pindahkan ke UK</button>
+                            class="px-3 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-medium hover:bg-gray-900 max-lg:min-h-11">Pindahkan ke UK</button>
                     @endif
                 @endif
                 @if($archiveReady && !$showArchive)
                     <button wire:click="archiveSelected" data-arsipkan-terpilih
                         wire:confirm="Arsipkan soal yang dipilih? Soal arsip tidak diundi lagi pada percobaan baru dan tidak dihitung di pool/kuota. Nilai dan ulasan percobaan lama tetap utuh. Soal bisa dipulihkan kapan saja."
-                        class="px-3 py-1.5 bg-amber-100 text-amber-700 rounded-lg text-xs font-medium hover:bg-amber-200">Arsipkan terpilih</button>
+                        class="px-3 py-1.5 bg-amber-100 text-amber-700 rounded-lg text-xs font-medium hover:bg-amber-200 max-lg:min-h-11">Arsipkan terpilih</button>
                 @endif
                 @if($archiveReady && $showArchive)
                     <button wire:click="restoreSelected" data-pulihkan-terpilih
                         wire:confirm="Pulihkan soal yang dipilih? Soal akan kembali masuk pengundian percobaan baru."
-                        class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700">Pulihkan terpilih</button>
+                        class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 max-lg:min-h-11">Pulihkan terpilih</button>
                 @endif
             </div>
 
@@ -320,13 +320,13 @@
                                             <input type="number" disabled data-kuota-input
                                                 class="w-16 border border-gray-300 rounded px-2 py-1 text-xs bg-gray-100 text-gray-400 cursor-not-allowed" placeholder="auto"
                                                 title="Kuota manual yang tersimpan tidak dihapus dan berlaku lagi bila jumlah total dikosongkan.">
-                                            <button type="button" disabled data-kuota-atur class="px-2 py-1 bg-gray-200 text-gray-500 rounded text-xs cursor-not-allowed">Atur</button>
+                                            <button type="button" disabled data-kuota-atur class="px-2 py-1 bg-gray-200 text-gray-500 rounded text-xs cursor-not-allowed max-lg:min-h-11 max-lg:px-3">Atur</button>
                                             <span class="text-gray-400" data-kuota-diatur-total>diatur dari jumlah total</span>
                                         @else
                                             <input type="number" min="1" max="{{ $section['pool'] }}"
                                                 wire:model="quotaInputs.{{ $section['module_id'] }}"
                                                 class="w-16 border border-gray-300 rounded px-2 py-1 text-xs" placeholder="auto">
-                                            <button wire:click="saveQuota({{ $section['module_id'] }})" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs hover:bg-indigo-700">Atur</button>
+                                            <button wire:click="saveQuota({{ $section['module_id'] }})" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs hover:bg-indigo-700 max-lg:min-h-11 max-lg:px-3">Atur</button>
                                         @endif
                                     @endif
                                 </div>
@@ -344,12 +344,16 @@
                                     $number++;
                                     $isArchived = $archiveReady && $question->archived_at !== null;
                                 @endphp
-                                <div class="{{ $isArchived ? 'bg-gray-100 border border-dashed border-gray-300' : 'bg-gray-50 border border-gray-200' }} rounded-lg p-4" wire:key="q-{{ $question->id }}" @if($isArchived) data-soal-arsip @endif>
-                                    <div class="flex items-start justify-between">
+                                <div class="{{ $isArchived ? 'bg-gray-100 border border-dashed border-gray-300' : 'bg-gray-50 border border-gray-200' }} rounded-lg p-4 max-lg:relative" wire:key="q-{{ $question->id }}" @if($isArchived) data-soal-arsip @endif>
+                                    <div class="flex items-start justify-between max-lg:flex-col max-lg:items-stretch max-lg:gap-3">
                                         <div class="flex items-start gap-3 flex-1">
-                                            <input type="checkbox" class="mt-1 rounded border-gray-300"
-                                                wire:model="selectedQuestionIds" value="{{ $question->id }}" aria-label="Pilih soal {{ $number }}">
-                                            <div class="flex-1">
+                                            {{-- L-16d (T15): di bawah lg kotak pilih-soal 24 px dalam label 44 px di pojok kanan atas kartu soal (teks soal memakai lebar penuh);
+                                                 dari lg label tidak membentuk kotak (contents) dan kotak tetap di kiri seperti semula. --}}
+                                            <label class="max-lg:absolute max-lg:top-1 max-lg:right-1 max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:min-h-11 max-lg:min-w-11 lg:contents">
+                                                <input type="checkbox" class="mt-1 rounded border-gray-300 max-lg:mt-0 max-lg:w-6 max-lg:h-6"
+                                                    wire:model="selectedQuestionIds" value="{{ $question->id }}" aria-label="Pilih soal {{ $number }}">
+                                            </label>
+                                            <div class="flex-1 max-lg:min-w-0">
                                                 <div class="flex items-center gap-2 mb-2">
                                                     <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{{ $question->point }} poin</span>
                                                     @if($isArchived)
@@ -357,10 +361,10 @@
                                                     @endif
                                                 </div>
                                                 <p class="font-medium text-gray-900">{{ $number }}. {{ $question->question_text }}</p>
-                                                <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
+                                                <div class="mt-2 grid grid-cols-2 max-sm:grid-cols-1 gap-2 text-sm">
                                                     @foreach($question->options as $optIndex => $option)
                                                         <div class="flex items-center gap-2 {{ $option->is_correct ? 'text-green-600 font-medium' : 'text-gray-600' }}">
-                                                            <span class="w-5 h-5 rounded-full border {{ $option->is_correct ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300' }} flex items-center justify-center text-xs">
+                                                            <span class="w-5 h-5 max-lg:flex-shrink-0 rounded-full border {{ $option->is_correct ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300' }} flex items-center justify-center text-xs">
                                                                 {{ chr(65 + $optIndex) }}
                                                             </span>
                                                             {{ $option->option_text }}
@@ -372,30 +376,30 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="flex gap-2 ml-4">
+                                        <div class="flex gap-2 ml-4 max-lg:ml-0 max-lg:flex-wrap">
                                             @if($isArchived)
                                                 {{-- Soal arsip: tidak bisa diubah atau dipindah UK sebelum dipulihkan --}}
                                                 <button wire:click="restoreQuestion({{ $question->id }})"
                                                     wire:confirm="Pulihkan soal ini? Soal akan kembali masuk pengundian percobaan baru."
-                                                    class="text-indigo-600 hover:text-indigo-800 text-sm">Pulihkan</button>
+                                                    class="text-indigo-600 hover:text-indigo-800 text-sm max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:rounded-lg max-lg:bg-white max-lg:border max-lg:border-gray-200">Pulihkan</button>
                                                 @if(in_array($question->id, $lockedQuestionIds))
                                                     <span class="text-gray-400 text-sm cursor-not-allowed" title="Sudah tercatat pada percobaan peserta yang selesai: tidak dapat dihapus">🔒 Terkunci</span>
                                                 @elseif(in_array($question->id, $runningQuestionIds))
                                                     <span class="text-gray-500 text-sm cursor-not-allowed" data-soal-sedang-dikerjakan title="Masih ada di percobaan peserta yang sedang berjalan: hapus setelah percobaan itu selesai">⏳ Sedang dikerjakan</span>
                                                 @else
-                                                    <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal arsip ini secara permanen?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                                    <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal arsip ini secara permanen?" class="text-red-600 hover:text-red-800 text-sm max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:rounded-lg max-lg:bg-white max-lg:border max-lg:border-gray-200">Hapus</button>
                                                 @endif
                                             @else
-                                                <button wire:click="openQuestionModal({{ $question->id }})" class="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
+                                                <button wire:click="openQuestionModal({{ $question->id }})" class="text-indigo-600 hover:text-indigo-800 text-sm max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:rounded-lg max-lg:bg-white max-lg:border max-lg:border-gray-200">Edit</button>
                                                 @if($archiveReady)
                                                     <button wire:click="archiveQuestion({{ $question->id }})"
                                                         wire:confirm="Arsipkan soal ini? Soal arsip tidak diundi lagi pada percobaan baru dan tidak dihitung di pool/kuota. Nilai dan ulasan percobaan lama tetap utuh."
-                                                        class="text-amber-700 hover:underline text-sm">Arsipkan</button>
+                                                        class="text-amber-700 hover:underline text-sm max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:rounded-lg max-lg:bg-white max-lg:border max-lg:border-gray-200">Arsipkan</button>
                                                 @endif
                                                 @if(in_array($question->id, $lockedQuestionIds))
                                                     <span class="text-gray-400 text-sm cursor-not-allowed" title="Sudah tercatat pada percobaan peserta yang selesai: tidak dapat dihapus.{{ $archiveReady ? ' Gunakan Arsipkan agar soal tidak diundi lagi.' : '' }}">🔒 Terkunci</span>
                                                 @else
-                                                    <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                                    <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:rounded-lg max-lg:bg-white max-lg:border max-lg:border-gray-200">Hapus</button>
                                                 @endif
                                             @endif
                                         </div>
@@ -420,7 +424,7 @@
     <!-- Question Modal -->
     @if($showQuestionModal)
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeQuestionModal">
-        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto modal-hp max-lg:rounded-none">
             <div class="p-6">
                 <h3 class="text-lg font-bold text-gray-900 mb-4">
                     {{ $editingQuestionId ? 'Edit Soal' : 'Tambah Soal' }}
@@ -461,7 +465,7 @@
                         <div class="space-y-2">
                             @foreach($options as $index => $option)
                                 <div class="flex items-center gap-3">
-                                    <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold
+                                    <span class="w-8 h-8 max-lg:flex-shrink-0 rounded-full border-2 flex items-center justify-center text-sm font-bold
                                         {{ $correctOptionIndex === $index ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500' }}">
                                         {{ chr(65 + $index) }}
                                     </span>
@@ -477,33 +481,33 @@
                             @foreach($options as $index => $option)
                                 <div class="flex items-center gap-3">
                                     <button type="button" wire:click="$set('correctOptionIndex', {{ $index }})" 
-                                        class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
+                                        class="w-8 h-8 max-lg:flex-shrink-0 max-lg:w-11 max-lg:h-11 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
                                         {{ $correctOptionIndex === $index ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500 hover:border-indigo-400' }}">
                                         {{ chr(65 + $index) }}
                                     </button>
                                     <input type="text" wire:model="options.{{ $index }}.text" 
-                                        class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                                        class="flex-1 max-lg:min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
                                         placeholder="Opsi {{ chr(65 + $index) }}">
                                     @if(count($options) > 2)
-                                        <button type="button" wire:click="removeOption({{ $index }})" class="text-red-500 hover:text-red-700">
+                                        <button type="button" wire:click="removeOption({{ $index }})" aria-label="Hapus opsi {{ chr(65 + $index) }}" class="text-red-500 hover:text-red-700 max-lg:flex-shrink-0 max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:w-11 max-lg:h-11">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                                         </button>
                                     @endif
                                 </div>
                             @endforeach
                         </div>
-                        <button type="button" wire:click="addOption" class="mt-2 text-sm text-indigo-600 hover:text-indigo-800">
+                        <button type="button" wire:click="addOption" class="mt-2 text-sm text-indigo-600 hover:text-indigo-800 max-lg:min-h-11 max-lg:inline-flex max-lg:items-center">
                             + Tambah Opsi
                         </button>
                     </div>
                     @endif
                 </div>
 
-                <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
-                    <button wire:click="closeQuestionModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
+                <div class="flex justify-end gap-3 mt-6 pt-4 border-t modal-hp-foot">
+                    <button wire:click="closeQuestionModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition max-lg:min-h-11">
                         Batal
                     </button>
-                    <button wire:click="saveQuestion" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                    <button wire:click="saveQuestion" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition max-lg:min-h-11">
                         Simpan Soal
                     </button>
                 </div>
@@ -515,7 +519,7 @@
     {{-- Bulk Import Modal --}}
     @if($showBulkModal)
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeBulkModal">
-        <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl mx-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl mx-4 modal-hp max-lg:rounded-none">
             <div class="p-5">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-lg font-bold text-gray-900">Import Soal Massal</h3>
@@ -568,11 +572,11 @@ D. Opsi D"></textarea>
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-3 mt-4 pt-4 border-t">
-                    <button wire:click="closeBulkModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
+                <div class="flex justify-end gap-3 mt-4 pt-4 border-t modal-hp-foot">
+                    <button wire:click="closeBulkModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition max-lg:min-h-11">
                         Batal
                     </button>
-                    <button wire:click="processBulkImport" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2">
+                    <button wire:click="processBulkImport" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2 max-lg:min-h-11">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                         Import Soal
                     </button>

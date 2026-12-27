@@ -65,7 +65,7 @@
             <table class="w-full text-sm">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100">
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tanggal (WIB)</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-gray-50">Tanggal (WIB)</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Kontak</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Instansi</th>
                         <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Peserta</th>
@@ -77,7 +77,7 @@
                 <tbody class="divide-y divide-gray-50">
                     @forelse ($requests as $row)
                         <tr class="align-top hover:bg-gray-50/50" wire:key="inhouse-{{ $row->id }}" data-inhouse-row>
-                            <td class="px-4 py-3 whitespace-nowrap text-gray-700">{{ $row->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }}</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-gray-700 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-white">{{ $row->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }}</td>
                             <td class="px-4 py-3">
                                 <p class="font-medium text-gray-900">{{ $row->name }}</p>
                                 <a href="mailto:{{ $row->email }}" class="text-xs text-indigo-600 hover:underline break-all">{{ $row->email }}</a><br>
