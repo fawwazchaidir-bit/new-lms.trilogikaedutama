@@ -10,7 +10,7 @@
         </div>
     @endif
 
-    <a href="{{ route('admin.courses.curriculum', $course->id) }}" class="inline-flex items-center text-indigo-600 mb-4 hover:underline">
+    <a href="{{ route('admin.courses.curriculum', $course->id) }}" class="inline-flex items-center text-indigo-600 mb-4 hover:underline max-lg:min-h-11">
         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
         </svg>
@@ -55,16 +55,16 @@
             </div>
             
             <div class="space-y-3">
-                <label class="flex items-center gap-3">
-                    <input type="checkbox" wire:model="shuffle_questions" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                <label class="flex items-center gap-3 max-lg:min-h-11">
+                    <input type="checkbox" wire:model="shuffle_questions" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 max-lg:w-6 max-lg:h-6">
                     <span class="text-sm text-gray-700">Acak Urutan Soal</span>
                 </label>
-                <label class="flex items-center gap-3">
-                    <input type="checkbox" wire:model="shuffle_options" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                <label class="flex items-center gap-3 max-lg:min-h-11">
+                    <input type="checkbox" wire:model="shuffle_options" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 max-lg:w-6 max-lg:h-6">
                     <span class="text-sm text-gray-700">Acak Pilihan Jawaban</span>
                 </label>
-                <label class="flex items-center gap-3">
-                    <input type="checkbox" wire:model="is_active" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                <label class="flex items-center gap-3 max-lg:min-h-11">
+                    <input type="checkbox" wire:model="is_active" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 max-lg:w-6 max-lg:h-6">
                     <span class="text-sm text-gray-700">Aktif</span>
                 </label>
             </div>
@@ -107,7 +107,7 @@
         </div>
         
         <div class="mt-4 pt-4 border-t flex justify-end">
-            <button wire:click="savePreTest" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+            <button wire:click="savePreTest" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition max-lg:min-h-11">
                 Simpan Pengaturan
             </button>
         </div>
@@ -121,11 +121,11 @@
                 <p class="text-sm text-gray-500">{{ $questions->count() }} soal</p>
             </div>
             <div class="flex gap-2">
-                <button wire:click="openBulkModal" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2">
+                <button wire:click="openBulkModal" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2 max-lg:min-h-11">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                     Import Massal
                 </button>
-                <button wire:click="openQuestionModal" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                <button wire:click="openQuestionModal" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition max-lg:min-h-11">
                     + Tambah Soal
                 </button>
             </div>
@@ -140,16 +140,16 @@
             <div class="space-y-3">
                 @foreach($questions as $index => $question)
                     <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                        <div class="flex items-start justify-between">
-                            <div class="flex-1">
+                        <div class="flex items-start justify-between max-lg:flex-col max-lg:items-stretch max-lg:gap-3">
+                            <div class="flex-1 max-lg:min-w-0">
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{{ $question->point }} poin</span>
                                 </div>
                                 <p class="font-medium text-gray-900">{{ $index + 1 }}. {{ $question->question_text }}</p>
-                                <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
+                                <div class="mt-2 grid grid-cols-2 max-sm:grid-cols-1 gap-2 text-sm">
                                     @foreach($question->options as $optIndex => $option)
                                         <div class="flex items-center gap-2 {{ $option->is_correct ? 'text-green-600 font-medium' : 'text-gray-600' }}">
-                                            <span class="w-5 h-5 rounded-full border {{ $option->is_correct ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300' }} flex items-center justify-center text-xs">
+                                            <span class="w-5 h-5 max-lg:flex-shrink-0 rounded-full border {{ $option->is_correct ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300' }} flex items-center justify-center text-xs">
                                                 {{ chr(65 + $optIndex) }}
                                             </span>
                                             {{ $option->option_text }}
@@ -160,9 +160,9 @@
                                     @endforeach
                                 </div>
                             </div>
-                            <div class="flex gap-2 ml-4">
-                                <button wire:click="openQuestionModal({{ $question->id }})" class="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
-                                <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                            <div class="flex gap-2 ml-4 max-lg:ml-0 max-lg:flex-wrap">
+                                <button wire:click="openQuestionModal({{ $question->id }})" class="text-indigo-600 hover:text-indigo-800 text-sm max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:rounded-lg max-lg:bg-white max-lg:border max-lg:border-gray-200">Edit</button>
+                                <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="Hapus soal ini?" class="text-red-600 hover:text-red-800 text-sm max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:rounded-lg max-lg:bg-white max-lg:border max-lg:border-gray-200">Hapus</button>
                             </div>
                         </div>
                     </div>
@@ -207,7 +207,7 @@
                         <div class="space-y-2">
                             @foreach($options as $index => $option)
                                 <div class="flex items-center gap-3">
-                                    <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold
+                                    <span class="w-8 h-8 flex-shrink-0 rounded-full border-2 flex items-center justify-center text-sm font-bold
                                         {{ $correctOptionIndex === $index ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500' }}">
                                         {{ chr(65 + $index) }}
                                     </span>
@@ -223,22 +223,22 @@
                             @foreach($options as $index => $option)
                                 <div class="flex items-center gap-3">
                                     <button type="button" wire:click="$set('correctOptionIndex', {{ $index }})" 
-                                        class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
+                                        class="w-8 h-8 flex-shrink-0 max-lg:w-11 max-lg:h-11 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
                                         {{ $correctOptionIndex === $index ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500 hover:border-indigo-400' }}">
                                         {{ chr(65 + $index) }}
                                     </button>
                                     <input type="text" wire:model="options.{{ $index }}.text" 
-                                        class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                                        class="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
                                         placeholder="Opsi {{ chr(65 + $index) }}">
                                     @if(count($options) > 2)
-                                        <button type="button" wire:click="removeOption({{ $index }})" class="text-red-500 hover:text-red-700">
+                                        <button type="button" wire:click="removeOption({{ $index }})" aria-label="Hapus opsi {{ chr(65 + $index) }}" class="text-red-500 hover:text-red-700 flex-shrink-0 max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:w-11 max-lg:h-11">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                                         </button>
                                     @endif
                                 </div>
                             @endforeach
                         </div>
-                        <button type="button" wire:click="addOption" class="mt-2 text-sm text-indigo-600 hover:text-indigo-800">
+                        <button type="button" wire:click="addOption" class="mt-2 text-sm text-indigo-600 hover:text-indigo-800 max-lg:min-h-11 max-lg:inline-flex max-lg:items-center">
                             + Tambah Opsi
                         </button>
                     </div>
@@ -246,10 +246,10 @@
                 </div>
 
                 <div class="flex justify-end gap-3 mt-6 pt-4 border-t modal-hp-foot">
-                    <button wire:click="closeQuestionModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
+                    <button wire:click="closeQuestionModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition max-lg:min-h-11">
                         Batal
                     </button>
-                    <button wire:click="saveQuestion" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                    <button wire:click="saveQuestion" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition max-lg:min-h-11">
                         Simpan Soal
                     </button>
                 </div>
@@ -302,10 +302,10 @@ D. Opsi D"></textarea>
                 </div>
 
                 <div class="flex justify-end gap-3 mt-4 pt-4 border-t modal-hp-foot">
-                    <button wire:click="closeBulkModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
+                    <button wire:click="closeBulkModal" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition max-lg:min-h-11">
                         Batal
                     </button>
-                    <button wire:click="processBulkImport" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2">
+                    <button wire:click="processBulkImport" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2 max-lg:min-h-11">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                         Import Soal
                     </button>
