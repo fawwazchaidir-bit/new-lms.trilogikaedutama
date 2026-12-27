@@ -633,105 +633,143 @@
                                 @endpush
                             @endif
                         @elseif($activeLesson->type === 'document')
-                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden h-[85vh] w-full relative"
-                                x-data="pdfViewer()" data-src="{{ route('lesson.document', ['lesson' => $activeLesson, 'v' => substr(md5((string) $activeLesson->content), 0, 10)]) }}"
-                                @contextmenu.prevent>
+                            {{-- L-16b (4.1): viewer PDF nyaman di HP. Akar (x-data, wire:ignore) tetap di tempatnya dan menjaga tinggi; lapisan di dalamnya
+                                 (`pdf-viewer`) adalah yang menjadi `fixed inset-0` saat "Layar penuh", jadi halaman di belakang tidak melompat.
+                                 Di bawah lg: tanpa tinggi tetap dan tanpa overflow-hidden (leluhur `sticky` tidak boleh overflow), selebar layar, dan bar
+                                 kontrol menempel di bawah DI ATAS bar navigasi pelajaran L-16a (--pdf-bawah diukur pdf-viewer.js, cadangan 65px).
+                                 Dari lg ke atas: 85vh dan bar `absolute` seperti semula. --}}
+                            <div class="w-full" x-data="pdfViewer()" wire:ignore
+                                data-src="{{ route('lesson.document', ['lesson' => $activeLesson, 'v' => substr(md5((string) $activeLesson->content), 0, 10)]) }}"
+                                :style="layarPenuh ? { minHeight: tinggiAsal + 'px' } : null"
+                                @contextmenu.prevent @keydown.escape.window="tutupLayarPenuh()">
+                                <div x-ref="lapisan" x-trap.noscroll.inert="layarPenuh" :class="layarPenuh ? 'pdf-layar-penuh' : ''"
+                                    :role="layarPenuh ? 'dialog' : null" :aria-modal="layarPenuh ? 'true' : null" :aria-label="layarPenuh ? 'Dokumen PDF, layar penuh' : null"
+                                    class="pdf-viewer bg-white relative w-full max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:max-w-none max-lg:border-y max-lg:border-gray-200 lg:rounded-2xl lg:shadow-sm lg:border lg:border-gray-200 lg:overflow-hidden lg:h-[85vh]">
 
-                                <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
-                                     scrollbar-gutter menjaga lebar tetap agar render ulang tidak berulang karena scrollbar. -->
-                                <div class="w-full h-[calc(100%-60px)] overflow-auto bg-gray-100 p-4" x-ref="container" wire:ignore
-                                    style="scrollbar-gutter: stable"
-                                    :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging}"
-                                    @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
-                                    @mouseleave="stopDrag()">
-                                    <canvas id="pdf-canvas" x-ref="canvas" class="shadow-lg mx-auto block"></canvas>
-                                </div>
-
-                                <!-- Custom Controls -->
-                                <div
-                                    class="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
-                                    <button @click="previousPage()" :disabled="currentPage <= 1"
-                                        class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M15 19l-7-7 7-7"></path>
-                                        </svg>
-                                        <span class="hidden sm:inline">Previous</span>
-                                    </button>
-
-                                    <div class="flex items-center gap-2 sm:gap-4 flex-1 justify-center min-w-0">
-                                        <span class="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
-                                            <span class="hidden sm:inline">Page</span> <span x-text="currentPage"></span>
-                                            / <span x-text="totalPages"></span>
-                                        </span>
-                                        <div class="flex gap-1 sm:gap-2">
-                                            <!-- Hand Tool Button -->
-                                            <button @click="toggleHandTool()"
-                                                class="p-1.5 sm:p-2 rounded-lg transition-colors border"
-                                                :class="isHandToolActive ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'hover:bg-gray-100 border-transparent text-gray-600'"
-                                                title="Hand Tool (Pan)">
-                                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11">
-                                                    </path>
-                                                </svg>
-                                            </button>
-                                            <div class="w-px h-6 bg-gray-300 mx-1"></div>
-                                            <button @click="zoomOut()" :disabled="!canZoomOut"
-                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                                                title="Zoom Out">
-                                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
-                                                    stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"></path>
-                                                </svg>
-                                            </button>
-                                            <span
-                                                class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] text-center"
-                                                x-text="Math.round(zoom * 100) + '%'"></span>
-                                            <button @click="zoomIn()" :disabled="!canZoomIn"
-                                                class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                                                title="Zoom In">
-                                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
-                                                    stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7">
-                                                    </path>
-                                                </svg>
-                                            </button>
-                                        </div>
+                                    <!-- PDF Canvas. wire:ignore: kanvas digambar oleh JS, jangan direset saat Livewire me-render ulang.
+                                         scrollbar-gutter menjaga lebar tetap agar render ulang tidak berulang karena scrollbar.
+                                         touch-action pan-y (dokumen pas lebar) / pan-x pan-y (dokumen lebih lebar): gulir vertikal halaman TIDAK pernah terkunci, geser mendatar
+                                         sampai ke pdf-viewer.js (ganti halaman) hanya bila tidak ada yang bisa digeser.
+                                         pdf-menunggu (app.css): di HP tempat sebuah halaman A4 dipesan sebelum berkas dimuat, dilepas Alpine sesudah render pertama,
+                                         supaya halaman tidak bergeser saat PDF selesai digambar (CLS). Statis di sini agar sudah berlaku sebelum Alpine siap. -->
+                                    <div class="pdf-kontainer pdf-menunggu w-full lg:h-[calc(100%-60px)] overflow-auto bg-gray-100 p-2 lg:p-4" x-ref="container" wire:ignore
+                                        style="scrollbar-gutter: stable"
+                                        :style="{ touchAction: meluap ? 'pan-x pan-y' : 'pan-y' }"
+                                        :class="{'cursor-grab': isHandToolActive && !isDragging, 'cursor-grabbing': isHandToolActive && isDragging, 'pdf-menunggu': !pernahTampil && !error}"
+                                        @mousedown="startDrag($event)" @mousemove="drag($event)" @mouseup="stopDrag()"
+                                        @mouseleave="stopDrag()">
+                                        <canvas id="pdf-canvas" x-ref="canvas" class="shadow-lg mx-auto block select-none [-webkit-touch-callout:none]"></canvas>
                                     </div>
 
-                                    <button @click="nextPage()" :disabled="currentPage >= totalPages"
-                                        class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 sm:gap-2">
-                                        <span class="hidden sm:inline">Next</span>
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M9 5l7 7-7 7"></path>
+                                    <!-- Petunjuk layar penuh (hanya di HP potret, hilang sendiri) -->
+                                    <div x-show="layarPenuh && petunjuk" style="display: none;" role="status"
+                                        class="pointer-events-none absolute inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-20 hidden justify-center px-12 portrait:flex">
+                                        <p class="rounded-full bg-gray-900/80 px-3 py-1.5 text-xs font-medium text-white shadow-lg">Putar HP agar lebih besar</p>
+                                    </div>
+
+                                    <!-- Tutup layar penuh -->
+                                    <button type="button" x-ref="tombolTutup" x-show="layarPenuh" style="display: none;" @click="tutupLayarPenuh()"
+                                        aria-label="Tutup layar penuh" title="Tutup layar penuh"
+                                        class="absolute right-[max(0.5rem,env(safe-area-inset-right))] top-[max(0.5rem,env(safe-area-inset-top))] z-30 inline-flex h-11 w-11 items-center justify-center rounded-full bg-gray-900/75 text-white shadow-lg">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                                         </svg>
                                     </button>
-                                </div>
 
-                                <!-- Pesan galat (menggantikan alert()) -->
-                                <div x-show="error" style="display: none;" role="alert"
-                                    class="absolute inset-0 bg-white flex items-center justify-center p-6 text-center">
-                                    <p class="text-sm text-gray-700" x-text="error"></p>
-                                </div>
+                                    <!-- Custom Controls -->
+                                    <div
+                                        class="pdf-bar touch-manipulation bg-white border-t border-gray-200 px-2 sm:px-4 py-1 sm:py-3 flex items-center justify-between gap-1 sm:gap-2 max-lg:sticky max-lg:bottom-[var(--pdf-bawah,65px)] max-lg:z-10 lg:absolute lg:bottom-0 lg:left-0 lg:right-0">
+                                        <button @click="previousPage()" :disabled="currentPage <= 1" aria-label="Halaman sebelumnya"
+                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-lg:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M15 19l-7-7 7-7"></path>
+                                            </svg>
+                                            <span class="max-sm:sr-only">Previous</span>
+                                        </button>
 
-                                <!-- Loading Indicator -->
-                                <div x-show="loading && !error"
-                                    class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center">
-                                    <div class="text-center">
-                                        <svg class="animate-spin h-12 w-12 text-indigo-600 mx-auto mb-4" fill="none"
-                                            viewBox="0 0 24 24">
-                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                                stroke-width="4"></circle>
-                                            <path class="opacity-75" fill="currentColor"
-                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                                            </path>
-                                        </svg>
-                                        <p class="text-gray-600">Loading PDF...</p>
+                                        <div class="flex items-center gap-1 sm:gap-4 flex-1 justify-center min-w-0">
+                                            <span class="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
+                                                <span class="hidden sm:inline">Page</span> <span x-text="currentPage"></span>
+                                                / <span x-text="totalPages"></span>
+                                            </span>
+                                            <div class="flex max-lg:items-center gap-1 sm:gap-2">
+                                                <!-- Hand Tool Button: pointer kasar (layar sentuh) tidak memerlukannya, geser jari sudah menggantikannya. Desktop tetap ada. -->
+                                                <button @click="toggleHandTool()"
+                                                    class="p-1.5 sm:p-2 rounded-lg transition-colors border [@media(pointer:coarse)]:hidden"
+                                                    :class="isHandToolActive ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'hover:bg-gray-100 border-transparent text-gray-600'"
+                                                    title="Hand Tool (Pan)">
+                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11">
+                                                        </path>
+                                                    </svg>
+                                                </button>
+                                                <div class="w-px h-6 bg-gray-300 mx-1 [@media(pointer:coarse)]:hidden"></div>
+                                                <button @click="zoomOut()" :disabled="!canZoomOut"
+                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-lg:flex max-lg:min-h-[44px] max-lg:min-w-[44px] max-lg:items-center max-lg:justify-center max-sm:min-w-[36px]"
+                                                    title="Zoom Out">
+                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
+                                                        stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"></path>
+                                                    </svg>
+                                                </button>
+                                                <span
+                                                    class="px-1 sm:px-3 py-2 text-xs sm:text-sm text-gray-600 min-w-[3rem] max-sm:min-w-0 max-sm:px-0 text-center"
+                                                    x-text="Math.round(zoom * 100) + '%'"></span>
+                                                <button @click="zoomIn()" :disabled="!canZoomIn"
+                                                    class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-lg:flex max-lg:min-h-[44px] max-lg:min-w-[44px] max-lg:items-center max-lg:justify-center max-sm:min-w-[36px]"
+                                                    title="Zoom In">
+                                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
+                                                        stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7">
+                                                        </path>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Layar penuh: hanya di bawah lg (lapisan fixed inset-0, BUKAN Fullscreen API: iPhone tidak mendukungnya untuk elemen selain video) -->
+                                        <button type="button" x-ref="tombolLayarPenuh" x-show="!layarPenuh" @click="bukaLayarPenuh()" aria-label="Layar penuh" title="Layar penuh"
+                                            class="lg:hidden inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 transition-colors">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                                            </svg>
+                                        </button>
+
+                                        <button @click="nextPage()" :disabled="currentPage >= totalPages" aria-label="Halaman berikutnya"
+                                            class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-lg:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
+                                            <span class="max-sm:sr-only">Next</span>
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 5l7 7-7 7"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+
+                                    <!-- Pesan galat (menggantikan alert()) -->
+                                    <div x-show="error" style="display: none;" role="alert"
+                                        class="absolute inset-0 z-20 bg-white flex items-center justify-center p-6 text-center">
+                                        <p class="text-sm text-gray-700" x-text="error"></p>
+                                    </div>
+
+                                    <!-- Loading Indicator. Di HP tidak menelan sentuhan (geser/cubit tetap bekerja saat render) dan spinnernya menempel agar terlihat pada dokumen tinggi. -->
+                                    <div x-show="loading && !error"
+                                        class="absolute inset-0 bg-white bg-opacity-90 flex items-start lg:items-center justify-center max-lg:pointer-events-none">
+                                        <div class="text-center max-lg:sticky max-lg:top-[35vh] max-lg:mt-24">
+                                            <svg class="animate-spin h-12 w-12 text-indigo-600 mx-auto mb-4" fill="none"
+                                                viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                    stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor"
+                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                                </path>
+                                            </svg>
+                                            <p class="text-gray-600">Loading PDF...</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -741,17 +779,32 @@
                                 @vite('resources/js/pdf-viewer.js')
                             @endpush
                         @elseif($activeLesson->type === 'text')
+                            @php
+                                // L-16b (4.2): perapian materi teks SAAT TAMPIL. HTML sudah bersih dari RichText::clean() (aturan RichText dan isi di database tidak
+                                // berubah). Tabel dibungkus `div.tabel-gulir` (overflow-x-auto di bawah lg, display: contents dari lg ke atas sehingga desktop tidak
+                                // berubah), dan blok kode `pre` menjadi wilayah gulir yang dapat difokus papan ketik, keduanya hanya di HP (isMobile). Dilakukan di
+                                // server (bukan JS): morph Livewire tidak membuang pembungkus, tidak perlu idempotensi, dan tidak ada entri Vite baru. Aman dengan
+                                // regex: sanitizer mengubah `<` di teks dan di nilai atribut menjadi `&lt;`, jadi "<table" literal dalam contoh kode TIDAK dibungkus.
+                                $isiBersih = \App\Support\RichText::clean($activeLesson->content);
+                                $atributGulir = ':tabindex="isMobile ? \'0\' : null" :role="isMobile ? \'region\' : null"';
+                                $isiMateri = preg_replace(
+                                    ['/<table(?=[\s>])/i', '/<\/table>/i', '/<pre(?=[\s>])/i'],
+                                    ['<div class="tabel-gulir" '.$atributGulir.' :aria-label="isMobile ? \'Tabel, dapat digulir ke samping\' : null"><table', '</table></div>', '<pre '.$atributGulir.' :aria-label="isMobile ? \'Blok kode, dapat digulir ke samping\' : null"'],
+                                    $isiBersih
+                                ) ?? $isiBersih;
+                            @endphp
                             {{-- Wilayah gulir ke samping di HP (tabel lebar): dapat difokus papan ketik dan berlabel, hanya di HP (di desktop tidak menggulir, jadi tanpa perhentian Tab baru). --}}
                             <div class="w-full max-w-3xl mx-auto max-lg:overflow-x-auto" :tabindex="isMobile ? '0' : null" :role="isMobile ? 'region' : null" :aria-label="isMobile ? 'Isi materi, dapat digulir ke samping' : null">
                                 <div class="bg-white dark:bg-gray-800 rounded-3xl p-2 lg:p-8">
-                                    <article class="prose prose-lg prose-indigo dark:prose-invert max-w-none 
+                                    {{-- L-16b: di HP prose 16 px (bawaan), dari lg ke atas prose-lg 18 px seperti semula. --}}
+                                    <article class="materi-teks prose lg:prose-lg prose-indigo dark:prose-invert max-w-none 
                                                    prose-img:rounded-2xl prose-img:shadow-lg prose-img:mx-auto prose-img:border prose-img:border-gray-100
                                                    prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-gray-900 dark:prose-headings:text-white
                                                    prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-p:leading-relaxed
                                                    prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
                                                    prose-blockquote:border-indigo-500 prose-blockquote:bg-indigo-50/50 prose-blockquote:py-2 prose-blockquote:px-6 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
                                                    prose-li:text-gray-600 dark:prose-li:text-gray-300">
-                                        {!! \App\Support\RichText::clean($activeLesson->content) !!}
+                                        {!! $isiMateri !!}
                                     </article>
                                 </div>
                             </div>
@@ -816,7 +869,7 @@
                                                         <p class="text-xs text-gray-400 mt-0.5">{{ $studentSubmission->file_size_formatted }} • Dikirim pada {{ $studentSubmission->created_at->format('d M Y H:i') }}</p>
                                                     </div>
                                                     <div class="flex-shrink-0">
-                                                        <button wire:click="downloadSubmission" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Unduh Berkas</button>
+                                                        <button wire:click="downloadSubmission" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline max-lg:inline-flex max-lg:min-h-[44px] max-lg:items-center max-lg:px-2">Unduh Berkas</button>
                                                     </div>
                                                 </div>
 
@@ -880,19 +933,23 @@
                                             </button>
 
                                             <div x-show="open" class="p-6 border-t border-gray-100 dark:border-gray-700 bg-gray-50/20 space-y-6">
-                                                <form wire:submit.prevent="submitTask" class="space-y-4">
+                                                <form wire:submit.prevent="submitTask" class="space-y-4" x-data="{ unggahBerlangsung: false }" @unggah-berlangsung="unggahBerlangsung = $event.detail">
                                                     <div>
                                                         <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Unggah Berkas Baru</label>
-                                                        <div class="relative bg-white dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-6 text-center hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                                                            <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
-                                                            <div class="pointer-events-none space-y-1 text-gray-500">
-                                                                <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                                                                </svg>
-                                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">Klik atau seret berkas Anda ke sini</p>
-                                                                <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)</p>
+                                                        {{-- L-16b: perilaku unggah (pemeriksaan ukuran/jenis di browser, nama + ukuran, pratinjau foto, kemajuan, Batalkan) ada di komponen; zona unggah di bawah tetap milik form ini. --}}
+                                                        <x-unggah-berkas model="taskFile">
+                                                            <div class="relative bg-white dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-6 text-center hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors focus-within:ring-2 focus-within:ring-indigo-500">
+                                                                <input type="file" wire:model="taskFile" aria-label="Pilih berkas tugas" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png">
+                                                                <div class="pointer-events-none space-y-1 text-gray-500">
+                                                                    <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                                                    </svg>
+                                                                    <p class="text-sm font-semibold text-gray-900 dark:text-white">Klik atau seret berkas Anda ke sini</p>
+                                                                    <p class="text-xs text-gray-400 max-lg:text-gray-600 max-lg:dark:text-gray-400">PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)</p>
+                                                                    <p class="text-xs text-gray-400 max-lg:text-gray-600 max-lg:dark:text-gray-400">Lebih dari satu halaman? Gabungkan menjadi PDF atau ZIP.</p>
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        </x-unggah-berkas>
                                                         @error('taskFile') <p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p> @enderror
                                                     </div>
 
@@ -903,7 +960,7 @@
                                                     </div>
 
                                                     <div class="flex justify-end pt-2">
-                                                        <button type="submit" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-md transition-all flex items-center gap-2">
+                                                        <button type="submit" :disabled="unggahBerlangsung" class="px-6 py-2.5 max-lg:min-h-[48px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-md transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                                                             <div wire:loading wire:target="taskFile" class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
                                                             Simpan Perubahan
                                                         </button>
@@ -918,27 +975,23 @@
                                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">Kirimkan Jawaban Tugas Anda</h3>
 
 
-                                        <form wire:submit.prevent="submitTask" class="space-y-6">
+                                        <form wire:submit.prevent="submitTask" class="space-y-6" x-data="{ unggahBerlangsung: false }" @unggah-berlangsung="unggahBerlangsung = $event.detail">
                                             <div>
                                                 <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Unggah Berkas Tugas</label>
-                                                <div class="relative bg-gray-50 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center hover:bg-gray-100/50 dark:hover:bg-gray-800/50 transition-colors">
-                                                    <input type="file" wire:model="taskFile" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
-                                                    <div class="pointer-events-none space-y-1 text-gray-500">
-                                                        <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                                                        </svg>
-                                                        <p class="text-sm font-bold text-gray-900 dark:text-white">Klik atau seret berkas jawaban Anda ke sini</p>
-                                                        <p class="text-xs text-gray-400">PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)</p>
+                                                {{-- L-16b: bilah kemajuan sungguhan (event livewire-upload-progress), nama + ukuran, pratinjau foto, dan pemeriksaan di browser ada di komponen. Bilah lama (animate-pulse tanpa angka) digantikan. --}}
+                                                <x-unggah-berkas model="taskFile">
+                                                    <div class="relative bg-gray-50 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center hover:bg-gray-100/50 dark:hover:bg-gray-800/50 transition-colors focus-within:ring-2 focus-within:ring-indigo-500">
+                                                        <input type="file" wire:model="taskFile" aria-label="Pilih berkas tugas" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png">
+                                                        <div class="pointer-events-none space-y-1 text-gray-500">
+                                                            <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                                            </svg>
+                                                            <p class="text-sm font-bold text-gray-900 dark:text-white">Klik atau seret berkas jawaban Anda ke sini</p>
+                                                            <p class="text-xs text-gray-400 max-lg:text-gray-600 max-lg:dark:text-gray-400">PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)</p>
+                                                            <p class="text-xs text-gray-400 max-lg:text-gray-600 max-lg:dark:text-gray-400">Lebih dari satu halaman? Gabungkan menjadi PDF atau ZIP.</p>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                                
-                                                <!-- Loading bar for Livewire upload -->
-                                                <div wire:loading wire:target="taskFile" class="w-full mt-3">
-                                                    <div class="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                                                        <div class="h-full bg-indigo-600 animate-pulse w-full"></div>
-                                                    </div>
-                                                    <p class="text-xs text-indigo-600 text-center mt-1">Mengunggah file ke sistem...</p>
-                                                </div>
+                                                </x-unggah-berkas>
 
                                                 @error('taskFile') <p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p> @enderror
                                             </div>
@@ -950,7 +1003,7 @@
                                             </div>
 
                                             <div class="flex justify-end">
-                                                <button type="submit" class="w-full sm:w-auto px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all flex items-center justify-center gap-2">
+                                                <button type="submit" :disabled="unggahBerlangsung" class="w-full sm:w-auto px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                                                     <div wire:loading wire:target="taskFile" class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
                                                     Kirim Tugas
                                                 </button>
