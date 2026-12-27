@@ -17,7 +17,7 @@
         Back to Curriculum
     </a>
 
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center justify-between mb-4 max-lg:flex-wrap max-lg:gap-2">
         <h3 class="text-lg font-bold text-gray-900">Kelola Pertanyaan Quiz</h3>
         <div class="flex gap-2">
             <button wire:click="openBulkModal" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-2">

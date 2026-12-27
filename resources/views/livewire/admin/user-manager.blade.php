@@ -2,12 +2,12 @@
 
 <div class="py-6">
     <!-- Header & Controls -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
         <div>
             <h1 class="text-base font-bold text-gray-900">Manajemen User</h1>
             <p class="text-gray-500 text-sm mt-1">Kelola platform users dan peran mereka</p>
         </div>
-        <div class="flex flex-col sm:flex-row gap-4">
+        <div class="flex flex-col sm:flex-row max-lg:flex-wrap gap-4">
             <!-- Search -->
             <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3">

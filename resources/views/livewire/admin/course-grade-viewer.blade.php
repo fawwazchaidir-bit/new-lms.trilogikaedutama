@@ -12,7 +12,7 @@
         Kembali ke Courses
     </a>
 
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-col max-lg:gap-3 lg:flex-row lg:items-center lg:justify-between mb-6">
         <div>
             <h2 class="text-xl font-bold text-gray-900">Nilai Peserta: {{ $course->title }}</h2>
             <p class="text-sm text-gray-500">Lihat dan kelola nilai semua peserta</p>
@@ -80,7 +80,10 @@
     </div>
 
     <!-- Grades Table -->
+    {{-- L-16d (T14): tabel selebar 844-996 px dulu terpotong diam-diam oleh overflow-hidden (kolom Grade, Status, Aksi tak terjangkau di HP).
+         Pembungkus overflow-x-auto di DALAM kotak ber-sudut-bulat membuatnya dapat digulir; kolom Peserta menempel di bawah lg. --}}
     <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
@@ -185,6 +188,7 @@
                 @endforelse
             </tbody>
         </table>
+        </div>
     </div>
 
     <div class="mt-4">

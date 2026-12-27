@@ -201,7 +201,7 @@
 
     <!-- Questions Section -->
     <div class="bg-white border border-gray-200 rounded-xl p-6">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center justify-between mb-4 max-lg:flex-wrap max-lg:gap-2">
             <div>
                 <h3 class="text-lg font-semibold text-gray-900">Daftar Soal</h3>
                 <p class="text-sm text-gray-500" data-hitungan-soal>{{ $activeCount }} soal aktif{{ $archiveReady ? ", {$archivedCount} arsip" : '' }}</p>

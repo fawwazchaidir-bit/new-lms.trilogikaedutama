@@ -1,6 +1,6 @@
 <div class="py-6">
     <!-- Header -->
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex items-center justify-between mb-8 max-lg:flex-wrap max-lg:gap-3">
         <div>
             <h1 class="text-base font-bold text-gray-900">Artikel Bantuan</h1>
             <p class="text-gray-500 text-sm mt-1">Pengelolaan artikel bantuan</p>

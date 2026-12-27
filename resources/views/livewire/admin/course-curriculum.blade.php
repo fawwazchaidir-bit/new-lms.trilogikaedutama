@@ -19,7 +19,7 @@
     @endif
 
     <!-- Header -->
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col max-lg:gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <a href="{{ route('admin.courses.index') }}"
                 class="inline-flex items-center text-primary mb-4 hover:underline">
@@ -32,7 +32,7 @@
             <h1 class="text-base font-bold text-gray-900">Kurikulum Kursus</h1>
             <p class="text-gray-500 text-sm mt-1">Atur kursus Anda ke dalam modul dan pelajaran</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex max-lg:flex-wrap items-center gap-2">
             <!-- Pre-Test Button -->
             <a href="{{ route('admin.courses.pre-test', $course) }}"
                 class="inline-flex items-center px-4 py-2.5 bg-blue-500 text-white font-semibold rounded-lg shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 transition-all text-sm">
@@ -133,14 +133,14 @@
             class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <!-- Module Header -->
             <div class="bg-gradient-to-r from-slate-50 to-gray-50 px-5 py-4 border-b border-gray-100">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-4">
+                <div class="flex items-center justify-between max-lg:flex-wrap max-lg:gap-2">
+                    <div class="flex items-center gap-4 max-lg:min-w-0">
                         <div
-                            class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                            class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20 max-lg:flex-shrink-0">
                             <span class="text-white font-bold">{{ $loop->iteration }}</span>
                         </div>
-                        <div>
-                            <h3 class="font-bold text-gray-900 text-lg">{{ $module->title }}</h3>
+                        <div class="max-lg:min-w-0">
+                            <h3 class="font-bold text-gray-900 text-lg max-lg:break-words">{{ $module->title }}</h3>
                             @if($qc['aktif'] > 0)
                                 <a href="{{ $postTestUrl }}" data-modul-dipakai
                                     class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100 text-amber-700 hover:underline"

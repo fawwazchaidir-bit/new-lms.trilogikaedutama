@@ -27,7 +27,7 @@
                         <img src="{{ $photoUrls[$i] }}" alt="" class="h-12 w-12 rounded-full object-cover border border-gray-200" loading="lazy">
                         <button type="button" wire:click="removePhoto({{ $i }})" class="{{ $btnSm }}">Hapus foto</button>
                     @endif
-                    <input type="file" wire:model="photos.{{ $i }}" accept="image/jpeg,image/png,image/webp" class="text-xs">
+                    <input type="file" wire:model="photos.{{ $i }}" accept="image/jpeg,image/png,image/webp" class="text-xs max-lg:w-full max-lg:min-w-0">
                     @error('photos.'.$i) <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
                 </div>
                 <div class="flex flex-wrap items-center gap-2">

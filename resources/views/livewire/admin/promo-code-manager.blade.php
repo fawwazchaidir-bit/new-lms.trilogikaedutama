@@ -1,6 +1,6 @@
 <div class="py-6">
     <!-- Header -->
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex items-center justify-between mb-8 max-lg:flex-wrap max-lg:gap-3">
         <div>
             <h1 class="text-base font-bold text-gray-900">Manajemen Kode Promo</h1>
             <p class="text-gray-500 text-sm mt-1">Kelola kode promo dan voucher diskon</p>
@@ -28,7 +28,7 @@
     <!-- Filters -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-6">
         <div class="p-5 flex flex-wrap gap-4 items-center">
-            <div class="relative flex-1 min-w-[280px]">
+            <div class="relative flex-1 min-w-[min(280px,100%)]">
                 <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
