@@ -212,7 +212,9 @@
                         </div>
                     @endif
 
-                    <form wire:submit.prevent="saveGrading" class="space-y-4">
+                    {{-- max-lg:contents: bilah Simpan (modal-hp-foot) menempel di dasar panel hanya bila pembungkusnya (induk terdekat yang membentuk kotak)
+                         mencakup seluruh isi panel; form yang baru mulai di bawah kotak info membuat bilah baru terlihat setelah digulir di HP miring. --}}
+                    <form wire:submit.prevent="saveGrading" class="space-y-4 max-lg:contents">
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nilai Tugas (0-100)</label>
                             <input type="number" wire:model="gradingScore" min="0" max="100" step="1"
