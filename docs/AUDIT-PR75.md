@@ -48,3 +48,10 @@ Tanggal: 27 Des 2026 · Head: `f1b2af7` · Sudah memuat `main` @ `e9436b9` · Sp
 - modal dengan papan ketik terbuka;
 - kartu Transaksi/Pengguna sebagai admin biasa **dan** sebagai superadmin;
 - tabel Nilai sebagai instruktur.
+
+## Keputusan pemilik dan merge (27 Des 2026)
+
+- Pemilik **menyetujui**: tabel Nilai di desktop 1024 px bisa digulir (perbaikan), S3 diterima sementara (cek saat uji HP nyata), dan S14.
+- MINOR 1, S4, S6, S11, S15, S16, dan S17 masuk **PR rapi-rapi** (dibuat setelah semua pekerjaan selesai).
+- #75 di-merge (`aed5efe`). Tree `main` identik dengan head yang diuji (MySQL 8: 7.276 lulus).
+- **Semua pekerjaan developer untuk rilis gabungan (L-13a sampai L-17) sudah di `main`.**
