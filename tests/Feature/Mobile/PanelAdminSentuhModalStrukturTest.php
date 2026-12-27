@@ -249,11 +249,12 @@ class PanelAdminSentuhModalStrukturTest extends TestCase
         foreach ($tabel as $nama => $kolom) {
             $isi = $this->baca("resources/views/livewire/admin/$nama.blade.php");
 
-            $th = preg_match_all('/<th class="[^"]*max-lg:sticky max-lg:left-0 max-lg:z-\[1\][^"]*max-lg:bg-gray-50[^"]*">\s*'.$kolom.'/', $isi);
-            $td = preg_match_all('/<td class="[^"]*max-lg:sticky max-lg:left-0 max-lg:z-\[1\][^"]*max-lg:bg-white[^"]*"/', $isi);
-            $this->assertSame(1, $th, "$nama: th kolom $kolom menempel");
-            $this->assertSame(1, $td, "$nama: td kolom pertama menempel");
-            $this->assertStringContainsString('max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]', $isi, "$nama: bayangan tepi sebagai petunjuk gulir");
+            // Bayangan tepi (petunjuk gulir) pada th DAN td, di atribut class yang sama (mutan M21: dihapus dari salah satunya lolos bila hanya dicari di berkas).
+            $bayangan = '(?=[^"]*max-lg:shadow-\[2px_0_4px_-2px_rgba\(0,0,0,0\.15\)\])';
+            $th = preg_match_all('/<th class="'.$bayangan.'[^"]*max-lg:sticky max-lg:left-0 max-lg:z-\[1\][^"]*max-lg:bg-gray-50[^"]*">\s*'.$kolom.'/', $isi);
+            $td = preg_match_all('/<td class="'.$bayangan.'[^"]*max-lg:sticky max-lg:left-0 max-lg:z-\[1\][^"]*max-lg:bg-white[^"]*"/', $isi);
+            $this->assertSame(1, $th, "$nama: th kolom $kolom menempel dan berbayangan");
+            $this->assertSame(1, $td, "$nama: td kolom pertama menempel dan berbayangan");
         }
     }
 
@@ -430,7 +431,7 @@ class PanelAdminSentuhModalStrukturTest extends TestCase
     {
         // Modal Kursus: isian poin "Yang akan dipelajari" `flex-1` tanpa min-w-0 melebarkan panel 53 px di 360 px (tombol "+ Tambah" terpotong).
         $kursus = $this->baca('resources/views/livewire/admin/course-manager.blade.php');
-        $this->assertStringContainsString("wire:keydown.enter.prevent=\"addTakeaway\"\n                                        class=\"min-w-0 flex-1 px-4 py-2.5", $kursus);
+        $this->assertStringContainsString("wire:keydown.enter.prevent=\"addTakeaway\"\n                                        class=\"max-lg:min-w-0 flex-1 px-4 py-2.5", $kursus);
 
         // Tugas Harian: form baru mulai di bawah kotak info; bilah sticky hanya menempel selama KOTAK pembungkusnya terlihat, jadi di HP form
         // tidak membentuk kotak (contents) dan pembungkusnya (p-6, mulai tepat di bawah judul) menjadi acuan.
@@ -488,5 +489,79 @@ class PanelAdminSentuhModalStrukturTest extends TestCase
         }
 
         $this->assertSame([], $hilang, 'kelas yang tidak ada di public/build (bangun ulang: kosongkan storage/framework/views lalu npm run build)');
+    }
+
+    // ------------------------------------------------------------------ tindak lanjut tinjauan (F1, F2, F4, F7)
+
+    /** F4: judul/nama di kolom pertama yang menempel membungkus (dua baris) alih-alih elipsis tunggal sepanjang 10-13 huruf. */
+    public function test_kolom_pertama_menempel_membungkus_judul_alih_alih_elipsis_tunggal(): void
+    {
+        $dir = 'resources/views/livewire/admin/';
+        foreach (['dashboard', 'course-manager', 'course-grade-viewer', 'help-center/article-manager'] as $nama) {
+            $isi = $this->baca($dir.$nama.'.blade.php');
+            $this->assertStringNotContainsString('max-lg:truncate', $isi, "$nama: elipsis tunggal di kolom pertama");
+        }
+
+        $this->assertStringContainsString('max-lg:min-w-0 max-lg:line-clamp-2 max-lg:break-words">{{ Str::limit($course->title, 25) }}', $this->baca($dir.'dashboard.blade.php'));
+        $this->assertStringContainsString('truncate max-w-[300px] max-lg:max-w-full max-lg:whitespace-normal max-lg:line-clamp-2 max-lg:break-words block', $this->baca($dir.'course-manager.blade.php'), 'desktop tetap truncate satu baris');
+        $nilai = $this->baca($dir.'course-grade-viewer.blade.php');
+        $this->assertStringContainsString('max-lg:break-words">{{ $grade->user->name }}', $nilai);
+        $this->assertStringContainsString('max-lg:break-all">{{ $grade->user->email }}', $nilai, 'email peserta terbaca utuh di HP');
+        $artikel = $this->baca($dir.'help-center/article-manager.blade.php');
+        $this->assertStringContainsString('max-lg:line-clamp-2 max-lg:break-words">{{ $article->title }}', $artikel);
+        $this->assertStringContainsString('max-lg:line-clamp-2 max-lg:break-all">{{ $article->slug }}', $artikel);
+        // Utilitas line-clamp ada di CSS yang di-commit (Tailwind memindai Blade; berkas build harus ikut dibangun ulang).
+        $css = $this->cssBuild();
+        $this->assertStringContainsString('.max-lg\\:line-clamp-2', $css);
+        $this->assertStringContainsString('.max-lg\\:break-words', $css);
+    }
+
+    /** F7: instruktur masuk ke Kurikulum dari daftar Kursus; kolom Aksi 3,9 lebar layar jauhnya, jadi tautan yang sama ikut kolom pertama. */
+    public function test_daftar_kursus_punya_tautan_kurikulum_44_px_di_kolom_pertama_hanya_di_hp(): void
+    {
+        $isi = $this->baca('resources/views/livewire/admin/course-manager.blade.php');
+        $pola = '<a href="{{ route(\'admin.courses.curriculum\', $course->id) }}" aria-label="Kurikulum: {{ $course->title }}"'."\n"
+            .'                                            class="hidden max-lg:inline-flex max-lg:items-center max-lg:min-h-11 text-sm font-semibold text-emerald-700 hover:text-emerald-800">Kurikulum</a>';
+
+        $this->assertSame(1, substr_count($isi, $pola), 'tautan Kurikulum di kolom pertama (tersembunyi di desktop)');
+        // Tautan yang sama dengan kolom Aksi (rute yang sama, tanpa @can baru): dua tautan ke Kurikulum per baris, satu tersembunyi di desktop.
+        $this->assertSame(2, substr_count($isi, "route('admin.courses.curriculum', \$course->id)"));
+    }
+
+    /** F2 (tinjauan desktop): aturan .modal-hp di CSS HASIL BUILD (yang disajikan cPanel tanpa Node) tidak boleh melenceng dari resources/css/app.css. */
+    public function test_css_build_memuat_aturan_modal_hp_persis_dan_di_dalam_media_di_bawah_lg(): void
+    {
+        $css = $this->cssBuild();
+
+        $blok = '@media(max-width:1023.98px){body .modal-hp{width:100%;max-width:none;margin:0;border-radius:0;max-height:100vh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain}'
+            .'body .modal-hp-foot{position:sticky;bottom:0;z-index:1;background-color:#fff;box-shadow:0 0 0 100vmax #fff;clip-path:inset(0 -100vmax);padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px))}'
+            .'body .modal-hp-foot button{min-height:2.75rem}}';
+        $this->assertStringContainsString($blok, $css, 'CSS build tidak sama dengan blok .modal-hp di resources/css/app.css (npm run build dari storage/framework/views kosong).');
+        $this->assertSame(1, substr_count($css, 'body .modal-hp{'), 'aturan modal hanya satu kali dan hanya di dalam @media (desktop tidak berubah)');
+        // vh tepat sebelum dvh (iOS < 15.4 dan Chrome < 108 tidak mengenal dvh).
+        $this->assertStringContainsString('max-height:100vh;max-height:100dvh', $css);
+    }
+
+    /** F1 (tinjauan kualitas HP): tombol di bilah bawah modal (Simpan/Batal/Tutup) minimal 44 px di bawah lg, juga yang semula 36-40 px. */
+    public function test_tombol_bilah_modal_44_px_di_app_css_dan_di_dalam_media_di_bawah_lg(): void
+    {
+        $css = $this->baca('resources/css/app.css');
+
+        $this->assertSame(1, preg_match('/body \.modal-hp-foot button \{\s*min-height: 2\.75rem;\s*\}/', $css, $m, PREG_OFFSET_CAPTURE), 'aturan tombol bilah modal');
+        $awalMedia = strrpos(substr($css, 0, $m[0][1]), '@media');
+        $this->assertSame(1, preg_match('/@media\s*\(max-width:\s*1023\.98px\)\s*\{/A', substr($css, $awalMedia)), 'di dalam @media (max-width: 1023.98px): desktop tidak berubah');
+        $this->assertSame(0, preg_match('/\.modal-hp-foot button[^}]*!important/', $css), 'tanpa !important');
+        // Bilah hanya memuat <button> (tanpa tautan/isian): semua aksi di bilah ikut aturan ini.
+        foreach (glob(base_path('resources/views/livewire/admin/{,help-center/}*.blade.php'), GLOB_BRACE) as $berkas) {
+            $isi = (string) file_get_contents($berkas);
+            if (! str_contains($isi, 'modal-hp-foot')) {
+                continue;
+            }
+            preg_match_all('/<div\b[^>]*\bmodal-hp-foot\b[^>]*>/', $isi, $bilah, PREG_OFFSET_CAPTURE);
+            foreach ($bilah[0] as [$tag, $pos]) {
+                $akhir = strpos($isi, '</div>', $pos);
+                $this->assertDoesNotMatchRegularExpression('/<(a|input|select|textarea)\b/', substr($isi, $pos, $akhir - $pos), basename($berkas).': bilah modal memuat selain <button>');
+            }
+        }
     }
 }

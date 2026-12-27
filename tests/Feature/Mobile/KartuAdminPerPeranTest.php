@@ -68,9 +68,11 @@ class KartuAdminPerPeranTest extends TestCase
         // Kursus A = 'Kursus Matriks' (pemilik), kursus B milik instruktur lain.
         $this->kursusB = $this->makeCourse($this->lain, ['title' => 'Kursus Kartu Milik Lain', 'slug' => 'kursus-kartu-lain', 'status' => 'draft']);
 
-        $this->budi = User::factory()->create(['name' => 'Budi Kartu Satu', 'email' => 'budi.kartu1@example.test']);
-        $this->citra = User::factory()->create(['name' => 'Citra Kartu Dua', 'email' => 'citra.kartu2@example.test']);
-        $this->dewi = User::factory()->create(['name' => 'Dewi Kartu Tiga', 'email' => 'dewi.kartu3@example.test']);
+        // Telepon dan kota BUKAN kolom tabel mana pun di halaman berkartu; keduanya diisi supaya kartu yang diam-diam menambah data pribadi
+        // (mutan M04) terlihat oleh tes data-pribadi di bawah.
+        $this->budi = User::factory()->create(['name' => 'Budi Kartu Satu', 'email' => 'budi.kartu1@example.test', 'phone' => '081299990001', 'city' => 'Kota Rahasia Satu']);
+        $this->citra = User::factory()->create(['name' => 'Citra Kartu Dua', 'email' => 'citra.kartu2@example.test', 'phone' => '081299990002', 'city' => 'Kota Rahasia Dua']);
+        $this->dewi = User::factory()->create(['name' => 'Dewi Kartu Tiga', 'email' => 'dewi.kartu3@example.test', 'phone' => '081299990003', 'city' => 'Kota Rahasia Tiga']);
         foreach ([$this->budi, $this->citra, $this->dewi] as $u) {
             $u->assignRole('student');
         }
@@ -502,6 +504,260 @@ class KartuAdminPerPeranTest extends TestCase
         foreach (['peserta', 'admin_nonaktif', 'superadmin_nonaktif'] as $kunci) {
             Livewire::actingAs($this->pelaku($kunci))->test(LessonSubmissionManager::class, ['course' => $this->kursus])->assertForbidden();
             Livewire::actingAs($this->pelaku($kunci))->test(SubmissionManager::class, ['course' => $this->kursus])->assertForbidden();
+        }
+    }
+
+    // ------------------------------------------------------------------ tindak lanjut tinjauan (R1, R2, F3, F7; mutan M04, M05, M13, M14)
+
+    /** Beri nama berawalan sama pada semua akun uji supaya muat di satu halaman Pengguna (paginasi 10 baris), lewat pencarian komponen. */
+    private function siapkanTargetPengguna(): void
+    {
+        $this->admin->update(['name' => 'Admin Aktor Uji Kartu']);
+        $this->superadmin->update(['name' => 'Superadmin Aktor Uji Kartu']);
+        $this->adminLain->update(['name' => 'Admin Target Uji Kartu']);
+        $this->superadminLain->update(['name' => 'Superadmin Target Uji Kartu']);
+        $this->peserta->update(['name' => 'Peserta Target Uji Kartu']);
+        $this->pemilik->update(['name' => 'Instruktur Target Uji Kartu']);
+        $this->nonaktifkanLangsung($this->tanpaPeran->forceFill(['name' => 'Nonaktif Target Uji Kartu']));
+    }
+
+    /** HTML Pengguna untuk pelaku (halaman pertama hasil pencarian 'Uji Kartu'). */
+    private function htmlPengguna(User $pelaku): string
+    {
+        return (string) Livewire::actingAs($this->segarkan($pelaku))->test(UserManager::class)->set('search', 'Uji Kartu')->html();
+    }
+
+    /** @return list<array{0: string, 1: string}> [peran pelaku, nama halaman] yang berhak melihat kartu itu. */
+    public static function halamanBerkartuPerPeran(): array
+    {
+        return [
+            ['admin', 'transaksi'], ['superadmin', 'transaksi'],
+            ['admin', 'pengguna'], ['superadmin', 'pengguna'],
+            ['admin', 'pendaftaran'], ['superadmin', 'pendaftaran'],
+            ['pemilik', 'tugas-harian'], ['admin', 'tugas-harian'], ['superadmin', 'tugas-harian'],
+            ['pemilik', 'tugas-akhir'], ['admin', 'tugas-akhir'], ['superadmin', 'tugas-akhir'],
+        ];
+    }
+
+    /** HTML halaman berkartu untuk pelaku; kursus A (milik 'pemilik') untuk halaman tugas. */
+    private function htmlHalaman(string $kunci, string $halaman): string
+    {
+        if ($halaman === 'pengguna') {
+            $this->siapkanTargetPengguna();
+
+            return $this->htmlPengguna($this->pelaku($kunci));
+        }
+
+        $url = match ($halaman) {
+            'transaksi' => route('admin.transactions.index'),
+            'pendaftaran' => route('admin.enrollments.index'),
+            'tugas-harian' => route('admin.courses.edit', ['course' => $this->kursus, 'tab' => 'lesson-submissions']),
+            'tugas-akhir' => route('admin.courses.submissions', $this->kursus),
+        };
+        $respons = $this->buka($kunci, $url);
+        $respons->assertOk();
+
+        return (string) $respons->getContent();
+    }
+
+    /**
+     * Mutan M04: kartu hanya menampilkan kolom tabel. Telepon dan kota peserta TIDAK ada di kolom tabel mana pun, jadi tidak boleh ada di HTML
+     * peran mana pun (kartu = baris tabel yang sama; data yang disembunyikan CSS tetap ada di DOM, catatan keras L-13).
+     */
+    #[DataProvider('halamanBerkartuPerPeran')]
+    public function test_kartu_tidak_memuat_telepon_atau_kota_peserta_untuk_peran_mana_pun(string $kunci, string $halaman): void
+    {
+        $html = $this->htmlHalaman($kunci, $halaman);
+
+        foreach (['081299990001', '081299990002', '081299990003', 'Kota Rahasia Satu', 'Kota Rahasia Dua', 'Kota Rahasia Tiga'] as $nilai) {
+            $this->assertStringNotContainsString($nilai, $html, "$halaman/$kunci: data pribadi di luar kolom tabel bocor ke HTML: $nilai");
+        }
+    }
+
+    /**
+     * Mutan M05: aksi Livewire memakai kueri yang sama dengan tabel (ter-scope ke kursus): id kiriman kursus LAIN dikirim langsung oleh klien
+     * (bukan lewat tombol) tidak membuka modal nilai dan tidak mengunduh berkas. Kontrol positif: kiriman kursus sendiri berfungsi.
+     */
+    public function test_aksi_pada_id_kiriman_kursus_lain_ditolak_dan_pada_kursus_sendiri_berfungsi(): void
+    {
+        Storage::disk('local')->put('lesson_task_submissions/budi-harian-unik.pdf', 'isi budi');
+        Storage::disk('local')->put('lesson_task_submissions/dewi-harian-rahasia.pdf', 'isi dewi rahasia');
+
+        // Instruktur pemilik kursus A mengirim id kiriman kursus B.
+        $harian = Livewire::actingAs($this->pemilik)->test(LessonSubmissionManager::class, ['course' => $this->kursus]);
+        $harian->call('openGradingModal', $this->harianDewi->id)->assertSet('showGradingModal', false)->assertSet('gradingSubmissionId', null);
+        $harian->call('downloadFile', $this->harianDewi->id)->assertNoFileDownloaded();
+
+        $akhir = Livewire::actingAs($this->pemilik)->test(SubmissionManager::class, ['course' => $this->kursus]);
+        $akhir->call('openGradingModal', $this->akhirDewi->id)->assertSet('showGradingModal', false)->assertSet('gradingSubmissionId', null);
+
+        // Admin pun terikat pada kursus komponennya (kueri yang sama dengan tabel): id kursus lain tetap ditolak.
+        $adminHarian = Livewire::actingAs($this->admin)->test(LessonSubmissionManager::class, ['course' => $this->kursus]);
+        $adminHarian->call('openGradingModal', $this->harianDewi->id)->assertSet('showGradingModal', false);
+        $adminHarian->call('downloadFile', $this->harianDewi->id)->assertNoFileDownloaded();
+
+        // Kontrol positif: kiriman kursus sendiri.
+        $harian->call('openGradingModal', $this->harianBudi->id)->assertSet('showGradingModal', true)->assertSet('gradingSubmissionId', $this->harianBudi->id);
+        $harian->call('downloadFile', $this->harianBudi->id)->assertFileDownloaded('budi-harian-unik.pdf');
+        $akhir->call('openGradingModal', $this->akhirCitra->id)->assertSet('showGradingModal', true)->assertSet('gradingSubmissionId', $this->akhirCitra->id);
+    }
+
+    /** Mutan M13: data inti kartu Transaksi: kursus (Item) dan tanggal ikut ada, bukan hanya kode, nama, jumlah, dan status. */
+    public function test_transaksi_kartu_memuat_item_dan_tanggal_di_samping_data_inti_lain(): void
+    {
+        $this->trxPending->forceFill(['created_at' => '2026-03-05 03:00:00'])->saveQuietly(); // 10:00 WIB
+        $this->trxPaid->forceFill(['created_at' => '2026-04-17 16:30:00'])->saveQuietly(); // 23:30 WIB
+
+        foreach (['admin', 'superadmin'] as $kunci) {
+            $html = $this->htmlHalaman($kunci, 'transaksi');
+            foreach (['Kursus Matriks', 'Kursus Kartu Milik Lain', '05 Mar 2026', '10:00', '17 Apr 2026', '23:30'] as $nilai) {
+                $this->assertStringContainsString($nilai, $html, "$kunci: kolom Item/Tanggal hilang dari kartu transaksi: $nilai");
+            }
+        }
+    }
+
+    /** Mutan M14: data inti kartu Pengguna (nama, email, peran, tanggal bergabung) untuk setiap akun di halaman; tombolnya diuji terpisah. */
+    #[DataProvider('pelakuPengguna')]
+    public function test_pengguna_kartu_memuat_nama_email_peran_dan_tanggal_bergabung_setiap_akun(string $kunci): void
+    {
+        $this->siapkanTargetPengguna();
+        $this->peserta->forceFill(['created_at' => '2025-11-09 08:00:00'])->saveQuietly();
+        $html = $this->htmlPengguna($this->pelaku($kunci));
+
+        $peran = [
+            $this->admin->id => 'Admin', $this->superadmin->id => 'Superadmin', $this->adminLain->id => 'Admin', $this->superadminLain->id => 'Superadmin',
+            $this->peserta->id => 'Peserta', $this->pemilik->id => 'Instruktur', $this->tanpaPeran->id => 'Peserta',
+        ];
+        foreach (User::query()->where('name', 'like', '%Uji Kartu%')->get() as $akun) {
+            $this->assertStringContainsString('data-akun-baris="'.$akun->id.'"', $html);
+            $this->assertStringContainsString($akun->name, $html, "nama {$akun->name}");
+            $this->assertStringContainsString($akun->email, $html, "email {$akun->name}");
+            $this->assertStringContainsString($akun->created_at->format('d M Y'), $html, "tanggal bergabung {$akun->name}");
+            $this->assertMatchesRegularExpression('/data-peran="[a-z]+">(?:(?!<\/span>).)*\s'.$peran[$akun->id].'\s*<\/span>/s', $html, "peran {$akun->name}");
+        }
+        $this->assertStringContainsString('09 Nov 2025', $html);
+        $this->assertStringContainsString('data-status-akun="nonaktif"', $html);
+    }
+
+    /** Teks yang dilihat pengguna: seperti textContent, tanpa indikator `wire:loading` (tersembunyi sampai ada permintaan; mis. "Loading..."). */
+    private function teksTampak(\DOMNode $simpul): string
+    {
+        $hasil = '';
+        foreach ($simpul->childNodes as $anak) {
+            if ($anak instanceof \DOMElement) {
+                $indikator = false;
+                foreach ($anak->attributes as $atribut) {
+                    if (str_starts_with($atribut->name, 'wire:loading') && ! preg_match('/^wire:loading\.(remove|attr|class|disabled)/', $atribut->name)) {
+                        $indikator = true;
+                    }
+                }
+                if ($indikator) {
+                    continue;
+                }
+            }
+            $hasil .= $anak instanceof \DOMText ? $anak->textContent : $this->teksTampak($anak);
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Tinjauan R1/F1/F2 (label dalam nama, WCAG 2.5.3): pada HTML sungguhan setiap tombol/tautan ber-aria-label yang punya teks (tampak di HP)
+     * memuat teks itu di dalam nama aksesibelnya.
+     */
+    #[DataProvider('halamanBerkartuPerPeran')]
+    public function test_nama_aksesibel_tombol_kartu_memuat_teks_yang_tampak(string $kunci, string $halaman): void
+    {
+        // Kursus B juga diperiksa untuk halaman tugas (admin melihat keduanya): nama berkas yang berbeda.
+        $htmlSemua = [$this->htmlHalaman($kunci, $halaman)];
+        if (in_array($halaman, ['tugas-harian', 'tugas-akhir'], true) && $kunci !== 'pemilik') {
+            $url = $halaman === 'tugas-harian'
+                ? route('admin.courses.edit', ['course' => $this->kursusB, 'tab' => 'lesson-submissions'])
+                : route('admin.courses.submissions', $this->kursusB);
+            $htmlSemua[] = (string) $this->buka($kunci, $url)->getContent();
+        }
+
+        $diperiksa = 0;
+        foreach ($htmlSemua as $html) {
+            $dom = new \DOMDocument;
+            @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+            foreach ((new \DOMXPath($dom))->query('//tr//button[@aria-label]|//tr//a[@aria-label]') as $el) {
+                $teks = trim((string) preg_replace('/\s+/u', ' ', $this->teksTampak($el)));
+                if ($teks === '') {
+                    continue; // tombol ikon tanpa teks: namanya hanya aria-label
+                }
+                $diperiksa++;
+                $this->assertStringContainsStringIgnoringCase($teks, $el->getAttribute('aria-label'), "$halaman/$kunci: nama aksesibel tidak memuat teks tampak \"$teks\"");
+            }
+        }
+        $this->assertGreaterThan(0, $diperiksa, "$halaman/$kunci: tidak ada tombol bernama teks yang diperiksa");
+    }
+
+    public function test_nama_aksesibel_aksi_superadmin_dan_sinkron_memuat_label_yang_tampak(): void
+    {
+        $this->siapkanTargetPengguna();
+        $html = $this->htmlPengguna($this->superadmin);
+        $this->assertStringContainsString('aria-label="Jadikan superadmin: Admin Target Uji Kartu"', $html);
+        $this->assertStringNotContainsString('aria-label="Jadikan Admin Target Uji Kartu superadmin"', $html);
+
+        $trx = $this->htmlHalaman('admin', 'transaksi');
+        $this->assertStringContainsString('aria-label="Sinkron Midtrans TRX-KARTU-PEND1"', $trx);
+        $this->assertStringContainsString('>Sinkron</span>', $trx);
+
+        // Nama berkas yang tampak (dipotong 20 huruf) adalah awal nama aksesibel tombol unduh, nama siswa menyusul.
+        $this->harianBudi->forceFill(['file_name' => 'laporan-praktikum-minggu-ketiga.pdf'])->save();
+        $harian = $this->htmlHalaman('pemilik', 'tugas-harian');
+        $this->assertSame('laporan-praktikum-mi...', \Illuminate\Support\Str::limit('laporan-praktikum-minggu-ketiga.pdf', 20));
+        $this->assertStringContainsString('aria-label="laporan-praktikum-mi..., unduh berkas tugas Budi Kartu Satu"', $harian);
+        $this->assertMatchesRegularExpression('/\n\s+laporan-praktikum-mi\.\.\.\s*\n\s*<\/button>/', $harian);
+    }
+
+    /** F3 (tinjauan kualitas HP): kartu akun nonaktif di HP tidak dipudarkan (tombol Aktifkan kembali tetap berkontras penuh); desktop tetap opacity-60. */
+    #[DataProvider('pelakuPengguna')]
+    public function test_kartu_akun_nonaktif_abu_dan_tidak_dipudarkan_di_hp_sedangkan_akun_aktif_putih(string $kunci): void
+    {
+        $this->siapkanTargetPengguna();
+        $html = $this->htmlPengguna($this->pelaku($kunci));
+
+        preg_match('/<tr\b[^>]*data-akun-baris="'.$this->tanpaPeran->id.'"[^>]*>/', $html, $nonaktif);
+        preg_match('/<tr\b[^>]*data-akun-baris="'.$this->peserta->id.'"[^>]*>/', $html, $aktif);
+        $this->assertNotEmpty($nonaktif);
+        $this->assertNotEmpty($aktif);
+
+        $this->assertStringContainsString('opacity-60', $nonaktif[0], 'desktop: baris nonaktif tetap dipudarkan');
+        $this->assertStringContainsString('max-lg:opacity-100', $nonaktif[0], 'HP: tidak dipudarkan');
+        $this->assertStringContainsString('max-lg:bg-gray-50', $nonaktif[0]);
+        $this->assertStringNotContainsString('max-lg:bg-white', $nonaktif[0]);
+
+        $this->assertStringNotContainsString('opacity-60', $aktif[0]);
+        $this->assertStringContainsString('max-lg:bg-white', $aktif[0]);
+        $this->assertStringNotContainsString('max-lg:bg-gray-50', $aktif[0]);
+        // Peran yang berhak menonaktifkan/mengaktifkan kembali tetap menerima tombolnya (tidak berubah oleh perubahan gaya).
+        $this->assertSame(1, $this->aksi($html, 'aktifkan', $this->tanpaPeran->id));
+    }
+
+    /**
+     * F7 (tinjauan): tautan Kurikulum di kolom pertama daftar Kursus (kolom Aksi 3,9 lebar layar jauhnya di HP). Tautan yang sama dengan kolom Aksi,
+     * jadi siapa yang melihat kursus itu (instruktur: kursus miliknya; admin: semua) melihatnya, dan tidak ada tautan untuk kursus orang lain.
+     */
+    public function test_daftar_kursus_tautan_kurikulum_kolom_pertama_mengikuti_kursus_yang_boleh_dilihat(): void
+    {
+        $linkA = route('admin.courses.curriculum', $this->kursus->id);
+        $linkB = route('admin.courses.curriculum', $this->kursusB->id);
+
+        $pemilik = $this->buka('pemilik', route('admin.courses.index'))->assertOk();
+        $html = (string) $pemilik->getContent();
+        $this->assertSame(2, substr_count($html, 'href="'.$linkA.'"'), 'kolom Aksi + kolom pertama');
+        $this->assertSame(1, substr_count($html, 'aria-label="Kurikulum: Kursus Matriks"'));
+        $this->assertStringContainsString('hidden max-lg:inline-flex max-lg:items-center max-lg:min-h-11', $html);
+        $pemilik->assertDontSee('Kursus Kartu Milik Lain');
+        $this->assertStringNotContainsString($linkB, $html, 'tidak ada tautan kurikulum untuk kursus instruktur lain');
+
+        foreach (['admin', 'superadmin'] as $kunci) {
+            $html = (string) $this->buka($kunci, route('admin.courses.index'))->assertOk()->getContent();
+            foreach ([$linkA, $linkB] as $link) {
+                $this->assertSame(2, substr_count($html, 'href="'.$link.'"'), "$kunci: $link");
+            }
         }
     }
 }
