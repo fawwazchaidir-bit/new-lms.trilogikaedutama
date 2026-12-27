@@ -79,8 +79,8 @@
                             class="hover:bg-gray-50/50 transition-colors duration-150">
                             <td class="px-6 py-4 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3 max-lg:bg-white">
                                 <div class="max-lg:max-w-[8.5rem]">
-                                <div class="text-sm font-semibold text-gray-900 max-lg:truncate">{{ $article->title }}</div>
-                                <div class="text-xs text-gray-500 mt-0.5 font-mono max-lg:truncate">{{ $article->slug }}</div>
+                                <div class="text-sm font-semibold text-gray-900 max-lg:line-clamp-2 max-lg:break-words">{{ $article->title }}</div>
+                                <div class="text-xs text-gray-500 mt-0.5 font-mono max-lg:line-clamp-2 max-lg:break-all">{{ $article->slug }}</div>
                                 </div>
                             </td>
                             <td class="px-6 py-4">

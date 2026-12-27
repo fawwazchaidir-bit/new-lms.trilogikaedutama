@@ -131,7 +131,7 @@
                                                 </div>
                                             @endif
                                             <span
-                                                class="font-medium text-gray-800 max-lg:min-w-0 max-lg:truncate">{{ Str::limit($course->title, 25) }}</span>
+                                                class="font-medium text-gray-800 max-lg:min-w-0 max-lg:line-clamp-2 max-lg:break-words">{{ Str::limit($course->title, 25) }}</span>
                                         </div>
                                     </td>
                                     <td class="px-6 py-3 text-gray-500 whitespace-nowrap">

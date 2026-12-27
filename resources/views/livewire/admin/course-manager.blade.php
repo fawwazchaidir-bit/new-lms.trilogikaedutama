@@ -97,9 +97,9 @@
                                             </svg>
                                         </div>
                                     @endif
-                                    <div class="min-w-0 max-lg:max-w-[8rem]">
+                                    <div class="max-lg:min-w-0 max-lg:max-w-[8rem]">
                                         <button wire:click="edit({{ $course->id }})"
-                                            class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] max-lg:max-w-full block transition-colors duration-150 cursor-pointer text-left">
+                                            class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] max-lg:max-w-full max-lg:whitespace-normal max-lg:line-clamp-2 max-lg:break-words block transition-colors duration-150 cursor-pointer text-left">
                                             {{ $course->title }}
                                         </button>
                                         <p class="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center">
@@ -115,6 +115,9 @@
                                                 @endif
                                             @endcan
                                         </p>
+                                        {{-- Di HP kolom Aksi ada 3,9 lebar layar jauhnya: pintu masuk ke Kurikulum (pekerjaan harian instruktur) ikut kolom pertama yang menempel. Tautan yang sama dengan kolom Aksi, tanpa kondisi baru; tersembunyi di desktop. --}}
+                                        <a href="{{ route('admin.courses.curriculum', $course->id) }}" aria-label="Kurikulum: {{ $course->title }}"
+                                            class="hidden max-lg:inline-flex max-lg:items-center max-lg:min-h-11 text-sm font-semibold text-emerald-700 hover:text-emerald-800">Kurikulum</a>
                                     </div>
                                 </div>
                             </td>
@@ -502,7 +505,7 @@
                                 <div class="flex gap-2">
                                     <input type="text" wire:model.defer="new_takeaway"
                                         wire:keydown.enter.prevent="addTakeaway"
-                                        class="min-w-0 flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
+                                        class="max-lg:min-w-0 flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                                         placeholder="Ketik poin lalu tekan Enter atau klik Tambah">
                                     <button type="button" wire:click="addTakeaway"
                                         class="px-4 py-2.5 bg-secondary hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors whitespace-nowrap">

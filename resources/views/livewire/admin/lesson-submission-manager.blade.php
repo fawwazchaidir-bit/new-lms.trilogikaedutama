@@ -78,7 +78,7 @@
                     <tbody class="divide-y divide-gray-200 max-lg:block max-lg:divide-y-0 max-lg:space-y-3">
                         @foreach($submissions as $submission)
                             <tr class="hover:bg-gray-50/50 transition-colors max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-4 max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-200 max-lg:shadow-sm">
-                                <td data-label="Materi tugas" class="px-6 py-4 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                                <td data-label="Materi tugas" class="px-6 py-4 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     <span class="text-sm font-semibold text-gray-900">{{ $submission->lesson->title }}</span>
                                     <span class="block text-xs text-gray-400 mt-0.5">{{ $submission->lesson->module->title }}</span>
                                 </td>
@@ -86,8 +86,8 @@
                                     <span class="text-sm font-medium text-gray-900 block">{{ $submission->user->name }}</span>
                                     <span class="text-xs text-gray-500 block max-lg:break-all">{{ $submission->user->email }}</span>
                                 </td>
-                                <td data-label="Berkas" class="px-6 py-4 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
-                                    <button wire:click="downloadFile({{ $submission->id }})" aria-label="Unduh berkas tugas {{ $submission->user->name }}"
+                                <td data-label="Berkas" class="px-6 py-4 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-3 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
+                                    <button wire:click="downloadFile({{ $submission->id }})" aria-label="{{ Str::limit($submission->file_name, 20) }}, unduh berkas tugas {{ $submission->user->name }}"
                                         class="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-800 text-sm font-semibold hover:underline max-lg:min-h-11 max-lg:max-w-full max-lg:break-all max-lg:text-left">
                                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -98,7 +98,7 @@
                                     </button>
                                     <span class="block text-xs text-gray-400 mt-1">{{ $submission->file_size_formatted }}</span>
                                 </td>
-                                <td data-label="Tanggal kirim" class="px-6 py-4 whitespace-nowrap max-lg:p-0 max-lg:col-start-1 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                                <td data-label="Tanggal kirim" class="px-6 py-4 whitespace-nowrap max-lg:p-0 max-lg:col-start-1 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     <span class="text-sm text-gray-900 block">{{ $submission->created_at->format('d M Y') }}</span>
                                     <span class="text-xs text-gray-400 block">{{ $submission->created_at->format('H:i') }}</span>
                                 </td>
@@ -117,7 +117,7 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td data-label="Nilai" class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-4 max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                                <td data-label="Nilai" class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-4 max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     @if($submission->score !== null)
                                         <span class="text-lg font-black text-indigo-600">{{ number_format($submission->score, 0) }}</span>
                                     @else

@@ -181,7 +181,7 @@
                             </td>
 
                             {{-- Amount --}}
-                            <td data-label="Jumlah" class="px-4 py-3 text-right max-lg:p-0 max-lg:text-left max-lg:col-start-1 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                            <td data-label="Jumlah" class="px-4 py-3 text-right max-lg:p-0 max-lg:text-left max-lg:col-start-1 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                 @if($txn->discount_amount > 0)
                                     <p class="text-xs text-gray-400 line-through">Rp {{ number_format($txn->original_amount, 0, ',', '.') }}</p>
                                 @endif
@@ -211,7 +211,7 @@
                             </td>
 
                             {{-- Date --}}
-                            <td data-label="Tanggal" class="px-4 py-3 text-center max-lg:p-0 max-lg:text-right max-lg:col-start-2 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                            <td data-label="Tanggal" class="px-4 py-3 text-center max-lg:p-0 max-lg:text-right max-lg:col-start-2 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                 <p class="text-xs text-gray-500">{{ $txn->created_at->timezone('Asia/Jakarta')->format('d M Y') }}</p>
                                 <p class="text-[10px] text-gray-400">{{ $txn->created_at->timezone('Asia/Jakarta')->format('H:i') }}</p>
                             </td>
@@ -231,7 +231,7 @@
 
                                     {{-- Sync Midtrans --}}
                                     @if($txn->status === 'pending')
-                                        <button wire:click="syncMidtrans({{ $txn->id }})" wire:loading.attr="disabled" title="Sync Midtrans" aria-label="Sync Midtrans {{ $txn->code }}"
+                                        <button wire:click="syncMidtrans({{ $txn->id }})" wire:loading.attr="disabled" title="Sync Midtrans" aria-label="Sinkron Midtrans {{ $txn->code }}"
                                             class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>

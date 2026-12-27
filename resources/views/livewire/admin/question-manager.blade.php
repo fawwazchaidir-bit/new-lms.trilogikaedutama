@@ -88,12 +88,12 @@
                             @foreach($options as $index => $option)
                                 <div class="flex items-center gap-3">
                                     <button type="button" wire:click="setCorrectOption({{ $index }})" 
-                                        class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
+                                        class="w-8 h-8 max-lg:flex-shrink-0 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
                                         {{ $option['is_correct'] ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500 hover:border-indigo-400' }}">
                                         {{ chr(65 + $index) }}
                                     </button>
                                     <input type="text" wire:model="options.{{ $index }}.text" 
-                                        class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                                        class="flex-1 max-lg:min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
                                         placeholder="Opsi {{ chr(65 + $index) }}">
                                 </div>
                                 @error("options.{$index}.text") <span class="text-red-500 text-xs ml-11">{{ $message }}</span> @enderror

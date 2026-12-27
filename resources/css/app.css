@@ -117,6 +117,12 @@
         clip-path: inset(0 -100vmax);
         padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     }
+
+    /* Aksi utama di bilah bawah (Simpan, Batal, Tutup): target sentuh minimal 44 px, juga di modal yang tombolnya
+       bertinggi 36-40 px (Nilai Tugas, Ubah Status Transaksi, Kelola Pertanyaan). min-height tidak bentrok dengan padding/sm: bawaan. */
+    body .modal-hp-foot button {
+        min-height: 2.75rem;
+    }
 }
 
 /* Symposium Theme CSS for LMS */

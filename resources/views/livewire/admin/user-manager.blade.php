@@ -84,8 +84,8 @@
                             $nonaktif = \App\Support\AkunNonaktif::nonaktif($user);
                             $diriSendiri = $user->id === auth()->id();
                         @endphp
-                        <tr class="hover:bg-gray-50 transition-colors {{ $nonaktif ? 'opacity-60' : '' }} max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-4 max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-100 max-lg:shadow-sm" data-akun-baris="{{ $user->id }}">
-                            <td data-label="ID" class="px-6 py-4 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                        <tr class="hover:bg-gray-50 transition-colors {{ $nonaktif ? 'opacity-60 max-lg:opacity-100 max-lg:bg-gray-50' : 'max-lg:bg-white' }} max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-4 max-lg:rounded-xl max-lg:border max-lg:border-gray-100 max-lg:shadow-sm" data-akun-baris="{{ $user->id }}">
+                            <td data-label="ID" class="px-6 py-4 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                 <span class="text-sm font-medium text-gray-900">{{ $user->id }}</span>
                             </td>
                             <td class="px-6 py-4 max-lg:p-0 max-lg:col-start-1 max-lg:row-start-1 max-lg:self-center max-lg:min-w-0">
@@ -148,10 +148,10 @@
                                     </span>
                                 @endif
                                 @if($nonaktif)
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-500 ml-1" data-status-akun="nonaktif">Nonaktif</span>
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-500 max-lg:text-gray-600 ml-1" data-status-akun="nonaktif">Nonaktif</span>
                                 @endif
                             </td>
-                            <td data-label="Bergabung" class="px-6 py-4 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-3 max-lg:self-center max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                            <td data-label="Bergabung" class="px-6 py-4 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-3 max-lg:self-center max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                 <span class="text-sm text-gray-600">{{ $user->created_at->format('d M Y') }}</span>
                             </td>
                             <td class="px-6 py-4 text-center max-lg:p-0 max-lg:pt-3 max-lg:text-left max-lg:border-t max-lg:border-gray-100 max-lg:col-span-2 max-lg:row-start-4">
@@ -206,7 +206,7 @@
                                             <button wire:click="jadikanSuperadmin({{ $user->id }})"
                                                 wire:confirm="Jadikan {{ $user->name }} superadmin? Superadmin mengelola akun admin dan superadmin lain. Akun tetap berperan admin."
                                                 class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600"
-                                                title="Jadikan superadmin" aria-label="Jadikan {{ $user->name }} superadmin">
+                                                title="Jadikan superadmin" aria-label="Jadikan superadmin: {{ $user->name }}">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M5 15l7-7 7 7"></path>

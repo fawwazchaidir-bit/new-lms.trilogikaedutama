@@ -106,8 +106,8 @@
                                         <p class="text-xs text-gray-500 max-lg:break-all">{{ $submission->user->email }}</p>
                                     </div>
                                 </td>
-                                <td data-label="File" class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
-                                    <a href="{{ route('submission.download', $submission) }}" target="_blank" aria-label="Unduh file tugas akhir {{ $submission->user->name }}"
+                                <td data-label="File" class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
+                                    <a href="{{ route('submission.download', $submission) }}" target="_blank" aria-label="{{ Str::limit($submission->file_name, 25) }}, unduh file tugas akhir {{ $submission->user->name }}"
                                         class="inline-flex items-center gap-2 text-indigo-600 hover:text-indigo-700 text-sm max-lg:min-h-11 max-lg:max-w-full max-lg:break-all">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -118,7 +118,7 @@
                                     </a>
                                     <p class="text-xs text-gray-400 mt-1">{{ $submission->file_size_formatted }}</p>
                                 </td>
-                                <td data-label="Tanggal submit" class="px-4 py-3 max-lg:p-0 max-lg:col-start-1 max-lg:row-start-3 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                                <td data-label="Tanggal submit" class="px-4 py-3 max-lg:p-0 max-lg:col-start-1 max-lg:row-start-3 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     <p class="text-sm text-gray-900">{{ $submission->created_at->format('d M Y') }}</p>
                                     <p class="text-xs text-gray-500">{{ $submission->created_at->format('H:i') }}</p>
                                     @if($submission->is_late)
@@ -146,7 +146,7 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td data-label="Nilai" class="px-4 py-3 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-3 max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                                <td data-label="Nilai" class="px-4 py-3 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-3 max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                     @if($submission->score !== null)
                                         <span
                                             class="text-lg font-bold {{ $submission->score >= 70 ? 'text-green-600' : 'text-red-600' }}">
@@ -159,7 +159,7 @@
                                 <td class="px-4 py-3 text-right max-lg:p-0 max-lg:pt-3 max-lg:border-t max-lg:border-gray-100 max-lg:col-span-2 max-lg:row-start-4">
                                     <button wire:click="openGradingModal({{ $submission->id }})" wire:loading.attr="disabled"
                                         wire:target="openGradingModal({{ $submission->id }})" aria-label="Beri nilai tugas akhir {{ $submission->user->name }}"
-                                        class="inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition disabled:opacity-50 max-lg:w-full max-lg:min-h-11 max-lg:text-sm">
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition disabled:opacity-50 max-lg:justify-center max-lg:w-full max-lg:min-h-11 max-lg:text-sm">
                                         <span wire:loading.remove wire:target="openGradingModal({{ $submission->id }})">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

@@ -207,7 +207,7 @@
                         <div class="space-y-2">
                             @foreach($options as $index => $option)
                                 <div class="flex items-center gap-3">
-                                    <span class="w-8 h-8 flex-shrink-0 rounded-full border-2 flex items-center justify-center text-sm font-bold
+                                    <span class="w-8 h-8 max-lg:flex-shrink-0 rounded-full border-2 flex items-center justify-center text-sm font-bold
                                         {{ $correctOptionIndex === $index ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500' }}">
                                         {{ chr(65 + $index) }}
                                     </span>
@@ -223,15 +223,15 @@
                             @foreach($options as $index => $option)
                                 <div class="flex items-center gap-3">
                                     <button type="button" wire:click="$set('correctOptionIndex', {{ $index }})" 
-                                        class="w-8 h-8 flex-shrink-0 max-lg:w-11 max-lg:h-11 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
+                                        class="w-8 h-8 max-lg:flex-shrink-0 max-lg:w-11 max-lg:h-11 rounded-full border-2 flex items-center justify-center text-sm font-bold transition
                                         {{ $correctOptionIndex === $index ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-500 hover:border-indigo-400' }}">
                                         {{ chr(65 + $index) }}
                                     </button>
                                     <input type="text" wire:model="options.{{ $index }}.text" 
-                                        class="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                                        class="flex-1 max-lg:min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
                                         placeholder="Opsi {{ chr(65 + $index) }}">
                                     @if(count($options) > 2)
-                                        <button type="button" wire:click="removeOption({{ $index }})" aria-label="Hapus opsi {{ chr(65 + $index) }}" class="text-red-500 hover:text-red-700 flex-shrink-0 max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:w-11 max-lg:h-11">
+                                        <button type="button" wire:click="removeOption({{ $index }})" aria-label="Hapus opsi {{ chr(65 + $index) }}" class="text-red-500 hover:text-red-700 max-lg:flex-shrink-0 max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:w-11 max-lg:h-11">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                                         </button>
                                     @endif

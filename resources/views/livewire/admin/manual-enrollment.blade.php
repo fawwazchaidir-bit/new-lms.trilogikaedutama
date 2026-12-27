@@ -342,12 +342,12 @@
                             </td>
 
                             {{-- Course --}}
-                            <td data-label="Kursus" class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                            <td data-label="Kursus" class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                 <span class="text-gray-700 text-sm">{{ Str::limit($enrollment->course->title ?? '-', 40) }}</span>
                             </td>
 
                             {{-- Status --}}
-                            <td data-label="Status" class="px-4 py-3 text-center max-lg:p-0 max-lg:text-left max-lg:col-start-1 max-lg:row-start-3 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                            <td data-label="Status" class="px-4 py-3 text-center max-lg:p-0 max-lg:text-left max-lg:col-start-1 max-lg:row-start-3 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                 @php
                                     $statusConfig = match($enrollment->status) {
                                         'active' => ['bg' => 'bg-emerald-100', 'text' => 'text-emerald-700', 'label' => 'Aktif'],
@@ -362,13 +362,13 @@
                             </td>
 
                             {{-- Date --}}
-                            <td data-label="Tanggal enroll" class="px-4 py-3 text-center max-lg:p-0 max-lg:text-right max-lg:col-start-2 max-lg:row-start-3 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
+                            <td data-label="Tanggal enroll" class="px-4 py-3 text-center max-lg:p-0 max-lg:text-right max-lg:col-start-2 max-lg:row-start-3 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500">
                                 <p class="text-xs text-gray-500">{{ $enrollment->enrolled_at?->timezone('Asia/Jakarta')->format('d M Y') ?? '-' }}</p>
                                 <p class="text-[10px] text-gray-400">{{ $enrollment->enrolled_at?->timezone('Asia/Jakarta')->format('H:i') ?? '' }}</p>
                             </td>
 
                             {{-- Paket E (E17): batas akses, bisa diubah admin --}}
-                            <td data-label="Akses s.d." class="px-4 py-3 text-center max-lg:p-0 max-lg:text-left max-lg:col-span-2 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400" data-enrollment-expiry>
+                            <td data-label="Akses s.d." class="px-4 py-3 text-center max-lg:p-0 max-lg:text-left max-lg:col-span-2 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-500" data-enrollment-expiry>
                                 @if($editingExpiryId === $enrollment->id)
                                     <div class="flex flex-col items-center gap-1.5 max-lg:items-stretch">
                                         <input type="date" wire:model="editingExpiryDate"

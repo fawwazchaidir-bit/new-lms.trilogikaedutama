@@ -111,8 +111,8 @@
                                     {{ strtoupper(substr($grade->user->name, 0, 1)) }}
                                 </div>
                                 <div class="max-lg:min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 max-lg:truncate">{{ $grade->user->name }}</p>
-                                    <p class="text-xs text-gray-500 max-lg:truncate">{{ $grade->user->email }}</p>
+                                    <p class="text-sm font-medium text-gray-900 max-lg:break-words">{{ $grade->user->name }}</p>
+                                    <p class="text-xs text-gray-500 max-lg:break-all">{{ $grade->user->email }}</p>
                                 </div>
                             </div>
                         </td>
