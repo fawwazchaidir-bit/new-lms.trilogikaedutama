@@ -57,3 +57,10 @@ Tanggal: 27 Des 2026 · Head: `1b58292` · Sudah memuat `main` @ `498df0c` · Sp
   - PDF 30 halaman: geser, cubit, layar penuh, dan tombol kembali Android;
   - unggah foto dari kamera dan galeri, termasuk foto HEIC di iPhone.
 - **Catatan CI:** suite kini ±25 menit di GitHub dari batas 40. Pantau; bila mendekati 35 menit, naikkan batas atau pecah suite.
+
+## Keputusan pemilik dan merge (27 Des 2026)
+
+- Pemilik **menyetujui** kartu berkas di desktop dan penanganan HEIC (ditolak dengan petunjuk; cek di iPhone nyata).
+- S29 (hapus berkas tugas harian lama saat kirim ulang) dan S32 (turunkan `MAX_PIXELS` untuk layar sentuh) masuk **PR rapi-rapi**.
+- #74 di-merge (`e9436b9`). Tree `main` identik dengan head yang diuji (MySQL 8: 7.053 lulus).
+- Sebelum rilis: batas unggah PHP cPanel (12M/16M) dan uji HP nyata.
