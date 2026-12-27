@@ -62,7 +62,7 @@
             <table class="w-full">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100">
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Kursus
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:bg-gray-50 max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3">Kursus
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
                             Kategori</th>
@@ -80,9 +80,9 @@
                 <tbody class="divide-y divide-gray-50">
                     @forelse($courses as $course)
                         <tr wire:key="course-{{ $course->id }}" class="hover:bg-gray-50/50 transition-colors duration-150">
-                            <!-- Course Info -->
-                            <td class="px-6 py-4">
-                                <div class="flex items-center gap-4">
+                            <!-- Course Info (L-16d: di bawah lg kolom ini menempel di kiri saat tabel digulir; sampul ditumpuk di atas judul, bukan disembunyikan) -->
+                            <td class="px-6 py-4 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:bg-white max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)] max-lg:px-3">
+                                <div class="flex items-center gap-4 max-lg:flex-col max-lg:items-start max-lg:gap-2">
                                     @if($course->thumbnail)
                                         <img src="{{ Storage::url($course->thumbnail) }}"
                                             class="w-20 h-12 object-cover rounded-lg shadow-sm ring-1 ring-gray-100">
@@ -97,9 +97,9 @@
                                             </svg>
                                         </div>
                                     @endif
-                                    <div class="min-w-0">
+                                    <div class="min-w-0 max-lg:max-w-[8rem]">
                                         <button wire:click="edit({{ $course->id }})"
-                                            class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] block transition-colors duration-150 cursor-pointer text-left">
+                                            class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] max-lg:max-w-full block transition-colors duration-150 cursor-pointer text-left">
                                             {{ $course->title }}
                                         </button>
                                         <p class="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center">
