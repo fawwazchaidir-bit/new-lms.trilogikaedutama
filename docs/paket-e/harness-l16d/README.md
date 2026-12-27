@@ -4,7 +4,8 @@
 
 | Berkas | Fungsi |
 |---|---|
-| `e2e.cjs` | Asersi Playwright (keluaran `LULUS`/`GAGAL`/`LEWAT` dan `RINGKASAN: N lulus, M gagal`; kode 0 bila semua lulus, 1 bila ada gagal, 2 bila crash). Kelompok A (hover-none, kepala halaman, tab, tabel bergulir, handle seret, modal): lihat di bawah. Kelompok B (kartu pengganti tabel dan kontrol Post/Pre-Test) ditambahkan pelaksana B di berkas yang sama |
+| `e2e.cjs` | Asersi Playwright (keluaran `LULUS`/`GAGAL`/`LEWAT` dan `RINGKASAN: N lulus, M gagal`; kode 0 bila semua lulus, 1 bila ada gagal, 2 bila crash). Kelompok A (hover-none, kepala halaman, tab, tabel bergulir, handle seret, modal) dan kelompok B (kartu pengganti tabel dan kontrol Post/Pre-Test): lihat di bawah. `KELOMPOK=A`, `KELOMPOK=B`, atau bawaan `A,B` |
+| `seed-l16d.php` | Data uji untuk kelompok B (dan pemeriksaan manual panel): akun per peran (superadmin sungguhan, admin, dua instruktur pemilik kursus berbeda, peserta, akun nonaktif), 37 peserta, 42 transaksi (pending/paid/expired/failed, promo, perlu tinjauan), 90 pendaftaran, 38 tugas harian, 22 tugas akhir, nilai, Pre/Post-Test 12 soal. Menolak jalan di luar `APP_ENV=local` atau tanpa `SANDI_UJI`; idempoten. Jalankan SESUDAH `migrate`, `db:seed`, dan `seed-l16.php` pada DB uji sementara |
 
 Pemakaian ulang dari `docs/paket-e/harness-l16/` (`seed-l16.php`, data uji) dan `docs/paket-e/harness-l16c/pixdiff.py` (pembanding piksel, dipanggil A9).
 
@@ -19,6 +20,7 @@ php artisan migrate --force && php artisan db:seed --force && php docs/paket-e/h
 # ganti lewat AKUN_SUPERADMIN, AKUN_ADMIN, AKUN_INSTRUKTUR, AKUN_INSTRUKTUR_LAIN. Peran superadmin sungguhan (admin + superadmin)
 # dibuat lewat PengelolaAkun::jadikanSuperadmin; seeder repo hanya memberi peran admin.
 
+php docs/paket-e/harness-l16d/seed-l16d.php      # data uji panel (kelompok B butuh transaksi, pengguna, pendaftaran, dan kiriman tugas)
 # kunci Midtrans PALSU lokal supaya banner galat konfigurasi pembayaran (hanya untuk admin) tidak menutupi layar pertama HP
 export MIDTRANS_SERVER_KEY=SB-Mid-server-uji MIDTRANS_CLIENT_KEY=SB-Mid-client-uji MIDTRANS_IS_PRODUCTION=false
 cd public && PHP_CLI_SERVER_WORKERS=6 php -d variables_order=EGPCS -S 127.0.0.1:8000 \
@@ -31,9 +33,12 @@ node e2e.cjs http://127.0.0.1:8000                    # tanpa SORTABLE: uji sere
 (cd /tmp && npm pack sortablejs@1.15.0 && tar xzf sortablejs-1.15.0.tgz -C /tmp)   # => /tmp/package/Sortable.min.js
 SORTABLE=/tmp/package/Sortable.min.js node e2e.cjs http://127.0.0.1:8000
 
-# selisih piksel desktop (A9) butuh server DASAR (498df0c dari arsip git) pada DB dan storage YANG SAMA:
+# kelompok A saja / B saja:  KELOMPOK=A node e2e.cjs http://127.0.0.1:8000   |   KELOMPOK=B node e2e.cjs http://127.0.0.1:8000
+# selisih piksel desktop (A9, B7) dan kewenangan identik (B8) butuh server DASAR (498df0c dari arsip git) pada DB dan storage YANG SAMA:
 BASE_SEBELUM=http://127.0.0.1:8001 SORTABLE=... node e2e.cjs http://127.0.0.1:8000
 ```
+
+Server DASAR untuk A9, B7, B8: `git archive 498df0c | tar -x -C <direktori>`, `vendor` dan `node_modules` disalin/ditautkan dari worktree, lalu `php -S` pada port lain dengan DB dan storage YANG SAMA (aplikasi dasar hanya dibaca; tidak ada penulisan data).
 
 Prasyarat: Node dengan paket `playwright` dan Chromium (`require('playwright')` harus bisa dimuat, mis. lewat `NODE_PATH`); `.cjs` karena `package.json` repo bertipe module; `python3` + Pillow + numpy untuk A9.
 
@@ -49,6 +54,18 @@ Prasyarat: Node dengan paket `playwright` dan Chromium (`require('playwright')` 
 - **A7** modal (16 pembuka x 3 ukuran: 360x640, 320x568, 640x360): `.modal-hp` selebar layar (`left = 0`, `width = innerWidth`), `top >= 0` dan `bottom <= innerHeight`, bilah `.modal-hp-foot` `position: sticky` dan terlihat penuh TANPA menggulir, tanpa gulir mendatar (baris opsi soal ditinjau di kelompok B/T15); di 1440 panel tidak selebar layar dan bilah tidak sticky.
 - **A8** audit halaman (4 ukuran HP x 17 halaman x peran yang melihatnya): status 200, `scrollWidth <= lebar`, `clip = 0`, isian < 16 px = 0, tanpa galat JS baru. Rumus `clip`/`inp<16` mengikuti `docs/paket-e/harness-l16/audit-hp.cjs` dengan SATU penyempurnaan yang dinyatakan: elemen yang terpotong OLEH leluhurnya di dalam layar (elipsis `truncate`, `overflow-hidden`) tidak dihitung sebagai terpotong di tepi layar (di Dasbor judul kursus sengaja dipotong dengan elipsis); `<main>` admin tidak dianggap pemotong karena dialah yang memotong diam-diam isi yang melebihi layar.
 - **A9** (butuh `BASE_SEBELUM`) desktop >= 1024 tidak berubah: tangkapan layar 1440x900, 1280x800, 1024x768 untuk 14 halaman panel (isi penuh: layout admin mengunci tinggi, jadi viewport dibesarkan sampai tinggi `<main>` muat) sebelum vs sesudah, toleransi 8 tingkat per kanal.
+
+## Cakupan e2e kelompok B (butuh data dari `seed-l16d.php`; akun peserta `student1@trilogika.id`, ganti lewat `AKUN_PESERTA`)
+
+- **B0** kode respons per peran tidak berubah: tiga halaman admin-saja (Transaksi, Pengguna, Pendaftaran Manual) dan tiga halaman kursus (Tugas Harian, Tugas Akhir di tab dan rute mandiri) x superadmin, admin, instruktur pemilik, instruktur lain, peserta, tamu.
+- **B1** kartu di bawah 1024 px dan tabel dari 1024 px: gaya terhitung baris data (`grid` / `table-row`), `thead` (`none` / tampak), `table` (`block` / `table`), tidak ada sel `display: none`, tidak ada `id` atau `wire:key` ganda, kartu di dalam layar; 5 halaman x peran yang melihatnya x 6 ukuran (320x568, 360x640, 390x844, 640x360, 1024x768, 1440x900).
+- **B2** halaman berkartu di 4 ukuran HP: status 200, `scrollWidth` <= lebar, `clip` = 0, isian >= 16 px, tanpa galat JS (rumus `UKUR` sama dengan A8).
+- **B3** setiap tombol dan tautan di baris kartu >= 44 x 44 px dan di dalam layar (terjangkau tanpa gulir mendatar), 4 ukuran HP.
+- **B4** ketukan sentuh nyata (360x640) TANPA mengubah data: Transaksi (Detail dan Ubah status membuka modal selebar layar dan ditutup; Hapus memicu `wire:confirm` yang dibatalkan, jumlah baris tetap; Sinkron tidak diketuk karena memanggil Midtrans), Pengguna (Ubah, Nonaktifkan dengan konfirmasi dibatalkan), Pendaftaran Manual (Ubah akses membuka editor sebaris tunggal, Batal menutupnya, Hapus dibatalkan), Tugas Harian dan Tugas Akhir (modal penilaian terbuka dan ditutup).
+- **B5** per peran: admin biasa tanpa tombol Jadikan/Cabut superadmin dan tanpa tombol pada kartu akun admin/superadmin, superadmin punya tombol itu, kartu diri sendiri "Anda" tanpa tombol; nama siswa yang HANYA ada di kursus instruktur lain tidak ada di HTML instruktur pemilik; peran tanpa hak mendapat 403 dan HTML penolakan tidak memuat email peserta, kode transaksi, atau baris kartu.
+- **B6** T15: Post-Test dan Pre-Test x instruktur pemilik dan superadmin x 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, `clip` = 0; modal Tambah Soal selebar layar tanpa gulir mendatar di 320, 360, dan 640x360 dengan bulatan huruf 44x44; di 1440 tombol Edit tetap kecil.
+- **B7** (butuh `BASE_SEBELUM`) desktop identik piksel: 14 halaman x peran (Transaksi, Pengguna, Pendaftaran Manual, Tugas Harian, Tugas Akhir, Post-Test, Pre-Test) dan 12 modal (Detail/Ubah Status Transaksi, Ubah/Tambah Pengguna, Nilai Tugas Harian/Akhir, Tambah/Impor/Edit Soal Post-Test dan Pre-Test) pada 1440x900, 1280x800, 1024x768, toleransi 8 tingkat per kanal.
+- **B8** (butuh `BASE_SEBELUM`) kewenangan identik dengan sebelum: 8 halaman x 6 peran, HTML kedua server dibandingkan: kode respons, kumpulan aksi Livewire (`wire:click`), email, jumlah uang, dan id baris.
 
 ## Yang tidak dapat dibuktikan di sandbox (unverified)
 

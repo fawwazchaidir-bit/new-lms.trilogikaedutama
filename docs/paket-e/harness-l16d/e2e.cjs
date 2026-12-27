@@ -3,12 +3,13 @@
 //
 //   SANDI_UJI=... node e2e.cjs <BASE_URL>          atau   BASE=... SANDI_UJI=... node e2e.cjs
 //   SANDI_UJI    kata sandi akun uji (satu sandi untuk semua akun); TIDAK ada di repo.
-//   AKUN_SUPERADMIN, AKUN_ADMIN, AKUN_INSTRUKTUR, AKUN_INSTRUKTUR_LAIN   email akun uji (bawaan: superadmin@, admin@, instructor@, sarah@trilogika.id;
-//                INSTRUKTUR = pemilik kursus yang diuji, INSTRUKTUR_LAIN = instruktur kursus lain).
+//   AKUN_SUPERADMIN, AKUN_ADMIN, AKUN_INSTRUKTUR, AKUN_INSTRUKTUR_LAIN, AKUN_PESERTA   email akun uji (bawaan: superadmin@, admin@, instructor@, sarah@,
+//                student1@trilogika.id; INSTRUKTUR = pemilik kursus yang diuji, INSTRUKTUR_LAIN = instruktur kursus lain).
 //   SORTABLE     (opsional) jalur berkas Sortable.min.js 1.15.0 ASLI (mis. `npm pack sortablejs@1.15.0`); dijawabkan lewat page.route untuk permintaan
 //                CDN jsdelivr yang tidak terjangkau dari sandbox. Tanpa ini perilaku SERET dilewati ("unverified"). Ini BUKAN CDN asli dan BUKAN perangkat nyata.
 //   BASE_SEBELUM (opsional) URL server DASAR (498df0c) pada DB dan storage YANG SAMA; mengaktifkan A9 (selisih piksel desktop, butuh python3 + Pillow + numpy).
-//   KELOMPOK     (opsional) mis. KELOMPOK=A. Bawaan: semua kelompok yang ada. (Kelompok B = kartu pengganti tabel dan kontrol Post/Pre-Test.)
+//   KELOMPOK     (opsional) mis. KELOMPOK=A atau KELOMPOK=A,B. Bawaan: A,B. (A = hover-none, kepala, tab, tabel bergulir, Sortable, modal; B = kartu pengganti
+//                tabel dan kontrol Post/Pre-Test. B butuh data uji dari seed-l16d.php: transaksi, pengguna, pendaftaran, dan kiriman tugas pada kursus uji.)
 //   KELUARAN     (opsional) direktori tangkapan layar bukti; bawaan docs/paket-e/bukti-l16d/.
 //
 // Keluar dengan kode 0 bila semua asersi lulus, 1 bila ada yang gagal, 2 bila skrip crash. Mencetak "RINGKASAN: N lulus, M gagal".
@@ -18,6 +19,14 @@
 //   A3 tab Edit Kursus bergulir dan tab aktif tampak, A4 tabel Nilai dapat digulir dan kolom Grade/Status/Aksi terjangkau, A5 kolom pertama tabel menempel,
 //   A6 SortableJS (handle, gulir dari handle, seret setelah menahan), A7 modal selebar layar dengan Simpan di dasar, A8 audit halaman (lebar, clip, isian 16 px, galat JS),
 //   A9 desktop identik piksel (opsional).
+//
+// KELOMPOK B (pelaksana B: kartu pengganti tabel Transaksi, Pengguna, Pendaftaran Manual, Tugas Harian, Tugas Akhir; kontrol Post/Pre-Test):
+//   B0 kode respons per peran (termasuk peserta dan tamu) tidak berubah, B1 kartu di bawah 1024 px dan tabel dari 1024 px (display tr/thead/table),
+//   B2 tanpa gulir mendatar, clip = 0, isian >= 16 px, tanpa galat JS di 320/360/390/640, B3 setiap kontrol di baris kartu >= 44 px dan terjangkau tanpa
+//   menggulir mendatar, B4 ketukan sentuh nyata pada aksi kartu (modal dan konfirmasi; tanpa mengubah data), B5 per peran (tombol superadmin hanya untuk
+//   superadmin, instruktur hanya melihat kiriman kursusnya, data tidak ada di HTML penolakan), B6 T15 Post/Pre-Test (nol kontrol < 24 px, aksi per soal
+//   >= 44 px, modal soal tanpa gulir mendatar di 320, desktop tidak berubah), B7 desktop identik piksel (butuh BASE_SEBELUM), B8 kewenangan identik
+//   dengan sebelum (kode respons, aksi Livewire, email, uang, id baris per halaman x peran; butuh BASE_SEBELUM).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -25,12 +34,13 @@ const { spawnSync } = require('child_process');
 
 const BASE = (process.argv[2] || process.env.BASE || 'http://127.0.0.1:8000').replace(/\/$/, '');
 const SANDI = process.env.SANDI_UJI;
-const KELOMPOK = (process.env.KELOMPOK || 'A').split(',').map((s) => s.trim().toUpperCase());
+const KELOMPOK = (process.env.KELOMPOK || 'A,B').split(',').map((s) => s.trim().toUpperCase());
 const AKUN = {
     superadmin: process.env.AKUN_SUPERADMIN || 'superadmin@trilogika.id',
     admin: process.env.AKUN_ADMIN || 'admin@trilogika.id',
     instruktur: process.env.AKUN_INSTRUKTUR || 'instructor@trilogika.id',
     lain: process.env.AKUN_INSTRUKTUR_LAIN || 'sarah@trilogika.id',
+    peserta: process.env.AKUN_PESERTA || 'student1@trilogika.id',
 };
 const SORTABLE = process.env.SORTABLE || '';
 const KELUARAN = path.resolve(process.env.KELUARAN || path.join(__dirname, '..', 'bukti-l16d'));
@@ -500,6 +510,340 @@ async function pikselDesktop(browser) {
     console.log('  tangkapan: ' + tmp);
 }
 
+// ------------------------------------------------------------------------------------------------ KELOMPOK B
+
+/** Kartu/tabel pada halaman: gaya terhitung baris data, thead, table; ukuran dan keterjangkauan kontrol di baris. Dijalankan di dalam halaman. */
+const UKUR_KARTU = () => {
+    const W = document.documentElement.clientWidth;
+    const tabel = [...document.querySelectorAll('main table')].find((t) => t.querySelector('tbody tr td:not([colspan])'));
+    if (!tabel) return null;
+    const baris = [...tabel.querySelectorAll('tbody tr')].filter((r) => !r.querySelector('td[colspan]'));
+    const tampak = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
+    const kontrol = baris.flatMap((r) => [...r.querySelectorAll('button, a[href]')]).filter(tampak);
+    const ukuran = (e) => { const b = e.getBoundingClientRect(); return `${(e.innerText || e.getAttribute('aria-label') || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 24)} ${Math.round(b.width)}x${Math.round(b.height)}`; };
+    return {
+        n: baris.length, W,
+        tr: getComputedStyle(baris[0]).display, thead: getComputedStyle(tabel.querySelector('thead')).display, tabel: getComputedStyle(tabel).display,
+        selDisembunyikan: baris.flatMap((r) => [...r.children]).filter((td) => getComputedStyle(td).display === 'none').length,
+        kartuLebar: Math.round(baris[0].getBoundingClientRect().width), kartuKanan: Math.round(Math.max(...baris.map((r) => r.getBoundingClientRect().right))),
+        kontrol: kontrol.length,
+        kecil: kontrol.filter((e) => { const b = e.getBoundingClientRect(); return b.width < 43.5 || b.height < 43.5; }).map(ukuran),
+        luar: kontrol.filter((e) => { const b = e.getBoundingClientRect(); return b.right > W + 1 || b.left < -1; }).map(ukuran),
+        dupId: (() => { const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return ids.length - new Set(ids).size; })(),
+        dupKey: (() => { const k = [...document.querySelectorAll('[wire\\:key]')].map((e) => e.getAttribute('wire:key')); return k.length - new Set(k).size; })(),
+    };
+};
+
+/** Kontrol sentuh < 24 px di halaman (rumus mirip audit L-16: label yang membungkus kotak centang dihitung dari label). Dijalankan di dalam halaman. */
+const UKUR_KECIL = () => {
+    const tampak = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'contents'; };
+    const sasaran = [...document.querySelectorAll('main button, main a[href], main [role=button], main input[type=checkbox], main input[type=radio]')].filter(tampak);
+    const ukur = (e) => { const l = (e.matches('input') && e.closest('label')) || e; const b = (getComputedStyle(l).display === 'contents' ? e : l).getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), t: `${e.tagName.toLowerCase()} ${(e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24)}` }; };
+    const k = sasaran.map(ukur);
+    return { n: k.length, kecil24: k.filter((x) => x.w < 24 || x.h < 24).map((x) => `${x.t} ${x.w}x${x.h}`) };
+};
+
+const HALAMAN_KARTU = (kid) => [
+    ['Transaksi', '/admin/transactions', ['superadmin', 'admin']],
+    ['Pengguna', '/admin/users', ['superadmin', 'admin']],
+    ['Pendaftaran Manual', '/admin/enrollments', ['superadmin', 'admin']],
+    ['Tugas Harian', `/admin/courses/${kid}/edit?tab=lesson-submissions`, ['instruktur', 'admin']],
+    ['Tugas Akhir', `/admin/courses/${kid}/submissions`, ['instruktur', 'superadmin']],
+];
+
+async function kelompokB(browser) {
+    const kid = await cariKursus(browser, 'instruktur');
+    const kidLain = await cariKursus(browser, 'lain');
+    console.log(`kursus uji B: instruktur pemilik = ${kid}, instruktur lain = ${kidLain}`);
+    if (!kid) { check('B0 data uji: kursus milik instruktur ditemukan', false); return; }
+    const HAL = HALAMAN_KARTU(kid);
+
+    // ---------------------------------------------------------------- B0 kewenangan tidak berubah
+    console.log('\n# B0 kewenangan per peran tidak berubah (kode respons rute halaman berkartu)');
+    {
+        const adminSaja = ['/admin/transactions', '/admin/users', '/admin/enrollments'];
+        const kursus = [`/admin/courses/${kid}/edit?tab=lesson-submissions`, `/admin/courses/${kid}/edit?tab=submissions`, `/admin/courses/${kid}/submissions`];
+        const salah = []; let n = 0;
+        for (const url of adminSaja) for (const [peran, kode] of [['superadmin', 200], ['admin', 200], ['instruktur', 403], ['lain', 403], ['peserta', 403], [null, 302]]) { n++; const k = await status(browser, url, peran); if (k !== kode) salah.push(`${peran || 'tamu'} ${url} = ${k} (harus ${kode})`); }
+        for (const url of kursus) for (const [peran, kode] of [['superadmin', 200], ['admin', 200], ['instruktur', 200], ['lain', 403], ['peserta', 403], [null, 302]]) { n++; const k = await status(browser, url, peran); if (k !== kode) salah.push(`${peran || 'tamu'} ${url} = ${k} (harus ${kode})`); }
+        check(`B0 ${n} kombinasi peran x rute berkartu memberi kode respons yang sama dengan sebelum perubahan`, salah.length === 0, salah.join(' | '));
+    }
+
+    // ---------------------------------------------------------------- B1 kartu di bawah lg, tabel dari lg
+    console.log('\n# B1 kartu di bawah 1024 px (tr grid, thead disembunyikan) dan tabel dari 1024 px (tr table-row, thead tampak); tidak ada sel yang disembunyikan');
+    for (const [nama, url, perans] of HAL) {
+        for (const peran of perans) {
+            for (const [w, h] of [...UKURAN_HP, [1024, 768], [1440, 900]]) {
+                const { ctx, page } = await buka(browser, url, { w, h, peran, jeda: 400 });
+                const r = await page.evaluate(UKUR_KARTU);
+                if (!r) { lewati(`B1 ${nama} ${peran} ${w}x${h}`, 'tabel tanpa baris data pada data uji'); await ctx.close(); continue; }
+                const hp = w < 1024;
+                const ok = hp ? (r.tr === 'grid' && r.thead === 'none' && r.tabel === 'block' && r.selDisembunyikan === 0 && r.kartuKanan <= r.W + 1)
+                    : (r.tr === 'table-row' && r.thead === 'table-header-group' && r.tabel === 'table' && r.selDisembunyikan === 0);
+                check(`B1 ${nama} (${peran}) ${w}x${h}: ${hp ? 'kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar' : 'tabel (tr table-row, thead tampak, table table)'}; ${r.n} baris`, ok && r.dupId === 0 && r.dupKey === 0, JSON.stringify({ tr: r.tr, thead: r.thead, tabel: r.tabel, sembunyi: r.selDisembunyikan, kanan: r.kartuKanan, W: r.W, dupId: r.dupId, dupKey: r.dupKey }));
+                await ctx.close();
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- B2 audit halaman
+    console.log('\n# B2 halaman berkartu: scrollWidth <= lebar, clip = 0, isian >= 16 px, tanpa galat JS baru (4 ukuran HP)');
+    const galatBaru = [];
+    for (const [w, h] of UKURAN_HP) {
+        const bermasalah = []; let n = 0;
+        for (const [nama, url, perans] of HAL) {
+            for (const peran of perans) {
+                const { ctx, page, galat, status: st } = await buka(browser, url, { w, h, peran, jeda: 500 });
+                const m = await page.evaluate(UKUR); n++;
+                if (st !== 200 || m.docW > m.W || m.clip.length > 0 || m.inp.length > 0) bermasalah.push(`${peran} ${nama}: st=${st} docW=${m.docW}/${m.W} clip=${JSON.stringify(m.clip.slice(0, 3))} inp<16=${m.inp.length}`);
+                for (const g of galat) if (!/Sortable is not defined/.test(g)) galatBaru.push(`${peran} ${nama}: ${g}`);
+                await ctx.close();
+            }
+        }
+        check(`B2 ${w}x${h}: ${n} halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0`, bermasalah.length === 0, bermasalah.join(' | '));
+    }
+    check('B2 tanpa galat JS pada halaman berkartu', galatBaru.length === 0, [...new Set(galatBaru)].slice(0, 4).join(' | '));
+
+    // ---------------------------------------------------------------- B3 kontrol di kartu 44 px dan terjangkau tanpa menggulir mendatar
+    console.log('\n# B3 setiap tombol/tautan di baris kartu >= 44 x 44 px dan di dalam layar (tanpa menggulir mendatar)');
+    let totalKontrol = 0;
+    for (const [nama, url, perans] of HAL) {
+        for (const peran of perans) {
+            for (const [w, h] of UKURAN_HP) {
+                const { ctx, page } = await buka(browser, url, { w, h, peran, jeda: 400 });
+                const r = await page.evaluate(UKUR_KARTU);
+                await ctx.close();
+                if (!r) { lewati(`B3 ${nama} ${peran} ${w}x${h}`, 'tabel tanpa baris data'); continue; }
+                totalKontrol += r.kontrol;
+                check(`B3 ${nama} (${peran}) ${w}x${h}: ${r.kontrol} kontrol di ${r.n} kartu, semuanya >= 44 px dan di dalam layar`, r.kontrol > 0 && r.kecil.length === 0 && r.luar.length === 0, JSON.stringify({ kecil: r.kecil.slice(0, 3), luar: r.luar.slice(0, 3) }));
+            }
+        }
+    }
+    console.log(`  total kontrol baris diukur: ${totalKontrol}`);
+
+    // ---------------------------------------------------------------- B4 ketukan sentuh nyata (tanpa mengubah data)
+    console.log('\n# B4 ketukan sentuh nyata pada aksi di kartu (360x640): modal terbuka selebar layar, konfirmasi hapus dibatalkan, tanpa mengubah data');
+    {
+        const modalTampak = (page) => page.evaluate(() => { const m = [...document.querySelectorAll('.modal-hp')].find((e) => e.getBoundingClientRect().width > 0); if (!m) return null; const r = m.getBoundingClientRect(); return { lebar: Math.round(r.width), W: innerWidth, atas: Math.round(r.top), bawah: Math.round(r.bottom), H: innerHeight, teks: m.innerText.slice(0, 400) }; });
+        const tutupModal = async (page, sel) => { await ketuk(page, page.locator(sel).first()); await page.waitForTimeout(700); return (await modalTampak(page)) === null; };
+        const batalkanKonfirmasi = async (page, tombol) => { let pesan = null; page.once('dialog', async (d) => { pesan = d.message(); await d.dismiss(); }); await ketuk(page, tombol); await page.waitForTimeout(800); return pesan; };
+        const jumlahBaris = (page) => page.locator('main table tbody tr:not(:has(td[colspan]))').count();
+
+        { // Transaksi
+            const { ctx, page } = await buka(browser, '/admin/transactions', { w: 360, h: 640, peran: 'superadmin', jeda: 500 });
+            const n0 = await jumlahBaris(page);
+            await ketuk(page, page.locator('main table tbody button[title="Detail"]').first()); await page.waitForSelector('.modal-hp', { timeout: 8000 }).catch(() => {});
+            let m = await modalTampak(page);
+            check('B4 Transaksi: ketukan Detail membuka modal Detail Transaksi selebar layar', !!m && /Detail Transaksi/.test(m.teks) && Math.abs(m.lebar - m.W) <= 1 && m.bawah <= m.H + 1, JSON.stringify(m && { ...m, teks: m.teks.slice(0, 40) }));
+            check('B4 Transaksi: modal Detail ditutup dengan Tutup', await tutupModal(page, '.modal-hp button:has-text("Tutup")'));
+            await ketuk(page, page.locator('main table tbody button[title="Ubah Status"]').first()); await page.waitForSelector('.modal-hp', { timeout: 8000 }).catch(() => {});
+            m = await modalTampak(page);
+            check('B4 Transaksi: ketukan Ubah status membuka modal Ubah Status', !!m && /Ubah Status/i.test(m.teks) && Math.abs(m.lebar - m.W) <= 1, JSON.stringify(m && { ...m, teks: m.teks.slice(0, 40) }));
+            check('B4 Transaksi: modal Ubah Status ditutup dengan Batal', await tutupModal(page, '.modal-hp button:has-text("Batal")'));
+            const hapus = page.locator('main table tbody button[title="Hapus"]');
+            if (await hapus.count()) { const pesan = await batalkanKonfirmasi(page, hapus.first()); check('B4 Transaksi: ketukan Hapus meminta konfirmasi (wire:confirm utuh) dan baris TIDAK terhapus saat dibatalkan', /menghapus transaksi/.test(pesan || '') && (await jumlahBaris(page)) === n0, pesan || 'tanpa dialog'); }
+            else lewati('B4 Transaksi Hapus', 'semua transaksi di halaman pertama sudah lunas');
+            const sinkron = await page.locator('main table tbody button[title="Sync Midtrans"]').count();
+            check('B4 Transaksi: tombol Sinkron hanya ada pada transaksi pending (tidak diketuk: memanggil Midtrans)', sinkron <= (await page.locator('main table tbody tr:has-text("Pending")').count()), `sinkron=${sinkron}`);
+            await ctx.close();
+        }
+        { // Pengguna
+            const { ctx, page } = await buka(browser, '/admin/users', { w: 360, h: 640, peran: 'superadmin', jeda: 500 });
+            const n0 = await jumlahBaris(page);
+            await ketuk(page, page.locator('main table tbody button[aria-label^="Ubah akun"]').first()); await page.waitForSelector('.modal-hp', { timeout: 8000 }).catch(() => {});
+            const m = await modalTampak(page);
+            check('B4 Pengguna: ketukan Ubah membuka modal Ubah Akun selebar layar', !!m && /Ubah Akun|Edit/i.test(m.teks) && Math.abs(m.lebar - m.W) <= 1, JSON.stringify(m && { ...m, teks: m.teks.slice(0, 40) }));
+            check('B4 Pengguna: modal ditutup dengan Batal', await tutupModal(page, '.modal-hp button:has-text("Batal")'));
+            const non = page.locator('main table tbody button[aria-label^="Nonaktifkan akun"]');
+            const nonSebelum = await page.locator('main table tbody [data-status-akun="nonaktif"]').count();
+            const pesan = await batalkanKonfirmasi(page, non.first());
+            check('B4 Pengguna: ketukan Nonaktifkan meminta konfirmasi dan tidak mengubah akun saat dibatalkan', /Nonaktifkan akun/.test(pesan || '') && (await jumlahBaris(page)) === n0 && (await page.locator('main table tbody [data-status-akun="nonaktif"]').count()) === nonSebelum, pesan || 'tanpa dialog');
+            await ctx.close();
+        }
+        { // Pendaftaran Manual
+            const { ctx, page } = await buka(browser, '/admin/enrollments', { w: 360, h: 640, peran: 'superadmin', jeda: 500 });
+            const n0 = await jumlahBaris(page);
+            await ketuk(page, page.locator('main table tbody td[data-enrollment-expiry] button:has-text("Ubah")').first()); await page.waitForTimeout(900);
+            const editor = await page.evaluate(() => ({ isian: document.querySelectorAll('input[wire\\:model="editingExpiryDate"]').length, simpan: document.querySelectorAll('[wire\\:click="saveExpiry"]').length, batal: document.querySelectorAll('[wire\\:click="cancelEditExpiry"]').length, tinggi: Math.round(document.querySelector('[wire\\:click="saveExpiry"]')?.getBoundingClientRect().height || 0) }));
+            check('B4 Pendaftaran Manual: ketukan Ubah membuka editor akses SEBARIS (tepat satu isian, satu Simpan, satu Batal; tombol >= 44 px)', editor.isian === 1 && editor.simpan === 1 && editor.batal === 1 && editor.tinggi >= 43.5, JSON.stringify(editor));
+            await ketuk(page, page.locator('[wire\\:click="cancelEditExpiry"]').first()); await page.waitForTimeout(800);
+            check('B4 Pendaftaran Manual: Batal menutup editor tanpa menyimpan', (await page.locator('input[wire\\:model="editingExpiryDate"]').count()) === 0);
+            const pesan = await batalkanKonfirmasi(page, page.locator('main table tbody button[title="Hapus Enrollment"]').first());
+            check('B4 Pendaftaran Manual: ketukan Hapus meminta konfirmasi dan pendaftaran TIDAK terhapus saat dibatalkan', /menghapus enrollment/.test(pesan || '') && (await jumlahBaris(page)) === n0, pesan || 'tanpa dialog');
+            await ctx.close();
+        }
+        for (const [nama, url, peran, tombol, judul] of [['Tugas Harian', `/admin/courses/${kid}/edit?tab=lesson-submissions`, 'instruktur', 'button:has-text("Nilai Tugas")', /Beri Nilai Tugas Harian/], ['Tugas Akhir', `/admin/courses/${kid}/submissions`, 'instruktur', 'button:has-text("Beri Nilai")', /Nilai|Penilaian|Grade/i]]) {
+            const { ctx, page } = await buka(browser, url, { w: 360, h: 640, peran, jeda: 500 });
+            if ((await page.locator(`main table tbody ${tombol}`).count()) === 0) { lewati(`B4 ${nama}`, 'tidak ada kiriman pada kursus uji'); await ctx.close(); continue; }
+            await ketuk(page, page.locator(`main table tbody ${tombol}`).first()); await page.waitForSelector('.modal-hp', { timeout: 8000 }).catch(() => {});
+            const m = await modalTampak(page);
+            check(`B4 ${nama}: ketukan tombol nilai membuka modal penilaian selebar layar`, !!m && judul.test(m.teks) && Math.abs(m.lebar - m.W) <= 1 && m.bawah <= m.H + 1, JSON.stringify(m && { ...m, teks: m.teks.slice(0, 40) }));
+            check(`B4 ${nama}: modal ditutup`, await tutupModal(page, '.modal-hp [wire\\:click="closeGradingModal"]'));
+            await ctx.close();
+        }
+    }
+
+    // ---------------------------------------------------------------- B5 per peran
+    console.log('\n# B5 per peran: tombol superadmin hanya untuk superadmin; instruktur hanya melihat kiriman kursusnya; HTML penolakan tidak memuat data');
+    {
+        const hitungAksi = (page, nama) => page.evaluate((n) => document.querySelectorAll(`[wire\\:click^="${n}("]`).length, nama);
+        const adm = await buka(browser, '/admin/users', { w: 360, h: 640, peran: 'admin', jeda: 400 });
+        const sup = await buka(browser, '/admin/users', { w: 360, h: 640, peran: 'superadmin', jeda: 400 });
+        const a = { jadikan: await hitungAksi(adm.page, 'jadikanSuperadmin'), cabut: await hitungAksi(adm.page, 'cabutSuperadmin'), baris: await adm.page.locator('tr[data-akun-baris]').count() };
+        const s = { jadikan: await hitungAksi(sup.page, 'jadikanSuperadmin'), labelJadikan: await sup.page.locator('main table tbody button:has-text("Jadikan superadmin")').count() };
+        // Baris diri sendiri bisa ada di halaman 2 (10 akun per halaman): cari dengan email sendiri, lalu periksa kartunya (teks "Anda", tanpa tombol).
+        const diri = async (pg, email) => { await pg.fill('input[placeholder="Cari user..."]', email); await pg.waitForTimeout(1200); return pg.evaluate(() => { const tr = document.querySelector('tr[data-akun-baris]'); return { baris: document.querySelectorAll('tr[data-akun-baris]').length, anda: document.querySelectorAll('[data-akun-anda]').length, tombol: tr ? tr.querySelectorAll('button').length : -1 }; }); };
+        const dA = await diri(adm.page, AKUN.admin), dS = await diri(sup.page, AKUN.superadmin);
+        check('B5 Pengguna: admin biasa TIDAK punya tombol Jadikan/Cabut superadmin di kartu mana pun; kartu diri sendiri bertanda "Anda" tanpa tombol', a.jadikan === 0 && a.cabut === 0 && a.baris >= 1 && dA.baris === 1 && dA.anda === 1 && dA.tombol === 0, JSON.stringify({ a, dA }));
+        check('B5 Pengguna: superadmin punya tombol Jadikan superadmin (dengan label teks di HP); kartu diri sendiri bertanda "Anda" tanpa tombol', s.jadikan >= 1 && s.labelJadikan === s.jadikan && dS.baris === 1 && dS.anda === 1 && dS.tombol === 0, JSON.stringify({ s, dS }));
+        await adm.page.fill('input[placeholder="Cari user..."]', ''); await adm.page.waitForTimeout(1200);
+        const aksiAdminPadaAkunAdmin = await adm.page.evaluate(() => { const hasil = []; for (const tr of document.querySelectorAll('tr[data-akun-baris]')) { const peran = tr.querySelector('[data-peran]')?.dataset.peran; if (peran === 'admin' || peran === 'superadmin') hasil.push(tr.querySelectorAll('button').length); } return hasil; });
+        check('B5 Pengguna: admin biasa tidak punya satu pun tombol pada kartu akun admin/superadmin', aksiAdminPadaAkunAdmin.length > 0 && aksiAdminPadaAkunAdmin.every((x) => x === 0), JSON.stringify(aksiAdminPadaAkunAdmin));
+        await adm.ctx.close(); await sup.ctx.close();
+
+        // Instruktur: hanya kiriman kursusnya. Nama siswa kursus lain (yang TIDAK mengirim di kursus ini) tidak ada di HTML.
+        const namaDi = async (peran, url) => { const c = await konteks(browser, 1440, 900, { storageState: await masuk(browser, peran) }); const h = await (await c.request.get(BASE + url)).text(); await c.close(); return h; };
+        if (kidLain) {
+            const htmlA = await namaDi('instruktur', `/admin/courses/${kid}/edit?tab=lesson-submissions`);
+            const htmlB = await namaDi('lain', `/admin/courses/${kidLain}/edit?tab=lesson-submissions`);
+            const ambil = (h) => new Set([...h.matchAll(/<td[^>]*>\s*<span class="text-sm font-medium text-gray-900 block">([^<]+)<\/span>/g)].map((m) => m[1].trim()));
+            const A = ambil(htmlA), B = ambil(htmlB);
+            const hanyaB = [...B].filter((n) => !A.has(n)); const hanyaA = [...A].filter((n) => !B.has(n));
+            check(`B5 Tugas Harian: instruktur pemilik melihat ${A.size} siswa kursusnya dan ${hanyaB.length} nama siswa kursus instruktur lain TIDAK ada di HTML (bukan sekadar disembunyikan CSS)`, A.size > 0 && B.size > 0 && hanyaB.length > 0 && hanyaB.every((n) => !htmlA.includes(n)) && hanyaA.every((n) => !htmlB.includes(n)), `A=${A.size} B=${B.size} hanyaB=${hanyaB.slice(0, 2)}`);
+        } else lewati('B5 Tugas Harian lintas instruktur', 'instruktur lain tidak punya kursus uji');
+        const tolak = [];
+        for (const [peran, url] of [['instruktur', '/admin/transactions'], ['instruktur', '/admin/users'], ['instruktur', '/admin/enrollments'], ['peserta', '/admin/transactions'], ['peserta', '/admin/users'], ['lain', `/admin/courses/${kid}/edit?tab=lesson-submissions`], ['peserta', `/admin/courses/${kid}/submissions`]]) {
+            const c = await konteks(browser, 1440, 900, { storageState: await masuk(browser, peran) });
+            const r = await c.request.get(BASE + url, { maxRedirects: 0 }); const t = await r.text(); await c.close();
+            if (r.status() !== 403 || /peserta\d\d\.[a-z]+@trilogika\.id|TRX-D16|data-akun-baris|max-lg:grid/.test(t)) tolak.push(`${peran} ${url} = ${r.status()}`);
+        }
+        check('B5 peran tanpa hak mendapat 403 dan HTML penolakan tidak memuat data (email peserta, kode transaksi, baris kartu)', tolak.length === 0, tolak.join(' | '));
+    }
+
+    // ---------------------------------------------------------------- B6 T15 Post-Test dan Pre-Test
+    console.log('\n# B6 T15: Post-Test dan Pre-Test: nol kontrol < 24 px, aksi per soal >= 44 px, modal soal tanpa gulir mendatar; desktop tidak berubah');
+    for (const [nama, sub] of [['Post-Test', 'post-test'], ['Pre-Test', 'pre-test']]) {
+        for (const peran of ['instruktur', 'superadmin']) {
+            const bermasalah = [];
+            for (const [w, h] of UKURAN_HP) {
+                const { ctx, page, galat } = await buka(browser, `/admin/courses/${kid}/${sub}`, { w, h, peran, jeda: 500 });
+                const k = await page.evaluate(UKUR_KECIL);
+                const m = await page.evaluate(UKUR);
+                const aksi = await page.evaluate(() => [...document.querySelectorAll('main button')].filter((b) => /^(Edit|Hapus|Arsipkan|Pulihkan)$/.test(b.innerText.trim())).map((b) => { const r = b.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }));
+                if (k.kecil24.length > 0 || m.docW > m.W || m.clip.length > 0 || m.inp.length > 0 || aksi.length === 0 || aksi.some((x) => x < 44) || galat.some((g) => !/Sortable/.test(g))) bermasalah.push(`${w}x${h}: <24=${JSON.stringify(k.kecil24.slice(0, 3))} docW=${m.docW}/${m.W} clip=${m.clip.length} inp<16=${m.inp.length} aksi=${aksi.length}(min ${Math.min(...aksi)}) galat=${galat.length}`);
+                await ctx.close();
+            }
+            check(`B6 ${nama} (${peran}) di 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, clip = 0, isian >= 16 px`, bermasalah.length === 0, bermasalah.join(' | '));
+        }
+        for (const [w, h] of [[320, 568], [360, 640], [640, 360]]) {
+            const { ctx, page } = await buka(browser, `/admin/courses/${kid}/${sub}`, { w, h, peran: 'instruktur', jeda: 400 });
+            await ketuk(page, page.locator('main button:has-text("+ Tambah Soal")').first()); await page.waitForSelector('.modal-hp', { timeout: 9000 }).catch(() => {}); await page.waitForTimeout(500);
+            const m = await page.evaluate(() => { const p = [...document.querySelectorAll('.modal-hp')].find((e) => e.getBoundingClientRect().width > 0); if (!p) return null; const r = p.getBoundingClientRect(); const bulat = [...p.querySelectorAll('button')].filter((b) => /^[A-D]$/.test(b.innerText.trim())).map((b) => { const x = b.getBoundingClientRect(); return `${Math.round(x.width)}x${Math.round(x.height)}`; }); return { lebar: Math.round(r.width), W: innerWidth, gulirX: p.scrollWidth > p.clientWidth + 1, docX: document.documentElement.scrollWidth > innerWidth, bulat: [...new Set(bulat)] }; });
+            check(`B6 ${nama} ${w}x${h}: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px`, !!m && !m.gulirX && !m.docX && Math.abs(m.lebar - m.W) <= 1 && m.bulat.length === 1 && m.bulat[0] === '44x44', JSON.stringify(m));
+            await ctx.close();
+        }
+        const d = await buka(browser, `/admin/courses/${kid}/${sub}`, { w: 1440, h: 900, peran: 'instruktur', jeda: 400 });
+        const tinggiEdit = await d.page.evaluate(() => { const b = [...document.querySelectorAll('main button')].find((x) => x.innerText.trim() === 'Edit'); return b ? Math.round(b.getBoundingClientRect().height) : null; });
+        check(`B6 ${nama} 1440x900: tombol Edit per soal tetap kecil seperti semula (desktop tidak berubah; ${tinggiEdit} px)`, tinggiEdit !== null && tinggiEdit < 30, String(tinggiEdit));
+        await d.ctx.close();
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ B7 selisih piksel desktop (halaman kartu, Post/Pre-Test, dan modalnya)
+
+async function pikselDesktopB(browser) {
+    console.log('\n# B7 desktop (>= 1024 px) tidak berubah: halaman berkartu, Post/Pre-Test, dan modal (butuh BASE_SEBELUM pada DB dan storage yang SAMA)');
+    if (!process.env.BASE_SEBELUM) { lewati('B7 selisih piksel desktop (kartu, Post/Pre-Test, modal)', 'isi BASE_SEBELUM=http://127.0.0.1:<port> (server dasar 498df0c pada DB dan storage yang sama)'); return; }
+    const kid = await cariKursus(browser, 'instruktur');
+    // [nama, url, peran, pembuka modal (opsional)]
+    const HAL = [
+        ['transaksi', '/admin/transactions', 'superadmin'], ['transaksi', '/admin/transactions', 'admin'],
+        ['pengguna', '/admin/users', 'superadmin'], ['pengguna', '/admin/users', 'admin'],
+        ['pendaftaran', '/admin/enrollments', 'superadmin'], ['pendaftaran', '/admin/enrollments', 'admin'],
+        ['tugas-harian', `/admin/courses/${kid}/edit?tab=lesson-submissions`, 'instruktur'], ['tugas-harian', `/admin/courses/${kid}/edit?tab=lesson-submissions`, 'admin'],
+        ['tugas-akhir', `/admin/courses/${kid}/submissions`, 'instruktur'], ['tugas-akhir', `/admin/courses/${kid}/edit?tab=submissions`, 'superadmin'],
+        ['posttest', `/admin/courses/${kid}/post-test`, 'instruktur'], ['posttest', `/admin/courses/${kid}/post-test`, 'superadmin'],
+        ['pretest', `/admin/courses/${kid}/pre-test`, 'instruktur'], ['pretest', `/admin/courses/${kid}/pre-test`, 'superadmin'],
+        ['m-trx-detail', '/admin/transactions', 'superadmin', 'main table tbody button[title="Detail"]'], ['m-trx-status', '/admin/transactions', 'superadmin', 'main table tbody button[title="Ubah Status"]'],
+        ['m-user-ubah', '/admin/users', 'superadmin', 'main table tbody button[aria-label^="Ubah akun"]'], ['m-user-tambah', '/admin/users', 'superadmin', 'button:has-text("Tambah User")'],
+        ['m-harian', `/admin/courses/${kid}/edit?tab=lesson-submissions`, 'instruktur', 'main table tbody button:has-text("Nilai Tugas")'], ['m-akhir', `/admin/courses/${kid}/submissions`, 'instruktur', 'main table tbody button:has-text("Beri Nilai")'],
+        ['m-post-tambah', `/admin/courses/${kid}/post-test`, 'instruktur', 'main button:has-text("+ Tambah Soal")'], ['m-post-impor', `/admin/courses/${kid}/post-test`, 'instruktur', 'main button:has-text("Import Massal")'],
+        ['m-post-edit', `/admin/courses/${kid}/post-test`, 'instruktur', 'main button:text-is("Edit")'], ['m-pre-tambah', `/admin/courses/${kid}/pre-test`, 'instruktur', 'main button:has-text("+ Tambah Soal")'],
+        ['m-pre-impor', `/admin/courses/${kid}/pre-test`, 'instruktur', 'main button:has-text("Import Massal")'], ['m-pre-edit', `/admin/courses/${kid}/pre-test`, 'instruktur', 'main button:text-is("Edit")'],
+    ];
+    const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'l16d-piksel-b-'));
+    for (const [nama, base] of [['sebelum', process.env.BASE_SEBELUM], ['sesudah', BASE]]) {
+        for (const [w, h] of [[1440, 900], [1280, 800], [1024, 768]]) {
+            for (const [hal, url, peran, pembuka] of HAL) {
+                const ctx = await konteks(browser, w, h, { storageState: await masuk(browser, peran, base) });
+                await ctx.addInitScript(() => { const s = document.createElement('style'); s.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'; document.addEventListener('DOMContentLoaded', () => document.head.appendChild(s)); });
+                const page = await ctx.newPage();
+                await page.goto(base + url, { waitUntil: 'load' });
+                await page.waitForSelector('#preloader', { state: 'detached', timeout: 6000 }).catch(() => {});
+                await page.waitForTimeout(600);
+                if (pembuka) {
+                    const el = page.locator(pembuka).first();
+                    if ((await el.count()) === 0) { await ctx.close(); continue; }
+                    await el.click(); await page.waitForSelector('.modal-hp', { timeout: 9000 }).catch(() => {}); await page.waitForTimeout(700);
+                } else {
+                    const perlu = await page.evaluate(() => { const m = document.querySelector('main'); return Math.ceil(m.getBoundingClientRect().top + m.scrollHeight); });
+                    await page.setViewportSize({ width: w, height: Math.min(9000, Math.max(h, perlu)) });
+                    await page.waitForTimeout(400);
+                }
+                const d = path.join(tmp, nama, `${w}x${h}`); fs.mkdirSync(d, { recursive: true });
+                await page.screenshot({ path: path.join(d, `${peran}__${hal}.png`), animations: 'disabled', caret: 'hide' });
+                await ctx.close();
+            }
+        }
+    }
+    // Derau yang diketahui: titik "Pending" berdenyut dan lencana tren acak ditutup oleh animasi dimatikan; modal berlatar halaman (selisih 1 tingkat warna pada gradasi latar)
+    // ditoleransi lewat --tol 8 (menyerap antialias), sama dengan A9.
+    const j = path.join(tmp, 'pixdiff.json');
+    const r = spawnSync('python3', [path.join(__dirname, '..', 'harness-l16c', 'pixdiff.py'), path.join(tmp, 'sebelum'), path.join(tmp, 'sesudah'), '--tol', '8', '--common', '--json', j], { encoding: 'utf8' });
+    const ringkas = (r.stdout || '').split('\n').filter((x) => /BEDA|UKURAN|RINGKASAN/.test(x));
+    ringkas.forEach((x) => console.log('  ' + x));
+    let beda = [], total = 0;
+    try { const f = JSON.parse(fs.readFileSync(j, 'utf8')).files; total = f.length; beda = f.filter((x) => x.status !== 'SAMA').map((x) => `${x.file} ${x.status} ${x.diff_px || ''}px`); } catch (e) { beda = ['pixdiff gagal: ' + String(r.stderr || e.message).slice(0, 160)]; }
+    check(`B7 desktop 1440/1280/1024: ${total} tangkapan (halaman berkartu, Post/Pre-Test, 12 modal) sebelum dan sesudah sama (toleransi 8 tingkat per kanal)`, beda.length === 0 && total > 0, beda.join(' | '));
+    console.log('  tangkapan: ' + tmp);
+}
+
+
+// ------------------------------------------------------------------------------------------------ B8 kewenangan identik dengan sebelum (HTML per peran)
+
+async function kewenanganIdentik(browser) {
+    console.log('\n# B8 kewenangan identik dengan sebelum perubahan: untuk tiap halaman berkartu x peran, kode respons, aksi Livewire, email, jumlah uang, dan id baris sama dengan server dasar (butuh BASE_SEBELUM)');
+    if (!process.env.BASE_SEBELUM) { lewati('B8 kewenangan identik dengan sebelum (HTML per peran)', 'isi BASE_SEBELUM=http://127.0.0.1:<port>'); return; }
+    const kid = await cariKursus(browser, 'instruktur');
+    const kidLain = await cariKursus(browser, 'lain');
+    const HAL = [['Transaksi', '/admin/transactions'], ['Pengguna', '/admin/users'], ['Pendaftaran Manual', '/admin/enrollments'],
+        ['Tugas Harian', `/admin/courses/${kid}/edit?tab=lesson-submissions`], ['Tugas Akhir', `/admin/courses/${kid}/submissions`], ['Tugas Harian (kursus instruktur lain)', `/admin/courses/${kidLain || kid}/edit?tab=lesson-submissions`],
+        ['Post-Test', `/admin/courses/${kid}/post-test`], ['Pre-Test', `/admin/courses/${kid}/pre-test`]];
+    const PERAN = ['superadmin', 'admin', 'instruktur', 'lain', 'peserta', null];
+    const ambil = async (base, peran, url) => {
+        const c = await konteks(browser, 1440, 900, { storageState: peran ? await masuk(browser, peran, base) : null });
+        const r = await c.request.get(base + url, { maxRedirects: 0 }); const t = r.status() === 200 ? await r.text() : '';
+        await c.close();
+        const uniq = (re, g = 0) => [...new Set([...t.matchAll(re)].map((m) => m[g]))].sort();
+        return {
+            kode: r.status(),
+            aksi: [...t.matchAll(/wire:click="([^"]+)"/g)].map((m) => m[1]).sort().join('|'),
+            email: uniq(/[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g).join(','),
+            uang: uniq(/Rp [\d.]+/g).join(','),
+            baris: uniq(/data-akun-baris="(\d+)"|wire:key="((?:txn|enroll)-\d+)"/g).join(','),
+        };
+    };
+    const beda = []; let n = 0, ada = 0;
+    for (const [nama, url] of HAL) {
+        for (const peran of PERAN) {
+            const a = await ambil(process.env.BASE_SEBELUM, peran, url), b = await ambil(BASE, peran, url); n++;
+            if (b.kode === 200) ada++;
+            for (const k of ['kode', 'aksi', 'email', 'uang', 'baris']) if (a[k] !== b[k]) beda.push(`${nama} ${peran || 'tamu'}: ${k} berbeda`);
+        }
+    }
+    check(`B8 ${n} kombinasi halaman x peran (${ada} dengan isi): kode respons, aksi Livewire, email, jumlah uang, dan id baris IDENTIK dengan server dasar`, beda.length === 0 && ada > 0, beda.slice(0, 6).join(' | '));
+}
+
 // ------------------------------------------------------------------------------------------------ jalankan
 
 (async () => {
@@ -507,7 +851,7 @@ async function pikselDesktop(browser) {
     const browser = await chromium.launch({ args: ['--no-sandbox'] });
     try {
         if (KELOMPOK.includes('A')) { await kelompokA(browser); await pikselDesktop(browser); }
-        // KELOMPOK B (pelaksana B: kartu pengganti tabel, kontrol Post/Pre-Test >= 24 px) ditambahkan di sini: `if (KELOMPOK.includes('B')) await kelompokB(browser);`
+        if (KELOMPOK.includes('B')) { await kelompokB(browser); await pikselDesktopB(browser); await kewenanganIdentik(browser); }
     } finally {
         if (PEMULIHAN.urutan) {   // jaring pengaman: urutan pelajaran uji kembali seperti semula walau uji seret gagal
             const { ctx, page } = await buka(browser, `/admin/courses/${PEMULIHAN.kid}/curriculum`, { w: 1440, h: 900, peran: 'instruktur', jeda: 300 });
