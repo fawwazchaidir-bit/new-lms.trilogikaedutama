@@ -544,3 +544,20 @@ Tinjauan tiga lensa (viewer PDF dan desktop = **V**, tugas dan keamanan unggahan
 | G09 | `maks: 10485760` awalan dari `maks: 104857600` | **Mati**: asersi dengan koma penutup + `melebihi batas 10 MB` |
 | G11b | tinggi zona hanya dicek lewat token p-8 | **Mati**: tidak ada `p-0`/`h-*`/`max-h-*`/`overflow-hidden` pada zona |
 | Buta di harness: V06, V20, X3, G08 | harness tidak memeriksa | V20 (klik kanan), X3 (kanvas tidak direset), G08 (`revokeObjectURL`) **kini diperiksa harness**; V06 setara perilaku di Chromium (lihat bagian 5) |
+
+## 14. Tambahan instruksi 4.4 (audit #73, disetujui pemilik 26 Des 2026)
+
+Ditambahkan pemilik ke instruksi L-16 sesudah workflow L-16b selesai; dikerjakan di atas hasil workflow dan sesudah `main` (L-16c dan L-17) digabung.
+
+| Butir | Perubahan | Penjaga |
+|---|---|---|
+| Cadangan `vh` untuk aturan HP miring L-16a | `resources/css/app.css`, aturan `body .kelas-video` di blok `@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px)`: `width` dan `max-height` masing-masing mendapat baris `vh` TEPAT sebelum baris `dvh`. Tanpa ini iOS < 15.4 dan Chrome < 108 mengabaikan baris `dvh` sehingga video kembali lebih tinggi dari layar saat HP dimiringkan. | `CadanganVhLayarMiringTest` (5 tes): setiap `dvh` di `app.css` harus didahului deklarasi `vh` yang sama persis atau berada di dalam `@supports (height: 100dvh)`; pemeriksanya sendiri diuji dengan contoh pelanggaran; empat baris aturan video dikunci urutannya; baris `vh` harus selamat di CSS hasil build yang di-commit. |
+| Label tombol viewer PDF (S31 dari L-16c) | `show.blade.php`: tombol Sebelumnya dan Berikutnya diberi `aria-label="Halaman sebelumnya"` dan `aria-label="Halaman berikutnya"`. Tulisan yang terlihat ("Previous", "Next") tidak diubah, jadi desktop tetap 0 piksel. | Tes yang sama (tag pembuka kedua tombol dan tulisan yang terlihat). |
+
+Audit mutasi butir ini (dijalankan sendiri): menghapus baris `width` `vh`, menghapus baris `max-height` `vh`, membalik urutan (`dvh` dulu), menghapus `aria-label` Berikutnya, dan menghapus `aria-label` Sebelumnya: 5 dari 5 mutan mati.
+
+Pengukuran: `npm run build` dua kali menghasilkan `public/build` yang sama (CSS baru `app-6pQJXX5l.css`; `app-Bqdg8ZiI.css` dihapus dari repo, jangan dihapus di server pada rilis yang sama). Baris `vh` terbukti selamat dari peminimalisasi: `body .kelas-video{width:min(100%,calc(100vh * 16 / 9));width:min(100%,calc(100dvh * 16 / 9));max-width:none;max-height:100vh;max-height:100dvh;...}`.
+
+**Yang tidak dapat diverifikasi di sini (unverified):** perilaku di iOS < 15.4 dan Chrome < 108 yang sebenarnya (Chromium sandbox mengenal `dvh`; yang dibuktikan hanya bahwa baris `vh` ada, berurutan, dan selamat sampai CSS yang dilayani). Ketika `vh` dipakai peramban lama, bilah alamat yang bergerak membuat tinggi `vh` bisa sedikit melebihi area terlihat; itu sebabnya `dvh` tetap menjadi nilai utama.
+
+**Suite penuh sesudah gabung `main` 498df0c (L-16c dan L-17) dan butir 4.4** (HEAD `d3c08d3`, `env -i php artisan test`, DB dan storage baru, dijalankan bersamaan): MariaDB 10.11: 7.053 lulus (78.295 asersi), 0 gagal, 1.153 dtk; MySQL 8.0.46: 7.053 lulus (78.295 asersi), 0 gagal, 1.379 dtk. 7.053 = 6.816 (HEAD L-16b sebelum gabung) + 232 (L-17) + 5 (butir 4.4); tes L-16c sudah termasuk di 6.816 karena cabang ini dibuat di atas ujung L-16c. Tes lama yang berubah: tidak ada (`git diff --name-status origin/main HEAD -- tests` hanya `A`).
