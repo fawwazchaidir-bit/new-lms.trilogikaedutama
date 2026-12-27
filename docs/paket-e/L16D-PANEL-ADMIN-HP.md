@@ -2,7 +2,7 @@
 
 Bagian 6 dari "Instruksi Developer L-16: LMS nyaman di HP (Android dan iOS)". Dasar: `498df0c` (= `origin/main`: L-13, L-15, L-16a, L-16c, L-17). Hanya Blade, satu blok CSS, satu opsi JS inline, aset hasil build, dan tes: tanpa PHP produksi, tanpa migrasi, tanpa rute, Gate, Policy, atau middleware yang berubah.
 
-Dokumen ini terbagi tiga: **Bagian A** (di bawah; hover-none, kepala halaman, tab, tabel bergulir, handle seret, modal), **Bagian B** (kartu pengganti tabel harian dan kontrol Post/Pre-Test; ditulis pelaksana B) dan **Bagian C** (tindak lanjut tinjauan: nama aksesibel, kontras, judul membungkus, bilah modal 44 px, tautan Kurikulum, tes pembunuh mutan; lihat akhir dokumen).
+Dokumen ini terbagi empat: **Bagian A** (di bawah; hover-none, kepala halaman, tab, tabel bergulir, handle seret, modal), **Bagian B** (kartu pengganti tabel harian dan kontrol Post/Pre-Test; ditulis pelaksana B), **Bagian C** (tindak lanjut tinjauan: nama aksesibel, kontras, judul membungkus, bilah modal 44 px, tautan Kurikulum, tes pembunuh mutan) dan **Bagian D** (bukti akhir sebelum/sesudah: tangkapan layar 390x844 dan 1440x900, angka audit 5 ukuran, selisih piksel desktop, kueri, matriks peran, e2e, daftar fitur, kriteria "Selesai bila", dan panduan uji perangkat nyata; lihat akhir dokumen).
 
 Semua angka DIUKUR (Chromium Playwright, emulasi sentuh `isMobile` + `hasTouch`, data uji lokal pada MariaDB 10.11), kecuali yang ditandai `unverified`. Alat ukur dan fixture ada di luar repo; yang masuk repo adalah harness yang dapat diulang (`docs/paket-e/harness-l16d/`), tes PHPUnit, dan bukti (`docs/paket-e/bukti-l16d/`).
 
@@ -280,6 +280,8 @@ Safari iOS dan HP fisik apa pun (VoiceOver pada tabel `display: block`: konten b
 
 ### B.12 Daftar fitur yang tetap berfungsi (instruksi L-16 bagian 8)
 
+> Diperbarui dengan hasil ukur akhir di **D.10** (dua tabel di bawah ini adalah keadaan sesudah Bagian B).
+
 | Butir | Hasil |
 |---|---|
 | Video YouTube, video unggahan, PDF, materi teks, Tugas harian/akhir (sisi peserta), Pre-Test/Post-Test/Kuis (sisi peserta), Kunci urutan, Syarat Kelulusan, sertifikat, Masa akses, Beli tamu/promo/Midtrans, banner cookie, pelacakan | Tidak disentuh: `git diff` 0 byte untuk `resources/views/livewire/classroom/**`, `layouts/classroom.blade.php`, `resources/js/**`, `app/**`, `routes/**`; suite penuh lulus (B.14). Pemeriksaan di HP/1440 untuk butir ini adalah lingkup PR L-16a/b/c |
@@ -288,6 +290,8 @@ Safari iOS dan HP fisik apa pun (VoiceOver pada tabel `display: block`: konten b
 | **Admin dan instruktur: semua aksi di tabel** | Transaksi: Detail, Sinkron, Ubah status, Hapus (aksi dan syarat tampil sama: Sinkron hanya pending, Hapus hanya belum lunas); Pengguna: Ubah, Nonaktifkan, Aktifkan kembali, Jadikan/Cabut superadmin (per `UserPolicy`); Pendaftaran Manual: Ubah akses (editor sebaris), Hapus; Tugas Harian: Unduh, Nilai Tugas; Tugas Akhir: Unduh, Beri Nilai; Post/Pre-Test: Edit, Hapus, Arsipkan, Pulihkan, pilih-soal, Pindahkan ke UK, Atur kuota. Aksi Livewire dan `wire:confirm` identik (`wire:click` sama persis sebelum/sesudah, B.6); ketukan sentuh nyata berfungsi (B4) |
 
 ### B.13 Kriteria "Selesai bila" (instruksi L-16 bagian 6)
+
+> Diisi ulang dengan angka ukur akhir di **D.11**.
 
 | Kriteria | Hasil |
 |---|---|
@@ -395,3 +399,245 @@ Suite penuh (`php artisan test`, tanpa `--filter`, `env -i`, DB dan storage mili
 | MySQL 8.0.46 (`lms_test_d168g`, port 3307, replika CI) | **7176 lulus, 0 gagal**, 79.588 asersi | 1.071 dtk |
 
 Hitungan: dasar `498df0c` 6953 lulus + 79 (Bagian A) + 87 (Bagian B) + 57 (Bagian C) = **7176**. Tes lama tidak ada yang diubah, dilewati, atau dihapus (`git diff --name-status 498df0c...HEAD -- tests`: hanya `A`). `public/build`: build kedua dari `storage/framework/views` kosong tidak mengubah `git status public/build`. Diff 0 byte terhadap `498df0c` untuk `app`, `routes`, `database`, `config`, `composer.*`, `phpunit.xml`, `.github`, `vite.config.js`, `resources/js`, `resources/views/livewire/classroom`, dan `resources/views/layouts`.
+
+---
+
+## Bagian D (bukti akhir sebelum/sesudah dan panduan uji perangkat nyata)
+
+Dikerjakan sebagai pembuat bukti, SESUDAH Bagian A, B, dan C selesai. **Tidak ada kode produksi, tes, atau `public/build` yang diubah di bagian ini**: hanya bukti (`docs/paket-e/bukti-l16d/d-*`) dan dokumen ini. Semua angka DIUKUR ulang pada HEAD kode `91c2761` (kode produksi, tes, dan `public/build` identik dengan `095e8be`/`f7b27a5`; komit sesudahnya hanya dokumen, harness, dan bukti), kecuali yang ditandai `unverified`.
+
+**Cara mengukur.** Satu basis data uji MariaDB 10.11 (klon fixture `seed-l16d.php`, 55 akun, 42 transaksi, 90 pendaftaran, 38 tugas harian, 22 tugas akhir) dipakai DUA server `php -S` sekaligus: SEBELUM = `git archive 498df0c` (port 8260) dan SESUDAH = worktree ini pada HEAD (port 8268), masing-masing dengan salinan `storage` sendiri (`LARAVEL_STORAGE_PATH`) dan kunci Midtrans PALSU lokal (supaya banner galat konfigurasi pembayaran tidak menutupi layar pertama). Jadi data, peran, dan waktu sama; yang berbeda hanya kode. Chromium Playwright: konteks sentuh `isMobile` + `hasTouch` di bawah 1024 px (`(hover: none)` dan `(pointer: coarse)` benar-benar `true`), desktop dengan mouse dari 1024 px, host luar diblokir. Alat ukur (`d16-audit.cjs`, `d16-shot.cjs`, `d16-modals.cjs`, `d16-peran.cjs`, `d16-qcount.php`) ada di luar repo; yang masuk repo adalah harness `harness-l16d/e2e.cjs` dan hasil ukurnya. Sesudah pengukuran: urutan pelajaran di basis data uji pulih (`1,2,3,4,5,6`), akun nonaktif tetap nonaktif, server dihentikan.
+
+### D.1 Ringkasan angka akhir (SEBELUM -> SESUDAH)
+
+| Butir | SEBELUM (`498df0c`) | SESUDAH (HEAD) | Bukti |
+|---|---|---|---|
+| T13 kontrol pelajaran yang hilang di layar sentuh (Pratinjau, Ubah, Hapus) | 45 per kursus (kursus 2: 42) | **0**; e2e A1: 45 tombol x 4 ukuran x 2 peran, semuanya opasitas 1, >= 44 px, di dalam layar. Desktop (mouse) tetap hover: opasitas 0, lalu 1 saat baris di-hover | D.3, `d-t13-t14-t15.md`, e2e A1 |
+| T14 halaman dengan elemen terpotong (`clip > 0`), 320 / 360 / 390 / 640 px | 54 / 42 / 35 / 16 | **4 / 4 / 3 / 0** (sisa: Dasbor, positif palsu `truncate`) | D.3, `d-angka.md` |
+| T14 tab Edit Kursus (isi / wadah, 360x640) | 475 / 304 px, terpotong, TIDAK bisa digulir | 588 / 304 px, bisa digulir, tab aktif digulirkan ke tampak | `d-t13-t14-t15.md`, e2e A3 |
+| T14 tombol kepala Kurikulum yang melewati layar (360 px) | 4 (Nilai, Tugas Harian, Tugas Akhir, Tambah Modul) | **0** (kepala `flex-col`, tombol membungkus) | `d-t13-t14-t15.md`, e2e A2 |
+| T14 tabel Nilai Peserta (360x640) | 844 px dalam kotak `overflow-hidden`: Grade, Status, Aksi tak terjangkau; 21 elemen terpotong | 759 px dalam `overflow-x-auto`: bisa digulir, kolom pertama menempel; 0 terpotong | D.3, e2e A4 |
+| Kartu: kontrol baris yang terjangkau tanpa gulir mendatar (360x640) | 4 dari 134 | **134 dari 134** (Transaksi 35, Pengguna 21, Pendaftaran Manual 30, Tugas Harian 20, Tugas Akhir 28) | [d-jangkau.md](bukti-l16d/d-jangkau.md); e2e B3 (4 ukuran) |
+| T15 kontrol < 24 px: Post-Test / Pre-Test | 52 / 27 | **0 / 0** (4 ukuran HP, 4 peran) | D.3, e2e B6 |
+| Modal selebar layar (41 kombinasi peran x halaman) | 0 dari 41 | **41 dari 41** (360x640, 390x844, 640x360); lebih tinggi dari layar 20 -> 12 (360x640); modal tak bisa digulir 2 -> 0; Simpan terlihat tanpa menggulir dan menempel 15 -> 39 dari 39 (360x640), 30 -> 39 dari 39 (390x844) | D.5 |
+| Sortable: geser vertikal langsung dari handle (360x640, SortableJS 1.15.0 ASLI, bukan CDN) | halaman tidak tergulir (0 px) | **tergulir 135 px**; menahan 300 ms lalu menyeret tetap mengubah urutan; desktop mouse tetap seret langsung | A.5, e2e A6 |
+| Desktop >= 1024 px identik piksel (tangkapan isi penuh, toleransi 0) | - | **216 dari 219** (3 sengaja: tabel Nilai 1024x768); modal **94 dari 94** | D.4 |
+| Jumlah kueri per komponen | - | **0 selisih** di 5 komponen berkartu x (GET, mount, cari, halaman 2) dan 16 kasus lain | D.6 |
+| Kewenangan per peran | - | rute 33 x 8 pelaku identik; **0 kebocoran** pada 86 pemuatan x 207 nilai nyata; kartu 90 dari 90 identik; 19 halaman peserta/publik/kelas identik | D.7 |
+| e2e Chromium | - | **293 lulus, 0 gagal, 0 dilewati** | D.8 |
+
+### D.2 Tangkapan layar sebelum/sesudah (390x844 dan 1440x900)
+
+Semua di `docs/paket-e/bukti-l16d/` (JPEG kualitas 76, 37-83 KB per berkas; 20 berkas baru, total 1.214.621 B; bersama 15 berkas bagian A dan B total JPEG di folder ini 1.975.542 B). Pita merah = SEBELUM (`498df0c`), pita hijau = SESUDAH (HEAD); data, peran, dan waktu sama. Tangkapan HP = satu layar (viewport 390x844, dipotong tingginya) pada posisi gulir yang sama di kedua sisi; tangkapan desktop = layar pertama 1440x900 diperkecil 50%.
+
+| Berkas | Peran | Yang dilihat |
+|---|---|---|
+| [d-hp-390x844-kurikulum-kepala.jpg](bukti-l16d/d-hp-390x844-kurikulum-kepala.jpg) | instruktur A | Kepala Kurikulum: sebelum, tombol Pre-Test, Post-Test, Nilai... meluber ke kanan layar; sesudah, tombol menumpuk tanpa terpotong |
+| [d-hp-390x844-kurikulum-pelajaran.jpg](bukti-l16d/d-hp-390x844-kurikulum-pelajaran.jpg) | instruktur A | Baris pelajaran: sebelum tidak ada tombol (opasitas 0 di sentuh); sesudah Pratinjau/Ubah/Hapus 44 px tampak, plus handle seret 44 px di kiri |
+| [d-hp-390x844-edit-kursus-tab.jpg](bukti-l16d/d-hp-390x844-edit-kursus-tab.jpg) | instruktur A | Tab Edit Kursus: sebelum "Tugas Harian" di luar layar dan tak bisa digulir; sesudah bilah tab bergulir, tab aktif tampak |
+| [d-hp-390x844-nilai-instruktur.jpg](bukti-l16d/d-hp-390x844-nilai-instruktur.jpg) | instruktur A | Nilai Peserta kursus 1 (hanya peserta kursus ini): sebelum terpotong; sesudah bergulir dengan kolom Peserta menempel; panel ketiga digulir ke kolom Grade dan Status |
+| [d-hp-390x844-transaksi.jpg](bukti-l16d/d-hp-390x844-transaksi.jpg) | superadmin | Transaksi: tabel terpotong -> kartu (kode, status, pembeli, item, jumlah, tanggal, Detail/Sinkron/Ubah status/Hapus) |
+| [d-hp-390x844-pengguna.jpg](bukti-l16d/d-hp-390x844-pengguna.jpg) | superadmin | Pengguna: kartu (nama, ID, email, peran, tanggal bergabung); akun nonaktif bertanda "Nonaktif" dengan Ubah dan Aktifkan kembali |
+| [d-hp-390x844-pendaftaran-manual.jpg](bukti-l16d/d-hp-390x844-pendaftaran-manual.jpg) | superadmin | Pendaftaran Manual: kartu dengan Ubah (akses) dan Hapus |
+| [d-hp-390x844-tugas-harian-instruktur.jpg](bukti-l16d/d-hp-390x844-tugas-harian-instruktur.jpg) | instruktur A | Tugas Harian kursus 1: kartu dengan unduh berkas dan Nilai Tugas; hanya siswa kursus ini |
+| [d-hp-390x844-tugas-akhir-instruktur.jpg](bukti-l16d/d-hp-390x844-tugas-akhir-instruktur.jpg) | instruktur A | Tugas Akhir kursus 1 (rute mandiri): kartu dengan unduh dan Beri Nilai |
+| [d-hp-390x844-post-test.jpg](bukti-l16d/d-hp-390x844-post-test.jpg) | instruktur A | Post-Test: kotak pilih-soal 24 px di pojok kartu; Edit/Arsipkan/Hapus 44 px; opsi jawaban satu kolom |
+| [d-hp-390x844-modal-pelajaran.jpg](bukti-l16d/d-hp-390x844-modal-pelajaran.jpg) | instruktur A | Modal Ubah Pelajaran: sebelum kartu bermargin, Simpan di dasar isi setinggi 1.534 px (360x640); sesudah selebar layar, bilah Batal/Simpan menempel di dasar |
+| [d-hp-390x844-modal-nilai-tugas.jpg](bukti-l16d/d-hp-390x844-modal-nilai-tugas.jpg) | instruktur A | Modal Nilai Tugas Harian: selebar layar, bilah Batal/Simpan 44 px |
+| [d-hp-390x844-kolom-pertama-menempel.jpg](bukti-l16d/d-hp-390x844-kolom-pertama-menempel.jpg) | superadmin | Daftar Kursus digulir 240 px ke kanan: sebelum kolom judul ikut hilang; sesudah kolom Kursus menempel di kiri |
+| [d-desktop-1440x900-kurikulum-hover.jpg](bukti-l16d/d-desktop-1440x900-kurikulum-hover.jpg) | instruktur A | Kurikulum desktop dengan baris pertama di-hover: Pratinjau/Ubah/Hapus muncul hanya pada baris itu, sama di kedua sisi |
+| [d-desktop-1440x900-transaksi-tabel.jpg](bukti-l16d/d-desktop-1440x900-transaksi-tabel.jpg), [pengguna](bukti-l16d/d-desktop-1440x900-pengguna-tabel.jpg), [pendaftaran-manual](bukti-l16d/d-desktop-1440x900-pendaftaran-manual-tabel.jpg), [tugas-harian](bukti-l16d/d-desktop-1440x900-tugas-harian-tabel.jpg), [nilai](bukti-l16d/d-desktop-1440x900-nilai-tabel.jpg), [post-test](bukti-l16d/d-desktop-1440x900-post-test.jpg) | superadmin / instruktur A | Desktop tetap TABEL (kolom, jarak, dan tombol sama persis); selisih piksel di D.4 |
+
+### D.3 Audit HP: angka per halaman (5 ukuran x 4 peran x 30 halaman panel)
+
+Audit L-16 (rumus `clip`, `hs`, `<24`, `<44`, `inp<16` dari `harness-l16/audit-hp.cjs`), 430 pemuatan per sisi (5 ukuran x 86 halaman x peran), semua HTTP 200. Berkas lengkap: [d-angka.md](bukti-l16d/d-angka.md) (per halaman x 5 ukuran untuk `clip`, `hs`, `<24`, `<44`), [d-audit-ringkas.json](bukti-l16d/d-audit-ringkas.json) (nilai per peran: `docW`, lebar, `clip`, `hs`, `<24`, `<44`, `inp<16`, galat JS, sebelum dan sesudah), [d-t13-t14-t15.md](bukti-l16d/d-t13-t14-t15.md).
+
+**Syarat lulus (instruksi bagian 9 butir 2).**
+
+| Ukuran | halaman `docW > lebar` | halaman `clip > 0` | elemen terpotong | `inp<16 > 0` | galat JS baru |
+|---|---|---|---|---|---|
+| 320x568 | 0 | 54 -> **4** | 408 -> **20** | 0 | 0 (`Sortable is not defined` pada 10 halaman Kurikulum: sama, CDN diblokir) |
+| 360x640 | 0 | 42 -> **4** | 178 -> **20** | 0 | 0 |
+| 390x844 | 0 | 35 -> **3** | 125 -> **5** | 0 | 0 |
+| 640x360 | 0 | 16 -> **0** | 90 -> **0** | 0 | 0 |
+| 1440x900 | 0 | 0 | 0 | 60 (di atas `lg`, tidak berlaku; sama dengan sebelum) | 0 |
+
+`scrollWidth` dokumen sama dengan lebar layar pada seluruh 430 pemuatan (sebelum dan sesudah). Catatan (A.3): `<main>` admin memotong isi yang melebihi layar tanpa gulir mendatar, jadi `scrollWidth` memang tidak pernah melebihi lebar; yang membedakan sebelum dan sesudah adalah `clip` dan keterjangkauan kontrol, bukan angka ini. Total target < 24 px di 86 halaman x peran: 624 -> **78** (320 dan 360), 664 -> **78** (390), 678 -> **78** (640); target < 44 px: 1285 -> 600, 1307 -> 620, 1371 -> 645, 1483 -> 747 (1440: 1206 dan 2609, tidak berubah).
+
+**Sisa `clip > 0` seluruhnya positif palsu di Dasbor** (judul kursus di `p.truncate` yang SENGAJA dipotong dengan elipsis: 5, 5, 3 elemen pada 320, 360, 390 px untuk tiap peran; rumus asli harness menghitung `span` di dalam `truncate` sebagai terpotong; e2e A8 memakai rumus yang menyisihkan pemotongan oleh leluhur di dalam layar dan memberi `clip = 0` di semua halaman). Jadi bunyi syarat "`clip` = 0 di semua halaman (selain hiasan)" terpenuhi hanya dengan pengecualian itu.
+
+**Per halaman, 390x844** (nilai terburuk antar peran; `a -> b` = sebelum -> sesudah; 5 ukuran di `d-angka.md`):
+
+| halaman | `docW`/lebar | `clip` | `hs` | `<24` | `<44` | `inp<16` |
+|---|---|---|---|---|---|---|
+| Dasbor | 390/390 | 3 | 1 | 1 | 2 | 0 |
+| Kursus (daftar) | 390/390 | 0 | 1 | 0 | 12 | 0 |
+| Edit Kursus, tab Info | 390/390 | 1 -> 0 | 0 -> 1 | 6 -> 5 | 37 -> 36 | 0 |
+| Edit Kursus, tab Kurikulum | 390/390 | 3 -> 0 | 0 -> 1 | 5 | 14 -> 13 | 0 |
+| Edit Kursus, tab Tugas Akhir | 390/390 | 1 -> 0 | 1 | 10 -> 0 | 19 -> 3 | 0 |
+| Edit Kursus, tab Tugas Harian | 390/390 | 1 -> 0 | 1 | 7 -> 0 | 16 -> 5 | 0 |
+| Kurikulum | 390/390 | 2 -> 0 | 0 | 4 -> 5 | 13 | 0 |
+| Post-Test | 390/390 | 0 | 0 | 52 -> 0 | 72 -> 12 | 0 |
+| Pre-Test | 390/390 | 0 | 0 | 27 -> 0 | 34 -> 5 | 0 |
+| Nilai Peserta | 390/390 | 21 -> 0 | 0 -> 1 | 0 | 5 -> 6 | 0 |
+| Tugas Akhir (rute mandiri) | 390/390 | 0 | 1 -> 0 | 9 -> 0 | 18 -> 3 | 0 |
+| Kelola Pertanyaan (kuis) | 390/390 | 0 | 0 | 2 | 4 | 0 |
+| Pengguna | 390/390 | 0 | 1 -> 0 | 0 | 6 -> 5 | 0 |
+| Transaksi | 390/390 | 0 | 1 -> 0 | 0 | 7 -> 6 | 0 |
+| Pendaftaran Manual | 390/390 | 0 | 1 -> 0 | 0 | 8 -> 7 | 0 |
+| Kode Promo | 390/390 | 0 | 1 | 0 | 1 | 0 |
+| Kategori | 390/390 | 0 | 1 | 0 | 1 | 0 |
+| Outbox FMS | 390/390 | 0 | 1 | 0 | 5 | 0 |
+| Outbox FMS (detail) | 390/390 | 0 | 0 | 0 | 1 | 0 |
+| Permintaan In-House | 390/390 | 0 | 1 | 0 | 6 | 0 |
+| Kode Alumni | 390/390 | 0 | 0 | 0 | 3 | 0 |
+| Pusat Bantuan: Kategori | 390/390 | 0 | 1 | 0 | 1 | 0 |
+| Pusat Bantuan: Artikel | 390/390 | 0 | 1 | 0 | 2 | 0 |
+| Profil | 390/390 | 0 | 0 | 0 | 15 | 0 |
+
+Kenaikan yang tampak di tabel bukan kontrol baru: kontrol yang dulu berada di luar layar (di kolom kanan yang terpotong atau di kepala halaman yang meluber) kini masuk layar sehingga baru terhitung oleh audit (misalnya Kurikulum `<24` 4 -> 5: tautan "Dipakai N soal" per modul 154x20; Nilai `<44` 5 -> 6: tombol "Hitung Ulang Semua" 304x36 yang dulu di luar layar; daftar Kursus di 640x360 `<44` 13 -> 23: tombol status "Published" 96x28 dan jumlah siswa 44x32 yang kini berada di dalam layar karena kolom pertama dipersempit). Semuanya di luar T15 (usul S21 dan S23).
+
+**T13.** `acurr`/`aedit_curr`/`acurr2`, semua peran, 360x640 dan 390x844: elemen `group-hover` 48 (kursus 2: 45), tidak tampak 45 -> **0** (42 -> 0), kontrol hilang 45 -> **0**. Di 1440x900 (mouse) angkanya SAMA dengan sebelum (45 tersembunyi tanpa hover): desktop tetap hover. **T14.** Tab: 4 tab, terpotong dan tidak bisa digulir -> bisa digulir di 320, 360, 640; kepala Kurikulum: arah `row` -> `column` di bawah lg, tombol melewati layar 4 -> 0 (320, 360, 390), 1 -> 0 (640); tabel Nilai: terpotong -> bisa digulir di 320, 360, 390, 640. **T15.** Post-Test `<24` 52 -> 0 dan `<44` 67-72 -> 10-12; Pre-Test `<24` 27 -> 0 dan `<44` 34 -> 5 (superadmin, admin, instruktur A dan B; 320, 360, 390, 640); `clip` Post-Test 320: 13 -> 0. Sisa `<44` = isian teks 38-42 px (usul S8), tombol akun navbar 32 px (S10), paginasi vendor (S19).
+
+### D.4 Desktop (>= 1024 px) tidak berubah: selisih piksel
+
+| Bukti | Hasil |
+|---|---|
+| Tangkapan ISI PENUH 1440x900, 1280x800, 1024x768; superadmin (30 halaman), admin (30), instruktur A (13) = 219 berkas per sisi; `compare.py` toleransi 0 dengan topeng derau lencana acak Dasbor | **216 identik**; 3 berbeda: tabel Nilai Peserta di 1024x768 untuk ketiga peran (7.052 piksel, selisih maksimum 8 tingkat warna, 27 piksel > 3 tingkat). SENGAJA: tabel kini di pembungkus gulir (pengecualian yang dinyatakan di C.2). 1280 dan 1440: identik. [d-desktop-piksel-halaman.txt](bukti-l16d/d-desktop-piksel-halaman.txt) |
+| 94 tangkapan modal terbuka (1440x900 dan 1024x768; superadmin, admin, instruktur A), penunjuk dipindah dari pembuka dan jeda 1,4 dtk | **94 dari 94 identik** (toleransi 0). [d-desktop-piksel-modal.txt](bukti-l16d/d-desktop-piksel-modal.txt) |
+| Putaran pertama modal (penunjuk dibiarkan di atas pembuka, jeda 0,9 dtk) | 88 dari 94 identik; 6 berbeda 109-14.393 piksel, SEMUANYA di LATAR belakang di balik lapisan gelap (tombol "Tambah Kategori"/"Tambah User" dan ikon Ubah baris, 1-84 tingkat warna): transisi warna hover tombol yang masih berjalan karena penunjuk tertinggal di atas pembuka; panel modal sendiri tidak berbeda: 0 dari semua piksel yang berbeda berada di dalam persegi panel modal (dihitung terhadap `modal.json`). Dibuktikan dengan putaran kedua di atas (0 beda). [d-desktop-piksel-modal-putaran1.txt](bukti-l16d/d-desktop-piksel-modal-putaran1.txt) |
+| e2e A9 dan B7 (toleransi 8 tingkat per kanal, menyerap antialias) | A9 **42 dari 42**; B7 **78 dari 78** (14 halaman x peran dan 12 modal, 1440/1280/1024) |
+
+Jadi: selisih piksel desktop nol di 310 dari 313 tangkapan (219 halaman + 94 modal); tiga sisanya satu penyebab yang disengaja dan dijelaskan.
+
+### D.5 Modal di HP (butir 6): inventaris saat runtime
+
+Inventaris saat runtime dengan `d16-modals.cjs` (membuka tiap pembuka modal pada halaman segar; peran superadmin dan instruktur A; 41 kombinasi peran x halaman; SEBELUM dan SESUDAH diukur pada waktu dan dengan alat yang sama). Tabel lengkap, catatan pengukuran, dan daftar modal yang masih lebih tinggi dari layar: [d-modal.md](bukti-l16d/d-modal.md).
+
+| ukuran | modal terbuka | selebar layar | lebih tinggi dari layar | tak bisa digulir | berombol utama | Simpan terlihat tanpa gulir | Simpan menempel | tertutup papan ketik tanpa jalan gulir (simulasi) | isian < 16 px |
+|---|---|---|---|---|---|---|---|---|---|
+| 360x640 | 41 | 0 -> 41 | 20 -> 12 | 2 -> 0 | 39 | 15 -> 39 | 0 -> 39 | 0 | 0 |
+| 390x844 | 41 | 0 -> 41 | 9 | 0 | 39 | 30 -> 39 | 0 -> 39 | 2 -> 0 | 0 |
+| 640x360 | 41 | 0 -> 41 | 28 -> 19 | 2 -> 0 | 39 -> 37 | 1 -> 37 | 0 -> 37 | 0 | 0 |
+| 1440x900 | 41 | 0 | 7 | 0 | 39 | 32 | 0 | 0 | 39 |
+
+Hasil: 41 dari 41 modal selebar layar di ketiga ukuran HP (sebelum 0); modal yang lebih tinggi dari layar tinggal 12 / 9 / 19 dan SEMUANYA menggulir di dalam panelnya dengan Simpan menempel (sebelumnya dua modal Import Soal di Kelola Pertanyaan lebih tinggi dari layar dan tidak bisa digulir: tombol Import tak terjangkau); Simpan terlihat tanpa menggulir pada 39 dari 39 (360x640 dan 390x844) dan 37 dari 37 (640x360, ditambah dua modal Pengguna yang diperiksa langsung); dua kasus "tertutup papan ketik tanpa jalan gulir" pada simulasi 390x844 menjadi 0; isian < 16 px = 0. Desktop 1440x900: tidak selebar layar, tanpa bilah menempel, tidak berubah (D.4). Dua modal tanpa tombol utama (Peserta Kursus, Detail Transaksi) hanya punya tombol tutup 44 px. Catatan alat: pada putaran pertama alat asli salah memilih tombol "+ Tambah ..." sebagai tombol utama pada empat modal setelah bilah menempel (D.13); putaran D.5 memakai pemilihan yang dikoreksi dan e2e A7 memeriksa bilahnya langsung.
+
+Tangkapan: [d-hp-390x844-modal-pelajaran.jpg](bukti-l16d/d-hp-390x844-modal-pelajaran.jpg) dan [d-hp-390x844-modal-nilai-tugas.jpg](bukti-l16d/d-hp-390x844-modal-nilai-tugas.jpg). e2e A7 (73 asersi) memeriksa langsung pembuka modal x 3 ukuran HP: panel `left = 0`, lebar = layar, tidak lebih tinggi dari layar tanpa gulir di dalam, bilah `.modal-hp-foot` `sticky` dan terlihat penuh tanpa menggulir, tombol bilah >= 44 px; di 1440 panel tidak selebar layar dan bilah tidak `sticky`. `unverified`: papan ketik virtual NYATA (simulasi hanya memendekkan viewport ke 60%).
+
+### D.6 Jumlah kueri per komponen berkartu
+
+Dihitung dengan `DB::listen` (halaman penuh lewat kernel HTTP sebagai peran itu, lalu `Livewire::test` mount, cari, halaman 2; `--repeat 3`, cache Blade hangat). Tabel lengkap: [d-kueri.md](bukti-l16d/d-kueri.md).
+
+| Komponen | GET | mount | cari | halaman 2 | HTML (B) | simpul DOM |
+|---|---|---|---|---|---|---|
+| Transaksi | 15 | 13 | 11 | 13 | 122.546 -> 151.802 | 1745 -> 1815 |
+| Pengguna | 5 | 3 | 3 | 3 | 108.751 -> 126.492 | 1315 -> 1357 |
+| Pendaftaran Manual | 7 | 5 | 5 | 5 | 111.804 -> 142.481 | 1454 -> 1484 |
+| Tugas Harian (kursus 1) | 18 | 11 | 6 | 10 | 92.317 -> 110.740 | 1166 -> 1166 |
+| Tugas Akhir (kursus 1) | 15 | 8 | 8 | 6 | 111.818 -> 133.673 | 1432 -> 1432 |
+| Tugas Akhir (rute mandiri) | 10 | - | - | - | 108.591 -> 129.952 | 1383 -> 1383 |
+
+Jumlah kueri **sama sebelum dan sesudah di semua sel** (juga untuk admin dan instruktur A pada komponen yang sama, dan 10 halaman lain yang disentuh). Harga kartu: HTML +17 s.d. +31 KB mentah per halaman (label teks tombol dan kelas `max-lg:`), simpul DOM +0 s.d. +70; tidak ada kueri tambahan.
+
+### D.7 Matriks peran hasil ukur (siapa melihat apa, sebelum vs sesudah)
+
+Tiga lapis bukti, semuanya SEBELUM vs SESUDAH pada basis data yang sama:
+
+1. **Kartu: 15 halaman x 6 peran = 90 kombinasi** ([d-matriks-peran.md](bukti-l16d/d-matriks-peran.md)): kode respons, kolom tabel (`th`), aksi Livewire per nama dan jumlah, jumlah email dan uang unik di `<main>`: **90 dari 90 identik** (43 berisi). Ringkasan (angka = aksi di halaman pertama):
+
+| Halaman | Superadmin | Admin | Instruktur pemilik | Instruktur lain | Peserta | Tamu |
+|---|---|---|---|---|---|---|
+| Transaksi | 200: Detail 15, Ubah status 15, Sinkron 2, Hapus 3; 13 email, 13 jumlah uang | 200, sama | 403 | 403 | 403 | 302 |
+| Pengguna | 200: Ubah 10, Nonaktifkan 8, Aktifkan 2, **Jadikan superadmin 1**; 10 email | 200: Ubah 8, Nonaktifkan 7, Aktifkan 1, **tanpa tombol superadmin** | 403 | 403 | 403 | 302 |
+| Pendaftaran Manual | 200: Ubah akses 15, Hapus 15; 6 email | 200, sama | 403 | 403 | 403 | 302 |
+| Tugas Harian / Tugas Akhir kursus 1 | 200: Nilai 10 / 14, Unduh 10 | 200, sama | 200, **hanya kursusnya**; 10 / 14 email | 403 | 403 | 302 |
+| Tugas Harian kursus 2 (pemilik: instruktur B) | 200: Nilai 7, Unduh 7 | 200, sama | 200 untuk instruktur B (pemilik): 7 | 403 untuk instruktur A | 403 | 302 |
+| Nilai Peserta, Kurikulum, Post-Test, Pre-Test | 200 | 200 | 200 hanya kursus miliknya | 403 pada kursus orang lain | 403 | 302 |
+
+2. **Rute: 33 rute panel x 8 pelaku** (tamu, peserta, akun nonaktif, admin yang dinonaktifkan sesudah sesi hidup, instruktur A, instruktur B, admin, superadmin): matriks kode respons **identik** dengan sebelum ([d-peran-rute.md](bukti-l16d/d-peran-rute.md)). Peserta 403 di semua rute `/admin/*`; tamu dan akun nonaktif 302 ke `/login`; sesi admin yang dinonaktifkan sesudah masuk langsung 302 di SEMUA rute; instruktur hanya kursus miliknya (kursus orang lain 403) dan 403 di semua rute admin-saja; menu sidebar identik (D.10).
+3. **Kebocoran data: 86 pemuatan** (instruktur A 13, B 13, admin 30, superadmin 30 halaman) dicari terhadap **207 nilai nyata** (peserta yang hanya ada di satu kursus, judul kursus/tugas, kode transaksi dan promo, email/telepon In-House, NPWP, nomor kwitansi, email staf dan akun nonaktif, jumlah uang) di HTML MENTAH: **0 temuan** sebelum dan sesudah; kontrol positif 6 dari 6 benar. Di tingkat PHPUnit hal yang sama dikunci per peran oleh `KartuAdminPerPeranTest` dan `PanelAdminSentuhModalPerPeranTest` (`assertDontSee` pada nilai nyata).
+
+Tambahan: HTML halaman **peserta dan publik** (Beranda, Daftar kursus, Halaman program, Pusat Bantuan, Dasbor peserta, Profil, delapan halaman kelas dalam pratinjau staf: video, teks, kuis, PDF, tugas, Post-Test, Pre-Test, Tugas Akhir) diambil dari kedua server, dinormalkan (token CSRF, id Livewire, nama berkas CSS berhash, port), dan **identik pada 19 dari 19 halaman** ([d-peserta-identik.md](bukti-l16d/d-peserta-identik.md)): PR ini tidak mengubah apa pun yang dilihat peserta.
+
+### D.8 Harness e2e terhadap HEAD
+
+`node docs/paket-e/harness-l16d/e2e.cjs http://127.0.0.1:8268` dengan `SORTABLE` (SortableJS 1.15.0 ASLI dari npm, sha256 `Sortable.min.js` = `8a9889aecc2f011e15031fed87eeb35ac75e62655a7b4889ba247ee8ea872474`; BUKAN CDN dan BUKAN perangkat nyata) dan `BASE_SEBELUM` (server `498df0c`, DB sama). Keluaran lengkap: [d-e2e-keluaran.txt](bukti-l16d/d-e2e-keluaran.txt) (spasi akhir baris dibuang).
+
+**RINGKASAN: 293 lulus, 0 gagal, 0 dilewati.** Kelompok A 148 (A0 1, A1 13, A2 12, A3 14, A4 3, A5 18, A6 8, A7 73, A8 5, A9 1) dan kelompok B 145 (B0 1, B1 60, B2 5, B2b 4, B3 40, B4 16, B5 5, B6 12, B7 1, B8 1): sama dengan hasil Bagian C (C.3). Ringkasan hasil kunci: A1 45 tombol pelajaran tampak di 4 ukuran x 2 peran; A6 gulir dari handle 135 px dan seret setelah menahan 300 ms mengubah urutan (dipulihkan); A7 modal selebar layar dengan bilah menempel; A8 22 halaman x peran x 4 ukuran dengan `clip = 0` dan isian >= 16 px; B3 134 kontrol baris >= 44 px dan di dalam layar; B4 ketukan sentuh nyata (Detail, Ubah status, Ubah akun, Ubah akses, Nilai Tugas, Beri Nilai membuka modal/editor; Hapus, Nonaktifkan, dan Hapus enrollment memunculkan konfirmasi yang dibatalkan tanpa mengubah data); B5 admin biasa tanpa tombol superadmin dan instruktur hanya melihat siswa kursusnya; B8 48 kombinasi halaman x peran identik. Urutan pelajaran di basis data uji sesudah e2e: `1,2,3,4,5,6` (pulih).
+
+Build: `public/build` yang di-commit dibandingkan dengan build ulang dari salinan bersih HEAD (`storage/framework/views` kosong, `npm run build`): ke-10 aset termasuk `app-CyRTFI9K.css` (186.436 B) **identik byte demi byte**; satu-satunya selisih `manifest.json` adalah jalur kunci `node_modules/pdfjs-dist` akibat tautan simbolik `node_modules` pada salinan uji (bukan isi build).
+
+### D.9 Lighthouse seluler (informasi; bukan syarat lulus)
+
+Lighthouse 13.9.1 (pengaturan seluler bawaan), median 3 run per halaman, SEBELUM lalu SESUDAH berurutan pada DB yang sama, cookie sesi dari login form, font, CDN, dan pelacak diblokir. Berkas: [d-lighthouse.md](bukti-l16d/d-lighthouse.md).
+
+| halaman | kinerja | aksesibilitas | praktik terbaik | LCP (ms) | TBT (ms) | CLS | audit aksesibilitas gagal (sesudah) | audit praktik terbaik gagal (sesudah) |
+|---|---|---|---|---|---|---|---|---|
+| Transaksi (superadmin) | 97 -> 96 | 91 | 100 | 1980 -> 2130 | 104 -> 102 | 0 | color-contrast(5), select-name(1) | - |
+| Pengguna (superadmin) | 97 | 96 -> 100 | 100 | 1980 -> 1981 | 39 -> 53 | 0 | - | - |
+| Pendaftaran Manual (superadmin) | 97 -> 96 | 90 | 100 | 1982 -> 2132 | 72 -> 58 | 0 | color-contrast(2), label(1) | - |
+| Tugas Harian, tab Edit Kursus (superadmin) | 98 -> 97 | 95 | 100 | 1830 -> 1981 | 58 -> 52 | 0 | select-name(2) | - |
+| Kurikulum (instruktur A) | 94 | 93 | 96 | 2430 -> 2431 | 48 -> 54 | 0 | color-contrast(4), heading-order(1) | errors-in-console(3) |
+| Post-Test (instruktur A) | 97 -> 96 | 94 | 100 | 1982 -> 2130 | 104 -> 98 | 0 | label(5) | - |
+| Nilai Peserta (instruktur A) | 98 -> 97 | 91 -> 95 | 100 | 1830 -> 1981 | 55 -> 56 | 0 | select-name(1) | - |
+
+Kinerja ikut derau CPU sandbox (satu poin dan LCP +-150 ms ada di dalam derau; tidak ada regresi bermakna). Aksesibilitas: Pengguna 96 -> 100 (dua kegagalan `color-contrast` hilang: akun nonaktif tidak lagi dipudarkan di HP, Bagian C K-F3) dan Nilai 91 -> 95 (`color-contrast` 5 -> 0; kartu statistik tidak berubah di diff, jadi penyebab tidak diselidiki dan dicatat apa adanya); halaman lain sama. Satu-satunya penambahan: Kurikulum `color-contrast` 3 -> 4 (tombol "Tugas Akhir", usul S24, D.13). Galat konsol Kurikulum (3) = `Sortable is not defined` (CDN diblokir di sandbox), sama dengan sebelum.
+
+### D.10 Daftar fitur yang wajib tetap berfungsi (instruksi L-16 bagian 8), hasil ukur akhir
+
+Diperiksa di 390 px (HP) dan 1440 px (desktop). Butir sisi peserta TIDAK disentuh PR ini; buktinya diperiksa sebagai ketiadaan perubahan.
+
+| Butir | Hasil NYATA |
+|---|---|
+| Video YouTube, video unggahan, PDF, materi teks, Tugas harian dan Tugas Akhir (sisi peserta), Pre-Test/Post-Test/Kuis (sisi peserta), kunci urutan, Mode Preview admin, Syarat Kelulusan, sertifikat, masa akses, Beli tamu/promo/Midtrans, banner cookie, pelacakan | **Tidak berubah**: `git diff 498df0c..HEAD` = 0 byte untuk `app/`, `routes/`, `database/`, `config/`, `resources/js/`, `resources/views/layouts/`, `resources/views/livewire/classroom/`; HTML 19 halaman peserta/publik/kelas (video, teks, kuis, PDF, tugas, Post-Test, Pre-Test, Tugas Akhir dalam pratinjau staf) identik sesudah normalisasi (D.7); suite penuh 7176 lulus di MariaDB dan MySQL 8 (C.7). Perilaku di HP/iOS NYATA bagi butir ini adalah lingkup L-16a/b/c dan `unverified` di sini |
+| Notifikasi, Profil, Pusat Bantuan, Dasbor (peserta) | Halaman Profil, Pusat Bantuan publik, dan Dasbor peserta identik (D.7). Pusat Bantuan dan Dasbor ADMIN: bagian A (kolom pertama menempel; `clip` Artikel Bantuan 0; desktop identik piksel) |
+| **Admin dan instruktur: semua menu sesuai peran** | Audit 430 pemuatan: butir menu sidebar **identik sebelum/sesudah pada semua pemuatan**. Superadmin dan admin: 12 butir (Dashboard, Courses, Categories, Promo Codes, Pembayaran, Permintaan In-House, Outbox FMS, Enrollment, Kode Alumni, Users, Settings, Pengaturan Profil); instruktur A dan B: 3 butir (Dashboard, Kursus Saya, Pengaturan Profil). Matriks kode respons 33 rute x 8 pelaku identik; peserta dan akun nonaktif ditolak seperti sebelumnya (D.7) |
+| **Admin dan instruktur: semua aksi di tabel** | **230 tabel** pada 430 pemuatan: nama aksi Livewire pada baris pertama (`wire:click`) IDENTIK (0 selisih); satu-satunya tambahan: tautan "Kurikulum" di daftar Kursus (rute `admin.courses.curriculum` yang sama dengan kolom Aksi; Bagian C, D-F3). Per halaman x peran: 90 dari 90 kombinasi identik (kolom, aksi, email, uang). Ketukan sentuh NYATA (e2e B4 dan A1): Transaksi (Detail, Ubah status, Hapus dengan konfirmasi), Pengguna (Ubah, Nonaktifkan dengan konfirmasi), Pendaftaran Manual (Ubah akses sebaris, Hapus dengan konfirmasi), Tugas Harian dan Tugas Akhir (modal nilai), Kurikulum (Pratinjau di tab baru, Ubah membuka modal, Hapus dengan konfirmasi). Tidak diketuk (memanggil Midtrans): Sinkron, hanya dipastikan ada pada transaksi pending (2) |
+
+### D.11 Kriteria "Selesai bila" (instruksi L-16 bagian 6), diisi angka ukur akhir
+
+| Kriteria | Hasil NYATA |
+|---|---|
+| Transaksi dapat dikerjakan dari HP | **Ya.** Kartu; 35 dari 35 kontrol terjangkau tanpa gulir mendatar di 320/360/390/640; Detail membuka modal selebar layar, Ubah status membuka modalnya, Hapus meminta konfirmasi (B3, B4) |
+| Pengguna dapat dikerjakan dari HP | **Ya.** 21 dari 21 (superadmin; admin 16 karena tanpa tombol superadmin); Ubah membuka modal, Nonaktifkan meminta konfirmasi; admin biasa tanpa tombol Jadikan/Cabut superadmin (B5) |
+| Pendaftaran Manual dapat dikerjakan dari HP | **Ya.** 30 dari 30; editor akses sebaris (satu isian, satu Simpan, satu Batal, 44 px), Hapus dengan konfirmasi (B4) |
+| Tugas Masuk (Harian dan Akhir) dapat dikerjakan dari HP | **Ya.** Tugas Harian 20 dari 20, Tugas Akhir 28 dari 28; unduh berkas dan modal nilai selebar layar dengan Simpan menempel (B3, B4, A7); instruktur hanya melihat siswa kursusnya (B5: 10 siswa kursus 1 terlihat, 3 nama siswa kursus lain TIDAK ada di HTML) |
+| Nilai dan Kurikulum dapat dikerjakan dari HP | **Ya.** Nilai: 21 -> 0 elemen terpotong, Grade/Status/Aksi dan Hitung Ulang terjangkau setelah digulir (A4); Kurikulum: tombol kepala 4 -> 0 melewati layar, 45 dari 45 tombol pelajaran tampak dan >= 44 px (A1, A2), urutan pelajaran lewat handle 44 px dengan penundaan 150 ms hanya untuk sentuh (A6; seret di perangkat nyata `unverified`) |
+| TIDAK ADA yang tidak bisa diakses | Audit 4 ukuran HP x 4 peran x 86 halaman: `scrollWidth` <= lebar di 430 dari 430 pemuatan; `inp<16` = 0; `clip` 54/42/35/16 -> 4/4/3/0 halaman dengan sisa hanya positif palsu Dasbor (D.3); tabel lain bergulir dengan kolom pertama menempel; modal: 0 -> 41 dari 41 selebar layar dan 2 -> 0 modal yang terkunci (D.5). Pengecualian jujur: daftar Kursus tetap tabel (kolom Aksi harus digulir; jalur lain: tautan "Kurikulum" 44 px di kolom pertama dan modal Ubah; usul S1); sisa target < 44 px non-aksi-utama (D.3, usul S8, S10, S19, S23) |
+| Penyusunan kursus dan bank soal boleh tetap lebih nyaman di desktop | Terjangkau di HP: Edit Kursus (tab bergulir, 4 tab terjangkau), Post/Pre-Test (kontrol >= 24 px, aksi >= 44 px), Kelola Pertanyaan (modal selebar layar, dapat digulir) |
+
+### D.12 Panduan uji perangkat nyata (untuk pemilik, sebelum rilis)
+
+Instruksi L-16 bagian 9 butir 3 mewajibkan perangkat nyata; developer di sandbox hanya punya Chromium. **Belum dilakukan oleh siapa pun** (`unverified`): Safari iOS, Chrome Android, HP fisik. Uji satu iPhone (Safari, iOS 16.4 ke atas) dan satu Android kelas menengah (Chrome), di lingkungan uji atau akun uji (jangan mengubah data peserta sungguhan; Sinkron Midtrans dan Hapus memakai transaksi uji). Rekam layar <= 3 menit per perangkat dan catat model, versi OS, dan peramban.
+
+**A. Masuk sebagai INSTRUKTUR pemilik kursus** (menu hanya Dashboard, Kursus Saya, Pengaturan Profil):
+
+1. Kursus Saya -> ketuk tautan **Kurikulum** (di bawah judul kursus; tidak perlu menggulir ke kanan).
+2. Kepala Kurikulum: tombol Pre-Test, Post-Test, Nilai, Tugas Harian, Tugas Akhir, Tambah Modul menumpuk dan seluruhnya tampak.
+3. Baris pelajaran: tombol **Pratinjau, Ubah, Hapus tampak tanpa menekan lama** (ini inti T13). Ketuk Hapus -> muncul konfirmasi -> Batal. Ketuk Ubah -> modal Ubah Pelajaran selebar layar; **tombol Simpan menempel di dasar**; ketuk isian Judul (papan ketik terbuka) lalu periksa: Simpan masih terjangkau (gulir di dalam modal), bilah alamat tidak menutupinya, dan iPhone TIDAK memperbesar halaman sendiri saat isian diketuk.
+4. **Ubah urutan pelajaran:** (a) geser jari vertikal dengan cepat mulai dari handle 6 titik di kiri baris: halaman harus menggulir, urutan TIDAK berubah; (b) tahan sebentar (sekitar 0,15 detik) pada handle lalu seret naik/turun dan lepas: urutan berubah dan tetap setelah halaman dimuat ulang. Ini bagian yang paling perlu perangkat nyata (di sini hanya SortableJS asli di Chromium).
+5. Nilai: geser tabel ke samping; kolom Peserta menempel di kiri; kolom Grade, Status, dan tombol Hitung Ulang terjangkau.
+6. Edit Kursus -> geser bilah tab ke kanan -> **Tugas Harian** dan **Tugas Akhir** (Tugas Masuk): kartu per kiriman; ketuk unduh berkas; Nilai Tugas / Beri Nilai membuka modal; isi nilai dan Simpan dengan papan ketik terbuka.
+7. Post-Test / Pre-Test: kotak pilih-soal, Edit, Arsipkan, Hapus mudah disentuh tanpa salah ketuk; Tambah Soal -> modal selebar layar.
+8. Pastikan HANYA siswa dan data kursus sendiri yang terlihat (tidak ada siswa kursus instruktur lain).
+
+**B. Masuk sebagai ADMIN biasa, lalu SUPERADMIN:**
+
+1. **Transaksi:** kartu (kode, status, pembeli, item, jumlah, tanggal); Detail -> modal; Ubah status -> modal; Hapus -> konfirmasi (batalkan); Sinkron hanya pada transaksi pending (di lingkungan uji saja).
+2. **Pengguna:** Ubah -> modal; Nonaktifkan -> konfirmasi (batalkan atau pakai akun uji). **Admin biasa TIDAK melihat tombol Jadikan/Cabut superadmin** dan tidak punya tombol pada kartu admin/superadmin; superadmin melihat Jadikan superadmin pada kartu yang boleh.
+3. **Pendaftaran Manual:** Ubah (akses) -> editor sebaris tunggal; Batal; Hapus -> konfirmasi (batalkan).
+4. **Modal dengan papan ketik terbuka** (Tambah User, Ubah Akun, Nilai Tugas): ketuk Nama atau Nilai, periksa Simpan tetap terjangkau dan isian yang sedang diketik tidak tertutup papan ketik (usul S3: belum ada penyesuaian papan ketik; `unverified`).
+5. Putar layar ke miring (landscape) pada Transaksi, Kurikulum, dan sebuah modal: tidak ada konten yang terpotong tanpa bisa digulir.
+
+**C. Yang dicatat untuk tiap perangkat:** konten terpotong yang tidak bisa digulir; zoom otomatis saat mengetuk isian (iPhone); tombol yang tidak bisa disentuh karena terlalu kecil atau tertutup bilah alamat; modal yang terlalu tinggi; perbedaan perilaku seret handle antara iOS dan Android. Temuan masuk sebagai usul baru (S25 dan seterusnya), bukan perubahan kode di PR ini.
+
+### D.13 Catatan jujur dan temuan pengukuran
+
+- **Positif palsu `clip` Dasbor** masih tercatat oleh rumus asli harness (5, 5, 3 elemen di 320, 360, 390 px; D.3). Bukan cacat produk; rumus e2e A8 menyisihkannya.
+- **Kenaikan `<24` dan `<44` di beberapa halaman** (D.3) adalah kontrol yang dulu di luar layar, bukan kontrol baru. Yang nyata dan belum dikerjakan: **usul S23** (baru): aksi utama halaman yang masih < 44 px di HP, yaitu "Hitung Ulang Semua" di Nilai (304x36), tombol status "Published" (28 px) dan jumlah siswa (32 px) di daftar Kursus. Bawaan: **tidak** (di luar T15; Nilai dan Kursus kini dapat diakses). Cara membalik: `max-lg:min-h-11` pada tombol itu.
+- **Kontras tombol kepala Kurikulum (usul S24, baru).** Lighthouse mencatat satu audit `color-contrast` TAMBAHAN di Kurikulum (3 -> 4): tombol "Tugas Akhir" (putih di atas `bg-indigo-500` = 4,46:1, di bawah 4,5). Warnanya lama; dulu tombol itu di luar layar (terpotong `<main>`) sehingga tidak teruji, kini tampak. Tombol Pre-Test (3,67), Post-Test (2,14), dan Nilai (2,53) di kepala yang sama sudah gagal SEBELUM PR ini. Bawaan: **tidak** (mengubah warna desain; di luar lingkup). Cara membalik: naikkan ke `bg-indigo-600` dan seterusnya pada keempat tombol.
+- **Putaran pertama perbandingan piksel modal** menghasilkan 6 selisih yang bukan dari kode (transisi hover latar; D.4); pembanding modal sebaiknya memindahkan penunjuk dari pembuka sebelum memotret. Heuristik "tombol utama" pada alat inventaris modal memilih tombol bermaksud "+ Tambah ..." di dalam isian pada 4 modal (Kursus, soal Post/Pre-Test) bila bilah menempel berada di atasnya di layar; dikoreksi pada putaran D.5 dan diperiksa langsung oleh e2e A7.
+- **Heuristik `nBtn`/`rows` kepala halaman** pada alat audit hanya memuat tombol dalam 160 px di bawah judul, sehingga tidak dipakai sebagai angka bukti; yang dipakai "tombol melewati layar" dan e2e A2. Kepala Edit Kursus pada audit memasukkan tautan tab (yang kini sengaja bergulir).
+- **`unverified` (tidak dapat dibuktikan di sandbox):** Safari iOS dan HP fisik; seret SortableJS di iOS dan Chrome Android nyata (di sini SortableJS 1.15.0 asli dari npm lewat `page.route`; byte CDN jsdelivr asli tidak dibandingkan); papan ketik virtual yang menutup Simpan; `100dvh` dinamis dengan bilah alamat (di Chromium tanpa kepala `100vh` = `100dvh`); VoiceOver/TalkBack; jaringan lambat; MySQL 8 untuk bagian browser (browser memakai MariaDB; Blade/CSS tidak bergantung basis data, dan suite PHP lulus di keduanya, C.7).
+- **Rilis:** `public/build` harus dibangun ulang sesudah menggabung `main` (PR #74 sudah masuk dan menyentuh `public/build` dan `resources/css/app.css`): gabungkan `main`, kosongkan `storage/framework/views`, `npm run build`, jangan menggabung berkas build dengan tangan. Seluruh bukti di bagian D diukur pada build SEBELUM penggabungan itu; ulangi `e2e.cjs` dan perbandingan piksel desktop sesudah penggabungan.

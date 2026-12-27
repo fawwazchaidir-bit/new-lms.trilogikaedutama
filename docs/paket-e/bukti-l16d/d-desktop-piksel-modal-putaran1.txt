@@ -1,0 +1,97 @@
+berkas                                       status           A          B   px beda        %  bbox
+1024x768/admin__acurr__openLessonModal.png   SAMA      1024x768   1024x768         0      0.0
+1024x768/admin__acurr__openModuleModal.png   SAMA      1024x768   1024x768         0      0.0
+1024x768/admin__atrx__openStatusModal.png    SAMA      1024x768   1024x768         0      0.0
+1024x768/admin__atrx__viewDetail.png         BEDA      1024x768   1024x768       119   0.0151  [862, 414, 875, 425]
+1024x768/admin__ausers__create.png           BEDA      1024x768   1024x768      8107   1.0309  [894, 127, 1023, 190]
+1024x768/admin__ausers__edit.png             SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__acurr__openLessonModal.png  SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__acurr__openModuleModal.png  SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__aedit_daily__openGradingModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__aedit_final__openGradingModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__apost__openBulkModal.png    SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__apost__openQuestionModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__apre__openBulkModal.png     SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__apre__openQuestionModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__aquest__editQuestion.png    SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__aquest__openBulkModal.png   SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__aquest__openModal.png       SAMA      1024x768   1024x768         0      0.0
+1024x768/instrA__asub__openGradingModal.png  SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__acat__create.png        SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__acat__edit.png          SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__acourses__create.png    SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__acourses__edit.png      SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__acourses__viewStudents.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__acurr__openLessonModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__acurr__openModuleModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__aedit_curr__openLessonModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__aedit_curr__openModuleModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__aedit_daily__openGradingModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__aedit_final__openGradingModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__ahelpart__create.png    SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__ahelpart__edit.png      SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__ahelpcat__create.png    BEDA      1024x768   1024x768     14393   1.8302  [782, 98, 1009, 169]
+1024x768/superadmin__ahelpcat__edit.png      SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__apost__openBulkModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__apost__openQuestionModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__apre__openBulkModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__apre__openQuestionModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__apromo__create.png      SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__apromo__edit.png        SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__aquest__editQuestion.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__aquest__openBulkModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__aquest__openModal.png   SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__asub__openGradingModal.png SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__atrx__openStatusModal.png BEDA      1024x768   1024x768       109   0.0139  [927, 413, 939, 425]
+1024x768/superadmin__atrx__viewDetail.png    SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__ausers__create.png      SAMA      1024x768   1024x768         0      0.0
+1024x768/superadmin__ausers__edit.png        BEDA      1024x768   1024x768       123   0.0156  [878, 332, 895, 349]
+1440x900/admin__acurr__openLessonModal.png   SAMA      1440x900   1440x900         0      0.0
+1440x900/admin__acurr__openModuleModal.png   SAMA      1440x900   1440x900         0      0.0
+1440x900/admin__atrx__openStatusModal.png    SAMA      1440x900   1440x900         0      0.0
+1440x900/admin__atrx__viewDetail.png         SAMA      1440x900   1440x900         0      0.0
+1440x900/admin__ausers__create.png           SAMA      1440x900   1440x900         0      0.0
+1440x900/admin__ausers__edit.png             SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__acurr__openLessonModal.png  SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__acurr__openModuleModal.png  SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__aedit_daily__openGradingModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__aedit_final__openGradingModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__apost__openBulkModal.png    SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__apost__openQuestionModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__apre__openBulkModal.png     SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__apre__openQuestionModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__aquest__editQuestion.png    SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__aquest__openBulkModal.png   SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__aquest__openModal.png       SAMA      1440x900   1440x900         0      0.0
+1440x900/instrA__asub__openGradingModal.png  SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__acat__create.png        SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__acat__edit.png          SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__acourses__create.png    SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__acourses__edit.png      SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__acourses__viewStudents.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__acurr__openLessonModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__acurr__openModuleModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__aedit_curr__openLessonModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__aedit_curr__openModuleModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__aedit_daily__openGradingModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__aedit_final__openGradingModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__ahelpart__create.png    SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__ahelpart__edit.png      SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__ahelpcat__create.png    SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__ahelpcat__edit.png      SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__apost__openBulkModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__apost__openQuestionModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__apre__openBulkModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__apre__openQuestionModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__apromo__create.png      SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__apromo__edit.png        SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__aquest__editQuestion.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__aquest__openBulkModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__aquest__openModal.png   SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__asub__openGradingModal.png SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__atrx__openStatusModal.png BEDA      1440x900   1440x900       120   0.0093  [285, 635, 1355, 756]
+1440x900/superadmin__atrx__viewDetail.png    SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__ausers__create.png      SAMA      1440x900   1440x900         0      0.0
+1440x900/superadmin__ausers__edit.png        SAMA      1440x900   1440x900         0      0.0
+
+RINGKASAN: 88 sama, 6 beda/hilang/baru, dari 94 berkas (toleransi per kanal = 0)

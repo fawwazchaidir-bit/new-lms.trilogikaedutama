@@ -71,3 +71,15 @@ Prasyarat: Node dengan paket `playwright` dan Chromium (`require('playwright')` 
 ## Yang tidak dapat dibuktikan di sandbox (unverified)
 
 Safari iOS dan HP fisik; seret SortableJS nyata di iOS dan Chrome Android (di sini: Chromium + SortableJS asli dari npm lewat `page.route`); papan ketik virtual yang menutup tombol Simpan modal (Chromium tanpa kepala tidak punya papan ketik virtual; yang dibuktikan hanya Simpan menempel di dasar panel); `100dvh` dinamis dengan bilah alamat (di Chromium tanpa kepala `100vh` = `100dvh`); pembaca layar; jaringan lambat.
+
+## Bukti akhir terhadap HEAD (Bagian D dokumen L-16d)
+
+Putaran penuh terakhir (dua server pada SATU basis data uji MariaDB: SEBELUM = `git archive 498df0c` pada port 8260, SESUDAH = worktree pada port 8268; storage sementara terpisah; `SORTABLE` = SortableJS 1.15.0 asli dari npm; `KELUARAN` menunjuk direktori sementara supaya `bukti-l16d/` tidak tertimpa):
+
+```bash
+cd docs/paket-e/harness-l16d
+SORTABLE=/tmp/package/Sortable.min.js BASE_SEBELUM=http://127.0.0.1:8260 KELUARAN=/tmp/l16d-e2e node e2e.cjs http://127.0.0.1:8268
+# keluaran yang disimpan: docs/paket-e/bukti-l16d/d-e2e-keluaran.txt  ->  RINGKASAN: 293 lulus, 0 gagal (A 148, B 145; tanpa dilewati)
+```
+
+Berkas `docs/paket-e/bukti-l16d/d-*` (angka audit 5 ukuran, selisih piksel desktop, kueri, matriks peran, modal, Lighthouse, tangkapan layar 390x844 dan 1440x900) dihasilkan alat ukur di luar repo (audit per halaman x peran x ukuran, tangkapan layar, hitung kueri dengan `DB::listen`, pembanding piksel); yang di repo hanya `e2e.cjs` dan `seed-l16d.php`. Cara kerja dan keterbatasannya dijelaskan di Bagian D dokumen.
