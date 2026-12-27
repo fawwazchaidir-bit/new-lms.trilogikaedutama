@@ -102,6 +102,17 @@ class KartuAdminPerPeranTest extends TestCase
         ]);
     }
 
+    protected function tearDown(): void
+    {
+        // Livewire memasang Paginator::$defaultView = 'livewire::tailwind' saat memuat komponen berpaginasi dan TIDAK mengembalikannya bila komponen
+        // ditolak (403) sebelum selesai dirender. Statik itu bocor ke tes sesudahnya di proses yang sama (LocaleIndonesiaTest memeriksa tampilan
+        // paginasi bawaan Laravel dan gagal pada label "Pagination Navigation" milik Livewire). Dikembalikan di sini.
+        \Illuminate\Pagination\Paginator::defaultView('pagination::tailwind');
+        \Illuminate\Pagination\Paginator::defaultSimpleView('pagination::simple-tailwind');
+
+        parent::tearDown();
+    }
+
     private function buatTugasHarian(\App\Models\Course $kursus, User $siswa, string $berkas, string $judul): LessonTaskSubmission
     {
         $modul = CourseModule::factory()->create(['course_id' => $kursus->id]);

@@ -58,6 +58,17 @@ class PanelAdminSentuhModalPerPeranTest extends TestCase
         CourseGrade::create(['user_id' => $this->pesertaB->id, 'course_id' => $this->kursusLain->id, 'quiz_avg_score' => 64.1, 'post_test_score' => 65.9, 'final_score' => 91.7, 'grade' => 'Very Good', 'passed' => true, 'calculated_at' => now()]);
     }
 
+    protected function tearDown(): void
+    {
+        // Livewire memasang Paginator::$defaultView = 'livewire::tailwind' saat memuat komponen berpaginasi dan TIDAK mengembalikannya bila komponen
+        // ditolak (403) sebelum selesai dirender. Statik itu bocor ke tes sesudahnya di proses yang sama (LocaleIndonesiaTest memeriksa tampilan
+        // paginasi bawaan Laravel dan gagal pada label "Pagination Navigation" milik Livewire). Dikembalikan di sini.
+        \Illuminate\Pagination\Paginator::defaultView('pagination::tailwind');
+        \Illuminate\Pagination\Paginator::defaultSimpleView('pagination::simple-tailwind');
+
+        parent::tearDown();
+    }
+
     /** @return array<string, array{0: string, 1: int}> aktor (kunci pembantu) => kode respons rute kursus milik $pemilik */
     public static function kodeRuteKursus(): array
     {
