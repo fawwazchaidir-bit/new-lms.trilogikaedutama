@@ -2,7 +2,7 @@
 
 Bagian 6 dari "Instruksi Developer L-16: LMS nyaman di HP (Android dan iOS)". Dasar: `498df0c` (= `origin/main`: L-13, L-15, L-16a, L-16c, L-17). Hanya Blade, satu blok CSS, satu opsi JS inline, aset hasil build, dan tes: tanpa PHP produksi, tanpa migrasi, tanpa rute, Gate, Policy, atau middleware yang berubah.
 
-Dokumen ini terbagi dua: **Bagian A** (di bawah; hover-none, kepala halaman, tab, tabel bergulir, handle seret, modal) dan **Bagian B** (kartu pengganti tabel harian dan kontrol Post/Pre-Test; ditulis pelaksana B, lihat akhir dokumen).
+Dokumen ini terbagi tiga: **Bagian A** (di bawah; hover-none, kepala halaman, tab, tabel bergulir, handle seret, modal), **Bagian B** (kartu pengganti tabel harian dan kontrol Post/Pre-Test; ditulis pelaksana B) dan **Bagian C** (tindak lanjut tinjauan: nama aksesibel, kontras, judul membungkus, bilah modal 44 px, tautan Kurikulum, tes pembunuh mutan; lihat akhir dokumen).
 
 Semua angka DIUKUR (Chromium Playwright, emulasi sentuh `isMobile` + `hasTouch`, data uji lokal pada MariaDB 10.11), kecuali yang ditandai `unverified`. Alat ukur dan fixture ada di luar repo; yang masuk repo adalah harness yang dapat diulang (`docs/paket-e/harness-l16d/`), tes PHPUnit, dan bukti (`docs/paket-e/bukti-l16d/`).
 
@@ -62,7 +62,7 @@ Terukur (e2e A5, 360x640): setelah digulir 240 px, kolom pertama tetap di tepi k
 
 Opsi di `course-curriculum.blade.php`: `handle: '.drag-handle'` (tetap), `animation: 150` (tetap), **`delay: 150`, `delayOnTouchOnly: true`, `touchStartThreshold: 5`**; handle 44 px dan `text-gray-500` di bawah lg (`text-gray-300` hampir tak terlihat di HP). Tanpa `touch-action: none` (mematikan gulir dari handle sepenuhnya).
 
-SortableJS dimuat dari CDN jsdelivr di `layouts/admin.blade.php` (tidak terjangkau dari sandbox). Perilaku seret diukur dengan SortableJS 1.15.0 ASLI dari registri npm (`npm pack sortablejs@1.15.0`, sha256 `8a9889aecc2f011e15031fed87eeb35ac75e62655a7b4889ba247ee8ea872474`), dijawabkan lewat `page.route` untuk permintaan CDN, dan sentuh CDP `Input.dispatchTouchEvent` di 360x640. **Ini BUKAN CDN asli dan BUKAN perangkat nyata.**
+SortableJS dimuat dari CDN jsdelivr di `layouts/admin.blade.php` (tidak terjangkau dari sandbox). Perilaku seret diukur dengan SortableJS 1.15.0 ASLI dari registri npm (`npm pack sortablejs@1.15.0`; sha256 tarball `sortablejs-1.15.0.tgz` = `cf7e45cc80e5760d9b327d72265cb4c7048826c3812b30e0116dc9e0c6f5cd1e`, sha256 `package/Sortable.min.js` hasil ekstraksi = `8a9889aecc2f011e15031fed87eeb35ac75e62655a7b4889ba247ee8ea872474`), dijawabkan lewat `page.route` untuk permintaan CDN, dan sentuh CDP `Input.dispatchTouchEvent` di 360x640. **Ini BUKAN CDN asli dan BUKAN perangkat nyata**; byte berkas yang disajikan jsdelivr tidak dibandingkan dengan salinan npm (CDN tidak terjangkau dari sandbox): `unverified`.
 
 | Skenario | Sebelum (delay 0) | Sesudah |
 |---|---|---|
@@ -83,6 +83,7 @@ Urutan dipulihkan lewat `updateLessonOrder` sesudah uji. `unverified`: seret nya
 
 - `body .modal-hp`: `width: 100%; max-width: none; margin: 0; border-radius: 0; max-height: 100vh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain`. `max-height: 100vh` TEPAT sebelum `max-height: 100dvh`: iOS < 15.4 dan Chrome < 108 tidak mengenal `dvh` (aturan keras 9). Awalan `body` menaikkan spesifisitas di atas `max-w-lg`, `mx-4`, `max-h-[90vh]` yang terbit sesudah CSS biasa di berkas build.
 - `body .modal-hp-foot`: `position: sticky; bottom: 0`, latar putih selebar panel lewat `box-shadow: 0 0 0 100vmax #fff` + `clip-path: inset(0 -100vmax)` (bilah bersarang di dalam padding), `padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px))`.
+- `body .modal-hp-foot button` (Bagian C, K-F1): `min-height: 2.75rem`: tombol Simpan/Batal/Tutup di bilah, yang semula 36-40 px di beberapa modal, kini 44 px.
 - Modal bergaya inline (pola A) diganti kelas Tailwind yang setara desktop (`relative z-[9999] w-full max-w-[480px] m-5 [max-h-[90vh] overflow-y-auto]`): gaya inline tidak dapat dikalahkan tanpa `!important`.
 - Pembungkus `fixed` modal Modul dan Pelajaran digeser 24 px oleh margin `space-y-6` induk sehingga bilah Simpan 12 px keluar layar: `max-lg:!mt-0` (hanya di HP, usul S9).
 - Modal Pengguna (pola Tailwind UI, pembungkus yang menggulir): di bawah lg dipaksa flex-tengah tanpa padding (`max-lg:!flex max-lg:items-center max-lg:!min-h-full max-lg:p-0`), span trik 100vh `max-lg:!hidden`.
@@ -116,11 +117,11 @@ Tangkapan layar ISI PENUH 1440x900, 1280x800, 1024x768 (layout admin mengunci ti
 
 Tes baru (semua berkas baru; tes lama TIDAK diubah):
 
-- `tests/Feature/Mobile/PanelAdminSentuhModalStrukturTest.php` (23 tes, tanpa DB): tepat lima lokasi `opacity-0 group-hover:opacity-100` di seluruh `resources/views` dan semuanya berpenangkal; tidak ada pola hover-saja lain di panel; CSS build memuat penangkal sesudah `.group-hover`; kepala halaman, wadah tombol, tab, tabel Nilai, kolom pertama menempel; opsi Sortable dan handle; `.modal-hp` di dalam `@media (max-width: 1023.98px)`, `vh` tepat sebelum `dvh` (dan setiap deklarasi `dvh` L-16d berpasangan); 19 modal (jumlah panel dan bilah per berkas); kendala tes lama pada `app.css` (satu `font-size: 16px`, satu `fieldset {`, blok baru sebelum `.opsi-dipilih {`); kelas bervarian pada view yang diubah ada di CSS build yang di-commit.
+- `tests/Feature/Mobile/PanelAdminSentuhModalStrukturTest.php` (23 tes, tanpa DB; 27 sesudah Bagian C): tepat lima lokasi `opacity-0 group-hover:opacity-100` di seluruh `resources/views` dan semuanya berpenangkal; tidak ada pola hover-saja lain di panel; CSS build memuat penangkal sesudah `.group-hover`; kepala halaman, wadah tombol, tab, tabel Nilai, kolom pertama menempel; opsi Sortable dan handle; `.modal-hp` di dalam `@media (max-width: 1023.98px)`, `vh` tepat sebelum `dvh` (dan setiap deklarasi `dvh` L-16d berpasangan); 19 modal (jumlah panel dan bilah per berkas); kendala tes lama pada `app.css` (satu `font-size: 16px`, satu `fieldset {`, blok baru sebelum `.opsi-dipilih {`); kelas bervarian pada view yang diubah ada di CSS build yang di-commit.
 - `tests/Feature/Mobile/PanelAdminSentuhModalPerPeranTest.php` (56 tes, DB, trait `BangunAkun`): per peran (tamu, peserta, instruktur pemilik, instruktur lain, admin, superadmin, admin nonaktif, superadmin nonaktif): kode respons rute Edit Kursus (4 tab), Kurikulum, Nilai sama seperti sebelum perubahan; peran berhak menerima penangkal sentuh, tab bertanda, tabel Nilai dibungkus gulir; peran lain tidak menerima apa pun di HTML (`assertDontSee` pada nama, email, dan nilai nyata yang unik, bukan teks generik); instruktur hanya melihat data kursusnya (Nilai, daftar Kursus); komponen ditolak bagi peserta dan akun nonaktif; modal berkelas HP hanya pada modal yang terbuka dan sah, pilihan peran modal Pengguna tetap mengikuti kewenangan (admin: Peserta, Instruktur; superadmin: + Admin).
 - Dua tes bergantung pada `public/build` yang di-commit (`test_css_build_memuat_penangkal_hover_none_sesudah_group_hover`, `test_kelas_tailwind_bervarian_pada_view_yang_diubah_ada_di_css_terkompilasi_yang_di_commit`): lulus bila `public/build` dibangun dari keadaan Blade ini; build akhir dikomit pelaksana B / orkestrator.
 
-Harness Chromium sentuh `docs/paket-e/harness-l16d/e2e.cjs` (README di sebelahnya): kelompok A0-A9 (lihat README). Hasil terakhir (SORTABLE dan BASE_SEBELUM diisi): **132 lulus, 0 gagal, 0 dilewati**; keluaran lengkap di `docs/paket-e/bukti-l16d/a-e2e-keluaran.txt`, angka dan tangkapan sebelum/sesudah di `docs/paket-e/bukti-l16d/a-angka.md` dan `a-*.jpg` (JPEG, 35-63 KB per berkas, total 556 KB; tidak ada berkas biner lain).
+Harness Chromium sentuh `docs/paket-e/harness-l16d/e2e.cjs` (README di sebelahnya): kelompok A0-A9 (lihat README). Hasil terakhir (SORTABLE dan BASE_SEBELUM diisi): **132 lulus, 0 gagal, 0 dilewati**; keluaran lengkap di `docs/paket-e/bukti-l16d/a-e2e-keluaran.txt`, angka dan tangkapan sebelum/sesudah di `docs/paket-e/bukti-l16d/a-angka.md` dan `a-*.jpg` (JPEG: 9 berkas, 35-63 KB per berkas, total 473.866 B = 463 KiB; tidak ada berkas biner lain).
 
 ## A.10 Usulan (S-nomor; bawaan paling konservatif dikerjakan)
 
@@ -129,6 +130,7 @@ Nomor S1-S14 mengikuti tahap desain; S1, S2, S4, S5, S8, S10, S12, S13 adalah li
 | # | Usulan | Bawaan | Cara membalik |
 |---|---|---|---|
 | S3 | Papan ketik virtual: `interactive-widget=resizes-content` pada `<meta viewport>` admin (Chrome Android) atau pendengar `visualViewport` | **Tidak** (tidak terukur di sandbox) | tambah ke `layouts/admin.blade.php:6`; ukur di Chrome Android nyata |
+| S4 | Kurangi padding kontainer admin di HP (`container mx-auto px-6` efektif 28 px oleh `.container` di `app.css`; `max-lg:!px-4` memberi +24 px lebar isi: 304 -> 328 px) | **Tidak** | tambah `max-lg:!px-4` pada `layouts/admin.blade.php:171` (desktop tetap 28 px) |
 | S6 | `group-focus-within:opacity-100` pada tombol hover (pengguna papan ketik desktop kini tak melihat fokus) | **Tidak** (mengubah desktop) | tambah kelas pada kelima lokasi |
 | S7 | Label WhatsApp melayang (`floating-whatsapp.blade.php:13`) hanya muncul saat hover | **Tidak** (di luar panel) | penangkal serupa pada komponen itu |
 | S9 | Pembungkus fixed modal Modul/Pelajaran bergeser 24 px karena `space-y-6` induk, juga di desktop | **Hanya di HP** (`max-lg:!mt-0`) | hapus `max-lg:` bila desktop boleh bergeser 12 px |
@@ -158,7 +160,7 @@ Ditulis pelaksana B. Dasar sama dengan Bagian A (`498df0c`); Bagian B menambah: 
 |---|---|---|
 | D3 (butir 3) | **Kartu = satu loop, satu DOM**: `<table>/<thead>/<tbody>/<tr>/<td>` yang sama ditampilkan ulang di bawah lg dengan utilitas `max-lg:` saja, bukan daftar kedua. Lima halaman: Transaksi, Pengguna, Pendaftaran Manual, Tugas Harian, Tugas Akhir | Kueri, `wire:click`, `wire:key` IDENTIK dengan `498df0c` (B.6); desktop 1440/1280/1024 identik piksel; kontrol baris terjangkau tanpa gulir mendatar di 360x640: **4 dari 134 -> 134 dari 134** (B.2) |
 | D5 (butir 4, T15) | Kontrol Post-Test dan Pre-Test >= 24 px; aksi utama 44 px di bawah lg | Kontrol < 24 px: Post-Test **52 -> 0**, Pre-Test **27 -> 0** di 4 ukuran HP, 4 peran; modal soal di 320: 356 -> 320 px (B.3) |
-| D9 | Tes: struktur (33), per peran (47, trait `BangunAkun`), kueri (7); harness kelompok B (B0-B8) | B.5 |
+| D9 | Tes: struktur (33; 54 sesudah Bagian C), per peran (47; 79 sesudah Bagian C; trait `BangunAkun`), kueri (7); harness kelompok B (B0-B8) | B.5 |
 | D10 | Build akhir `public/build` (komit terpisah); build kedua tidak mengubah apa pun | B.7 |
 
 ### B.2 Kartu pengganti tabel (butir 3)
@@ -226,8 +228,8 @@ Tiga berkas baru (tes lama TIDAK diubah: `git diff --name-status 498df0c...HEAD 
 
 | Berkas | Tes | Isi |
 |---|---|---|
-| `tests/Feature/Mobile/KartuAdminStrukturTest.php` | 33 (tanpa DB) | satu loop per halaman, semua kolom ada dan ditempatkan, aksi dan `@can` persis yang ada (tiap satu kali), tanpa `hasRole`/`@role`, tombol 44 px dan bernama, label teks di dalam tombol yang dijaga, kelas ada di CSS build, T15 (tombol, kotak centang, bulatan, kendala `AturanIsianHpTest`) |
-| `tests/Feature/Mobile/KartuAdminPerPeranTest.php` | 47 (DB, `BangunAkun`) | per halaman x tamu, peserta, instruktur pemilik, instruktur lain, admin, superadmin, admin nonaktif, superadmin nonaktif: kode rute, data inti dan tombol, `assertDontSee` nilai nyata, instruktur hanya kursusnya, tombol Pengguna = keputusan Gate, editor akses sebaris satu |
+| `tests/Feature/Mobile/KartuAdminStrukturTest.php` | 33 (tanpa DB; 54 sesudah Bagian C) | satu loop per halaman, semua kolom ada dan ditempatkan, aksi dan `@can` persis yang ada (tiap satu kali), tanpa `hasRole`/`@role`, tombol 44 px dan bernama, label teks di dalam tombol yang dijaga, kelas ada di CSS build, T15 (tombol, kotak centang, bulatan, kendala `AturanIsianHpTest`) |
+| `tests/Feature/Mobile/KartuAdminPerPeranTest.php` | 47 (DB, `BangunAkun`; 79 sesudah Bagian C) | per halaman x tamu, peserta, instruktur pemilik, instruktur lain, admin, superadmin, admin nonaktif, superadmin nonaktif: kode rute, data inti dan tombol, `assertDontSee` nilai nyata, instruktur hanya kursusnya, tombol Pengguna = keputusan Gate, editor akses sebaris satu |
 | `tests/Feature/Mobile/KartuAdminKueriTest.php` | 7 (DB) | kueri satu render penuh (2 dan 9 baris) tidak melebihi angka dasar yang diukur pada `498df0c` dengan tes yang sama (11, 3, 5, 10/17, 6, 10/11, 3; hasil pada cabang ini identik) dan tidak tumbuh lebih cepat menurut jumlah baris |
 
 **Tes lama yang berubah: tidak ada.** Tes lama yang secara analisis rapuh (`AturanIsianHpTest`: satu `font-size: 16px`, satu `fieldset {`, baris `new_takeaway` dan `moveTargetModuleId`, tak ada `text-base` pada isian; `TesHpStrukturTest`/`KerangkaKelasHpTest`: `.opsi-dipilih` dan blok `orientation: landscape`; `HapusPermanenDihilangkanTest`; `PenjagaStrukturAkunTest`; `FmsViewAssetsTest`, `ProgramPreviewScriptTest`) tetap lulus tanpa diubah.
@@ -241,7 +243,7 @@ Harness Chromium (`docs/paket-e/harness-l16d/e2e.cjs`, kelompok B; README di seb
 
 ### B.7 Build dan rilis
 
-`public/build` dibangun dari `storage/framework/views` yang dikosongkan: `rm -f storage/framework/views/*.php && npm run build` (komit terpisah). CSS `app-C6hsQljM.css` 180.930 B -> `app-DI9Rj_BC.css` 186.229 B (+5.299 B; gzip -9: 26.523 -> 27.375 B, +852 B) untuk bagian A dan B. Build kedua dari keadaan bersih menghasilkan berkas yang sama dan tidak mengubah `git status public/build` (terukur). Hanya `manifest.json` dan `app-*.css` yang berubah; berkas JS tidak. Berkas biner baru: 6 JPEG bukti bagian B (35-56 KB per berkas, total 287 KB; B.10), tidak ada yang lain. Bila `main` berubah (PR #74/L-16b menyentuh `public/build`): gabungkan `main`, lalu bangun ulang; jangan menggabung berkas build dengan tangan.
+`public/build` dibangun dari `storage/framework/views` yang dikosongkan: `rm -f storage/framework/views/*.php && npm run build` (komit terpisah). CSS `app-C6hsQljM.css` 180.930 B -> `app-DI9Rj_BC.css` 186.229 B (+5.299 B; gzip -9: 26.523 -> 27.375 B, +852 B) untuk bagian A dan B. Build kedua dari keadaan bersih menghasilkan berkas yang sama dan tidak mengubah `git status public/build` (terukur). **Bagian C** membangun ulang sekali lagi: `app-DI9Rj_BC.css` (186.229 B) -> `app-CyRTFI9K.css` (186.436 B, +207 B; gzip -9 27.411 B), dengan syarat yang sama (storage/framework/views dikosongkan; build kedua tidak mengubah apa pun); aset berhash `app-DI9Rj_BC.css` pun JANGAN dihapus di produksi pada rilis yang sama. Hanya `manifest.json` dan `app-*.css` yang berubah; berkas JS tidak. Berkas biner baru: 6 JPEG bukti bagian B (35-56 KB per berkas, total 287 KB; B.10), tidak ada yang lain. Bila `main` berubah (PR #74/L-16b menyentuh `public/build`): gabungkan `main`, lalu bangun ulang; jangan menggabung berkas build dengan tangan.
 
 ### B.8 Usulan (bawaan paling konservatif dikerjakan)
 
@@ -308,4 +310,88 @@ Suite penuh (`php artisan test`, tanpa `--filter`, `env -i` dengan DB dan storag
 
 Hitungan: dasar `498df0c` 6953 lulus (77.307 asersi; catatan tahap baseline) + 79 tes Bagian A (`PanelAdminSentuhModal*`: 23 + 56) + 87 tes Bagian B (33 + 47 + 7) = **7119**. Tes lama tidak ada yang diubah, dilewati, atau dihapus.
 
+Hasil sesudah tindak lanjut tinjauan (Bagian C): C.7 (7176 lulus di kedua basis data).
+
 **Putaran pertama gagal pada satu tes LAMA, dan sebabnya ada di tes baru PR ini.** Pada pohon `a8a8176` (7118 lulus, 1 gagal, di kedua basis data) `Notifications/LocaleIndonesiaTest::test_pagination_navigation_is_indonesian` gagal (label `Pagination Navigation` tidak diterjemahkan), padahal lulus bila dijalankan sendirian. Dibuktikan berpasangan lalu per tes: gagal hanya bila didahului `KartuAdminPerPeranTest` atau `PanelAdminSentuhModalPerPeranTest` (Bagian A, tes baru juga). Sebab: Livewire memasang `Paginator::$defaultView = 'livewire::tailwind'` (statik PHP) saat memuat komponen berpaginasi dan tidak mengembalikannya bila komponen ditolak (403) sebelum selesai dirender; kedua tes per peran memuat Transaksi/Pengguna/Kursus sebagai peran yang ditolak, sehingga tampilan paginasi bawaan di tes berikutnya adalah tampilan Livewire yang ber-aria-label bahasa Inggris (terukur: sesudah tes penolak `Paginator::$defaultView` = `livewire::tailwind`, pada proses baru `pagination::tailwind`). Perbaikan (komit `de9c27f`): `tearDown()` di kedua berkas mengembalikan `Paginator::defaultView('pagination::tailwind')` dan `defaultSimpleView('pagination::simple-tailwind')`; `LocaleIndonesiaTest` dan PHP produksi tidak disentuh. Sesudahnya `tests/Feature/Mobile` diikuti `LocaleIndonesiaTest` = 268 lulus dan suite penuh di atas hijau di kedua basis data. Catatan untuk tes lain di masa depan: tes yang memuat komponen berpaginasi sebagai peran yang ditolak mewarisi hal yang sama.
+
+---
+
+## Bagian C (tindak lanjut tinjauan)
+
+Dikerjakan sesudah tinjauan tiga lensa (kewenangan-peran, desktop-fungsi-aksi, kualitas-HP: 17 temuan) dan audit mutasi (35 mutan). Dasar sama (`498df0c`). **Tanpa PHP produksi, tanpa migrasi, tanpa rute, Gate, Policy, atau middleware yang berubah** (`git diff 498df0c...HEAD -- app routes database config` kosong; tidak ada `@can` atau `hasRole` baru). Yang berubah: atribut `aria-label` dan kelas di 12 berkas Blade, satu tautan baru (Kurikulum; rute dan syarat sama dengan yang sudah ada), satu aturan CSS, `public/build`, tes, dan harness. Semua angka DIUKUR (Chromium Playwright sentuh dan desktop; MariaDB 10.11 untuk browser; fixture yang sama dengan Bagian A dan B) kecuali yang ditandai `unverified`.
+
+Penamaan: R1-R3 = lensa kewenangan-peran; D-F1..D-F5 = lensa desktop-fungsi-aksi; K-F1..K-F9 = lensa kualitas-HP (nomor F pada kedua lensa terakhir bentrok di laporan tinjauan, jadi diberi awalan).
+
+### C.1 Keputusan per temuan
+
+| Temuan | Keputusan | Perubahan | Bukti |
+|---|---|---|---|
+| **R1, D-F1, K-F2** label dalam nama (WCAG 2.5.3): `aria-label` menggantikan teks tampak ("Sinkron", "Jadikan superadmin", nama berkas) | **Diperbaiki** | aria-label dimulai dengan teks tampak: `Sinkron Midtrans <kode>`, `Jadikan superadmin: <nama>`, `<nama berkas dipotong>, unduh berkas tugas <siswa>` dan `... unduh file tugas akhir <siswa>` (ekspresi `Str::limit` yang SAMA dengan teks tampak). Nama siswa di aria-label sudah tampak di baris yang sama untuk peran yang sama: tidak ada data baru | `KartuAdminPerPeranTest::test_nama_aksesibel_*` pada HTML sungguhan 12 peran x halaman (teks tampak ada di dalam nama; `wire:loading` tidak dihitung); probe Chromium 390x844: ketidakcocokan 0 pada Transaksi, Pengguna, Pendaftaran, Tugas Harian, Tugas Akhir; 4 mutasi aria-label dibunuh |
+| **R2** + mutan M04, M05, M10, M13, M14, M15, M21, M24 (selamat) | **Tes ditambah**, logika tidak diubah | lihat C.4 | 27 mutasi pada berkas kerja (dipulihkan sesudahnya), semuanya dibunuh |
+| **R3** tabel Nilai berubah piksel di 1024x768 | **Tidak ada perbaikan**; pengecualian dari "desktop tidak berubah" dinyatakan eksplisit di C.2 | - | A.8 (7.052 piksel; sama dengan angka peninjau) |
+| **D-F2** aturan `.modal-hp` di CSS build tidak dijaga tes | **Diperbaiki** | tes membaca CSS HASIL BUILD (yang disajikan cPanel tanpa Node) dan menuntut blok `@media(max-width:1023.98px){body .modal-hp{...}body .modal-hp-foot{...}body .modal-hp-foot button{...}}` persis sama dengan `app.css`, `vh` tepat sebelum `dvh` | `PanelAdminSentuhModalStrukturTest::test_css_build_memuat_aturan_modal_hp_persis...`; 3 mutasi CSS build dibunuh |
+| **D-F3, K-F7** instruktur ke Kurikulum dari daftar Kursus: kolom Aksi 3,9 lebar layar jauhnya, target 36 px | **Diperbaiki sebagian** (kartu untuk Kursus tetap S1) | tautan teks "Kurikulum" 44 px di kolom pertama yang menempel, hanya di HP (`hidden max-lg:inline-flex`), `route('admin.courses.curriculum')` yang sama dengan kolom Aksi, tanpa `@can`/kondisi baru (tautan di kolom Aksi juga tanpa kondisi; rute dijaga middleware yang sama) | sentuh nyata 390x844 sebagai instruktur A: tautan 69x44 px di x=41, di dalam layar, ketukan membuka `/admin/courses/1/curriculum` (sebelumnya: tautan 36 px di x=717, harus digulir); `test_daftar_kursus_tautan_kurikulum_kolom_pertama_mengikuti_kursus_yang_boleh_dilihat` (instruktur: hanya kursusnya, tidak ada tautan kursus lain; admin dan superadmin: semua) |
+| **D-F4, K-F4** judul/nama/email kolom pertama diringkas jadi 10-13 huruf tanpa `title` | **Diperbaiki** | Dasbor, Kursus, Artikel Bantuan: `max-lg:line-clamp-2 max-lg:break-words` (slug `break-all`), lebar kolom TIDAK diubah (<= 60% wadah tetap berlaku); Nilai Peserta: nama `break-words`, email `break-all` (terbaca utuh). Desktop tetap `truncate` | Chromium 390x844 SESUDAH: elemen berelipsis satu baris 0 di keempat tabel (peninjau mengukur sebelum tindak lanjut: Nilai 33 dari 40 baris, Kursus 10 dari 10, Artikel 20 dari 20); Nilai: 60 elemen, tidak ada yang terpotong; sisanya masih terpotong di baris ke-3 (Kursus 9 dari 20 elemen, Artikel 18 dari 20 termasuk slug panjang): judul penuh tersedia lewat modal Ubah (`c-verifikasi.md` bagian 3) |
+| **D-F5** utilitas tanpa `max-lg:` bisa tampil di desktop | **Diperbaiki** untuk yang hanya dimaksudkan HP | `min-w-0` (modal Kursus, kolom pertama Kursus, opsi soal Post/Pre-Test), `flex-shrink-0` (bulatan huruf dan tombol hapus opsi), `justify-center` (Beri Nilai Tugas Akhir) kini berawalan `max-lg:`. Nomor S4 yang dirujuk tapi tanpa baris: ditulis (A.10) | `test_utilitas_penyelamat_hp_*` dan `test_modal_soal_bulatan_*`; 3 mutasi dibunuh; desktop identik piksel (C.3) |
+| **K-F1** Simpan/Batal/Tutup modal 36-40 px | **Diperbaiki** | `body .modal-hp-foot button { min-height: 2.75rem }` di dalam `@media (max-width: 1023.98px)`, tanpa `!important`; bilah modal hanya memuat `<button>` (diperiksa) | e2e A7: tombol bilah terkecil >= 44 px pada 19 pembuka modal x 3 ukuran (73 asersi A7, C.3); modal Pengguna di 640x360 (38 px karena `sm:` menang atas ukuran HP) kini >= 44 px; 3 mutasi (CSS build dan `app.css`) dibunuh |
+| **K-F3** kontras label kartu 2,54:1 dan akun nonaktif tampak dinonaktifkan | **Diperbaiki** | label `max-lg:before:text-gray-400` -> `gray-500` (4,83:1 di atas putih; 4,55:1 di atas gray-50) di lima halaman; kartu akun nonaktif di HP `max-lg:opacity-100 max-lg:bg-gray-50` (desktop tetap `opacity-60`), lencana "Nonaktif" `max-lg:text-gray-600` | axe 360x640 pada Pengguna (dua akun nonaktif di halaman 1): `color-contrast` 0 pelanggaran; `test_kartu_akun_nonaktif_abu_dan_tidak_dipudarkan_di_hp...` |
+| **K-F8** ketidakcocokan dokumen | **Diperbaiki** | total JPEG bagian A 473.866 B (bukan 556 KB); sha256 `Sortable.min.js` vs tarball dibedakan (A.5), dan `unverified` untuk byte CDN | - |
+| **K-F5** kontrol < 24 px yang tersisa di Kurikulum (tautan "Lihat halaman program", "Ubah Video perkenalan", "Dipakai N soal"), Kelola Pertanyaan (Edit/Hapus per soal 25x20 dan 43x20), flyer Edit Kursus, Dasbor ("Lihat Semua") | **Di luar lingkup** (`in_scope: false`), dicatat usul S21 | - | - |
+| **K-F6** paginasi: halaman baru tidak kembali ke atas, layout-shift naik | **Tidak dikerjakan**, usul S20 | tampilan paginasi dipakai seluruh situs (S19); layout-shift terukur < 0,1 | - |
+| **K-F9** tombol ikon pelajaran bernama Inggris lewat `title`, handle seret tanpa pengganti papan ketik | **Di luar lingkup**, usul S22 | - | - |
+| **Temuan tambahan** (ditemukan saat e2e A7 ikut mengukur modal Kelola Pertanyaan) | **Diperbaiki** | baris opsi di modal Kelola Pertanyaan (kuis pelajaran): isian `flex-1` tanpa min-w-0 melebarkan panel 4 px di 320 px dan bulatan huruf gepeng, seperti Post/Pre-Test; `max-lg:min-w-0` dan `max-lg:flex-shrink-0` | probe 320x568: `scrollWidth` panel 324 -> 320; desktop 1440 dan 1024 (halaman, modal soal, modal impor): 0 piksel beda sebelum vs sesudah; `test_modal_kelola_pertanyaan_baris_opsi_*` |
+
+### C.2 Desktop (>= 1024 px) tidak berubah, dengan SATU pengecualian yang dinyatakan
+
+Pengecualian: tabel Nilai Peserta di 1024-sekitar 1250 px kini dapat digulir ke samping (pembungkus `overflow-x-auto` di dalam kotak `overflow-hidden`); sebelumnya kolom Grade, Status, Aksi terpotong diam-diam. Pada peramban dengan bilah gulir klasik (Windows) bilah gulir mendatar tampak di rentang itu. Ini SENGAJA (data yang tak terjangkau lebih buruk daripada bilah gulir); untuk menolaknya cukup `overflow-x-auto` -> `max-lg:overflow-x-auto` pada `course-grade-viewer.blade.php` (kolom di desktop kembali terpotong seperti sebelumnya).
+
+Utilitas tanpa awalan `max-lg:` yang masih ada di diff dan alasannya netral di desktop: `overflow-x-auto` pada tabel Nilai (pengecualian di atas); `min-w-[min(280px,100%)]` pada isian cari Kursus dan Promo (sama dengan `min-w-[280px]` bila wadah >= 280 px, selalu terpenuhi dari 1024 px); kelas `modal-hp`, `relative z-[9999] w-full max-w-[...] m-5` pengganti gaya inline (identik piksel, A.8); `max-sm:grid-cols-1` (hanya < 640 px).
+
+### C.3 Bukti Chromium sesudah tindak lanjut
+
+Dijalankan terhadap server uji lokal (`php -S`, MariaDB, klon fixture `seed-l16d.php`), dengan `SORTABLE` (SortableJS 1.15.0 ASLI dari npm; bukan CDN dan bukan perangkat nyata) dan `BASE_SEBELUM` (arsip git `498df0c`, DB dan storage yang sama). Harness diperluas (README di sebelah `e2e.cjs`): A5 (judul kolom pertama membungkus, 4 asersi), A7 (tombol bilah >= 44 px pada setiap modal; tiga modal baru: Tugas Akhir rute mandiri, Kelola Pertanyaan soal dan impor), B1 (tepat satu kotak pencarian tampak), B2b (akun beremail 65 huruf, 4 asersi).
+
+| Keluaran | Hasil |
+|---|---|
+| `c-e2e-keluaran.txt`: e2e PENUH (A + B, dengan SORTABLE dan BASE_SEBELUM) | **293 lulus, 0 gagal, 0 dilewati**. Kelompok A 148 (A0 1, A1 13, A2 12, A3 14, A4 3, A5 18, A6 8, A7 73, A8 5, A9 1) dan kelompok B 145 (B0 1, B1 60, B2 5, B2b 4, B3 40, B4 16, B5 5, B6 12, B7 1, B8 1); dibanding Bagian A dan B (132 + 141): +16 di A (A5 +4, A7 +12) dan +4 di B (B2b). **A9: 42 dari 42 tangkapan identik; B7: 78 dari 78 identik** (toleransi 8 tingkat per kanal); B8 kewenangan identik dengan sebelum |
+| `c-e2e-b-ulang-keluaran.txt`: kelompok B diulang setelah B1/B2b diperkuat (menambah ukuran tepi kanan ISI kartu `isiKanan` dan `main.scrollWidth`, lihat di bawah), tanpa `BASE_SEBELUM` (B7 dan B8 dilewati) | **143 lulus, 0 gagal, 2 dilewati** (B7, B8: butuh server dasar; keduanya lulus pada putaran penuh di atas) |
+| `c-verifikasi.md`: label dalam nama, axe `color-contrast`, tautan Kurikulum instruktur, judul membungkus, modal Kelola Pertanyaan, desktop Kelola Pertanyaan | lihat berkas |
+| `c-mutasi.md` | 27 dari 27 mutasi dibunuh |
+
+**Asersi harness yang gagal tanpa perbaikan.** (1) Putaran e2e pertama sesudah memperluas A7 GAGAL pada `A7 Kelola Pertanyaan: soal 320x568` (`gulirX: true`, panel `scrollWidth` 324 px) dan lulus sesudah `max-lg:min-w-0`/`max-lg:flex-shrink-0` pada baris opsi. (2) Mutan M15 (membuang `max-lg:break-all` pada email Pengguna): `clip` dan `docW` TIDAK mendeteksinya (`<main>` admin memotong diam-diam isi yang melebihi layar); yang mendeteksinya adalah ukuran tepi kanan ISI kartu: pada akun beremail 65 huruf di 360x640 `isiKanan` 315 px (utuh) vs **492 px** dan `main.scrollWidth` 360 vs **492** (mutan). Ukuran itu kini bagian B1 dan B2b. Akun id 52 dan 53 jatuh di halaman 2+ daftar Pengguna, itu sebabnya B2 (halaman pertama) tidak pernah mengukurnya; B2b mencarinya lewat kotak pencarian (juga di Pendaftaran Manual dan Transaksi).
+
+### C.4 Tes baru (57; tes lama tidak diubah: `git diff --name-status 498df0c...HEAD -- tests` hanya `A`)
+
+| Berkas | Tes baru | Mutan yang dibunuh |
+|---|---|---|
+| `KartuAdminPerPeranTest` (+32) | telepon/kota peserta tidak ada di HTML 12 peran x halaman (M04); id kiriman kursus lain ditolak lewat aksi Livewire, untuk instruktur dan admin, kiriman sendiri berfungsi, termasuk unduhan (M05); Item dan tanggal kartu Transaksi (M13); nama, email, peran, tanggal bergabung tiap akun di kartu Pengguna (M14); nama aksesibel memuat teks tampak pada HTML nyata (R1) x 12; akun nonaktif abu dan tidak dipudarkan (F3) x 2; tautan Kurikulum per peran (F7); tombol superadmin dan Sinkron | M04 (2 varian), M05 (2), M13 (2), M14, R1 (4), F3, F7 |
+| `KartuAdminStrukturTest` (+21) | email/kode/berkas berawalan `max-lg:break-all` pada elemen yang merendernya (M15) x 5; satu isian pencarian dan tidak ada `wire:model` ganda (M10) x 5; setiap tautan Post/Pre-Test `max-lg:min-h-11` (M24) x 2; aria-label dimulai teks tampak; label gray-500 x 5; kartu nonaktif; utilitas berawalan `max-lg:`; baris opsi Kelola Pertanyaan | M10, M15, M24, F3 (2), F5 (3) |
+| `PanelAdminSentuhModalStrukturTest` (+4) | bayangan tepi pada `th` DAN `td` (M21, memperketat tes yang ada); judul membungkus (F4); tautan Kurikulum kolom pertama (F7); CSS BUILD memuat blok `.modal-hp` persis (D-F2); tombol bilah 44 px di `app.css` dan hanya `<button>` di bilah (K-F1) | M21, F4, F7, D-F2 (2), K-F1 (2) |
+
+Dua tes yang mengunci string yang kini berawalan `max-lg:` disesuaikan: `KartuAdminStrukturTest::test_modal_soal_bulatan_huruf_*` (bulatan huruf dan isian opsi Post/Pre-Test; juga menolak utilitas tak berawalan) dan `PanelAdminSentuhModalStrukturTest::test_isi_modal_tidak_melebar_*` (isian poin modal Kursus). Keduanya milik PR ini (berkas baru di L-16d), jadi daftar tes LAMA yang berubah tetap kosong.
+
+Mutasi (dijalankan pada berkas kerja lalu dipulihkan; `git status` bersih sesudahnya; keluaran lengkap `bukti-l16d/c-mutasi.md`): **27 dari 27 dibunuh**. Dua mutan audit yang semula hanya dibunuh tes LAMA (M05 `courseSubmissions`, M14) kini dibunuh juga oleh tes baru. M34 (`env(safe-area-inset-bottom)` kode mati karena layout admin tanpa `viewport-fit=cover`) dan M07 (otorisasi ulang di `PengelolaAkun`) tetap setara.
+
+### C.5 Usulan baru (bawaan paling konservatif dikerjakan)
+
+| # | Usulan | Bawaan | Cara membalik |
+|---|---|---|---|
+| S20 | Paginasi di halaman berkartu: gulirkan `<main>` ke awal daftar saat pindah halaman (`scrollIntoView` Livewire menargetkan `body`, bukan `<main>` yang menggulir di layout admin) | **Tidak** (tampilan paginasi dipakai seluruh situs, S19) | pilihan `scrollTo` Livewire diarahkan ke `main` atau pendengar kecil di layout admin |
+| S21 | Kontrol < 24 px yang tersisa di halaman yang disentuh L-16d tetapi di luar T15: Kurikulum (tautan "Lihat halaman program" 133x16, "Ubah Video perkenalan" 135x16, "Dipakai N soal" 154x20 per modul), Kelola Pertanyaan (Edit 25x20, Hapus 43x20 per soal), flyer Edit Kursus (22 px), Dasbor ("Lihat Semua" 99x20) | **Tidak** (di luar T15) | `max-lg:min-h-6` (atau `min-h-11` untuk Edit/Hapus soal) dan `max-lg:py-1.5` pada tautan itu |
+| S22 | Kurikulum: nama aksesibel Indonesia untuk tombol ikon pelajaran ("Pratinjau pelajaran: ...", kini `title` Inggris) dan tombol "Naikkan/Turunkan" 44 px sebagai pengganti seret bagi pengguna papan ketik/pembaca layar (handle seret hanya dapat dioperasikan dengan penunjuk) | **Tidak** (sudah demikian sebelum PR ini; PR ini hanya membuat tombolnya tampak di sentuh) | tambah `aria-label` dan dua tombol yang memanggil `updateLessonOrder` yang sama |
+| S1 | (tetap) kartu penuh untuk daftar Kursus | **Tidak**; kini ada tautan Kurikulum 44 px di kolom pertama | lihat B.8 |
+
+### C.6 Yang tidak dapat diverifikasi di sandbox (`unverified`)
+
+Sama dengan A.11 dan B.11 (Safari iOS, HP fisik, VoiceOver/TalkBack dan kendali suara nyata, papan ketik virtual, seret SortableJS nyata, `100dvh` dinamis, jaringan lambat, byte CDN asli). Label dalam nama diukur dengan nama aksesibel yang dihitung sendiri (aria-label vs teks tampak), bukan dengan kendali suara nyata.
+
+### C.7 Hasil suite penuh (sesudah tindak lanjut)
+
+Suite penuh (`php artisan test`, tanpa `--filter`, `env -i`, DB dan storage milik sendiri, kedua basis data BERSAMAAN pada DB dan storage berbeda) pada komit `095e8be` (kode, tes, dan build akhir; komit sesudahnya hanya dokumen, harness, dan bukti):
+
+| Basis data | Hasil | Durasi |
+|---|---|---|
+| MariaDB 10.11 (`lms_test_d16g`) | **7176 lulus, 0 gagal**, 79.588 asersi | 926 dtk |
+| MySQL 8.0.46 (`lms_test_d168g`, port 3307, replika CI) | **7176 lulus, 0 gagal**, 79.588 asersi | 1.071 dtk |
+
+Hitungan: dasar `498df0c` 6953 lulus + 79 (Bagian A) + 87 (Bagian B) + 57 (Bagian C) = **7176**. Tes lama tidak ada yang diubah, dilewati, atau dihapus (`git diff --name-status 498df0c...HEAD -- tests`: hanya `A`). `public/build`: build kedua dari `storage/framework/views` kosong tidak mengubah `git status public/build`. Diff 0 byte terhadap `498df0c` untuk `app`, `routes`, `database`, `config`, `composer.*`, `phpunit.xml`, `.github`, `vite.config.js`, `resources/js`, `resources/views/livewire/classroom`, dan `resources/views/layouts`.

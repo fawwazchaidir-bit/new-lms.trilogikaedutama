@@ -320,10 +320,13 @@ async function kelompokA(browser) {
             wadah.scrollLeft = Math.min(240, wadah.scrollWidth - wadah.clientWidth);
             await new Promise((r) => setTimeout(r, 200));
             const L = wadah.getBoundingClientRect().left;
-            return { pos, bisaGulir, scrollLeft: Math.round(wadah.scrollLeft), tdKiri: Math.round(td.getBoundingClientRect().left - L), thKiri: Math.round(th.getBoundingClientRect().left - L), lebarKolom: Math.round(td.getBoundingClientRect().width), lebarWadah: Math.round(wadah.clientWidth) };
+            // judul/nama/email di kolom pertama: tidak lagi diringkas jadi satu baris berelipsis (tinjauan F4); membungkus (dua baris) atau terbaca utuh
+            const tunggal = [...tabel.querySelectorAll('tbody tr td:first-child *')].filter((e) => { const c = getComputedStyle(e); return e.children.length === 0 && c.textOverflow === 'ellipsis' && c.whiteSpace === 'nowrap' && e.scrollWidth > e.clientWidth + 1; }).length;
+            return { pos, bisaGulir, scrollLeft: Math.round(wadah.scrollLeft), tdKiri: Math.round(td.getBoundingClientRect().left - L), thKiri: Math.round(th.getBoundingClientRect().left - L), lebarKolom: Math.round(td.getBoundingClientRect().width), lebarWadah: Math.round(wadah.clientWidth), tunggal };
         });
         if (r.tanpaData) { lewati(`A5 ${nama}`, 'tabel tanpa baris data'); await ctx.close(); continue; }
         check(`A5 ${nama} 360x640: td dan th kolom pertama sticky, tetap di tepi kiri setelah digulir ${r.scrollLeft} px, lebar kolom <= 60% wadah`, r.pos === 'sticky/sticky' && r.bisaGulir && r.scrollLeft > 0 && Math.abs(r.tdKiri) <= 2 && Math.abs(r.thKiri) <= 2 && r.lebarKolom <= r.lebarWadah * 0.6, JSON.stringify(r));
+        if (['Nilai', 'Kursus', 'Artikel Bantuan', 'Dasbor (kursus teratas)'].includes(nama)) check(`A5 ${nama} 360x640: judul/nama/email kolom pertama membungkus, bukan elipsis satu baris`, r.tunggal === 0, `elemen berelipsis satu baris: ${r.tunggal}`);
         await ctx.close();
         const d = await buka(browser, url, { w: 1440, h: 900, peran });
         const pd = await d.page.evaluate(() => { const t = [...document.querySelectorAll('main table')].find((x) => x.querySelector('tbody tr td:not([colspan])')); return getComputedStyle(t.querySelector('tbody tr td:first-child')).position; });
@@ -405,13 +408,30 @@ async function kelompokA(browser) {
         ['Kategori Bantuan: tambah', '/admin/help-center/categories', 'superadmin', 'button[wire\\:click="create()"]'],
         ['Artikel Bantuan: tambah', '/admin/help-center/articles', 'superadmin', 'button[wire\\:click="create()"]'],
     ];
+    MODAL.push(['Tugas Akhir (rute mandiri): nilai', `/admin/courses/${kid}/submissions`, 'instruktur', '[wire\\:click^="openGradingModal"]']);
+    {   // Kelola Pertanyaan (kuis pelajaran): URL ditemukan dari baris pelajaran di Kurikulum (pelajaran bertipe kuis); bila tidak ada, dilewati.
+        const { ctx, page } = await buka(browser, `/admin/courses/${kid}/curriculum`, { w: 1440, h: 900, peran: 'instruktur', jeda: 300 });
+        const ids = await page.evaluate(() => [...document.querySelectorAll('[data-lesson-id]')].map((e) => e.dataset.lessonId));
+        await ctx.close();
+        let urlSoal = null;
+        for (const id of ids) {
+            const k = await status(browser, `/admin/lessons/${id}/questions`, 'instruktur');
+            if (k === 200) { urlSoal = `/admin/lessons/${id}/questions`; break; }
+        }
+        if (urlSoal) {
+            MODAL.push(['Kelola Pertanyaan: soal', urlSoal, 'instruktur', 'button[wire\\:click="openModal"]']);
+            MODAL.push(['Kelola Pertanyaan: impor', urlSoal, 'instruktur', 'button[wire\\:click="openBulkModal"]']);
+        } else { lewati('A7 Kelola Pertanyaan', 'tidak ada pelajaran kuis yang dapat dibuka pada data uji'); }
+    }
     const UKUR_MODAL = () => {
         const tampak = [...document.querySelectorAll('.modal-hp')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
         const p = tampak[0]; if (!p) return null;
         const r = p.getBoundingClientRect(); const f = [...p.querySelectorAll('.modal-hp-foot')].concat([...document.querySelectorAll('.modal-hp-foot')]).find((e) => e.getBoundingClientRect().height > 0);
         const fr = f ? f.getBoundingClientRect() : null;
         return { n: tampak.length, kiri: Math.round(r.left), lebar: Math.round(r.width), atas: Math.round(r.top), bawah: Math.round(r.bottom), W: innerWidth, H: innerHeight, gulirY: p.scrollHeight > p.clientHeight + 1,
-            gulirX: p.scrollWidth > p.clientWidth + 1, pos: f ? getComputedStyle(f).position : null, fAtas: fr && Math.round(fr.top), fBawah: fr && Math.round(fr.bottom), docX: document.documentElement.scrollWidth > innerWidth };
+            gulirX: p.scrollWidth > p.clientWidth + 1, pos: f ? getComputedStyle(f).position : null, fAtas: fr && Math.round(fr.top), fBawah: fr && Math.round(fr.bottom), docX: document.documentElement.scrollWidth > innerWidth,
+            // tombol di bilah aksi (Simpan/Batal/Tutup): tinggi terkecil, harus >= 44 px (tinjauan: sebelumnya 36-40 px di Nilai Tugas, Ubah Status, Detail Transaksi, Kelola Pertanyaan)
+            tombolMin: f ? (() => { const t = [...f.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height).filter((x) => x > 0); return t.length ? Math.round(Math.min(...t) * 10) / 10 : null; })() : null };
     };
     for (const [w, h] of [[360, 640], [320, 568], [640, 360]]) {
         for (const [nama, url, peran, pembuka] of MODAL) {
@@ -427,7 +447,8 @@ async function kelompokA(browser) {
             const muat = m.atas >= -1 && m.bawah <= m.H + 1;
             const bilah = m.fBawah === null || (m.fAtas >= -1 && m.fBawah <= m.H + 1 && m.pos === 'sticky');
             const tanpaGulirX = !m.gulirX || /openQuestionModal/.test(pembuka);   // baris opsi soal diperbaiki di T15 (kelompok B)
-            check(`A7 ${nama} ${w}x${h}: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar`, selebar && muat && bilah && tanpaGulirX && !m.docX, JSON.stringify(m));
+            const tombol44 = m.tombolMin === null || m.tombolMin >= 43.5;
+            check(`A7 ${nama} ${w}x${h}: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px`, selebar && muat && bilah && tanpaGulirX && !m.docX && tombol44, JSON.stringify(m));
             await ctx.close();
         }
     }
@@ -526,11 +547,17 @@ const UKUR_KARTU = () => {
         tr: getComputedStyle(baris[0]).display, thead: getComputedStyle(tabel.querySelector('thead')).display, tabel: getComputedStyle(tabel).display,
         selDisembunyikan: baris.flatMap((r) => [...r.children]).filter((td) => getComputedStyle(td).display === 'none').length,
         kartuLebar: Math.round(baris[0].getBoundingClientRect().width), kartuKanan: Math.round(Math.max(...baris.map((r) => r.getBoundingClientRect().right))),
+        // tepi kanan ISI kartu (semua keturunan tampak): teks tanpa spasi yang tidak dipecah meluber keluar dari kartu tanpa melebarkan kartu itu sendiri
+        // (mutan M15: email 65 huruf tanpa break-all -> kanan teks 492 px di layar 360 px, `main.scrollWidth` 492 padahal kartu tetap 332 px)
+        isiKanan: Math.round(Math.max(...baris.flatMap((r) => [...r.querySelectorAll('*')]).filter(tampak).map((e) => e.getBoundingClientRect().right))),
+        mainSW: document.querySelector('main').scrollWidth,
         kontrol: kontrol.length,
         kecil: kontrol.filter((e) => { const b = e.getBoundingClientRect(); return b.width < 43.5 || b.height < 43.5; }).map(ukuran),
         luar: kontrol.filter((e) => { const b = e.getBoundingClientRect(); return b.right > W + 1 || b.left < -1; }).map(ukuran),
         dupId: (() => { const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return ids.length - new Set(ids).size; })(),
         dupKey: (() => { const k = [...document.querySelectorAll('[wire\\:key]')].map((e) => e.getAttribute('wire:key')); return k.length - new Set(k).size; })(),
+        // satu filter = satu isian (tidak ada tampilan kedua yang menggandakan kotak pencarian)
+        cari: [...document.querySelectorAll('main input[wire\\:model\\.live\\.debounce\\.300ms="search"]')].filter(tampak).length,
     };
 };
 
@@ -578,9 +605,9 @@ async function kelompokB(browser) {
                 const r = await page.evaluate(UKUR_KARTU);
                 if (!r) { lewati(`B1 ${nama} ${peran} ${w}x${h}`, 'tabel tanpa baris data pada data uji'); await ctx.close(); continue; }
                 const hp = w < 1024;
-                const ok = hp ? (r.tr === 'grid' && r.thead === 'none' && r.tabel === 'block' && r.selDisembunyikan === 0 && r.kartuKanan <= r.W + 1)
+                const ok = hp ? (r.tr === 'grid' && r.thead === 'none' && r.tabel === 'block' && r.selDisembunyikan === 0 && r.kartuKanan <= r.W + 1 && r.isiKanan <= r.W + 1 && r.mainSW <= r.W + 1)
                     : (r.tr === 'table-row' && r.thead === 'table-header-group' && r.tabel === 'table' && r.selDisembunyikan === 0);
-                check(`B1 ${nama} (${peran}) ${w}x${h}: ${hp ? 'kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar' : 'tabel (tr table-row, thead tampak, table table)'}; ${r.n} baris`, ok && r.dupId === 0 && r.dupKey === 0, JSON.stringify({ tr: r.tr, thead: r.thead, tabel: r.tabel, sembunyi: r.selDisembunyikan, kanan: r.kartuKanan, W: r.W, dupId: r.dupId, dupKey: r.dupKey }));
+                check(`B1 ${nama} (${peran}) ${w}x${h}: ${hp ? 'kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar' : 'tabel (tr table-row, thead tampak, table table)'}; ${r.n} baris; satu kotak pencarian`, ok && r.dupId === 0 && r.dupKey === 0 && r.cari === 1, JSON.stringify({ tr: r.tr, thead: r.thead, tabel: r.tabel, sembunyi: r.selDisembunyikan, kanan: r.kartuKanan, W: r.W, dupId: r.dupId, dupKey: r.dupKey, cari: r.cari }));
                 await ctx.close();
             }
         }
@@ -603,6 +630,26 @@ async function kelompokB(browser) {
         check(`B2 ${w}x${h}: ${n} halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0`, bermasalah.length === 0, bermasalah.join(' | '));
     }
     check('B2 tanpa galat JS pada halaman berkartu', galatBaru.length === 0, [...new Set(galatBaru)].slice(0, 4).join(' | '));
+
+    // ---------------------------------------------------------------- B2b nama dan email sangat panjang tanpa spasi
+    // Dua akun uji (id 52 dan 53 pada seed-l16d) beremail 65 huruf dan bernama 60+ huruf; mereka jatuh di halaman 2+ daftar Pengguna sehingga B2 (halaman pertama)
+    // tidak pernah mengukurnya (mutan M15: tanpa `max-lg:break-all` kartu meluber ke x=492 di layar 360). Dicari lewat kotak pencarian yang sama.
+    console.log('\n# B2b kartu dengan nama dan email sangat panjang tanpa spasi (dicari lewat kotak pencarian): di dalam layar, tanpa gulir mendatar');
+    for (const [w, h] of UKURAN_HP) {
+        const bermasalah = []; let n = 0;
+        for (const [nama, url] of [['Pengguna', '/admin/users'], ['Pendaftaran Manual', '/admin/enrollments'], ['Transaksi', '/admin/transactions']]) {
+            for (const kata of ['wulandari', 'abdurrahman']) {
+                const { ctx, page } = await buka(browser, url, { w, h, peran: 'superadmin', jeda: 400 });
+                await page.fill('main input[wire\\:model\\.live\\.debounce\\.300ms="search"]', kata);
+                await page.waitForTimeout(1200);
+                const r = await page.evaluate(UKUR_KARTU); const m = await page.evaluate(UKUR); n++;
+                if (!r || r.n < 1) bermasalah.push(`${nama} "${kata}": tidak ada baris data pada data uji`);
+                else if (r.kartuKanan > r.W + 1 || r.isiKanan > r.W + 1 || r.mainSW > r.W + 1 || m.docW > m.W || m.clip.length > 0 || r.luar.length > 0 || r.kecil.length > 0) bermasalah.push(`${nama} "${kata}": kanan=${r.kartuKanan}/${r.W} isiKanan=${r.isiKanan} mainSW=${r.mainSW} docW=${m.docW} clip=${m.clip.length} luar=${r.luar.length} kecil=${r.kecil.length}`);
+                await ctx.close();
+            }
+        }
+        check(`B2b ${w}x${h}: ${n} pencarian akun bernama/beremail sangat panjang: kartu di dalam layar, tanpa gulir mendatar, kontrol >= 44 px`, bermasalah.length === 0, bermasalah.join(' | '));
+    }
 
     // ---------------------------------------------------------------- B3 kontrol di kartu 44 px dan terjangkau tanpa menggulir mendatar
     console.log('\n# B3 setiap tombol/tautan di baris kartu >= 44 x 44 px dan di dalam layar (tanpa menggulir mendatar)');

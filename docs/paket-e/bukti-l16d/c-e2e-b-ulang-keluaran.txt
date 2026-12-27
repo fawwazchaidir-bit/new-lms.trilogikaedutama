@@ -1,0 +1,169 @@
+kursus uji B: instruktur pemilik = 1, instruktur lain = 2
+
+# B0 kewenangan per peran tidak berubah (kode respons rute halaman berkartu)
+LULUS  B0 36 kombinasi peran x rute berkartu memberi kode respons yang sama dengan sebelum perubahan
+
+# B1 kartu di bawah 1024 px (tr grid, thead disembunyikan) dan tabel dari 1024 px (tr table-row, thead tampak); tidak ada sel yang disembunyikan
+LULUS  B1 Transaksi (superadmin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 1024x768: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1142,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 1440x900: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 1024x768: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1142,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 1440x900: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 1024x768: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1163,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 1440x900: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 1024x768: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1119,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 1440x900: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":279,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":319,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":349,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":599,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 1024x768: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1191,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 1440x900: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":279,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":319,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":349,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":599,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 1024x768: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1191,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 1440x900: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 1024x768: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1351,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 1440x900: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 1024x768: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1351,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 1440x900: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 1024x768: tabel (tr table-row, thead tampak, table table); 14 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1090,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 1440x900: tabel (tr table-row, thead tampak, table table); 14 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 1024x768: tabel (tr table-row, thead tampak, table table); 14 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1090,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 1440x900: tabel (tr table-row, thead tampak, table table); 14 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+
+# B2 halaman berkartu: scrollWidth <= lebar, clip = 0, isian >= 16 px, tanpa galat JS baru (4 ukuran HP)
+LULUS  B2 320x568: 10 halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  B2 360x640: 10 halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  B2 390x844: 10 halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  B2 640x360: 10 halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  B2 tanpa galat JS pada halaman berkartu
+
+# B2b kartu dengan nama dan email sangat panjang tanpa spasi (dicari lewat kotak pencarian): di dalam layar, tanpa gulir mendatar
+LULUS  B2b 320x568: 6 pencarian akun bernama/beremail sangat panjang: kartu di dalam layar, tanpa gulir mendatar, kontrol >= 44 px
+LULUS  B2b 360x640: 6 pencarian akun bernama/beremail sangat panjang: kartu di dalam layar, tanpa gulir mendatar, kontrol >= 44 px
+LULUS  B2b 390x844: 6 pencarian akun bernama/beremail sangat panjang: kartu di dalam layar, tanpa gulir mendatar, kontrol >= 44 px
+LULUS  B2b 640x360: 6 pencarian akun bernama/beremail sangat panjang: kartu di dalam layar, tanpa gulir mendatar, kontrol >= 44 px
+
+# B3 setiap tombol/tautan di baris kartu >= 44 x 44 px dan di dalam layar (tanpa menggulir mendatar)
+LULUS  B3 Transaksi (superadmin) 320x568: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (superadmin) 360x640: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (superadmin) 390x844: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (superadmin) 640x360: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (admin) 320x568: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (admin) 360x640: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (admin) 390x844: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (admin) 640x360: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (superadmin) 320x568: 21 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (superadmin) 360x640: 21 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (superadmin) 390x844: 21 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (superadmin) 640x360: 21 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (admin) 320x568: 16 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (admin) 360x640: 16 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (admin) 390x844: 16 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (admin) 640x360: 16 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (superadmin) 320x568: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (superadmin) 360x640: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (superadmin) 390x844: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (superadmin) 640x360: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (admin) 320x568: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (admin) 360x640: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (admin) 390x844: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (admin) 640x360: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (instruktur) 320x568: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (instruktur) 360x640: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (instruktur) 390x844: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (instruktur) 640x360: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (admin) 320x568: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (admin) 360x640: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (admin) 390x844: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (admin) 640x360: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (instruktur) 320x568: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (instruktur) 360x640: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (instruktur) 390x844: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (instruktur) 640x360: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (superadmin) 320x568: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (superadmin) 360x640: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (superadmin) 390x844: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (superadmin) 640x360: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+  total kontrol baris diukur: 1052
+
+# B4 ketukan sentuh nyata pada aksi di kartu (360x640): modal terbuka selebar layar, konfirmasi hapus dibatalkan, tanpa mengubah data
+LULUS  B4 Transaksi: ketukan Detail membuka modal Detail Transaksi selebar layar   {"lebar":360,"W":360,"atas":0,"bawah":640,"H":640,"teks":"Detail Transaksi\nTRX-UJI1\nPending\n\nPEMBE"}
+LULUS  B4 Transaksi: modal Detail ditutup dengan Tutup
+LULUS  B4 Transaksi: ketukan Ubah status membuka modal Ubah Status   {"lebar":360,"W":360,"atas":123,"bawah":517,"H":640,"teks":"Ubah Status Transaksi\nStatus Baru\n⏳ Pend"}
+LULUS  B4 Transaksi: modal Ubah Status ditutup dengan Batal
+LULUS  B4 Transaksi: ketukan Hapus meminta konfirmasi (wire:confirm utuh) dan baris TIDAK terhapus saat dibatalkan   Yakin ingin menghapus transaksi TRX-UJI1?
+LULUS  B4 Transaksi: tombol Sinkron hanya ada pada transaksi pending (tidak diketuk: memanggil Midtrans)   sinkron=2
+LULUS  B4 Pengguna: ketukan Ubah membuka modal Ubah Akun selebar layar   {"lebar":360,"W":360,"atas":27,"bawah":613,"H":640,"teks":"Ubah Akun\nNama\nEmail\nPeran\nPeserta\nInstr"}
+LULUS  B4 Pengguna: modal ditutup dengan Batal
+LULUS  B4 Pengguna: ketukan Nonaktifkan meminta konfirmasi dan tidak mengubah akun saat dibatalkan   Nonaktifkan akun Admin Operasional? Akun tidak bisa masuk lagi dan sesinya diputus. Data, transaksi, sertifikat tetap utuh dan akun bisa diaktifkan kembali.
+LULUS  B4 Pendaftaran Manual: ketukan Ubah membuka editor akses SEBARIS (tepat satu isian, satu Simpan, satu Batal; tombol >= 44 px)   {"isian":1,"simpan":1,"batal":1,"tinggi":44}
+LULUS  B4 Pendaftaran Manual: Batal menutup editor tanpa menyimpan
+LULUS  B4 Pendaftaran Manual: ketukan Hapus meminta konfirmasi dan pendaftaran TIDAK terhapus saat dibatalkan   Yakin ingin menghapus enrollment Student 2 dari kursus Digital Marketing Fundamentals 2026?
+LULUS  B4 Tugas Harian: ketukan tombol nilai membuka modal penilaian selebar layar   {"lebar":360,"W":360,"atas":0,"bawah":640,"H":640,"teks":"Beri Nilai Tugas Harian\nMATERI TUGAS\nTug"}
+LULUS  B4 Tugas Harian: modal ditutup
+LULUS  B4 Tugas Akhir: ketukan tombol nilai membuka modal penilaian selebar layar   {"lebar":360,"W":360,"atas":0,"bawah":640,"H":640,"teks":"Beri Nilai Submission\n\nAdi Nugroho\n\npese"}
+LULUS  B4 Tugas Akhir: modal ditutup
+
+# B5 per peran: tombol superadmin hanya untuk superadmin; instruktur hanya melihat kiriman kursusnya; HTML penolakan tidak memuat data
+LULUS  B5 Pengguna: admin biasa TIDAK punya tombol Jadikan/Cabut superadmin di kartu mana pun; kartu diri sendiri bertanda "Anda" tanpa tombol   {"a":{"jadikan":0,"cabut":0,"baris":10},"dA":{"baris":3,"anda":1,"tombol":0}}
+LULUS  B5 Pengguna: superadmin punya tombol Jadikan superadmin (dengan label teks di HP); kartu diri sendiri bertanda "Anda" tanpa tombol   {"s":{"jadikan":1,"labelJadikan":1},"dS":{"baris":1,"anda":1,"tombol":0}}
+LULUS  B5 Pengguna: admin biasa tidak punya satu pun tombol pada kartu akun admin/superadmin   [0,0]
+LULUS  B5 Tugas Harian: instruktur pemilik melihat 10 siswa kursusnya dan 3 nama siswa kursus instruktur lain TIDAK ada di HTML (bukan sekadar disembunyikan CSS)   A=10 B=7 hanyaB=Citra Dewi Anggraini,Fajar Ramadhan
+LULUS  B5 peran tanpa hak mendapat 403 dan HTML penolakan tidak memuat data (email peserta, kode transaksi, baris kartu)
+
+# B6 T15: Post-Test dan Pre-Test: nol kontrol < 24 px, aksi per soal >= 44 px, modal soal tanpa gulir mendatar; desktop tidak berubah
+LULUS  B6 Post-Test (instruktur) di 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, clip = 0, isian >= 16 px
+LULUS  B6 Post-Test (superadmin) di 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, clip = 0, isian >= 16 px
+LULUS  B6 Post-Test 320x568: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":320,"W":320,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Post-Test 360x640: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":360,"W":360,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Post-Test 640x360: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":640,"W":640,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Post-Test 1440x900: tombol Edit per soal tetap kecil seperti semula (desktop tidak berubah; 20 px)   20
+LULUS  B6 Pre-Test (instruktur) di 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, clip = 0, isian >= 16 px
+LULUS  B6 Pre-Test (superadmin) di 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, clip = 0, isian >= 16 px
+LULUS  B6 Pre-Test 320x568: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":320,"W":320,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Pre-Test 360x640: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":360,"W":360,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Pre-Test 640x360: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":640,"W":640,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Pre-Test 1440x900: tombol Edit per soal tetap kecil seperti semula (desktop tidak berubah; 20 px)   20
+
+# B7 desktop (>= 1024 px) tidak berubah: halaman berkartu, Post/Pre-Test, dan modal (butuh BASE_SEBELUM pada DB dan storage yang SAMA)
+LEWAT  B7 selisih piksel desktop (kartu, Post/Pre-Test, modal)   (unverified: isi BASE_SEBELUM=http://127.0.0.1:<port> (server dasar 498df0c pada DB dan storage yang sama))
+
+# B8 kewenangan identik dengan sebelum perubahan: untuk tiap halaman berkartu x peran, kode respons, aksi Livewire, email, jumlah uang, dan id baris sama dengan server dasar (butuh BASE_SEBELUM)
+LEWAT  B8 kewenangan identik dengan sebelum (HTML per peran)   (unverified: isi BASE_SEBELUM=http://127.0.0.1:<port>)
+
+RINGKASAN: 143 lulus, 0 gagal, 2 dilewati (unverified)

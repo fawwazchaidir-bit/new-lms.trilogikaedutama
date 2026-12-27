@@ -1,0 +1,342 @@
+kursus uji: instruktur pemilik = 1, superadmin = 1
+
+# A0 kewenangan per peran tidak berubah (kode respons rute panel)
+LULUS  A0 17 kombinasi peran x rute memberi kode respons yang sama dengan sebelum perubahan
+
+# A1 T13: Pratinjau/Ubah/Hapus pelajaran tampak di layar sentuh, tetap hover di desktop
+LULUS  A1 instruktur 320x568: (hover: none) benar, 45 tombol aksi pelajaran semuanya opasitas 1, >= 44 px, di dalam layar   {"hoverNone":true,"baris":15,"tombol":45,"kurang1":0,"kecil":0,"diLuar":0}
+LULUS  A1 instruktur 360x640: (hover: none) benar, 45 tombol aksi pelajaran semuanya opasitas 1, >= 44 px, di dalam layar   {"hoverNone":true,"baris":15,"tombol":45,"kurang1":0,"kecil":0,"diLuar":0}
+LULUS  A1 instruktur 390x844: (hover: none) benar, 45 tombol aksi pelajaran semuanya opasitas 1, >= 44 px, di dalam layar   {"hoverNone":true,"baris":15,"tombol":45,"kurang1":0,"kecil":0,"diLuar":0}
+LULUS  A1 instruktur 640x360: (hover: none) benar, 45 tombol aksi pelajaran semuanya opasitas 1, >= 44 px, di dalam layar   {"hoverNone":true,"baris":15,"tombol":45,"kurang1":0,"kecil":0,"diLuar":0}
+LULUS  A1 superadmin 320x568: (hover: none) benar, 45 tombol aksi pelajaran semuanya opasitas 1, >= 44 px, di dalam layar   {"hoverNone":true,"baris":15,"tombol":45,"kurang1":0,"kecil":0,"diLuar":0}
+LULUS  A1 superadmin 360x640: (hover: none) benar, 45 tombol aksi pelajaran semuanya opasitas 1, >= 44 px, di dalam layar   {"hoverNone":true,"baris":15,"tombol":45,"kurang1":0,"kecil":0,"diLuar":0}
+LULUS  A1 superadmin 390x844: (hover: none) benar, 45 tombol aksi pelajaran semuanya opasitas 1, >= 44 px, di dalam layar   {"hoverNone":true,"baris":15,"tombol":45,"kurang1":0,"kecil":0,"diLuar":0}
+LULUS  A1 superadmin 640x360: (hover: none) benar, 45 tombol aksi pelajaran semuanya opasitas 1, >= 44 px, di dalam layar   {"hoverNone":true,"baris":15,"tombol":45,"kurang1":0,"kecil":0,"diLuar":0}
+LULUS  A1 Pratinjau: tautan ke kelas (Mode Preview) di tab baru   {"href":"http://127.0.0.1:8261/courses/full-stack-web-dev-react-node/learn/what-is-full-stack-development-1-mnrjx","target":"_blank"}
+LULUS  A1 Hapus pelajaran: ketukan sentuh memicu konfirmasi (wire:confirm utuh) dan pelajaran TIDAK terhapus saat dibatalkan   Hapus pelajaran ini? "What is Full Stack Development?" akan dihapus.
+LULUS  A1 Ubah pelajaran: ketukan sentuh membuka modal pelajaran
+LULUS  A1 instruktur 1440x900 (mouse): (hover: none) salah, tombol tersembunyi (opasitas 0) lalu tampak (1) saat baris di-hover   hoverNone=false sebelum=0 sesudah=1
+LULUS  A1 superadmin 1440x900 (mouse): (hover: none) salah, tombol tersembunyi (opasitas 0) lalu tampak (1) saat baris di-hover   hoverNone=false sebelum=0 sesudah=1
+
+# A2 T14: kepala halaman menumpuk di bawah lg dan baris dari lg
+LULUS  A2 Kurikulum 360x640: kepala flex-column dan tidak ada tombol melewati layar   {"dir":"column","clip":[]}
+LULUS  A2 Kurikulum 640x360: kepala flex-column dan tidak ada tombol melewati layar   {"dir":"column","clip":[]}
+LULUS  A2 Kurikulum 1024x768: kepala flex-row   {"dir":"row","clip":[]}
+LULUS  A2 Kurikulum 1440x900: kepala flex-row   {"dir":"row","clip":[]}
+LULUS  A2 Edit Kursus 360x640: kepala flex-column dan tidak ada tombol melewati layar   {"dir":"column","clip":[]}
+LULUS  A2 Edit Kursus 640x360: kepala flex-column dan tidak ada tombol melewati layar   {"dir":"column","clip":[]}
+LULUS  A2 Edit Kursus 1024x768: kepala flex-row   {"dir":"row","clip":[]}
+LULUS  A2 Edit Kursus 1440x900: kepala flex-row   {"dir":"row","clip":[]}
+LULUS  A2 Nilai Peserta 360x640: kepala flex-column dan tidak ada tombol melewati layar   {"dir":"column","clip":[]}
+LULUS  A2 Nilai Peserta 640x360: kepala flex-column dan tidak ada tombol melewati layar   {"dir":"column","clip":[]}
+LULUS  A2 Nilai Peserta 1024x768: kepala flex-row   {"dir":"row","clip":[]}
+LULUS  A2 Nilai Peserta 1440x900: kepala flex-row   {"dir":"row","clip":[]}
+
+# A3 T14: tab Edit Kursus dapat digulir, tab aktif tampak, desktop tidak menggulir
+LULUS  A3 Edit Kursus info 320x568: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":0,"nAktif":1,"aktif":"Course Info","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus info 360x640: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":0,"nAktif":1,"aktif":"Course Info","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus info 640x360: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":0,"nAktif":1,"aktif":"Course Info","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus ?tab=curriculum 320x568: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":63,"nAktif":1,"aktif":"Curriculum 3","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus ?tab=curriculum 360x640: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":43,"nAktif":1,"aktif":"Curriculum 3","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus ?tab=curriculum 640x360: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":0,"nAktif":1,"aktif":"Curriculum 3","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus ?tab=submissions 320x568: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":216,"nAktif":1,"aktif":"Tugas Akhir 14","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus ?tab=submissions 360x640: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":196,"nAktif":1,"aktif":"Tugas Akhir 14","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus ?tab=submissions 640x360: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":4,"nAktif":1,"aktif":"Tugas Akhir 14","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus ?tab=lesson-submissions 320x568: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":324,"nAktif":1,"aktif":"Tugas Harian 24","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus ?tab=lesson-submissions 360x640: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":284,"nAktif":1,"aktif":"Tugas Harian 24","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 Edit Kursus ?tab=lesson-submissions 640x360: nav bergulir, tepat satu aria-current, tab aktif tampak penuh, <main> tidak ikut tergulir   {"overflowX":"auto","bisaGulir":true,"scrollLeft":4,"nAktif":1,"aktif":"Tugas Harian 24","aktifTampak":true,"mainTop":0,"tautanMenyusut":0}
+LULUS  A3 ketukan sentuh pada tab "Tugas Harian" (di luar layar sebelum digulir) berpindah halaman   http://127.0.0.1:8261/admin/courses/1/edit?tab=lesson-submissions
+LULUS  A3 desktop 1440: nav tab tidak bergulir dan tanpa overflow (perilaku lama)   {"bisaGulir":false,"overflowX":"visible"}
+
+# A4 T14: tabel Nilai Peserta dapat digulir; Grade, Status, Aksi terjangkau
+LULUS  A4 Nilai 320x568: tabel di wadah overflow-x-auto, bisa digulir, Grade/Status/Aksi dan tombol Hitung Ulang masuk layar setelah digulir   {"bisaGulir":true,"overflowX":"auto","grade":true,"status":true,"aksi":true,"tombol":true}
+LULUS  A4 Nilai 360x640: tabel di wadah overflow-x-auto, bisa digulir, Grade/Status/Aksi dan tombol Hitung Ulang masuk layar setelah digulir   {"bisaGulir":true,"overflowX":"auto","grade":true,"status":true,"aksi":true,"tombol":true}
+LULUS  A4 Nilai 640x360: tabel di wadah overflow-x-auto, bisa digulir, Grade/Status/Aksi dan tombol Hitung Ulang masuk layar setelah digulir   {"bisaGulir":true,"overflowX":"auto","grade":true,"status":true,"aksi":true,"tombol":true}
+
+# A5 kolom pertama tabel panel menempel saat digulir (bawah lg); tidak menempel di desktop
+LULUS  A5 Nilai 360x640: td dan th kolom pertama sticky, tetap di tepi kiri setelah digulir 240 px, lebar kolom <= 60% wadah   {"pos":"sticky/sticky","bisaGulir":true,"scrollLeft":240,"tdKiri":0,"thKiri":0,"lebarKolom":163,"lebarWadah":302,"tunggal":0}
+LULUS  A5 Nilai 360x640: judul/nama/email kolom pertama membungkus, bukan elipsis satu baris   elemen berelipsis satu baris: 0
+LULUS  A5 Nilai 1440x900: kolom pertama TIDAK menempel (position static)   static
+LULUS  A5 Kursus 360x640: td dan th kolom pertama sticky, tetap di tepi kiri setelah digulir 240 px, lebar kolom <= 60% wadah   {"pos":"sticky/sticky","bisaGulir":true,"scrollLeft":240,"tdKiri":0,"thKiri":0,"lebarKolom":133,"lebarWadah":302,"tunggal":0}
+LULUS  A5 Kursus 360x640: judul/nama/email kolom pertama membungkus, bukan elipsis satu baris   elemen berelipsis satu baris: 0
+LULUS  A5 Kursus 1440x900: kolom pertama TIDAK menempel (position static)   static
+LULUS  A5 Promo 360x640: td dan th kolom pertama sticky, tetap di tepi kiri setelah digulir 240 px, lebar kolom <= 60% wadah   {"pos":"sticky/sticky","bisaGulir":true,"scrollLeft":240,"tdKiri":0,"thKiri":0,"lebarKolom":157,"lebarWadah":302,"tunggal":0}
+LULUS  A5 Promo 1440x900: kolom pertama TIDAK menempel (position static)   static
+LULUS  A5 Outbox FMS 360x640: td dan th kolom pertama sticky, tetap di tepi kiri setelah digulir 240 px, lebar kolom <= 60% wadah   {"pos":"sticky/sticky","bisaGulir":true,"scrollLeft":240,"tdKiri":0,"thKiri":0,"lebarKolom":96,"lebarWadah":302,"tunggal":0}
+LULUS  A5 Outbox FMS 1440x900: kolom pertama TIDAK menempel (position static)   static
+LULUS  A5 In-House 360x640: td dan th kolom pertama sticky, tetap di tepi kiri setelah digulir 240 px, lebar kolom <= 60% wadah   {"pos":"sticky/sticky","bisaGulir":true,"scrollLeft":240,"tdKiri":0,"thKiri":0,"lebarKolom":153,"lebarWadah":302,"tunggal":0}
+LULUS  A5 In-House 1440x900: kolom pertama TIDAK menempel (position static)   static
+LULUS  A5 Artikel Bantuan 360x640: td dan th kolom pertama sticky, tetap di tepi kiri setelah digulir 240 px, lebar kolom <= 60% wadah   {"pos":"sticky/sticky","bisaGulir":true,"scrollLeft":240,"tdKiri":0,"thKiri":0,"lebarKolom":142,"lebarWadah":302,"tunggal":0}
+LULUS  A5 Artikel Bantuan 360x640: judul/nama/email kolom pertama membungkus, bukan elipsis satu baris   elemen berelipsis satu baris: 0
+LULUS  A5 Artikel Bantuan 1440x900: kolom pertama TIDAK menempel (position static)   static
+LULUS  A5 Dasbor (kursus teratas) 360x640: td dan th kolom pertama sticky, tetap di tepi kiri setelah digulir 240 px, lebar kolom <= 60% wadah   {"pos":"sticky/sticky","bisaGulir":true,"scrollLeft":240,"tdKiri":0,"thKiri":0,"lebarKolom":168,"lebarWadah":302,"tunggal":0}
+LULUS  A5 Dasbor (kursus teratas) 360x640: judul/nama/email kolom pertama membungkus, bukan elipsis satu baris   elemen berelipsis satu baris: 0
+LULUS  A5 Dasbor (kursus teratas) 1440x900: kolom pertama TIDAK menempel (position static)   static
+
+# A6 SortableJS di Kurikulum (SortableJS ASLI dari berkas SORTABLE, bukan CDN dan bukan perangkat nyata)
+LULUS  A6 opsi Sortable terpasang: handle .drag-handle, delay 150, delayOnTouchOnly, touchStartThreshold 5   {"delay":150,"delayOnTouchOnly":true,"touchStartThreshold":5,"handle":".drag-handle"}
+LULUS  A6 handle seret >= 44 x 44 px di 360x640   44x44
+LULUS  A6 (A) geser langsung dari handle = menggulir halaman (>= 50 px) dan urutan TIDAK berubah   {"urutan":"1,2,3,4,110,111","delta":135}
+LULUS  A6 (C) geser dari badan baris = menggulir halaman dan urutan tidak berubah   {"urutan":"1,2,3,4,110,111","delta":135}
+LULUS  A6 (B) menahan 300 ms lalu menyeret dari handle MENGUBAH urutan   1,2,3,4,110,111 -> 2,1,3,4,110,111
+LULUS  A6 urutan awal dipulihkan   1,2,3,4,110,111
+LULUS  A6 desktop 1440 (mouse): handle tetap 32 px dan seret langsung mengubah urutan tanpa penundaan   1,2,3,4,110,111 -> 2,1,3,4,110,111, handle 32px
+LULUS  A6 tanpa galat JS pada Kurikulum dengan SortableJS tersedia
+
+# A7 modal: selebar layar, tidak lebih tinggi dari layar, isi menggulir di dalam, Simpan di dasar (tanpa menggulir); desktop tidak berubah
+LULUS  A7 Kurikulum: modul 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":121,"bawah":519,"W":360,"H":640,"gulirY":false,"gulirX":false,"pos":"sticky","fAtas":442,"fBawah":519,"docX":false,"tombolMin":44}
+LULUS  A7 Kurikulum: pelajaran 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Akhir: nilai 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Harian: nilai 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Post-Test: soal 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Post-Test: impor 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Pre-Test: soal 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Pre-Test: impor 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Pengguna: tambah 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":27,"bawah":613,"W":360,"H":640,"gulirY":false,"gulirX":false,"pos":"sticky","fAtas":477,"fBawah":613,"docX":false,"tombolMin":48}
+LULUS  A7 Transaksi: detail 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":555,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Transaksi: ubah status 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":123,"bawah":517,"W":360,"H":640,"gulirY":false,"gulirX":false,"pos":"sticky","fAtas":432,"fBawah":517,"docX":false,"tombolMin":44}
+LULUS  A7 Promo: buat 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Kursus: buat 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Kategori: tambah 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":115,"bawah":525,"W":360,"H":640,"gulirY":false,"gulirX":false,"pos":"sticky","fAtas":448,"fBawah":525,"docX":false,"tombolMin":44}
+LULUS  A7 Kategori Bantuan: tambah 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Artikel Bantuan: tambah 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Akhir (rute mandiri): nilai 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Kelola Pertanyaan: soal 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":29,"bawah":612,"W":360,"H":640,"gulirY":false,"gulirX":false,"pos":"sticky","fAtas":511,"fBawah":588,"docX":false,"tombolMin":44}
+LULUS  A7 Kelola Pertanyaan: impor 360x640: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":360,"atas":0,"bawah":640,"W":360,"H":640,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":563,"fBawah":640,"docX":false,"tombolMin":44}
+LULUS  A7 Kurikulum: modul 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":73,"bawah":495,"W":320,"H":568,"gulirY":false,"gulirX":false,"pos":"sticky","fAtas":394,"fBawah":495,"docX":false,"tombolMin":44}
+LULUS  A7 Kurikulum: pelajaran 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":467,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Akhir: nilai 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":491,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Harian: nilai 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":491,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Post-Test: soal 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":491,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Post-Test: impor 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":491,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Pre-Test: soal 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":491,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Pre-Test: impor 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":491,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Pengguna: tambah 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":432,"fBawah":568,"docX":false,"tombolMin":48}
+LULUS  A7 Transaksi: detail 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":483,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Transaksi: ubah status 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":87,"bawah":481,"W":320,"H":568,"gulirY":false,"gulirX":false,"pos":"sticky","fAtas":396,"fBawah":481,"docX":false,"tombolMin":44}
+LULUS  A7 Promo: buat 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":491,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Kursus: buat 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":467,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Kategori: tambah 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":67,"bawah":501,"W":320,"H":568,"gulirY":false,"gulirX":false,"pos":"sticky","fAtas":400,"fBawah":501,"docX":false,"tombolMin":44}
+LULUS  A7 Kategori Bantuan: tambah 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":467,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Artikel Bantuan: tambah 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":467,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Akhir (rute mandiri): nilai 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":491,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Kelola Pertanyaan: soal 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":482,"fBawah":559,"docX":false,"tombolMin":44}
+LULUS  A7 Kelola Pertanyaan: impor 320x568: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":320,"atas":0,"bawah":568,"W":320,"H":568,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":491,"fBawah":568,"docX":false,"tombolMin":44}
+LULUS  A7 Kurikulum: modul 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Kurikulum: pelajaran 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Akhir: nilai 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Harian: nilai 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Post-Test: soal 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Post-Test: impor 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Pre-Test: soal 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Pre-Test: impor 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Pengguna: tambah 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":288,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Transaksi: detail 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":275,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Transaksi: ubah status 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":275,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Promo: buat 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Kursus: buat 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Kategori: tambah 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Kategori Bantuan: tambah 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Artikel Bantuan: tambah 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Akhir (rute mandiri): nilai 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Kelola Pertanyaan: soal 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Kelola Pertanyaan: impor 640x360: panel selebar layar, tidak lebih tinggi dari layar, bilah aksi sticky dan terlihat tanpa menggulir, tanpa gulir mendatar, tombol bilah >= 44 px   {"n":1,"kiri":0,"lebar":640,"atas":0,"bawah":360,"W":640,"H":360,"gulirY":true,"gulirX":false,"pos":"sticky","fAtas":283,"fBawah":360,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Akhir: nilai 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":464,"lebar":512,"atas":132,"bawah":768,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":691,"fBawah":744,"docX":false,"tombolMin":36}
+LULUS  A7 Tugas Harian: nilai 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":432,"lebar":576,"atas":128,"bawah":772,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":691,"fBawah":748,"docX":false,"tombolMin":40}
+LULUS  A7 Post-Test: soal 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":464,"lebar":512,"atas":108,"bawah":792,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":715,"fBawah":768,"docX":false,"tombolMin":36}
+LULUS  A7 Post-Test: impor 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":272,"lebar":896,"atas":204,"bawah":696,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":623,"fBawah":676,"docX":false,"tombolMin":36}
+LULUS  A7 Pre-Test: soal 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":464,"lebar":512,"atas":147,"bawah":753,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":676,"fBawah":729,"docX":false,"tombolMin":36}
+LULUS  A7 Pre-Test: impor 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":272,"lebar":896,"atas":241,"bawah":659,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":586,"fBawah":639,"docX":false,"tombolMin":36}
+LULUS  A7 Pengguna: tambah 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":466,"lebar":512,"atas":192,"bawah":708,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":646,"fBawah":708,"docX":false,"tombolMin":38}
+LULUS  A7 Transaksi: detail 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":464,"lebar":512,"atas":97,"bawah":804,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":719,"fBawah":804,"docX":false,"tombolMin":36}
+LULUS  A7 Transaksi: ubah status 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":496,"lebar":448,"atas":253,"bawah":647,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":562,"fBawah":647,"docX":false,"tombolMin":36}
+LULUS  A7 Promo: buat 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":400,"lebar":640,"atas":45,"bawah":855,"W":1440,"H":900,"gulirY":true,"gulirX":false,"pos":"static","fAtas":1122,"fBawah":1199,"docX":false,"tombolMin":44}
+LULUS  A7 Kursus: buat 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":400,"lebar":640,"atas":45,"bawah":855,"W":1440,"H":900,"gulirY":true,"gulirX":false,"pos":"static","fAtas":1113,"fBawah":1190,"docX":false,"tombolMin":44}
+LULUS  A7 Kategori Bantuan: tambah 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":480,"lebar":480,"atas":127,"bawah":773,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":696,"fBawah":773,"docX":false,"tombolMin":44}
+LULUS  A7 Artikel Bantuan: tambah 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":360,"lebar":720,"atas":87,"bawah":813,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":736,"fBawah":813,"docX":false,"tombolMin":44}
+LULUS  A7 Tugas Akhir (rute mandiri): nilai 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":464,"lebar":512,"atas":132,"bawah":768,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":691,"fBawah":744,"docX":false,"tombolMin":36}
+LULUS  A7 Kelola Pertanyaan: soal 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":464,"lebar":512,"atas":189,"bawah":712,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":635,"fBawah":688,"docX":false,"tombolMin":36}
+LULUS  A7 Kelola Pertanyaan: impor 1440x900: desktop tidak berubah (panel TIDAK selebar layar, bilah aksi tidak sticky)   {"n":1,"kiri":272,"lebar":896,"atas":241,"bawah":659,"W":1440,"H":900,"gulirY":false,"gulirX":false,"pos":"static","fAtas":586,"fBawah":639,"docX":false,"tombolMin":36}
+
+# A8 audit halaman panel: scrollWidth <= lebar, clip = 0, isian >= 16 px, tanpa galat JS baru
+LULUS  A8 320x568: 22 halaman x peran: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  A8 360x640: 22 halaman x peran: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  A8 390x844: 22 halaman x peran: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  A8 640x360: 22 halaman x peran: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  A8 tanpa galat JS baru (selain "Sortable is not defined" bila CDN diblokir dan SORTABLE tidak diisi)
+
+# A9 desktop (>= 1024 px) tidak berubah: selisih piksel sebelum/sesudah (butuh BASE_SEBELUM pada DB dan storage yang SAMA)
+  RINGKASAN: 42 sama, 0 beda/hilang/baru, dari 42 berkas (toleransi per kanal = 8)
+LULUS  A9 desktop 1440/1280/1024: tangkapan layar sebelum dan sesudah sama (toleransi 8 tingkat per kanal, menyerap derau antialias)
+  tangkapan: /tmp/l16d-piksel-xrdyw9
+kursus uji B: instruktur pemilik = 1, instruktur lain = 2
+
+# B0 kewenangan per peran tidak berubah (kode respons rute halaman berkartu)
+LULUS  B0 36 kombinasi peran x rute berkartu memberi kode respons yang sama dengan sebelum perubahan
+
+# B1 kartu di bawah 1024 px (tr grid, thead disembunyikan) dan tabel dari 1024 px (tr table-row, thead tampak); tidak ada sel yang disembunyikan
+LULUS  B1 Transaksi (superadmin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 1024x768: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1142,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (superadmin) 1440x900: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 1024x768: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1142,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Transaksi (admin) 1440x900: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 1024x768: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1163,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (superadmin) 1440x900: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 1024x768: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1119,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pengguna (admin) 1440x900: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":279,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":319,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":349,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":599,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 1024x768: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1191,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (superadmin) 1440x900: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":279,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":319,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":349,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 15 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":599,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 1024x768: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1191,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Pendaftaran Manual (admin) 1440x900: tabel (tr table-row, thead tampak, table table); 15 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 1024x768: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1351,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (instruktur) 1440x900: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 10 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 1024x768: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1351,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Harian (admin) 1440x900: tabel (tr table-row, thead tampak, table table); 10 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 1024x768: tabel (tr table-row, thead tampak, table table); 14 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1090,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (instruktur) 1440x900: tabel (tr table-row, thead tampak, table table); 14 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 320x568: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":292,"W":320,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 360x640: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":332,"W":360,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 390x844: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":362,"W":390,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 640x360: kartu (tr grid, thead none, table block), semua sel tampak, di dalam layar; 14 baris; satu kotak pencarian   {"tr":"grid","thead":"none","tabel":"block","sembunyi":0,"kanan":612,"W":640,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 1024x768: tabel (tr table-row, thead tampak, table table); 14 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1090,"W":1024,"dupId":0,"dupKey":0,"cari":1}
+LULUS  B1 Tugas Akhir (superadmin) 1440x900: tabel (tr table-row, thead tampak, table table); 14 baris; satu kotak pencarian   {"tr":"table-row","thead":"table-header-group","tabel":"table","sembunyi":0,"kanan":1411,"W":1440,"dupId":0,"dupKey":0,"cari":1}
+
+# B2 halaman berkartu: scrollWidth <= lebar, clip = 0, isian >= 16 px, tanpa galat JS baru (4 ukuran HP)
+LULUS  B2 320x568: 10 halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  B2 360x640: 10 halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  B2 390x844: 10 halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  B2 640x360: 10 halaman x peran berkartu: status 200, scrollWidth <= lebar, clip = 0, isian < 16 px = 0
+LULUS  B2 tanpa galat JS pada halaman berkartu
+
+# B2b kartu dengan nama dan email sangat panjang tanpa spasi (dicari lewat kotak pencarian): di dalam layar, tanpa gulir mendatar
+LULUS  B2b 320x568: 6 pencarian akun bernama/beremail sangat panjang: kartu di dalam layar, tanpa gulir mendatar, kontrol >= 44 px
+LULUS  B2b 360x640: 6 pencarian akun bernama/beremail sangat panjang: kartu di dalam layar, tanpa gulir mendatar, kontrol >= 44 px
+LULUS  B2b 390x844: 6 pencarian akun bernama/beremail sangat panjang: kartu di dalam layar, tanpa gulir mendatar, kontrol >= 44 px
+LULUS  B2b 640x360: 6 pencarian akun bernama/beremail sangat panjang: kartu di dalam layar, tanpa gulir mendatar, kontrol >= 44 px
+
+# B3 setiap tombol/tautan di baris kartu >= 44 x 44 px dan di dalam layar (tanpa menggulir mendatar)
+LULUS  B3 Transaksi (superadmin) 320x568: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (superadmin) 360x640: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (superadmin) 390x844: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (superadmin) 640x360: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (admin) 320x568: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (admin) 360x640: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (admin) 390x844: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Transaksi (admin) 640x360: 35 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (superadmin) 320x568: 21 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (superadmin) 360x640: 21 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (superadmin) 390x844: 21 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (superadmin) 640x360: 21 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (admin) 320x568: 16 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (admin) 360x640: 16 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (admin) 390x844: 16 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pengguna (admin) 640x360: 16 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (superadmin) 320x568: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (superadmin) 360x640: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (superadmin) 390x844: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (superadmin) 640x360: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (admin) 320x568: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (admin) 360x640: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (admin) 390x844: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Pendaftaran Manual (admin) 640x360: 30 kontrol di 15 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (instruktur) 320x568: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (instruktur) 360x640: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (instruktur) 390x844: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (instruktur) 640x360: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (admin) 320x568: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (admin) 360x640: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (admin) 390x844: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Harian (admin) 640x360: 20 kontrol di 10 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (instruktur) 320x568: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (instruktur) 360x640: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (instruktur) 390x844: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (instruktur) 640x360: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (superadmin) 320x568: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (superadmin) 360x640: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (superadmin) 390x844: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+LULUS  B3 Tugas Akhir (superadmin) 640x360: 28 kontrol di 14 kartu, semuanya >= 44 px dan di dalam layar   {"kecil":[],"luar":[]}
+  total kontrol baris diukur: 1052
+
+# B4 ketukan sentuh nyata pada aksi di kartu (360x640): modal terbuka selebar layar, konfirmasi hapus dibatalkan, tanpa mengubah data
+LULUS  B4 Transaksi: ketukan Detail membuka modal Detail Transaksi selebar layar   {"lebar":360,"W":360,"atas":0,"bawah":640,"H":640,"teks":"Detail Transaksi\nTRX-UJI1\nPending\n\nPEMBE"}
+LULUS  B4 Transaksi: modal Detail ditutup dengan Tutup
+LULUS  B4 Transaksi: ketukan Ubah status membuka modal Ubah Status   {"lebar":360,"W":360,"atas":123,"bawah":517,"H":640,"teks":"Ubah Status Transaksi\nStatus Baru\n⏳ Pend"}
+LULUS  B4 Transaksi: modal Ubah Status ditutup dengan Batal
+LULUS  B4 Transaksi: ketukan Hapus meminta konfirmasi (wire:confirm utuh) dan baris TIDAK terhapus saat dibatalkan   Yakin ingin menghapus transaksi TRX-UJI1?
+LULUS  B4 Transaksi: tombol Sinkron hanya ada pada transaksi pending (tidak diketuk: memanggil Midtrans)   sinkron=2
+LULUS  B4 Pengguna: ketukan Ubah membuka modal Ubah Akun selebar layar   {"lebar":360,"W":360,"atas":27,"bawah":613,"H":640,"teks":"Ubah Akun\nNama\nEmail\nPeran\nPeserta\nInstr"}
+LULUS  B4 Pengguna: modal ditutup dengan Batal
+LULUS  B4 Pengguna: ketukan Nonaktifkan meminta konfirmasi dan tidak mengubah akun saat dibatalkan   Nonaktifkan akun Admin Operasional? Akun tidak bisa masuk lagi dan sesinya diputus. Data, transaksi, sertifikat tetap utuh dan akun bisa diaktifkan kembali.
+LULUS  B4 Pendaftaran Manual: ketukan Ubah membuka editor akses SEBARIS (tepat satu isian, satu Simpan, satu Batal; tombol >= 44 px)   {"isian":1,"simpan":1,"batal":1,"tinggi":44}
+LULUS  B4 Pendaftaran Manual: Batal menutup editor tanpa menyimpan
+LULUS  B4 Pendaftaran Manual: ketukan Hapus meminta konfirmasi dan pendaftaran TIDAK terhapus saat dibatalkan   Yakin ingin menghapus enrollment Student 2 dari kursus Digital Marketing Fundamentals 2026?
+LULUS  B4 Tugas Harian: ketukan tombol nilai membuka modal penilaian selebar layar   {"lebar":360,"W":360,"atas":0,"bawah":640,"H":640,"teks":"Beri Nilai Tugas Harian\nMATERI TUGAS\nTug"}
+LULUS  B4 Tugas Harian: modal ditutup
+LULUS  B4 Tugas Akhir: ketukan tombol nilai membuka modal penilaian selebar layar   {"lebar":360,"W":360,"atas":0,"bawah":640,"H":640,"teks":"Beri Nilai Submission\n\nAdi Nugroho\n\npese"}
+LULUS  B4 Tugas Akhir: modal ditutup
+
+# B5 per peran: tombol superadmin hanya untuk superadmin; instruktur hanya melihat kiriman kursusnya; HTML penolakan tidak memuat data
+LULUS  B5 Pengguna: admin biasa TIDAK punya tombol Jadikan/Cabut superadmin di kartu mana pun; kartu diri sendiri bertanda "Anda" tanpa tombol   {"a":{"jadikan":0,"cabut":0,"baris":10},"dA":{"baris":3,"anda":1,"tombol":0}}
+LULUS  B5 Pengguna: superadmin punya tombol Jadikan superadmin (dengan label teks di HP); kartu diri sendiri bertanda "Anda" tanpa tombol   {"s":{"jadikan":1,"labelJadikan":1},"dS":{"baris":1,"anda":1,"tombol":0}}
+LULUS  B5 Pengguna: admin biasa tidak punya satu pun tombol pada kartu akun admin/superadmin   [0,0]
+LULUS  B5 Tugas Harian: instruktur pemilik melihat 10 siswa kursusnya dan 3 nama siswa kursus instruktur lain TIDAK ada di HTML (bukan sekadar disembunyikan CSS)   A=10 B=7 hanyaB=Citra Dewi Anggraini,Fajar Ramadhan
+LULUS  B5 peran tanpa hak mendapat 403 dan HTML penolakan tidak memuat data (email peserta, kode transaksi, baris kartu)
+
+# B6 T15: Post-Test dan Pre-Test: nol kontrol < 24 px, aksi per soal >= 44 px, modal soal tanpa gulir mendatar; desktop tidak berubah
+LULUS  B6 Post-Test (instruktur) di 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, clip = 0, isian >= 16 px
+LULUS  B6 Post-Test (superadmin) di 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, clip = 0, isian >= 16 px
+LULUS  B6 Post-Test 320x568: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":320,"W":320,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Post-Test 360x640: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":360,"W":360,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Post-Test 640x360: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":640,"W":640,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Post-Test 1440x900: tombol Edit per soal tetap kecil seperti semula (desktop tidak berubah; 20 px)   20
+LULUS  B6 Pre-Test (instruktur) di 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, clip = 0, isian >= 16 px
+LULUS  B6 Pre-Test (superadmin) di 4 ukuran HP: kontrol < 24 px = 0, tombol Edit/Hapus/Arsipkan/Pulihkan per soal >= 44 px, tanpa gulir mendatar, clip = 0, isian >= 16 px
+LULUS  B6 Pre-Test 320x568: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":320,"W":320,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Pre-Test 360x640: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":360,"W":360,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Pre-Test 640x360: modal Tambah Soal selebar layar tanpa gulir mendatar, bulatan huruf bulat (tidak gepeng) dan 44 px   {"lebar":640,"W":640,"gulirX":false,"docX":false,"bulat":["44x44"]}
+LULUS  B6 Pre-Test 1440x900: tombol Edit per soal tetap kecil seperti semula (desktop tidak berubah; 20 px)   20
+
+# B7 desktop (>= 1024 px) tidak berubah: halaman berkartu, Post/Pre-Test, dan modal (butuh BASE_SEBELUM pada DB dan storage yang SAMA)
+  RINGKASAN: 78 sama, 0 beda/hilang/baru, dari 78 berkas (toleransi per kanal = 8)
+LULUS  B7 desktop 1440/1280/1024: 78 tangkapan (halaman berkartu, Post/Pre-Test, 12 modal) sebelum dan sesudah sama (toleransi 8 tingkat per kanal)
+  tangkapan: /tmp/l16d-piksel-b-sxtRRU
+
+# B8 kewenangan identik dengan sebelum perubahan: untuk tiap halaman berkartu x peran, kode respons, aksi Livewire, email, jumlah uang, dan id baris sama dengan server dasar (butuh BASE_SEBELUM)
+LULUS  B8 48 kombinasi halaman x peran (21 dengan isi): kode respons, aksi Livewire, email, jumlah uang, dan id baris IDENTIK dengan server dasar
+
+RINGKASAN: 293 lulus, 0 gagal
