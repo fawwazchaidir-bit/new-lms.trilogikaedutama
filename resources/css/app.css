@@ -415,8 +415,10 @@ section {
     /* Video tidak lebih tinggi dari layar. Rasio 16:9 dijaga lewat LEBAR (max-height pada elemen ber-aspect-ratio yang lebarnya tetap
        100% akan merusak rasio), dan video di tengah. */
     body .kelas-video {
+        width: min(100%, calc(100vh * 16 / 9));
         width: min(100%, calc(100dvh * 16 / 9));
         max-width: none;
+        max-height: 100vh;
         max-height: 100dvh;
         margin-left: auto;
         margin-right: auto;

@@ -679,7 +679,7 @@
                                     <!-- Custom Controls -->
                                     <div
                                         class="pdf-bar touch-manipulation bg-white border-t border-gray-200 px-2 sm:px-4 py-1 sm:py-3 flex items-center justify-between gap-1 sm:gap-2 max-lg:sticky max-lg:bottom-[var(--pdf-bawah,65px)] max-lg:z-10 lg:absolute lg:bottom-0 lg:left-0 lg:right-0">
-                                        <button @click="previousPage()" :disabled="currentPage <= 1"
+                                        <button @click="previousPage()" :disabled="currentPage <= 1" aria-label="Halaman sebelumnya"
                                             class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-lg:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -740,7 +740,7 @@
                                             </svg>
                                         </button>
 
-                                        <button @click="nextPage()" :disabled="currentPage >= totalPages"
+                                        <button @click="nextPage()" :disabled="currentPage >= totalPages" aria-label="Halaman berikutnya"
                                             class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-lg:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
                                             <span class="max-sm:sr-only">Next</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
