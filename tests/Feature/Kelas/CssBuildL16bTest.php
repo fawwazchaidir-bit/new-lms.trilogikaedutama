@@ -70,7 +70,9 @@ class CssBuildL16bTest extends TestCase
         foreach ([
             'max-lg:min-h-[44px]', 'max-lg:min-h-[48px]', 'max-lg:inline-flex', 'max-lg:items-center', 'max-lg:px-2',
             'lg:prose-lg', 'disabled:opacity-50', 'disabled:cursor-not-allowed',
-            'min-h-[44px]', 'h-16', 'w-16', 'object-cover', 'transition-[width]', 'duration-150', 'text-emerald-600', 'bg-indigo-600', 'text-red-600',
+            'min-h-[44px]', 'h-16', 'w-16', 'object-cover', 'transition-[width]', 'duration-150', 'text-emerald-700', 'bg-indigo-600', 'text-red-600',
+            // Temuan peninjau: tombol bar PDF 44 px di tablet potret, cincin fokus zona unggah, teks bantu berkontras cukup di HP (dan tetap terbaca di mode gelap).
+            'max-lg:min-w-[44px]', 'max-lg:flex', 'max-lg:justify-center', 'focus-within:ring-2', 'focus-within:ring-indigo-500', 'max-lg:text-gray-600', 'max-lg:dark:text-gray-400',
         ] as $token) {
             $this->assertTrue($this->ada($css, $token), "`{$token}` tidak ada di CSS build: jalankan npm run build dan commit public/build.");
         }
@@ -82,10 +84,15 @@ class CssBuildL16bTest extends TestCase
 
         // Pembungkus tabel: menggulir di HP, tidak membentuk kotak dari lg (desktop 0 piksel beda).
         $this->assertStringContainsString('.tabel-gulir{max-width:100%;overflow-x:auto}', $css);
-        $this->assertStringContainsString('@media(min-width:1024px){.tabel-gulir{display:contents}}', $css);
+        $this->assertStringContainsString('@media(min-width:1024px){.tabel-gulir{display:contents}', $css);
+        // Margin tabel yang dulu diatur selektor struktur typography (h2/h3/h4/hr di depan, anak pertama/terakhir artikel) dikembalikan dari lg.
+        $this->assertStringContainsString('.materi-teks :is(h2,h3,h4,hr)+.tabel-gulir>table{margin-top:0}', $css);
+        $this->assertStringContainsString('.materi-teks>.tabel-gulir:first-child>table{margin-top:0}', $css);
+        $this->assertStringContainsString('.materi-teks>.tabel-gulir:last-child>table{margin-bottom:0}', $css);
+        $this->assertStringContainsString('.materi-teks>.tabel-gulir:last-child>table{margin-bottom:0}}@media(max-width:1023.98px)', $css, 'Aturan margin tabel hanya di blok lg dan tidak bocor ke HP.');
 
-        // Tautan dan teks panjang dipatahkan hanya di bawah lg; sel tabel (td/th) tidak termasuk; blok kode/gambar/iframe max-width 100%.
-        $this->assertSame(1, preg_match('/@media\(max-width:1023\.98px\)\{\.materi-teks :is\((?<teks>[^)]*)\)\{overflow-wrap:anywhere\}\.materi-teks :is\((?<blok>[^)]*)\)\{max-width:100%\}\}/', $css, $m), 'Aturan HP materi teks tidak ditemukan di CSS build.');
+        // Tautan dan teks panjang dipatahkan hanya di bawah lg; sel tabel (td/th) kembali `normal` (overflow-wrap diwarisi); blok kode/gambar/iframe max-width 100%.
+        $this->assertSame(1, preg_match('/@media\(max-width:1023\.98px\)\{\.materi-teks :is\((?<teks>[^)]*)\)\{overflow-wrap:anywhere\}\.materi-teks :is\(td,th\)\{overflow-wrap:normal\}\.materi-teks :is\((?<blok>[^)]*)\)\{max-width:100%\}\}/', $css, $m), 'Aturan HP materi teks tidak ditemukan di CSS build.');
         $teks = explode(',', $m['teks']);
         foreach (['p', 'li', 'a', 'blockquote'] as $tag) {
             $this->assertContains($tag, $teks);
@@ -96,6 +103,18 @@ class CssBuildL16bTest extends TestCase
         foreach (['pre', 'img', 'iframe', 'video', 'figure'] as $tag) {
             $this->assertContains($tag, explode(',', $m['blok']));
         }
+    }
+
+    public function test_urutan_css_zoom_36_px_di_bawah_sm_mengalahkan_44_px_di_bawah_lg(): void
+    {
+        // Tombol zoom: 44 px di bawah lg (tablet potret) tetapi 36 px di bawah sm (lima kontrol harus muat di 320 px). Keduanya aturan max-*: yang
+        // terbit LEBIH AKHIR menang, jadi `max-sm` harus tampil sesudah `max-lg` di CSS hasil build.
+        $css = $this->css();
+        $lg = strpos($css, '.max-lg\\:min-w-\\[44px\\]');
+        $sm = strpos($css, '.max-sm\\:min-w-\\[36px\\]');
+        $this->assertNotFalse($lg);
+        $this->assertNotFalse($sm);
+        $this->assertGreaterThan($lg, $sm, 'max-sm:min-w-[36px] harus terbit sesudah max-lg:min-w-[44px].');
     }
 
     public function test_blok_hp_miring_l16a_tetap_blok_media_landscape_terakhir_dan_blok_l16b_tidak_menimpanya(): void
