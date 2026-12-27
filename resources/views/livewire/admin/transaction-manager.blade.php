@@ -29,7 +29,20 @@
     <div class="mb-6">
         <h1 class="text-base font-bold text-gray-900">Manajemen Pembayaran</h1>
         <p class="text-sm text-gray-500 mt-1">Pantau dan kelola semua transaksi pembayaran</p>
+        {{-- L-17: kapan notifikasi Midtrans untuk transaksi LMS terakhir sampai (teks utuh dibangun di MidtransWebhookHealth) --}}
+        @if ($webhookHealth !== null)
+            <p class="text-xs text-gray-500 mt-1" data-webhook-terakhir>{{ $webhookHealth['teks'] }}</p>
+        @endif
     </div>
+
+    {{-- L-17: belum pernah ada notifikasi (atau lebih dari 7 hari padahal ada yang lunas sesudahnya) = webhook kemungkinan mati --}}
+    @if ($webhookHealth !== null && $webhookHealth['warn'])
+        <div class="mb-4 p-4 bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-xl text-sm flex items-start gap-2" data-webhook-peringatan>
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+            {{-- min-w-0 break-words: URL callback panjang tanpa spasi tidak boleh melebarkan <span> melewati kotak (terpotong di ponsel 390 dan 360 px) --}}
+            <span class="min-w-0 break-words">{{ \App\Support\MidtransWebhookHealth::TEKS_PERINGATAN }}</span>
+        </div>
+    @endif
 
     {{-- Peringatan transaksi perlu tinjauan (D3): uang mungkin sudah masuk, admin harus memutuskan --}}
     @if($stats['needs_review'] > 0)

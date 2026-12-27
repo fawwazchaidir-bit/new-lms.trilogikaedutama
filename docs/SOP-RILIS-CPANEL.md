@@ -211,6 +211,11 @@ curl -s https://<domain-lms>/version.txt              # harus <VERSI>
 - **±7 hari kemudian:** unduh lalu hapus `~/backup-db-pra-*`, `~/backup-pra-*`, `~/env-lms-asli-*`, dan `~/rilis-*` (cadangan memuat data pribadi
   peserta dan salinan `.env`).
 - Hasil Paket D yang masih menunggu keputusan pemilik (antrean email, `schedule:run`) tidak diubah oleh rilis; lihat dokumen pemilik di bagian 9.
+- **Rilis L-17 (notifikasi Midtrans, tanpa migrasi):** sesudah kode terpasang, ikuti daftar periksa di `docs/ops/MIDTRANS-DASHBOARD.md` bagian 6
+  (dua alamat di Payment notification URL dan **Test notification URL** hijau untuk alamat LMS, rekonsiliasi dicoba sekali tanpa `--execute`, lalu baris cron
+  `docs/ops/CRON-CPANEL.md` bagian 14, `RECONCILE_NOTIFY_EMAIL`). **Sebelum** merilis, jalankan dua kueri SELECT di bagian 7 dokumen itu. Setelah
+  `optimize:clear`, kotak kuning "LMS belum menerima notifikasi Midtrans" di Admin → Pembayaran wajar sampai notifikasi LMS pertama masuk; indikatornya
+  berkas di `storage/app/private/midtrans/`, jadi **tidak** hilang oleh `optimize:clear` pada rilis berikutnya.
 
 ## 9. Rollback manual dan dokumen terkait
 

@@ -20,7 +20,7 @@ validasi sertifikat ada di `b-angka.md`; keluaran harness Chromium di `e2e-kelua
 (a) Putaran pertama menemukan `clip` 66 -> 79 di 320 px: isian 16 px lebih lebar secara intrinsik dan mendorong formulir admin (Edit Kursus tab Program, Post-Test) melewati tepi kanan. Dibetulkan sesudah tinjauan (reset `fieldset { min-width: 0 }` di bawah lg, `grid-cols-1`, `min-w-0`/`max-w-full` pada dua kontrol): kini 52, di BAWAH keadaan sebelum L-16c (66), dan isian yang melewati layar di 320 dan 360 px = 0. Penataan ulang halaman admin selebihnya tetap milik L-16d.
 (b) `Sortable is not defined` di Kurikulum admin: CDN diblokir di sandbox; sama dengan sebelum.
 (c) Sebelumnya 567: lonceng notifikasi melebar 40 -> 44 px di desktop (padding tanpa awalan breakpoint, menggeser lencana 2 px bila ada notifikasi belum dibaca). Dikembalikan ke 40 px di desktop; 44 px hanya di bawah lg.
-`noname` sisa 16 di 360x640: kerangka kelas (10, L-16a) dan enam tautan di `<details>` tertutup (positif palsu harness: `innerText` kosong karena `content-visibility`). `<44` turun terutama karena hamburger, lonceng, dan CTA 44 px; sisanya ikon sosial/logo 40 px (di atas minimum 24 px), tombol "Menu akun" 32 px (usul S21) dan kolom isian 38-42 px (bukan aksi).
+`noname` sisa 16 di 360x640: kerangka kelas (10, L-16a), empat tautan di `<details>` tertutup (positif palsu harness: `innerText` kosong karena `content-visibility`), dan dua tombol ikon Previous/Next viewer PDF di bawah `sm` yang nyata tanpa `aria-label` (milik L-16b, usul S31). `<44` turun terutama karena hamburger, lonceng, dan CTA 44 px; sisanya ikon sosial/logo 40 px (di atas minimum 24 px), tombol "Menu akun" 32 px (usul S21) dan kolom isian 38-42 px (bukan aksi).
 
 ## Butir 1: tinggi layar dan preloader
 

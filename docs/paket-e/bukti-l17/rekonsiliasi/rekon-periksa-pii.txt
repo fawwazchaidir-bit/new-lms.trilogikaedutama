@@ -1,0 +1,16 @@
+# Pemeriksaan data pribadi pada keluaran rekonsiliasi --ringkas (fixture 11 transaksi; 15 pengguna uji)
+# Dicari: 15 nama, 15 alamat email, kata "user_id", 8 nilai nominal transaksi (1000000, 405000, 450000, 500000, 630000, 700000, 850000, 950000), kata "Rp"
+b-exec                   stdout (baris ringkas)                           148 karakter  -> LULUS (0 temuan)
+b-exec                   log midtrans.reconcile.*                         470 karakter  -> LULUS (0 temuan)
+b-exec                   email peringatan (hanya yang dari rekonsiliasi)  1164 karakter  -> LULUS (0 temuan)
+c3-setelah-cache-clear   stdout (baris ringkas)                           148 karakter  -> LULUS (0 temuan)
+c3-setelah-cache-clear   log midtrans.reconcile.*                         319 karakter  -> LULUS (0 temuan)
+c3-setelah-cache-clear   email peringatan (hanya yang dari rekonsiliasi)  1012 karakter  -> LULUS (0 temuan)
+h2-limit-cron            stdout (baris ringkas)                           160 karakter  -> LULUS (0 temuan)
+h2-limit-cron            log midtrans.reconcile.*                         294 karakter  -> LULUS (0 temuan)
+h2-limit-cron            email peringatan (hanya yang dari rekonsiliasi)  1124 karakter  -> LULUS (0 temuan)
+d3-tanpa-penerima        stdout (baris ringkas)                           148 karakter  -> LULUS (0 temuan)
+d3-tanpa-penerima        log midtrans.reconcile.*                         470 karakter  -> LULUS (0 temuan)
+d3-tanpa-penerima        email peringatan (hanya yang dari rekonsiliasi)     0 karakter  -> LULUS (0 temuan)
+# 12 bagian diperiksa, 0 temuan.
+# Kontrol positif (pemeriksa harus bisa menemukan data pribadi bila ada): pada log mentah yang juga memuat email jalur lunas D3 (kuitansi dan sambutan ke pembeli, BUKAN peringatan rekonsiliasi) ditemukan 3 nama/alamat uji, mis. "Student 1".
