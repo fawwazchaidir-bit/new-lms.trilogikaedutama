@@ -9,7 +9,9 @@
  *   1. materi teks lebar: tabel 12 kolom, dua tautan sangat panjang, kata panjang tanpa spasi, blok kode lebar, gambar 1600x500, iframe (dibuang
  *      RichText saat tampil), contoh kode berisi teks "<table>" dan "<pre>" (tidak boleh dibungkus), daftar, kutipan; dan
  *   2. tugas harian (soal PDF),
- * lalu sembilan peserta dengan progres dan pengumpulan yang pas (kunci -> keadaan awal):
+ * lalu sebuah kursus kedua `kursus-uji-l16b-struktur` (satu materi teks berisi tabel yang bersebelahan dengan h2/h3/h4/hr, tabel pertama dan terakhir
+ * artikel, serta tabel di dalam blockquote dan butir daftar: struktur yang menguji margin desktop dan sel yang mewarisi `overflow-wrap`), dan
+ * sembilan peserta dengan progres dan pengumpulan yang pas (kunci -> keadaan awal):
  *   teks (membuka pelajaran 1) | tugas (tugas harian kosong) | tugas-pending | tugas-graded | akhir (Tugas Akhir kosong) | akhir-pending | akhir-graded
  * Pelajaran dikunci berurutan, jadi tiap peserta dibuat berprogres pas. Kata sandi semua akun = SANDI_UJI (tidak ditulis di berkas mana pun).
  * MENJALANKAN ULANG skrip ini MENGEMBALIKAN semua peserta uji ke keadaan awal (menghapus pengumpulan, progres, dan berkas hasil uji lalu membuat ulang);
@@ -147,6 +149,38 @@ foreach ([
     $L[$urut] = Lesson::updateOrCreate(['slug' => $slug], ['module_id' => $modul->id, 'title' => $judul, 'type' => $tipe, 'content' => $isi, 'duration' => 5, 'order' => $urut]);
 }
 
+// --- Kursus kedua: struktur HTML di sekitar tabel (margin desktop dan pewarisan overflow-wrap di HP) ---
+$sel = fn (string $isi, int $kolom) => '<tr>'.implode('', array_map(fn ($i) => "<td>$isi kolom $i dengan isi cukup panjang</td>", range(1, $kolom))).'</tr>';
+$tabel = fn (string $nama, int $kolom = 3) => '<table><thead><tr>'.implode('', array_map(fn ($i) => "<th>$nama $i</th>", range(1, $kolom))).'</tr></thead><tbody>'.$sel($nama, $kolom).$sel($nama, $kolom).'</tbody></table>';
+$struktur = $tabel('Tabel pertama artikel')
+    .'<p>Paragraf pemisah.</p>'.$tabel('Sesudah paragraf')
+    .'<h2>Judul h2</h2>'.$tabel('Sesudah h2')
+    .'<h3>Judul h3</h3>'.$tabel('Sesudah h3')
+    .'<h4>Judul h4</h4>'.$tabel('Sesudah h4')
+    .'<hr>'.$tabel('Sesudah hr')
+    .'<blockquote>'.$tabel('Dalam blockquote', 8).'</blockquote>'
+    .'<ul><li>'.$tabel('Dalam butir daftar', 8).'</li></ul>'
+    .'<p>Paragraf penutup sebelum tabel terakhir.</p>'.$tabel('Tabel terakhir artikel');
+$course2 = Course::where('slug', 'kursus-uji-l16b-struktur')->first() ?? new Course;
+$course2->forceFill([
+    'category_id' => (int) (DB::table('categories')->value('id') ?? 1),
+    'instructor_id' => $instruktur?->id ?? 2,
+    'title' => 'Kursus Uji L-16b Struktur',
+    'slug' => 'kursus-uji-l16b-struktur',
+    'description' => 'Kursus uji untuk struktur tabel pada materi teks.',
+    'price' => 0,
+    'status' => 'published',
+    'submission_enabled' => false,
+])->save();
+$modul2 = CourseModule::firstOrCreate(['course_id' => $course2->id, 'title' => 'Modul Uji Struktur'], ['order' => 1]);
+$pelajaranStruktur = Lesson::updateOrCreate(['slug' => 'uji-b16-struktur-tabel'], ['module_id' => $modul2->id, 'title' => 'Struktur Tabel (uji)', 'type' => 'text', 'content' => $struktur, 'duration' => 5, 'order' => 1]);
+$uStruktur = User::where('email', 'uji-b16-struktur@trilogika.id')->first() ?? new User;
+$uStruktur->forceFill(['name' => 'Peserta Uji Struktur', 'email' => 'uji-b16-struktur@trilogika.id', 'password' => $sandi, 'email_verified_at' => now()])->save();
+if (! $uStruktur->hasRole('student')) {
+    $uStruktur->assignRole('student');
+}
+Enrollment::updateOrCreate(['user_id' => $uStruktur->id, 'course_id' => $course2->id], ['status' => 'active', 'enrolled_at' => '2026-12-01 08:00:00', 'expires_at' => null]);
+
 // --- Bersihkan hasil uji sebelumnya (hanya milik kursus uji dan folder pengumpulan harian) ---
 foreach ($local->allFiles('lesson_submissions') as $f) {
     $local->delete($f);
@@ -220,6 +254,7 @@ $halaman = [
     'akhir' => ['siapa' => $akun['akhir'], 'path' => $dasar.'final-assignment', 'ket' => 'Tugas Akhir kosong'],
     'akhir_pending' => ['siapa' => $akun['akhir-pending'], 'path' => $dasar.'final-assignment', 'ket' => 'Tugas Akhir menunggu nilai'],
     'akhir_graded' => ['siapa' => $akun['akhir-graded'], 'path' => $dasar.'final-assignment', 'ket' => 'Tugas Akhir dinilai'],
+    'teks_struktur' => ['siapa' => 'uji-b16-struktur@trilogika.id', 'path' => '/courses/'.$course2->slug.'/learn/'.$pelajaranStruktur->slug, 'ket' => 'materi teks: struktur di sekitar tabel'],
     // Halaman instruktur (kewenangan unduh foto): pemilik, instruktur lain, admin.
     'owner_tugas' => ['siapa' => $instruktur?->email, 'path' => "/admin/courses/{$course->id}/edit?tab=lesson-submissions", 'ket' => 'tugas masuk (pemilik)'],
     'owner_akhir' => ['siapa' => $instruktur?->email, 'path' => "/admin/courses/{$course->id}/submissions", 'ket' => 'Tugas Akhir masuk (pemilik)'],
@@ -230,4 +265,4 @@ file_put_contents($urlsOut, json_encode([
     'pelajaran' => ['teks' => $L[1]->slug, 'tugas' => $L[2]->slug, 'id_tugas' => $L[2]->id],
     'akun' => $akun + ['owner' => $instruktur?->email, 'other' => $lain?->email],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
-echo "Kursus {$course->slug} (id {$course->id}), 2 pelajaran, ".count($akun)." peserta; pemilik {$instruktur?->email}, instruktur lain {$lain?->email}\nAlamat halaman: $urlsOut\n";
+echo "Kursus {$course->slug} (id {$course->id}), 2 pelajaran, kursus {$course2->slug}, ".count($akun)." peserta; pemilik {$instruktur?->email}, instruktur lain {$lain?->email}\nAlamat halaman: $urlsOut\n";

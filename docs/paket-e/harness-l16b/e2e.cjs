@@ -10,6 +10,8 @@
 //               menggulir, tabel menggulir DI DALAM div.tabel-gulir (dapat difokus dan berlabel, geser jari menggulirkannya tanpa menggeser halaman),
 //               tautan dan kata panjang tidak melebihi lebar, blok kode dapat difokus, contoh kode "<table>" tidak dibungkus, gambar <= lebar,
 //               prose 16 px/28 px. 1440x900, 1280x800, 1024x768: pembungkus display: contents, tanpa tabindex, prose 18 px/32 px.
+//   struktur    kursus kedua `kursus-uji-l16b-struktur`: tabel di samping h2/h3/h4/hr, tabel pertama/terakhir artikel (margin desktop = seperti sebelum ada
+//               pembungkus) dan tabel di dalam blockquote/butir daftar di HP (sel tidak mewarisi overflow-wrap: anywhere; tabel menggulir, tidak menyusut)
 //   tugas       tugas harian di HP: zona unggah >= 48 px dan terbuka lewat sentuhan, accept memuat foto JPG/PNG dan tanpa capture, teks bantu persis,
 //               pratinjau foto + nama + ukuran, pemeriksaan DI BROWSER (11 MB, 10 MB + 1 byte, HEIC, SVG/GIF/HTML/PHP ditolak tanpa permintaan
 //               unggah; 10 MB pas lolos), bilah kemajuan nyata (jaringan dibatasi), Batalkan, berkas menyamar lolos browser tetapi ditolak server,
@@ -19,7 +21,8 @@
 //   instruktur  instruktur pemilik kursus mengunduh foto dengan nama aslinya; instruktur lain ditolak; admin dapat mengunduh
 //   desktop     1440x900, 1280x800, 1024x768: struktur halaman tugas dan Tugas Akhir tidak berubah (zona, tombol, tanpa kartu saat idle)
 //   bukti       tangkapan layar JPEG kecil (390x844 dan 1440x900) untuk dokumen dan PR: --awalan sebelum|sesudah -> <out>/bukti/<awalan>-<adegan>.jpg
-//   shots       tangkapan layar desktop (teks, tugas, tugas_pending, tugas_pending_form, tugas_graded, akhir, akhir_form, akhir_pending, akhir_graded)
+//   shots       tangkapan layar desktop (teks, teks_struktur, tugas, tugas_dipilih, tugas_foto_dipilih, tugas_pending, tugas_pending_form, tugas_graded, akhir,
+//               akhir_form, akhir_dipilih, akhir_pending, akhir_graded)
 //               ke <out>/desktop/<ukuran>/<adegan>.png untuk dibandingkan SEBELUM vs SESUDAH dengan ../harness-l16c/pixdiff.py (nol piksel beda
 //               dituntut, kecuali teks bantu unggah baru pada tugas kosong dan pada akordeon unggah ulang)
 //
@@ -34,7 +37,7 @@ const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 const L = require('../harness-l16a/lib.cjs');
 
-const SEMUA_SUITE = ['teks', 'tugas', 'akhir', 'instruktur', 'desktop'];
+const SEMUA_SUITE = ['teks', 'struktur', 'tugas', 'akhir', 'instruktur', 'desktop'];
 const UKURAN_HP = ['320x568', '360x640', '390x844', '640x360'];
 const UKURAN_DESKTOP = ['1440x900', '1280x800', '1024x768'];
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -273,6 +276,64 @@ async function suiteTeks(browser) {
   }
 }
 
+/** Struktur di sekitar tabel (kursus kedua `kursus-uji-l16b-struktur`): margin desktop dan sel yang mewarisi overflow-wrap di HP. */
+async function suiteStruktur(browser) {
+  const desk = UKURAN_DIPILIH ? UKURAN_DIPILIH.filter((u) => UKURAN_DESKTOP.includes(u)) : UKURAN_DESKTOP;
+  for (const u of desk) {
+    const { ctx, page, galat } = await buka(browser, 'teks_struktur', u);
+    const T = (n) => `[struktur ${u}] ${n}`;
+    const m = await page.evaluate(() => {
+      const art = document.querySelector('article.materi-teks');
+      return [...art.querySelectorAll(':scope > .tabel-gulir')].map((w) => {
+        const t = w.querySelector('table');
+        const sblm = w.previousElementSibling;
+        const cs = getComputedStyle(t);
+        return {
+          sebelum: sblm ? sblm.tagName.toLowerCase() : null, mt: cs.marginTop, mb: cs.marginBottom, disp: getComputedStyle(w).display,
+          jarak: sblm ? Math.round((t.getBoundingClientRect().top - sblm.getBoundingClientRect().bottom) * 10) / 10 : null,
+          mbSebelum: sblm ? parseFloat(getComputedStyle(sblm).marginBottom) : null,
+          pertama: art.firstElementChild === w, terakhir: art.lastElementChild === w,
+        };
+      });
+    });
+    cek('struktur', T('semua tabel tingkat atas dibungkus .tabel-gulir display: contents (tidak membentuk kotak)'), m.length === 7 && m.every((x) => x.disp === 'contents'), `${m.length} tabel; ${[...new Set(m.map((x) => x.disp))].join(',')}`);
+    const sesudahJudul = m.filter((x) => ['h2', 'h3', 'h4', 'hr'].includes(x.sebelum));
+    cek('struktur', T('tabel sesudah h2/h3/h4/hr: margin-top 0 seperti sebelum pembungkus ada (aturan `h3 + *` typography), jarak = margin-bawah judul'),
+      sesudahJudul.length === 4 && sesudahJudul.every((x) => x.mt === '0px' && Math.abs(x.jarak - x.mbSebelum) <= 1), JSON.stringify(sesudahJudul.map((x) => [x.sebelum, x.mt, x.jarak, x.mbSebelum])));
+    const sesudahP = m.filter((x) => x.sebelum === 'p');
+    cek('struktur', T('tabel sesudah paragraf tetap bermargin atas (> 0)'), sesudahP.length === 2 && sesudahP.every((x) => x.mt !== '0px'), JSON.stringify(sesudahP.map((x) => [x.mt, x.jarak])));
+    const pertama = m.find((x) => x.pertama); const terakhir = m.find((x) => x.terakhir);
+    cek('struktur', T('tabel anak pertama artikel: margin-atas 0; anak terakhir: margin-bawah 0 (aturan `> :first-child` dan `> :last-child`)'), pertama && pertama.mt === '0px' && terakhir && terakhir.mb === '0px', JSON.stringify({ pertama: pertama && pertama.mt, terakhir: terakhir && terakhir.mb }));
+    const baru = L.galatBaru(galat);
+    cek('struktur', T('tanpa galat JS baru'), baru.length === 0, baru.join(' | '));
+    await page.screenshot({ path: path.join(OUT, `struktur-${u}.png`), fullPage: true });
+    await ctx.close();
+  }
+
+  for (const u of ['320x568', '360x640']) {
+    const { ctx, page, galat } = await buka(browser, 'teks_struktur', u);
+    const T = (n) => `[struktur ${u}] ${n}`;
+    const m = await page.evaluate(() => {
+      const art = document.querySelector('article.materi-teks');
+      const hasil = [];
+      for (const dalam of art.querySelectorAll('blockquote, li')) {
+        const w = dalam.querySelector('.tabel-gulir');
+        if (!w) continue;
+        const t = w.querySelector('table');
+        const td = t.querySelector('td');
+        hasil.push({ dalam: dalam.tagName.toLowerCase(), sw: w.scrollWidth, cw: w.clientWidth, tw: Math.round(t.getBoundingClientRect().width), tdW: Math.round(td.getBoundingClientRect().width), ow: getComputedStyle(td).overflowWrap, owLeluhur: getComputedStyle(dalam).overflowWrap });
+      }
+      return { hasil, docW: document.documentElement.scrollWidth, W: innerWidth };
+    });
+    cek('struktur', T('tabel 8 kolom di dalam blockquote dan butir daftar: sel TIDAK mewarisi overflow-wrap: anywhere (leluhur memakainya)'), m.hasil.length === 2 && m.hasil.every((x) => x.ow === 'normal' && x.owLeluhur === 'anywhere'), JSON.stringify(m.hasil));
+    cek('struktur', T('...sehingga tabel tidak menyusut: lebih lebar daripada wadah, menggulir di dalamnya, dan sel tidak terpecah per huruf (>= 60 px)'), m.hasil.every((x) => x.tw > x.cw && x.sw > x.cw && x.tdW >= 60), JSON.stringify(m.hasil.map((x) => [x.dalam, x.tw, x.cw, x.tdW])));
+    cek('struktur', T('halaman tidak bergeser ke samping'), m.docW <= m.W, `doc=${m.docW} layar=${m.W}`);
+    const baru = L.galatBaru(galat);
+    cek('struktur', T('tanpa galat JS baru'), baru.length === 0, baru.join(' | '));
+    await ctx.close();
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ SUITE tugas
 const ACCEPT_HARIAN = '.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png';
 const TEKS_JENIS = 'PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)';
@@ -421,6 +482,10 @@ async function suiteTugas(browser) {
     const g = await galatServer(page);
     cek('tugas', T(`${sumber ? 'HEIC bernama .jpg' : nama}: lolos pemeriksaan nama, DITOLAK server dari isi dengan pesan Indonesia, tidak tersimpan`),
       g.some((x) => /Jenis berkas tidak didukung/.test(x)) && (!sumber || g.some((x) => /HEIC/.test(x))) && jumlahHarian('tugas') === 0, `${g.join(' || ')} | tersimpan=${jumlahHarian('tugas')}`);
+    // Temuan peninjau RI-6/R3: kartu tidak boleh tetap hijau "siap dikirim" dengan ikon gambar rusak di samping galat server.
+    const kk = await kartu(page);
+    cek('tugas', T(`${sumber ? 'HEIC bernama .jpg' : nama}: sesudah ditolak server kartu menyatakan ditolak (bukan "siap dikirim") dan tanpa pratinjau rusak`),
+      /ditolak, pilih berkas lain/.test(kk.info) && !/siap dikirim/.test(kk.info) && kk.pratinjau === null, JSON.stringify({ info: kk.info, pratinjau: kk.pratinjau }));
     await ctx.close();
   }
   cek('tugas', T('tidak ada berkas hasil penolakan di lesson_submissions'), (() => { try { return fs.readdirSync(path.join(rootPrivat(), 'lesson_submissions')).filter((f) => !/^uji-b16/.test(f)).length === 0; } catch (e) { return true; } })());
@@ -435,6 +500,98 @@ async function suiteTugas(browser) {
   cek('tugas', T('berkas A valid lalu B ditolak: kartu A tetap, pesan galat menyebut B, input dikosongkan'), k.nama === 'foto-kecil.jpg' && k.galat.length === 1 && /gambar\.svg/.test(k.galat[0]), JSON.stringify({ nama: k.nama, galat: k.galat }));
   await page.click(SEL_KIRIM_HARIAN); await dormir(1800);
   cek('tugas', T('...dan yang terkirim adalah A'), barisHarian('tugas').split('|')[1] === 'foto-kecil.jpg');
+  await ctx.close();
+
+  // Mengganti berkas selagi unggahan sebelumnya berjalan (temuan peninjau RI-1): ditolak dengan pesan; yang terkirim tetap berkas pertama
+  aturUlang();
+  s = await buka(browser, 'tugas', U); ({ ctx, page, galat, permintaanUnggah } = s);
+  await pasangPencatat(page);
+  const cdp3 = await ctx.newCDPSession(page);
+  await cdp3.send('Network.enable');
+  await cdp3.send('Network.emulateNetworkConditions', { offline: false, latency: 100, downloadThroughput: 400000, uploadThroughput: 400000 });
+  await page.setInputFiles(SEL_HARIAN, berkasUji('pdf-4mb.pdf'));
+  await dormir(2000);
+  await page.setInputFiles(SEL_HARIAN, berkasUji('foto-6mb.jpg'));
+  await dormir(600);
+  k = await kartu(page);
+  cek('tugas', T('mengganti berkas saat unggahan berjalan: kartu tetap berkas pertama, pesan "masih berjalan", tanpa unggahan kedua, input dikosongkan, Kirim nonaktif'),
+    k.nama === 'pdf-4mb.pdf' && k.galat.some((x) => /masih berjalan/.test(x) && /Batalkan/.test(x)) && permintaanUnggah.length === 1 && k.nilaiInput === '' && k.kirimNonaktif === true && !/siap dikirim/.test(k.info), JSON.stringify({ nama: k.nama, galat: k.galat, unggah: permintaanUnggah.length, info: k.info }));
+  await page.waitForFunction(() => window.__ev.includes('finish'), null, { timeout: 60000 }).catch(() => {});
+  await dormir(500);
+  k = await kartu(page);
+  cek('tugas', T('...setelah selesai: "siap dikirim" untuk berkas pertama, pesan tertunda padam, Kirim aktif'), k.nama === 'pdf-4mb.pdf' && /siap dikirim/.test(k.info) && !k.galat.some((x) => /masih berjalan/.test(x)) && k.kirimNonaktif === false, JSON.stringify({ nama: k.nama, galat: k.galat, info: k.info }));
+  await page.click(SEL_KIRIM_HARIAN); await dormir(2500);
+  b = barisHarian('tugas').split('|');
+  cek('tugas', T('...dan yang tersimpan adalah berkas PERTAMA (pdf-4mb.pdf), bukan foto yang dipilih saat unggahan berjalan'), b[1] === 'pdf-4mb.pdf' && b[2] === 'application/pdf' && jumlahHarian('tugas') === 1, b.join('|'));
+  await ctx.close();
+
+  // Jaringan putus di tengah unggahan (temuan peninjau RI-2): XHR Livewire tidak memicu livewire-upload-error; pengawas menampilkan petunjuk
+  aturUlang();
+  s = await buka(browser, 'tugas', U); ({ ctx, page, galat, permintaanUnggah } = s);
+  await pasangPencatat(page);
+  await ctx.route(/livewire\/upload-file/, (r) => r.abort('connectionreset'));
+  await page.setInputFiles(SEL_HARIAN, berkasUji('foto-kecil.jpg'));
+  await dormir(3000);
+  k = await kartu(page);
+  cek('tugas', T('putus koneksi: pada 3 detik pertama belum ada pesan macet (tanpa alarm palsu), bilah dan Batalkan tampil'), k.bilahTampak && k.batalTampak && !k.galat.some((x) => /macet/.test(x)), JSON.stringify({ galat: k.galat, ev: k.ev }));
+  await dormir(24500);
+  k = await kartu(page);
+  cek('tugas', T('putus koneksi: sesudah 25 detik tanpa kemajuan tampil pesan "tampak macet" (role=alert) dan Batalkan masih ada'), k.galat.some((x) => /tampak macet/.test(x) && /Batalkan/.test(x)) && k.batalTampak && !/finish|error/.test(k.ev), JSON.stringify({ galat: k.galat, ev: k.ev }));
+  await page.getByRole('button', { name: 'Batalkan' }).click();
+  await dormir(700);
+  k = await kartu(page);
+  cek('tugas', T('...Batalkan membersihkan kartu dan pesan macet; tombol Kirim aktif lagi'), (!k.kartuTampak || k.nama === '') && !k.galat.some((x) => /macet/.test(x)) && k.kirimNonaktif === false, JSON.stringify({ tampak: k.kartuTampak, galat: k.galat, nonaktif: k.kirimNonaktif }));
+  await ctx.close();
+
+  // HEIC yang namanya sudah .jpg tetapi bertipe image/heic (uji mutasi X1): pesan HEIC yang jelas di browser, tanpa permintaan unggah
+  aturUlang();
+  s = await buka(browser, 'tugas', U); ({ ctx, page, galat, permintaanUnggah } = s);
+  await pasangPencatat(page);
+  await page.setInputFiles(SEL_HARIAN, { name: 'IMG_0001.jpg', mimeType: 'image/heic', buffer: fs.readFileSync(berkasUji('foto-sintetis.heic')) });
+  await dormir(1200);
+  k = await kartu(page);
+  cek('tugas', T('IMG_0001.jpg bertipe image/heic: ditolak DI BROWSER dengan pesan HEIC, tanpa permintaan unggah'), k.galat.length === 1 && /HEIC/.test(k.galat[0]) && permintaanUnggah.length === 0 && k.nilaiInput === '', JSON.stringify({ galat: k.galat, unggah: permintaanUnggah.length }));
+  await ctx.close();
+
+  // Nama berkas panjang (temuan peninjau RI-8): unggahan sementara Livewire gagal diam-diam di atas ~160 byte; ditolak di browser dengan pesan jelas
+  aturUlang();
+  s = await buka(browser, 'tugas', U); ({ ctx, page, galat, permintaanUnggah } = s);
+  await pasangPencatat(page);
+  const fotoKecil = fs.readFileSync(berkasUji('foto-kecil.jpg'));
+  await page.setInputFiles(SEL_HARIAN, { name: 'd'.repeat(170) + '.jpg', mimeType: 'image/jpeg', buffer: fotoKecil });
+  await dormir(900);
+  k = await kartu(page);
+  cek('tugas', T('nama 174 karakter: ditolak di browser ("terlalu panjang"), tanpa permintaan unggah, input kosong'), k.galat.length === 1 && /terlalu panjang/.test(k.galat[0]) && permintaanUnggah.length === 0 && k.nilaiInput === '', JSON.stringify({ galat: k.galat, unggah: permintaanUnggah.length }));
+  await page.setInputFiles(SEL_HARIAN, { name: '\u00e9'.repeat(100) + '.jpg', mimeType: 'image/jpeg', buffer: fotoKecil });
+  await dormir(900);
+  k = await kartu(page);
+  cek('tugas', T('100 huruf beraksen (204 byte): ditolak karena dihitung dalam BYTE, bukan jumlah huruf'), k.galat.length === 1 && /terlalu panjang/.test(k.galat[0]) && permintaanUnggah.length === 0, JSON.stringify({ galat: k.galat, unggah: permintaanUnggah.length }));
+  await page.setInputFiles(SEL_HARIAN, { name: 'd'.repeat(140) + '.jpg', mimeType: 'image/jpeg', buffer: fotoKecil });
+  await dormir(1800);
+  k = await kartu(page);
+  cek('tugas', T('nama 144 karakter masih lolos dan tersimpan sampai "siap dikirim"'), k.ev.includes('finish') && /siap dikirim/.test(k.info) && k.galat.length === 0, JSON.stringify({ ev: k.ev, info: k.info, galat: k.galat }));
+  await page.click(SEL_KIRIM_HARIAN); await dormir(2000);
+  cek('tugas', T('...dan terkirim tanpa galat server (satu baris)'), jumlahHarian('tugas') === 1, barisHarian('tugas').slice(0, 80));
+  await ctx.close();
+
+  // Pratinjau dicabut saat berkas diganti (uji mutasi G08) dan nama aksesibel + cincin fokus zona unggah (temuan peninjau R4)
+  aturUlang();
+  s = await buka(browser, 'tugas', U); ({ ctx, page, galat } = s);
+  await pasangPencatat(page);
+  await page.evaluate(() => { window.__cabut = 0; const asli = URL.revokeObjectURL; URL.revokeObjectURL = function (u) { window.__cabut++; return asli.call(URL, u); }; });
+  await pilih(page, SEL_HARIAN, berkasUji('foto-kecil.jpg'), 1500);
+  await pilih(page, SEL_HARIAN, berkasUji('foto.png'), 1500);
+  k = await kartu(page);
+  const cabut = await page.evaluate(() => window.__cabut);
+  cek('tugas', T('memilih berkas lain sesudah selesai mengganti kartu dan MENCABUT URL pratinjau lama (revokeObjectURL >= 1)'), k.nama === 'foto.png' && cabut >= 1, `nama=${k.nama} dicabut=${cabut}`);
+  await page.getByRole('button', { name: 'Batalkan' }).count();
+  const a11y = await page.evaluate(() => {
+    const input = document.querySelector('input[type=file][wire\\:model="taskFile"]');
+    input.focus();
+    const zona = input.parentElement;
+    return { nama: input.getAttribute('aria-label'), ring: getComputedStyle(zona).boxShadow, fokus: document.activeElement === input };
+  });
+  cek('tugas', T('input unggah bernama aksesibel "Pilih berkas tugas" dan zona menampilkan cincin fokus saat input difokus'), a11y.fokus && a11y.nama === 'Pilih berkas tugas' && a11y.ring !== 'none' && /rgb/.test(a11y.ring), JSON.stringify(a11y));
   await ctx.close();
 
   // Bilah kemajuan nyata (jaringan dibatasi) dan Batalkan
@@ -683,6 +840,7 @@ async function suiteShots(browser) {
   const ukuran = UKURAN_DIPILIH ? UKURAN_DIPILIH.filter((u) => UKURAN_DESKTOP.includes(u)) : UKURAN_DESKTOP;
   const ADEGAN = {
     teks: { kunci: 'teks' },
+    teks_struktur: { kunci: 'teks_struktur' },
     tugas: { kunci: 'tugas' },
     tugas_pending: { kunci: 'tugas_pending' },
     tugas_pending_form: { kunci: 'tugas_pending', aksi: async (p) => { await p.getByText('Unggah Ulang / Perbarui Jawaban Tugas?').click(); await dormir(600); } },
@@ -691,6 +849,11 @@ async function suiteShots(browser) {
     akhir_form: { kunci: 'akhir', aksi: async (p) => { await p.getByRole('button', { name: /Kumpulkan Tugas Akhir/ }).click(); await p.locator('#file-upload').waitFor({ state: 'attached' }); await dormir(600); } },
     akhir_pending: { kunci: 'akhir_pending' },
     akhir_graded: { kunci: 'akhir_graded' },
+    // Keadaan "berkas dipilih" (sebelum dikirim): di SESUDAH kartu berkas (nama, ukuran, pratinjau) menggantikan ketiadaan apa-apa (harian) atau kotak hijau
+    // lama (Tugas Akhir): selisih yang DISENGAJA (S12), dicatat supaya klaim "desktop tidak berubah" jujur.
+    tugas_dipilih: { kunci: 'tugas', aksi: async (p) => { await p.setInputFiles(SEL_HARIAN, berkasUji('pdf-kecil.pdf')); await dormir(1500); } },
+    tugas_foto_dipilih: { kunci: 'tugas', aksi: async (p) => { await p.setInputFiles(SEL_HARIAN, berkasUji('foto-kecil.jpg')); await dormir(1500); } },
+    akhir_dipilih: { kunci: 'akhir', aksi: async (p) => { await p.getByRole('button', { name: /Kumpulkan Tugas Akhir/ }).click(); await p.locator('#file-upload').waitFor({ state: 'attached' }); await p.setInputFiles('#file-upload', berkasUji('foto-kecil.jpg')); await dormir(1500); } },
   };
   aturUlang();
   for (const u of ukuran) {
@@ -784,6 +947,7 @@ async function suiteBukti(browser) {
   const t0 = Date.now();
   try {
     if (SUITE.includes('teks')) await suiteTeks(browser);
+    if (SUITE.includes('struktur')) await suiteStruktur(browser);
     if (SUITE.includes('tugas')) await suiteTugas(browser);
     if (SUITE.includes('akhir')) await suiteAkhir(browser);
     if (SUITE.includes('instruktur')) await suiteInstruktur(browser);
