@@ -142,6 +142,16 @@ class KartuAdminPerPeranTest extends TestCase
         return preg_match_all('/<tr\b[^>]*max-lg:grid max-lg:grid-cols-\[1fr_auto\]/', $html);
     }
 
+    /** Satu DOM: tidak boleh ada id atau wire:key ganda (dua tampilan di DOM akan menggandakan keduanya). */
+    private function tanpaIdGanda(string $html, string $halaman): void
+    {
+        foreach (['id' => '/\sid="([^"]+)"/', 'wire:key' => '/\swire:key="([^"]+)"/'] as $nama => $pola) {
+            preg_match_all($pola, $html, $m);
+            $ganda = array_keys(array_filter(array_count_values($m[1]), fn ($n) => $n > 1));
+            $this->assertSame([], $ganda, "$halaman: $nama ganda");
+        }
+    }
+
     /** Hitung `wire:click="aksi(<id>)"` untuk id tertentu. */
     private function aksi(string $html, string $nama, int $id): int
     {
@@ -199,6 +209,7 @@ class KartuAdminPerPeranTest extends TestCase
         }
 
         $html = $respons->getContent();
+        $this->tanpaIdGanda($html, 'transaksi');
         foreach (['TRX-KARTU-PEND1', 'TRX-KARTU-PAID1', 'Budi Kartu Satu', 'budi.kartu1@example.test', 'Dewi Kartu Tiga', 'Rp 1.234.567', 'Rp 2.345.678', 'Pending', 'Paid', 'Perlu tinjauan'] as $nilai) {
             $this->assertStringContainsString($nilai, $html, "hilang: $nilai");
         }
@@ -251,6 +262,7 @@ class KartuAdminPerPeranTest extends TestCase
         }
 
         $html = $respons->getContent();
+        $this->tanpaIdGanda($html, 'pengguna');
         $this->assertStringContainsString('data-akun-baris=', $html);
         $this->assertGreaterThanOrEqual(1, $this->barisKartu($html));
         $this->assertSame(substr_count($html, 'data-akun-baris='), $this->barisKartu($html), 'setiap baris data adalah kartu (satu loop)');
@@ -355,6 +367,7 @@ class KartuAdminPerPeranTest extends TestCase
         }
 
         $html = $respons->getContent();
+        $this->tanpaIdGanda($html, 'pendaftaran');
         foreach ([...$nilaiNyata, 'Kursus Matriks', 'Citra Kartu Dua', 'Tanpa batas'] as $nilai) {
             $this->assertStringContainsString($nilai, $html, "hilang: $nilai");
         }
@@ -406,6 +419,7 @@ class KartuAdminPerPeranTest extends TestCase
         }
 
         $html = $respons->getContent();
+        $this->tanpaIdGanda($html, 'tugas harian');
         foreach (['Budi Kartu Satu', 'budi.kartu1@example.test', 'budi-harian-unik', 'Tugas Harian Kartu A', 'Pending'] as $nilai) {
             $this->assertStringContainsString($nilai, $html, "hilang: $nilai");
         }
@@ -435,6 +449,7 @@ class KartuAdminPerPeranTest extends TestCase
             }
 
             $html = $respons->getContent();
+            $this->tanpaIdGanda($html, 'tugas akhir');
             foreach (['Citra Kartu Dua', 'citra.kartu2@example.test', 'akhir-citra-unik', 'Dinilai', '87'] as $nilai) {
                 $this->assertStringContainsString($nilai, $html, "hilang: $nilai");
             }
