@@ -162,7 +162,7 @@
     {{-- Grading Modal --}}
     @if($showGradingModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60" wire:click.self="closeGradingModal">
-            <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl mx-4 overflow-hidden transform transition-all">
+            <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl mx-4 overflow-hidden transform transition-all modal-hp max-lg:rounded-none">
                 <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                     <h3 class="text-lg font-bold text-gray-900">Beri Nilai Tugas Harian</h3>
                     <button wire:click="closeGradingModal" class="text-gray-400 hover:text-gray-600 transition-colors">
@@ -229,7 +229,7 @@
                             @error('gradingFeedback') <span class="text-red-500 text-xs mt-1 block font-medium">{{ $message }}</span> @enderror
                         </div>
 
-                        <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                        <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 modal-hp-foot">
                             <button type="button" wire:click="closeGradingModal"
                                 class="px-4 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-bold transition-colors">
                                 Batal

@@ -278,9 +278,8 @@
             </div>
 
             <!-- Modal Panel -->
-            <div
-                style="position: relative; z-index: 9999; width: 100%; max-width: 640px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-                <div class="bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[640px] m-5 max-h-[90vh] overflow-y-auto modal-hp">
+                <div class="bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
@@ -595,7 +594,7 @@
 
                         <!-- Footer -->
                         <div
-                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
                                 Batal
@@ -638,17 +637,16 @@
             </div>
 
             <!-- Modal Panel -->
-            <div
-                style="position: relative; z-index: 9999; width: 100%; max-width: 768px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-                <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="relative z-[9999] w-full max-w-[768px] m-5 max-h-[90vh] overflow-y-auto modal-hp">
+                <div class="bg-white rounded-2xl shadow-2xl overflow-hidden max-lg:rounded-none">
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
                         <div>
                             <h3 class="text-xl font-bold text-gray-900">Peserta Kursus</h3>
                             <p class="text-sm text-gray-500 mt-1">{{ $selectedCourseTitle }}</p>
                         </div>
-                        <button wire:click="closeStudentsModal()"
-                            class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <button wire:click="closeStudentsModal()" aria-label="Tutup"
+                            class="text-gray-400 hover:text-gray-600 transition-colors max-lg:p-3 max-lg:-m-3">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M6 18L18 6M6 6l12 12"></path>

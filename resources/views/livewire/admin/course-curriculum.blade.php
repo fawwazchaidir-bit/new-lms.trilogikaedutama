@@ -404,13 +404,14 @@
 
     <!-- Module Modal -->
     @if($isModuleModalOpen)
-        <div
+        {{-- max-lg:!mt-0: margin-top space-y-6 dari induk menggeser pembungkus fixed 24 px; di HP panel harus menempel di tepi layar (L-16d). --}}
+        <div class="max-lg:!mt-0"
             style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;">
             <div wire:click="closeModuleModal()"
                 style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9998;">
             </div>
-            <div style="position: relative; z-index: 9999; width: 100%; max-width: 480px; margin: 20px;">
-                <div class="bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[480px] m-5 modal-hp">
+                <div class="bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
                             {{ $moduleId ? 'Edit Modul' : 'Tambah Modul Baru' }}
@@ -436,7 +437,7 @@
                             <p class="text-xs text-gray-500 mt-1.5">Opsional. Dicetak di halaman 2 sertifikat di bawah judul modul; kosong = tidak dicetak.</p>
                         </div>
                         <div
-                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeModuleModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
                                 Cancel
@@ -459,14 +460,13 @@
 
     <!-- Lesson Modal -->
     @if($isLessonModalOpen)
-        <div
+        <div class="max-lg:!mt-0"
             style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; overflow-y: auto;">
             <div wire:click="closeLessonModal()"
                 style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9998;">
             </div>
-            <div
-                style="position: relative; z-index: 9999; width: 100%; max-width: 720px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-                <div class="relative w-full bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[720px] m-5 max-h-[90vh] overflow-y-auto modal-hp">
+                <div class="relative w-full bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
                             {{ $lessonId ? 'Edit Lesson' : 'Add New Lesson' }}
@@ -1115,7 +1115,7 @@
                             </div>
                         </div>
                         <div
-                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeLessonModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">Cancel</button>
                             <button type="submit" wire:loading.attr="disabled"

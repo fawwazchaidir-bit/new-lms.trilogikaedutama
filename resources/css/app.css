@@ -89,6 +89,36 @@
     }
 }
 
+/* L-16d (6): modal panel admin di HP. Di bawah lg panel selebar layar dan setinggi layar paling banyak (isi menggulir DI DALAM panel), dan
+   bilah tombol Simpan menempel di dasar panel supaya tidak tersembunyi di bawah isi yang panjang. vh sebagai cadangan, dvh (tinggi layar
+   yang terlihat, tanpa bilah alamat) bila didukung: iOS < 15.4 dan Chrome < 108 tidak mengenal dvh. Aturan di luar @layer dan memakai awalan
+   `body` (spesifisitas lebih tinggi dari satu kelas): utilitas seperti max-w-lg, mx-4, max-h-[90vh] terbit SESUDAH CSS biasa di berkas hasil
+   build, jadi urutan saja tidak cukup. Di >= lg kelas ini tidak berefek (desktop tidak berubah). Papan ketik virtual: yang dijamin hanya
+   Simpan tidak lagi terkubur di dasar isi panjang; Simpan tidak dinaikkan di atas papan ketik (usul S3, tidak terukur di sandbox).
+   .modal-hp-foot memakai box-shadow + clip-path agar latar bilah selebar panel walau bilah bersarang di dalam padding (p-5/p-6). */
+@media (max-width: 1023.98px) {
+    body .modal-hp {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        border-radius: 0;
+        max-height: 100vh;
+        max-height: 100dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    body .modal-hp-foot {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        background-color: #fff;
+        box-shadow: 0 0 0 100vmax #fff;
+        clip-path: inset(0 -100vmax);
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
 /* Symposium Theme CSS for LMS */
 
 /* Base Reset */

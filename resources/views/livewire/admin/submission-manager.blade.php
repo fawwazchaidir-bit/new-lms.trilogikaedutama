@@ -206,7 +206,7 @@
     {{-- Grading Modal --}}
     @if($showGradingModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeGradingModal">
-            <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto modal-hp max-lg:rounded-none">
                 <div class="p-6">
                     <h3 class="text-lg font-bold text-gray-900 mb-4">Beri Nilai Submission</h3>
 
@@ -264,7 +264,7 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
+                    <div class="flex justify-end gap-3 mt-6 pt-4 border-t modal-hp-foot">
                         <button wire:click="closeGradingModal"
                             class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg text-sm font-medium hover:bg-gray-200 transition">
                             Batal

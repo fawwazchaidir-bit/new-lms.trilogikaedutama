@@ -166,8 +166,8 @@
             </div>
 
             <!-- Modal Panel -->
-            <div style="position: relative; z-index: 9999; width: 100%; max-width: 720px; margin: 20px; max-height: 90vh; overflow-y: auto;">
-                <div class="relative w-full bg-white rounded-2xl shadow-2xl">
+            <div class="relative z-[9999] w-full max-w-[720px] m-5 max-h-[90vh] overflow-y-auto modal-hp">
+                <div class="relative w-full bg-white rounded-2xl shadow-2xl max-lg:rounded-none">
                     <!-- Header -->
                     <div class="px-6 py-5 border-b border-gray-100">
                         <h3 class="text-xl font-bold text-gray-900">
@@ -336,7 +336,7 @@
 
                         <!-- Footer -->
                         <div
-                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3">
+                            class="px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-2xl flex items-center justify-end gap-3 modal-hp-foot max-lg:rounded-none">
                             <button type="button" wire:click="closeModal()"
                                 class="px-5 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-xl transition-all">
                                 Cancel

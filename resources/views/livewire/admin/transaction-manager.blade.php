@@ -283,7 +283,7 @@
     {{-- ==================== DETAIL MODAL ==================== --}}
     @if($showDetail && $selectedTransaction)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeDetail">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto modal-hp max-lg:rounded-none">
                 {{-- Header --}}
                 <div class="flex items-center justify-between p-6 border-b border-gray-100">
                     <h3 class="text-lg font-bold text-gray-900">Detail Transaksi</h3>
@@ -423,7 +423,7 @@
                 </div>
 
                 {{-- Footer --}}
-                <div class="flex justify-end gap-2 p-6 border-t border-gray-100">
+                <div class="flex justify-end gap-2 p-6 border-t border-gray-100 modal-hp-foot">
                     <button wire:click="closeDetail" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition-colors font-medium">
                         Tutup
                     </button>
@@ -435,7 +435,7 @@
     {{-- ==================== STATUS MODAL ==================== --}}
     @if($showStatusModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeStatusModal">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 modal-hp max-lg:rounded-none">
                 {{-- Header --}}
                 <div class="flex items-center justify-between p-6 border-b border-gray-100">
                     <h3 class="text-lg font-bold text-gray-900">Ubah Status Transaksi</h3>
@@ -485,7 +485,7 @@
                 </div>
 
                 {{-- Footer --}}
-                <div class="flex justify-end gap-2 p-6 border-t border-gray-100">
+                <div class="flex justify-end gap-2 p-6 border-t border-gray-100 modal-hp-foot">
                     <button wire:click="closeStatusModal" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition-colors font-medium">
                         Batal
                     </button>
