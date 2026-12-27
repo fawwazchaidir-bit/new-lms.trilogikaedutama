@@ -1,0 +1,2396 @@
+{
+ "meta": {
+  "sebelum": {
+   "base": "http://127.0.0.1:8259",
+   "when": "2026-12-27T01:44:23.600Z",
+   "sizes": [
+    "320x568",
+    "360x640",
+    "390x844",
+    "640x360",
+    "1440x900"
+   ],
+   "dpr": 1,
+   "fonts": false,
+   "scroll": false,
+   "pagesFile": "pages-ev.json (dibangun dari urls-b.json dan urls-pdf.json hasil seed-l16b.php dan seed-pdf.php)",
+   "browser": "Chromium (Playwright)",
+   "catatan": "sebelum = salinan dasar 15fe595 di port 8259; sesudah = HEAD d5ec82d di port 8258; DB dan storage sama"
+  },
+  "sesudah": {
+   "base": "http://127.0.0.1:8258",
+   "when": "2026-12-27T01:44:52.519Z",
+   "sizes": [
+    "320x568",
+    "360x640",
+    "390x844",
+    "640x360",
+    "1440x900"
+   ],
+   "dpr": 1,
+   "fonts": false,
+   "scroll": false,
+   "pagesFile": "pages-ev.json (dibangun dari urls-b.json dan urls-pdf.json hasil seed-l16b.php dan seed-pdf.php)",
+   "browser": "Chromium (Playwright)",
+   "catatan": "sebelum = salinan dasar 15fe595 di port 8259; sesudah = HEAD d5ec82d di port 8258; DB dan storage sama"
+  }
+ },
+ "umum": {
+  "320x568": {
+   "tugas": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1119,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1187,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "pdf30": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 694,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 2,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 711,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "teks": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 3458,
+     "nclip": 0,
+     "hs": 3,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 3275,
+     "nclip": 0,
+     "hs": 3,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "pdf1": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 694,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 2,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 711,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1163,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1195,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_graded": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1263,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1295,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 568,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 568,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending_form": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1602,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 2,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1694,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 568,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 568,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_graded": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 639,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 643,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending_form": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1020,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 1024,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_form": {
+    "sebelum": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 846,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 320,
+     "W": 320,
+     "tinggi": 846,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   }
+  },
+  "360x640": {
+   "pdf30": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 755,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 2,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 768,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "pdf1": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 755,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 2,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 768,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "teks": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 3276,
+     "nclip": 0,
+     "hs": 3,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 3161,
+     "nclip": 0,
+     "hs": 3,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1067,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1103,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1063,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1079,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_graded": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1141,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1157,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 640,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 640,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending_form": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1502,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 2,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1562,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_form": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 830,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 830,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 640,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 640,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_graded": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 640,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 640,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending_form": {
+    "sebelum": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1004,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 360,
+     "W": 360,
+     "tinggi": 1008,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   }
+  },
+  "390x844": {
+   "pdf30": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 928,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 2,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "pdf1": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 928,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 2,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "teks": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 3162,
+     "nclip": 0,
+     "hs": 3,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 2981,
+     "nclip": 0,
+     "hs": 3,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 1051,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 1087,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 1043,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 1043,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_graded": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 1141,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 1141,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending_form": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 1446,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 2,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 1506,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_form": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_graded": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 844,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending_form": {
+    "sebelum": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 948,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 390,
+     "W": 390,
+     "tinggi": 952,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   }
+  },
+  "640x360": {
+   "pdf30": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 517,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 1164,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "pdf1": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 517,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 1164,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "teks": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 2898,
+     "nclip": 0,
+     "hs": 2,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 2711,
+     "nclip": 0,
+     "hs": 2,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 965,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 985,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 975,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 977,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_graded": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 1089,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 1091,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 360,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 360,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending_form": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 1378,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 2,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 1408,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 470,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 494,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_form": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 758,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 758,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_graded": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 563,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 587,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending_form": {
+    "sebelum": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 876,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 1,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 640,
+     "W": 640,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 0,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   }
+  },
+  "1440x900": {
+   "pdf30": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 9,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 9,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "pdf1": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 9,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 9,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "teks": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 2,
+     "s24": 0,
+     "s44": 4,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 2,
+     "s24": 0,
+     "s44": 4,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 4,
+     "inp16": 1,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 4,
+     "inp16": 1,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_graded": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 5,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 3,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 3,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "tugas_pending_form": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 6,
+     "inp16": 1,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 6,
+     "inp16": 1,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 4,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 4,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_form": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 3,
+     "inp16": 1,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 0,
+     "s44": 3,
+     "inp16": 1,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_graded": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 4,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 4,
+     "inp16": 0,
+     "noname": 0,
+     "galatJS": 0
+    }
+   },
+   "akhir_pending_form": {
+    "sebelum": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 4,
+     "inp16": 1,
+     "noname": 0,
+     "galatJS": 0
+    },
+    "sesudah": {
+     "docW": 1440,
+     "W": 1440,
+     "tinggi": 900,
+     "nclip": 0,
+     "hs": 0,
+     "s24": 1,
+     "s44": 4,
+     "inp16": 1,
+     "noname": 0,
+     "galatJS": 0
+    }
+   }
+  }
+ },
+ "pdf": {
+  "320x568": {
+   "sebelum": {
+    "tinggiViewer": 483,
+    "h85vh": true,
+    "barAtas": 501,
+    "barBawah": 550,
+    "barPosisi": "absolute",
+    "barTerlihatTanpaGulir": true,
+    "nextTerjangkau": false,
+    "prevTerjangkau": false,
+    "nextUkuran": "40x32",
+    "areaGulirVertikal": 0,
+    "handToolTampak": true,
+    "tombolLayarPenuh": 0,
+    "kanvasCss": "254x359"
+   },
+   "sesudah": {
+    "tinggiViewer": 500,
+    "h85vh": false,
+    "barAtas": 450,
+    "barBawah": 503,
+    "barPosisi": "sticky",
+    "barTerlihatTanpaGulir": true,
+    "nextTerjangkau": true,
+    "prevTerjangkau": true,
+    "nextUkuran": "44x44",
+    "areaGulirVertikal": 0,
+    "handToolTampak": false,
+    "tombolLayarPenuh": 2,
+    "kanvasCss": "304x429"
+   }
+  },
+  "360x640": {
+   "sebelum": {
+    "tinggiViewer": 544,
+    "h85vh": true,
+    "barAtas": 562,
+    "barBawah": 611,
+    "barPosisi": "absolute",
+    "barTerlihatTanpaGulir": true,
+    "nextTerjangkau": false,
+    "prevTerjangkau": false,
+    "nextUkuran": "40x32",
+    "areaGulirVertikal": 0,
+    "handToolTampak": true,
+    "tombolLayarPenuh": 0,
+    "kanvasCss": "294x415"
+   },
+   "sesudah": {
+    "tinggiViewer": 557,
+    "h85vh": false,
+    "barAtas": 522,
+    "barBawah": 575,
+    "barPosisi": "sticky",
+    "barTerlihatTanpaGulir": true,
+    "nextTerjangkau": true,
+    "prevTerjangkau": true,
+    "nextUkuran": "44x44",
+    "areaGulirVertikal": 0,
+    "handToolTampak": false,
+    "tombolLayarPenuh": 2,
+    "kanvasCss": "344x486"
+   }
+  },
+  "390x844": {
+   "sebelum": {
+    "tinggiViewer": 717,
+    "h85vh": true,
+    "barAtas": 735,
+    "barBawah": 784,
+    "barPosisi": "absolute",
+    "barTerlihatTanpaGulir": true,
+    "nextTerjangkau": true,
+    "prevTerjangkau": true,
+    "nextUkuran": "40x32",
+    "areaGulirVertikal": 0,
+    "handToolTampak": true,
+    "tombolLayarPenuh": 0,
+    "kanvasCss": "324x458"
+   },
+   "sesudah": {
+    "tinggiViewer": 599,
+    "h85vh": false,
+    "barAtas": 613,
+    "barBawah": 666,
+    "barPosisi": "sticky",
+    "barTerlihatTanpaGulir": true,
+    "nextTerjangkau": true,
+    "prevTerjangkau": true,
+    "nextUkuran": "44x44",
+    "areaGulirVertikal": 0,
+    "handToolTampak": false,
+    "tombolLayarPenuh": 2,
+    "kanvasCss": "374x528"
+   }
+  },
+  "640x360": {
+   "sebelum": {
+    "tinggiViewer": 306,
+    "h85vh": true,
+    "barAtas": 308,
+    "barBawah": 373,
+    "barPosisi": "absolute",
+    "barTerlihatTanpaGulir": false,
+    "nextTerjangkau": true,
+    "prevTerjangkau": true,
+    "nextUkuran": "91x40",
+    "areaGulirVertikal": 1,
+    "handToolTampak": true,
+    "tombolLayarPenuh": 0,
+    "kanvasCss": "574x811"
+   },
+   "sesudah": {
+    "tinggiViewer": 953,
+    "h85vh": false,
+    "barAtas": 307,
+    "barBawah": 360,
+    "barPosisi": "sticky",
+    "barTerlihatTanpaGulir": true,
+    "nextTerjangkau": true,
+    "prevTerjangkau": true,
+    "nextUkuran": "91x44",
+    "areaGulirVertikal": 0,
+    "handToolTampak": false,
+    "tombolLayarPenuh": 2,
+    "kanvasCss": "624x882"
+   }
+  },
+  "1440x900": {
+   "sebelum": {
+    "tinggiViewer": 765,
+    "h85vh": true,
+    "barAtas": 820,
+    "barBawah": 885,
+    "barPosisi": "absolute",
+    "barTerlihatTanpaGulir": true,
+    "nextTerjangkau": true,
+    "prevTerjangkau": true,
+    "nextUkuran": "91x40",
+    "areaGulirVertikal": 2,
+    "handToolTampak": true,
+    "tombolLayarPenuh": 0,
+    "kanvasCss": "973x1376"
+   },
+   "sesudah": {
+    "tinggiViewer": 765,
+    "h85vh": false,
+    "barAtas": 820,
+    "barBawah": 885,
+    "barPosisi": "absolute",
+    "barTerlihatTanpaGulir": true,
+    "nextTerjangkau": true,
+    "prevTerjangkau": true,
+    "nextUkuran": "91x40",
+    "areaGulirVertikal": 2,
+    "handToolTampak": true,
+    "tombolLayarPenuh": 2,
+    "kanvasCss": "973x1376"
+   }
+  }
+ },
+ "teks": {
+  "320x568": {
+   "sebelum": {
+    "hurufProsePx": 18,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 1077,
+      "wadah": null
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 272,
+      "scrollW": 2642
+     },
+     {
+      "lebar": 272,
+      "scrollW": 441
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 1072,
+      "overflowWrap": "normal"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   },
+   "sesudah": {
+    "hurufProsePx": 16,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 887,
+      "wadah": "div.tabel-gulir"
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 272,
+      "scrollW": 2586
+     },
+     {
+      "lebar": 272,
+      "scrollW": 418
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 272,
+      "overflowWrap": "anywhere"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   }
+  },
+  "360x640": {
+   "sebelum": {
+    "hurufProsePx": 18,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 1077,
+      "wadah": null
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 312,
+      "scrollW": 2642
+     },
+     {
+      "lebar": 312,
+      "scrollW": 441
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 1072,
+      "overflowWrap": "normal"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   },
+   "sesudah": {
+    "hurufProsePx": 16,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 887,
+      "wadah": "div.tabel-gulir"
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 312,
+      "scrollW": 2586
+     },
+     {
+      "lebar": 312,
+      "scrollW": 418
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 310,
+      "overflowWrap": "anywhere"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   }
+  },
+  "390x844": {
+   "sebelum": {
+    "hurufProsePx": 18,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 1077,
+      "wadah": null
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 342,
+      "scrollW": 2642
+     },
+     {
+      "lebar": 342,
+      "scrollW": 441
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 1072,
+      "overflowWrap": "normal"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   },
+   "sesudah": {
+    "hurufProsePx": 16,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 887,
+      "wadah": "div.tabel-gulir"
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 342,
+      "scrollW": 2586
+     },
+     {
+      "lebar": 342,
+      "scrollW": 418
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 340,
+      "overflowWrap": "anywhere"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   }
+  },
+  "640x360": {
+   "sebelum": {
+    "hurufProsePx": 18,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 1077,
+      "wadah": null
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 592,
+      "scrollW": 2642
+     },
+     {
+      "lebar": 592,
+      "scrollW": 592
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 1072,
+      "overflowWrap": "normal"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   },
+   "sesudah": {
+    "hurufProsePx": 16,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 887,
+      "wadah": "div.tabel-gulir"
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 592,
+      "scrollW": 2586
+     },
+     {
+      "lebar": 592,
+      "scrollW": 592
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 592,
+      "overflowWrap": "anywhere"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   }
+  },
+  "1440x900": {
+   "sebelum": {
+    "hurufProsePx": 18,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 1077,
+      "wadah": null
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 704,
+      "scrollW": 2642
+     },
+     {
+      "lebar": 704,
+      "scrollW": 704
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 1072,
+      "overflowWrap": "normal"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   },
+   "sesudah": {
+    "hurufProsePx": 18,
+    "halamanBisaDigeser": false,
+    "docOverflow": 0,
+    "tabel": [
+     {
+      "lebar": 1077,
+      "wadah": "div.tabel-gulir"
+     }
+    ],
+    "pre": [
+     {
+      "lebar": 704,
+      "scrollW": 2642
+     },
+     {
+      "lebar": 704,
+      "scrollW": 704
+     }
+    ],
+    "tautan": [
+     {
+      "lebar": 1072,
+      "overflowWrap": "normal"
+     }
+    ],
+    "iframe": 0,
+    "elemenMelewatiTepi": []
+   }
+  }
+ },
+ "unggah": {
+  "320x568": {
+   "tugas": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "238x186",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "238x254",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "tugas_pending_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "238x162",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "238x214",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "akhir_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "212x212",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "212x212",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ]
+   }
+  },
+  "360x640": {
+   "tugas": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "278x186",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "278x222",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "tugas_pending_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "278x162",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "278x198",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "akhir_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "252x196",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "252x196",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ]
+   }
+  },
+  "390x844": {
+   "tugas": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "308x186",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "308x222",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "tugas_pending_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "308x126",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "308x178",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "akhir_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "282x160",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "282x160",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ]
+   }
+  },
+  "640x360": {
+   "tugas": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "558x150",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "558x170",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "tugas_pending_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "558x126",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "558x146",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "akhir_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "532x144",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "532x144",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ]
+   }
+  },
+  "1440x900": {
+   "tugas": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "830x150",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "830x170",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "tugas_pending_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar",
+      "capture": false,
+      "area": "846x126",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR (Maksimal 5MB)"
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.jpg,.jpeg,.png,image/jpeg,image/png",
+      "capture": false,
+      "area": "846x146",
+      "areaOk48": true,
+      "teksBantu": "PDF, Word, Excel, ZIP, RAR, atau foto JPG/PNG (maksimal 10 MB)"
+     }
+    ]
+   },
+   "akhir_form": {
+    "sebelum": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "692x144",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ],
+    "sesudah": [
+     {
+      "accept": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png",
+      "capture": false,
+      "area": "692x144",
+      "areaOk48": true,
+      "teksBantu": "Maksimal 10MB."
+     }
+    ]
+   }
+  }
+ },
+ "syarat": {
+  "halamanDiukur": 60,
+  "lulus": true,
+  "pelanggaran": {
+   "docW>W": [],
+   "nclip>0": [],
+   "inp16>0 (<1024 px)": [],
+   "galatJS>0": []
+  }
+ }
+}
