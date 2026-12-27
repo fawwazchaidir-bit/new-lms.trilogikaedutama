@@ -192,6 +192,9 @@
                                                                                                             new Sortable($el, {
                                                                                                                 handle: '.drag-handle',
                                                                                                                 animation: 150,
+                                                                                                                delay: 150,
+                                                                                                                delayOnTouchOnly: true,
+                                                                                                                touchStartThreshold: 5,
                                                                                                                 ghostClass: 'sortable-ghost',
                                                                                                                 chosenClass: 'sortable-chosen',
                                                                                                                 onEnd: function(evt) {
@@ -205,7 +208,7 @@
                         class="flex items-center justify-between max-lg:flex-wrap p-4 bg-gray-50 hover:bg-gray-100/80 border border-gray-100 rounded-xl transition-all group">
 
                         <!-- Drag Handle -->
-                        <div class="drag-handle flex items-center justify-center w-8 h-8 text-gray-300 hover:text-gray-500 flex-shrink-0 mr-2"
+                        <div class="drag-handle flex items-center justify-center w-8 h-8 text-gray-300 hover:text-gray-500 flex-shrink-0 mr-2 max-lg:w-11 max-lg:h-11 max-lg:mr-0 max-lg:text-gray-500"
                             title="Seret untuk mengubah urutan">
                             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                                 <path
