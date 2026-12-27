@@ -43,7 +43,7 @@
             <!-- Add Button -->
             @can('akun.buat', 'student')
                 <button wire:click="create"
-                    class="inline-flex items-center justify-center px-5 py-2 bg-secondary text-white font-semibold rounded-lg hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/20">
+                    class="inline-flex items-center justify-center px-5 py-2 bg-secondary text-white font-semibold rounded-lg hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/20 max-lg:min-h-11">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                     </svg>
@@ -56,10 +56,12 @@
     {{-- Notifikasi (berhasil/galat/aturan) lewat toast `fixed` di layout admin (<x-admin.toast />), bukan banner di atas halaman. --}}
 
     <!-- Table Card -->
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full">
-                <thead>
+    {{-- L-16d (3): di bawah lg tabel yang SAMA (satu loop, satu DOM) tampil sebagai kartu lewat utilitas max-lg: saja. Kartu = baris tabel, jadi
+         kolom dan tombol yang tidak dirender untuk suatu peran (kelima @can per baris) tidak ada di kartu; kueri dan aksi Livewire tidak berubah. --}}
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden max-lg:bg-transparent max-lg:border-0 max-lg:shadow-none max-lg:rounded-none max-lg:overflow-visible">
+        <div class="overflow-x-auto max-lg:overflow-visible">
+            <table class="w-full max-lg:block">
+                <thead class="max-lg:hidden">
                     <tr class="bg-gray-50 border-b border-gray-100">
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider w-20">ID
                         </th>
@@ -75,18 +77,18 @@
                             Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-50">
+                <tbody class="divide-y divide-gray-50 max-lg:block max-lg:divide-y-0 max-lg:space-y-3">
                     @forelse($users as $user)
                         @php
                             $peranAkun = \App\Support\Kewenangan::namaPeran($user);
                             $nonaktif = \App\Support\AkunNonaktif::nonaktif($user);
                             $diriSendiri = $user->id === auth()->id();
                         @endphp
-                        <tr class="hover:bg-gray-50 transition-colors {{ $nonaktif ? 'opacity-60' : '' }}" data-akun-baris="{{ $user->id }}">
-                            <td class="px-6 py-4">
+                        <tr class="hover:bg-gray-50 transition-colors {{ $nonaktif ? 'opacity-60' : '' }} max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-4 max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-100 max-lg:shadow-sm" data-akun-baris="{{ $user->id }}">
+                            <td data-label="ID" class="px-6 py-4 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
                                 <span class="text-sm font-medium text-gray-900">{{ $user->id }}</span>
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 max-lg:p-0 max-lg:col-start-1 max-lg:row-start-1 max-lg:self-center max-lg:min-w-0">
                                 <div class="flex items-center gap-3">
                                     <div
                                         class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg shadow-indigo-500/20 flex-shrink-0 text-white font-bold text-sm">
@@ -95,10 +97,10 @@
                                     <span class="text-sm font-semibold text-gray-900">{{ $user->name }}</span>
                                 </div>
                             </td>
-                            <td class="px-6 py-4">
-                                <span class="text-sm text-gray-600">{{ $user->email }}</span>
+                            <td class="px-6 py-4 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0">
+                                <span class="text-sm text-gray-600 max-lg:break-all">{{ $user->email }}</span>
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 max-lg:p-0 max-lg:col-start-1 max-lg:row-start-3 max-lg:self-center max-lg:min-w-0">
                                 @if($peranAkun === 'superadmin')
                                     <span
                                         class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-100 text-indigo-700" data-peran="superadmin">
@@ -149,37 +151,39 @@
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-500 ml-1" data-status-akun="nonaktif">Nonaktif</span>
                                 @endif
                             </td>
-                            <td class="px-6 py-4">
+                            <td data-label="Bergabung" class="px-6 py-4 max-lg:p-0 max-lg:col-start-2 max-lg:row-start-3 max-lg:self-center max-lg:text-right max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
                                 <span class="text-sm text-gray-600">{{ $user->created_at->format('d M Y') }}</span>
                             </td>
-                            <td class="px-6 py-4 text-center">
+                            <td class="px-6 py-4 text-center max-lg:p-0 max-lg:pt-3 max-lg:text-left max-lg:border-t max-lg:border-gray-100 max-lg:col-span-2 max-lg:row-start-4">
                                 @if($diriSendiri)
                                     {{-- Akun sendiri tidak dikelola di sini (usulan N13): nama, email, dan kata sandi lewat halaman Profil. --}}
                                     <span class="text-xs text-gray-400" data-akun-anda>Anda</span>
                                 @else
-                                <div class="inline-flex items-center gap-2">
+                                <div class="inline-flex items-center gap-2 max-lg:flex max-lg:flex-wrap">
                                     @can('akun.lihat', $user)
                                         <button wire:click="edit({{ $user->id }})"
-                                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600"
                                             title="Ubah" aria-label="Ubah akun {{ $user->name }}">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z">
                                                 </path>
                                             </svg>
+                                            <span class="hidden max-lg:inline text-sm font-medium">Ubah</span>
                                         </button>
                                     @endcan
                                     @if($skemaSiap && ! $nonaktif)
                                         @can('akun.nonaktifkan', $user)
                                             <button wire:click="nonaktifkan({{ $user->id }})"
                                                 wire:confirm="Nonaktifkan akun {{ $user->name }}? Akun tidak bisa masuk lagi dan sesinya diputus. Data, transaksi, sertifikat{{ $user->courses_count > 0 ? ', dan '.$user->courses_count.' kursus miliknya (tetap tayang; pindahkan instrukturnya di menu Kursus)' : '' }} tetap utuh dan akun bisa diaktifkan kembali."
-                                                class="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                                                class="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600"
                                                 title="Nonaktifkan" aria-label="Nonaktifkan akun {{ $user->name }}">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636">
                                                     </path>
                                                 </svg>
+                                                <span class="hidden max-lg:inline text-sm font-medium">Nonaktifkan</span>
                                             </button>
                                         @endcan
                                     @endif
@@ -187,12 +191,13 @@
                                         @can('akun.aktifkan', $user)
                                             <button wire:click="aktifkan({{ $user->id }})"
                                                 wire:confirm="Aktifkan kembali akun {{ $user->name }}? Akun bisa masuk lagi."
-                                                class="p-2 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                                                class="p-2 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600"
                                                 title="Aktifkan kembali" aria-label="Aktifkan kembali akun {{ $user->name }}">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M5 13l4 4L19 7"></path>
                                                 </svg>
+                                                <span class="hidden max-lg:inline text-sm font-medium">Aktifkan kembali</span>
                                             </button>
                                         @endcan
                                     @endif
@@ -200,24 +205,26 @@
                                         @can('akun.jadikan-superadmin', $user)
                                             <button wire:click="jadikanSuperadmin({{ $user->id }})"
                                                 wire:confirm="Jadikan {{ $user->name }} superadmin? Superadmin mengelola akun admin dan superadmin lain. Akun tetap berperan admin."
-                                                class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                                class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600"
                                                 title="Jadikan superadmin" aria-label="Jadikan {{ $user->name }} superadmin">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M5 15l7-7 7 7"></path>
                                                 </svg>
+                                                <span class="hidden max-lg:inline text-sm font-medium">Jadikan superadmin</span>
                                             </button>
                                         @endcan
                                     @endif
                                     @can('akun.cabut-superadmin', $user)
                                         <button wire:click="cabutSuperadmin({{ $user->id }})"
                                             wire:confirm="Cabut peran superadmin dari {{ $user->name }}? Akun tetap berperan admin."
-                                            class="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                                            class="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600"
                                             title="Cabut superadmin" aria-label="Cabut superadmin dari {{ $user->name }}">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M19 9l-7 7-7-7"></path>
                                             </svg>
+                                            <span class="hidden max-lg:inline text-sm font-medium">Cabut superadmin</span>
                                         </button>
                                     @endcan
                                 </div>
@@ -225,8 +232,8 @@
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-gray-500">
+                        <tr class="max-lg:block">
+                            <td colspan="6" class="px-6 py-12 text-center text-gray-500 max-lg:block max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-100">
                                 <div class="flex flex-col items-center justify-center">
                                     <svg class="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor"
                                         viewBox="0 0 24 24">

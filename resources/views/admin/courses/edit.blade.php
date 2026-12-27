@@ -8,7 +8,7 @@
         <div class="flex flex-col max-lg:gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
                 <a href="{{ route('admin.courses.index') }}"
-                    class="inline-flex items-center text-sm text-gray-500 hover:text-indigo-600 transition mb-2">
+                    class="inline-flex items-center text-sm text-gray-500 hover:text-indigo-600 transition mb-2 max-lg:min-h-11">
                     <i class="fad fa-arrow-left mr-2"></i> Back to Courses
                 </a>
                 <h1 class="text-2xl font-bold text-gray-900 pt-6">{{ $course->title }}</h1>

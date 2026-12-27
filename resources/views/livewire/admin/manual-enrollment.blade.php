@@ -229,7 +229,7 @@
                 wire:confirm="Yakin ingin mendaftarkan {{ $selectedUserName }} ke kursus {{ $selectedCourseName }}?"
                 wire:loading.attr="disabled"
                 @if(!$selectedUserId || !$selectedCourseId) disabled @endif
-                class="inline-flex items-center gap-2 px-5 py-2.5 bg-secondary text-white text-sm font-medium rounded-lg hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                class="inline-flex items-center gap-2 px-5 py-2.5 bg-secondary text-white text-sm font-medium rounded-lg hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed max-lg:min-h-11">
                 <svg wire:loading.remove wire:target="enroll" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
                 </svg>
@@ -311,9 +311,11 @@
         </div>
 
         {{-- Table --}}
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead>
+        {{-- L-16d (3): di bawah lg tabel yang SAMA (satu loop, satu DOM) tampil sebagai kartu lewat utilitas max-lg: saja; editor batas akses sebaris
+             tetap satu-satunya (tidak ada salinan kedua). Kartu = baris tabel: tidak ada kolom atau tombol baru, kueri dan aksi Livewire tidak berubah. --}}
+        <div class="overflow-x-auto max-lg:overflow-visible max-lg:p-3 max-lg:bg-gray-50">
+            <table class="w-full text-sm max-lg:block">
+                <thead class="max-lg:hidden">
                     <tr class="bg-gray-50 border-b border-gray-100">
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">User</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Kursus</th>
@@ -323,29 +325,29 @@
                         <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-50">
+                <tbody class="divide-y divide-gray-50 max-lg:block max-lg:divide-y-0 max-lg:space-y-3">
                     @forelse($enrollments as $enrollment)
-                        <tr class="hover:bg-gray-50/50 transition-colors" wire:key="enroll-{{ $enrollment->id }}">
+                        <tr class="hover:bg-gray-50/50 transition-colors max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-4 max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-100 max-lg:shadow-sm" wire:key="enroll-{{ $enrollment->id }}">
                             {{-- User --}}
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-1 max-lg:min-w-0">
                                 <div class="flex items-center gap-3">
                                     <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-gray-600 text-xs font-bold flex-shrink-0">
                                         {{ strtoupper(substr($enrollment->user->name ?? '?', 0, 1)) }}
                                     </div>
-                                    <div>
+                                    <div class="max-lg:min-w-0">
                                         <p class="font-medium text-gray-900 text-sm">{{ $enrollment->user->name ?? '-' }}</p>
-                                        <p class="text-xs text-gray-400">{{ $enrollment->user->email ?? '' }}</p>
+                                        <p class="text-xs text-gray-400 max-lg:break-all">{{ $enrollment->user->email ?? '' }}</p>
                                     </div>
                                 </div>
                             </td>
 
                             {{-- Course --}}
-                            <td class="px-4 py-3">
+                            <td data-label="Kursus" class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-2 max-lg:min-w-0 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
                                 <span class="text-gray-700 text-sm">{{ Str::limit($enrollment->course->title ?? '-', 40) }}</span>
                             </td>
 
                             {{-- Status --}}
-                            <td class="px-4 py-3 text-center">
+                            <td data-label="Status" class="px-4 py-3 text-center max-lg:p-0 max-lg:text-left max-lg:col-start-1 max-lg:row-start-3 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
                                 @php
                                     $statusConfig = match($enrollment->status) {
                                         'active' => ['bg' => 'bg-emerald-100', 'text' => 'text-emerald-700', 'label' => 'Aktif'],
@@ -360,22 +362,22 @@
                             </td>
 
                             {{-- Date --}}
-                            <td class="px-4 py-3 text-center">
+                            <td data-label="Tanggal enroll" class="px-4 py-3 text-center max-lg:p-0 max-lg:text-right max-lg:col-start-2 max-lg:row-start-3 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400">
                                 <p class="text-xs text-gray-500">{{ $enrollment->enrolled_at?->timezone('Asia/Jakarta')->format('d M Y') ?? '-' }}</p>
                                 <p class="text-[10px] text-gray-400">{{ $enrollment->enrolled_at?->timezone('Asia/Jakarta')->format('H:i') ?? '' }}</p>
                             </td>
 
                             {{-- Paket E (E17): batas akses, bisa diubah admin --}}
-                            <td class="px-4 py-3 text-center" data-enrollment-expiry>
+                            <td data-label="Akses s.d." class="px-4 py-3 text-center max-lg:p-0 max-lg:text-left max-lg:col-span-2 max-lg:row-start-4 max-lg:before:content-[attr(data-label)] max-lg:before:block max-lg:before:text-[11px] max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-wide max-lg:before:text-gray-400" data-enrollment-expiry>
                                 @if($editingExpiryId === $enrollment->id)
-                                    <div class="flex flex-col items-center gap-1.5">
+                                    <div class="flex flex-col items-center gap-1.5 max-lg:items-stretch">
                                         <input type="date" wire:model="editingExpiryDate"
-                                            class="px-2 py-1 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 outline-none">
+                                            class="px-2 py-1 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 outline-none max-lg:min-h-11">
                                         @error('editingExpiryDate') <span class="text-xs text-red-500">{{ $message }}</span> @enderror
                                         <p class="text-[10px] text-gray-400">Kosong = tanpa batas. Tanggal lampau = langsung berakhir.</p>
                                         <div class="flex gap-2">
-                                            <button wire:click="saveExpiry" class="px-2.5 py-1 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Simpan</button>
-                                            <button wire:click="cancelEditExpiry" class="px-2.5 py-1 text-xs font-semibold text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Batal</button>
+                                            <button wire:click="saveExpiry" class="px-2.5 py-1 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 max-lg:min-h-11 max-lg:px-4">Simpan</button>
+                                            <button wire:click="cancelEditExpiry" class="px-2.5 py-1 text-xs font-semibold text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 max-lg:min-h-11 max-lg:px-4">Batal</button>
                                         </div>
                                     </div>
                                 @else
@@ -386,25 +388,26 @@
                                     @else
                                         <p class="text-xs text-gray-400">Tanpa batas</p>
                                     @endif
-                                    <button wire:click="startEditExpiry({{ $enrollment->id }})" class="mt-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">Ubah</button>
+                                    <button wire:click="startEditExpiry({{ $enrollment->id }})" aria-label="Ubah batas akses {{ $enrollment->user->name ?? '' }}" class="mt-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 max-lg:mt-0 max-lg:inline-flex max-lg:items-center max-lg:min-h-11 max-lg:px-3 max-lg:text-sm max-lg:bg-gray-50 max-lg:rounded-lg">Ubah</button>
                                 @endif
                             </td>
 
                             {{-- Actions --}}
-                            <td class="px-4 py-3 text-center">
+                            <td class="px-4 py-3 text-center max-lg:p-0 max-lg:pt-3 max-lg:text-left max-lg:border-t max-lg:border-gray-100 max-lg:col-span-2 max-lg:row-start-5">
                                 <button wire:click="removeEnrollment({{ $enrollment->id }})"
                                     wire:confirm="Yakin ingin menghapus enrollment {{ $enrollment->user->name ?? '' }} dari kursus {{ $enrollment->course->title ?? '' }}?"
-                                    title="Hapus Enrollment"
-                                    class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                                    title="Hapus Enrollment" aria-label="Hapus enrollment {{ $enrollment->user->name ?? '' }}"
+                                    class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:min-h-11 max-lg:min-w-11 max-lg:px-3 max-lg:bg-gray-50 max-lg:text-gray-600">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                     </svg>
+                                    <span class="hidden max-lg:inline text-sm font-medium">Hapus</span>
                                 </button>
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="6" class="px-4 py-12 text-center">
+                        <tr class="max-lg:block">
+                            <td colspan="6" class="px-4 py-12 text-center max-lg:block max-lg:bg-white max-lg:rounded-xl max-lg:border max-lg:border-gray-100">
                                 <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
                                 </svg>
