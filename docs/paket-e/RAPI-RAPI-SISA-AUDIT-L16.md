@@ -9,7 +9,7 @@ Sumber butir: bagian "Keputusan pemilik dan merge" di audit PR #71 (26 Des), #72
 - **Satu PR, 15 butir, tanpa migrasi.** Kelas (K1-K6): angka "n/N terjawab", `aria-pressed`, dan teks dialog kirim Pre/Post-Test kini ikut seketika di klien; berkas tugas harian lama dihapus saat kirim ulang; batas piksel viewer PDF 9 juta di layar sentuh; `<html lang="id">` di layout symposium. Panel admin (A1-A6): `min-w-0` polos dikembalikan, padding kontainer 16 px di HP, tombol hover tampak saat fokus papan ketik, tombol hapus gambar 44 px, form Nilai Tugas Harian membungkus kotak info, Hitung Ulang 44 px. Bundel (B1): SortableJS dan Trix dari bundel Vite lokal, bukan CDN.
 - **Aturan server, penilaian, kewenangan L-13, uang, webhook, FMS, notifikasi tidak berubah.** `app/` hanya `app/Livewire/Classroom/Show.php` (K4). Diff 0 byte untuk `routes/`, `database/`, `config/`, `composer.*`, `phpunit.xml`, `.github`, `app/Support/` (termasuk `Kewenangan.php`), `app/Policies/`, `app/Providers/`, `PengelolaAkun.php`, kode uang D3, `Enrollment.php`, dan `resources/js/certificate-validate.js` (dicek `git diff --stat aed5efe...HEAD -- <jalur>` = kosong). `package.json`, `package-lock.json`, dan `vite.config.js` berubah hanya untuk B1 (dua paket, dua entri).
 - **Desktop (>= 1024 px) tidak berubah** kecuali yang disengaja: A1 (mengembalikan perilaku asli), A3 (tombol tampak saat fokus papan ketik), B1 (sumber muat). Pembanding piksel SEBELUM vs SESUDAH pada 105 tangkapan layar desktop (35 halaman x 1440x900, 1280x800, 1024x768, per peran): hasil di bagian 7.
-- **Tes baru 152 kasus** (7 berkas), lulus di MariaDB dan MySQL 8. **Tes lama berubah 3 metode di 3 berkas** (bagian 6), semuanya karena butirnya sendiri, tanpa dilonggarkan. Satu harness e2e lama (`harness-l16a/e2e.cjs`) dan dua dokumen (L16A, L16B) disesuaikan.
+- **Tes baru 152 kasus** (7 berkas), lulus di MariaDB dan MySQL 8. **Tes lama berubah 4 metode di 3 berkas** (bagian 6), semuanya karena butirnya sendiri, tanpa dilonggarkan. Satu harness e2e lama (`harness-l16a/e2e.cjs`) dan dua dokumen (L16A, L16B) disesuaikan.
 - **Tidak terverifikasi** (harus diuji di HP nyata sebelum rilis): Safari iOS, HP fisik, papan ketik virtual, VoiceOver/TalkBack, jaringan lambat nyata. S3 (tombol Simpan modal vs papan ketik) sengaja TIDAK dikerjakan. Daftar lengkap di bagian 9.
 
 ## 2. Tabel butir
@@ -79,7 +79,7 @@ Keputusan yang diambil dalam pengerjaan (pemilik sudah menyetujui butirnya; yang
 
 ## 6. Tes
 
-### 6.1 Tes baru (152 kasus, 2.683 asersi; MariaDB dan MySQL 8: 152 lulus keduanya)
+### 6.1 Tes baru (152 kasus; MariaDB dan MySQL 8: 152 lulus keduanya)
 
 | Berkas | Kasus | Butir |
 |---|---|---|
@@ -110,7 +110,7 @@ Selain tes PHPUnit: `docs/paket-e/harness-l16a/e2e.cjs` (bukan tes CI) disesuaik
 
 ### 6.3 Suite penuh
 
-Hasil sah akhir (0 gagal di MariaDB dan MySQL 8; lulus = 7.276 + 152 = 7.428) diukur oleh tahap verifikasi dan pembukaan PR, bukan oleh tahap bukti ini. Tahap bukti menjalankan berkas yang disebut di 6.1 dan 6.2 (hasil di atas) dan, sebagai pelengkap, seluruh `tests/Feature/Mobile`, `tests/Feature/Kelas`, `tests/Feature/Kewenangan`, `MidtransConfigCheckTest`, dan `ProgramPreviewScriptTest`: **1.261 tes (14.146 asersi, 53 berkas), lulus di MariaDB dan MySQL 8** (`bukti-rapi-rapi/tes-keluaran.txt`). Build ulang dari keadaan bersih (`storage/framework/views` dikosongkan, `npm run build`) tidak mengubah `git status public/build` (kosong).
+Hasil suite penuh pada kepala cabang sebelum digabung dengan `main` terbaru (dasar `aed5efe`; 26 komit): **7.428 lulus, 0 gagal, 83.266 asersi di MariaDB 10.11 (1.131 dtk) dan di MySQL 8.0.46 (1.335 dtk)**; baseline 7.276 tes dan 80.578 asersi, jadi naik 152 tes dan 2.688 asersi (termasuk dua asersi tambahan di tes lama). Hasil suite penuh pada pohon HASIL GABUNGAN dengan `main` (PR 76 sampai 79) dicatat di badan PR, bukan di dokumen ini. Tahap bukti menjalankan berkas yang disebut di 6.1 dan 6.2 (hasil di atas) dan, sebagai pelengkap, seluruh `tests/Feature/Mobile`, `tests/Feature/Kelas`, `tests/Feature/Kewenangan`, `MidtransConfigCheckTest`, dan `ProgramPreviewScriptTest`: **1.261 tes (14.146 asersi, 53 berkas), lulus di MariaDB dan MySQL 8** (`bukti-rapi-rapi/tes-keluaran.txt`). Build ulang dari keadaan bersih (`storage/framework/views` dikosongkan, `npm run build`) tidak mengubah `git status public/build` (kosong).
 
 ## 7. Bukti (`docs/paket-e/bukti-rapi-rapi/`)
 

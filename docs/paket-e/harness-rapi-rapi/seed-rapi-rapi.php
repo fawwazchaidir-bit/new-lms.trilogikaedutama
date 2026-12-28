@@ -8,7 +8,7 @@
  *   - satu pelajaran Teks di kursus 1 (slug rr-materi-bergambar) yang isinya memuat TIGA gambar (A4: tombol hapus gambar di modal Kurikulum);
  *   - satu artikel Pusat Bantuan (slug rr-artikel-bergambar) yang isinya memuat TIGA gambar (A4 + A3 di modal Artikel Bantuan);
  *   - tiga berkas PNG kecil di disk publik (article-images/rr-uji-N.png), DIBUAT lewat GD saat seed (tidak ada berkas biner di repo);
- *   - kepemilikan kursus (seperti seed-l16d.php): instructor@trilogika.id memiliki kursus 1 dan 3, sarah@trilogika.id kursus 2 dan 4 (bawaan seeder: semua milik instructor@lms.com),
+ *   - kepemilikan kursus (seperti seed-l16d.php): instructor@trilogika.id memiliki kursus 1 dan 3, sarah@trilogika.id kursus 2 dan 4 (bawaan seeder: semua milik akun instruktur konten bawaan SeedGuard),
  *     supaya peran "instruktur pemilik" dan "instruktur lain" dapat diuji;
  *   - peran ADMIN BIASA: akun demo mike@trilogika.id (instruktur tanpa kursus) dijadikan admin lewat PengelolaAkun::tetapkanPeran (satu-satunya penulis peran).
  *     Akun admin baru (mis. admin@trilogika.id) tidak dipakai karena akan dihitung SeedGuard sebagai bukan akun demo (lihat peringatan di atas).
