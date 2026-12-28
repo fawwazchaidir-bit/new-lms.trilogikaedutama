@@ -274,8 +274,10 @@ class PanelAdminSentuhModalStrukturTest extends TestCase
         // Handle sudah ada dan selalu tampak; di bawah lg 44 px dan lebih gelap (text-gray-300 hampir tak terlihat di sentuh).
         $this->assertStringContainsString('class="drag-handle flex items-center justify-center w-8 h-8 text-gray-300 hover:text-gray-500 flex-shrink-0 mr-2 max-lg:w-11 max-lg:h-11 max-lg:mr-0 max-lg:text-gray-500"', $isi);
 
-        // SortableJS tetap dimuat layout admin (CDN; tanpa salinan lokal: usul S11 bila CDN gagal).
-        $this->assertStringContainsString('sortablejs@1.15.0/Sortable.min.js', $this->baca('resources/views/layouts/admin.blade.php'));
+        // SortableJS tetap tersedia di layout admin. Rapi-rapi B1: dulu CDN jsdelivr (`sortablejs@1.15.0/Sortable.min.js`), kini bundel lokal
+        // (entri Vite admin-editor yang memasang window.Sortable); versi tetap 1.15.0 (dikunci RapiRapiBundelEditorTest).
+        $this->assertStringContainsString("'resources/js/admin-editor.js'", $this->baca('resources/views/layouts/admin.blade.php'));
+        $this->assertStringContainsString('window.Sortable = Sortable;', $this->baca('resources/js/admin-editor.js'));
     }
 
     public function test_aksi_pelajaran_kurikulum_44_px_di_bawah_lg_dan_baris_membungkus(): void
