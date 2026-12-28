@@ -35,7 +35,7 @@
 
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-6">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <input wire:model.live.debounce.400ms="search" type="text" maxlength="100" placeholder="Cari nama, instansi, email, WhatsApp, program"
+            <input wire:model.live.debounce.400ms="search" type="search" name="cari-permintaan-inhouse" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" placeholder="Cari nama, instansi, email, WhatsApp, program"
                 class="md:col-span-2 w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
             <select wire:model.live="statusFilter" data-status-filter class="px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none">
                 <option value="all">Semua status</option>

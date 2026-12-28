@@ -80,7 +80,7 @@
                         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                         </svg>
-                        <input wire:model.live.debounce.300ms="searchUser" type="text" placeholder="Ketik nama atau email user (min. 2 karakter)..."
+                        <input wire:model.live.debounce.300ms="searchUser" type="search" name="cari-pengguna-enrollment" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore placeholder="Ketik nama atau email user (min. 2 karakter)..."
                             class="w-full pl-10 pr-10 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition-all">
                         {{-- Loading indicator --}}
                         <div wire:loading wire:target="searchUser" class="absolute right-3 top-1/2 -translate-y-1/2">
@@ -136,7 +136,7 @@
                         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                         </svg>
-                        <input wire:model.live.debounce.300ms="searchCourse" type="text"
+                        <input wire:model.live.debounce.300ms="searchCourse" type="search" name="cari-kursus-enrollment" autocomplete="off" autocapitalize="none" spellcheck="false"
                             placeholder="{{ $selectedUserId ? 'Ketik judul kursus (min. 2 karakter)...' : 'Pilih user terlebih dahulu' }}"
                             {{ !$selectedUserId ? 'disabled' : '' }}
                             class="w-full pl-10 pr-10 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed">
@@ -255,7 +255,7 @@
                         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                         </svg>
-                        <input wire:model.live.debounce.300ms="search" type="text" placeholder="Cari nama user, email, atau judul kursus..."
+                        <input wire:model.live.debounce.300ms="search" type="search" name="cari-enrollment" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore placeholder="Cari nama user, email, atau judul kursus..."
                             class="w-full pl-10 pr-10 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition-all">
                         <div wire:loading wire:target="search" class="absolute right-3 top-1/2 -translate-y-1/2">
                             <svg class="animate-spin w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24">
@@ -281,7 +281,7 @@
                         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
                         </svg>
-                        <input wire:model.live.debounce.300ms="searchCourseFilter" type="text" placeholder="Filter kursus..."
+                        <input wire:model.live.debounce.300ms="searchCourseFilter" type="search" name="cari-kursus-filter" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Filter kursus..."
                             class="w-full pl-10 pr-10 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition-all">
                         <div wire:loading wire:target="searchCourseFilter" class="absolute right-3 top-1/2 -translate-y-1/2">
                             <svg class="animate-spin w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24">
