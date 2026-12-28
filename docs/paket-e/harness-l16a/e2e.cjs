@@ -867,7 +867,7 @@ async function suiteTes(env, lap) {
       lap.cek('tes', `${id}: lebar pilihan jawaban >= ${minLebar} px (sebelum: ${u.w - 132} px)`, t.opsi1 && t.opsi1.w >= minLebar, `lebar=${t.opsi1 && t.opsi1.w}`);
       lap.cek('tes', `${id}: tinggi setiap pilihan >= 48 px dan teks 16 px`, t.tinggiOpsiMin >= 48 && t.opsi1.fontSize === '16px', `min=${t.tinggiOpsiMin} font=${t.opsi1 && t.opsi1.fontSize}`);
       lap.cek('tes', `${id}: bulatan pilihan bundar 20x20 dan nomor soal 24x24 (tidak gepeng)`, t.bulat && t.bulat.w === 20 && t.bulat.h === 20 && t.nomor && t.nomor.w === 24 && t.nomor.h === 24, `bulat=${JSON.stringify(t.bulat)} nomor=${JSON.stringify(t.nomor)}`);
-      lap.cek('tes', `${id}: konfirmasi kirim menyebut jumlah soal kosong dan syarat sebenarnya (server menolak selama waktu masih ada), tanpa "Yakin ingin submit?"`, /^\d+ soal belum dijawab\. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab\.$/.test(t.konfirmasi || ''), t.konfirmasi);
+      lap.cek('tes', `${id}: konfirmasi kirim menyebut jumlah soal kosong dan syarat sebenarnya (server menolak selama waktu masih ada), tanpa "Yakin ingin submit?"`, /^\d+ soal belum dijawab\. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab\. (Jawaban tidak dapat diubah setelah submit|Pre-Test hanya bisa dikerjakan 1 kali)\.$/.test(t.konfirmasi || ''), t.konfirmasi);
 
       // Konfirmasi yang BENAR-BENAR muncul saat Kirim disentuh (lalu dibatalkan: tidak ada yang terkirim).
       let pesan = null;
@@ -978,7 +978,9 @@ async function suiteTes(env, lap) {
         // M33: bulatan pilihan lama juga netral (bukan hanya latar tombol); bulatan pilihan baru terisi. Dua pilihan tidak boleh tampak terpilih sekaligus.
         lap.cek('tes', `${id}: ganti jawaban: bulatan pilihan lama netral (transparan) dan bulatan pilihan baru terisi (indigo)`, a.bulatBg === 'rgba(0, 0, 0, 0)' && b.bulatBg === 'rgb(99, 102, 241)', `lama=${a.bulatBg} baru=${b.bulatBg}`);
         // Sesudah server membalas: kelas dari server berlaku, pilihan terakhir tetap terpilih, tanpa pernah kembali netral di tengah jalan.
-        await page.waitForFunction(() => document.querySelectorAll('button[wire\\:click^="selectOption"]')[1].getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
+        // Rapi-rapi K3: aria-pressed kini mengikuti pilihan LOKAL seketika, jadi aria-pressed="true" bukan lagi tanda server sudah membalas. Tanda yang benar:
+        // kelas lokal (opsi-dipilih / opsi-lain) sudah hilang dari kedua pilihan, artinya tampilan sudah kembali ke kelas dari server.
+        await page.waitForFunction(() => { const o = document.querySelectorAll('button[wire\\:click^="selectOption"]'); return o[1].getAttribute('aria-pressed') === 'true' && !/opsi-(dipilih|lain)/.test(o[0].className + ' ' + o[1].className); }, null, { timeout: 15000 });
         await page.waitForTimeout(600);
         const fin = await P(page, 'tes');
         const akhir0 = await P(page, 'keadaanOpsi', SEL_OPSI, 0), akhir1 = await P(page, 'keadaanOpsi', SEL_OPSI, 1);
@@ -1001,7 +1003,8 @@ async function suiteTes(env, lap) {
         const lama2 = await P(page, 'keadaanOpsi', SEL_OPSI, 1), baru2 = await P(page, 'keadaanOpsi', SEL_OPSI, 0);
         lap.cek('tes', `${id}: pilihan yang sudah dikonfirmasi server lalu ditinggalkan: bulatannya langsung netral (transparan) dan bulatan pilihan baru terisi, tanpa menunggu server`,
           lama2.kelasOpsi === 'lain' && lama2.bulatBg === 'rgba(0, 0, 0, 0)' && baru2.bulatBg === 'rgb(99, 102, 241)', `lama=${JSON.stringify(lama2)} baru=${JSON.stringify(baru2)}`);
-        await page.waitForFunction(() => document.querySelectorAll('button[wire\\:click^="selectOption"]')[0].getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
+        // Rapi-rapi K3: tunggu server benar-benar membalas (kelas lokal hilang), bukan aria-pressed yang kini ikut keadaan lokal; baru lepas penundaan jaringan.
+        await page.waitForFunction(() => { const o = document.querySelectorAll('button[wire\\:click^="selectOption"]'); return o[0].getAttribute('aria-pressed') === 'true' && !/opsi-(dipilih|lain)/.test(o[0].className + ' ' + o[1].className); }, null, { timeout: 15000 });
         await page.unroute(/\/livewire\/update/);
         const ge = L.galatBaru(galat);
         lap.cek('tes', `${id}: tanpa galat JS baru`, ge.length === 0, ge.join(' | '));
