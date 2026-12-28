@@ -231,4 +231,39 @@ class RapiRapiPanelAdminStrukturTest extends TestCase
         $this->assertLessThan($awalMedia, strpos($css, '.-top-2{top:-.5rem}'));
         $this->assertLessThan($awalMedia, strpos($css, '.-right-2{right:-.5rem}'));
     }
+
+    // ------------------------------------------------------------------ A6: "Hitung Ulang" per baris tabel Nilai 44 px di HP
+
+    public function test_a6_tombol_hitung_ulang_per_baris_44_px_di_hp_dan_tombol_lain_tidak_berubah(): void
+    {
+        $isi = $this->baca('resources/views/livewire/admin/course-grade-viewer.blade.php');
+
+        $this->assertSame(1, substr_count($isi, '<button wire:click="recalculateOne({{ $grade->user_id }})" class="text-indigo-600 hover:text-indigo-800 text-xs max-lg:min-h-11 max-lg:px-3">'));
+        $this->assertSame(1, substr_count($isi, 'max-lg:min-h-11 max-lg:px-3"'), 'hanya tombol per baris yang berubah');
+        // Desktop: kelas lama utuh dan semua kelas baru berawalan max-lg: (min-h-11 / px-3 polos akan mengubah desktop).
+        preg_match('/<button wire:click="recalculateOne\([^"]*\)" class="([^"]*)">/', $isi, $m);
+        $token = preg_split('/\s+/', $m[1] ?? '') ?: [];
+        foreach (['text-indigo-600', 'hover:text-indigo-800', 'text-xs'] as $lama) {
+            $this->assertContains($lama, $token);
+        }
+        $this->assertNotContains('min-h-11', $token);
+        $this->assertNotContains('px-3', $token);
+
+        // Aksi dan konfirmasi tidak berubah: "Hitung Ulang Semua" tetap meminta konfirmasi dan tidak ikut kelas baru.
+        $this->assertSame(1, preg_match('/<button wire:click="recalculateAll" wire:confirm="Hitung ulang nilai semua peserta\? [^"]*"\s+class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition flex items-center gap-2">/', $isi));
+        $this->assertSame(1, substr_count($isi, 'wire:click="recalculateOne('));
+    }
+
+    public function test_a6_css_build_memuat_kelas_hp_tombol_hitung_ulang_di_dalam_blok_max_lg(): void
+    {
+        $css = $this->cssBuild();
+        $awalMedia = strpos($css, '@media not all and (min-width:1024px){');
+        $this->assertNotFalse($awalMedia);
+
+        foreach (['.max-lg\\:min-h-11{min-height:2.75rem}', '.max-lg\\:px-3{padding-left:.75rem;padding-right:.75rem}'] as $aturan) {
+            $posisi = strpos($css, $aturan);
+            $this->assertNotFalse($posisi, $aturan.' tidak ada di CSS hasil build (kosongkan storage/framework/views lalu npm run build)');
+            $this->assertGreaterThan($awalMedia, $posisi);
+        }
+    }
 }

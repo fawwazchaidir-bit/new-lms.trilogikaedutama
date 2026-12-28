@@ -3,8 +3,10 @@
 namespace Tests\Feature\Mobile;
 
 use App\Livewire\Admin\CourseCurriculum;
+use App\Livewire\Admin\CourseGradeViewer;
 use App\Livewire\Admin\CourseManager;
 use App\Livewire\Admin\HelpCenter\ArticleManager;
+use App\Models\CourseGrade;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use App\Models\Lesson;
@@ -36,6 +38,10 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
     private \App\Models\Course $kursusLain;
 
     private \App\Models\Lesson $pelajaran;
+
+    private User $pesertaA;
+
+    private User $pesertaB;
 
     protected function setUp(): void
     {
@@ -287,5 +293,63 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
         foreach ([$this->pemilik, $this->lain, $this->peserta, $this->adminNonaktif, $this->superadminNonaktif] as $u) {
             Livewire::actingAs($u)->test(ArticleManager::class)->assertForbidden();
         }
+    }
+
+    // ------------------------------------------------------------------ A6: tabel Nilai, tombol Hitung Ulang per baris
+
+    private function siapkanNilai(): void
+    {
+        $this->pesertaA = User::factory()->create(['name' => 'Peserta Alfa Rapi', 'email' => 'alfa.rapi@example.test']);
+        $this->pesertaB = User::factory()->create(['name' => 'Peserta Beta Rahasia Rapi', 'email' => 'beta.rapi@example.test']);
+        $this->pesertaA->assignRole('student');
+        $this->pesertaB->assignRole('student');
+        $this->enroll($this->pesertaA, $this->kursus);
+        $this->enroll($this->pesertaB, $this->kursusLain);
+        CourseGrade::create(['user_id' => $this->pesertaA->id, 'course_id' => $this->kursus->id, 'quiz_avg_score' => 71.3, 'post_test_score' => 72.7, 'final_score' => 83.4, 'grade' => 'Good', 'passed' => true, 'calculated_at' => now()]);
+        CourseGrade::create(['user_id' => $this->pesertaB->id, 'course_id' => $this->kursusLain->id, 'quiz_avg_score' => 64.1, 'post_test_score' => 65.9, 'final_score' => 91.7, 'grade' => 'Very Good', 'passed' => true, 'calculated_at' => now()]);
+    }
+
+    #[DataProvider('kodeRuteKursus')]
+    public function test_a6_tabel_nilai_memuat_tombol_hitung_ulang_44_px_hanya_bagi_yang_berhak_dan_tanpa_data_kursus_lain(string $kunci, int $kode): void
+    {
+        $this->siapkanNilai();
+        $respons = $this->buka($kunci, route('admin.courses.grades', $this->kursus));
+
+        if (! $this->terbuka($respons, $kode)) {
+            foreach (['Peserta Alfa Rapi', 'alfa.rapi@example.test', '83.4', 'Hitung Ulang'] as $nilai) {
+                $respons->assertDontSee($nilai);
+            }
+
+            return;
+        }
+
+        $html = $respons->getContent();
+        $this->assertStringContainsString('Peserta Alfa Rapi', $html);
+        $this->assertSame(1, substr_count($html, 'wire:click="recalculateOne('.$this->pesertaA->id.')" class="text-indigo-600 hover:text-indigo-800 text-xs max-lg:min-h-11 max-lg:px-3"'), 'satu tombol per baris');
+        $this->assertSame(1, substr_count($html, 'wire:click="recalculateOne('), 'hanya baris peserta kursus ini');
+        $this->assertSame(1, substr_count($html, 'wire:click="recalculateAll"'));
+        foreach (['Peserta Beta Rahasia Rapi', 'beta.rapi@example.test', '91.7', 'Kursus Milik Instruktur Lain', 'recalculateOne('.$this->pesertaB->id.')'] as $nilai) {
+            $this->assertStringNotContainsString($nilai, $html, "bocor: $nilai");
+        }
+    }
+
+    public function test_a6_aksi_hitung_ulang_tetap_diotorisasi_seperti_sebelumnya(): void
+    {
+        $this->siapkanNilai();
+
+        foreach ([$this->pemilik, $this->admin, $this->superadmin] as $u) {
+            Livewire::actingAs($u)->test(CourseGradeViewer::class, ['course' => $this->kursus])
+                ->call('recalculateOne', $this->pesertaA->id)
+                ->assertSee('Peserta Alfa Rapi');
+        }
+
+        // Instruktur lain, peserta, dan akun nonaktif ditolak sejak komponen dimuat; peserta kursus lain tidak bisa dihitung ulang lewat kursus ini.
+        foreach ([$this->lain, $this->peserta, $this->adminNonaktif, $this->superadminNonaktif] as $u) {
+            Livewire::actingAs($u)->test(CourseGradeViewer::class, ['course' => $this->kursus])->assertForbidden();
+        }
+
+        Livewire::actingAs($this->pemilik)->test(CourseGradeViewer::class, ['course' => $this->kursus])->call('recalculateOne', $this->pesertaB->id);
+        $this->assertFalse(CourseGrade::where('user_id', $this->pesertaB->id)->where('course_id', $this->kursus->id)->exists(), 'tidak ada nilai baru bagi peserta kursus lain');
+        $this->assertEquals(91.7, CourseGrade::where('user_id', $this->pesertaB->id)->where('course_id', $this->kursusLain->id)->value('final_score'), 'nilai di kursus lain tidak disentuh');
     }
 }
