@@ -1,0 +1,59 @@
+@font-face { font-family: Inter; src: url('file:///usr/share/fonts/opentype/inter/Inter-Regular.otf'); font-weight: 400; }
+@font-face { font-family: Inter; src: url('file:///usr/share/fonts/opentype/inter/Inter-Medium.otf'); font-weight: 500; }
+@font-face { font-family: Inter; src: url('file:///usr/share/fonts/opentype/inter/Inter-SemiBold.otf'); font-weight: 600; }
+@font-face { font-family: Inter; src: url('file:///usr/share/fonts/opentype/inter/Inter-Bold.otf'); font-weight: 700; }
+@page { size: A4; margin: 16mm 15mm 18mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Inter, sans-serif; color: #1f2937; font-size: 10.5pt; line-height: 1.55; margin: 0; }
+b { font-weight: 600; color: #111827; }
+code { font-family: 'DejaVu Sans Mono', monospace; font-size: 9pt; background: #f3f4f6; padding: 1px 4px; border-radius: 3px; }
+
+.cover { height: 263mm; margin: -2mm 0 0; border-radius: 6mm; padding: 18mm 16mm; color: #fff; display: flex; flex-direction: column; justify-content: space-between;
+  background: radial-gradient(circle at 85% 12%, rgba(255,255,255,.14) 0 22%, transparent 22.2%), linear-gradient(150deg, var(--c1), var(--c2)); page-break-after: always; }
+.brand { font-weight: 700; letter-spacing: .22em; font-size: 10pt; opacity: .9; }
+.kicker { text-transform: uppercase; letter-spacing: .18em; font-size: 10pt; opacity: .85; margin-bottom: 6mm; }
+.cover h1 { font-size: 40pt; line-height: 1.05; margin: 0 0 6mm; font-weight: 700; color: #fff; }
+.cover p { font-size: 13pt; max-width: 130mm; opacity: .92; margin: 0; }
+.cover-foot { display: flex; justify-content: space-between; font-size: 9.5pt; opacity: .85; border-top: 1px solid rgba(255,255,255,.35); padding-top: 5mm; }
+
+.toc { page-break-after: always; }
+.toc h2 { font-size: 20pt; margin: 0 0 6mm; color: #0f172a; }
+.toc ol { list-style: none; padding: 0; margin: 0 0 8mm; }
+.toc li { display: flex; gap: 5mm; align-items: baseline; padding: 2.6mm 0; border-bottom: 1px solid #e5e7eb; font-size: 11.5pt; font-weight: 500; }
+.toc .n { color: #9b1c1c; font-weight: 700; width: 9mm; }
+
+.sec { page-break-before: always; }
+.sec-head { display: flex; align-items: center; gap: 4mm; margin-bottom: 4mm; border-bottom: 2px solid #0f172a; padding-bottom: 3mm; }
+.sec-n { background: #9b1c1c; color: #fff; font-weight: 700; border-radius: 2mm; padding: 1.5mm 3mm; font-size: 12pt; }
+h2 { font-size: 17pt; margin: 0; color: #0f172a; line-height: 1.2; }
+h3 { font-size: 12pt; margin: 6mm 0 2mm; color: #0f172a; }
+.lead { font-size: 11.5pt; color: #374151; margin: 0 0 4mm; }
+p { margin: 0 0 3mm; }
+ul { margin: 0 0 3mm; padding-left: 6mm; }
+ul li { margin-bottom: 1mm; }
+
+ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 2mm 0 4mm; }
+ol.steps li { counter-increment: s; position: relative; padding: 0 0 2.2mm 10mm; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: .2mm; width: 6.4mm; height: 6.4mm; border-radius: 50%; background: #0f172a; color: #fff; font-weight: 700; font-size: 9pt; display: flex; align-items: center; justify-content: center; }
+
+.fig { margin: 3mm 0 5mm; break-inside: avoid; }
+.fig img { width: 100%; border: 1px solid #d1d5db; border-radius: 2.5mm; display: block; box-shadow: 0 1mm 3mm rgba(15,23,42,.08); }
+.fig figcaption { font-size: 8.8pt; color: #6b7280; margin-top: 1.6mm; }
+.fig.phone { width: 70mm; margin-left: auto; margin-right: auto; }
+.pair { display: flex; gap: 5mm; break-inside: avoid; }
+.pair .fig { flex: 1; }
+
+.box { border-radius: 2.5mm; padding: 3mm 4mm; margin: 3mm 0 4mm; font-size: 9.8pt; break-inside: avoid; border-left: 1.2mm solid; }
+.box.tip { background: #ecfdf5; border-color: #059669; }
+.box.warn { background: #fef2f2; border-color: #b91c1c; }
+.box.note { background: #eff6ff; border-color: #2563eb; }
+
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; font-size: 9.6pt; break-inside: auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { background: #0f172a; color: #fff; text-align: left; padding: 2mm 2.5mm; font-weight: 600; }
+td { border-bottom: 1px solid #e5e7eb; padding: 2mm 2.5mm; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #f9fafb; }
+.pb { page-break-after: always; }
+.end { margin-top: 10mm; padding-top: 4mm; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 9.5pt; }
