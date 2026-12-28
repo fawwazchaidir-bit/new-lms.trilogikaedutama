@@ -14,6 +14,7 @@ use App\Models\HelpCategory;
 use App\Models\Lesson;
 use App\Models\LessonTaskSubmission;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,6 +50,8 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Waktu dibekukan (aturan tes proyek): tanggal hitung nilai (calculated_at = now()) tidak bergantung pada jam mesin.
+        Carbon::setTestNow('2026-12-28 09:00:00');
         $this->siapkanAkun();
         $this->setUpMidtransKeys();
 
@@ -62,6 +65,7 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
         // ditolak (403) sebelum selesai dirender. Statik itu bocor ke tes sesudahnya di proses yang sama; dikembalikan di sini.
         \Illuminate\Pagination\Paginator::defaultView('pagination::tailwind');
         \Illuminate\Pagination\Paginator::defaultSimpleView('pagination::simple-tailwind');
+        Carbon::setTestNow();
 
         parent::tearDown();
     }
