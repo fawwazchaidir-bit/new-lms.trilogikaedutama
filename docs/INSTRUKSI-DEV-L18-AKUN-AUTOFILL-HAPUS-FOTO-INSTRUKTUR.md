@@ -112,3 +112,15 @@ Foto fasilitator (`instructor_profiles.photo_path`) tampil **publik** di halaman
 | U6 | Foto dari instruktur langsung tayang publik tanpa persetujuan admin | **Ya** (admin bisa mengganti/menghapus kapan saja) |
 
 **Rilis:** `L-18a` (bagian A) sebaiknya dirilis secepatnya sebagai perbaikan kecil, karena tanpa migrasi dan hanya view + satu pemeriksaan server. `L-18b` (bagian B + C) mengikuti.
+
+## E. Keputusan pemilik (28 Des 2026)
+
+Pemilik **menyetujui U1–U6 sesuai default**:
+- **U1:** hapus permanen hanya untuk akun kosong; akun yang punya riwayat cukup dinonaktifkan.
+- **U2:** admin menghapus peserta/instruktur kosong; superadmin juga admin kosong; tidak ada yang menghapus diri sendiri atau superadmin.
+- **U3:** konfirmasi dengan mengetik email akun target, diperiksa di server.
+- **U4:** hapus akun mandiri dari halaman profil tetap tidak ada.
+- **U5:** instruktur hanya mengubah foto fasilitatornya; gelar dan bio tetap oleh admin.
+- **U6:** foto dari instruktur langsung tayang; admin bisa mengganti/menghapus kapan saja.
+
+Keputusan ini **menggantikan** U4 L-13 (hapus akun di panel admin kembali ada, terbatas pada akun kosong) dan N3 L-13a khusus untuk foto fasilitator. Developer **tidak perlu** menulis usulan keputusan untuk butir-butir ini; ajukan hanya penyimpangan baru.
