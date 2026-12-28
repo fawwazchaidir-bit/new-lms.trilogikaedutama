@@ -230,6 +230,11 @@ class PenjagaStrukturAkunTest extends TestCase
 
         foreach ([UserPolicy::class, \App\Services\PengelolaAkun::class] as $kelas) {
             foreach ((new \ReflectionClass($kelas))->getMethods() as $metode) {
+                // L-18b (keputusan U1/U2): satu-satunya kebijakan hapus akun; pelaksananya App\Support\HapusAkunAman (akun kosong saja).
+                if ($kelas === UserPolicy::class && $metode->getName() === 'delete') {
+                    continue;
+                }
+
                 $this->assertDoesNotMatchRegularExpression('/^(delete|destroy|forceDelete|hapus)/i', $metode->getName(), "{$kelas}::{$metode->getName()}");
             }
         }

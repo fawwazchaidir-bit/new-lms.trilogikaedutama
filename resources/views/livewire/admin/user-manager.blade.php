@@ -201,6 +201,7 @@
                                             </button>
                                         @endcan
                                     @endif
+                                    @include('livewire.admin.partials.hapus-akun-tombol')
                                     @if(! $nonaktif)
                                         @can('akun.jadikan-superadmin', $user)
                                             <button wire:click="jadikanSuperadmin({{ $user->id }})"
@@ -343,5 +344,9 @@
                 </div>
             </div>
         </div>
+    @endif
+
+    @if($hapusId)
+        @include('livewire.admin.partials.hapus-akun-modal')
     @endif
 </div>

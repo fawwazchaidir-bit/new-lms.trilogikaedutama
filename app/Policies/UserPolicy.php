@@ -33,6 +33,7 @@ class UserPolicy
         'akun.tetapkan-peran' => 'assignRole',
         'akun.nonaktifkan' => 'deactivate',
         'akun.aktifkan' => 'reactivate',
+        'akun.hapus' => 'delete',
         'akun.jadikan-superadmin' => 'grantSuperadmin',
         'akun.cabut-superadmin' => 'revokeSuperadmin',
     ];
@@ -45,6 +46,7 @@ class UserPolicy
         'akun.tetapkan-peran' => 'Mengubah peran peserta atau instruktur (admin, keputusan U7); menjadikan atau menurunkan admin: hanya superadmin',
         'akun.nonaktifkan' => 'Menonaktifkan akun peserta dan instruktur (admin); akun admin dan superadmin: hanya superadmin',
         'akun.aktifkan' => 'Mengaktifkan kembali akun yang dinonaktifkan (tingkat yang sama dengan menonaktifkan)',
+        'akun.hapus' => 'Menghapus permanen akun KOSONG: peserta dan instruktur (admin), admin (hanya superadmin); tidak pernah superadmin atau diri sendiri (L-18b, HapusAkunAman)',
         'akun.jadikan-superadmin' => 'Menjadikan superadmin: hanya superadmin, hanya atas akun admin',
         'akun.cabut-superadmin' => 'Mencabut superadmin: hanya superadmin (bukan diri sendiri dan bukan superadmin terakhir: PengelolaAkun)',
     ];
@@ -94,6 +96,15 @@ class UserPolicy
     public function reactivate(?User $aktor, User $target): bool
     {
         return $this->bolehMenyentuh($aktor, $target);
+    }
+
+    /**
+     * L-18b (keputusan U2): tingkat yang sama dengan mengubah data (superadmin tidak pernah bisa dihapus), dan bukan diri sendiri.
+     * Syarat "akun kosong" dan email ketikan diputuskan App\Support\HapusAkunAman sesudah otorisasi ini lolos.
+     */
+    public function delete(?User $aktor, User $target): bool
+    {
+        return $this->bolehMengubahData($aktor, $target) && ! $target->is($aktor);
     }
 
     /** Hanya superadmin, hanya atas akun admin (bukan peserta atau instruktur: dua langkah sadar, usulan N14). */

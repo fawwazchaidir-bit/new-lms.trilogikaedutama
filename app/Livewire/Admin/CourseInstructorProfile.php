@@ -6,6 +6,7 @@ use App\Livewire\Admin\Concerns\RequiresAdmin;
 use App\Models\Course;
 use App\Models\InstructorProfile;
 use App\Rules\NoForbiddenClaims;
+use App\Support\FotoFasilitator;
 use App\Support\ProgramContent;
 use App\Support\ProgramUploads;
 use Livewire\Attributes\Locked;
@@ -28,6 +29,10 @@ class CourseInstructorProfile extends Component
     public string $bio = '';
     public string $photo_path = '';
     public $photo = null;
+
+    /** L-18b: foto hanya dihapus bila admin menekan Hapus foto. Formulir usang tidak boleh membuang foto yang baru diunggah instruktur. */
+    #[Locked]
+    public bool $hapusFoto = false;
 
     public function mount(Course $course): void
     {
@@ -62,6 +67,7 @@ class CourseInstructorProfile extends Component
     {
         $this->photo_path = '';
         $this->photo = null;
+        $this->hapusFoto = true;
     }
 
     public function save(): void
@@ -76,28 +82,23 @@ class CourseInstructorProfile extends Component
             return;
         }
 
-        $profile = InstructorProfile::firstOrNew(['user_id' => $course->instructor->id]);
-        // Foto lama hanya dihapus bila unggahan admin (bukan berkas lain); jalur dari formulir tidak dipercaya.
-        $current = (string) $profile->photo_path;
-        $photo = $this->photo_path === $current ? $current : '';
+        $instructorId = (int) $course->instructor->id;
 
+        // Jalur foto dari formulir tidak dipercaya; penulisan foto (kunci baris, berkas lama) satu pintu dengan Pengaturan Profil.
         if ($this->photo) {
-            ProgramUploads::delete($photo, 'storage/program/instructors/');
-            $photo = ProgramUploads::store($this->photo, 'program/instructors');
+            FotoFasilitator::simpan($instructorId, $this->photo);
+        } elseif ($this->hapusFoto) {
+            FotoFasilitator::hapus($instructorId);
         }
 
-        if ($current !== '' && $current !== $photo) {
-            ProgramUploads::delete($current, 'storage/program/instructors/');
-        }
-
-        $profile->fill([
+        $profile = InstructorProfile::updateOrCreate(['user_id' => $instructorId], [
             'title' => trim($this->title) ?: null,
             'bio' => trim($this->bio) ?: null,
-            'photo_path' => $photo !== '' ? $photo : null,
-        ])->save();
+        ]);
 
+        $this->hapusFoto = false;
         $this->photo = null;
-        $this->photo_path = $photo;
+        $this->photo_path = (string) $profile->photo_path;
         session()->flash('instructor_status', 'Profil fasilitator disimpan.');
     }
 
