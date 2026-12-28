@@ -68,6 +68,19 @@ class RapiRapiPanelAdminStrukturTest extends TestCase
         $this->assertStringContainsString('truncate max-w-[300px] max-lg:max-w-full max-lg:whitespace-normal max-lg:line-clamp-2 max-lg:break-words block', $kursus);
     }
 
+    public function test_a1_css_build_memuat_min_w_0_polos_di_luar_blok_media(): void
+    {
+        $css = $this->cssBuild();
+        $aturan = '.min-w-0{min-width:0px}';
+        $posisi = strpos($css, $aturan);
+
+        // Hosting cPanel memakai public/build: tanpa aturan polos ini, `min-w-0` pada pembungkus judul kursus tidak berlaku di desktop.
+        $this->assertNotFalse($posisi, 'min-w-0 polos tidak ada di CSS hasil build (kosongkan storage/framework/views lalu npm run build)');
+        $sebelum = substr($css, 0, $posisi);
+        $this->assertSame(0, substr_count($sebelum, '{') - substr_count($sebelum, '}'), 'aturan polos berada di luar blok @media (berlaku di desktop juga)');
+        $this->assertSame(1, substr_count($css, $aturan));
+    }
+
     // ------------------------------------------------------------------ A2: padding kontainer admin di HP
 
     public function test_a2_kontainer_isi_dan_banner_midtrans_memakai_padding_16_px_di_hp(): void
