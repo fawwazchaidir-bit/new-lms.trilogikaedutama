@@ -55,7 +55,7 @@ final class Kewenangan
      */
     public const GATE_KHUSUS_ADMIN = [
         'kursus.lihat-semua' => 'Melihat daftar kursus di panel: semua kursus (instruktur: hanya miliknya)',
-        'kursus.ubah-halaman-program' => 'Konten halaman program (FAQ, testimoni, profil fasilitator, flyer): tetap admin saja (usulan N3)',
+        'kursus.ubah-halaman-program' => 'Konten halaman program (FAQ, testimoni, profil fasilitator, flyer): tetap admin saja (usulan N3; foto fasilitator juga oleh pemiliknya, L-18b)',
         'kategori.kelola' => 'Kategori (buat, ubah, hapus)',
         'keuangan.lihat' => 'Transaksi, ekspor, outbox FMS, dan pendapatan di dasbor',
         'promo.kelola' => 'Kode promo',
@@ -70,6 +70,11 @@ final class Kewenangan
     public const GATE_STAF_PANEL = [
         'panel.masuk' => 'Masuk panel admin',
         'kursus.lihat-daftar' => 'Melihat daftar kursus di panel',
+    ];
+
+    /** L-18b: Gate tanpa model yang dipegang instruktur aktif, selalu atas data akunnya SENDIRI. */
+    public const GATE_KHUSUS_INSTRUKTUR = [
+        'profil.ubah-foto-fasilitator' => 'Foto profil fasilitator milik sendiri (gelar dan bio tetap admin; pengecualian N3, keputusan U5)',
     ];
 
     /**
@@ -91,6 +96,10 @@ final class Kewenangan
 
         foreach (array_keys(self::GATE_KHUSUS_ADMIN) as $nama) {
             Gate::define($nama, fn (?User $user) => self::admin($user));
+        }
+
+        foreach (array_keys(self::GATE_KHUSUS_INSTRUKTUR) as $nama) {
+            Gate::define($nama, fn (?User $user) => self::instruktur($user));
         }
 
         self::daftarkanAkun();
@@ -126,7 +135,7 @@ final class Kewenangan
      */
     public static function daftarGate(): array
     {
-        return self::GATE_STAF_PANEL + self::GATE_KHUSUS_ADMIN + self::GATE_KHUSUS_SUPERADMIN + CoursePolicy::BARIS_MATRIKS + UserPolicy::BARIS_MATRIKS;
+        return self::GATE_STAF_PANEL + self::GATE_KHUSUS_ADMIN + self::GATE_KHUSUS_INSTRUKTUR + self::GATE_KHUSUS_SUPERADMIN + CoursePolicy::BARIS_MATRIKS + UserPolicy::BARIS_MATRIKS;
     }
 
     // ---------------------------------------------------------------------------------------------------------------

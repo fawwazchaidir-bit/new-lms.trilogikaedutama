@@ -200,9 +200,10 @@ class HapusPermanenDihilangkanTest extends TestCase
 
     public function test_tidak_ada_kode_aplikasi_yang_menghapus_baris_users_selain_pangkas_akun_tamu_konsol(): void
     {
-        // Daftar putih TUNGGAL dengan alasan: users:prune-guest (konsol, dry-run bawaan, butuh --force dan konfirmasi) hanya menghapus akun
+        // Daftar putih dengan alasan: (1) App\Support\HapusAkunAman (L-18b, keputusan U1 sampai U3): panel admin, hanya akun tanpa riwayat,
+        // di dalam kunci DB, dengan email diketik ulang (HapusAkunAmanTest). (2) users:prune-guest (konsol, dry-run bawaan, butuh --force dan konfirmasi) hanya menghapus akun
         // tamu yang tidak pernah dipakai dan tanpa enrollment/transaksi bernilai (usulan N20). Tidak dipanggil dari web.
-        $putih = ['app/Console/Commands/PruneGuestUsers.php'];
+        $putih = ['app/Console/Commands/PruneGuestUsers.php', 'app/Support/HapusAkunAman.php'];
         $pola = [
             '/\$(?:user|akun|target|pengguna|student|instruktur)\s*->\s*(?:delete|forceDelete)\s*\(/i',
             '/\bUser::[^;]*->\s*(?:delete|forceDelete)\s*\(/i',
@@ -242,7 +243,9 @@ class HapusPermanenDihilangkanTest extends TestCase
         }
 
         $this->assertSame([], $ditemukan, 'penghapus baris users tak terdaftar di app/ atau routes/');
-        $this->assertStringContainsString('->delete()', (string) file_get_contents(base_path($putih[0])), 'daftar putih masih relevan (bukan entri basi)');
+        foreach ($putih as $jalur) {
+            $this->assertStringContainsString('->delete()', (string) file_get_contents(base_path($jalur)), 'daftar putih masih relevan (bukan entri basi)');
+        }
     }
 
     public function test_kursus_dan_akun_instruktur_tetap_ada_walau_semua_jalur_hapus_dicoba(): void

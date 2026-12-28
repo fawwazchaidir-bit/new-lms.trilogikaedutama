@@ -260,7 +260,7 @@ class PengelolaAkun
     // ---------------------------------------------------------------------------------------------------------------
 
     /**
-     * Menonaktifkan akun (keputusan U4: tidak ada hapus permanen). Data tidak tersentuh; akun tidak bisa masuk, sesi, token API,
+     * Menonaktifkan akun (satu-satunya jalan bagi akun yang punya riwayat; akun kosong: App\Support\HapusAkunAman). Data tidak tersentuh; akun tidak bisa masuk, sesi, token API,
      * tautan masuk, dan token ingat-saya dicabut. Gate `akun.nonaktifkan`. Ditolak dengan pesan: kolom belum ada (migrasi belum
      * dijalankan), diri sendiri, dan superadmin terakhir. Sudah nonaktif = false tanpa menimpa deactivated_by.
      */
@@ -385,6 +385,18 @@ class PengelolaAkun
             'peran_lama' => $perubahan[0],
             'peran_baru' => $perubahan[1],
         ]);
+    }
+
+    /**
+     * L-18b: kunci dan pemuatan ulang yang sama dengan operasi peran/status, untuk App\Support\HapusAkunAman. Wajib di dalam transaksi.
+     *
+     * @return array{0: User, 1: User} pelaku dan target segar
+     */
+    public function kunciPelakuDanTarget(User $pelaku, User $target): array
+    {
+        $this->kunciMutexSuperadmin();
+
+        return $this->muat($pelaku, $target);
     }
 
     /** Mutex tunggal operasi peran/status: baris peran `superadmin` (kosong bila peran belum ada: tidak ada yang perlu dijaga). */
