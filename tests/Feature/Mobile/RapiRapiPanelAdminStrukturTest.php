@@ -193,7 +193,7 @@ class RapiRapiPanelAdminStrukturTest extends TestCase
 
     // ------------------------------------------------------------------ A4: tombol hapus gambar artikel 44 px di HP
 
-    private const TOMBOL_HAPUS_GAMBAR = 'absolute -top-2 -right-2 w-6 h-6 max-lg:-top-5 max-lg:-right-5 max-lg:w-11 max-lg:h-11 max-lg:z-10 bg-red-500 text-white rounded-full '
+    private const TOMBOL_HAPUS_GAMBAR = 'absolute -top-2 -right-2 w-6 h-6 max-lg:-top-5 max-lg:-right-5 max-lg:w-11 max-lg:h-11 max-lg:z-[1] bg-red-500 text-white rounded-full '
         .'group-focus-within:opacity-100 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity flex items-center justify-center shadow-lg';
 
     /** @return array<string, array{0: string}> */
@@ -219,10 +219,21 @@ class RapiRapiPanelAdminStrukturTest extends TestCase
         foreach (['absolute', '-top-2', '-right-2', 'w-6', 'h-6', 'rounded-full'] as $lama) {
             $this->assertContains($lama, $token, "kelas desktop lama: $lama");
         }
-        foreach (['-top-5', '-right-5', 'w-11', 'h-11', 'z-10'] as $baru) {
+        foreach (['-top-5', '-right-5', 'w-11', 'h-11', 'z-[1]'] as $baru) {
             $this->assertNotContains($baru, $token, "$baru tanpa awalan akan mengubah desktop");
             $this->assertContains('max-lg:'.$baru, $token);
         }
+        // Tindak lanjut tinjauan: lingkaran 44 px menjorok ke atas dan bisa lewat di belakang bilah Simpan/Batal yang menempel
+        // (.modal-hp-foot: sticky, z-index 1). z-10 membuatnya MENIMPA bilah dan mencegat ketukan Simpan/Batal; z-[1] sama dengan bilah,
+        // dan karena tombol lebih dulu di DOM daripada bilah, bilah menang. Tidak boleh ada z-index lebih tinggi dari bilah di tombol ini.
+        $this->assertNotContains('max-lg:z-10', $token, 'z-10 mengalahkan bilah Simpan/Batal yang menempel (z-index 1)');
+        $this->assertNotContains('max-lg:z-20', $token);
+        $posTombol = strpos($isi, 'wire:click="removeArticleImage(');
+        $this->assertNotFalse($posTombol);
+        $this->assertNotFalse(
+            strpos($isi, 'modal-hp-foot', $posTombol),
+            'bilah Simpan/Batal (modal-hp-foot) harus SESUDAH tombol hapus gambar di DOM (z sama: yang belakangan menang)',
+        );
 
         // Baris gambar diberi ruang di atas (HP saja) supaya lingkaran 44 px yang bergeser 20 px ke atas tidak menimpa label "Gambar dalam Artikel".
         $this->assertSame(1, substr_count($isi, '<div class="flex flex-wrap gap-2 max-lg:pt-3">'));
@@ -235,7 +246,7 @@ class RapiRapiPanelAdminStrukturTest extends TestCase
         $awalMedia = strpos($css, '@media not all and (min-width:1024px){');
         $this->assertNotFalse($awalMedia);
 
-        foreach (['.max-lg\\:-top-5{top:-1.25rem}', '.max-lg\\:-right-5{right:-1.25rem}', '.max-lg\\:z-10{z-index:10}', '.max-lg\\:w-11{width:2.75rem}', '.max-lg\\:h-11{height:2.75rem}', '.max-lg\\:pt-3{padding-top:.75rem}'] as $aturan) {
+        foreach (['.max-lg\\:-top-5{top:-1.25rem}', '.max-lg\\:-right-5{right:-1.25rem}', '.max-lg\\:z-\\[1\\]{z-index:1}', '.max-lg\\:w-11{width:2.75rem}', '.max-lg\\:h-11{height:2.75rem}', '.max-lg\\:pt-3{padding-top:.75rem}'] as $aturan) {
             $posisi = strpos($css, $aturan);
             $this->assertNotFalse($posisi, $aturan.' tidak ada di CSS hasil build (kosongkan storage/framework/views lalu npm run build)');
             $this->assertGreaterThan($awalMedia, $posisi, $aturan.' harus di dalam blok max-lg');

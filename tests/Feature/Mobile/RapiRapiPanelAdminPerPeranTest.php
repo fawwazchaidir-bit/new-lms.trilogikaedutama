@@ -247,7 +247,7 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
 
     // ------------------------------------------------------------------ A4: tombol hapus gambar artikel
 
-    private const TOMBOL_HAPUS_GAMBAR = 'max-lg:-top-5 max-lg:-right-5 max-lg:w-11 max-lg:h-11 max-lg:z-10';
+    private const TOMBOL_HAPUS_GAMBAR = 'max-lg:-top-5 max-lg:-right-5 max-lg:w-11 max-lg:h-11 max-lg:z-[1]';
 
     private function artikelBergambar(): string
     {
@@ -268,6 +268,8 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
 
             $this->assertSame(2, substr_count($html, 'wire:click="removeArticleImage('), 'dua gambar, dua tombol');
             $this->assertSame(2, substr_count($html, self::TOMBOL_HAPUS_GAMBAR), 'kelas 44 px di kedua tombol');
+            $this->assertStringNotContainsString('max-lg:z-10', substr($html, strpos($html, 'removeArticleImage')), 'z-10 akan menimpa bilah Simpan/Batal yang menempel');
+            $this->assertNotFalse(strpos($html, 'modal-hp-foot', (int) strrpos($html, 'removeArticleImage')), 'bilah Simpan/Batal sesudah tombol di DOM');
             $this->assertStringContainsString('<div class="flex flex-wrap gap-2 max-lg:pt-3">', $html);
             // Aksi dan pelajaran tidak berubah: tombol hapus gambar tetap hanya membuang tag <img> (removeArticleImage), tanpa wire:confirm baru.
             $this->assertStringContainsString('wire:click="removeArticleImage(\'/storage/article-images/rapi-satu.webp\')"', $html);
@@ -289,6 +291,7 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
 
             $this->assertSame(2, substr_count($html, 'wire:click="removeArticleImage('));
             $this->assertSame(2, substr_count($html, self::TOMBOL_HAPUS_GAMBAR));
+            $this->assertNotFalse(strpos($html, 'modal-hp-foot', (int) strrpos($html, 'removeArticleImage')), 'bilah Simpan/Batal sesudah tombol di DOM');
             $this->assertStringContainsString('<div class="flex flex-wrap gap-2 max-lg:pt-3">', $html);
         }
 
