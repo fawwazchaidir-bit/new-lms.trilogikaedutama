@@ -433,10 +433,12 @@ class PanelAdminSentuhModalStrukturTest extends TestCase
         $kursus = $this->baca('resources/views/livewire/admin/course-manager.blade.php');
         $this->assertStringContainsString("wire:keydown.enter.prevent=\"addTakeaway\"\n                                        class=\"max-lg:min-w-0 flex-1 px-4 py-2.5", $kursus);
 
-        // Tugas Harian: form baru mulai di bawah kotak info; bilah sticky hanya menempel selama KOTAK pembungkusnya terlihat, jadi di HP form
-        // tidak membentuk kotak (contents) dan pembungkusnya (p-6, mulai tepat di bawah judul) menjadi acuan.
+        // Tugas Harian: bilah sticky hanya menempel selama KOTAK pembungkusnya terlihat, jadi pembungkus harus mencakup seluruh isi panel (mulai tepat
+        // di bawah judul). L-16d memakainya lewat `max-lg:contents` pada form yang baru mulai di bawah kotak info; Rapi-rapi A5 memindahkan <form>
+        // itu sendiri menjadi pembungkus (p-6) kotak info + isian + bilah, sehingga `contents` tidak diperlukan lagi.
         $harian = $this->baca('resources/views/livewire/admin/lesson-submission-manager.blade.php');
-        $this->assertStringContainsString('<form wire:submit.prevent="saveGrading" class="space-y-4 max-lg:contents">', $harian);
+        $this->assertStringContainsString('<form wire:submit.prevent="saveGrading" class="p-6 space-y-6">', $harian);
+        $this->assertStringNotContainsString('max-lg:contents', $harian);
     }
 
     // ------------------------------------------------------------------ build yang di-commit

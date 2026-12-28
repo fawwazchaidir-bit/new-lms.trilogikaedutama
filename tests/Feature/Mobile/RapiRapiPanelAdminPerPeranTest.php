@@ -6,10 +6,13 @@ use App\Livewire\Admin\CourseCurriculum;
 use App\Livewire\Admin\CourseGradeViewer;
 use App\Livewire\Admin\CourseManager;
 use App\Livewire\Admin\HelpCenter\ArticleManager;
+use App\Livewire\Admin\LessonSubmissionManager;
 use App\Models\CourseGrade;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
+use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Models\LessonTaskSubmission;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -351,5 +354,105 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
         Livewire::actingAs($this->pemilik)->test(CourseGradeViewer::class, ['course' => $this->kursus])->call('recalculateOne', $this->pesertaB->id);
         $this->assertFalse(CourseGrade::where('user_id', $this->pesertaB->id)->where('course_id', $this->kursus->id)->exists(), 'tidak ada nilai baru bagi peserta kursus lain');
         $this->assertEquals(91.7, CourseGrade::where('user_id', $this->pesertaB->id)->where('course_id', $this->kursusLain->id)->value('final_score'), 'nilai di kursus lain tidak disentuh');
+    }
+
+    // ------------------------------------------------------------------ A5: modal Nilai Tugas Harian (form membungkus kotak info dan isian)
+
+    private function buatTugasHarian(\App\Models\Course $kursus, User $siswa, string $berkas, string $judul): LessonTaskSubmission
+    {
+        $modul = CourseModule::factory()->create(['course_id' => $kursus->id]);
+        $pelajaran = Lesson::factory()->create(['module_id' => $modul->id, 'type' => 'task', 'title' => $judul, 'content' => 'lesson_tasks/soal.pdf', 'order' => 1]);
+
+        return LessonTaskSubmission::create([
+            'user_id' => $siswa->id, 'lesson_id' => $pelajaran->id, 'file_path' => 'lesson_task_submissions/'.$berkas,
+            'file_name' => $berkas, 'file_type' => 'application/pdf', 'file_size' => 1024, 'status' => 'pending', 'notes' => 'Catatan siswa rapi unik',
+        ]);
+    }
+
+    /** @return array{0: LessonTaskSubmission, 1: LessonTaskSubmission} tugas di kursus $pemilik dan di kursus $lain */
+    private function siapkanTugasHarian(): array
+    {
+        $this->siapkanNilai();
+
+        return [
+            $this->buatTugasHarian($this->kursus, $this->pesertaA, 'alfa-harian-rapi.pdf', 'Tugas Harian Rapi A'),
+            $this->buatTugasHarian($this->kursusLain, $this->pesertaB, 'beta-harian-rahasia.pdf', 'Tugas Harian Rapi B'),
+        ];
+    }
+
+    public function test_a5_modal_nilai_membungkus_kotak_info_dan_isian_dalam_satu_form_bagi_pemilik_admin_dan_superadmin(): void
+    {
+        [$milikA] = $this->siapkanTugasHarian();
+
+        foreach ([$this->pemilik, $this->admin, $this->superadmin] as $u) {
+            $k = Livewire::actingAs($u)->test(LessonSubmissionManager::class, ['course' => $this->kursus])->assertDontSeeHtml('wire:submit.prevent="saveGrading"');
+            $k->call('openGradingModal', $milikA->id)->assertSet('showGradingModal', true);
+
+            $dom = new \DOMDocument;
+            @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$k->html());
+            $xp = new \DOMXPath($dom);
+
+            $form = $xp->query('//form[@*[name()="wire:submit.prevent"]="saveGrading"]');
+            $this->assertSame(1, $form->length, 'tepat satu form saveGrading (dikenali pembaca layar)');
+            $f = $form->item(0);
+            $this->assertStringContainsString('p-6 space-y-6', (string) $f->getAttribute('class'));
+            $this->assertStringNotContainsString('contents', (string) $f->getAttribute('class'));
+
+            // Kotak info (nama dan email siswa, catatan), kedua isian, dan bilah Simpan ada di dalam form yang sama.
+            $di = fn (string $xpath) => $xp->query($xpath, $f)->length;
+            $this->assertSame(1, $di('.//div[contains(concat(" ", normalize-space(@class), " "), " bg-indigo-50/50 ")]'), 'kotak info');
+            $this->assertSame(1, $di('.//input[@*[name()="wire:model"]="gradingScore"]'));
+            $this->assertSame(1, $di('.//textarea[@*[name()="wire:model"]="gradingFeedback"]'));
+            $this->assertSame(1, $di('.//div[contains(concat(" ", normalize-space(@class), " "), " modal-hp-foot ")]'), 'bilah Simpan');
+            $this->assertStringContainsString('Peserta Alfa Rapi', $f->textContent);
+            $this->assertStringContainsString('alfa.rapi@example.test', $f->textContent);
+            $this->assertStringContainsString('Catatan siswa rapi unik', $f->textContent);
+
+            // Setiap tombol bertipe eksplisit; Unduh bukan submit.
+            $tipe = [];
+            foreach ($xp->query('.//button', $f) as $b) {
+                $tipe[] = $b->getAttribute('type').':'.trim(preg_replace('/\s+/', ' ', $b->textContent));
+            }
+            $this->assertSame(['button:Unduh Hasil Tugas', 'button:Batal', 'submit:Simpan Nilai'], $tipe);
+
+            // Data kursus lain tidak ada di HTML sama sekali.
+            foreach (['Peserta Beta Rahasia Rapi', 'beta.rapi@example.test', 'beta-harian-rahasia.pdf', 'Tugas Harian Rapi B'] as $nilai) {
+                $this->assertStringNotContainsString($nilai, $k->html(), "bocor: $nilai");
+            }
+        }
+    }
+
+    public function test_a5_menyimpan_nilai_tetap_bekerja_dan_hanya_untuk_yang_berhak(): void
+    {
+        [$milikA, $milikB] = $this->siapkanTugasHarian();
+
+        foreach ([[$this->pemilik, 81], [$this->admin, 82], [$this->superadmin, 83]] as [$u, $nilai]) {
+            Livewire::actingAs($u)->test(LessonSubmissionManager::class, ['course' => $this->kursus])
+                ->call('openGradingModal', $milikA->id)
+                ->set('gradingScore', $nilai)->set('gradingFeedback', 'Umpan balik rapi '.$nilai)
+                ->call('saveGrading')
+                ->assertHasNoErrors()->assertSet('showGradingModal', false);
+
+            $segar = $milikA->fresh();
+            $this->assertSame('graded', $segar->status);
+            $this->assertEquals($nilai, $segar->score);
+            $this->assertSame('Umpan balik rapi '.$nilai, $segar->feedback);
+            $this->assertSame($u->id, (int) $segar->graded_by);
+        }
+
+        // Nilai di luar rentang tetap ditolak validasi (aturan tidak berubah).
+        Livewire::actingAs($this->pemilik)->test(LessonSubmissionManager::class, ['course' => $this->kursus])
+            ->call('openGradingModal', $milikA->id)->set('gradingScore', 101)->call('saveGrading')->assertHasErrors(['gradingScore' => 'max']);
+
+        // Instruktur pemilik tidak bisa membuka tugas di kursus lain (modal tidak terbuka, tidak ada data), dan peran lain ditolak sejak dimuat.
+        $k = Livewire::actingAs($this->pemilik)->test(LessonSubmissionManager::class, ['course' => $this->kursus])->call('openGradingModal', $milikB->id);
+        $k->assertSet('showGradingModal', false)->assertSet('gradingSubmissionId', null);
+        $this->assertStringNotContainsString('Peserta Beta Rahasia Rapi', $k->html());
+        $this->assertStringNotContainsString('wire:submit.prevent="saveGrading"', $k->html());
+        $this->assertSame('pending', $milikB->fresh()->status);
+
+        foreach ([$this->lain, $this->peserta, $this->adminNonaktif, $this->superadminNonaktif] as $u) {
+            Livewire::actingAs($u)->test(LessonSubmissionManager::class, ['course' => $this->kursus])->assertForbidden();
+        }
     }
 }

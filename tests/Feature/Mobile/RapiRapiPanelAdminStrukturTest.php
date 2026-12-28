@@ -266,4 +266,67 @@ class RapiRapiPanelAdminStrukturTest extends TestCase
             $this->assertGreaterThan($awalMedia, $posisi);
         }
     }
+
+    // ------------------------------------------------------------------ A5: form Nilai Tugas Harian membungkus kotak info dan isian
+
+    /** Isi <form ... saveGrading> sampai penutupnya. */
+    private function formPenilaian(): string
+    {
+        $isi = $this->baca('resources/views/livewire/admin/lesson-submission-manager.blade.php');
+        $awal = strpos($isi, '<form wire:submit.prevent="saveGrading"');
+        $this->assertNotFalse($awal, 'form saveGrading');
+        $akhir = strpos($isi, '</form>', $awal);
+        $this->assertNotFalse($akhir);
+
+        return substr($isi, $awal, $akhir - $awal + strlen('</form>'));
+    }
+
+    public function test_a5_form_menilai_membungkus_kotak_info_isian_dan_bilah_tanpa_display_contents(): void
+    {
+        $isi = $this->baca('resources/views/livewire/admin/lesson-submission-manager.blade.php');
+        $form = $this->formPenilaian();
+
+        $this->assertSame(1, substr_count($isi, '<form'), 'satu form di berkas ini');
+        $this->assertSame(1, substr_count($isi, '</form>'));
+        $this->assertSame(1, substr_count($isi, 'wire:submit.prevent="saveGrading"'), 'aksi submit tidak berubah');
+        $this->assertStringStartsWith('<form wire:submit.prevent="saveGrading" class="p-6 space-y-6">', $form);
+        $this->assertStringNotContainsString('max-lg:contents', $isi);
+        $this->assertStringNotContainsString('<div class="p-6 space-y-6">', $isi, 'pembungkus p-6 lama kini adalah form');
+
+        // Kotak info (nama, email, catatan siswa), kedua isian, dan bilah Simpan semuanya di DALAM form.
+        foreach (['bg-indigo-50/50 border border-indigo-100 rounded-xl p-4 space-y-3', 'Materi Tugas', '$currentSubmission->user->name', '$currentSubmission->user->email',
+            'wire:model="gradingScore"', 'wire:model="gradingFeedback"', 'modal-hp-foot', 'wire:click="closeGradingModal"'] as $bagian) {
+            $this->assertStringContainsString($bagian, $form, "$bagian harus di dalam form");
+        }
+        // Urutan: kotak info -> isian (space-y-4) -> bilah; jarak isian ke bilah tetap 16 px (!mt-4) walau pembungkusnya space-y-6.
+        $this->assertLessThan(strpos($form, '<div class="space-y-4">'), strpos($form, 'bg-indigo-50/50'));
+        $this->assertLessThan(strpos($form, 'modal-hp-foot'), strpos($form, 'wire:model="gradingFeedback"'));
+        $this->assertStringContainsString('<div class="flex justify-end gap-3 pt-4 border-t border-gray-100 modal-hp-foot !mt-4">', $form);
+    }
+
+    public function test_a5_setiap_tombol_di_dalam_form_menilai_punya_type_eksplisit(): void
+    {
+        $form = $this->formPenilaian();
+
+        preg_match_all('/<button\b[^>]*>/s', $form, $m);
+        $this->assertCount(3, $m[0], 'Unduh Hasil Tugas, Batal, Simpan Nilai');
+
+        $tipe = [];
+        foreach ($m[0] as $tag) {
+            // Tanpa type, tombol di dalam <form> menjadi tombol submit implisit (klik Unduh akan ikut memanggil saveGrading).
+            $this->assertSame(1, preg_match('/\stype="(button|submit)"/', $tag, $t), 'type eksplisit: '.substr($tag, 0, 90));
+            $tipe[] = $t[1].':'.(preg_match('/wire:click="(\w+)/', $tag, $w) ? $w[1] : 'submit');
+        }
+        $this->assertSame(['button:downloadFile', 'button:closeGradingModal', 'submit:submit'], $tipe);
+    }
+
+    public function test_a5_tombol_di_luar_form_menilai_tidak_berubah(): void
+    {
+        // Tombol baris tabel (Beri Nilai, unduh) ada di luar form dan tetap seperti L-16d.
+        $isi = $this->baca('resources/views/livewire/admin/lesson-submission-manager.blade.php');
+        $luar = str_replace($this->formPenilaian(), '', $isi);
+
+        $this->assertStringContainsString('wire:click="openGradingModal(', $luar);
+        $this->assertStringNotContainsString('saveGrading', $luar);
+    }
 }

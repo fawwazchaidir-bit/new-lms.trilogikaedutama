@@ -174,7 +174,10 @@
                     </button>
                 </div>
 
-                <div class="p-6 space-y-6">
+                {{-- Rapi-rapi A5: form ini membungkus kotak info DAN isian DAN bilah Simpan. Bilah sticky hanya menempel selama kotak
+                     pembungkusnya (induk terdekat) mencakup seluruh isi panel; dulu form hanya membungkus isian sehingga di HP dibuat `display: contents`
+                     (margin space-y hilang dan pembaca layar tidak mengenalinya sebagai formulir). Setiap tombol di dalam form ini WAJIB bertipe eksplisit (tanpa type, Unduh menjadi submit implisit). --}}
+                <form wire:submit.prevent="saveGrading" class="p-6 space-y-6">
                     @php
                         $currentSubmission = \App\Models\LessonTaskSubmission::with(['user', 'lesson'])->find($gradingSubmissionId);
                     @endphp
@@ -186,7 +189,7 @@
                                     <span class="text-xs font-bold text-indigo-700 uppercase tracking-wider block">Materi Tugas</span>
                                     <span class="text-sm font-semibold text-gray-900">{{ $currentSubmission->lesson->title }}</span>
                                 </div>
-                                <button wire:click="downloadFile({{ $currentSubmission->id }})"
+                                <button type="button" wire:click="downloadFile({{ $currentSubmission->id }})"
                                     class="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-gray-200 text-indigo-600 hover:text-indigo-800 rounded-lg text-xs font-bold shadow-sm transition-colors">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
@@ -214,9 +217,7 @@
                         </div>
                     @endif
 
-                    {{-- max-lg:contents: bilah Simpan (modal-hp-foot) menempel di dasar panel hanya bila pembungkusnya (induk terdekat yang membentuk kotak)
-                         mencakup seluruh isi panel; form yang baru mulai di bawah kotak info membuat bilah baru terlihat setelah digulir di HP miring. --}}
-                    <form wire:submit.prevent="saveGrading" class="space-y-4 max-lg:contents">
+                    <div class="space-y-4">
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nilai Tugas (0-100)</label>
                             <input type="number" wire:model="gradingScore" min="0" max="100" step="1"
@@ -232,19 +233,20 @@
                                 placeholder="Berikan feedback atau ulasan dari tugas ini..."></textarea>
                             @error('gradingFeedback') <span class="text-red-500 text-xs mt-1 block font-medium">{{ $message }}</span> @enderror
                         </div>
+                    </div>
 
-                        <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 modal-hp-foot">
-                            <button type="button" wire:click="closeGradingModal"
-                                class="px-4 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-bold transition-colors">
-                                Batal
-                            </button>
-                            <button type="submit"
-                                class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold shadow-md shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all">
-                                Simpan Nilai
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                    {{-- !mt-4: jarak isian ke bilah tetap 16 px seperti sebelum form dipindah (tanpa ini space-y-6 pembungkus memberi 24 px). --}}
+                    <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 modal-hp-foot !mt-4">
+                        <button type="button" wire:click="closeGradingModal"
+                            class="px-4 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-bold transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit"
+                            class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold shadow-md shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all">
+                            Simpan Nilai
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     @endif
