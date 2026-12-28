@@ -1,0 +1,48 @@
+# Keluaran tes PHPUnit (tahap bukti rapi-rapi), HEAD aea6e58 pada dasar aed5efe
+# MariaDB 10.11 (127.0.0.1:3306) dan MySQL 8.0.46 (127.0.0.1:3307); env -i; DB dan storage milik tahap bukti. Suite penuh dijalankan tahap verifikasi, bukan di sini.
+
+## 1. Tes baru (7 berkas)
+### ma
+   PASS  Tests\Feature\Kelas\RapiRapiTesAlpineTest
+   PASS  Tests\Feature\Kelas\RapiRapiTugasHarianBerkasLamaTest
+   PASS  Tests\Feature\Kelas\RapiRapiViewerPdfSentuhTest
+   PASS  Tests\Feature\Mobile\RapiRapiBundelEditorTest
+   PASS  Tests\Feature\Mobile\RapiRapiLangDokumenTest
+   PASS  Tests\Feature\Mobile\RapiRapiPanelAdminPerPeranTest
+   PASS  Tests\Feature\Mobile\RapiRapiPanelAdminStrukturTest
+  Tests:    152 passed (2683 assertions)
+  Duration: 10.17s
+### m8
+   PASS  Tests\Feature\Kelas\RapiRapiTesAlpineTest
+   PASS  Tests\Feature\Kelas\RapiRapiTugasHarianBerkasLamaTest
+   PASS  Tests\Feature\Kelas\RapiRapiViewerPdfSentuhTest
+   PASS  Tests\Feature\Mobile\RapiRapiBundelEditorTest
+   PASS  Tests\Feature\Mobile\RapiRapiLangDokumenTest
+   PASS  Tests\Feature\Mobile\RapiRapiPanelAdminPerPeranTest
+   PASS  Tests\Feature\Mobile\RapiRapiPanelAdminStrukturTest
+  Tests:    152 passed (2683 assertions)
+  Duration: 13.11s
+
+## 2. Tes lama yang berubah (3 berkas)
+### ma
+   PASS  Tests\Feature\Kelas\TesHpStrukturTest
+   PASS  Tests\Feature\Mobile\KartuAdminStrukturTest
+   PASS  Tests\Feature\Mobile\PanelAdminSentuhModalStrukturTest
+  Tests:    119 passed (1597 assertions)
+  Duration: 5.17s
+### m8
+   PASS  Tests\Feature\Kelas\TesHpStrukturTest
+   PASS  Tests\Feature\Mobile\KartuAdminStrukturTest
+   PASS  Tests\Feature\Mobile\PanelAdminSentuhModalStrukturTest
+  Tests:    119 passed (1597 assertions)
+  Duration: 8.49s
+
+## 3. Direktori Mobile, Kelas, Kewenangan + MidtransConfigCheckTest + ProgramPreviewScriptTest
+### ma
+  Tests:    1261 passed (14146 assertions)
+  Duration: 85.89s
+berkas lulus: 53
+### m8
+  Tests:    1261 passed (14146 assertions)
+  Duration: 97.44s
+berkas lulus: 53

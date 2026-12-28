@@ -1,0 +1,27 @@
+LULUS  post: perilaku x-data
+LULUS  pre: perilaku x-data
+ok     post mutan [K1 pilihan lokal dihitung ganda]: terdeteksi
+ok     post mutan [K1 jawaban null ikut dihitung]: terdeteksi
+ok     post mutan [K1 abaikan jawaban server]: terdeteksi
+ok     post mutan [K1 abaikan pilihan lokal]: terdeteksi
+ok     post mutan [K1 tanpa cadangan answers (for-in atas undefined tidak melempar)]: lolos (ekuivalen: memang tidak berubah perilaku)
+ok     post mutan [K3 pilihan lokal dibandingkan sebagai string]: terdeteksi
+ok     post mutan [K3 abaikan pilihan lokal]: terdeteksi
+ok     post mutan [K3 jawaban server dibandingkan ketat (string vs angka)]: terdeteksi
+ok     post mutan [K2 abaikan waktu habis]: terdeteksi
+ok     post mutan [K2 semua terjawab memakai < 0]: terdeteksi
+ok     post mutan [K2 :n tidak diganti]: terdeteksi
+ok     post mutan [K2 jumlah kosong = total]: terdeteksi
+ok     pre mutan [K1 pilihan lokal dihitung ganda]: terdeteksi
+ok     pre mutan [K1 jawaban null ikut dihitung]: terdeteksi
+ok     pre mutan [K1 abaikan jawaban server]: terdeteksi
+ok     pre mutan [K1 abaikan pilihan lokal]: terdeteksi
+ok     pre mutan [K1 tanpa cadangan answers (for-in atas undefined tidak melempar)]: lolos (ekuivalen: memang tidak berubah perilaku)
+ok     pre mutan [K3 pilihan lokal dibandingkan sebagai string]: terdeteksi
+ok     pre mutan [K3 abaikan pilihan lokal]: terdeteksi
+ok     pre mutan [K3 jawaban server dibandingkan ketat (string vs angka)]: terdeteksi
+ok     pre mutan [K2 abaikan waktu habis]: terdeteksi
+ok     pre mutan [K2 semua terjawab memakai < 0]: terdeteksi
+ok     pre mutan [K2 :n tidak diganti]: terdeteksi
+ok     pre mutan [K2 jumlah kosong = total]: terdeteksi
+kode keluar 0
