@@ -459,8 +459,9 @@ class KartuAdminStrukturTest extends TestCase
     public function test_utilitas_penyelamat_hp_di_kursus_dan_tugas_akhir_berawalan_max_lg(): void
     {
         $kursus = $this->baca('resources/views/livewire/admin/course-manager.blade.php');
-        $this->assertStringContainsString('<div class="max-lg:min-w-0 max-lg:max-w-[8rem]">', $kursus);
-        $this->assertStringNotContainsString('<div class="min-w-0 max-lg:max-w-[8rem]">', $kursus);
+        // Rapi-rapi A1: `min-w-0` pada pembungkus judul kursus sudah ada SEBELUM L-16d (perilaku desktop asli), jadi tetap polos; hanya max-w-[8rem] yang khusus HP.
+        $this->assertStringContainsString('<div class="min-w-0 max-lg:max-w-[8rem]">', $kursus);
+        $this->assertStringNotContainsString('<div class="max-lg:min-w-0 max-lg:max-w-[8rem]">', $kursus);
         $this->assertStringContainsString('class="max-lg:min-w-0 flex-1 px-4 py-2.5', $kursus);
 
         $akhir = $this->halaman('submission-manager');
