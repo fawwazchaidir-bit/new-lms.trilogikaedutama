@@ -387,28 +387,42 @@ class Show extends Component
             'taskNotes.max' => 'Catatan maksimal 1000 karakter.',
         ]);
 
+        // Rapi-rapi K4: berkas LAMA diingat dari baris yang sudah ada (dibaca di atas); dihapus hanya SESUDAH baris menunjuk berkas baru.
+        $berkasLama = $existing?->file_path;
+
         // Store file in secure local storage
         $path = $this->taskFile->store('lesson_submissions', 'local');
 
         // Save to database
-        LessonTaskSubmission::updateOrCreate(
-            [
-                'user_id' => auth()->id(),
-                'lesson_id' => $this->activeLesson->id,
-            ],
-            [
-                'file_path' => $path,
-                'file_name' => $this->taskFile->getClientOriginalName(),
-                'file_type' => $this->taskFile->getMimeType(),
-                'file_size' => $this->taskFile->getSize(),
-                'notes' => $this->taskNotes,
-                'status' => 'pending',
-                'score' => null,
-                'feedback' => null,
-                'graded_at' => null,
-                'graded_by' => null,
-            ]
-        );
+        try {
+            $pengumpulan = LessonTaskSubmission::updateOrCreate(
+                [
+                    'user_id' => auth()->id(),
+                    'lesson_id' => $this->activeLesson->id,
+                ],
+                [
+                    'file_path' => $path,
+                    'file_name' => $this->taskFile->getClientOriginalName(),
+                    'file_type' => $this->taskFile->getMimeType(),
+                    'file_size' => $this->taskFile->getSize(),
+                    'notes' => $this->taskNotes,
+                    'status' => 'pending',
+                    'score' => null,
+                    'feedback' => null,
+                    'graded_at' => null,
+                    'graded_by' => null,
+                ]
+            );
+        } catch (\Throwable $e) {
+            // Database gagal: buang berkas BARU, berkas lama dibiarkan utuh (pola yang sama dengan Tugas Akhir).
+            try {
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+            } catch (\Throwable $abaikan) {
+            }
+            throw $e;
+        }
+
+        $this->hapusBerkasTugasLama($berkasLama, $path, $pengumpulan->id);
 
         // Reset fields
         $this->taskFile = null;
@@ -430,6 +444,34 @@ class Show extends Component
 
         // Dispatch browser event as backup notification
         $this->dispatch('task-submitted');
+    }
+
+    /**
+     * Hapus berkas tugas harian yang BARU DIGANTI (setelah baris menunjuk berkas baru). Hanya dipanggil internal: protected, supaya tidak
+     * menjadi aksi yang bisa dipanggil dari browser. Aman: hanya di bawah lesson_submissions/, hanya bila jalurnya berbeda, hanya bila tidak
+     * dirujuk baris lain, dan hanya di disk tempat berkas itu benar-benar ada (local; public untuk data lama). Gagal menghapus tidak
+     * menggagalkan pengiriman: cukup dicatat.
+     */
+    protected function hapusBerkasTugasLama(?string $lama, string $baru, int $barisId): void
+    {
+        if (!$lama || !$baru || $lama === $baru || !str_starts_with($lama, 'lesson_submissions/') || str_contains($lama, '..')) {
+            return;
+        }
+
+        if (LessonTaskSubmission::where('file_path', $lama)->where('id', '!=', $barisId)->exists()) {
+            return;
+        }
+
+        try {
+            foreach (['local', 'public'] as $disk) {
+                $penyimpanan = \Illuminate\Support\Facades\Storage::disk($disk);
+                if ($penyimpanan->exists($lama)) {
+                    $penyimpanan->delete($lama);
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gagal menghapus berkas tugas harian lama: ' . $e->getMessage());
+        }
     }
 
     public function downloadSubmission()
