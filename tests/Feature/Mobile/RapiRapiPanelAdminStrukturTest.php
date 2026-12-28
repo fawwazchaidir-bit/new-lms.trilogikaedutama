@@ -106,4 +106,74 @@ class RapiRapiPanelAdminStrukturTest extends TestCase
         // Aturan .container di app.css (tak berlapis, 28 px) tetap: desktop memakainya.
         $this->assertMatchesRegularExpression('/\.container\s*\{\s*width:\s*100%;\s*max-width:\s*75rem;\s*margin:\s*0 auto;\s*padding:\s*0 1\.75rem;\s*\}/', $this->baca('resources/css/app.css'));
     }
+
+    // ------------------------------------------------------------------ A3: tombol hover juga tampak saat fokus papan ketik
+
+    private const KELAS_FOKUS = 'group-focus-within:opacity-100';
+
+    private const KELAS_PENANGKAL_SENTUH = '[@media(hover:none)]:opacity-100';
+
+    /** Lokasi `opacity-0 group-hover:opacity-100` di seluruh resources/views (jumlah per berkas); sama dengan daftar L-16d (T13). */
+    private const LOKASI_HOVER = [
+        'resources/views/livewire/admin/course-curriculum.blade.php' => 4,
+        'resources/views/livewire/admin/help-center/article-manager.blade.php' => 1,
+    ];
+
+    public function test_a3_semua_tombol_hover_saja_memuat_kelas_fokus_tepat_sebelum_opacity_0(): void
+    {
+        $temuan = [];
+        $salah = [];
+
+        foreach ($this->semuaBlade() as $jalur) {
+            // Hanya atribut class statis; :class dan x-transition:*-start="opacity-0" (animasi masuk) bukan penyembunyian karena hover.
+            preg_match_all('/(?<![:\w-])class="([^"]*)"/', $this->baca($jalur), $m);
+
+            foreach ($m[1] as $kelas) {
+                $token = preg_split('/\s+/', trim($kelas)) ?: [];
+
+                if (! in_array('opacity-0', $token, true) || ! in_array('group-hover:opacity-100', $token, true)) {
+                    continue;
+                }
+
+                $temuan[$jalur] = ($temuan[$jalur] ?? 0) + 1;
+                $i = array_search('opacity-0', $token, true);
+
+                // Kelas fokus DI SEBELAH KIRI opacity-0 (tes L-16d menghitung substring `opacity-0 group-hover:opacity-100 [@media...` apa adanya),
+                // penangkal sentuh tetap ada, dan hover tetap ada.
+                if (($token[$i - 1] ?? null) !== self::KELAS_FOKUS || ! in_array(self::KELAS_PENANGKAL_SENTUH, $token, true)) {
+                    $salah[] = $jalur.': '.$kelas;
+                }
+            }
+        }
+
+        $this->assertSame(self::LOKASI_HOVER, $temuan, 'Lokasi tombol hover-saja berubah: tiap lokasi baru WAJIB memakai '.self::KELAS_FOKUS.' dan penangkal sentuh dan didaftar di sini.');
+        $this->assertSame([], $salah);
+    }
+
+    public function test_a3_tombol_hover_saja_masih_berada_di_dalam_pembungkus_group(): void
+    {
+        // group-focus-within (seperti group-hover) hanya bekerja bila ada leluhur `.group`: baris pelajaran di Kurikulum
+        // (wire:key lesson-*, memuat Pratinjau/Ubah/Hapus) dan pembungkus gambar artikel (Kurikulum dan Artikel Bantuan).
+        $kurikulum = $this->baca('resources/views/livewire/admin/course-curriculum.blade.php');
+        $artikel = $this->baca('resources/views/livewire/admin/help-center/article-manager.blade.php');
+
+        $this->assertSame(1, substr_count($kurikulum, "data-lesson-id=\"{{ \$lesson->id }}\"\n                        class=\"flex items-center justify-between max-lg:flex-wrap p-4 max-lg:p-3 bg-gray-50 hover:bg-gray-100/80 border border-gray-100 rounded-xl transition-all group\">"));
+        $this->assertSame(1, substr_count($kurikulum, '<div class="relative group">'));
+        $this->assertSame(1, substr_count($artikel, '<div class="relative group">'));
+    }
+
+    public function test_a3_css_build_memuat_aturan_fokus_dan_penangkal_sentuh_tetap_paling_akhir(): void
+    {
+        $css = $this->cssBuild();
+        $fokus = '.group:focus-within .group-focus-within\\:opacity-100{opacity:1}';
+        $penangkal = '@media(hover:none){.\\[\\@media\\(hover\\:none\\)\\]\\:opacity-100{opacity:1}}';
+
+        $this->assertStringContainsString($fokus, $css, 'group-focus-within:opacity-100 tidak ada di CSS hasil build (kosongkan storage/framework/views lalu npm run build)');
+        $this->assertStringContainsString($penangkal, $css);
+        // Penangkal sentuh tetap terbit sesudah aturan hover dan fokus (L-16d: menang pada spesifisitas sama karena paling akhir).
+        $this->assertGreaterThan(strrpos($css, $fokus), strpos($css, $penangkal));
+        $this->assertGreaterThan(strrpos($css, '.group:hover .group-hover\\:opacity-100'), strpos($css, $penangkal));
+        // Aturan fokus tidak berlaku sebagai varian media: tidak ada di dalam blok @media.
+        $this->assertSame(0, preg_match('/@media[^{]*\{[^{}]*\.group:focus-within \.group-focus-within\\:opacity-100/', $css));
+    }
 }

@@ -30,12 +30,15 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
 
     private \App\Models\Course $kursusLain;
 
+    private \App\Models\Lesson $pelajaran;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->siapkanAkun();
         $this->setUpMidtransKeys();
 
+        $this->pelajaran = $this->makeQuizLesson($this->kursus, 1, ['title' => 'Pelajaran Rapi Unik Satu']);
         $this->kursusLain = $this->makeCourse($this->lain, ['title' => 'Kursus Milik Instruktur Lain', 'slug' => 'kursus-lain-rapi', 'status' => 'draft']);
     }
 
@@ -199,5 +202,32 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
         } else {
             $this->assertStringNotContainsString('container mx-auto px-6 pt-6', $html);
         }
+    }
+
+    // ------------------------------------------------------------------ A3: tombol pelajaran di Kurikulum tampak saat fokus papan ketik
+
+    #[DataProvider('kodeRuteKursus')]
+    public function test_a3_kurikulum_tombol_pelajaran_tampak_saat_fokus_hanya_untuk_yang_berhak(string $kunci, int $kode): void
+    {
+        $respons = $this->buka($kunci, route('admin.courses.curriculum', $this->kursus));
+
+        if (! $this->terbuka($respons, $kode)) {
+            $respons->assertDontSee('Pelajaran Rapi Unik Satu');
+            $respons->assertDontSee('Preview Lesson');
+            $respons->assertDontSee('group-focus-within:opacity-100', false);
+
+            return;
+        }
+
+        $html = $respons->getContent();
+        $this->assertStringContainsString('Pelajaran Rapi Unik Satu', $html);
+        foreach (['Preview Lesson', 'Edit Lesson', 'Delete Lesson'] as $judul) {
+            $this->assertSame(1, substr_count($html, 'title="'.$judul.'"'), $judul);
+        }
+        // Satu pelajaran = tiga tombol: pasangan fokus + hover + penangkal sentuh + 44 px di bawah lg (kelas L-16d tidak berubah).
+        $this->assertSame(3, substr_count($html, 'group-focus-within:opacity-100 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11'));
+        // Hapus pelajaran tetap meminta konfirmasi dan Pratinjau tetap membuka kelas di tab baru (tidak berubah).
+        $this->assertStringContainsString('wire:confirm="Hapus pelajaran ini? &quot;Pelajaran Rapi Unik Satu&quot; akan dihapus."', $html);
+        $this->assertStringContainsString('target="_blank"', $html);
     }
 }
