@@ -6,7 +6,7 @@ Bukti sebelum dan sesudah (gambar, angka, keluaran harness) diukur ulang pada ko
 
 > **Catatan sesudah terbit (Rapi-rapi, butir K5 = usul S32).** Pernyataan di dokumen ini bahwa `MAX_PIXELS` tidak diturunkan (usul S32, risiko V-R5, bagian 4
 > dan 12) sudah TIDAK berlaku: pemilik menyetujui penurunan khusus layar sentuh. `resources/js/pdf-viewer.js` kini memakai 9 juta piksel bila `(pointer: coarse)`
-> cocok (dibaca ulang saat tipe penunjuk berubah) dan tetap 16 juta di desktop. Angka terukur di Chromium (PDF 30 halaman, zoom 100/200/300%): HP 390x844 DPR 3
+> cocok (dievaluasi pada setiap render) dan tetap 16 juta di desktop. Angka terukur di Chromium (PDF 30 halaman, zoom 100/200/300%): HP 390x844 DPR 3
 > 1,78 / 7,12 / 9,00 juta piksel (dulu 15,99 pada 300%); HP 360x640 DPR 2 tidak berubah (6,02 pada 300%); tablet 768x1024 DPR 2 3,20 / 9,00 / 9,00; desktop
 > 1440 DPR 1 tetap 1,34 / 5,36 / 12,05 dan DPR 2 tetap 15,99. Kompromi yang diterima: pada layar sentuh LEBAR (CSS >= sekitar 1300 px) di zoom 300% atau tablet
 > besar di zoom 200-300%, rasio piksel kanvas terhadap piksel CSS turun di bawah 1,0 (tablet 768 DPR 2 di 300%: 1,12; tablet 1024x1366 DPR 2: 1,47; layar 1440
