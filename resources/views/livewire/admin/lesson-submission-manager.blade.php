@@ -50,7 +50,7 @@
             {{-- Search Bar --}}
             <div>
                 <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Cari Peserta</label>
-                <input type="text" wire:model.live.debounce.300ms="search"
+                <input wire:model.live.debounce.300ms="search" type="search" name="cari-peserta-tugas" autocomplete="off" autocapitalize="none" spellcheck="false"
                     class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                     placeholder="Nama atau email...">
             </div>

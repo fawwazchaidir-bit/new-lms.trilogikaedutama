@@ -126,6 +126,17 @@ Dampak terbesar: setiap peserta memakai halaman ini setiap kali belajar.
   - Pemilik memastikan `upload_max_filesize` ≥ 12M dan `post_max_size` ≥ 16M di cPanel (MultiPHP INI Editor) sebelum rilis.
   - Tes: JPG dan PNG diterima dan tersimpan di disk privat; 10 MB lolos, di atasnya ditolak; SVG dan berkas PHP berganti nama `.jpg` ditolak; PDF tetap diterima; tugas yang sudah dinilai tetap tidak bisa diganti; instruktur bisa mengunduh fotonya.
 
+### 4.4 Tambahan dari audit #73 (disetujui pemilik 26 Des 2026)
+- **Cadangan `vh` untuk aturan layar miring L-16a.** Di `resources/css/app.css` (blok `@media (orientation: landscape) and (max-height: 500px)`, aturan `body .kelas-video`, sekitar baris 418-420), tambahkan baris `vh` **tepat sebelum** dua baris `dvh`:
+  ```css
+  width: min(100%, calc(100vh * 16 / 9));
+  width: min(100%, calc(100dvh * 16 / 9));
+  max-height: 100vh;
+  max-height: 100dvh;
+  ```
+  Tanpa ini, di iOS < 15.4 dan Chrome < 108 video kembali lebih tinggi dari layar saat HP dimiringkan. Tambahkan test struktur: setiap `dvh` di `resources/css/app.css` didahului cadangan `vh` atau berada di dalam `@supports (height: 100dvh)`.
+- Tombol Sebelumnya/Berikutnya viewer PDF diberi `aria-label` (S31 dari L-16c).
+
 **Selesai bila:** bar kontrol PDF terlihat tanpa menggulir; PDF 30 halaman bisa dibaca tanpa tombol; tidak ada materi teks yang membuat halaman bergeser ke samping di 320 px.
 
 ## 5. L-16c — Kerangka umum, gambar, formulir (±5 jam)

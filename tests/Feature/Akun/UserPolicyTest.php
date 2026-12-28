@@ -174,7 +174,7 @@ class UserPolicyTest extends TestCase
 
         $this->assertInstanceOf(UserPolicy::class, Gate::getPolicyFor(User::class));
         $this->assertFalse(Gate::has('akun.hapus-sendiri'), 'Gate hapus akun mandiri dihapus: tidak ada hapus permanen (U4)');
-        $this->assertFalse(Gate::has('akun.hapus'), 'tidak pernah ada Gate hapus akun');
+        $this->assertTrue(Gate::has('akun.hapus'), 'L-18b (keputusan U1/U2): hapus akun KOSONG lewat panel admin; matriksnya di HapusAkunAmanTest');
     }
 
     // ------------------------------------------------------------------ tingkat akun dan peran

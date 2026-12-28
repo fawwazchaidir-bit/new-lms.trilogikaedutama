@@ -39,7 +39,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                     </svg>
                 </div>
-                <input wire:model.live.debounce.300ms="search" type="text"
+                <input wire:model.live.debounce.300ms="search" type="search" name="cari-bundel" autocomplete="off" autocapitalize="none" spellcheck="false"
                     class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
                     placeholder="Cari bundle...">
             </div>

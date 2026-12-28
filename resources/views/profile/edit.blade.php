@@ -161,6 +161,10 @@
                 <p class="text-xs text-slate-blue dark:text-white/40 mt-2">Bergabung sejak {{ $user->created_at->format('d M Y') }}</p>
             </div>
 
+            @can('profil.ubah-foto-fasilitator')
+                <livewire:user.foto-profil-fasilitator />
+            @endcan
+
             <!-- Update Password -->
             <div id="password" class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm">
                 <h3 class="text-sm font-bold text-midnight-navy dark:text-white mb-4">Ubah Password</h3>
@@ -192,12 +196,12 @@
                 </form>
             </div>
 
-            {{-- L-13b (usulan N12): hapus akun mandiri DIHILANGKAN untuk semua peran (keputusan U4: akun tidak pernah dihapus permanen di
-                 aplikasi; DELETE /profile selalu 403). Tampilan hanya menjelaskan; penghapusan data pribadi = prosedur terpisah (U5). --}}
+            {{-- L-13b (usulan N12): hapus akun mandiri DIHILANGKAN untuk semua peran (DELETE /profile selalu 403; hapus akun kosong hanya
+                 di panel admin, L-18b). Tampilan hanya menjelaskan; penghapusan data pribadi = prosedur terpisah (U5). --}}
             <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700" data-profil-akun-staf>
                 <h3 class="font-bold text-slate-blue dark:text-white text-sm mb-2">Penghapusan Akun</h3>
                 <p class="text-slate-blue dark:text-white/60 text-sm">Akun ini tidak dapat dihapus sendiri. Hubungi admin bila akun perlu ditutup atau data pribadi Anda perlu dihapus.</p>
-                <p class="text-slate-blue dark:text-white/60 text-sm mt-2">Akun tidak dihapus dari aplikasi: admin menonaktifkannya, sedangkan riwayat transaksi dan sertifikat tetap tersimpan. Permintaan penghapusan data pribadi ditangani admin lewat prosedur terpisah.</p>
+                <p class="text-slate-blue dark:text-white/60 text-sm mt-2">Akun yang punya riwayat dinonaktifkan oleh admin, sedangkan riwayat transaksi dan sertifikatnya tetap tersimpan. Permintaan penghapusan data pribadi ditangani admin lewat prosedur terpisah.</p>
                 <a href="{{ route('help-center.index') }}" class="inline-block mt-3 max-lg:mt-2 max-lg:-mb-1 max-lg:py-1 text-sm font-medium text-primary hover:underline">Buka Pusat Bantuan</a>
             </div>
         </div>

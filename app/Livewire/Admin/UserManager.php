@@ -7,6 +7,7 @@ use App\Livewire\Admin\Concerns\MewajibkanGate;
 use App\Models\User;
 use App\Services\PengelolaAkun;
 use App\Support\AkunNonaktif;
+use App\Support\HapusAkunAman;
 use App\Support\Kewenangan;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -16,8 +17,8 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * Manajemen akun (L-13b). Akun tidak pernah dihapus permanen di aplikasi (keputusan U4): tombol Hapus diganti Nonaktifkan dan
- * Aktifkan kembali; data akun (transaksi, enrollment, sertifikat, kursus) tetap utuh.
+ * Manajemen akun (L-13b, L-18b). Akun yang punya riwayat (transaksi, enrollment, sertifikat, kursus, dst.) hanya dinonaktifkan dan
+ * datanya tetap utuh; hapus permanen hanya untuk akun kosong, dengan mengetik email akunnya (App\Support\HapusAkunAman).
  *
  * Kewenangan (satu sumber: App\Support\Kewenangan + App\Policies\UserPolicy):
  *  - Penjaga kelas `pengguna.kelola` (MewajibkanGate) berjalan di SETIAP permintaan Livewire, termasuk /livewire/update.
@@ -53,6 +54,15 @@ class UserManager extends Component
     // Modal State
     public $isOpen = false;
 
+    // L-18b: akun yang sedang dikonfirmasi untuk dihapus permanen; dipilih server (konfirmasiHapus), bukan browser.
+    #[Locked]
+    public $hapusId = null;
+    #[Locked]
+    public $hapusNama = '';
+    #[Locked]
+    public $hapusEmail = '';
+    public $konfirmasiEmail = '';
+
     /** Satu Gate untuk rute, menu, dan komponen (`pengguna.kelola`); logika per akun ada di UserPolicy. */
     protected function gateWajib(): string
     {
@@ -77,7 +87,8 @@ class UserManager extends Component
     {
         $rules = [
             'name' => 'required|string|max:255',
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->userId)],
+            // L-18a: pemeriksaan email pelaku mendahului `unique` supaya pesannya menjelaskan isi otomatis browser, bukan sekadar "sudah dipakai".
+            'email' => ['bail', 'required', 'string', 'email', 'max:255', $this->tolakEmailPelaku(...), Rule::unique('users', 'email')->ignore($this->userId)],
             'role' => ['required', Rule::in($this->peranBolehDipilih())],
         ];
 
@@ -89,6 +100,16 @@ class UserManager extends Component
         }
 
         return $rules;
+    }
+
+    /** L-18a: saat mengubah akun LAIN, email pelaku sendiri hampir pasti hasil isi otomatis browser. Dijaga lagi di PengelolaAkun. */
+    private function tolakEmailPelaku(string $atribut, mixed $nilai, \Closure $gagal): void
+    {
+        $pelaku = auth()->user();
+
+        if ($this->userId && (int) $this->userId !== (int) $pelaku->getKey() && PengelolaAkun::emailSama($nilai, $pelaku->email)) {
+            $gagal(PengelolaAkun::PESAN_EMAIL_PELAKU);
+        }
     }
 
     public function updatedSearch()
@@ -198,13 +219,64 @@ class UserManager extends Component
     }
 
     /**
-     * Hapus permanen DIHILANGKAN dari aplikasi (keputusan U4, usulan N20). Metode ini sengaja dipertahankan sebagai penolak: tab
-     * yang dibuka sebelum rilis dan masih memanggil `delete` mendapat pesan yang jelas, bukan galat 500 "metode tidak ada". Tidak
-     * ada baris users (atau data berantainya) yang disentuh, siapa pun pemanggilnya dan apa pun id-nya.
+     * Aksi hapus LAMA (sebelum L-13b): menghapus tanpa memeriksa riwayat dan tanpa mengetik email. Sengaja tetap berupa penolak untuk
+     * tab lama; tidak ada baris yang disentuh. Penghapusan yang sah: konfirmasiHapus() lalu hapusPermanen().
      */
     public function delete($id = null)
     {
         $this->toast('error', 'Akun tidak dapat dihapus. Gunakan Nonaktifkan: data, transaksi, dan sertifikatnya tetap utuh.');
+    }
+
+    /** L-18b: membuka modal konfirmasi. Akun yang punya riwayat langsung mendapat penjelasan dan tidak membuka modal. */
+    public function konfirmasiHapus($id)
+    {
+        $akun = $this->akunDariId($id);
+
+        if ($akun === null) {
+            return;
+        }
+
+        Gate::authorize('akun.hapus', $akun);
+
+        if (HapusAkunAman::punyaRiwayat($akun)) {
+            $this->toast('error', HapusAkunAman::PESAN_RIWAYAT);
+
+            return;
+        }
+
+        $this->batalHapus();
+        $this->hapusId = $akun->id;
+        $this->hapusNama = $akun->name;
+        $this->hapusEmail = $akun->email;
+    }
+
+    /** Kewenangan, email ketikan, dan riwayat diperiksa ulang di dalam kunci oleh HapusAkunAman. */
+    public function hapusPermanen()
+    {
+        $akun = $this->akunDariId($this->hapusId);
+
+        if ($akun === null) {
+            $this->batalHapus();
+
+            return;
+        }
+
+        try {
+            HapusAkunAman::hapus(auth()->user(), $akun, $this->konfirmasiEmail);
+        } catch (AturanAkunDilanggar $e) {
+            $this->addError('konfirmasiEmail', $e->getMessage());
+
+            return;
+        }
+
+        $this->batalHapus();
+        $this->toast('success', 'Akun dihapus permanen.');
+    }
+
+    public function batalHapus()
+    {
+        $this->reset('hapusId', 'hapusNama', 'hapusEmail', 'konfirmasiEmail');
+        $this->resetValidation('konfirmasiEmail');
     }
 
     public function nonaktifkan($id)

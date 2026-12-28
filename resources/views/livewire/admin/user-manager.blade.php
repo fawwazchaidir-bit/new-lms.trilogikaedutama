@@ -16,7 +16,7 @@
                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                     </svg>
                 </span>
-                <input wire:model.live.debounce.300ms="search" type="text" placeholder="Cari user..."
+                <input wire:model.live.debounce.300ms="search" type="search" name="cari-pengguna" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore placeholder="Cari user..."
                     class="w-full sm:w-64 pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all">
             </div>
 
@@ -201,6 +201,7 @@
                                             </button>
                                         @endcan
                                     @endif
+                                    @include('livewire.admin.partials.hapus-akun-tombol')
                                     @if(! $nonaktif)
                                         @can('akun.jadikan-superadmin', $user)
                                             <button wire:click="jadikanSuperadmin({{ $user->id }})"
@@ -258,8 +259,10 @@
     </div>
 
     <!-- Create/Edit Modal -->
+    {{-- L-18a: pengelola kata sandi browser tidak boleh mengisi formulir ini dengan data admin yang sedang login. `wire:key` per akun membuat
+         isian selalu dibangun ulang, jadi tidak ada nilai lama di DOM. Jaring pengaman server: UserManager::rules() dan PengelolaAkun. --}}
     @if($isOpen)
-        <div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div wire:key="modal-akun-{{ $userId ?? 'baru' }}" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
             {{-- L-16d (6): di bawah lg panel selebar dan setinggi layar (kelas modal-hp); pembungkus dipaksa flex-tengah tanpa padding (sm:block dan
                      trik span 100vh hanya untuk desktop). --}}
             <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0 max-lg:!flex max-lg:items-center max-lg:!min-h-full max-lg:p-0">
@@ -283,7 +286,7 @@
                             <!-- Name -->
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Nama</label>
-                                <input type="text" wire:model="name"
+                                <input type="text" name="nama-akun-target" autocomplete="off" wire:model="name"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                                 @error('name') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                             </div>
@@ -291,7 +294,7 @@
                             <!-- Email -->
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                                <input type="email" wire:model="email"
+                                <input type="email" name="email-akun-target" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore wire:model="email"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                                 @error('email') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                             </div>
@@ -315,7 +318,7 @@
                                     Password
                                     @if($userId) <span class="text-gray-400 text-xs font-normal">(Biarkan kosong untuk tetap sama)</span> @endif
                                 </label>
-                                <input type="password" wire:model="password"
+                                <input type="password" name="password-baru-akun" autocomplete="new-password" data-lpignore="true" data-1p-ignore data-bwignore wire:model="password"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                                 @error('password') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                             </div>
@@ -323,7 +326,7 @@
                             <!-- Confirm Password -->
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Konfirmasi Password</label>
-                                <input type="password" wire:model="password_confirmation"
+                                <input type="password" name="konfirmasi-password-baru-akun" autocomplete="new-password" data-lpignore="true" data-1p-ignore data-bwignore wire:model="password_confirmation"
                                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                             </div>
                         </div>
@@ -341,5 +344,9 @@
                 </div>
             </div>
         </div>
+    @endif
+
+    @if($hapusId)
+        @include('livewire.admin.partials.hapus-akun-modal')
     @endif
 </div>

@@ -46,6 +46,15 @@ class PengelolaAkun
     /** Pelaku konsol dalam log. */
     public const PELAKU_KONSOL = 'console';
 
+    /** L-18a: isian email akun lain berisi email pelaku (isi otomatis pengelola kata sandi browser). */
+    public const PESAN_EMAIL_PELAKU = 'Email ini milik akun Anda sendiri. Periksa kembali isian email.';
+
+    /** Perbandingan email tanpa membedakan huruf besar/kecil dan spasi tepi (sama longgarnya dengan indeks unik users.email). */
+    public static function emailSama(mixed $a, mixed $b): bool
+    {
+        return is_string($a) && is_string($b) && mb_strtolower(trim($a)) === mb_strtolower(trim($b));
+    }
+
     // ---------------------------------------------------------------------------------------------------------------
     // Membuat dan mengubah data
     // ---------------------------------------------------------------------------------------------------------------
@@ -100,6 +109,11 @@ class PengelolaAkun
             [$p, $t] = $this->muat($pelaku, $target);
             $this->otorisasi($p, 'akun.ubah', [$t]);
             $this->tolakDiriSendiri($p, $t, 'Ubah data akun Anda sendiri lewat halaman Profil.');
+
+            // L-18a: jaring pengaman isi otomatis browser. Ditolak sebelum menulis, jadi nama dan kata sandi target juga tidak berubah.
+            if (self::emailSama($data['email'] ?? null, $p->email)) {
+                throw new AturanAkunDilanggar(self::PESAN_EMAIL_PELAKU);
+            }
 
             $emailLama = $t->email;
 
@@ -246,7 +260,7 @@ class PengelolaAkun
     // ---------------------------------------------------------------------------------------------------------------
 
     /**
-     * Menonaktifkan akun (keputusan U4: tidak ada hapus permanen). Data tidak tersentuh; akun tidak bisa masuk, sesi, token API,
+     * Menonaktifkan akun (satu-satunya jalan bagi akun yang punya riwayat; akun kosong: App\Support\HapusAkunAman). Data tidak tersentuh; akun tidak bisa masuk, sesi, token API,
      * tautan masuk, dan token ingat-saya dicabut. Gate `akun.nonaktifkan`. Ditolak dengan pesan: kolom belum ada (migrasi belum
      * dijalankan), diri sendiri, dan superadmin terakhir. Sudah nonaktif = false tanpa menimpa deactivated_by.
      */
@@ -371,6 +385,18 @@ class PengelolaAkun
             'peran_lama' => $perubahan[0],
             'peran_baru' => $perubahan[1],
         ]);
+    }
+
+    /**
+     * L-18b: kunci dan pemuatan ulang yang sama dengan operasi peran/status, untuk App\Support\HapusAkunAman. Wajib di dalam transaksi.
+     *
+     * @return array{0: User, 1: User} pelaku dan target segar
+     */
+    public function kunciPelakuDanTarget(User $pelaku, User $target): array
+    {
+        $this->kunciMutexSuperadmin();
+
+        return $this->muat($pelaku, $target);
     }
 
     /** Mutex tunggal operasi peran/status: baris peran `superadmin` (kosong bila peran belum ada: tidak ada yang perlu dijaga). */
