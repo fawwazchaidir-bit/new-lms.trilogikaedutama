@@ -9,8 +9,8 @@ use Tests\TestCase;
  *
  * 16 juta piksel x 4 byte = 64 MB per kanvas terlalu besar untuk HP RAM kecil. Layar sentuh (pointer: coarse, deteksi yang sama dengan Hand Tool
  * L-16b) kini dijepit ke 9 juta piksel (36 MB) sebagai penjepit KEDUA; penjepit desktop (16 juta) tidak diubah satu byte, jadi desktop dan
- * tiga asersi lama ViewerPdfHpStrukturTest tetap berlaku. Ukuran kanvas yang dihasilkan diukur harness Chromium (docs/paket-e/harness-rapi-rapi,
- * suite `pdf-sentuh`); di sini yang dikunci adalah konstanta, syarat, dan urutannya. Tanpa basis data.
+ * tiga asersi lama ViewerPdfHpStrukturTest tetap berlaku. Ukuran kanvas yang dihasilkan diukur terpisah di Chromium sentuh (390x844, DPR 3,
+ * zoom 300%: 15,99 juta menjadi 9,00 juta piksel); di sini yang dikunci adalah konstanta, syarat, dan urutannya. Tanpa basis data.
  */
 class RapiRapiViewerPdfSentuhTest extends TestCase
 {

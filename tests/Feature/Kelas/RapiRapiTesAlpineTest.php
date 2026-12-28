@@ -24,8 +24,8 @@ use Tests\TestCase;
  * K2: teks dialog kirim saat waktu klien sudah 0 tidak lagi menyebut "Selama waktu masih ada", dan peringatan lama kembali di kedua cabang.
  * K3: aria-pressed pada pilihan ikut keadaan lokal.
  *
- * Kecepatan (milidetik) diukur harness Chromium (docs/paket-e/harness-rapi-rapi/e2e.cjs, suite `tes`). Di sini yang dikunci adalah markup
- * yang membuatnya terjadi, dan bahwa ATURAN SERVER tidak berubah: selectOption/penilaian/simpan otomatis, penolakan kirim dengan soal
+ * Kecepatan (milidetik) tidak dapat diuji di PHPUnit: diukur terpisah di Chromium sentuh dengan /livewire/update ditunda 3 detik (sebelum: ±3130 ms;
+ * sesudah: <= 70 ms). Di sini yang dikunci adalah markup yang membuatnya terjadi, dan bahwa ATURAN SERVER tidak berubah: selectOption/penilaian/simpan otomatis, penolakan kirim dengan soal
  * kosong selama waktu ada, dan penilaian otomatis sesudah tenggat.
  *
  * Waktu dibekukan dengan Carbon::setTestNow dan dikembalikan di tearDown; tidak ada HTTP keluar.
