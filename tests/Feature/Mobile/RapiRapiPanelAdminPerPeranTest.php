@@ -2,7 +2,12 @@
 
 namespace Tests\Feature\Mobile;
 
+use App\Livewire\Admin\CourseCurriculum;
 use App\Livewire\Admin\CourseManager;
+use App\Livewire\Admin\HelpCenter\ArticleManager;
+use App\Models\HelpArticle;
+use App\Models\HelpCategory;
+use App\Models\Lesson;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -229,5 +234,58 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
         // Hapus pelajaran tetap meminta konfirmasi dan Pratinjau tetap membuka kelas di tab baru (tidak berubah).
         $this->assertStringContainsString('wire:confirm="Hapus pelajaran ini? &quot;Pelajaran Rapi Unik Satu&quot; akan dihapus."', $html);
         $this->assertStringContainsString('target="_blank"', $html);
+    }
+
+    // ------------------------------------------------------------------ A4: tombol hapus gambar artikel
+
+    private const TOMBOL_HAPUS_GAMBAR = 'max-lg:-top-5 max-lg:-right-5 max-lg:w-11 max-lg:h-11 max-lg:z-10';
+
+    private function artikelBergambar(): string
+    {
+        return '<p>Teks artikel uji.</p><img src="/storage/article-images/rapi-satu.webp"><img src="/storage/article-images/rapi-dua.webp">';
+    }
+
+    public function test_a4_modal_pelajaran_teks_menampilkan_tombol_hapus_gambar_44_px_hanya_bagi_yang_berhak(): void
+    {
+        $artikel = Lesson::create([
+            'module_id' => $this->pelajaran->module_id, 'title' => 'Artikel Bergambar Rapi', 'slug' => 'artikel-bergambar-rapi', 'type' => 'text', 'order' => 2, 'duration' => 1,
+            'content' => $this->artikelBergambar(),
+        ]);
+
+        foreach ([$this->pemilik, $this->admin, $this->superadmin] as $u) {
+            $k = Livewire::actingAs($u)->test(CourseCurriculum::class, ['course' => $this->kursus]);
+            $k->call('openLessonModal', $artikel->module_id, $artikel->id);
+            $html = $k->html();
+
+            $this->assertSame(2, substr_count($html, 'wire:click="removeArticleImage('), 'dua gambar, dua tombol');
+            $this->assertSame(2, substr_count($html, self::TOMBOL_HAPUS_GAMBAR), 'kelas 44 px di kedua tombol');
+            $this->assertStringContainsString('<div class="flex flex-wrap gap-2 max-lg:pt-3">', $html);
+            // Aksi dan pelajaran tidak berubah: tombol hapus gambar tetap hanya membuang tag <img> (removeArticleImage), tanpa wire:confirm baru.
+            $this->assertStringContainsString('wire:click="removeArticleImage(\'/storage/article-images/rapi-satu.webp\')"', $html);
+        }
+
+        // Instruktur lain ditolak sebelum satu byte pun dirender; isi artikel tidak bocor.
+        Livewire::actingAs($this->lain)->test(CourseCurriculum::class, ['course' => $this->kursus])->assertForbidden();
+        $this->assertStringNotContainsString('removeArticleImage', (string) Livewire::actingAs($this->pemilik)->test(CourseCurriculum::class, ['course' => $this->kursus])->html(), 'tanpa modal terbuka tidak ada tombol hapus gambar');
+    }
+
+    public function test_a4_modal_artikel_bantuan_hanya_admin_dan_superadmin(): void
+    {
+        $kategori = HelpCategory::create(['name' => 'Umum Rapi', 'slug' => 'umum-rapi', 'order' => 1]);
+        $artikel = HelpArticle::create(['category_id' => $kategori->id, 'title' => 'Artikel Bantuan Rapi', 'slug' => 'artikel-bantuan-rapi', 'content' => $this->artikelBergambar(), 'is_published' => true]);
+
+        foreach ([$this->admin, $this->superadmin] as $u) {
+            $k = Livewire::actingAs($u)->test(ArticleManager::class)->call('edit', $artikel->id);
+            $html = $k->html();
+
+            $this->assertSame(2, substr_count($html, 'wire:click="removeArticleImage('));
+            $this->assertSame(2, substr_count($html, self::TOMBOL_HAPUS_GAMBAR));
+            $this->assertStringContainsString('<div class="flex flex-wrap gap-2 max-lg:pt-3">', $html);
+        }
+
+        // Pusat Bantuan = admin saja (RequiresAdmin): instruktur, peserta, dan akun nonaktif ditolak.
+        foreach ([$this->pemilik, $this->lain, $this->peserta, $this->adminNonaktif, $this->superadminNonaktif] as $u) {
+            Livewire::actingAs($u)->test(ArticleManager::class)->assertForbidden();
+        }
     }
 }
