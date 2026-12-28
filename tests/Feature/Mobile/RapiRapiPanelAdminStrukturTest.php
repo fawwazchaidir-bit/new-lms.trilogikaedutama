@@ -66,4 +66,44 @@ class RapiRapiPanelAdminStrukturTest extends TestCase
         // Judul tetap satu baris terpotong di desktop dan dua baris di HP (L-16d, tidak berubah).
         $this->assertStringContainsString('truncate max-w-[300px] max-lg:max-w-full max-lg:whitespace-normal max-lg:line-clamp-2 max-lg:break-words block', $kursus);
     }
+
+    // ------------------------------------------------------------------ A2: padding kontainer admin di HP
+
+    public function test_a2_kontainer_isi_dan_banner_midtrans_memakai_padding_16_px_di_hp(): void
+    {
+        $layout = $this->baca('resources/views/layouts/admin.blade.php');
+        $banner = $this->baca('resources/views/components/admin/midtrans-config-alert.blade.php');
+
+        // Awalan `container mx-auto px-6 py-8` dikunci MidtransConfigCheckTest (banner harus mendahului kontainer isi); kelas baru di AKHIR.
+        $this->assertSame(1, substr_count($layout, '<div class="container mx-auto px-6 py-8 max-lg:!px-4">'));
+        $this->assertSame(1, substr_count($banner, '<div class="container mx-auto px-6 pt-6 max-lg:!px-4" data-midtrans-config-alert>'));
+
+        // Dua `.container` berdampingan di <main>: padding horizontal keduanya harus sama, kalau tidak banner meleset dari isi.
+        foreach ([$layout, $banner] as $isi) {
+            preg_match_all('/class="(container [^"]*)"/', $isi, $m);
+            $this->assertCount(1, $m[1]);
+            $token = preg_split('/\s+/', $m[1][0]) ?: [];
+            $this->assertContains('px-6', $token, 'desktop: padding 28 px dari .container (px-6 tidak menang atas aturan .container, tidak berubah)');
+            $this->assertContains('max-lg:!px-4', $token);
+            $this->assertNotContains('px-4', $token, 'px-4 polos akan mengubah desktop');
+            $this->assertNotContains('!px-4', $token, '!px-4 tanpa max-lg: akan mengubah desktop');
+        }
+    }
+
+    public function test_a2_css_build_memuat_padding_hp_hanya_di_bawah_lg_dan_aturan_container_desktop_tidak_berubah(): void
+    {
+        $css = $this->cssBuild();
+        $aturan = '.max-lg\\:\\!px-4{padding-left:1rem!important;padding-right:1rem!important}';
+        $posisi = strpos($css, $aturan);
+
+        $this->assertNotFalse($posisi, 'max-lg:!px-4 tidak ada di CSS hasil build (kosongkan storage/framework/views lalu npm run build)');
+        // Di dalam @media not all and (min-width:1024px) = di bawah lg; tidak ada di luar blok media itu.
+        $awalMedia = strrpos(substr($css, 0, $posisi), '@media');
+        $this->assertNotFalse($awalMedia);
+        $this->assertStringStartsWith('@media not all and (min-width:1024px){', substr($css, $awalMedia, 60));
+        $this->assertSame(1, substr_count($css, $aturan), 'satu aturan, hanya di blok max-lg');
+
+        // Aturan .container di app.css (tak berlapis, 28 px) tetap: desktop memakainya.
+        $this->assertMatchesRegularExpression('/\.container\s*\{\s*width:\s*100%;\s*max-width:\s*75rem;\s*margin:\s*0 auto;\s*padding:\s*0 1\.75rem;\s*\}/', $this->baca('resources/css/app.css'));
+    }
 }

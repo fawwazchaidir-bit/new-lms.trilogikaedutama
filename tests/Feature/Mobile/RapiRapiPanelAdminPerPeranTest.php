@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Akun\BangunAkun;
+use Tests\Feature\Concerns\ConfiguresMidtransForTests;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
 class RapiRapiPanelAdminPerPeranTest extends TestCase
 {
     use BangunAkun;
+    use ConfiguresMidtransForTests;
     use RefreshDatabase;
 
     private \App\Models\Course $kursusLain;
@@ -32,6 +34,7 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
     {
         parent::setUp();
         $this->siapkanAkun();
+        $this->setUpMidtransKeys();
 
         $this->kursusLain = $this->makeCourse($this->lain, ['title' => 'Kursus Milik Instruktur Lain', 'slug' => 'kursus-lain-rapi', 'status' => 'draft']);
     }
@@ -154,5 +157,47 @@ class RapiRapiPanelAdminPerPeranTest extends TestCase
         $this->assertSame($lihatLain, str_contains($html, 'Kursus Milik Instruktur Lain'), 'Kursus Milik Instruktur Lain');
         $this->assertStringContainsString('<div class="min-w-0 max-lg:max-w-[8rem]">', $html);
         $this->assertStringNotContainsString('max-lg:min-w-0 max-lg:max-w-[8rem]', $html);
+    }
+
+    // ------------------------------------------------------------------ A2: kontainer isi dan banner Midtrans
+
+    /** @return array<string, array{0: string, 1: int, 2: bool}> aktor => [kode dasbor admin, melihat banner Midtrans bila konfigurasi rusak] */
+    public static function dasborPerPeran(): array
+    {
+        return [
+            'tamu' => ['tamu', 302, false],
+            'peserta' => ['peserta', 403, false],
+            'instruktur pemilik' => ['pemilik', 200, false],
+            'instruktur lain' => ['lain', 200, false],
+            'admin' => ['admin', 200, true],
+            'superadmin' => ['superadmin', 200, true],
+            'admin nonaktif' => ['admin_nonaktif', 302, false],
+            'superadmin nonaktif' => ['superadmin_nonaktif', 302, false],
+        ];
+    }
+
+    #[DataProvider('dasborPerPeran')]
+    public function test_a2_kontainer_isi_berpadding_hp_dan_banner_midtrans_hanya_untuk_admin(string $kunci, int $kode, bool $lihatBanner): void
+    {
+        $this->breakConfig();
+        $respons = $this->buka($kunci, route('admin.dashboard'));
+
+        if (! $this->terbuka($respons, $kode)) {
+            $respons->assertDontSee('data-midtrans-config-alert', false);
+            $respons->assertDontSee('container mx-auto px-6', false);
+
+            return;
+        }
+
+        $html = $respons->getContent();
+        $this->assertSame(1, substr_count($html, '<div class="container mx-auto px-6 py-8 max-lg:!px-4">'), 'kontainer isi');
+        $this->assertSame($lihatBanner ? 1 : 0, substr_count($html, 'data-midtrans-config-alert'), 'banner Midtrans mengikuti peran (tidak berubah)');
+
+        if ($lihatBanner) {
+            $this->assertSame(1, substr_count($html, '<div class="container mx-auto px-6 pt-6 max-lg:!px-4" data-midtrans-config-alert>'));
+            $this->assertLessThan(strpos($html, 'container mx-auto px-6 py-8'), strpos($html, 'data-midtrans-config-alert'), 'banner tetap sebelum kontainer isi');
+        } else {
+            $this->assertStringNotContainsString('container mx-auto px-6 pt-6', $html);
+        }
     }
 }
