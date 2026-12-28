@@ -77,7 +77,8 @@ class UserManager extends Component
     {
         $rules = [
             'name' => 'required|string|max:255',
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->userId)],
+            // L-18a: pemeriksaan email pelaku mendahului `unique` supaya pesannya menjelaskan isi otomatis browser, bukan sekadar "sudah dipakai".
+            'email' => ['bail', 'required', 'string', 'email', 'max:255', $this->tolakEmailPelaku(...), Rule::unique('users', 'email')->ignore($this->userId)],
             'role' => ['required', Rule::in($this->peranBolehDipilih())],
         ];
 
@@ -89,6 +90,16 @@ class UserManager extends Component
         }
 
         return $rules;
+    }
+
+    /** L-18a: saat mengubah akun LAIN, email pelaku sendiri hampir pasti hasil isi otomatis browser. Dijaga lagi di PengelolaAkun. */
+    private function tolakEmailPelaku(string $atribut, mixed $nilai, \Closure $gagal): void
+    {
+        $pelaku = auth()->user();
+
+        if ($this->userId && (int) $this->userId !== (int) $pelaku->getKey() && PengelolaAkun::emailSama($nilai, $pelaku->email)) {
+            $gagal(PengelolaAkun::PESAN_EMAIL_PELAKU);
+        }
     }
 
     public function updatedSearch()

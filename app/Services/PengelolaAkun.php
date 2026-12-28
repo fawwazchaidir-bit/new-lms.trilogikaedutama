@@ -46,6 +46,15 @@ class PengelolaAkun
     /** Pelaku konsol dalam log. */
     public const PELAKU_KONSOL = 'console';
 
+    /** L-18a: isian email akun lain berisi email pelaku (isi otomatis pengelola kata sandi browser). */
+    public const PESAN_EMAIL_PELAKU = 'Email ini milik akun Anda sendiri. Periksa kembali isian email.';
+
+    /** Perbandingan email tanpa membedakan huruf besar/kecil dan spasi tepi (sama longgarnya dengan indeks unik users.email). */
+    public static function emailSama(mixed $a, mixed $b): bool
+    {
+        return is_string($a) && is_string($b) && mb_strtolower(trim($a)) === mb_strtolower(trim($b));
+    }
+
     // ---------------------------------------------------------------------------------------------------------------
     // Membuat dan mengubah data
     // ---------------------------------------------------------------------------------------------------------------
@@ -100,6 +109,11 @@ class PengelolaAkun
             [$p, $t] = $this->muat($pelaku, $target);
             $this->otorisasi($p, 'akun.ubah', [$t]);
             $this->tolakDiriSendiri($p, $t, 'Ubah data akun Anda sendiri lewat halaman Profil.');
+
+            // L-18a: jaring pengaman isi otomatis browser. Ditolak sebelum menulis, jadi nama dan kata sandi target juga tidak berubah.
+            if (self::emailSama($data['email'] ?? null, $p->email)) {
+                throw new AturanAkunDilanggar(self::PESAN_EMAIL_PELAKU);
+            }
 
             $emailLama = $t->email;
 
