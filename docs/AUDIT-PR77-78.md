@@ -57,3 +57,8 @@ Tanggal: 28 Des 2026 · `main` @ `085cfcd` (produksi `aed5efe`) · #78 **dibangu
 | Kotak pencarian Outbox FMS tidak diubah | Setujui |
 
 **Sesudah rilis:** cek manual dengan Google Password Manager yang aktif, yaitu buka Users → pensil. Kotak pencarian dan kolom modal harus tetap kosong.
+
+## Keputusan pemilik dan merge (28 Des 2026)
+
+- Pemilik **menyetujui** semua butir di atas sesuai saran auditor.
+- #77 di-merge (`c546a1d`), lalu #78 di-merge (`f86ff86`). Kode `main` identik dengan head #78 yang diuji (MySQL 8: 7.348 lulus).
