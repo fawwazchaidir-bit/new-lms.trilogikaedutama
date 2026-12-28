@@ -62,6 +62,23 @@ class RapiRapiViewerPdfSentuhTest extends TestCase
         $this->assertSame(3, substr_count($js, 'MAX_PIXELS_SENTUH'), 'Deklarasi + dua pemakaian pada penjepit.');
     }
 
+    public function test_hasil_build_yang_di_commit_memuat_batas_sentuh_9_juta_dan_pointer_kasar(): void
+    {
+        // Hosting cPanel tanpa Node memakai public/build yang di-commit, bukan sumbernya: batas sentuh harus ada di berkas yang benar-benar dikirim.
+        $manifest = json_decode((string) file_get_contents(public_path('build/manifest.json')), true);
+        $this->assertIsArray($manifest);
+        $this->assertArrayHasKey('resources/js/pdf-viewer.js', $manifest);
+        $berkas = public_path('build/'.$manifest['resources/js/pdf-viewer.js']['file']);
+        $this->assertFileExists($berkas);
+        $js = (string) file_get_contents($berkas);
+
+        // Peminimal menulis 9000000 sebagai 9e6 dan 16000000 sebagai 16e6: terima kedua bentuk, tetapi harus ada kedua batas.
+        $this->assertMatchesRegularExpression('/(?<![\w.])(9e6|9000000)(?![\w.])/', $js, 'Batas sentuh 9 juta piksel ada di bundel.');
+        $this->assertMatchesRegularExpression('/(?<![\w.])(16e6|16000000)(?![\w.])/', $js, 'Batas desktop 16 juta piksel tetap ada di bundel.');
+        $this->assertSame(2, substr_count($js, '(pointer: coarse)'), 'Hand Tool (L-16b) dan penjepit sentuh memakai pointer kasar.');
+        $this->assertStringNotContainsString('any-pointer', $js);
+    }
+
     public function test_validasi_sertifikat_tidak_disentuh(): void
     {
         // certificate-validate.js punya batas sendiri (16 juta) dan DILARANG diubah di PR ini; usulan tindak lanjut dicatat di dokumen rapi-rapi.

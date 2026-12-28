@@ -158,6 +158,22 @@ class RapiRapiBundelEditorTest extends TestCase
         $this->assertStringNotContainsString('sortable-ghost', $app);
     }
 
+    public function test_tidak_ada_berkas_sumber_lain_yang_merujuk_entri_admin_editor(): void
+    {
+        // Entri admin-editor hanya dirujuk layout admin (dan vite.config.js). Entri situs/kelas yang meng-impor-nya (mis. `import './admin-editor'`)
+        // akan membuat SEMUA pengunjung mengunduh Trix dan Sortable; pemeriksaan kata `trix|sortablejs` saja tidak menangkap impor lewat nama berkas.
+        foreach (['resources/js', 'resources/css'] as $akar) {
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($akar), \FilesystemIterator::SKIP_DOTS)) as $berkas) {
+                if (! $berkas->isFile() || str_starts_with($berkas->getFilename(), 'admin-editor.')) {
+                    continue;
+                }
+                $isi = (string) file_get_contents($berkas->getPathname());
+                $this->assertStringNotContainsString('admin-editor', $isi, $berkas->getPathname());
+                $this->assertDoesNotMatchRegularExpression('/\b(sortablejs|trix)\b/i', $isi, $berkas->getPathname());
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ Layout admin
 
     public function test_layout_admin_tidak_memuat_cdn_dan_memuat_empat_entri_lewat_vite(): void
@@ -283,6 +299,18 @@ class RapiRapiBundelEditorTest extends TestCase
         $this->assertStringContainsString('trix-editor', $css);
         $this->assertStringContainsString('trix-button', $css);
         $this->assertStringContainsString('trix-toolbar', $css);
+    }
+
+    public function test_hasil_build_memasang_global_sortable_dan_trix_di_window(): void
+    {
+        // Kode Blade memakai `new Sortable(...)` dan `Trix` sebagai global. Modul ESM sortablejs TIDAK memasang global sendiri, jadi tanpa
+        // `window.Sortable = ...` di bundel seret urutan pelajaran mati. Trix memasang `window.Trix` sendiri (pemasangan di admin-editor.js
+        // hanya menegaskan), jadi untuk Trix cukup dipastikan global itu ada di bundel.
+        $manifest = $this->manifest();
+        $js = (string) file_get_contents(public_path('build/'.$manifest['resources/js/admin-editor.js']['file']));
+
+        $this->assertSame(1, preg_match_all('/window\.Sortable\s*=\s*[\w$]+/', $js), 'window.Sortable dipasang tepat satu kali');
+        $this->assertGreaterThanOrEqual(1, preg_match_all('/window\.Trix\s*=\s*[\w$]+/', $js), 'window.Trix tersedia');
     }
 
     // ------------------------------------------------------------------ HTTP per peran

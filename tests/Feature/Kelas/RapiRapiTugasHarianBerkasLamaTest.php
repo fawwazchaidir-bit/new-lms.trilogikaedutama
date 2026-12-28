@@ -311,6 +311,69 @@ class RapiRapiTugasHarianBerkasLamaTest extends TestCase
         Storage::disk('local')->assertExists($berkas);
     }
 
+    // ---------------------------------------------------------------- penjaga metode penghapus (dipanggil langsung lewat refleksi)
+
+    /**
+     * Memanggil metode protected langsung dengan argumen yang TIDAK bisa dihasilkan alur kirim biasa: nama berkas dari store() selalu acak (jalur
+     * lama tidak mungkin sama dengan jalur baru) dan store() yang gagal tidak mudah ditiru. Penjaga tetap wajib bekerja, karena itulah lapisan
+     * terakhir yang mencegah berkas yang baru disimpan (atau berkas di luar folder tugas harian) ikut terhapus.
+     */
+    private function panggilPenghapus(?string $lama, string $baru, int $barisId): void
+    {
+        (new ReflectionMethod(Show::class, 'hapusBerkasTugasLama'))->invoke($this->kelas()->instance(), $lama, $baru, $barisId);
+    }
+
+    public function test_penghapus_menghapus_berkas_lama_hanya_bila_semua_penjaga_lolos_kontrol_positif(): void
+    {
+        // Kontrol: tanpa ini asersi "berkas tetap ada" di bawah bisa lolos karena metode tidak pernah menghapus apa pun.
+        Storage::disk('local')->put('lesson_submissions/kontrol-lama.pdf', 'x');
+
+        $this->panggilPenghapus('lesson_submissions/kontrol-lama.pdf', 'lesson_submissions/kontrol-baru.pdf', 0);
+
+        Storage::disk('local')->assertMissing('lesson_submissions/kontrol-lama.pdf');
+    }
+
+    public function test_penghapus_tidak_menghapus_bila_jalur_lama_sama_dengan_jalur_baru(): void
+    {
+        // Berkas yang BARU saja disimpan dan dirujuk baris itu sendiri tidak boleh dibuang sebagai "berkas lama" (baris sendiri dikecualikan dari
+        // penjaga rujukan, jadi hanya penjaga jalur-sama yang melindunginya).
+        Storage::disk('local')->put('lesson_submissions/sama.pdf', 'x');
+        $baris = LessonTaskSubmission::create(['user_id' => $this->siswa->id, 'lesson_id' => $this->tugas->id, 'file_path' => 'lesson_submissions/sama.pdf', 'file_name' => 'sama.pdf', 'file_type' => 'application/pdf', 'file_size' => 1, 'status' => 'pending']);
+
+        $this->panggilPenghapus('lesson_submissions/sama.pdf', 'lesson_submissions/sama.pdf', $baris->id);
+
+        Storage::disk('local')->assertExists('lesson_submissions/sama.pdf');
+    }
+
+    public function test_penghapus_tidak_menghapus_berkas_lama_bila_jalur_baru_kosong_dan_mengabaikan_jalur_lama_kosong(): void
+    {
+        // store() yang gagal mengembalikan false (jalur baru kosong): baris tidak punya berkas pengganti yang sah, jadi berkas lama dibiarkan.
+        Storage::disk('local')->put('lesson_submissions/jaga.pdf', 'x');
+        $baris = LessonTaskSubmission::create(['user_id' => $this->siswa->id, 'lesson_id' => $this->tugas->id, 'file_path' => 'lesson_submissions/lain.pdf', 'file_name' => 'x.pdf', 'file_type' => 'application/pdf', 'file_size' => 1, 'status' => 'pending']);
+
+        $this->panggilPenghapus('lesson_submissions/jaga.pdf', '', $baris->id);
+        Storage::disk('local')->assertExists('lesson_submissions/jaga.pdf');
+
+        // Pengiriman pertama (belum ada berkas lama): tidak ada yang dihapus dan tidak ada galat.
+        $this->panggilPenghapus(null, 'lesson_submissions/baru.pdf', $baris->id);
+        $this->panggilPenghapus('', 'lesson_submissions/baru.pdf', $baris->id);
+        Storage::disk('local')->assertExists('lesson_submissions/jaga.pdf');
+    }
+
+    public function test_penghapus_menuntut_awalan_lesson_submissions_dengan_garis_miring_persis(): void
+    {
+        // Jalur yang hanya MIRIP (awalan lain, atau awalan sama tanpa garis miring) tidak boleh dianggap berkas tugas harian.
+        $mirip = ['lainnya/tugas.pdf', 'lesson_lain/tugas.pdf', 'lesson_submissions_arsip/tugas.pdf', 'lesson_submissions-lama.pdf', 'Lesson_submissions/tugas.pdf'];
+        foreach ($mirip as $jalur) {
+            Storage::disk('local')->put($jalur, 'x');
+        }
+
+        foreach ($mirip as $jalur) {
+            $this->panggilPenghapus($jalur, 'lesson_submissions/baru.pdf', 0);
+            Storage::disk('local')->assertExists($jalur);
+        }
+    }
+
     // ---------------------------------------------------------------- jalur unduh tetap sehat
 
     public function test_peserta_dan_instruktur_mengunduh_berkas_terbaru_dan_bukan_yang_lama(): void
