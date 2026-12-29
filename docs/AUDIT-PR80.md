@@ -52,3 +52,8 @@ Catatan proses: run CI pertama auditor batal karena skrip tunggu menghapus conta
 4. Sisanya (U1, U3, U9) boleh menyusul; U4 dan U6 tidak perlu.
 
 **Sesudah rilis:** uji di HP nyata sesuai "Panduan uji perangkat nyata" di deskripsi PR. Jangan hapus aset build lama (`app-CMawkduA.css`, `pdf-viewer-CHNONlNl.js`) di hari rilis.
+
+## Keputusan pemilik dan merge (29 Des 2026)
+
+- Pemilik menyetujui; #80 di-merge (`9ad934c`). Kode `main` identik dengan head `b3d2858` yang diuji (MySQL 8: 7.500 lulus).
+- Tindak lanjut M1, P1, U2, U5, dan kunci penilaian masuk instruksi L-19.
