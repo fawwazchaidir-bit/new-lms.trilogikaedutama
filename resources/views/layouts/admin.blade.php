@@ -9,15 +9,9 @@
     <title>@yield('title', config('app.name', 'LMS')) - Admin</title>
     @include('layouts.partials.identitas')
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- admin-editor: Trix (materi teks, artikel bantuan) dan SortableJS (urutan pelajaran), dibundel lokal lewat Vite (dulu dimuat dari CDN pihak ketiga tanpa cadangan). --}}
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/css/admin-editor.css', 'resources/js/admin-editor.js'])
     @livewireStyles
-
-    <!-- Trix Editor Assets (for Article Lessons) -->
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/trix@2.0.8/dist/trix.css">
-    <script type="text/javascript" src="https://unpkg.com/trix@2.0.8/dist/trix.umd.min.js"></script>
-
-    <!-- SortableJS for Drag & Drop -->
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 
     <style>
         /* Trix Editor Customization */
@@ -168,7 +162,7 @@
             <!-- Main Content Area -->
             <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50">
                 <x-admin.midtrans-config-alert />
-                <div class="container mx-auto px-6 py-8">
+                <div class="container mx-auto px-6 py-8 max-lg:!px-4">
                     <x-admin.queue-alert />
                     @yield('content')
                     {{ $slot ?? '' }}

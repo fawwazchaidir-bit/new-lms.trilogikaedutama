@@ -274,8 +274,10 @@ class PanelAdminSentuhModalStrukturTest extends TestCase
         // Handle sudah ada dan selalu tampak; di bawah lg 44 px dan lebih gelap (text-gray-300 hampir tak terlihat di sentuh).
         $this->assertStringContainsString('class="drag-handle flex items-center justify-center w-8 h-8 text-gray-300 hover:text-gray-500 flex-shrink-0 mr-2 max-lg:w-11 max-lg:h-11 max-lg:mr-0 max-lg:text-gray-500"', $isi);
 
-        // SortableJS tetap dimuat layout admin (CDN; tanpa salinan lokal: usul S11 bila CDN gagal).
-        $this->assertStringContainsString('sortablejs@1.15.0/Sortable.min.js', $this->baca('resources/views/layouts/admin.blade.php'));
+        // SortableJS tetap tersedia di layout admin. Rapi-rapi B1: dulu CDN jsdelivr (`sortablejs@1.15.0/Sortable.min.js`), kini bundel lokal
+        // (entri Vite admin-editor yang memasang window.Sortable); versi tetap 1.15.0 (dikunci RapiRapiBundelEditorTest).
+        $this->assertStringContainsString("'resources/js/admin-editor.js'", $this->baca('resources/views/layouts/admin.blade.php'));
+        $this->assertStringContainsString('window.Sortable = Sortable;', $this->baca('resources/js/admin-editor.js'));
     }
 
     public function test_aksi_pelajaran_kurikulum_44_px_di_bawah_lg_dan_baris_membungkus(): void
@@ -433,10 +435,12 @@ class PanelAdminSentuhModalStrukturTest extends TestCase
         $kursus = $this->baca('resources/views/livewire/admin/course-manager.blade.php');
         $this->assertStringContainsString("wire:keydown.enter.prevent=\"addTakeaway\"\n                                        class=\"max-lg:min-w-0 flex-1 px-4 py-2.5", $kursus);
 
-        // Tugas Harian: form baru mulai di bawah kotak info; bilah sticky hanya menempel selama KOTAK pembungkusnya terlihat, jadi di HP form
-        // tidak membentuk kotak (contents) dan pembungkusnya (p-6, mulai tepat di bawah judul) menjadi acuan.
+        // Tugas Harian: bilah sticky hanya menempel selama KOTAK pembungkusnya terlihat, jadi pembungkus harus mencakup seluruh isi panel (mulai tepat
+        // di bawah judul). L-16d memakainya lewat `max-lg:contents` pada form yang baru mulai di bawah kotak info; Rapi-rapi A5 memindahkan <form>
+        // itu sendiri menjadi pembungkus (p-6) kotak info + isian + bilah, sehingga `contents` tidak diperlukan lagi.
         $harian = $this->baca('resources/views/livewire/admin/lesson-submission-manager.blade.php');
-        $this->assertStringContainsString('<form wire:submit.prevent="saveGrading" class="space-y-4 max-lg:contents">', $harian);
+        $this->assertStringContainsString('<form wire:submit.prevent="saveGrading" class="p-6 space-y-6">', $harian);
+        $this->assertStringNotContainsString('max-lg:contents', $harian);
     }
 
     // ------------------------------------------------------------------ build yang di-commit

@@ -18,9 +18,20 @@
       "assets/pdf.worker.min-DRfK9UlP.js"
     ]
   },
+  "resources/css/admin-editor.css": {
+    "file": "assets/admin-editor-C_POsTMH.css",
+    "src": "resources/css/admin-editor.css",
+    "isEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-CMawkduA.css",
+    "file": "assets/app-CQH6zvdH.css",
     "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/js/admin-editor.js": {
+    "file": "assets/admin-editor-DSfmAcCO.js",
+    "name": "admin-editor",
+    "src": "resources/js/admin-editor.js",
     "isEntry": true
   },
   "resources/js/app.js": {
@@ -46,7 +57,7 @@
     "isEntry": true
   },
   "resources/js/pdf-viewer.js": {
-    "file": "assets/pdf-viewer-CHNONlNl.js",
+    "file": "assets/pdf-viewer-BKCn0O4K.js",
     "name": "pdf-viewer",
     "src": "resources/js/pdf-viewer.js",
     "isEntry": true,

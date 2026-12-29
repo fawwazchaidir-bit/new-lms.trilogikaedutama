@@ -1,0 +1,10 @@
+{
+  "sebelum": {
+    "dialog700msSesudahKetukan": "9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.",
+    "dialogSaatWaktuHabis": "9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab."
+  },
+  "sesudah": {
+    "dialog700msSesudahKetukan": "8 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab. Jawaban tidak dapat diubah setelah submit.",
+    "dialogSaatWaktuHabis": "8 soal belum dijawab. Waktu sudah habis: soal kosong tidak mendapat poin. Yakin ingin submit? Jawaban tidak dapat diubah setelah submit."
+  }
+}

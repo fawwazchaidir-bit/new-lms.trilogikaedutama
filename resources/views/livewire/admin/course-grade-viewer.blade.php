@@ -174,7 +174,7 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-center">
-                            <button wire:click="recalculateOne({{ $grade->user_id }})" class="text-indigo-600 hover:text-indigo-800 text-xs">
+                            <button wire:click="recalculateOne({{ $grade->user_id }})" class="text-indigo-600 hover:text-indigo-800 text-xs max-lg:min-h-11 max-lg:px-3">
                                 Hitung Ulang
                             </button>
                         </td>

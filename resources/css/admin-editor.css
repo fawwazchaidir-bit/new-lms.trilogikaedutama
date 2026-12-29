@@ -1,0 +1,2 @@
+/* Trix 2.0.8 (dulu dari CDN unpkg); hanya dimuat oleh layouts/admin lewat entri Vite terpisah. */
+@import 'trix/dist/trix.css';

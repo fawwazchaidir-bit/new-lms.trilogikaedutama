@@ -97,7 +97,7 @@
                                             </svg>
                                         </div>
                                     @endif
-                                    <div class="max-lg:min-w-0 max-lg:max-w-[8rem]">
+                                    <div class="min-w-0 max-lg:max-w-[8rem]">
                                         <button wire:click="edit({{ $course->id }})"
                                             class="font-semibold text-gray-900 hover:text-indigo-600 truncate max-w-[300px] max-lg:max-w-full max-lg:whitespace-normal max-lg:line-clamp-2 max-lg:break-words block transition-colors duration-150 cursor-pointer text-left">
                                             {{ $course->title }}

@@ -331,7 +331,7 @@
                             <!-- Edit & Delete (show on hover) -->
                             <a href="{{ route('classroom.show', ['course' => $course->slug, 'lesson' => $lesson->slug]) }}"
                                 target="_blank"
-                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-100 transition-all opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11 max-lg:bg-white max-lg:border max-lg:border-gray-200 max-lg:text-gray-600"
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-100 transition-all group-focus-within:opacity-100 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11 max-lg:bg-white max-lg:border max-lg:border-gray-200 max-lg:text-gray-600"
                                 title="Preview Lesson">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -342,7 +342,7 @@
                                 </svg>
                             </a>
                             <button wire:click="openLessonModal({{ $module->id }}, {{ $lesson->id }})"
-                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11 max-lg:bg-white max-lg:border max-lg:border-gray-200 max-lg:text-gray-600"
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 transition-all group-focus-within:opacity-100 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11 max-lg:bg-white max-lg:border max-lg:border-gray-200 max-lg:text-gray-600"
                                 title="Edit Lesson">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -352,7 +352,7 @@
                             </button>
                             <button wire:click="deleteLesson({{ $lesson->id }})"
                                 wire:confirm="{{ 'Hapus pelajaran ini? "'.$lesson->title.'" akan dihapus.' }}"
-                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-all opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11 max-lg:bg-white max-lg:border max-lg:border-gray-200 max-lg:text-gray-600"
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-100 transition-all group-focus-within:opacity-100 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 max-lg:w-11 max-lg:h-11 max-lg:bg-white max-lg:border max-lg:border-gray-200 max-lg:text-gray-600"
                                 title="Delete Lesson">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -837,13 +837,13 @@
                                                 </svg>
                                                 Gambar dalam Artikel ({{ count($existingImages) }})
                                             </p>
-                                            <div class="flex flex-wrap gap-2">
+                                            <div class="flex flex-wrap gap-2 max-lg:pt-3">
                                                 @foreach($existingImages as $imgUrl)
                                                     <div class="relative group">
                                                         <img src="{{ $imgUrl }}"
                                                             class="w-20 h-20 object-cover rounded-lg border border-gray-200 shadow-sm">
                                                         <button type="button" wire:click="removeArticleImage('{{ $imgUrl }}')"
-                                                            class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity flex items-center justify-center shadow-lg"
+                                                            class="absolute -top-2 -right-2 w-6 h-6 max-lg:-top-5 max-lg:-right-5 max-lg:w-11 max-lg:h-11 max-lg:z-[1] bg-red-500 text-white rounded-full group-focus-within:opacity-100 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity flex items-center justify-center shadow-lg"
                                                             title="Hapus gambar">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

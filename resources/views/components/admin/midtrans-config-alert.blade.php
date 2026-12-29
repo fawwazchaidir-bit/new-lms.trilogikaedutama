@@ -9,7 +9,7 @@
         : null;
 @endphp
 @if ($midtransReport && $midtransReport->hasErrors())
-    <div class="container mx-auto px-6 pt-6" data-midtrans-config-alert>
+    <div class="container mx-auto px-6 pt-6 max-lg:!px-4" data-midtrans-config-alert>
         <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg" role="alert">
             <div class="flex items-start gap-3">
                 <svg class="w-5 h-5 text-red-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">

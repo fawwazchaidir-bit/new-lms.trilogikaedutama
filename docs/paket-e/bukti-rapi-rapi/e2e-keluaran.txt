@@ -1,0 +1,165 @@
+
+=== K6 ===
+LULUS  K6 welcome (/): status 200 dan <html lang="id">   200 <html lang="id">
+INFO   K6 SEBELUM welcome   <html lang="en">
+LULUS  K6 about (/about): status 200 dan <html lang="id">   200 <html lang="id">
+INFO   K6 SEBELUM about   <html lang="en">
+LULUS  K6 courses/index (/courses): status 200 dan <html lang="id">   200 <html lang="id">
+INFO   K6 SEBELUM courses/index   <html lang="en">
+LULUS  K6 Pusat Bantuan (/help-center): status 200 dan <html lang="id">   200 <html lang="id">
+INFO   K6 SEBELUM Pusat Bantuan   <html lang="en">
+LULUS  K6 validasi sertifikat (/certificate/validate/5f0d916a-0000-4000-8000-000000000001): status 200 dan <html lang="id">   200 <html lang="id">
+INFO   K6 SEBELUM validasi sertifikat   <html lang="en">
+LULUS  K6 login (/login): status 200 dan <html lang="id">   200 <html lang="id">
+INFO   K6 SEBELUM login   <html lang="id">
+LULUS  K6 register (/register): status 200 dan <html lang="id">   200 <html lang="id">
+INFO   K6 SEBELUM register   <html lang="id">
+LULUS  K6 dasbor peserta (layout user): lang="id"   200 <html lang="id">
+LULUS  K6 dasbor admin (layout admin): lang="id"   200 <html lang="id">
+(K6: 0.3 dtk)
+
+=== K1 ===
+LULUS  K1 Post-Test (jaringan 3000 ms; awal 3/12 terjawab): "n/N terjawab" (bar waktu) berubah <= 200 ms   56 ms; akhir 4/12 terjawab
+LULUS  K1 Post-Test (jaringan 3000 ms; awal 3/12 terjawab): "x/y soal dijawab" (bar kirim) berubah <= 200 ms   56 ms; akhir 4/12 soal dijawab
+LULUS  K3 Post-Test (jaringan 3000 ms; awal 3/12 terjawab): aria-pressed menjadi true <= 200 ms   56 ms; akhir true
+LULUS  K1 Post-Test (jaringan 3000 ms; awal 3/12 terjawab): kelas pilihan lokal (L-16a) tetap seketika <= 200 ms   56 ms
+LULUS  K1/K2 Post-Test (jaringan 3000 ms; awal 3/12 terjawab): dialog kirim 300 ms sesudah ketukan menyebut jumlah kosong yang BENAR (8)   8 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab. Jawaban tidak dapat diubah setelah submit.
+LULUS  K1 Post-Test (jaringan 3000 ms; awal 3/12 terjawab): sesudah server menjawab, angka = angka server (tanpa galat JS baru)   4/12 terjawab; dipilih 4; galat []
+INFO   Post-Test SEBELUM (aed5efe), jaringan 3000 ms   terjawab 3147 ms; bar 3147 ms; aria 3147 ms; kelas 55 ms; dialog 300 ms: "9 soal belum dijawab. Selama waktu masih" (benar: 8 soal kosong)
+LULUS  K1 Pre-Test (jaringan 3000 ms; awal 2/12 terjawab): "n/N terjawab" (bar waktu) berubah <= 200 ms   55 ms; akhir 3/12 terjawab
+LULUS  K1 Pre-Test (jaringan 3000 ms; awal 2/12 terjawab): "x/y soal dijawab" (bar kirim) berubah <= 200 ms   55 ms; akhir 3/12 soal dijawab
+LULUS  K3 Pre-Test (jaringan 3000 ms; awal 2/12 terjawab): aria-pressed menjadi true <= 200 ms   55 ms; akhir true
+LULUS  K1 Pre-Test (jaringan 3000 ms; awal 2/12 terjawab): kelas pilihan lokal (L-16a) tetap seketika <= 200 ms   55 ms
+LULUS  K1/K2 Pre-Test (jaringan 3000 ms; awal 2/12 terjawab): dialog kirim 300 ms sesudah ketukan menyebut jumlah kosong yang BENAR (9)   9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab. Pre-Test hanya bisa dikerjakan 1 kali.
+LULUS  K1 Pre-Test (jaringan 3000 ms; awal 2/12 terjawab): sesudah server menjawab, angka = angka server (tanpa galat JS baru)   3/12 terjawab; dipilih 3; galat []
+INFO   Pre-Test SEBELUM (aed5efe), jaringan 3000 ms   terjawab 3135 ms; bar 3135 ms; aria 3135 ms; kelas 55 ms; dialog 300 ms: "10 soal belum dijawab. Selama waktu masi" (benar: 9 soal kosong)
+LULUS  K1 Post-Test S1: dua ketukan soal berbeda; hitungan tidak pernah turun dan berakhir 5   awal 3; nilai berbeda [4,5]
+LULUS  K1/K3 Post-Test S2: ganti jawaban soal yang sama dihitung SEKALI dan aria-pressed pindah seketika   awal 3; sesudah dua ketukan 4; ["13=false","14=true","16=false","15=false"]
+LULUS  K1 Post-Test S3: server membalas 500 -> hitungan sementara 4, lalu kembali ke angka server 3   3 -> 4 -> 3/12 terjawab; galat []
+LULUS  K1 Pre-Test S1: dua ketukan soal berbeda; hitungan tidak pernah turun dan berakhir 4   awal 2; nilai berbeda [3,4]
+LULUS  K1/K3 Pre-Test S2: ganti jawaban soal yang sama dihitung SEKALI dan aria-pressed pindah seketika   awal 2; sesudah dua ketukan 3; ["57=false","59=true","60=false","58=false"]
+LULUS  K1 Pre-Test S3: server membalas 500 -> hitungan sementara 3, lalu kembali ke angka server 2   2 -> 3 -> 2/12 terjawab; galat []
+LULUS  K1/K2/K3 Post-Test S5: balasan poll yang basi tidak memundurkan hitungan, aria-pressed, maupun teks dialog   awal 3; akhir 4/12 terjawab; dialog "8 soal belum dijawab. Selama w"
+LULUS  K1 kuis (tidak diubah): "terjawab" berubah <= 200 ms dengan jaringan 3000 ms   0/5 terjawab -> 1/5 terjawab dalam 52 ms; galat []
+(K1: 78.8 dtk)
+
+=== K2 ===
+LULUS  K2 Post-Test: dialog saat waktu masih ada memuat jumlah kosong, "Selama waktu masih ada", dan peringatan   9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab. Jawaban tidak dapat diubah setelah submit.
+LULUS  K2 Post-Test: saat klien 0 detik dialog TIDAK menyebut "Selama waktu masih ada", menyebut waktu habis, dan memuat peringatan   9 soal belum dijawab. Waktu sudah habis: soal kosong tidak mendapat poin. Yakin ingin submit? Jawaban tidak dapat diubah setelah submit.
+INFO   K2 Post-Test SEBELUM (aed5efe), klien 0 detik   9 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.
+LULUS  K2 Post-Test: semua terjawab -> "Yakin ingin submit? Jawaban tidak dapat diubah setelah submit."   Yakin ingin submit? Jawaban tidak dapat diubah setelah submit.
+LULUS  K2 Pre-Test: dialog saat waktu masih ada memuat jumlah kosong, "Selama waktu masih ada", dan peringatan   10 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab. Pre-Test hanya bisa dikerjakan 1 kali.
+LULUS  K2 Pre-Test: saat klien 0 detik dialog TIDAK menyebut "Selama waktu masih ada", menyebut waktu habis, dan memuat peringatan   10 soal belum dijawab. Waktu sudah habis: soal kosong tidak mendapat poin. Yakin ingin submit? Pre-Test hanya bisa dikerjakan 1 kali.
+INFO   K2 Pre-Test SEBELUM (aed5efe), klien 0 detik   10 soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.
+LULUS  K2 Pre-Test: semua terjawab -> "Yakin ingin submit? Pre-Test hanya bisa dikerjakan 1 kali."   Yakin ingin submit? Pre-Test hanya bisa dikerjakan 1 kali.
+(K2: 14.1 dtk)
+
+=== K3 ===
+LULUS  K3 Post-Test: setiap pilihan punya aria-pressed true/false dan jumlah true = jumlah terjawab (3)   {"n":48,"tanpaAria":0,"benar":3,"bind":48}
+LULUS  K3 Pre-Test: setiap pilihan punya aria-pressed true/false dan jumlah true = jumlah terjawab (2)   {"n":48,"tanpaAria":0,"benar":2,"bind":48}
+(K3: 2.6 dtk)
+
+=== K4 ===
+LULUS  K4 kirim ulang tugas harian 3 kali: tepat 1 berkas baru tersisa dan berkas peserta lain tidak tersentuh   sesudah kirim 1: 1; sesudah kirim 3: 1; berkas awal hilang: 0; galat []
+INFO   K4 SEBELUM (aed5efe): berkas tersisa sesudah 3 kali kirim   3 berkas baru (berkas lama tidak dihapus)
+(K4: 30.6 dtk)
+
+=== K5 ===
+LULUS  K5 layar sentuh 390x844 DPR 3, zoom 300%: kanvas <= 9,0 juta piksel dan > 8,0 juta (dijepit, tidak runtuh)   DPR 3, pointer:coarse=true: zoom 1/2/3 = 1.78/7.12/9 MP
+LULUS  K5 layar sentuh 390x844: zoom 100% dan 200% tidak dijepit (<= 9 juta, sama dengan SEBELUM)   DPR 3, pointer:coarse=true: zoom 1/2/3 = 1.78/7.12/9 MP
+LULUS  K5 desktop 1440x900 (pointer halus): zoom 300% tetap > 9 juta piksel (tidak dijepit) dan sama dengan SEBELUM   DPR 1, pointer:coarse=false: zoom 1/2/3 = 1.34/5.36/12.05 MP
+LULUS  K5 layar sentuh 360x640 DPR 2: semua zoom <= 9 juta dan sama dengan SEBELUM (tidak berubah)   DPR 2, pointer:coarse=true: zoom 1/2/3 = 0.67/2.68/6.02 MP
+INFO   K5 SEBELUM (aed5efe) 390x844 DPR 3   DPR 3, pointer:coarse=true: zoom 1/2/3 = 1.78/7.12/15.99 MP
+(K5: 64.9 dtk)
+
+=== A1 ===
+LULUS  A1 Kursus 1440x900: pembungkus judul kursus min-width 0px (flex item dapat menyusut, seperti sebelum L-16d)   {"minWidth":"0px","kelas":"min-w-0 max-lg:max-w-[8rem]"}
+INFO   A1 SEBELUM (aed5efe) 1440x900   {"minWidth":"auto","kelas":"max-lg:min-w-0 max-lg:max-w-[8rem]"}
+LULUS  A1 Kursus 1280x800: pembungkus judul kursus min-width 0px (flex item dapat menyusut, seperti sebelum L-16d)   {"minWidth":"0px","kelas":"min-w-0 max-lg:max-w-[8rem]"}
+LULUS  A1 Kursus 1024x768: pembungkus judul kursus min-width 0px (flex item dapat menyusut, seperti sebelum L-16d)   {"minWidth":"0px","kelas":"min-w-0 max-lg:max-w-[8rem]"}
+LULUS  A1 Kursus 360x640: pembungkus judul kursus min-width 0px (flex item dapat menyusut, seperti sebelum L-16d)   {"minWidth":"0px","kelas":"min-w-0 max-lg:max-w-[8rem]"}
+(A1: 5.7 dtk)
+
+=== A2 ===
+LULUS  A2 admin 360x640: lebar isi 328 px, padding 16 px   {"padKiri":"16px","padKanan":"16px","lebarIsi":328,"kiriIsi":16}; SEBELUM lebar isi 304 px, padding 28px
+LULUS  A2 admin 320x568: lebar isi 288 px, padding 16 px   {"padKiri":"16px","padKanan":"16px","lebarIsi":288,"kiriIsi":16}; SEBELUM lebar isi 264 px, padding 28px
+LULUS  A2 admin 390x844: lebar isi 358 px, padding 16 px   {"padKiri":"16px","padKanan":"16px","lebarIsi":358,"kiriIsi":16}; SEBELUM lebar isi 334 px, padding 28px
+LULUS  A2 admin 1440x900: lebar isi 1128 px, padding 28 px   {"padKiri":"28px","padKanan":"28px","lebarIsi":1128,"kiriIsi":284}; SEBELUM lebar isi 1128 px, padding 28px
+LULUS  A2 admin 1024x768: lebar isi 712 px, padding 28 px   {"padKiri":"28px","padKanan":"28px","lebarIsi":712,"kiriIsi":284}; SEBELUM lebar isi 712 px, padding 28px
+LULUS  A2 banner Midtrans 360x640: tepi kiri banner sejajar dengan tepi kiri isi   {"kiriBanner":16,"kiriIsi":16}
+LULUS  A2 banner Midtrans 1440x900: tepi kiri banner sejajar dengan tepi kiri isi   {"kiriBanner":284,"kiriIsi":284}
+(A2: 12.8 dtk)
+
+=== A3 ===
+LULUS  A3 Kurikulum 1440x900: Tab ke baris pelajaran (A, 31 Tab) menampakkan Pratinjau/Ubah/Hapus (opasitas 1,1,1); tanpa fokus dan setelah blur 0   tanpa [0,0,0]; fokus [1,1,1]; blur [0,0,0]
+LULUS  A3 Kurikulum 1024x768: Tab ke baris pelajaran (A, 31 Tab) menampakkan Pratinjau/Ubah/Hapus (opasitas 1,1,1); tanpa fokus dan setelah blur 0   tanpa [0,0,0]; fokus [1,1,1]; blur [0,0,0]
+INFO   A3 SEBELUM (aed5efe) Kurikulum 1440x900   tanpa [0,0,0]; saat fokus papan ketik [0,0,0]
+INFO   A3 SEBELUM (aed5efe) Kurikulum 1024x768   tanpa [0,0,0]; saat fokus papan ketik [0,0,0]
+LULUS  A3 Kurikulum (modal pelajaran) 1440x900: Tab ke tombol hapus gambar (8 Tab) menampakkannya (1) dan tombol gambar lain tetap 0; tanpa fokus semua 0   tanpa [0,0,0]; fokus [1,0,0]
+LULUS  A3 Artikel Bantuan (modal artikel) 1440x900: Tab ke tombol hapus gambar (5 Tab) menampakkannya (1) dan tombol gambar lain tetap 0; tanpa fokus semua 0   tanpa [0,0,0]; fokus [1,0,0]
+(A3: 13.1 dtk)
+
+=== A4 ===
+LULUS  A4 Kurikulum 320x568: tombol hapus gambar >= 44x44, menutup <= 10% gambar, 100% titik lingkaran terjangkau, tanpa irisan label, tanpa gulir mendatar   3 tombol; {"w":44,"h":44,"tutupGambarPersen":9,"titik":"311/311","penuh":true,"melewatiKanan":-167,"beririsanLabel":false}; panel 0, dok 0
+LULUS  A4 Kurikulum 360x640: tombol hapus gambar >= 44x44, menutup <= 10% gambar, 100% titik lingkaran terjangkau, tanpa irisan label, tanpa gulir mendatar   3 tombol; {"w":44,"h":44,"tutupGambarPersen":9,"titik":"309/309","penuh":true,"melewatiKanan":-207,"beririsanLabel":false}; panel 0, dok 0
+LULUS  A4 Kurikulum 390x844: tombol hapus gambar >= 44x44, menutup <= 10% gambar, 100% titik lingkaran terjangkau, tanpa irisan label, tanpa gulir mendatar   3 tombol; {"w":44,"h":44,"tutupGambarPersen":9,"titik":"309/309","penuh":true,"melewatiKanan":-237,"beririsanLabel":false}; panel 0, dok 0
+LULUS  A4 Kurikulum 640x360: tombol hapus gambar >= 44x44, menutup <= 10% gambar, 100% titik lingkaran terjangkau, tanpa irisan label, tanpa gulir mendatar   3 tombol; {"w":44,"h":44,"tutupGambarPersen":9,"titik":"313/313","penuh":true,"melewatiKanan":-487,"beririsanLabel":false}; panel 0, dok 0
+LULUS  A4 Kurikulum 1440x900: desktop tetap 24x24   3 tombol; {"w":24,"h":24,"tutupGambarPersen":4,"titik":"313/313","penuh":true,"melewatiKanan":-939,"beririsanLabel":false}
+LULUS  A4 Artikel Bantuan 320x568: tombol hapus gambar >= 44x44, menutup <= 10% gambar, 100% titik lingkaran terjangkau, tanpa irisan label, tanpa gulir mendatar   3 tombol; {"w":44,"h":44,"tutupGambarPersen":9,"titik":"311/311","penuh":true,"melewatiKanan":-167,"beririsanLabel":false}; panel 0, dok 0
+LULUS  A4 Artikel Bantuan 360x640: tombol hapus gambar >= 44x44, menutup <= 10% gambar, 100% titik lingkaran terjangkau, tanpa irisan label, tanpa gulir mendatar   3 tombol; {"w":44,"h":44,"tutupGambarPersen":9,"titik":"309/309","penuh":true,"melewatiKanan":-207,"beririsanLabel":false}; panel 0, dok 0
+LULUS  A4 Artikel Bantuan 390x844: tombol hapus gambar >= 44x44, menutup <= 10% gambar, 100% titik lingkaran terjangkau, tanpa irisan label, tanpa gulir mendatar   3 tombol; {"w":44,"h":44,"tutupGambarPersen":9,"titik":"309/309","penuh":true,"melewatiKanan":-237,"beririsanLabel":false}; panel 0, dok 0
+LULUS  A4 Artikel Bantuan 640x360: tombol hapus gambar >= 44x44, menutup <= 10% gambar, 100% titik lingkaran terjangkau, tanpa irisan label, tanpa gulir mendatar   3 tombol; {"w":44,"h":44,"tutupGambarPersen":9,"titik":"313/313","penuh":true,"melewatiKanan":-487,"beririsanLabel":false}; panel 0, dok 0
+LULUS  A4 Artikel Bantuan 1440x900: desktop tetap 24x24   3 tombol; {"w":24,"h":24,"tutupGambarPersen":4,"titik":"313/313","penuh":true,"melewatiKanan":-939,"beririsanLabel":false}
+LULUS  A4 Kurikulum 360x640: saat lingkaran hapus-gambar melewati bilah Simpan/Batal, ketukan di irisan tetap milik bilah   {"irisanDiuji":6,"bilahMenang":6}
+(A4: 22.6 dtk)
+
+=== A5 ===
+LULUS  A5 Nilai Tugas Harian 360x640: <form> membungkus kotak info, display block, jarak info->isian 24, isian->isian 16, isian->bilah 16, bilah terlihat, semua tombol bertipe   {"display":"block","formMemuatKotakInfo":true,"tinggiForm":582,"jarakInfoKeIsian":24,"jarakIsian":16,"jarakIsianKeBilah":16,"bilahTerlihat":true,"tombolTanpaType":0}
+INFO   A5 SEBELUM (aed5efe) 360x640   {"display":"contents","jarakInfoKeIsian":0,"formMemuatKotakInfo":false}
+LULUS  A5 klik "Unduh Hasil Tugas" hanya memanggil downloadFile (tidak ikut saveGrading)   ["\"method\":\"downloadFile\""]
+LULUS  A5 Nilai Tugas Harian 640x360: <form> membungkus kotak info, display block, jarak info->isian 24, isian->isian 16, isian->bilah 16, bilah terlihat, semua tombol bertipe   {"display":"block","formMemuatKotakInfo":true,"tinggiForm":582,"jarakInfoKeIsian":24,"jarakIsian":16,"jarakIsianKeBilah":16,"bilahTerlihat":true,"tombolTanpaType":0}
+LULUS  A5 Nilai Tugas Harian 320x568: <form> membungkus kotak info, display block, jarak info->isian 24, isian->isian 16, isian->bilah 16, bilah terlihat, semua tombol bertipe   {"display":"block","formMemuatKotakInfo":true,"tinggiForm":606,"jarakInfoKeIsian":24,"jarakIsian":16,"jarakIsianKeBilah":16,"bilahTerlihat":true,"tombolTanpaType":0}
+LULUS  A5 Nilai Tugas Harian 1440x900: <form> membungkus kotak info, display block, jarak info->isian 24, isian->isian 16, isian->bilah 16, bilah terlihat, semua tombol bertipe   {"display":"block","formMemuatKotakInfo":true,"tinggiForm":562,"jarakInfoKeIsian":24,"jarakIsian":16,"jarakIsianKeBilah":16,"bilahTerlihat":true,"tombolTanpaType":0}
+LULUS  A5 instruktur pemilik: halaman Tugas Harian kursus 1 -> 200 dan tombol penilaian ada   status 200
+LULUS  A5 admin: halaman Tugas Harian kursus 1 -> 200 dan tombol penilaian ada   status 200
+LULUS  A5 instruktur lain: halaman Tugas Harian kursus 1 -> 403 tanpa data peserta   status 403
+(A5: 13.2 dtk)
+
+=== A6 ===
+LULUS  A6 Nilai 360x640: tombol Hitung Ulang >= 44 px tinggi dan >= 44 px lebar   {"w":61,"h":44,"tinggiBaris":113}
+INFO   A6 SEBELUM (aed5efe) 360x640   {"w":37,"h":32,"tinggiBaris":113}
+LULUS  A6 Nilai 320x568: tombol Hitung Ulang >= 44 px tinggi dan >= 44 px lebar   {"w":61,"h":44,"tinggiBaris":113}
+LULUS  A6 Nilai 1440x900: tombol Hitung Ulang 74x16 (desktop tidak berubah)   {"w":74,"h":16,"tinggiBaris":61}
+LULUS  A6 instruktur pemilik kursus 3 masih melihat tombol Hitung Ulang (kewenangan tidak berubah)   status 200
+(A6: 4.0 dtk)
+
+=== B1 ===
+LULUS  B1 Kurikulum: nol permintaan ke unpkg.com/cdn.jsdelivr.net dan dua aset admin-editor (js, css) dari origin sendiri   CDN 0; aset ["/build/assets/admin-editor-C_POsTMH.css","/build/assets/admin-editor-DSfmAcCO.js"]
+LULUS  B1 Kurikulum: window.Sortable fungsi, window.Trix objek, <trix-editor> didefinisikan, Sortable terpasang di SEMUA daftar pelajaran, tanpa galat JS   {"Sortable":"function","Trix":"object","trixEditor":true,"daftar":4,"terpasang":4}; galat []
+INFO   B1 SEBELUM (aed5efe): permintaan CDN (dijawab dari npm di harness)   unpkg.com/trix@2.0.8/dist/trix.css | unpkg.com/trix@2.0.8/dist/trix.umd.min.js | cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js
+LULUS  B1 beranda: tidak memuat admin-editor, Trix, atau Sortable   status 200
+LULUS  B1 katalog: tidak memuat admin-editor, Trix, atau Sortable   status 200
+LULUS  B1 kelas (PDF): tidak memuat admin-editor, Trix, atau Sortable   status 200
+LULUS  B1 dasbor peserta: tidak memuat admin-editor, Trix, atau Sortable   status 200
+LULUS  B1 seret mouse (desktop 1440): urutan pelajaran berubah dan TERSIMPAN (muat ulang), handle 32 px   1,2,3,4 -> 2,1,3,4; sesudah muat ulang 2,1,3,4; handle 32 px; galat []
+LULUS  B1 urutan pelajaran dipulihkan sesudah uji seret   1,2,3,4
+LULUS  B1 sentuh 360x640: geser LANGSUNG dari handle (tanpa menahan) menggulir halaman >= 50 px dan tidak mengubah urutan; handle 44x44   {"urutan":"1,2,3,4","delta":135,"handle":"44x44"}
+LULUS  B1 sentuh 360x640: tahan 300 ms lalu seret mengubah urutan pelajaran (Sortable asli dari bundel lokal)   1,2,3,4 -> 2,1,3,4; galat []
+LULUS  B1 aset admin-editor sengaja ditahan 3000 ms (halaman termuat 4049 ms): Sortable terpasang di semua daftar, tanpa "Sortable is not defined"   {"Sortable":"function","daftar":4,"terpasang":4}; galat []
+LULUS  B1 modul lambat: editor Trix tetap terinisialisasi (toolbar dan objek editor)   {"editor":true,"toolbar":true,"tombol":14}
+LULUS  B1 Trix Kurikulum (pelajaran Teks): editor tampil (toolbar >= 10 tombol, tinggi > 100 px) dan memuat isi pelajaran/artikel   {"editor":true,"tombol":14,"tinggi":579,"isiAwal":53}
+LULUS  B1 Trix Kurikulum (pelajaran Teks): mengetik -> nilai Livewire (lessonContent) ikut berubah   panjang 1268
+LULUS  B1 Trix Kurikulum (pelajaran Teks): sesudah Simpan dan muat ulang, isi tersimpan di basis data   panjang 1257; galat []
+LULUS  B1 Trix Artikel Bantuan: editor tampil (toolbar >= 10 tombol, tinggi > 100 px) dan memuat isi pelajaran/artikel   {"editor":true,"tombol":14,"tinggi":579,"isiAwal":46}
+LULUS  B1 Trix Artikel Bantuan: mengetik -> nilai Livewire (content) ikut berubah   panjang 1261
+LULUS  B1 Trix Artikel Bantuan: sesudah Simpan dan muat ulang, isi tersimpan di basis data   panjang 1250; galat []
+INFO   B1 bobot bundel admin-editor (CDN sebelumnya: 174.099+19.972+44.136 B = 238.207 B mentah, 59.543 B gzip, 3 permintaan ke 2 origin luar)   admin-editor-C_POsTMH.css: 17885 B, gzip 4034 B | admin-editor-DSfmAcCO.js: 208550 B, gzip 53276 B
+(B1: 38.6 dtk)
+
+=== PX ===
+INFO   PX toleransi 0: 103 dari 105 tangkapan identik; 4 piksel beda seluruhnya   1440x900/admin-tugas-harian-modal.png BEDA 2px bbox 1135,579,1137,583; 1440x900/superadmin-tugas-harian-modal.png BEDA 2px bbox 1135,579,1137,583
+LULUS  PX desktop 1440x900/1280x800/1024x768: 105 tangkapan layar SEBELUM vs SESUDAH, selisih > 1 tingkat per kanal: 0 (toleransi 0: 2 berkas, 4 piksel)   105 berkas
+INFO   PX keluaran   <KELUARAN>/px
+(PX: 465.8 dtk)
+
+RINGKASAN: 99 lulus, 0 gagal, 0 dilewati

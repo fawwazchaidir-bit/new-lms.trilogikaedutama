@@ -4,6 +4,17 @@ Basis: `main` @ `826df75`. Cabang kerja: L-16a (satu PR, judul diawali `L-16a:`)
 daftar fitur bagian 8, pengujian bagian 9, keputusan bagian 11. **Tanpa migrasi, tanpa perubahan PHP (`app/` 0 byte), tanpa JS baru
 (`resources/js` 0 byte), tanpa perubahan aturan nilai, akses, harga, atau pembayaran. Tidak ada tes lama yang berubah. Tidak di-deploy.**
 
+> **Catatan sesudah terbit (Rapi-rapi, butir K1-K3 dan K2).** Teks dialog kirim untuk soal kosong yang dikutip di dokumen ini (kalimat "N soal belum
+> dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab." di bagian 1, baris "Dialog konfirmasi kirim" di bagian 2,
+> keputusan D19 di bagian 4, dan langkah uji 6 di bagian 11) SUDAH DIGANTI oleh PR rapi-rapi butir K2. Kini ada tiga templat yang ditulis server di `post-test-player` dan
+> `pre-test-player`, dan klien memilih satu menurut jumlah soal kosong SAAT INI dan waktu klien: (1) semua terjawab: "Yakin ingin submit? ...";
+> (2) ada soal kosong dan waktu masih ada: "N soal belum dijawab. Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab. ...";
+> (3) waktu klien sudah 0: "N soal belum dijawab. Waktu sudah habis: soal kosong tidak mendapat poin. Yakin ingin submit? ...". Ketiganya ditutup
+> peringatan yang sama di semua cabang: "Jawaban tidak dapat diubah setelah submit." (Post-Test) atau "Pre-Test hanya bisa dikerjakan 1 kali." (Pre-Test).
+> Tombol kirim memakai `wire:ignore` supaya morph server tidak menimpa teks yang sudah diperbarui klien. Aturan server tidak berubah. Jumlah
+> "n/N terjawab" dan `aria-pressed` pilihan jawaban juga kini mengikuti pilihan lokal seketika (K1, K3). Harness `e2e.cjs` suite `tes` sudah disesuaikan
+> (81/81 pada 360x640). Rincian: `docs/paket-e/RAPI-RAPI-SISA-AUDIT-L16.md`.
+
 ## 1. Ringkasan
 
 Ruang kelas dan tes memakai kerangka desktop yang dikecilkan: halaman terkunci setinggi layar (`h-full overflow-hidden`), area gulir di dalam

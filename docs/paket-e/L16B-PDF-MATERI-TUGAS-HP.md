@@ -4,6 +4,16 @@ Bagian 4 dari "Instruksi Developer L-16: LMS nyaman di HP (Android dan iOS)". Da
 **Tanpa migrasi.** Satu-satunya perubahan logika: aturan validasi unggah tugas harian (U1, disetujui pemilik 25 Des 2026). Desktop (>= 1024 px) tidak berubah.
 Bukti sebelum dan sesudah (gambar, angka, keluaran harness) diukur ulang pada kode akhir: **bagian 12**. Panduan uji perangkat nyata (iPhone Safari, Android Chrome) untuk pemilik: **12.5**.
 
+> **Catatan sesudah terbit (Rapi-rapi, butir K5 = usul S32).** Pernyataan di dokumen ini bahwa `MAX_PIXELS` tidak diturunkan (usul S32, risiko V-R5, bagian 4
+> dan 12) sudah TIDAK berlaku: pemilik menyetujui penurunan khusus layar sentuh. `resources/js/pdf-viewer.js` kini memakai 9 juta piksel bila `(pointer: coarse)`
+> cocok (dievaluasi pada setiap render) dan tetap 16 juta di desktop. Angka terukur di Chromium (PDF 30 halaman, zoom 100/200/300%): HP 390x844 DPR 3
+> 1,78 / 7,12 / 9,00 juta piksel (dulu 15,99 pada 300%); HP 360x640 DPR 2 tidak berubah (6,02 pada 300%); tablet 768x1024 DPR 2 3,20 / 9,00 / 9,00; desktop
+> 1440 DPR 1 tetap 1,34 / 5,36 / 12,05 dan DPR 2 tetap 15,99. Kompromi yang diterima: pada layar sentuh LEBAR (CSS >= sekitar 1300 px) di zoom 300% atau tablet
+> besar di zoom 200-300%, rasio piksel kanvas terhadap piksel CSS turun di bawah 1,0 (tablet 768 DPR 2 di 300%: 1,12; tablet 1024x1366 DPR 2: 1,47; layar 1440
+> DPR 1 dengan penunjuk sentuh utama di 300%: 0,86, kanvas diperbesar peramban sehingga sedikit lebih buram dari sebelumnya); kembali ke zoom 100% memulihkan
+> ketajaman (penjepit tidak lengket). Usul (bukan bagian butir, tidak dikerjakan): jepit ke `max(9 juta, ukuran CSS)` agar rasio tidak pernah < 1.
+> Validator sertifikat (`certificate-validate.js`) punya `MAX_PIXELS` sendiri dan tidak disentuh.
+
 ## 1. Ringkasan
 
 | Butir | Yang berubah | Kode |

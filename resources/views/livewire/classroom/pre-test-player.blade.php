@@ -5,6 +5,7 @@
         // entri dibuang begitu permintaan selectOption-nya DIBALAS server (berhasil atau gagal), lalu kelas dari server yang berlaku.
         // Atribut ini sengaja konstan (tanpa nilai server): bila berubah antar-render, Alpine membuat objek data baru.
         p: {},
+        habis: false,
         off: null,
         init() {
             try {
@@ -21,6 +22,26 @@
         kelas(el) {
             const s = this.p[el.dataset.q];
             return s === undefined ? '' : (s === Number(el.dataset.o) ? 'opsi-dipilih' : 'opsi-lain');
+        },
+        // Rapi-rapi K1: jumlah soal terjawab = jawaban yang SUDAH dikonfirmasi server ($wire.answers, reaktif) digabung dengan pilihan lokal yang belum dibalas (p).
+        terjawab() {
+            const s = new Set();
+            const a = $wire.answers || {};
+            for (const q in a) { if (a[q] !== null && a[q] !== undefined) s.add(q); }
+            for (const q in this.p) s.add(q);
+            return s.size;
+        },
+        // Rapi-rapi K3: aria-pressed: pilihan lokal (belum dibalas) lebih dulu, selain itu jawaban server.
+        dipilih(el) {
+            const s = this.p[el.dataset.q];
+            return s === undefined ? ($wire.answers || {})[el.dataset.q] == el.dataset.o : s === Number(el.dataset.o);
+        },
+        // Rapi-rapi K2: teks dialog kirim: tiga templat ditulis server (data-konfirmasi); ':n' diganti jumlah soal kosong SEKARANG; habis = waktu klien 0.
+        konfirmasi(el, total) {
+            const t = JSON.parse(el.dataset.konfirmasi);
+            const kosong = total - this.terjawab();
+            if (kosong <= 0) return t.semua;
+            return (this.habis ? t.habis : t.kosong).replace(':n', kosong);
         }
     }">
     @php
@@ -118,7 +139,7 @@
                                     const remainingSecs = secs % 60;
                                     return mins + ':' + String(remainingSecs).padStart(2, '0');
                                 }
-                            }" x-init="
+                            }" x-effect="habis = seconds <= 0" x-init="
                                 $watch('seconds', value => {
                                     if (value <= 0) {
                                         $wire.submitPreTest();
@@ -130,7 +151,7 @@
                                 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
                             " x-text="formatTime(seconds)">
                 </span>
-                <span class="ml-auto text-sm font-semibold text-yellow-900 tabular-nums lg:hidden" data-terjawab>{{ $answered }}/{{ $questions->count() }} terjawab</span>
+                <span class="ml-auto text-sm font-semibold text-yellow-900 tabular-nums lg:hidden" data-terjawab x-text="terjawab() + '/{{ $questions->count() }} terjawab'">{{ $answered }}/{{ $questions->count() }} terjawab</span>
             </div>
         @endif
 
@@ -153,7 +174,7 @@
                         @foreach($this->getShuffledOptions($question) as $option)
                             <button wire:click="selectOption({{ $question->id }}, {{ $option->id }})" type="button"
                                 data-q="{{ $question->id }}" data-o="{{ $option->id }}" @click="p[$el.dataset.q] = Number($el.dataset.o)" :class="kelas($el)"
-                                aria-pressed="{{ ($answers[$question->id] ?? null) == $option->id ? 'true' : 'false' }}"
+                                aria-pressed="{{ ($answers[$question->id] ?? null) == $option->id ? 'true' : 'false' }}" :aria-pressed="dipilih($el)"
                                 class="flex items-center gap-2 p-3 rounded-lg text-sm text-left transition max-lg:min-h-[48px] max-lg:text-[16px] {{ $remainingSeconds !== null ? 'max-lg:scroll-mt-[calc(var(--kelas-header)+3.5rem)]' : 'max-lg:scroll-mt-[calc(var(--kelas-header)+1rem)]' }} max-lg:scroll-mb-36
                                                 {{ ($answers[$question->id] ?? null) == $option->id
                             ? 'bg-indigo-100 border-2 border-indigo-500 text-indigo-800'
@@ -174,6 +195,19 @@
         </div>
 
         <!-- Submit Button -->
+        @php
+            // Rapi-rapi K2: tiga templat dialog kirim ditulis SEKALI di sini (satu sumber). Server hanya menentukan templat awal ($konfirmasiAwal, untuk
+            // render pertama dan tanpa JS); sesudahnya klien memilih templat menurut jumlah soal kosong SEKARANG dan waktu klien (lihat konfirmasi() di
+            // x-data akar). Tombol kirim diberi wire:ignore karena morph server menimpa wire:confirm dengan teks yang basi.
+            $peringatanKirim = 'Pre-Test hanya bisa dikerjakan 1 kali.';
+            $berbatasWaktu = $remainingSeconds !== null;
+            $templatKonfirmasi = [
+                'semua' => 'Yakin ingin submit? '.$peringatanKirim,
+                'kosong' => ':n soal belum dijawab. '.($berbatasWaktu ? 'Selama waktu masih ada, tes' : 'Tes').' baru bisa dikirim setelah semua soal terjawab. '.$peringatanKirim,
+                'habis' => ':n soal belum dijawab. Waktu sudah habis: soal kosong tidak mendapat poin. Yakin ingin submit? '.$peringatanKirim,
+            ];
+            $konfirmasiAwal = $kosong > 0 ? str_replace(':n', $kosong, $templatKonfirmasi['kosong']) : $templatKonfirmasi['semua'];
+        @endphp
         {{-- L-16a: menempel di dasar layar TANPA celah (di HP juga di atas area aman iPhone); konfirmasi menyebut jumlah soal yang masih kosong. --}}
         <div class="kelas-bar-bawah sticky bottom-0 z-20 bg-white border-t border-gray-200 p-4 mt-6 -mx-4 -mb-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
             {{-- Pesan galat server (mis. masih ada soal kosong dan waktu belum habis) tampil di bagian ATAS komponen, jauh dari bar ini saat daftar
@@ -182,10 +216,10 @@
                 <p role="alert" class="mb-2 text-sm font-medium text-red-600 lg:hidden" data-galat-kirim>{{ session('error') }}</p>
             @endif
             <div class="flex items-center justify-between max-lg:gap-3">
-                <div class="text-sm text-gray-500 max-sm:text-xs">
+                <div class="text-sm text-gray-500 max-sm:text-xs" x-text="terjawab() + '/{{ $questions->count() }} soal dijawab'">
                     {{ $answered }}/{{ $questions->count() }} soal dijawab
                 </div>
-                <button wire:click="submitPreTest" wire:confirm="{{ $kosong > 0 ? $kosong.' soal belum dijawab. '.($remainingSeconds !== null ? 'Selama waktu masih ada, tes' : 'Tes').' baru bisa dikirim setelah semua soal terjawab.' : 'Yakin ingin submit? Pre-Test hanya bisa dikerjakan 1 kali.' }}"
+                <button wire:click="submitPreTest" wire:confirm="{{ $konfirmasiAwal }}" data-konfirmasi="{{ json_encode($templatKonfirmasi, JSON_UNESCAPED_UNICODE) }}" wire:ignore x-effect="$el.setAttribute('wire:confirm', konfirmasi($el, {{ $questions->count() }}))"
                     class="px-6 py-3 max-lg:px-4 max-lg:whitespace-nowrap bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     Submit Pre-Test
                 </button>

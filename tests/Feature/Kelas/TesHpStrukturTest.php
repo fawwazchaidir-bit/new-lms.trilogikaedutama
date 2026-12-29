@@ -384,10 +384,10 @@ class TesHpStrukturTest extends TestCase
 
             $konfirmasi = $this->atribut($this->satu($xp, $this->denganAtribut('button', 'wire:click', $this->kirimMetode($jenis))), 'wire:confirm');
             $kosong = 3 - $terjawab;
+            $peringatan = $jenis === 'pre' ? 'Pre-Test hanya bisa dikerjakan 1 kali.' : 'Jawaban tidak dapat diubah setelah submit.';
             if ($kosong === 0) {
                 // Semua terjawab: konfirmasi lama utuh (kalimat peringatan tidak berubah).
-                $akhiran = $jenis === 'pre' ? 'Yakin ingin submit? Pre-Test hanya bisa dikerjakan 1 kali.' : 'Yakin ingin submit? Jawaban tidak dapat diubah setelah submit.';
-                $this->assertSame($akhiran, $konfirmasi);
+                $this->assertSame("Yakin ingin submit? {$peringatan}", $konfirmasi);
 
                 continue;
             }
@@ -396,7 +396,8 @@ class TesHpStrukturTest extends TestCase
             // mengajak "Yakin ingin submit?" untuk pengiriman yang pasti ditolak. Ia menyebut jumlahnya dan syarat sebenarnya; tes tanpa batas
             // waktu tidak punya "waktu" yang bisa habis, jadi kalimat syaratnya lebih pendek.
             $syarat = $menit === null ? 'Tes baru bisa dikirim setelah semua soal terjawab.' : 'Selama waktu masih ada, tes baru bisa dikirim setelah semua soal terjawab.';
-            $this->assertSame("{$kosong} soal belum dijawab. {$syarat}", $konfirmasi);
+            // Rapi-rapi K2: peringatan lama (Pre-Test "hanya bisa dikerjakan 1 kali", Post-Test "tidak dapat diubah") kembali di cabang ini juga.
+            $this->assertSame("{$kosong} soal belum dijawab. {$syarat} {$peringatan}", $konfirmasi);
             $this->assertStringNotContainsString('Yakin ingin submit', $konfirmasi);
         }
     }

@@ -41,6 +41,10 @@ function pdfViewer() {
 
     const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 3];
     const MAX_PIXELS = 16000000; // batas aman canvas di HP (Safari iOS ketat)
+    // Rapi-rapi K5: layar sentuh (HP RAM kecil) dijepit LEBIH ketat: 9 juta piksel x 4 byte = 36 MB per kanvas (turun dari 64 MB pada 16 juta).
+    // Pada HP 360-412 px (DPR 2,6-3) hanya zoom 300% yang terjepit (~15 juta menjadi 9 juta piksel, ketajaman 78%); zoom sampai 200% dan desktop
+    // tidak berubah. Batas desktop di atas TIDAK diubah.
+    const MAX_PIXELS_SENTUH = 9000000;
     const LOAD_ERROR = 'Dokumen tidak dapat dimuat. Muat ulang halaman atau hubungi admin.';
 
     // Ambang gestur (L-16b). Diukur di Chromium emulasi sentuh; nilai akhir di perangkat nyata: unverified.
@@ -53,6 +57,10 @@ function pdfViewer() {
 
     // Sama dengan batas lg Tailwind (1024px): di bawahnya yang bergulir adalah HALAMAN web, bukan kontainer viewer.
     const layarKecil = () => window.matchMedia('(max-width: 1023.98px)').matches;
+
+    // Layar sentuh = pointer utama kasar: SAMA dengan deteksi Hand Tool (pasangHandTool, L-16b), bukan any-pointer (laptop layar sentuh yang
+    // dipakai dengan mouse tidak perlu dijepit). Dibaca tiap render: tablet yang dicolok atau dilepas mouse-nya berubah tanpa memuat ulang.
+    const layarSentuh = () => window.matchMedia('(pointer: coarse)').matches;
 
     // html memakai scroll-behavior: smooth (app.css): gulir terprogram dari viewer harus instan, kalau tidak titik jangkar zoom "melayang" dan
     // pengukuran sesudah render salah. `instant` tidak dikenal peramban lama (melempar TypeError): cadangannya gulir biasa.
@@ -240,6 +248,10 @@ function pdfViewer() {
                 let out = Math.min(window.devicePixelRatio || 1, 3);
                 if (cssW * cssH * out * out > MAX_PIXELS) {
                     out = Math.sqrt(MAX_PIXELS / (cssW * cssH));
+                }
+                // Rapi-rapi K5: penjepit kedua khusus layar sentuh (sesudah penjepit desktop, jadi yang lebih ketat yang berlaku).
+                if (layarSentuh() && cssW * cssH * out * out > MAX_PIXELS_SENTUH) {
+                    out = Math.sqrt(MAX_PIXELS_SENTUH / (cssW * cssH));
                 }
 
                 // Simpan posisi gulir relatif agar zoom/rotasi pada halaman yang sama tidak melompat ke atas.
