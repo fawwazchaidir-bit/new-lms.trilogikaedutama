@@ -165,3 +165,7 @@ Sesuai kontrak LMS–FMS butir C4, refund dikerjakan **finance** (lewat refund M
 | U5 | Refund sebagian diperbolehkan (misalnya dipotong biaya administrasi sesuai S&K) | **Ya** |
 | U6 | Biaya transfer refund hanya dicatat (beban lembaga), tidak menambah nominal refund | **Ya** |
 | U7 | Akses dicabut dengan mengakhiri masa akses, tanpa menghapus enrollment | **Ya** |
+
+## F. Keputusan pemilik (29 Des 2026)
+
+Pemilik **menyetujui U1–U7 sesuai default**. Developer tidak perlu menulis usulan untuk butir-butir ini; ajukan hanya penyimpangan baru.
