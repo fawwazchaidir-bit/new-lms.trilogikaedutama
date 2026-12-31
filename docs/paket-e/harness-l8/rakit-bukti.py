@@ -1,6 +1,8 @@
 # Menyandingkan tangkapan layar PNG (keluaran shots.cjs) menjadi lembar bukti JPEG kecil. Pakai (python3 -I, Pillow):
 #   python3 -I docs/paket-e/harness-l8/rakit-bukti.py <direktori-png> <direktori-jpeg>
-# Lembar: konfirmasi (HP | desktop | gelap), susulan (HP | desktop | gelap), varian (tanpa lampiran | paket). Total ditargetkan < 800.000 byte.
+# Lembar: konfirmasi (HP | desktop | gelap), susulan (HP | desktop | gelap), varian (tanpa lampiran | paket), dan gambar diblokir (bila
+# gambar-diblokir-desktop.png dari gambar-diblokir.cjs ada di <direktori-png>). Total ditargetkan < 800.000 byte. Keluaran dapat diulang:
+# dari kode yang sama, keempat berkas identik byte demi byte dengan yang dikomit.
 import os
 import sys
 
@@ -45,6 +47,11 @@ def lembar(kolom, berkas):
 lembar([('HP 375 px (DPR 2, diperkecil)', 'pendaftaran-terkonfirmasi-mobile.png', 375), ('Desktop 700 px', 'pendaftaran-terkonfirmasi-desktop.png', None), ('Mode gelap', 'pendaftaran-terkonfirmasi-gelap.png', None)], 'konfirmasi-hp-desktop-gelap.jpg')
 lembar([('HP 375 px (DPR 2, diperkecil)', 'kwitansi-susulan-mobile.png', 375), ('Desktop 700 px', 'kwitansi-susulan-desktop.png', None), ('Mode gelap', 'kwitansi-susulan-gelap.png', None)], 'kwitansi-susulan-hp-desktop-gelap.jpg')
 lembar([('Tanpa lampiran, akun baru', 'pendaftaran-terkonfirmasi-tanpa-lampiran-desktop.png', None), ('Paket (3 kelas)', 'pendaftaran-terkonfirmasi-bundel-desktop.png', None)], 'varian-tanpa-lampiran-dan-paket.jpg')
+
+# Simulasi klien yang memblokir gambar jarak jauh (satu tampilan, tanpa label): hanya dibuat bila PNG-nya ada.
+diblokir = os.path.join(png, 'gambar-diblokir-desktop.png')
+if os.path.exists(diblokir):
+    Image.open(diblokir).convert('RGB').save(os.path.join(out, 'gambar-diblokir.jpg'), 'JPEG', quality=50, optimize=True, progressive=True, subsampling=2)
 
 total = 0
 for nama in sorted(os.listdir(out)):
