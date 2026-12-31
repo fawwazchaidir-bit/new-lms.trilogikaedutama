@@ -84,7 +84,7 @@
                     <p class="text-xs text-gray-500 mb-3">Mengirim ulang <strong>email kwitansi (PDF)</strong> sekali; email konfirmasi tidak pernah dikirim dua kali. Catatan wajib diisi (5 sampai 500 karakter) dan tercatat bersama nama admin dan waktu. <strong>Jangan menulis nama, email, atau NPWP pembeli.</strong></p>
 
                     <label for="fms-email-catatan" class="block text-xs font-semibold text-gray-700 mb-1">Catatan kirim ulang email</label>
-                    <textarea id="fms-email-catatan" wire:model="catatan" rows="2" maxlength="500" data-receipt-email-catatan
+                    <textarea id="fms-email-catatan" wire:model="catatan" rows="3" maxlength="500" data-receipt-email-catatan
                         class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none"
                         placeholder="Mis. pembeli melapor email tidak masuk, sudah dicek tidak ada di spam."></textarea>
                     @error('catatan')
