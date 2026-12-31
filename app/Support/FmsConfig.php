@@ -22,6 +22,16 @@ final class FmsConfig
         return config('fms.sync_enabled') === true;
     }
 
+    /**
+     * L-8 email: sakelar email "Pendaftaran terkonfirmasi" + kwitansi FMS (FMS_RECEIPT_EMAIL_ENABLED, bawaan mati). Hanya nilai true
+     * yang sungguh boolean yang menyalakan (config/services.php sudah menyaring lewat FILTER_VALIDATE_BOOLEAN), jadi nilai rusak = mati.
+     * Dibaca dari config/services.php, bukan config/fms.php: himpunan kunci env('FMS_*') di config/fms.php dikunci FmsL7cDocsTest.
+     */
+    public static function receiptEmailEnabled(): bool
+    {
+        return config('services.fms_receipt_email.enabled') === true;
+    }
+
     /** @return list<string> target yang barisnya dibuat */
     public static function targets(): array
     {
