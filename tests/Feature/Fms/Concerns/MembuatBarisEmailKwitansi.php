@@ -66,9 +66,15 @@ trait MembuatBarisEmailKwitansi
         return [$transaksi->fresh(), $this->barisUntuk($transaksi, $baris)];
     }
 
-    /** Baris email kwitansi 'menunggu' untuk transaksi ini (seperti yang dibuat planner saat lunas). */
+    /**
+     * Baris email kwitansi 'menunggu' untuk transaksi ini (seperti yang dibuat planner saat lunas), dengan atribut yang diminta tes.
+     * Sejak planner (FmsReceiptEmailPlanner, dipanggil CheckoutService saat lunas) ada, pelunasan lewat alur nyata sudah membuat barisnya
+     * sendiri (kunci unik transaction_id): baris itu dibuang lebih dulu supaya tes mengendalikan keadaan awal baris sepenuhnya.
+     */
     protected function barisUntuk(Transaction $transaksi, array $atribut = []): FmsReceiptEmail
     {
+        FmsReceiptEmail::where('transaction_id', $transaksi->id)->delete();
+
         return FmsReceiptEmail::create($atribut + ['transaction_id' => $transaksi->id, 'status' => 'menunggu', 'next_attempt_at' => now()])->fresh();
     }
 

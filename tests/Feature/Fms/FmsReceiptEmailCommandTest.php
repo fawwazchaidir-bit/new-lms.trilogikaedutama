@@ -929,9 +929,12 @@ class FmsReceiptEmailCommandTest extends TestCase
 
     public function test_transaksi_lunas_sebelum_sakelar_menyala_tidak_pernah_mendapat_email_massal(): void
     {
+        // Dilunasi SAAT sakelar masih mati (planner tidak membuat baris), baru sesudah itu sakelar dinyalakan.
+        config(['services.fms_receipt_email.enabled' => false]);
         $this->queueSale();
         $this->queueSale();
         $this->kirimOutbox();
+        config(['services.fms_receipt_email.enabled' => true]);
 
         $laporan = $this->jalankan();
         $this->maju(86400);
@@ -945,9 +948,13 @@ class FmsReceiptEmailCommandTest extends TestCase
 
     public function test_backfill_outbox_tidak_membuat_baris_email_kwitansi(): void
     {
+        // Dilunasi saat sakelar mati: tidak ada baris email. Backfill outbox sesudahnya tidak boleh membuatnya (hanya planner saat lunas).
+        config(['services.fms_receipt_email.enabled' => false]);
         $this->queueSale();
         $this->queueSale();
+        config(['services.fms_receipt_email.enabled' => true]);
         FmsOutbox::query()->delete();
+        $this->assertSame(0, FmsReceiptEmail::count());
 
         $this->assertSame(0, Artisan::call('fms:outbox-backfill', ['--apply' => true]));
 

@@ -21,6 +21,15 @@ use Midtrans\Snap;
 
 class CheckoutService
 {
+    /**
+     * L-8 email: keputusan jalur email per transaksi (id => true bila email pembeli diurus jalur kwitansi FMS), diisi metode notifikasi
+     * yang berjalan lebih dulu dan dibuang oleh notifyEnrollment. Hanya hidup selama SATU pelunasan (transactions:reconcile melunasi
+     * banyak transaksi dalam satu proses).
+     *
+     * @var array<int|string, bool>
+     */
+    private array $jalurKwitansi = [];
+
     public function __construct()
     {
         Config::$serverKey = config('services.midtrans.server_key');
@@ -1139,13 +1148,28 @@ class CheckoutService
      */
     private function notifyEnrollment(Transaction $transaction, array $enrollments): void
     {
+        // L-8 email: bila email pembeli diurus jalur kwitansi FMS, hanya notifikasi dalam aplikasi yang dibuat di sini.
+        $via = false;
+        try {
+            $via = $this->jalurKwitansi[$transaction->getKey()] ??= app(\App\Services\Fms\FmsReceiptEmailPlanner::class)->plan($transaction);
+        } catch (\Throwable $e) {
+            Log::warning('fms.receipt_email_plan_failed', ['transaction_id' => (int) $transaction->getKey(), 'exception' => get_class($e)]);
+        }
+
         foreach ($enrollments as $enrollment) {
             try {
-                $transaction->user->notify(new \App\Notifications\NewEnrollmentNotification($enrollment));
+                $notification = new \App\Notifications\NewEnrollmentNotification($enrollment);
+                $transaction->user->notify($via ? $notification->hanyaKanal(['database']) : $notification);
             } catch (\Exception $e) {
                 Log::error('Failed to send enrollment notification', ['transaction_code' => $transaction->code, 'exception' => get_class($e)]);
             }
         }
+
+        if ($via) {
+            app(\App\Services\Fms\FmsReceiptEmailPlanner::class)->recordNewEnrollments($transaction, $enrollments);
+        }
+
+        unset($this->jalurKwitansi[$transaction->getKey()]);
 
         if (!$transaction->bundle_id && $enrollments) {
             try {
@@ -1177,8 +1201,18 @@ class CheckoutService
      */
     private function sendPaymentNotifications(Transaction $transaction): void
     {
+        // L-8 email: keputusan jalur email diambil di SINI (panggilan pertama pada blok lunas). Bila email pembeli diurus jalur kwitansi FMS,
+        // kanal email Bukti Pembayaran dilewati dan notifikasi dalam aplikasi tetap dibuat. Galat apa pun -> jalur lama.
+        $via = false;
         try {
-            $transaction->user->notify(new \App\Notifications\PaymentInvoiceNotification($transaction));
+            $via = $this->jalurKwitansi[$transaction->getKey()] = app(\App\Services\Fms\FmsReceiptEmailPlanner::class)->plan($transaction);
+        } catch (\Throwable $e) {
+            Log::warning('fms.receipt_email_plan_failed', ['transaction_id' => (int) $transaction->getKey(), 'exception' => get_class($e)]);
+        }
+
+        try {
+            $notification = new \App\Notifications\PaymentInvoiceNotification($transaction);
+            $transaction->user->notify($via ? $notification->hanyaKanal(['database']) : $notification);
         } catch (\Exception $e) {
             // Hanya kode transaksi dan kelas galat: pesan galat bisa memuat data penerima. Status transaksi tidak disentuh.
             Log::error('Failed to send invoice notification', ['transaction_code' => $transaction->code, 'exception' => get_class($e)]);

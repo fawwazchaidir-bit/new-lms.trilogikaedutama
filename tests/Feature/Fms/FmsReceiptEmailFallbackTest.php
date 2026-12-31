@@ -67,7 +67,7 @@ class FmsReceiptEmailFallbackTest extends TestCase
         $this->assertNull($baris->locked_until);
         $this->assertSame(1, $this->kiriman($pembeli, PaymentInvoiceNotification::class), 'Bukti Pembayaran lama sekali');
         $this->assertSame(1, $this->kiriman($pembeli, NewEnrollmentNotification::class), 'Selamat Bergabung lama sekali');
-        $this->assertSame(0, $this->kiriman($pembeli, PaymentInvoiceNotification::class, ['database']), 'notifikasi dalam aplikasi tidak digandakan');
+        $this->assertSame(1, $this->kiriman($pembeli, PaymentInvoiceNotification::class, ['database']), 'notifikasi dalam aplikasi: satu, dibuat saat lunas oleh planner, tidak digandakan oleh email lama pengganti');
         $this->assertSame([], $this->emailTerkirim, 'email baru L-8 tidak dikirim');
 
         // Eksekusi berikutnya (bahkan berkali-kali): tidak ada email lama kedua.
