@@ -140,6 +140,26 @@ class FmsReceiptEmailMutasiTest extends TestCase
         $this->assertCount(1, $this->fmsGetRequests(), 'baris yang macet tidak sempat meminta PDF');
     }
 
+    public function test_tanpa_opsi_limit_satu_eksekusi_mengerjakan_paling_banyak_sepuluh_baris(): void
+    {
+        $this->assertSame(10, FmsReceiptEmailSender::DEFAULT_LIMIT, 'ambang dikunci sebagai angka, bukan lewat konstanta itu sendiri');
+        $baris = [];
+
+        foreach (range(1, 12) as $i) {
+            [, $b] = $this->lunasDenganBaris(pembeli: $this->pembeli("Pembeli $i", "batas-$i@contoh.test"));
+            $baris[$i] = $b;
+        }
+
+        $laporan = $this->jalankan();
+
+        $this->assertSame(10, $laporan->sentCombined, 'kuota bawaan sepuluh baris per eksekusi (cron tiap menit; email sinkron)');
+        $this->assertCount(10, $this->emailTerkirim);
+        $this->assertSame(['menunggu', 'menunggu'], [$this->segar($baris[11])->status, $this->segar($baris[12])->status], 'sisanya menunggu eksekusi berikutnya');
+
+        $this->maju(60);
+        $this->assertSame(2, $this->jalankan()->sentCombined);
+    }
+
     // ---------------------------------------------------------------------------------------------------- pemutus (K14)
 
     public function test_pemutus_hanya_menghitung_kegagalan_beruntun_keberhasilan_mengatur_ulang_hitungan(): void
@@ -343,6 +363,8 @@ class FmsReceiptEmailMutasiTest extends TestCase
         $this->assertSame('dilewati', $baris->status);
         $this->assertSame('DILEWATI_OUTBOX_PERLU_DITINJAU', $baris->last_error);
         $this->assertNotNull($baris->fallback_sent_at);
+        $this->assertNull($baris->locked_until, 'sewa milik proses ini dilepas sesudah baris dilewati');
+        $this->assertNull($baris->next_attempt_at);
         $this->assertSame([], $this->emailTerkirim, 'email L-8 tidak dikirim');
         $this->assertSame([], $this->fmsGetRequests());
         $this->assertSame(1, $this->kiriman($pembeli, PaymentInvoiceNotification::class), 'Bukti Pembayaran lama sekali');
