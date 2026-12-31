@@ -61,7 +61,7 @@ final class FmsReceiptEmailCodes
     /** Kirim melempar galat selain transport. */
     public const MAIL_ERROR = 'KIRIM_GALAT';
 
-    /** Proses mati antara penanda kirim dan hasil kirim: email mungkin terkirim, tidak dikirim ulang (paling banyak sekali). */
+    /** Proses mati, atau koneksi SMTP putus atau habis waktu SESUDAH isi pesan terkirim, antara penanda kirim dan hasil kirim: email mungkin terkirim, tidak dikirim ulang (paling banyak sekali). */
     public const MAIL_UNCERTAIN = 'KIRIM_TIDAK_PASTI';
 
     // ---------------------------------------------------------------------------------------------------- data

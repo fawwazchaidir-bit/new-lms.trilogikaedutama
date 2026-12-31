@@ -44,7 +44,7 @@ class FmsReviewSummaryMail extends Mailable
 
     /** Teks pendek untuk kode galat email kwitansi (L-8 email); kode lain jatuh ke teks umum dan kodenya tetap tampil di samping. */
     public const RECEIPT_LABELS = [
-        'KIRIM_TIDAK_PASTI' => 'Proses mati saat mengirim: email mungkin terkirim, tidak dikirim ulang',
+        'KIRIM_TIDAK_PASTI' => 'Proses mati atau koneksi putus saat mengirim: email mungkin terkirim, tidak dikirim ulang',
         'PERCOBAAN_HABIS' => 'Enam percobaan habis',
         'SMTP_GAGAL' => 'Server surat menolak atau tidak terjangkau',
         'KIRIM_GALAT' => 'Pengiriman email melempar galat',

@@ -599,7 +599,8 @@ final class FmsReceiptEmailSender
      * (baris "." sendiri) ditulis ke soket, kecuali server membalas kode 4xx atau 5xx (penolakan eksplisit: pesan tidak diterima). Koneksi
      * putus, habis waktu, atau balasan kosong sesudah itu = tidak pasti. Galat sebelum isi pesan (koneksi, TLS, autentikasi, MAIL FROM,
      * RCPT TO, DATA ditolak) dan galat non-transport (render, alamat tidak sah) selalu pasti belum terkirim. Penanda tahap dibaca dari log
-     * debug Symfony; isinya memuat alamat penerima, jadi hanya dicocokkan dengan pola dan TIDAK PERNAH disimpan atau dicatat.
+     * debug Symfony; isinya memuat alamat penerima, jadi hanya dicocokkan dengan pola dan TIDAK PERNAH disimpan atau dicatat. Tidak ditutup:
+     * galat dari pendengar MessageSent yang melempar sesudah transport menerima (aplikasi ini tidak punya pendengar semacam itu).
      */
     private function mayHaveBeenAccepted(\Throwable $e): bool
     {
