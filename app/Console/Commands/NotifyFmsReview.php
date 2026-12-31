@@ -19,6 +19,8 @@ use Illuminate\Console\Command;
  * L-7c (U-39 sebagian): email dan keluaran juga menyebut target yang sedang ditahan (kredensial ditolak atau URL target salah), hanya nama
  * target dan kode sebab (KREDENSIAL_DITOLAK atau URL_TARGET_SALAH). Penahanan hanya dihitung bila FMS_SYNC_ENABLED menyala.
  *
+ * L-8 email: email dan keluaran juga menyebut email kwitansi yang gagal (hanya hitungan per kode galat), dan hanya bila FMS_RECEIPT_EMAIL_ENABLED menyala.
+ *
  * Keluaran hanya hitungan: tidak pernah memuat alamat penerima, id baris, kode transaksi, atau data pembeli. Kegagalan mengirim email
  * tidak membuat perintah gagal (baris dicoba lagi pada eksekusi berikutnya); hanya galat ganda (email gagal DAN penanda tidak dapat
  * dilepas) yang menghasilkan status gagal.
@@ -56,7 +58,7 @@ class NotifyFmsReview extends Command
             return;
         }
 
-        $noteworthy = $report->dryRun || $report->pending > 0 || $report->heldNew > 0 || $this->output->isVerbose();
+        $noteworthy = $report->dryRun || $report->pending > 0 || $report->heldNew > 0 || $report->receiptPending > 0 || $this->output->isVerbose();
 
         // Eksekusi sehat tanpa baris baru (kasus terbanyak) tidak mencetak apa pun; cron per jam tidak memenuhi log.
         if (! $noteworthy) {
@@ -74,7 +76,12 @@ class NotifyFmsReview extends Command
             $this->line("Penanda penahanan target yang belum diumumkan: {$report->heldNew}.");
         }
 
-        if ($report->pending === 0 && $report->heldNew === 0) {
+        // L-8 email: hanya dicetak bila ada (keluaran lama tidak berubah).
+        if ($report->receiptPending > 0) {
+            $this->line("Email kwitansi gagal yang belum diumumkan: {$report->receiptPending}.");
+        }
+
+        if ($report->pending === 0 && $report->heldNew === 0 && $report->receiptPending === 0) {
             $this->line('Tidak ada yang akan dikirim: tidak ada baris baru.');
 
             return;
@@ -94,7 +101,7 @@ class NotifyFmsReview extends Command
             return;
         }
 
-        if ($report->notified === 0 && $report->heldNotified === 0) {
+        if ($report->notified === 0 && $report->heldNotified === 0 && $report->receiptNotified === 0) {
             $this->line('Tidak ada yang diberi tahu (baris sudah diambil proses lain atau berpindah status).');
 
             return;
@@ -117,9 +124,11 @@ class NotifyFmsReview extends Command
         }
 
         if ($report->mailSent) {
-            $this->info($report->heldNotified > 0
-                ? "Selesai: 1 email ringkasan untuk {$report->notified} baris dan {$report->heldNotified} penanda penahanan target."
-                : "Selesai: 1 email ringkasan untuk {$report->notified} baris.");
+            $this->info(match (true) {
+                $report->receiptNotified > 0 => "Selesai: 1 email ringkasan untuk {$report->notified} baris, {$report->heldNotified} penanda penahanan target, dan {$report->receiptNotified} email kwitansi gagal.",
+                $report->heldNotified > 0 => "Selesai: 1 email ringkasan untuk {$report->notified} baris dan {$report->heldNotified} penanda penahanan target.",
+                default => "Selesai: 1 email ringkasan untuk {$report->notified} baris.",
+            });
         }
     }
 
@@ -140,6 +149,11 @@ class NotifyFmsReview extends Command
         // L-7c: hanya nama target dan kode sebab tetap.
         foreach ($report->holds as $target => $code) {
             $this->line("  target ditahan {$target}: {$code}");
+        }
+
+        // L-8 email: hanya kode galat dari daftar tertutup dan jumlahnya.
+        foreach ($report->receiptFailed as $code => $count) {
+            $this->line("  email kwitansi gagal {$code}: {$count}");
         }
     }
 }

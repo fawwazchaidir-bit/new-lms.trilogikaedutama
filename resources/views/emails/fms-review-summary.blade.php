@@ -1,9 +1,10 @@
 @extends('emails.layout.base')
 
 {{-- L-7 (butir e): ringkasan baris outbox FMS yang perlu ditinjau. HANYA hitungan, alasan, dan tautan: tanpa data pembeli, kode transaksi, atau nominal. Semua nilai lewat {{ }} (di-escape).
-     L-7c: ditambah bagian "Target ditahan" (nama target dan kode sebab saja). --}}
+     L-7c: ditambah bagian "Target ditahan" (nama target dan kode sebab saja).
+     L-8 email: ditambah bagian "Email kwitansi gagal" (hitungan per kode galat dan tanggal tertua saja). --}}
 
-@section('title', $total > 0 ? 'Outbox FMS perlu ditinjau' : 'Outbox FMS: target ditahan')
+@section('title', $total > 0 ? 'Outbox FMS perlu ditinjau' : (($receiptRows ?? []) !== [] && $holdRows === [] ? 'Outbox FMS: email kwitansi gagal' : 'Outbox FMS: target ditahan'))
 
 @section('content')
     @if ($total > 0)
@@ -87,6 +88,38 @@
         </tr>
     @endif
 
+    {{-- L-8 email: email konfirmasi atau kwitansi ke pembeli yang gagal. HANYA kode galat tetap, label tetap, jumlah, dan tanggal tertua: tanpa nama, email, kode transaksi, atau nominal. Akses kelas pembeli tidak terpengaruh. --}}
+    @if (($receiptRows ?? []) !== [])
+        <tr>
+            <td style="background-color: #ffffff; padding: {{ ($total > 0 || $holdRows !== []) ? '22px' : '32px' }} 40px 6px;" class="dark-bg-card">
+                <h2 style="color: #1e293b; font-size: 22px; font-weight: 700; margin: 0 0 8px;" class="dark-text-primary">
+                    {{ $receiptTotal }} email kwitansi gagal
+                </h2>
+                <p style="color: #64748b; font-size: 14px; margin: 0; line-height: 1.6;" class="dark-text-secondary">
+                    Email "Pendaftaran terkonfirmasi" atau kwitansi ke pembeli tidak terkirim, atau terkirim dengan hasil yang tidak pasti. Akses kelas pembeli tidak terpengaruh.
+                    @if ($receiptOldestLabel !== null)
+                        Yang tertua dibuat {{ $receiptOldestLabel }}.
+                    @endif
+                </p>
+            </td>
+        </tr>
+        <tr>
+            <td style="background-color: #ffffff; padding: 18px 40px 6px;" class="dark-bg-card">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size: 14px;" data-receipt-failed>
+                    @foreach ($receiptRows as $receipt)
+                        <tr>
+                            <td style="padding: 8px 12px 8px 0; color: #1e293b; border-bottom: 1px solid #e2e8f0;" class="dark-text-primary dark-border">
+                                {{ $receipt['label'] }}
+                                <span style="color: #94a3b8; font-size: 12px;" class="dark-text-muted">({{ $receipt['code'] }})</span>
+                            </td>
+                            <td align="right" style="padding: 8px 0; font-weight: 700; color: #1e293b; border-bottom: 1px solid #e2e8f0;" class="dark-text-primary dark-border">{{ $receipt['count'] }}</td>
+                        </tr>
+                    @endforeach
+                </table>
+            </td>
+        </tr>
+    @endif
+
     <tr>
         <td style="background-color: #ffffff; padding: 22px 40px 10px;" class="dark-bg-card">
             @include('emails.components.button', ['url' => $url, 'text' => 'Buka Outbox FMS'])
@@ -101,6 +134,9 @@
                 @endif
                 @if ($holdRows !== [])
                     Penyebab penahanan dan cara melepasnya ada di banner halaman itu dan di rincian baris penanda.
+                @endif
+                @if (($receiptRows ?? []) !== [])
+                    Email kwitansi yang gagal: buka rincian baris penjualan yang terkirim di halaman itu (tanggalnya sekitar tanggal tertua di atas), lihat kotak "Email konfirmasi dan kwitansi", lalu pakai "Kirim ulang email".
                 @endif
                 Data pembeli sengaja tidak dimuat di email ini.
             </p>
