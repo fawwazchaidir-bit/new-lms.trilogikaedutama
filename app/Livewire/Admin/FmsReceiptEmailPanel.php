@@ -10,6 +10,7 @@ use App\Services\Fms\FmsOutboxWriteException;
 use App\Services\Fms\FmsReceiptEmailActions;
 use App\Services\Fms\FmsReceiptEmailEligibility;
 use App\Services\Fms\FmsReceiptEmailSchema;
+use App\Support\FmsConfig;
 use App\Support\FmsNoteSanitizer;
 use App\Support\Kewenangan;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -32,8 +33,8 @@ use Livewire\Component;
  * fms_receipt_emails dan fms_outbox (tanpa payload_json). Tidak ada permintaan jaringan dan tidak ada pengiriman email di sini: tombol hanya
  * MENJADWALKAN, cron fms:send-receipt-email yang mengirim.
  *
- * Aman dimuat tanpa data: mount() tidak membatalkan permintaan dan render() menampilkan kotak kosong bila baris outbox atau baris email
- * tidak ada (tes struktur memuat setiap komponen admin dengan parameter mount `outbox` = 1).
+ * Aman dimuat tanpa data: mount() tidak membatalkan permintaan dan render() menampilkan kotak kosong bila sakelar FMS_RECEIPT_EMAIL_ENABLED
+ * mati (tanpa kueri), atau bila baris outbox atau baris email tidak ada (tes struktur memuat setiap komponen admin dengan parameter mount `outbox` = 1).
  */
 class FmsReceiptEmailPanel extends Component
 {
@@ -126,7 +127,10 @@ class FmsReceiptEmailPanel extends Component
     {
         $kosong = ['row' => null, 'sale' => null, 'problem' => null, 'canResend' => false, 'whyNot' => '', 'history' => collect()];
 
-        if ($this->outboxId < 1 || ! FmsReceiptEmailSchema::ready()) {
+        // Sakelar mati = halaman rincian persis seperti sebelum paket ini: panel kosong tanpa satu kueri pun (tinjauan TSU-10; pemeriksaan
+        // skema dan dua kueri per render dulu tetap berjalan walau fitur belum pernah dinyalakan). Baris lama tetap ada di tabel dan tampil
+        // lagi begitu sakelar menyala.
+        if ($this->outboxId < 1 || ! FmsConfig::receiptEmailEnabled() || ! FmsReceiptEmailSchema::ready()) {
             return $kosong;
         }
 

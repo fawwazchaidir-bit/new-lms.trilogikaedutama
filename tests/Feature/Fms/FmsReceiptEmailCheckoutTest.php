@@ -14,7 +14,6 @@ use App\Notifications\PaymentInvoiceNotification;
 use App\Notifications\QueuedResetPassword;
 use App\Services\CheckoutService;
 use App\Services\Fms\FmsReceiptEmailPlanner;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -410,7 +409,16 @@ class FmsReceiptEmailCheckoutTest extends TestCase
 
     // ---------------------------------------------------------------------------------------------------- struktur CheckoutService
 
-    /** Hash sumber metode jalur uang pada 9ad934c (dasar paket ini): berubah berarti kode uang D3 tersentuh. */
+    /**
+     * Hash sumber metode jalur uang pada 9ad934c (dasar paket ini): berubah berarti kode uang D3 tersentuh.
+     *
+     * Penjaga PAKET INI, bukan aturan abadi (tinjauan TSU-09): bila main bergerak dan PR lain yang SAH mengubah salah satu metode ini (atau
+     * menambah metode di CheckoutService), tes ini merah pada PR yang sudah siap digabung. Itu bukan kelalaian paket ini. Setelah memastikan
+     * dengan `git diff -U0 <dasar>...HEAD -- app/Services/CheckoutService.php` bahwa paket ini sendiri hanya menyentuh dua metode notifikasi
+     * dan satu properti, bangun ulang nilai di bawah (dan daftar nama metode di tes berikut) dari sumber main yang baru:
+     *
+     *   php -r '$s=file_get_contents("app/Services/CheckoutService.php"); foreach(["applyGatewayStatus","applyOldCodePayment","handlePaymentSuccess","handleFreeEnrollment"] as $n){ preg_match("/^    (?:public|private|protected)(?: static)? function ".$n."\(/m",$s,$m,PREG_OFFSET_CAPTURE); $a=$m[0][1]; $b=strpos($s,"\n    }\n",$a); echo $n," ",hash("sha256",substr($s,$a,$b+7-$a)),"\n";}'
+     */
     private const HASH_JALUR_UANG = [
         'applyGatewayStatus' => 'ea618916cac7f047bbda6758bc2b3a641fb6a3c58391cb7bca8fc33e2b605020',
         'applyOldCodePayment' => '83492319a456d0a71ee369a5311205b8f5f61e511b7c799746a467fe115cf5eb',
