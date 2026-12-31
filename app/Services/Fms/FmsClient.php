@@ -149,6 +149,12 @@ final class FmsClient
      */
     public function receiptPdfPending(int $lmsTransactionId): PendingRequest
     {
+        return $this->pdfRequest($lmsTransactionId, new FmsDownloadLimit(self::PDF_MAX_BODY_BYTES));
+    }
+
+    /** Permintaan GET PDF dengan batas unduhan $limit (on_headers dan sink php://memory; lihat FmsDownloadLimit). */
+    private function pdfRequest(int $lmsTransactionId, FmsDownloadLimit $limit): PendingRequest
+    {
         $path = rtrim($this->path, '/').'/'.$lmsTransactionId.'/pdf';
         $timestamp = Carbon::now()->getTimestamp();
         $nonce = FmsSignature::newNonce();
@@ -163,7 +169,9 @@ final class FmsClient
             ->acceptJson()
             ->connectTimeout($this->connectTimeout())
             ->timeout(max($this->timeout, self::PDF_MIN_TIMEOUT))
-            ->withoutRedirecting();
+            ->withoutRedirecting()
+            // Batas ukuran sebelum badan masuk memori, dan sink php://memory (sink bawaan php://temp pindah ke berkas sementara di atas 2 MiB).
+            ->withOptions(['sink' => $limit->sink(), 'on_headers' => $limit->onHeaders()]);
     }
 
     /**
@@ -178,16 +186,26 @@ final class FmsClient
             return new FmsReceiptPdfResult(FmsReceiptPdfResult::FAILED, null, FmsReceiptEmailCodes::FMS_CLIENT_ERROR);
         }
 
+        $limit = new FmsDownloadLimit(self::PDF_MAX_BODY_BYTES);
+
         try {
-            $response = $this->receiptPdfPending($lmsTransactionId)->get(rtrim($this->url, '/').'/'.$lmsTransactionId.'/pdf');
-        } catch (ConnectionException $e) {
-            // Pesan cURL bisa memuat host dan alamat IP: hanya golongannya yang disimpan.
-            return new FmsReceiptPdfResult(
-                FmsReceiptPdfResult::RETRY,
-                null,
-                stripos($e->getMessage(), 'timed out') !== false ? FmsReceiptEmailCodes::FMS_TIMEOUT : FmsReceiptEmailCodes::FMS_CONNECTION,
-            );
-        } catch (\Throwable) {
+            $response = $this->pdfRequest($lmsTransactionId, $limit)->get(rtrim($this->url, '/').'/'.$lmsTransactionId.'/pdf');
+        } catch (\Throwable $e) {
+            // Respons lebih besar dari batas (Content-Length atau badan chunked): diputus sebelum memenuhi memori. Deterministik, seperti
+            // badan terlalu besar yang lolos unduhan: hasil INVALID (jadwal ulang dengan backoff, tanpa menghitung pemutus transport).
+            if ($limit->exceeded) {
+                return new FmsReceiptPdfResult(FmsReceiptPdfResult::INVALID, null, FmsReceiptEmailCodes::FMS_INVALID_RESPONSE);
+            }
+
+            if ($e instanceof ConnectionException) {
+                // Pesan cURL bisa memuat host dan alamat IP: hanya golongannya yang disimpan.
+                return new FmsReceiptPdfResult(
+                    FmsReceiptPdfResult::RETRY,
+                    null,
+                    stripos($e->getMessage(), 'timed out') !== false ? FmsReceiptEmailCodes::FMS_TIMEOUT : FmsReceiptEmailCodes::FMS_CONNECTION,
+                );
+            }
+
             return new FmsReceiptPdfResult(FmsReceiptPdfResult::RETRY, null, FmsReceiptEmailCodes::FMS_CLIENT_ERROR);
         }
 

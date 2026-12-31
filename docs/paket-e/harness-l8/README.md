@@ -8,6 +8,7 @@
 | `shots.cjs` | Tangkapan layar Chromium: desktop 700x1000, HP 375x812 (DPR 2), mode gelap (`prefers-color-scheme: dark`). **Gagal (kode keluar 1)** bila ada tampilan yang meluap mendatar (`scrollWidth` melebihi lebar layar) atau gambar yang tidak termuat |
 | `gambar-diblokir.cjs` | Simulasi klien yang memblokir gambar jarak jauh (semua PNG digagalkan); memeriksa nama lembaga dan judul tetap terbaca |
 | `rakit-bukti.py` | Menyandingkan PNG menjadi tiga lembar JPEG kecil (total < 800.000 byte) untuk `docs/paket-e/bukti-l8-email/` |
+| `probe-batas-unduhan.php` | Bukti batas unduhan GET PDF (tinjauan TSU-03 dan TSU-06) terhadap server `php -S` nyata dan handler cURL Guzzle nyata: nyalakan sendiri server tiruan FMS (berkas ini sebagai router), jalankan empat skenario (badan kecil, PDF 2 MiB sah, Content-Length 300 MB, 300 MB tanpa Content-Length) sebagai proses anak dengan `memory_limit=128M`, lalu matikan server yang ia mulai. Hasil yang benar: dua skenario pertama `ok`, dua terakhir `invalid` tanpa fatal memori. Tambahkan `strace -f -e trace=openat` di depan perintah untuk memeriksa berkas sementara. Hasilnya dicatat di `docs/paket-e/bukti-l8-email/batas-unduhan.txt`. Perintah: `php docs/paket-e/harness-l8/probe-batas-unduhan.php [port]` (butuh `APP_KEY`; tanpa database) |
 | `buat-aset.py` | Membuat ulang tiga PNG di `public/img/email` dari `public/img/trilogika.png` milik repo (Pillow, tanpa jaringan). Hasilnya identik byte demi byte dengan yang dikomit; tidak perlu dijalankan saat rilis |
 
 ## Menjalankan (dari root repo)
