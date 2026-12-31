@@ -7,7 +7,13 @@ use Closure;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Assert;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\RawMessage;
 
 /**
  * L-8 email: FMS tiruan untuk kwitansi PDF. Memakai $fmsResponder milik FakesFmsServer (trait lama TIDAK diubah; satu Http::fake saja,
@@ -38,6 +44,18 @@ trait FakesFmsReceiptPdf
 
     /** null = FMS sehat; 'timeout' atau 'koneksi' = gagal tersambung; int = semua permintaan dijawab status HTTP itu. */
     protected string|int|null $fmsMode = null;
+
+    /** Pesan MIME yang diterima transport email uji, berurutan. @var list<Email> */
+    protected array $emailTerkirim = [];
+
+    /** Jumlah percobaan kirim yang sampai ke transport (termasuk yang dibuat gagal). */
+    protected int $emailPercobaan = 0;
+
+    /** Berapa pengiriman berikutnya yang dibuat melempar TransportException (pesan galatnya sengaja memuat alamat penerima). */
+    protected int $emailGagalSisa = 0;
+
+    /** Dipanggil di tengah kirim (sesudah penanda ditulis, sebelum transport menerima): untuk mensimulasikan proses lain yang berjalan serentak. */
+    protected ?Closure $emailHook = null;
 
     // ------------------------------------------------------------------------------------------------------------ pasang
 
@@ -106,6 +124,57 @@ trait FakesFmsReceiptPdf
         }
 
         return Http::response([], 404);
+    }
+
+    /**
+     * Pasang transport email uji sebagai mailer bawaan: perintah kirim memakai Mailer SUNGGUHAN (MIME dan lampiran dari memori ikut
+     * teruji), pesan direkam di $emailTerkirim, dan $emailGagalSisa membuat kirim melempar TransportException.
+     */
+    protected function pasangEmailUji(): void
+    {
+        $this->emailTerkirim = [];
+        $this->emailPercobaan = 0;
+        $this->emailGagalSisa = 0;
+        $this->emailHook = null;
+
+        Mail::extend('uji-l8', fn () => new TransportUjiL8(function (RawMessage $message, ?Envelope $envelope) {
+            $this->emailPercobaan++;
+
+            if ($this->emailHook !== null) {
+                ($this->emailHook)($message);
+            }
+
+            if ($this->emailGagalSisa > 0) {
+                $this->emailGagalSisa--;
+
+                throw new TransportException('Connection could not be established with host "smtp.example.test" saat mengirim ke pembeli-uji@contoh.test');
+            }
+
+            $this->emailTerkirim[] = $message;
+
+            return new SentMessage($message, $envelope ?? Envelope::create($message));
+        }));
+
+        config(['mail.mailers.uji-l8' => ['transport' => 'uji-l8'], 'mail.default' => 'uji-l8']);
+        Mail::forgetMailers();
+    }
+
+    /** Email yang diterima transport uji dengan subjek berawalan ini. @return list<Email> */
+    protected function emailDenganSubjek(string $awalan): array
+    {
+        return array_values(array_filter($this->emailTerkirim, fn (Email $e) => str_starts_with((string) $e->getSubject(), $awalan)));
+    }
+
+    /** Lampiran PDF sebuah pesan: ['nama' => ..., 'isi' => ...]. @return list<array{nama: string, isi: string, mime: string}> */
+    protected function lampiranPdf(Email $email): array
+    {
+        $hasil = [];
+
+        foreach ($email->getAttachments() as $bagian) {
+            $hasil[] = ['nama' => (string) $bagian->getPreparedHeaders()->getHeaderParameter('Content-Disposition', 'filename'), 'isi' => $bagian->getBody(), 'mime' => $bagian->getMediaType().'/'.$bagian->getMediaSubtype()];
+        }
+
+        return $hasil;
     }
 
     /** Nomor yang dijawab POST untuk transaksi ini di target ini (null bila FMS belum pernah menerimanya). */
