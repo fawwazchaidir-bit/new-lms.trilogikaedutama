@@ -28,6 +28,16 @@ class FmsTindakanAdmin extends Model
      */
     public const AKSI_LEPAS_OTOMATIS = 'lepas_otomatis';
 
+    /**
+     * L-8 email: "Kirim ulang email" pada email kwitansi sebuah penjualan (baris fms_receipt_emails dijadwalkan ulang; status dari dan ke di
+     * baris riwayat adalah status EMAIL, bukan status outbox). SENGAJA di luar AKSI (pola AKSI_LEPAS_OTOMATIS): AKSI adalah tindakan outbox
+     * yang ditegakkan FmsOutboxActions dan ditekan lewat tombol FmsOutboxDetail; tindakan email punya layanan sendiri (FmsReceiptEmailActions).
+     */
+    public const AKSI_KIRIM_ULANG_EMAIL = 'kirim_ulang_email';
+
+    /** L-8 email: nama tindakan kirim ulang email untuk tampilan (tidak ada di LABEL: bukan tombol outbox). */
+    public const LABEL_KIRIM_ULANG_EMAIL = 'Kirim ulang email';
+
     public const AKSI = [
         self::AKSI_LEPAS,
         self::AKSI_TUTUP,
