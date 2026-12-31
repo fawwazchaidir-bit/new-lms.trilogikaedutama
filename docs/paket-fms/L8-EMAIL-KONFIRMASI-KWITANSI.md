@@ -170,8 +170,8 @@ Checklist aktivasi (urut; pemilik menyalakan sakelar sesudah uji staging lulus):
 3. **Sisi email/ops**: `MAIL_FROM_NAME` berisi nama lembaga (bawaan `.env.example` menurunkannya dari `APP_NAME`, yang bisa "Laravel"), **SPF/DKIM/DMARC** domain pengirim, dan `APP_URL=https://<domain-lms>` (gambar email dimuat dari `APP_URL`; tanpa https logo tidak tampil). Kuota email per jam di hosting cPanel **tidak diketahui**; satu penjualan layak kini menghasilkan satu email (sebelumnya dua).
 4. Uji staging (skrip bagian 10), disaksikan Administrator, dengan Midtrans sandbox dan FMS staging.
 5. Periksa di produksi tanpa mengirim: `php artisan fms:send-receipt-email --dry-run`.
-6. Nyalakan `FMS_RECEIPT_EMAIL_ENABLED=true` di `.env` produksi lalu `php artisan config:clear` bila konfigurasi di-cache.
-7. Pasang entri cron (`docs/ops/CRON-CPANEL.md` bagian 13d). Cron `fms:send-outbox` harus sudah berjalan.
+6. **Pasang entri cron lebih dulu** (`docs/ops/CRON-CPANEL.md` bagian 13d). Selama sakelar mati cron ini tidak melakukan apa pun, jadi aman. Cron `fms:send-outbox` harus sudah berjalan. Urutan ini penting: bila sakelar menyala sebelum cron ada, pembeli yang layak tidak menerima email apa pun (dua email lama dilewati, email baru belum dikirim) sampai cron berjalan.
+7. Nyalakan `FMS_RECEIPT_EMAIL_ENABLED=true` di `.env` produksi lalu `php artisan config:clear` bila konfigurasi di-cache.
 
 **Rollback / mematikan cepat**: `FMS_RECEIPT_EMAIL_ENABLED=false` lalu `config:clear`. Pada eksekusi cron berikutnya baris yang masih berjalan dikuras sekali ke dua email lama (tanpa jaringan). Pelunasan, checkout, dan akses kelas tidak terpengaruh. Menghapus entri cron saja tidak cukup (baris berjalan menunggu tanpa email). Tabel dan baris yang sudah ada tidak perlu dihapus; `php artisan migrate:rollback --step=1` hanya bila migrasinya dibatalkan seluruhnya (membuang jejak email).
 
