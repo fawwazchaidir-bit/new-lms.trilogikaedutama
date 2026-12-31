@@ -15,7 +15,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 
 /**
  * L-8 email: SATU tempat untuk semua transisi otomatis fms_receipt_emails, dijalankan perintah fms:send-receipt-email (cron tiap menit).
@@ -37,10 +39,14 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
  * lampiran), SUSULAN (sesudah konfirmasi: kwitansi saja).
  *
  * Semantik kirim (paling banyak sekali): email dikirim SINKRON (Mail::to()->send(), tidak pernah antrean) dengan urutan klaim -> TANDAI dulu
- * (penanda bersyarat sewa) -> kirim -> finalisasi bersyarat sewa. Bila kirim melempar galat penanda dikembalikan dan baris dijadwalkan ulang.
- * Jendela yang tersisa: koneksi SMTP putus sesudah DATA diterima tetapi sebelum balasan (melempar) bisa mengirim ulang; dibatasi enam percobaan,
- * belum terverifikasi terhadap SMTP produksi. Log dan keluaran hanya KODE dari daftar tertutup (FmsReceiptEmailCodes), tidak pernah nama, email,
- * nomor kwitansi, URL, atau isi PDF.
+ * (penanda bersyarat sewa) -> kirim -> finalisasi bersyarat sewa. Bila kirim melempar galat yang PASTI belum diterima server (gagal sebelum
+ * isi pesan, atau balasan 4xx/5xx eksplisit sesudahnya), penanda dikembalikan dan baris dijadwalkan ulang. Bila galat datang SESUDAH akhir
+ * data ("." pada baris sendiri) ditulis ke soket tanpa balasan negatif eksplisit (koneksi putus atau habis waktu sebelum balasan), server
+ * MUNGKIN sudah menerima pesan: diperlakukan seperti proses mati (penanda dipertahankan, status maju, KIRIM_TIDAK_PASTI, tanpa kirim
+ * ulang; admin dapat Kirim ulang). Pembeli paling banyak menerima satu email per jenis; yang hilang tampak di ringkasan finance. Klasifikasi
+ * membaca log debug SMTP milik Symfony (TransportException::getDebug) dan hanya berlaku untuk transport SMTP; belum terverifikasi terhadap
+ * SMTP produksi. Log dan keluaran hanya KODE dari daftar tertutup (FmsReceiptEmailCodes), tidak pernah nama, email, nomor kwitansi, URL,
+ * atau isi PDF.
  */
 final class FmsReceiptEmailSender
 {
@@ -173,18 +179,8 @@ final class FmsReceiptEmailSender
         }
 
         foreach ($base()->orderBy('id')->limit(self::SWEEP_LIMIT)->get() as $row) {
-            $next = $row->receipt_sent_at !== null ? FmsReceiptEmail::STATUS_SENT : FmsReceiptEmail::STATUS_CONFIRMED;
-
             try {
-                $won = $base()->whereKey($row->getKey())->where('status', $row->status)->update([
-                    'status' => $next,
-                    'last_error' => FmsReceiptEmailCodes::MAIL_UNCERTAIN,
-                    'locked_until' => null,
-                    'attempts' => 0,
-                    'next_attempt_at' => $next === FmsReceiptEmail::STATUS_SENT ? null : $now->copy()->addSeconds(FmsReceiptEmailBackoff::FOLLOWUP_DELAY_SECONDS),
-                    // Satu kejadian = satu pengumuman di email ringkasan finance.
-                    'finance_notified_at' => null,
-                ]);
+                $won = $base()->whereKey($row->getKey())->where('status', $row->status)->update($this->uncertainFields($row->receipt_sent_at !== null, $now));
             } catch (\Throwable $e) {
                 $report->errors++;
                 Log::error('fms.receipt_email_row_error', ['id' => $row->getKey(), 'exception' => $e::class]);
@@ -489,7 +485,16 @@ final class FmsReceiptEmailSender
         try {
             Mail::to($data->email)->send($mailable);
         } catch (\Throwable $e) {
-            // Kembalikan penanda lalu jadwalkan ulang. Pesan galat SMTP bisa memuat alamat penerima: hanya golongannya yang disimpan.
+            // Server MUNGKIN sudah menerima pesan (galat sesudah data terkirim, tanpa penolakan eksplisit): jangan kirim ulang. Penanda
+            // dipertahankan dan status maju seperti sapuan pemulihan (KIRIM_TIDAK_PASTI); pembeli paling banyak menerima satu email.
+            if ($this->mayHaveBeenAccepted($e)) {
+                $this->settleUncertain($row, $lease, $mode !== self::MODE_CONFIRMATION, $report);
+
+                return;
+            }
+
+            // Pasti belum diterima: kembalikan penanda lalu jadwalkan ulang. Pesan galat SMTP bisa memuat alamat penerima: hanya
+            // golongannya yang disimpan.
             $code = $e instanceof TransportExceptionInterface ? FmsReceiptEmailCodes::MAIL_TRANSPORT : FmsReceiptEmailCodes::MAIL_ERROR;
             $this->failAttempt($row, $lease, $code, $report, array_fill_keys(array_keys($marks), null), $deadline);
 
@@ -567,6 +572,52 @@ final class FmsReceiptEmailSender
         }
 
         FmsReceiptEmail::query()->whereKey($row->getKey())->where('locked_until', $lease)->update($fields);
+    }
+
+    /**
+     * Apakah server MUNGKIN sudah menerima pesan walau kirim melempar galat? Hanya galat transport SMTP yang datang SESUDAH akhir data
+     * (baris "." sendiri) ditulis ke soket, kecuali server membalas kode 4xx atau 5xx (penolakan eksplisit: pesan tidak diterima). Koneksi
+     * putus, habis waktu, atau balasan kosong sesudah itu = tidak pasti. Galat sebelum isi pesan (koneksi, TLS, autentikasi, MAIL FROM,
+     * RCPT TO, DATA ditolak) dan galat non-transport (render, alamat tidak sah) selalu pasti belum terkirim. Penanda tahap dibaca dari log
+     * debug Symfony; isinya memuat alamat penerima, jadi hanya dicocokkan dengan pola dan TIDAK PERNAH disimpan atau dicatat.
+     */
+    private function mayHaveBeenAccepted(\Throwable $e): bool
+    {
+        if (! $e instanceof TransportException) {
+            return false;
+        }
+
+        if ($e instanceof UnexpectedResponseException && $e->getCode() >= 400 && $e->getCode() <= 599) {
+            return false;
+        }
+
+        return preg_match('/^\[[^\]\n]*\] > \.\s*$/m', $e->getDebug()) === 1;
+    }
+
+    /** Kolom baris yang hasil kirimnya tidak pasti: status maju TANPA kirim ulang, KIRIM_TIDAK_PASTI, satu pengumuman di ringkasan finance. */
+    private function uncertainFields(bool $receiptMarked, CarbonInterface $now): array
+    {
+        return [
+            'status' => $receiptMarked ? FmsReceiptEmail::STATUS_SENT : FmsReceiptEmail::STATUS_CONFIRMED,
+            'last_error' => FmsReceiptEmailCodes::MAIL_UNCERTAIN,
+            'locked_until' => null,
+            'attempts' => 0,
+            // Konfirmasi tanpa lampiran yang tidak pasti: kwitansi susulan tetap dijadwalkan (email terpisah).
+            'next_attempt_at' => $receiptMarked ? null : $now->copy()->addSeconds(FmsReceiptEmailBackoff::FOLLOWUP_DELAY_SECONDS),
+            // Satu kejadian = satu pengumuman di email ringkasan finance.
+            'finance_notified_at' => null,
+        ];
+    }
+
+    /** Hasil kirim tidak pasti (lihat mayHaveBeenAccepted): majukan baris tanpa kirim ulang. Bersyarat sewa. */
+    private function settleUncertain(FmsReceiptEmail $row, CarbonInterface $lease, bool $receiptMarked, FmsReceiptEmailReport $report): void
+    {
+        $won = FmsReceiptEmail::query()->whereKey($row->getKey())->where('locked_until', $lease)->update($this->uncertainFields($receiptMarked, now()));
+
+        if ($won === 1) {
+            $report->recovered++;
+            Log::warning('fms.receipt_email_failed', ['id' => $row->getKey(), 'code' => FmsReceiptEmailCodes::MAIL_UNCERTAIN, 'attempts' => (int) $row->attempts]);
+        }
     }
 
     /** Baris yang tidak dapat dikerjakan lagi (data rusak atau percobaan habis): gagal, tanpa backoff. */
