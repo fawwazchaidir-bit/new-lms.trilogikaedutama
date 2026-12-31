@@ -86,10 +86,13 @@ final class FmsReceiptEmailCodes
     /** Awalan kode alasan baris dilewati: last_error = 'DILEWATI_'.<alasan>. */
     public const SKIP_PREFIX = 'DILEWATI_';
 
-    // Alasan kelayakan (FmsReceiptEmailEligibility); yang pertama empat adalah masalah global (globalProblem).
+    // Alasan kelayakan (FmsReceiptEmailEligibility); yang pertama enam adalah masalah global (globalProblem).
     public const WHY_SWITCH_OFF = 'SAKELAR_MATI';
 
     public const WHY_SYNC_OFF = 'SYNC_MATI';
+
+    /** Mailer bawaan 'log' atau 'array' (atau failover/roundrobin yang memuatnya): tidak mengirim apa pun, dan 'log' menulis PDF ke laravel.log. */
+    public const WHY_MAILER_NOT_REAL = 'MAILER_TIDAK_NYATA';
 
     public const WHY_SCHEMA_MISSING = 'SKEMA_BELUM_ADA';
 
@@ -120,7 +123,7 @@ final class FmsReceiptEmailCodes
         self::MAIL_TRANSPORT, self::MAIL_ERROR, self::MAIL_UNCERTAIN,
         self::EMAIL_INVALID, self::USER_MISSING, self::TRANSACTION_MISSING, self::TRANSACTION_NOT_PAID, self::COURSE_MISSING,
         self::ATTEMPTS_EXHAUSTED,
-        self::SKIP_PREFIX.self::WHY_SWITCH_OFF, self::SKIP_PREFIX.self::WHY_SYNC_OFF, self::SKIP_PREFIX.self::WHY_SCHEMA_MISSING, self::SKIP_PREFIX.self::WHY_TARGET_UNCLEAR,
+        self::SKIP_PREFIX.self::WHY_SWITCH_OFF, self::SKIP_PREFIX.self::WHY_SYNC_OFF, self::SKIP_PREFIX.self::WHY_MAILER_NOT_REAL, self::SKIP_PREFIX.self::WHY_SCHEMA_MISSING, self::SKIP_PREFIX.self::WHY_TARGET_UNCLEAR,
         self::SKIP_PREFIX.self::WHY_CREDENTIALS_NOT_READY, self::SKIP_PREFIX.self::WHY_ZERO_AMOUNT, self::SKIP_PREFIX.self::WHY_D3_FLAG,
         self::SKIP_PREFIX.self::WHY_MANUAL_PAYMENT, self::SKIP_PREFIX.'EMAIL_TIDAK_SAH', self::SKIP_PREFIX.'TRANSAKSI_TIDAK_LUNAS',
         self::SKIP_PREFIX.self::WHY_NO_OUTBOX, self::SKIP_PREFIX.self::WHY_OUTBOX_NEEDS_REVIEW, self::SKIP_PREFIX.self::WHY_OUTBOX_CLOSED,

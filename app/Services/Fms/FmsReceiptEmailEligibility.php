@@ -53,8 +53,8 @@ final class FmsReceiptEmailEligibility
 
     /**
      * Alasan global jalur ini belum dapat dipakai (kode tanpa awalan), atau null bila siap. Berurutan dari yang murah ke yang mahal:
-     * SAKELAR_MATI dan SYNC_MATI hanya membaca config (nol kueri, jaminan "sakelar mati = perilaku persis seperti sebelumnya"),
-     * lalu SKEMA_BELUM_ADA (kueri skema), TARGET_TIDAK_JELAS, dan KREDENSIAL_TIDAK_SIAP.
+     * SAKELAR_MATI, SYNC_MATI, dan MAILER_TIDAK_NYATA hanya membaca config (nol kueri, jaminan "sakelar mati = perilaku persis seperti
+     * sebelumnya"), lalu SKEMA_BELUM_ADA (kueri skema), TARGET_TIDAK_JELAS, dan KREDENSIAL_TIDAK_SIAP.
      */
     public static function globalProblem(): ?string
     {
@@ -64,6 +64,10 @@ final class FmsReceiptEmailEligibility
 
         if (! FmsConfig::syncEnabled()) {
             return FmsReceiptEmailCodes::WHY_SYNC_OFF;
+        }
+
+        if (! self::mailerIsReal()) {
+            return FmsReceiptEmailCodes::WHY_MAILER_NOT_REAL;
         }
 
         if (! FmsReceiptEmailSchema::ready()) {
@@ -81,6 +85,55 @@ final class FmsReceiptEmailEligibility
         }
 
         return null;
+    }
+
+    /**
+     * Apakah mailer bawaan benar-benar mengirim email? Bawaan repo (config/mail.php dan .env.example) adalah 'log': ia tidak mengirim apa pun
+     * dan MENULIS seluruh pesan MIME, termasuk lampiran PDF base64 dan alamat pembeli, ke storage/logs/laravel.log. Server staging yang
+     * disalin dari .env.example akan menandai baris `terkirim` tanpa ada email yang keluar dan membocorkan PDF ke log (tinjauan TSU-04),
+     * jadi 'log', 'array', dan gabungan (failover atau roundrobin) yang memuat salah satunya dianggap TIDAK NYATA: pembeli mendapat email
+     * lama dan baris yang berjalan dikuras ke jalur lama (kode MAILER_TIDAK_NYATA). Hanya membaca config. Lingkungan 'testing' dikecualikan:
+     * phpunit.xml memakai MAIL_MAILER=array dan tes memasang transport ujinya sendiri, jadi tanpa pengecualian ini tidak ada tes jalur kwitansi yang dapat berjalan.
+     */
+    public static function mailerIsReal(): bool
+    {
+        if (app()->environment('testing')) {
+            return true;
+        }
+
+        return self::mailerNamedIsReal((string) config('mail.default'), 0);
+    }
+
+    private static function mailerNamedIsReal(string $name, int $depth): bool
+    {
+        $config = config('mail.mailers.'.$name);
+
+        // Mailer tidak terdefinisi atau gabungan yang berputar: Laravel akan melempar saat kirim; jangan andalkan.
+        if (! is_array($config) || $depth > 3) {
+            return false;
+        }
+
+        $transport = (string) ($config['transport'] ?? '');
+
+        if (in_array($transport, ['log', 'array'], true)) {
+            return false;
+        }
+
+        if (in_array($transport, ['failover', 'roundrobin'], true)) {
+            $members = array_values(array_filter((array) ($config['mailers'] ?? []), 'is_string'));
+
+            if ($members === []) {
+                return false;
+            }
+
+            foreach ($members as $member) {
+                if (! self::mailerNamedIsReal($member, $depth + 1)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**
