@@ -16,11 +16,28 @@ class NewEnrollmentNotification extends Notification implements ShouldQueue
     public $enrollment;
 
     /**
+     * L-8 email: kanal pengiriman. Bawaan TETAP dua kanal (email dan notifikasi dalam aplikasi), jadi semua pemakai lama tidak berubah.
+     * hanyaKanal() membatasinya: ['database'] untuk transaksi yang email pembelinya diurus jalur kwitansi FMS (notifikasi dalam aplikasi
+     * tetap dibuat), ['mail'] untuk email lama pengganti sesudah jalur kwitansi dilewati (notifikasi dalam aplikasi sudah dibuat saat lunas).
+     *
+     * @var array<int, string>
+     */
+    public array $kanal = ['mail', 'database'];
+
+    /**
      * Create a new notification instance.
      */
     public function __construct($enrollment)
     {
         $this->enrollment = $enrollment;
+    }
+
+    /** L-8 email: batasi kanal pengiriman (lihat $kanal). Mengembalikan instans yang sama. */
+    public function hanyaKanal(array $kanal): static
+    {
+        $this->kanal = array_values($kanal);
+
+        return $this;
     }
 
     /**
@@ -30,7 +47,7 @@ class NewEnrollmentNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return $this->kanal;
     }
 
     /**

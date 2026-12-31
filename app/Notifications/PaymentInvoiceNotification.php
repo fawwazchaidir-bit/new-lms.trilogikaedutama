@@ -53,14 +53,31 @@ class PaymentInvoiceNotification extends Notification implements ShouldQueue
 
     protected $transaction;
 
+    /**
+     * L-8 email: kanal pengiriman. Bawaan TETAP dua kanal (email dan notifikasi dalam aplikasi), jadi semua pemakai lama tidak berubah.
+     * hanyaKanal() membatasinya: ['database'] untuk transaksi yang email pembelinya diurus jalur kwitansi FMS (notifikasi dalam aplikasi
+     * tetap dibuat), ['mail'] untuk email lama pengganti sesudah jalur kwitansi dilewati (notifikasi dalam aplikasi sudah dibuat saat lunas).
+     *
+     * @var array<int, string>
+     */
+    public array $kanal = ['mail', 'database'];
+
     public function __construct(Transaction $transaction)
     {
         $this->transaction = $transaction;
     }
 
+    /** L-8 email: batasi kanal pengiriman (lihat $kanal). Mengembalikan instans yang sama. */
+    public function hanyaKanal(array $kanal): static
+    {
+        $this->kanal = array_values($kanal);
+
+        return $this;
+    }
+
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return $this->kanal;
     }
 
     public function toMail(object $notifiable): MailMessage
