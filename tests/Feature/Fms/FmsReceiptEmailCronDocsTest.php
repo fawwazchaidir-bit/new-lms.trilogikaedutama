@@ -175,6 +175,8 @@ class FmsReceiptEmailCronDocsTest extends TestCase
         // Kata terlarang di berkas baru (TeksMasaAksesPenjagaTest memindai app, resources, config, lang, routes; aturan yang sama dijaga di dokumen
         // paket ini). CRON-CPANEL.md sudah memuatnya di bagian lama yang tidak boleh diubah, jadi hanya bagian 13d yang diperiksa.
         $periksa = $jalur === 'docs/ops/CRON-CPANEL.md' ? $this->bagian13d() : $dokumen;
-        $this->assertDoesNotMatchRegularExpression('/selamanya|seumur hidup|lifetime/i', $periksa, "{$jalur}: tanpa kata terlarang masa akses");
+        // Pola dirangkai dari potongan supaya berkas tes ini sendiri tidak memuat kata-kata itu.
+        $terlarang = '/selama'.'nya|seumur'.' hidup|life'.'time/i';
+        $this->assertDoesNotMatchRegularExpression($terlarang, $periksa, "{$jalur}: tanpa kata terlarang masa akses");
     }
 }
