@@ -127,6 +127,10 @@ up() sesudahnya: tabel ada=ya
 checksum tabel lain akhir: sama dengan awal (kedua mesin)
 ```
 
+### 7. Pemeriksaan ulang pada kode akhir
+
+Berkas migrasi tidak berubah sejak komit latihan (`781aa82`). Pada komit terakhir, `migrate:fresh` (seluruh migrasi `main` ditambah migrasi ini) dijalankan pada MariaDB 10.11.14 dan MySQL 8.0.46 oleh bukti perilaku `docs/paket-e/harness-l8/e2e-alur.sh`, lalu `information_schema` dibaca ulang: 16 kolom dengan tipe, nullability, dan bawaan persis seperti tabel di atas, tiga indeks (`fms_receipt_emails_tx_unique` unik, `_pick_index`, `_finance_index`) ditambah kunci utama, dan 0 kunci asing ke atau dari tabel ini. Tes `FmsReceiptEmailMigrationTest` (13 tes) lulus di MariaDB pada komit yang sama.
+
 ## Kesimpulan dan batas
 
 - Migrasi aditif terbukti di MariaDB 10.11.14 dan MySQL 8.0.46: tabel lain tidak berubah satu byte pun (checksum), `down()` dan `up()` dapat diulang, kunci unik menolak baris kedua untuk satu transaksi, dan tidak ada kunci asing.

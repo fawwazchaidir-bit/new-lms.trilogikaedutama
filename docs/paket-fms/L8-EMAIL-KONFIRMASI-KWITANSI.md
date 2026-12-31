@@ -1,6 +1,6 @@
 # L-8 email: email "Pendaftaran terkonfirmasi" dengan kwitansi FMS (sisi backend, admin, dan operasi)
 
-Instruksi developer pemilik, 31 Des 2026: pembeli yang membayar **lunas** di checkout LMS menerima **satu** email "Pendaftaran Anda terkonfirmasi" yang membawa akses kelas dan **kwitansi resmi FMS sebagai PDF terlampir**. Email itu menggantikan dua email lama (`NewEnrollmentNotification`, "Selamat Bergabung", dan `PaymentInvoiceNotification`, "Bukti Pembayaran") untuk transaksi yang layak. Dokumen ini menjelaskan pemicu, mesin status, perintah cron, panel admin, ringkasan finance, konfigurasi per server, urutan mengaktifkan, dan rollback. Sisi **tampilan dan teks email** (layout bermerek, logo, header, footer, bukti Chromium): `docs/paket-e/L8E-EMAIL-KONFIRMASI-KWITANSI-FMS.md`. Skema tabel dan latihan migrasi: `docs/paket-fms/L8-LATIHAN-MIGRASI.md`. Entri cron: `docs/ops/CRON-CPANEL.md` bagian 13d.
+Instruksi developer pemilik, 31 Des 2026: pembeli yang membayar **lunas** di checkout LMS menerima **satu** email "Pendaftaran Anda terkonfirmasi" yang membawa akses kelas dan **kwitansi resmi FMS sebagai PDF terlampir**. Email itu menggantikan dua email lama (`NewEnrollmentNotification`, "Selamat Bergabung", dan `PaymentInvoiceNotification`, "Bukti Pembayaran") untuk transaksi yang layak. Dokumen ini menjelaskan pemicu, mesin status, perintah cron, panel admin, ringkasan finance, konfigurasi per server, urutan mengaktifkan, dan rollback. Sisi **tampilan dan teks email** (layout bermerek, logo, header, footer, bukti Chromium): `docs/paket-e/L8E-EMAIL-KONFIRMASI-KWITANSI-FMS.md`. Skema tabel dan latihan migrasi: `docs/paket-fms/L8-LATIHAN-MIGRASI.md`. Entri cron: `docs/ops/CRON-CPANEL.md` bagian 13d. Bukti perilaku yang sudah dijalankan secara lokal (alur penuh dari webhook sampai kotak masuk): bagian 10 dan `docs/paket-e/bukti-l8-email/e2e-keluaran.txt`.
 
 Awalan komit paket ini `L-8 email:` (bukan `L-8:`, yang milik paket masa akses web 2 tahun, PR 53).
 
@@ -151,7 +151,7 @@ Penolakan **tanpa efek samping**: `tidak_ditemukan`, `bukan_penjualan`, `email_b
 
 Mengapa komponen anak dan bukan metode baru di `FmsOutboxDetail`: tiga tes lama (`FmsOutboxActionsPageTest`, `FmsCloseWarningTest`, `FmsAuthHoldPageTest`) mengunci daftar metode dan properti publik komponen itu persis; satu metode publik baru menggagalkan ketiganya (terukur pada rancangan). Parameter `mount` komponen anak sengaja bernama `outbox` dan `render()` aman tanpa baris, karena `PesertaTanpaAksesAdminTest` memuat setiap komponen admin dengan parameter itu dan tanpa data.
 
-**Bukti Chromium** (Chromium 158 / Playwright 1.63, server uji port 8282 dengan database sementara, 43 asersi lulus): kotak dan tombol tampil hanya di baris yang sah (terkirim, gagal) dan kotak tanpa tombol di baris dilewati; baris tanpa baris email tidak menampilkan kotak; halaman dan permintaan Livewire tidak memuat nama atau email pembeli; alur klik (catatan wajib, dialog konfirmasi, status berubah, riwayat di kotak dan di tabel induk); HP 390 px tanpa luapan mendatar; instruktur dan peserta mendapat 403 tanpa tombol; tamu dialihkan. Tangkapan layar: `docs/paket-e/bukti-l8-email/panel-admin-*.jpg` (tiga berkas); harness: `docs/paket-e/harness-l8/siapkan-panel-admin.php` dan `panel-admin.cjs`.
+**Bukti Chromium** (Chromium 158 / Playwright 1.63, server uji port 8282 dengan database sementara, 43 asersi lulus): kotak dan tombol tampil hanya di baris yang sah (terkirim, gagal) dan kotak tanpa tombol di baris dilewati; baris tanpa baris email tidak menampilkan kotak; halaman dan permintaan Livewire tidak memuat nama atau email pembeli; alur klik (catatan wajib, dialog konfirmasi, status berubah, riwayat di kotak dan di tabel induk); HP 390 px tanpa luapan mendatar; instruktur dan peserta mendapat 403 tanpa tombol; tamu dialihkan. Tangkapan layar: `docs/paket-e/bukti-l8-email/panel-admin-*.jpg` (tiga berkas); harness: `docs/paket-e/harness-l8/siapkan-panel-admin.php` dan `panel-admin.cjs`. Diulang pada kode akhir (server uji dan DB sementara sendiri): 43 asersi lulus, tangkapan layar sama selain waktu. Catatan: harness ini kini wajib memakai `MAIL_MAILER=smtp` (dengan `log` atau `array` jalur dianggap belum siap dan tombol tidak tampil, bagian 3); petunjuk di README harness sudah diperbaiki.
 
 ## 7. Privasi dan keamanan
 
@@ -180,7 +180,28 @@ Checklist aktivasi (urut; pemilik menyalakan sakelar sesudah uji staging lulus):
 
 **Rollback / mematikan cepat**: `FMS_RECEIPT_EMAIL_ENABLED=false` lalu `config:clear`. Pada eksekusi cron berikutnya baris yang masih berjalan dikuras sekali ke dua email lama (tanpa jaringan). Pelunasan, checkout, dan akses kelas tidak terpengaruh. Menghapus entri cron saja tidak cukup (baris berjalan menunggu tanpa email). Tabel dan baris yang sudah ada tidak perlu dihapus; `php artisan migrate:rollback --step=1` hanya bila migrasinya dibatalkan seluruhnya (membuang jejak email).
 
-## 10. Skrip uji staging (kriteria terima, disaksikan Administrator)
+## 10. Bukti perilaku lokal dan skrip uji staging
+
+### Bukti perilaku lokal (sudah dijalankan; bukan pengganti uji staging)
+
+`bash docs/paket-e/harness-l8/e2e-alur.sh <nama-db>` (README di folder itu) menjalankan alur penuh pada DB lokal sementara: webhook Midtrans bertanda tangan sah lewat kernel HTTP sungguhan, pelunasan, outbox, kedua perintah cron sebagai proses artisan terpisah, `FmsClient` (FMS1-HMAC) ke FMS tiruan lokal yang memeriksa tanda tangan dengan implementasinya sendiri, dan email lewat transport SMTP sungguhan ke penangkap lokal. Hasil pada kode akhir: **91 asersi lulus, 0 gagal** di MariaDB 10.11.14 dan di MySQL 8.0.46 (sekitar 8 detik per jalan); keluarannya di `docs/paket-e/bukti-l8-email/e2e-keluaran.txt`. Cakupan terhadap "Uji wajib" instruksi:
+
+| Uji wajib instruksi | Bukti e2e lokal | Tes otomatis (PHPUnit) |
+|---|---|---|
+| Lunas biasa: satu email L-8 dengan PDF, dua email lama tidak terkirim, notifikasi dalam aplikasi tetap | S1: satu email dengan lampiran `%PDF-` yang byte-nya sama dengan yang dilayani FMS (`pdfinfo` membukanya), nol email lama, dua notifikasi | `FmsReceiptEmailEndToEndTest::test_pembelian_lunas_biasa_...` |
+| Webhook dua kali: tetap satu email | S1: jawaban kedua `already_paid`, satu baris, satu email | `FmsReceiptEmailCheckoutTest::test_webhook_midtrans_dua_kali_...` |
+| FMS mati 20 menit: konfirmasi tanpa lampiran di menit ke-15, kwitansi menyusul | S3 (POST dan GET 503): email tanpa lampiran saat tenggat terlewati, akses tidak tertunda, kwitansi susulan setelah FMS pulih | `FmsReceiptEmailCommandTest::test_fms_mati_20_menit_...` |
+| FMS 404 untuk PDF: tetap `menunggu` dengan backoff, tanpa email ganda | S2: menit ke-14 tanpa email, menit ke-16 satu konfirmasi, lalu satu susulan; FMS tiruan mencatat 404, 404, 404, 200 | `FmsReceiptEmailCommandTest::test_pdf_404_...` |
+| PDF rusak, lebih dari 2 MB, atau nomor tidak cocok | tidak di e2e (FMS tiruan melayani PDF sah) | `FmsReceiptPdfVerifierTest`, `FmsReceiptEmailCommandTest::test_pdf_rusak_...`, `probe-batas-unduhan.php` |
+| Di atas Rp 5.000.000, pelunasan manual, tanpa kode produk, Rp 0 | S4 hanya kasus di atas Rp 5.000.000: dua email lama, baris `dilewati` | `FmsReceiptEmailCheckoutTest::test_tidak_layak_...` (empat kasus) |
+| Pindah `perlu_ditinjau` setelah lunas | tidak di e2e | `FmsReceiptEmailFallbackTest` |
+| Enrollment Web utama | tidak di e2e | `FmsReceiptEmailCheckoutTest::test_enroll_web_utama_...` |
+| Sakelar mati: perilaku sama persis | S6: dua email lama, tanpa baris, cron tidak menambah GET PDF | `FmsReceiptEmailOffTest` |
+| Kirim ulang dari admin | Chromium `panel-admin.cjs`: 43 asersi lulus pada kode akhir (bagian 6) | `FmsReceiptEmailAdminTest` |
+
+Dua cara membaca bukti ini dengan jujur: (1) FMS dan Midtrans-nya tiruan dan jam disimulasikan dengan menggeser `created_at` dan `next_attempt_at` lewat SQL (rincian dan batas di README harness); (2) satu proses kalah kunci cache pada S5, jadi balapan klaim baris tidak terlihat di sana (dikunci `FmsReceiptEmailConcurrencyTest`).
+
+### Skrip uji staging (kriteria terima)
 
 Seluruhnya **belum terverifikasi di lingkungan pengembangan** (tidak ada FMS staging, Midtrans sandbox, atau SMTP di sini).
 
@@ -218,6 +239,64 @@ Pilihan bawaan konservatif sudah dipakai supaya pekerjaan tidak berhenti; yang b
 
 Usul yang **tidak dikerjakan** (bawaan): U-B2 kartu/kolom "Email kwitansi" di daftar Outbox; U-B3 sapuan penjaring transaksi layak tanpa baris (jendela milidetik, setara jalur lama); U-B4 pemeriksaan `%%EOF` pada PDF (berisiko menolak PDF FMS sah); U-B5 tautan unduh kwitansi FMS di halaman sukses atau dasbor; U-B6 kirim ulang dari baris `dilewati` yang outbox-nya akhirnya `terkirim`; U-B7 pangkas baris lama (tanpa data pribadi, satu baris per penjualan); U-B8 spanduk di halaman Outbox bila ada baris `menunggu` lebih dari 20 menit.
 
+### Keputusan teknis (D-B) dan celah instruksi lain (G-B)
+
+Tidak perlu persetujuan terpisah, tetapi dicatat supaya pemilik dapat menolaknya lewat PR. Semua memakai pilihan paling konservatif.
+
+| Kode | Keputusan teknis (D-B) |
+|---|---|
+| D-B1 | Satu predikat kelayakan (`FmsReceiptEmailEligibility`); kelayakan awal dibaca dari baris outbox target kwitansi (`menunggu` atau `terkirim`, tanpa `alasan_kode`) |
+| D-B2 | Target kwitansi dan "go-live" diturunkan dari konfigurasi yang ada, tanpa kunci baru (G-B2) |
+| D-B3 | Titik sisip hanya dua metode privat notifikasi di `CheckoutService`; `applyGatewayStatus` dan kawan-kawannya tidak disentuh |
+| D-B4 | Skema: kolom wajib instruksi ditambah kolom bantu; tanpa kunci asing dan tanpa `user_id` |
+| D-B5 | Semua transisi otomatis hanya di perintah cron (polling); tidak ada hook pada outbox |
+| D-B6 | Backoff 1 menit, 5 menit, 30 menit, 2 jam, 12 jam lalu `gagal`; dijepit ke tenggat 15 menit; `attempts` per fase |
+| D-B7 | Kirim: tandai dulu, kirim sinkron, kembalikan penanda bila pasti belum diterima; paling banyak satu (diperketat tinjauan TSU-02) |
+| D-B8 | Klaim atomik `UPDATE` dengan sewa 180 detik ditambah kunci cache anti tumpang tindih (bukan `flock`) |
+| D-B9 | `FmsClient::receiptPdf()` mengembalikan hasil terklasifikasi; verifikasi PDF di kelas murni terpisah; batas ukuran sebelum decode |
+| D-B10 | Dua Mailable tanpa antrean; satu email untuk bundel; pembangun data milik backend |
+| D-B11 | Email lama pengganti: sekali, dipicu perintah (bukan observer), hanya kanal email |
+| D-B12 | "Kirim ulang email" = komponen anak, layanan terpisah, dan aksi riwayat di luar `AKSI` |
+| D-B13 | Baris `gagal` dan `KIRIM_TIDAK_PASTI` ikut email ringkasan finance (argumen konstruktor baru berbawaan) |
+| D-B14 | Sakelar atau sync mati = perintah menguras baris berjalan ke jalur lama tanpa jaringan |
+| D-B15 | Entri cron di sel tabel 13d sebelum bagian 14, tanpa `flock`; tes dokumen baru (G-B12) |
+| D-B16 | Log dan `last_error` hanya kode dari daftar tertutup |
+| D-B17 | Tenggat 15 menit dari `created_at` baris L-8; waktu disimpan UTC, tampil WIB |
+| D-B18 | Tes lama tidak diubah; semua mitigasi lewat penempatan kode (satu pengecualian terukur: TSU-01) |
+| D-B19 | FMS tiruan lewat trait tes baru yang memakai `$fmsResponder` yang sudah ada |
+| D-B20 | Sakelar dibaca dari `config('services.fms_receipt_email.enabled')`; migrasi tanpa "fms" di nama berkas (G-B13) |
+
+| Kode | Celah instruksi | Pilihan bawaan |
+|---|---|---|
+| G-B1 | Seri nomor: kontrak LMS v1.1 `KW-LMS-...`, kontrak FMS v2 `LMS-...` | Nomor dipakai apa adanya; LMS hanya membandingkan teks nomor PDF dengan `fms_outbox.receipt_number`, tanpa memvalidasi pola. Tes memakai kedua seri |
+| G-B3 | Enrollment manual admin dan pelunasan manual | Pendaftaran manual tidak berubah; pelunasan manual = `perlu_ditinjau MANUAL_PAYMENT`, baris `dilewati`, email lama |
+| G-B4 | Kursus gratis dan Rp 0 | Tidak layak (`NOMINAL_NOL`); `handleFreeEnrollment` tidak berubah; promo Rp 0 mendapat baris `dilewati` |
+| G-B5 | Kupon dan promo | Tidak memengaruhi kelayakan; nominal email = `fms_outbox.gross_amount` (rupiah bulat yang ditagih, sama dengan PDF) |
+| G-B9, G-B10 | Notifikasi dalam aplikasi untuk transaksi layak | Tetap dibuat (hanya kanal email dua notifikasi lama yang dilewati; isi dalam aplikasi tidak berubah) |
+| G-B11 | Unduhan "Bukti Pembayaran" LMS (`PaymentReceiptController`) tidak disebut instruksi | Dipertahankan (instruksi hanya menghentikan EMAIL Bukti Pembayaran) |
+| G-B15 | Tombol di halaman rincian vs tiga tes lama yang mengunci metode publik komponen | Komponen anak (bagian 6) |
+| G-B16 | "15 menit setelah lunas": `paid_at` baru terisi sesudah notifikasi dan `settlement_time` Midtrans bisa lebih tua dari kedatangan webhook | Jangkar `fms_receipt_emails.created_at` (D-B17) |
+| G-B20 | Bentuk respons PDF (dibungkus `data` atau tidak, nilai `documentType`, `fileName`) belum terverifikasi | Dua bentuk diterima; `documentType` tidak diverifikasi; `fileName` dari FMS tidak dipakai. **unverified** |
+| G-B22 | Email ganda pada SMTP ambigu (putus sesudah data dikirim) | **Diganti oleh TSU-02** (tabel di bawah): tidak dicoba ulang, ditandai `KIRIM_TIDAK_PASTI`. Pilihan awal "dicoba lagi sampai enam kali" dibuang karena terukur menghasilkan salinan ganda |
+| G-B23 | Kuota email per jam hosting cPanel tidak diketahui | `--limit=10` per menit; satu email per penjualan layak (sebelumnya dua). **unverified** |
+| G-B24 | Instruksi menyebut templat Markdown, pemilik meminta tampilan "keren" | HTML tabel kustom, nama templat `emails.fms.pendaftaran-terkonfirmasi` dipertahankan (dokumen sisi email, D-E2 dan G-E5) |
+| G-B25 | Akun pembeli dinonaktifkan sesudah membayar | Tetap dikirimi kwitansi (dokumen bukti bayar) |
+
+### Temuan tinjauan (TSU) dan penyelesaiannya
+
+| Kode | Temuan | Status |
+|---|---|---|
+| TSU-01 | Satu tes lama gagal karena layout bermerek menjadi dokumen HTML ke-17 | **Terbuka**: keputusan pemilik (bagian 11 di atas; terukur ulang pada komit terakhir: masih 1 gagal) |
+| TSU-02 | Galat SMTP sesudah isi pesan terkirim dulu dicoba ulang dan menggandakan email | Diperbaiki (`KIRIM_TIDAK_PASTI`); harga yang diterima: email yang benar-benar hilang tidak otomatis diulang |
+| TSU-03 | Respons raksasa dari FMS menghabiskan `memory_limit` dan mematikan proses cron | Diperbaiki (batas unduhan sebelum masuk memori); `docs/paket-e/bukti-l8-email/batas-unduhan.txt` |
+| TSU-04 | Mailer bawaan `log` menulis PDF dan alamat pembeli ke log | Diperbaiki (`MAILER_TIDAK_NYATA`: log, array, dan gabungannya ditolak) |
+| TSU-05 | Percobaan PDF yang gagal ikut menentukan jeda gagal-kirim email | Diperbaiki (hitungan email mulai dari satu sesudah fase PDF) |
+| TSU-06 | Sink bawaan `php://temp` menulis berkas sementara untuk badan di atas 2 MiB | Diperbaiki (sink `php://memory`; 3 berkas sementara menjadi 0, terukur dengan `strace`) |
+| TSU-07 | Endpoint PDF yang lambat menahan tiap baris 20 detik, pembeli ke-N menunggu jauh sesudah menit ke-15 | Diperbaiki (satu timeout menandai sisa baris lewat tenggat) |
+| TSU-08 | "Kirim ulang email" sesudah `KIRIM_TIDAK_PASTI` pada email gabungan hanya mengirim kwitansi | Keputusan pemilik (tabel di atas) |
+| TSU-09 | Hash penjaga `CheckoutService` perlu dibangun ulang bila `main` bergerak | Catatan di bagian 7 |
+| TSU-10 | Panel admin dan ringkasan finance menyentuh tabel baru saat sakelar mati | Diperbaiki (nol kueri saat mati) |
+
 ## 12. Yang belum terverifikasi (unverified)
 
 - Klien email nyata (Gmail, Outlook, Apple Mail), SPF/DKIM/DMARC, dan SMTP produksi (termasuk kuota per jam di cPanel, dan apakah Exim cPanel memutus atau menolak sesudah data dengan galat yang dibaca tepat oleh klasifikasi `KIRIM_TIDAK_PASTI`).
@@ -225,26 +304,43 @@ Usul yang **tidak dikerjakan** (bawaan): U-B2 kartu/kolom "Email kwitansi" di da
 - Midtrans nyata (webhook sandbox dan produksi) dan PHP 8.2 nyata: sandbox hanya PHP 8.3.6; kode tidak memakai fitur 8.3 (diperiksa dengan `grep`) tetapi tidak dijalankan di 8.2.
 - Kinerja kueri kandidat pada data besar (jumlah baris aktif kecil: hanya penjualan yang belum selesai).
 - Host cPanel produksi: versi basis data, `ea-php82`, dan jalur cron tidak dapat diperiksa dari sandbox.
+- Bukti `e2e-alur.sh` memakai FMS tiruan, jawaban API status Midtrans yang dipalsukan, penangkap SMTP lokal, dan jam yang disimulasikan lewat SQL (bagian 10): ia membuktikan kode LMS bekerja bersama, bukan perilaku FMS, Midtrans, atau SMTP produksi.
 
 ## 13. Berkas dan tes
 
-Baru: `app/Models/FmsReceiptEmail.php`; `app/Services/Fms/{FmsReceiptEmailSchema, FmsReceiptEmailEligibility, EligibilityDecision, FmsReceiptEmailPlanner, FmsReceiptEmailSender, FmsReceiptEmailReport, FmsReceiptEmailBackoff, FmsReceiptEmailCodes, FmsReceiptEmailLegacyFallback, FmsReceiptEmailActions, FmsReceiptPdfResult, FmsReceiptPdfVerifier, VerifiedReceiptPdf, KonfirmasiPendaftaran, KonfirmasiPendaftaranBuilder, FmsReceiptEmailDataException}.php`; `app/Console/Commands/SendFmsReceiptEmail.php`; `app/Mail/{PendaftaranTerkonfirmasiMail, KwitansiSusulanMail}.php`; `app/Livewire/Admin/FmsReceiptEmailPanel.php` dan view; templat `resources/views/emails/fms/*`; migrasi `2026_12_31_100000_create_receipt_emails_table.php`.
+Baru: `app/Models/FmsReceiptEmail.php`; `app/Services/Fms/{FmsReceiptEmailSchema, FmsReceiptEmailEligibility, EligibilityDecision, FmsReceiptEmailPlanner, FmsReceiptEmailSender, FmsReceiptEmailReport, FmsReceiptEmailBackoff, FmsReceiptEmailCodes, FmsReceiptEmailLegacyFallback, FmsReceiptEmailActions, FmsReceiptPdfResult, FmsReceiptPdfVerifier, VerifiedReceiptPdf, FmsDownloadLimit, FmsDownloadLimitFilter, KonfirmasiPendaftaran, KonfirmasiPendaftaranBuilder, FmsReceiptEmailDataException}.php`; `app/Support/EmailBrand.php` dan `config/email_brand.php` (sisi email); `app/Console/Commands/SendFmsReceiptEmail.php`; `app/Mail/{PendaftaranTerkonfirmasiMail, KwitansiSusulanMail}.php`; `app/Livewire/Admin/FmsReceiptEmailPanel.php` dan view; templat `resources/views/emails/fms/*`; migrasi `2026_12_31_100000_create_receipt_emails_table.php`.
 
 Diubah (seminimal mungkin): `app/Services/CheckoutService.php` (dua metode privat notifikasi dan satu properti), dua notifikasi (`$kanal`, `hanyaKanal`, `via`), `FmsClient` (`receiptPdf`), `FmsConfig` (`receiptEmailEnabled`), `config/services.php`, `.env.example`, `FmsTindakanAdmin` (dua konstanta di luar `AKSI`), `fms-outbox-detail.blade.php` (sematkan panel, label riwayat), `FmsReviewNotifier`, `FmsNotifyReport`, `FmsReviewSummaryMail`, view ringkasan finance, `NotifyFmsReview`, `docs/ops/CRON-CPANEL.md` (hanya bagian baru 13d).
 
 Tidak disentuh (diff 0 byte terhadap dasar `9ad934c`): `Transaction`, `TransactionCode`, `TransactionFmsObserver`, `FmsOutboxWriter`, `FmsOutboxSender`, `FmsOutboxActions`, `FmsOutboxTransitions`, `FmsOutbox`, `config/fms.php`, `Kewenangan`, `Policies`, `routes`, `GuestAccountService`, `QueuedResetPassword`, `PaymentReceiptController`, `emails/layout/base.blade.php`, `emails/components/`, `resources/views/vendor`, `composer.*`, `phpunit.xml`, `.github`.
 
-Tes baru (semua di `tests/Feature/Fms/`, lulus di MariaDB 10.11 dan MySQL 8.0):
+Tes baru (semua di `tests/Feature/Fms/`; **709 tes** pada komit terakhir, dihitung dengan menjalankan semua berkas baru di MariaDB 10.11.14: 0 gagal; hasil suite penuh di MariaDB dan MySQL 8 dilaporkan di deskripsi PR):
 
-| Kelompok | Berkas |
+| Kelompok | Berkas (jumlah tes) |
 |---|---|
-| Skema dan kelayakan | `FmsReceiptEmailMigrationTest`, `FmsReceiptEmailEligibilityTest`, `FmsReceiptEmailKanalNotifikasiTest` |
-| Klien dan PDF | `FmsReceiptPdfClientTest`, `FmsReceiptPdfVerifierTest` |
-| Perintah, jadwal, dan keamanan kirim | `KonfirmasiPendaftaranBuilderTest`, `FmsReceiptEmailBackoffTest`, `FmsReceiptEmailCommandTest`, `FmsReceiptEmailConcurrencyTest`, `FmsReceiptEmailFallbackTest`, `FmsReceiptEmailPrivacyTest` |
+| Skema dan kelayakan | `FmsReceiptEmailMigrationTest` (13), `FmsReceiptEmailEligibilityTest` (62), `FmsReceiptEmailKanalNotifikasiTest` (10), `FmsReceiptEmailMailerNyataTest` (19) |
+| Klien dan PDF | `FmsReceiptPdfClientTest` (46), `FmsReceiptPdfVerifierTest` (35), `FmsReceiptPdfUnduhanTest` (18) |
+| Perintah, jadwal, dan keamanan kirim | `KonfirmasiPendaftaranBuilderTest` (12), `FmsReceiptEmailBackoffTest` (10), `FmsReceiptEmailCommandTest` (75), `FmsReceiptEmailConcurrencyTest` (19), `FmsReceiptEmailFallbackTest` (19), `FmsReceiptEmailPrivacyTest` (12), `FmsReceiptEmailKirimTidakPastiTest` (22), `FmsReceiptEmailFaseKirimDanTimeoutTest` (8) |
 | Saat lunas dan end-to-end | `FmsReceiptEmailCheckoutTest` (23), `FmsReceiptEmailOffTest` (8), `FmsReceiptEmailEndToEndTest` (13) |
-| Admin, finance, dan privasi | `FmsReceiptEmailAdminTest` (32), `FmsReceiptEmailFinanceSummaryTest` (17), `FmsReceiptEmailPrivasiLunasDanAdminTest` (4) |
+| Admin, finance, dan privasi | `FmsReceiptEmailAdminTest` (32), `FmsReceiptEmailFinanceSummaryTest` (17), `FmsReceiptEmailPrivasiLunasDanAdminTest` (4), `FmsReceiptEmailPanelSakelarMatiTest` (3) |
+| Tes pembunuh mutan | `FmsReceiptEmailMutasiTest` (26), `FmsReceiptEmailMutasiPanelTest` (12) |
 | Dokumen | `FmsReceiptEmailCronDocsTest` (11) |
-| Email (tampilan dan teks) | delapan berkas `EmailL8*Test` (lihat dokumen sisi email) |
+| Email (tampilan dan teks) | sembilan berkas `EmailL8*Test` (180 tes; lihat dokumen sisi email) |
+
+Jumlah per kelompok backend: 104 + 99 + 177 + 44 + 56 + 38 + 11 = 529; ditambah 180 sisi email = 709. Suite penuh = 7.500 (dasar) + 709, bila tidak ada tes lain yang bertambah di `main`.
+
+Tes lama yang berisiko dan **tidak diubah** (terukur pada tahap rancangan; mitigasinya lewat penempatan kode, bukan mengubah tes):
+
+| Tes lama | Mengunci | Mitigasi |
+|---|---|---|
+| `FmsCronFlockDocsTest`, `FmsFollowUpDocsTest`, `DokumenCronRekonsiliasiTest` | tepat tiga baris cron `artisan fms:` dan isi bagian 14 | entri cron di sel tabel bagian 13d (blok kode menggagalkan 7 tes; sel tabel: 89 hijau), G-B12 |
+| `FmsOutboxActionsPageTest`, `FmsCloseWarningTest`, `FmsAuthHoldPageTest` | daftar metode dan properti publik `FmsOutboxDetail` | komponen anak `FmsReceiptEmailPanel` (satu metode publik baru menggagalkan 3 tes) |
+| `FmsAutoReleaseTrailTest` | `FmsTindakanAdmin::AKSI` tepat empat | `kirim_ulang_email` konstanta terpisah di luar `AKSI` |
+| `FmsL7cDocsTest` | himpunan kunci `env('FMS_*')` di `config/fms.php` dan daftar migrasi `*fms*` | kunci di `config/services.php`, berkas migrasi tanpa "fms", G-B13 |
+| `HapusAkunAmanTest` | semua kolom `user_id` dan kunci asing ke `users` | tabel tanpa `user_id` dan tanpa kunci asing |
+| `PesertaTanpaAksesAdminTest` | memuat tiap komponen admin dengan parameter `mount` yang dikenal | parameter komponen anak bernama `outbox`, `render()` aman tanpa baris |
+| `TeksMasaAksesPenjagaTest` | kata klaim masa akses dan tautan `checkout.show` | tidak dipakai di berkas baru (dijaga lint dan tes dokumen) |
+| `RapiRapiLangDokumenTest` | tepat 16 dokumen HTML di `resources/views` | **tidak teratasi tanpa mengubah tes**: TSU-01, keputusan pemilik |
 
 Pembantu tes: `Concerns/FakesFmsReceiptPdf` (FMS tiruan: POST dan GET PDF dengan skenario gagal, transport email uji), `Concerns/MembuatBarisEmailKwitansi`, `Concerns/MengamatiEmailPembeli` (email nyata sampai ke transport uji, pipeline notifikasi sungguhan). Tes lama **tidak diubah** (`git diff --name-status 9ad934c...HEAD -- tests` hanya berstatus `A`).
 
