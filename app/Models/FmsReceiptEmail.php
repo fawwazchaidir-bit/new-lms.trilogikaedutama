@@ -105,6 +105,30 @@ class FmsReceiptEmail extends Model
         });
     }
 
+    /**
+     * Baris aktif yang penanda kirimnya terisi tetapi statusnya belum maju (kebalikan scopeBelumDikirim): proses mati di antara penanda
+     * dan hasil kirim. Perintah memajukan statusnya TANPA kirim ulang (kode KIRIM_TIDAK_PASTI).
+     */
+    public function scopeTerputus(Builder $query): Builder
+    {
+        $status = $query->qualifyColumn('status');
+        $konfirmasi = $query->qualifyColumn('confirmation_sent_at');
+        $kwitansi = $query->qualifyColumn('receipt_sent_at');
+
+        return $query->where(function (Builder $q) use ($status, $konfirmasi, $kwitansi) {
+            $q->where(fn (Builder $a) => $a->where($status, self::STATUS_PENDING)->whereNotNull($konfirmasi))
+                ->orWhere(fn (Builder $b) => $b->where($status, self::STATUS_CONFIRMED)->whereNotNull($kwitansi));
+        });
+    }
+
+    /** Baris yang sewa klaimnya kosong atau sudah lewat pada $now. */
+    public function scopeSewaBebas(Builder $query, \DateTimeInterface $now): Builder
+    {
+        $kolom = $query->qualifyColumn('locked_until');
+
+        return $query->where(fn (Builder $q) => $q->whereNull($kolom)->orWhere($kolom, '<', $now));
+    }
+
     /** Baris aktif yang penanda kirimnya terisi tetapi statusnya belum maju (kebalikan scopeBelumDikirim): proses mati di tengah. */
     public function isInterrupted(): bool
     {

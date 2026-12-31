@@ -17,6 +17,6 @@ final class FmsReceiptEmailSchema
 
     public static function ready(): bool
     {
-        return Schema::hasTable(self::TABLE) && FmsOutboxWriter::tableExists();
+        return Schema::hasTable(self::TABLE) && Schema::hasTable('fms_outbox');
     }
 }
