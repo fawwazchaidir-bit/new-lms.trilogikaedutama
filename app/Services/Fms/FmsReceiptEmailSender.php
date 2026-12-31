@@ -81,6 +81,9 @@ final class FmsReceiptEmailSender
 
     private const MODE_FOLLOW_UP = 'susulan';
 
+    /** Pengambilan PDF sudah habis waktu pada eksekusi ini: baris lain yang lewat tenggat tidak menunggu 20 detik lagi (diatur ulang tiap run). */
+    private bool $pdfTimedOut = false;
+
     public function __construct(
         private readonly FmsReceiptEmailLegacyFallback $fallback,
         private readonly KonfirmasiPendaftaranBuilder $builder,
@@ -97,6 +100,7 @@ final class FmsReceiptEmailSender
     {
         $report = new FmsReceiptEmailReport;
         $report->dryRun = $dryRun;
+        $this->pdfTimedOut = false;
 
         if (! FmsReceiptEmailSchema::ready()) {
             $report->tableMissing = true;
@@ -363,6 +367,15 @@ final class FmsReceiptEmailSender
         }
 
         if ($verdict === FmsReceiptEmailEligibility::VERDICT_PROCEED) {
+            // Endpoint PDF sudah habis waktu pada eksekusi ini dan tenggat baris ini terlewati: pembeli tidak menunggu 20 detik per baris
+            // lagi (eksekusi macet di endpoint lambat hanya mengirim sekitar tiga email per menit). Konfirmasi keluar tanpa lampiran dan
+            // kwitansi menyusul sebagai email terpisah, sama seperti tenggat yang terlewati biasa.
+            if ($pastDeadline && $this->pdfTimedOut) {
+                $this->deliver($row, $lease, self::MODE_CONFIRMATION, $transaction, $sale, null, FmsReceiptEmailCodes::FMS_TIMEOUT, $report, $deadline);
+
+                return false;
+            }
+
             [$pdf, $code, $transport] = $this->fetchPdf($target, $row, $sale);
 
             if ($pdf !== null) {
@@ -431,6 +444,8 @@ final class FmsReceiptEmailSender
         $result = $client->receiptPdf((int) $row->transaction_id);
 
         if (! $result->isOk()) {
+            $this->pdfTimedOut = $this->pdfTimedOut || $result->code === FmsReceiptEmailCodes::FMS_TIMEOUT;
+
             return [null, $result->code ?? FmsReceiptEmailCodes::FMS_CLIENT_ERROR, $result->isTransportProblem()];
         }
 
@@ -447,6 +462,10 @@ final class FmsReceiptEmailSender
      */
     private function deliver(FmsReceiptEmail $row, CarbonInterface $lease, string $mode, Transaction $transaction, FmsOutbox $sale, ?VerifiedReceiptPdf $pdf, ?string $note, FmsReceiptEmailReport $report, ?CarbonInterface $deadline): void
     {
+        // Gagal kirim PERTAMA sesudah fase PDF: hitungan percobaan email mulai dari satu, bukan mewarisi percobaan PDF (satu gangguan SMTP
+        // sesaat tepat di tenggat tidak boleh membuat pembeli menunggu 2 jam). Kode galat terakhir menandai fase: kode email = sudah di fase kirim.
+        $restart = ! in_array($row->last_error, [FmsReceiptEmailCodes::MAIL_TRANSPORT, FmsReceiptEmailCodes::MAIL_ERROR], true);
+
         try {
             $number = $mode === self::MODE_CONFIRMATION ? null : (string) $sale->receipt_number;
             $data = $this->builder->dariTransaksi($transaction, $sale, $number);
@@ -456,7 +475,7 @@ final class FmsReceiptEmailSender
 
             return;
         } catch (\Throwable) {
-            $this->failAttempt($row, $lease, FmsReceiptEmailCodes::MAIL_ERROR, $report);
+            $this->failAttempt($row, $lease, FmsReceiptEmailCodes::MAIL_ERROR, $report, [], null, $restart);
 
             return;
         }
@@ -496,7 +515,7 @@ final class FmsReceiptEmailSender
             // Pasti belum diterima: kembalikan penanda lalu jadwalkan ulang. Pesan galat SMTP bisa memuat alamat penerima: hanya
             // golongannya yang disimpan.
             $code = $e instanceof TransportExceptionInterface ? FmsReceiptEmailCodes::MAIL_TRANSPORT : FmsReceiptEmailCodes::MAIL_ERROR;
-            $this->failAttempt($row, $lease, $code, $report, array_fill_keys(array_keys($marks), null), $deadline);
+            $this->failAttempt($row, $lease, $code, $report, array_fill_keys(array_keys($marks), null), $deadline, $restart);
 
             return;
         }
@@ -552,12 +571,13 @@ final class FmsReceiptEmailSender
      * belum terkirim) atau, bila enam percobaan habis, jadikan baris gagal. Bersyarat sewa.
      *
      * @param  array<string, null>  $revert
+     * @param  bool  $restartAttempts  gagal kirim email pertama sesudah fase PDF: hitungan percobaan mulai dari satu (jeda 1 menit, bukan jeda percobaan PDF)
      */
-    private function failAttempt(FmsReceiptEmail $row, CarbonInterface $lease, string $code, FmsReceiptEmailReport $report, array $revert = [], ?CarbonInterface $deadline = null): void
+    private function failAttempt(FmsReceiptEmail $row, CarbonInterface $lease, string $code, FmsReceiptEmailReport $report, array $revert = [], ?CarbonInterface $deadline = null, bool $restartAttempts = false): void
     {
         $now = now();
         // $row dimuat SESUDAH klaim, jadi attempts sudah termasuk percobaan ini.
-        $attempts = (int) $row->attempts;
+        $attempts = $restartAttempts ? 1 : (int) $row->attempts;
         $next = FmsReceiptEmailBackoff::nextAttemptAt($attempts, $now, $deadline);
 
         if ($next === null) {
@@ -565,7 +585,7 @@ final class FmsReceiptEmailSender
             $report->failed++;
             Log::warning('fms.receipt_email_failed', ['id' => $row->getKey(), 'code' => $code, 'attempts' => $attempts]);
         } else {
-            $fields = $revert + ['last_error' => $code, 'locked_until' => null, 'next_attempt_at' => $next];
+            $fields = $revert + ($restartAttempts ? ['attempts' => 1] : []) + ['last_error' => $code, 'locked_until' => null, 'next_attempt_at' => $next];
             $report->retryScheduled++;
             // 404 = kwitansi belum terbit di FMS: keadaan normal beberapa menit pertama, tidak layak peringatan.
             Log::log($code === FmsReceiptEmailCodes::FMS_NOT_FOUND ? 'info' : 'warning', 'fms.receipt_email_failed', ['id' => $row->getKey(), 'code' => $code, 'attempts' => $attempts]);
