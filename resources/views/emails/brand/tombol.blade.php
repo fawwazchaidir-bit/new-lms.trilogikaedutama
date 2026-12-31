@@ -1,0 +1,19 @@
+{{-- Tombol ajakan bertindak "bulletproof". Parameter: $url (https absolut), $label.
+     Klien modern: <a> dengan padding (area ketuk 54 px tinggi, >= 44 px). Outlook desktop (mesin Word): VML roundrect. Tabel pembungkus
+     bergaya role=presentation. Warna dari config('email_brand.warna'). --}}
+@php($warna = config('email_brand.warna'))
+<table role="presentation" class="tbl-penuh" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:0 auto;">
+    <tr>
+        <td align="center" class="bg-tombol" bgcolor="{{ $warna['merek'] }}" style="border-radius:10px;background-color:{{ $warna['merek'] }};border-bottom:3px solid {{ $warna['merek_gelap'] }};">
+            <!--[if mso]>
+            <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ $url }}" style="height:54px;v-text-anchor:middle;width:260px;" arcsize="19%" strokecolor="{{ $warna['merek_gelap'] }}" strokeweight="2px" fillcolor="{{ $warna['merek'] }}">
+                <w:anchorlock/>
+                <center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:17px;font-weight:bold;">{{ $label }}</center>
+            </v:roundrect>
+            <![endif]-->
+            <!--[if !mso]><!-- -->
+            <a href="{{ $url }}" class="tombol-penuh" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;display:inline-block;min-width:172px;padding:16px 44px;font-size:17px;line-height:20px;font-weight:700;letter-spacing:0.01em;color:#FFFFFF;text-decoration:none;border-radius:10px;text-align:center;">{{ $label }}</a>
+            <!--<![endif]-->
+        </td>
+    </tr>
+</table>

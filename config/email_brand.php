@@ -12,7 +12,8 @@
  * Tidak memakai config('app.name'): di server nilainya bisa berupa nama bawaan kerangka, dan nama lembaga tidak boleh bergantung padanya.
  */
 return [
-    'nama' => env('EMAIL_BRAND_NAMA', 'Trilogika Edutama'),
+    // Nama lembaga wajib ada: nilai .env yang kosong jatuh ke bawaan (header, footer, alt logo, dan hak cipta memakainya).
+    'nama' => env('EMAIL_BRAND_NAMA') ?: 'Trilogika Edutama',
     'tagline' => env('EMAIL_BRAND_TAGLINE', 'Pembelajaran dan pengembangan kompetensi SDM'),
     'deskripsi' => env('EMAIL_BRAND_DESKRIPSI', 'Platform pembelajaran dan pengembangan kompetensi SDM berbasis kebutuhan industri.'),
 
