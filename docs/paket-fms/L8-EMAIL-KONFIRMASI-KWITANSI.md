@@ -233,7 +233,7 @@ Tes baru (semua di `tests/Feature/Fms/`, lulus di MariaDB 10.11 dan MySQL 8.0):
 | Klien dan PDF | `FmsReceiptPdfClientTest`, `FmsReceiptPdfVerifierTest` |
 | Perintah, jadwal, dan keamanan kirim | `KonfirmasiPendaftaranBuilderTest`, `FmsReceiptEmailBackoffTest`, `FmsReceiptEmailCommandTest`, `FmsReceiptEmailConcurrencyTest`, `FmsReceiptEmailFallbackTest`, `FmsReceiptEmailPrivacyTest` |
 | Saat lunas dan end-to-end | `FmsReceiptEmailCheckoutTest` (23), `FmsReceiptEmailOffTest` (8), `FmsReceiptEmailEndToEndTest` (13) |
-| Admin dan finance | `FmsReceiptEmailAdminTest` (32), `FmsReceiptEmailFinanceSummaryTest` (17) |
+| Admin, finance, dan privasi | `FmsReceiptEmailAdminTest` (32), `FmsReceiptEmailFinanceSummaryTest` (17), `FmsReceiptEmailPrivasiLunasDanAdminTest` (4) |
 | Dokumen | `FmsReceiptEmailCronDocsTest` (11) |
 | Email (tampilan dan teks) | delapan berkas `EmailL8*Test` (lihat dokumen sisi email) |
 
