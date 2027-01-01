@@ -1,6 +1,6 @@
 # Draf Kebijakan Privasi LMS Trilogika Edutama
 
-Status: **DRAF untuk disetujui pemilik** (disarankan dicek legal) · Disusun 1 Jan 2027
+Status: **DISETUJUI pemilik 1 Jan 2027** (teks final: `docs/KONTEN-KEBIJAKAN-PRIVASI-LMS.md`; keputusan [konfirmasi]: tanggal = tanggal rilis, retensi transaksi 10 tahun, nama penyedia tidak dicantumkan, usia 18+) (disarankan dicek legal) · Disusun 1 Jan 2027
 Kerangka: Kebijakan Privasi website utama (`web-trilogika-utama`, `resources/views/privacy-policy.blade.php`, pembaruan 26 Nov 2026), lalu disesuaikan dengan data yang **benar-benar** dikumpulkan LMS (diperiksa dari kode `main` @ `9ad934c`).
 
 Bagian bertanda **[konfirmasi]** perlu dicek pemilik/finance sebelum tayang.
