@@ -368,7 +368,7 @@ Diubah (seminimal mungkin): `app/Services/CheckoutService.php` (dua metode priva
 
 Tidak disentuh (diff 0 byte terhadap dasar `9ad934c`): `Transaction`, `TransactionCode`, `TransactionFmsObserver`, `FmsOutboxWriter`, `FmsOutboxSender`, `FmsOutboxActions`, `FmsOutboxTransitions`, `FmsOutbox`, `config/fms.php`, `Kewenangan`, `Policies`, `routes`, `GuestAccountService`, `QueuedResetPassword`, `PaymentReceiptController`, `emails/layout/base.blade.php`, `emails/components/`, `resources/views/vendor`, `composer.*`, `phpunit.xml`, `.github`.
 
-Tes baru (semua di `tests/Feature/Fms/`; **774 tes** pada komit penyusunan dokumen ini, dihitung dengan menjalankan semua berkas baru di MariaDB 10.11.14: 0 gagal, 0 dilewati; angka ini hanya hitungan berkas baru dan bergerak bila tes ditambah, sedangkan **angka suite penuh di MariaDB dan MySQL 8 tidak dikunci di dokumen: angka terukur ada di badan PR**):
+Tes baru (semua di `tests/Feature/Fms/`; **775 tes** pada komit penyusunan dokumen ini, dihitung dengan menjalankan semua berkas baru di MariaDB 10.11.14: 0 gagal, 0 dilewati; angka ini hanya hitungan berkas baru dan bergerak bila tes ditambah, sedangkan **angka suite penuh di MariaDB dan MySQL 8 tidak dikunci di dokumen: angka terukur ada di badan PR**):
 
 | Kelompok | Berkas (jumlah tes) |
 |---|---|
@@ -379,9 +379,9 @@ Tes baru (semua di `tests/Feature/Fms/`; **774 tes** pada komit penyusunan dokum
 | Admin, finance, dan privasi | `FmsReceiptEmailAdminTest` (32), `FmsReceiptEmailFinanceSummaryTest` (17), `FmsReceiptEmailPrivasiLunasDanAdminTest` (4), `FmsReceiptEmailPanelSakelarMatiTest` (3), `FmsReceiptEmailPanelLabelKirimTest` (4; label panel untuk kiriman gabungan, F6) |
 | Tes pembunuh mutan | `FmsReceiptEmailMutasiTest` (26), `FmsReceiptEmailMutasiPanelTest` (12) |
 | Dokumen | `FmsReceiptEmailCronDocsTest` (12), `FmsReceiptEmailPemeriksaanHarianTest` (6; menjalankan kueri pemeriksaan harian dari dokumen, bagian 9) |
-| Email (tampilan dan teks) | sepuluh berkas `EmailL8*Test` (234 tes; lihat dokumen sisi email) |
+| Email (tampilan dan teks) | sepuluh berkas `EmailL8*Test` (235 tes; lihat dokumen sisi email) |
 
-Jumlah per kelompok backend: 104 + 99 + 177 + 44 + 60 + 38 + 18 = 540; ditambah 234 sisi email = 774. Satu-satunya angka suite yang stabil adalah dasarnya: `9ad934c` = 7.500 tes lulus; hasil suite penuh sesudah paket ini dilaporkan di badan PR.
+Jumlah per kelompok backend: 104 + 99 + 177 + 44 + 60 + 38 + 18 = 540; ditambah 235 sisi email = 775. Satu-satunya angka suite yang stabil adalah dasarnya: `9ad934c` = 7.500 tes lulus; hasil suite penuh sesudah paket ini dilaporkan di badan PR.
 
 **Audit celah tes ronde 2 (F5 dan F7).** Dua mutan yang dilaporkan lolos pada tinjauan ronde 1 dicoba ulang pada kode akhir dengan mutasi tangan dan filter terarah, dan ternyata sudah terbunuh oleh tes yang ditambahkan pada tahap mutasi, jadi tidak ada tes baru yang diperlukan: **(F5)** penanda kirim bersyarat sewa (`if ($query->update($marks) !== 1)` di `FmsReceiptEmailSender::deliver()` diganti tidak memeriksa hasil) menggagalkan 5 tes di `FmsReceiptEmailMutasiTest` (`test_sewa_diambil_alih_antara_klaim_dan_penanda_membatalkan_kirim`, `test_gabungan_penanda_terisi_antara_klaim_dan_penanda_tidak_mengirim` dua varian, `test_konfirmasi_penanda_terisi_...`, `test_susulan_penanda_kwitansi_terisi_...`); **(F7)** cek sakelar di awal `FmsReceiptEmailPlanner::decide()` dihapus menggagalkan `test_sakelar_mati_pelunasan_dan_planner_tidak_menulis_log_l8_apa_pun` (sakelar mati menulis satu baris log `fms.receipt_email_not_ready` per pelunasan, yang bertentangan dengan "perilaku persis seperti sebelum paket ini"). Kedua berkas dipulihkan dengan `git checkout -- <berkas>` (tersalin identik dengan `cmp`) dan `FmsReceiptEmailMutasiTest` hijau lagi (26 tes).
 
