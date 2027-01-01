@@ -101,6 +101,38 @@ class MenuPesertaFooterBahasaIndonesiaTest extends TestCase
         $this->assertStringContainsString(route('about'), $html);
     }
 
+    public function test_judul_desktop_ruang_kelas_dan_tombol_selesai_kelas_berbahasa_indonesia(): void
+    {
+        $kelas = (string) file_get_contents(resource_path('views/layouts/classroom.blade.php'));
+        $this->assertStringContainsString("@yield('title', 'Ruang Kelas')", $kelas);
+        $this->assertStringContainsString("@yield('judul-kelas', 'Ruang Kelas')", $kelas);
+        $this->assertStringNotContainsString("'Classroom'", $kelas);
+
+        $selesai = (string) file_get_contents(resource_path('views/livewire/course/completion.blade.php'));
+        $this->assertMatchesRegularExpression('/\n\s*Ke Dasbor\s*\n/u', $selesai);
+        $this->assertDoesNotMatchRegularExpression('/\n\s*Ke Dashboard\s*\n/u', $selesai);
+    }
+
+    public function test_profil_menampilkan_bulan_bergabung_berbahasa_indonesia(): void
+    {
+        $pengguna = $this->makeUser('student');
+        $pengguna->forceFill(['created_at' => '2026-08-05 10:00:00'])->save();
+
+        $teks = (string) preg_replace('/\s+/u', ' ', strip_tags($this->actingAs($pengguna)->get(route('profile.edit'))->assertOk()->getContent()));
+
+        $this->assertStringContainsString('Bergabung sejak 05 Agt 2026', $teks);
+        $this->assertStringNotContainsString('05 Aug 2026', $teks);
+        $this->assertStringContainsString('PT Contoh', (string) file_get_contents(resource_path('views/profile/edit.blade.php')));
+    }
+
+    public function test_dasbor_peserta_tanpa_program_memakai_kata_indonesia(): void
+    {
+        $teks = (string) preg_replace('/\s+/u', ' ', strip_tags($this->actingAs($this->makeUser('student'))->get(route('dashboard'))->assertOk()->getContent()));
+
+        $this->assertStringContainsString('Setelah mendaftar, progres belajarmu akan langsung muncul di dasbor ini.', $teks);
+        $this->assertStringNotContainsString('Setelah enroll', $teks);
+    }
+
     public function test_pemutar_pelajaran_dan_menu_admin_sengaja_tidak_diubah(): void
     {
         // Label bar navigasi pelajaran dikunci tes tata letak HP (L-16a); menu admin di luar permintaan.

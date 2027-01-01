@@ -374,11 +374,13 @@ async function kelompokA(browser) {
     {
         for (const [nama, url, peran] of [['peserta', '/dashboard', 'student'], ['admin', '/admin/dashboard', 'admin']]) {
             const { ctx, page } = await buka(browser, url, { w: 1440, h: 900, peran });
-            const href = await page.evaluate(() => { const a = [...document.querySelectorAll('header a')].find((x) => x.innerText.trim() === 'About'); return a ? a.getAttribute('href') : null; });
-            check(`A7 navbar ${nama}: About menuju /about (bukan #)`, href === BASE + '/about' || href === '/about', href);
-            await page.click('header a:text-is("About")');
+            // Navbar peserta berlabel "Tentang Kami" sejak paket bahasa peserta; navbar admin tetap "About".
+            const label = peran === 'student' ? 'Tentang Kami' : 'About';
+            const href = await page.evaluate((lb) => { const a = [...document.querySelectorAll('header a')].find((x) => x.innerText.trim() === lb); return a ? a.getAttribute('href') : null; }, label);
+            check(`A7 navbar ${nama}: ${label} menuju /about (bukan #)`, href === BASE + '/about' || href === '/about', href);
+            await page.click(`header a:text-is("${label}")`);
             await page.waitForLoadState('load');
-            check(`A7 navbar ${nama}: mengklik About membuka halaman Tentang`, new URL(page.url()).pathname === '/about', page.url());
+            check(`A7 navbar ${nama}: mengklik ${label} membuka halaman Tentang`, new URL(page.url()).pathname === '/about', page.url());
             await ctx.close();
         }
     }

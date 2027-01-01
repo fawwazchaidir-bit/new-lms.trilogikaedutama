@@ -36,14 +36,14 @@
                             d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                     </svg>
                 </a>
-                {{-- L-16a: di bawah lg judul pelajaran (dan modul/kursus) dari komponen kelas; dari lg ke atas h1 "Classroom" seperti semula. --}}
+                {{-- L-16a: di bawah lg judul pelajaran (dan modul/kursus) dari komponen kelas; dari lg ke atas h1 "Ruang Kelas". --}}
                 <div class="min-w-0 flex-1 lg:hidden">
-                    <h1 class="truncate text-[15px] font-bold leading-tight text-gray-900 dark:text-white">@yield('judul-kelas', 'Classroom')</h1>
+                    <h1 class="truncate text-[15px] font-bold leading-tight text-gray-900 dark:text-white">@yield('judul-kelas', 'Ruang Kelas')</h1>
                     @if(trim($__env->yieldContent('subjudul-kelas')) !== '')
                         <p class="truncate text-xs leading-tight text-gray-500 dark:text-gray-400">@yield('subjudul-kelas')</p>
                     @endif
                 </div>
-                <h1 class="font-bold text-lg hidden lg:block truncate max-w-md">@yield('title', 'Classroom')</h1>
+                <h1 class="font-bold text-lg hidden lg:block truncate max-w-md">@yield('title', 'Ruang Kelas')</h1>
             </div>
 
             <div class="flex items-center gap-2 flex-shrink-0 lg:gap-3">

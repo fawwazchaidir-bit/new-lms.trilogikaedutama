@@ -136,7 +136,7 @@
                         
                         <div>
                             <label class="block text-sm font-medium text-slate-blue dark:text-white/70 mb-1">Perusahaan</label>
-                            <input type="text" name="company" value="{{ old('company', $user->company) }}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:text-white" placeholder="PT. Example">
+                            <input type="text" name="company" value="{{ old('company', $user->company) }}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:text-white" placeholder="PT Contoh">
                         </div>
                     </div>
                     
@@ -158,7 +158,7 @@
                 </div>
                 <h3 class="font-bold text-midnight-navy dark:text-white">{{ $user->name }}</h3>
                 <p class="text-slate-blue dark:text-white/60 text-sm">{{ $user->email }}</p>
-                <p class="text-xs text-slate-blue dark:text-white/40 mt-2">Bergabung sejak {{ $user->created_at->format('d M Y') }}</p>
+                <p class="text-xs text-slate-blue dark:text-white/40 mt-2">Bergabung sejak {{ $user->created_at->translatedFormat('d M Y') }}</p>
             </div>
 
             @can('profil.ubah-foto-fasilitator')

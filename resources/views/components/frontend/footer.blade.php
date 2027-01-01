@@ -1,7 +1,7 @@
 <footer class="bg-secondary text-white pt-8 pb-8 relative">
     <div class="container mx-auto px-7 max-w-[75rem]">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-            <!-- 1. Brand & Follow Us -->
+            <!-- 1. Brand & Ikuti Kami -->
             <div class="space-y-8">
                 <!-- Brand -->
                 <div>
@@ -16,7 +16,7 @@
                     </p>
                 </div>
 
-                <!-- Follow Us -->
+                <!-- Ikuti Kami -->
                 <div>
                     <h4 class="font-bold text-lg mb-4">Ikuti Kami</h4>
                     <div class="flex space-x-3">

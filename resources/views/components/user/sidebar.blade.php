@@ -41,7 +41,7 @@
         <h4 class="text-xs text-gray-900 mb-4 px-4 uppercase tracking-wider">Menu</h4>
         <nav class="space-y-2">
 
-            <!-- Dashboard -->
+            <!-- Dasbor -->
             <a href="{{ route('dashboard') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('dashboard') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('dashboard') ? 'text-white' : 'text-gray-500' }}" fill="none"

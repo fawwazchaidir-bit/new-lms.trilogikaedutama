@@ -252,7 +252,7 @@
                     <div class="mt-6 rounded-2xl bg-gray-50 p-8 text-center">
                         <h3 class="text-xl font-semibold tracking-[-0.015em] text-midnight-navy">Belum ada program aktif</h3>
                         <p class="mx-auto mt-2 max-w-[60ch] text-sm leading-relaxed text-slate-blue">
-                            Mulai dari satu program dulu. Setelah enroll, progres belajarmu akan langsung muncul di dashboard ini.
+                            Mulai dari satu program dulu. Setelah mendaftar, progres belajarmu akan langsung muncul di dasbor ini.
                         </p>
                         <a href="{{ route('courses.index') }}"
                             class="mt-5 inline-flex items-center max-md:min-h-touch rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition duration-200 hover:bg-maroon-900 active:translate-y-px focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-300">

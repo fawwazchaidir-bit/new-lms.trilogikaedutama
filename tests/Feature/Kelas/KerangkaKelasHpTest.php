@@ -117,7 +117,7 @@ class KerangkaKelasHpTest extends TestCase
         // Baris "Menu Materi" yang terpisah sudah dilebur ke header.
         $this->assertStringNotContainsString('Menu Materi', $html);
 
-        // Judul pelajaran di header HP (lg:hidden); judul desktop "Classroom" hanya dari lg.
+        // Judul pelajaran di header HP (lg:hidden); judul desktop "Ruang Kelas" hanya dari lg.
         $judulHp = $this->satu($xp, '//header//div[contains(concat(" ", normalize-space(@class), " "), " lg:hidden ")]//h1');
         $this->assertSame('Materi Teks Uji', trim($judulHp->textContent));
         $this->assertContains('truncate', $this->tokenKelas($judulHp));
@@ -125,7 +125,7 @@ class KerangkaKelasHpTest extends TestCase
         $this->assertSame('Modul Uji Satu', trim($subjudul->textContent));
         $judulDesktop = $this->satu($xp, '//header//h1[contains(concat(" ", normalize-space(@class), " "), " lg:block ")]');
         $this->assertContains('hidden', $this->tokenKelas($judulDesktop));
-        $this->assertSame('Classroom', trim($judulDesktop->textContent));
+        $this->assertSame('Ruang Kelas', trim($judulDesktop->textContent));
 
         // Nama lengkap disembunyikan di HP tetapi tetap terbaca pembaca layar; inisial tetap tampil.
         $nama = $this->satu($xp, '//header//span[contains(concat(" ", normalize-space(@class), " "), " sr-only ")]');
