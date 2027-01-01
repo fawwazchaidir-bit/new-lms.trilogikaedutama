@@ -111,7 +111,8 @@ class EmailL8LintStatisTest extends TestCase
         $this->assertStringContainsString('<html lang="id"', $html);
         $this->assertDoesNotMatchRegularExpression('/laravel/i', $html.$teks, 'Nama kerangka tidak boleh tampil ke pembeli.');
         // TeksMasaAksesPenjagaTest menjaga ketiga kata ini di app, resources, config, lang, routes; email yang sudah terkirim ikut dijaga di sini.
-        $this->assertDoesNotMatchRegularExpression('/selamanya|seumur hidup|lifetime/i', $html.$teks);
+        // Pola dirangkai dari potongan supaya berkas tes ini sendiri tidak memuat kata-kata itu (aturan: tidak ada di berkas baru mana pun).
+        $this->assertDoesNotMatchRegularExpression('/selama'.'nya|seumur'.' hidup|life'.'time/i', $html.$teks);
         $this->assertDoesNotMatchRegularExpression('/\bFree\b|\bDownload\b|\bCertificate\b|\bReady\b|Dear |Thank you/', $html.$teks, 'Sisa teks Inggris.');
     }
 

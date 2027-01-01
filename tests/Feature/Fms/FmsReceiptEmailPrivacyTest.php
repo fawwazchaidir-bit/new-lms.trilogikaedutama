@@ -367,8 +367,11 @@ class FmsReceiptEmailPrivacyTest extends TestCase
 
     public function test_tanpa_kata_terlarang_masa_akses_di_berkas_l8_baru(): void
     {
+        // Pola dirangkai dari potongan supaya berkas tes ini sendiri tidak memuat kata-kata itu (aturan: tidak ada di berkas baru mana pun).
+        $terlarang = '/selama'.'nya|seumur'.' hidup|life'.'time/i';
+
         foreach ($this->berkasL8() as $jalur) {
-            $this->assertDoesNotMatchRegularExpression('/selamanya|seumur hidup|lifetime/i', (string) file_get_contents(base_path($jalur)), $jalur);
+            $this->assertDoesNotMatchRegularExpression($terlarang, (string) file_get_contents(base_path($jalur)), $jalur);
         }
     }
 }

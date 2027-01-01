@@ -112,7 +112,7 @@ class FmsReceiptEmailCronDocsTest extends TestCase
         }
     }
 
-    public function test_bagian_lain_dokumen_cron_tidak_berubah_selain_13d(): void
+    public function test_baris_cron_fms_yang_sudah_ada_dan_bagian_14_tetap_utuh_dan_13d_tidak_bocor_ke_bagian_14(): void
     {
         $dokumen = $this->baca('docs/ops/CRON-CPANEL.md');
 
