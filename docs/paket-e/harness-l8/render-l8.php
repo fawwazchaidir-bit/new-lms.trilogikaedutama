@@ -6,8 +6,11 @@
  *
  *   php docs/paket-e/harness-l8/render-l8.php <direktori-keluaran> [--aset=img]
  *
- * --aset  basis URL gambar (bawaan "img": jalur relatif ke direktori keluaran, supaya Chromium memuatnya dari file://). Ketiga PNG
- *         dari public/img/email disalin otomatis ke <direktori-keluaran>/img bila --aset berupa jalur relatif.
+ * --aset   basis URL gambar (bawaan "img": jalur relatif ke direktori keluaran, supaya Chromium memuatnya dari file://). Ketiga PNG
+ *          dari public/img/email disalin otomatis ke <direktori-keluaran>/img bila --aset berupa jalur relatif.
+ * --varian  selain empat surat contoh, render juga surat UJI TEKANAN (berkas `v-*.html`): email 48 dan 90 karakter, judul dan nama 108 huruf
+ *          tanpa spasi, nomor kwitansi 80 karakter, URL kelas panjang, paket 40 kelas, dan gabungan semuanya. Dipakai `shots.cjs ... gerbang`
+ *          untuk membuktikan tidak ada luapan mendatar pada layar 320 sampai 700 px (tinjauan RE-2, RE-4, RE-5, RE-6).
  *
  * Mem-boot aplikasi repo dengan lingkungan sementara (APP_ENV=testing, sqlite :memory: tanpa satu tabel pun, MAIL_MAILER=array,
  * storage sementara yang dihapus saat selesai). Bila ada kode yang menyentuh DB, render gagal keras: itu bukti templat murni tampilan.
@@ -22,16 +25,19 @@ use Tests\Feature\Fms\Concerns\MembuatDataEmailL8;
 
 $raiz = dirname(__DIR__, 3);
 $aset = 'img';
+$varian = false;
 $keluaran = null;
 foreach (array_slice($argv, 1) as $argumen) {
     if (preg_match('/^--aset=(.*)$/', $argumen, $cocok)) {
         $aset = $cocok[1];
+    } elseif ($argumen === '--varian') {
+        $varian = true;
     } elseif ($keluaran === null) {
         $keluaran = $argumen;
     }
 }
 if ($keluaran === null) {
-    fwrite(STDERR, "pakai: php render-l8.php <direktori-keluaran> [--aset=img]\n");
+    fwrite(STDERR, "pakai: php render-l8.php <direktori-keluaran> [--aset=img] [--varian]\n");
     exit(2);
 }
 if (! is_dir($keluaran) && ! mkdir($keluaran, 0777, true) && ! is_dir($keluaran)) {
@@ -90,6 +96,32 @@ $set = [
     'pendaftaran-terkonfirmasi-bundel' => new PendaftaranTerkonfirmasiMail($data::paket(3), $pdf),
     'kwitansi-susulan' => new KwitansiSusulanMail($data::kelasTunggal(), $pdf),
 ];
+
+if ($varian) {
+    // Surat uji tekanan: data yang lazim di dunia nyata (email korporat dan instansi) dan yang ekstrem (tanpa spasi). Semua pakai data contoh
+    // `contoh.test`/`kementerian.go.id` (domain rekaan), tidak ada data nyata.
+    $email48 = 'muhammad.fadhlurrahman.nugroho@kementerian.go.id';
+    $email90 = substr(str_repeat('muhammad.fadhlurrahman.', 3), 0, 52).'@direktorat-jenderal.kementerian.go.id';
+    $huruf108 = str_repeat('Pelatihan', 12);
+    $nomor80 = 'KW-LMS-2027-'.str_repeat('0123456789', 6).'01234567';
+    $slug = rtrim(str_repeat('kelas-panjang-', 6), '-');
+    $urlPanjang = route('classroom.show', ['course' => $slug]);
+    $ekstrem = ['email' => $email90, 'nama' => $huruf108, 'judul' => $huruf108, 'metode' => $huruf108, 'nomor' => $nomor80, 'url' => $urlPanjang, 'masaAkses' => $huruf108];
+    $set += [
+        'v-email-48' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['email' => $email48]), $pdf),
+        'v-email-48-akun-baru' => new PendaftaranTerkonfirmasiMail($data::tanpaNomor(['email' => $email48]), null),
+        'v-email-90' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['email' => $email90]), $pdf),
+        'v-judul-108' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['judul' => $huruf108, 'nama' => $huruf108, 'metode' => $huruf108]), $pdf),
+        'v-nomor-80' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['nomor' => $nomor80]), $pdf),
+        'v-url-panjang' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['url' => $urlPanjang]), $pdf),
+        'v-paket-judul-108' => new PendaftaranTerkonfirmasiMail($data::paket(3, ['judul' => $huruf108, 'nama' => $huruf108]), $pdf),
+        'v-paket-40' => new PendaftaranTerkonfirmasiMail($data::paket(40), $pdf),
+        'v-susulan-nomor-80' => new KwitansiSusulanMail($data::kelasTunggal(['nomor' => $nomor80]), $pdf),
+        'v-susulan-judul-108' => new KwitansiSusulanMail($data::kelasTunggal(['judul' => $huruf108, 'nama' => $huruf108]), $pdf),
+        'v-gabungan-ekstrem' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal($ekstrem + ['akunBaru' => true]), $pdf),
+        'v-susulan-ekstrem' => new KwitansiSusulanMail($data::kelasTunggal($ekstrem), $pdf),
+    ];
+}
 
 foreach ($set as $nama => $mail) {
     // Tautan sosial mati adalah bawaan; varian paket menampilkannya hanya untuk memperlihatkan opsi EMAIL_BRAND_SOSIAL=true.

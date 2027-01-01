@@ -46,6 +46,35 @@ class EmailL8HarnessTest extends TestCase
         }
     }
 
+    public function test_render_l8_varian_membuat_surat_uji_tekanan_untuk_gerbang_lebar(): void
+    {
+        $keluaran = sys_get_temp_dir().'/l8-harness-varian-'.bin2hex(random_bytes(4));
+
+        try {
+            $proses = new Process([PHP_BINARY, base_path('docs/paket-e/harness-l8/render-l8.php'), $keluaran, '--varian'], base_path());
+            $proses->setTimeout(120);
+            $proses->run();
+
+            $this->assertSame(0, $proses->getExitCode(), $proses->getErrorOutput().$proses->getOutput());
+
+            foreach (['v-email-48', 'v-email-48-akun-baru', 'v-email-90', 'v-judul-108', 'v-nomor-80', 'v-url-panjang', 'v-paket-judul-108', 'v-paket-40', 'v-susulan-nomor-80', 'v-susulan-judul-108', 'v-gabungan-ekstrem', 'v-susulan-ekstrem'] as $nama) {
+                $this->assertFileExists("$keluaran/$nama.html");
+            }
+            $this->assertStringContainsString('muhammad.fadhlurrahman.nugroho@kementerian.go.id', (string) file_get_contents("$keluaran/v-email-48.html"));
+            $this->assertStringContainsString(str_repeat('Pelatihan', 12), (string) file_get_contents("$keluaran/v-judul-108.html"));
+            $this->assertStringContainsString('KW-LMS-2027-'.str_repeat('0123456789', 6).'01234567', (string) file_get_contents("$keluaran/v-nomor-80.html"));
+        } finally {
+            foreach (glob("$keluaran/img/*") ?: [] as $berkas) {
+                @unlink($berkas);
+            }
+            @rmdir("$keluaran/img");
+            foreach (glob("$keluaran/*") ?: [] as $berkas) {
+                @unlink($berkas);
+            }
+            @rmdir($keluaran);
+        }
+    }
+
     public function test_harness_tidak_memakai_jalur_scratchpad_atau_jalur_mesin_tertentu(): void
     {
         foreach (glob(base_path('docs/paket-e/harness-l8/*')) ?: [] as $berkas) {
