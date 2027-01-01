@@ -683,7 +683,7 @@
                                             <div class="flex items-center">
                                                 <div
                                                     class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-sm mr-3">
-                                                    {{ substr($student['name'], 0, 1) }}
+                                                    {{ mb_substr($student['name'], 0, 1) }}
                                                 </div>
                                                 <div>
                                                     <div class="text-sm font-medium text-gray-900">{{ $student['name'] }}</div>

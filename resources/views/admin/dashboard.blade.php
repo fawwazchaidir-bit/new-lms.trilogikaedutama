@@ -131,7 +131,7 @@
                     <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; {{ !$loop->last ? 'border-bottom: 1px solid #e5e7eb;' : '' }}">
                         <div style="display: flex; align-items: center; gap: 0.75rem;">
                             <div style="width: 2.5rem; height: 2.5rem; background-color: #e5e7eb; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #6b7280;">
-                                {{ substr($enrollment->user->name ?? 'U', 0, 1) }}
+                                {{ mb_substr($enrollment->user->name ?? 'U', 0, 1) }}
                             </div>
                             <div>
                                 <p style="font-weight: 500; color: #1f2937;">{{ $enrollment->user->name ?? 'Unknown' }}</p>
