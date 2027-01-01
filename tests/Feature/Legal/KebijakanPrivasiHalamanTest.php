@@ -141,34 +141,43 @@ class KebijakanPrivasiHalamanTest extends TestCase
     {
         $badan = $this->badan($this->halaman());
 
-        $this->assertStringContainsString(
-            "Trilogika Edutama Training Institute<br>\nGrha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, DI Yogyakarta 55291<br>\nEmail: ",
-            $badan,
-        );
-        $this->assertMatchesRegularExpression('#Email: <a href="mailto:info@trilogikaedutama\.id">info@trilogikaedutama\.id</a> · Telepon/WhatsApp: \+62 857-0124-6319 · Website: <a [^>]*href="https://trilogikaedutama\.id">https://trilogikaedutama\.id</a>#u', $badan);
+        // Bagian 12 menulis nama, alamat, dan kontak pada baris berurutan tanpa baris kosong. Opsi soft_break menjadikannya baris
+        // terpisah (<br>), bukan satu baris menyambung. Isi alamat dan nomor sengaja tidak dikunci: pemilik boleh mengoreksinya.
+        $this->assertSame(1, preg_match('#<h2 id="[^"]+">12\. Kontak</h2>\s*<p>(.*?)</p>#s', $badan, $m), 'Bagian 12 harus berisi satu paragraf kontak.');
+        $this->assertGreaterThanOrEqual(2, substr_count($m[1], "<br>\n"), 'Nama, alamat, dan kontak harus tampil sebagai baris terpisah.');
+        $this->assertStringContainsString('<a href="mailto:info@trilogikaedutama.id">info@trilogikaedutama.id</a>', $m[1]);
     }
 
     public function test_daftar_bersarang_bagian_4_dan_daftar_huruf_bagian_1_tampil_benar(): void
     {
         $badan = $this->badan($this->halaman());
 
-        // Bagian 4: tiga butir Meta bersarang DI DALAM butir "Meta Platforms" (<ul> di dalam <li>).
-        $this->assertMatchesRegularExpression('#<li><strong>Meta Platforms</strong>.*?hanya untuk pengukuran iklan:\s*<ul>\s*<li>bila Anda <strong>menyetujui</strong>.*?</li>\s*<li>bila Anda <strong>menolak</strong>.*?</li>\s*<li>Kebijakan Meta: <a .*?</a></li>\s*</ul>\s*</li>#s', $badan);
-        // Bagian 1: setiap "a. ..." sampai "f. ..." diikuti daftar butirnya.
-        foreach (['a. Data akun dan pendaftaran', 'b. Data penagihan perusahaan', 'c. Data transaksi', 'd. Data belajar', 'e. Data teknis dan cookie', 'f. Data permintaan penawaran in-house'] as $subjudul) {
-            $this->assertMatchesRegularExpression('#<p>'.preg_quote($subjudul, '#').'[^<]*(?:&quot;[^<]*)?</p>\s*<ul>#u', $badan, $subjudul);
+        // Bagian 4: butir "Meta Platforms" memuat daftar bersarang (<ul> DI DALAM <li>, bukan di luarnya). Jumlah dan kata sub-butir
+        // tidak dikunci.
+        $this->assertSame(1, preg_match('#<li><strong>Meta Platforms</strong>(?:(?!</li>\s*<li>).)*?<ul>\s*<li>.*?</li>\s*</ul>\s*</li>#s', $badan), 'Sub-butir Meta harus bersarang di dalam butir Meta Platforms.');
+        // Bagian 1: setiap subjudul berhuruf ("a. ..." dan seterusnya) diikuti daftar butirnya; teks subjudul tidak dikunci.
+        $jumlah = preg_match_all('#<p>([a-z])\. [^<]*(?:<[^>]+>[^<]*)*?</p>(\s*<ul>)?#u', $badan, $subjudul, PREG_SET_ORDER);
+        $this->assertGreaterThan(0, $jumlah, 'Bagian 1 memuat subjudul berhuruf.');
+        foreach ($subjudul as $butir) {
+            $this->assertNotEmpty($butir[2] ?? '', 'Subjudul "'.$butir[1].'." harus diikuti daftar butir.');
         }
     }
 
     public function test_url_polos_menjadi_tautan_eksternal_dan_email_menjadi_mailto(): void
     {
         $badan = $this->badan($this->halaman());
+        $sumber = (string) file_get_contents(base_path(self::BERKAS));
 
-        foreach (['https://trilogikaedutama.id/privacy-policy', 'https://midtrans.com/id/privacy-notice', 'https://www.facebook.com/privacy/policy', 'https://policies.google.com/privacy', 'https://trilogikaedutama.id'] as $url) {
-            $this->assertMatchesRegularExpression('#<a rel="noopener noreferrer" target="_blank" href="'.preg_quote($url, '#').'">'.preg_quote($url, '#').'</a>#', $badan, $url);
+        // Daftar URL dan email diambil dari berkas itu sendiri (bukan dikunci di tes), jadi mengganti tautan di teks tidak mematahkan tes.
+        $this->assertGreaterThan(0, preg_match_all('#(?<![(\[<"])https?://[^\s)<>]+#', $sumber, $url));
+        foreach (array_unique($url[0]) as $alamat) {
+            $this->assertMatchesRegularExpression('#<a rel="noopener noreferrer" target="_blank" href="'.preg_quote($alamat, '#').'">'.preg_quote($alamat, '#').'</a>#', $badan, $alamat);
         }
-        // mailto: tetap tautan biasa (tanpa target dan rel).
-        $this->assertSame(2, preg_match_all('#<a href="mailto:info@trilogikaedutama\.id">info@trilogikaedutama\.id</a>#', $badan));
+        // Setiap email di berkas menjadi tautan mailto: (tanpa target dan rel) sebanyak kemunculannya.
+        $this->assertGreaterThan(0, preg_match_all('#[\w.+-]+@[\w-]+(?:\.[\w-]+)+#', $sumber, $email));
+        foreach (array_count_values($email[0]) as $alamat => $banyak) {
+            $this->assertSame($banyak, preg_match_all('#<a href="mailto:'.preg_quote($alamat, '#').'">'.preg_quote($alamat, '#').'</a>#', $badan), $alamat);
+        }
         $this->assertSame(0, preg_match('#<a [^>]*mailto:[^>]*(?:target|rel)=#', $badan));
     }
 
@@ -197,16 +206,28 @@ class KebijakanPrivasiHalamanTest extends TestCase
 
         $this->assertSame(1, preg_match('#<meta name="description" content="([^"]*)">#', $html, $m));
         $deskripsi = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $this->assertStringStartsWith('Kebijakan Privasi ini menjelaskan bagaimana Trilogika Edutama Training Institute', $deskripsi);
         $this->assertStringNotContainsString('Berlaku sejak', $deskripsi);
         $this->assertLessThanOrEqual(160, mb_strlen($deskripsi));
-        $this->assertStringEndsWith('…', $deskripsi);
         $this->assertStringContainsString('<meta property="og:description" content="'.$m[1].'">', $html);
 
-        // Dipotong di batas kata: potongan adalah awalan paragraf pembuka dan karakter sesudahnya adalah spasi.
+        // Deskripsi berasal dari paragraf pembuka: paragraf pertama berkas yang bukan judul dan bukan baris "Berlaku sejak".
         $sumber = (string) file_get_contents(base_path(self::BERKAS));
-        $pembuka = preg_split('/\R\R/', $sumber)[2];
-        $pembuka = str_replace(['**', '\\*'], ['', '*'], $pembuka);
+        $pembuka = null;
+        foreach (preg_split('/\R{2,}/', $sumber) ?: [] as $paragraf) {
+            if (! str_starts_with($paragraf, '#') && ! str_starts_with($paragraf, 'Berlaku sejak')) {
+                $pembuka = trim((string) preg_replace('/\s+/u', ' ', str_replace(['**', '\\*'], ['', '*'], $paragraf)));
+                break;
+            }
+        }
+        $this->assertNotNull($pembuka, 'Berkas harus punya paragraf pembuka.');
+
+        if (mb_strlen($pembuka) <= 160) {
+            $this->assertSame($pembuka, $deskripsi, 'Paragraf pembuka pendek dipakai utuh.');
+
+            return;
+        }
+        // Dipotong di batas kata: potongan adalah awalan paragraf pembuka dan karakter sesudahnya adalah spasi.
+        $this->assertStringEndsWith('…', $deskripsi);
         $potongan = mb_substr($deskripsi, 0, -1);
         $this->assertStringStartsWith($potongan, $pembuka);
         $this->assertSame(' ', mb_substr($pembuka, mb_strlen($potongan), 1));
