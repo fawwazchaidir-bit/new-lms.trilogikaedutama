@@ -314,7 +314,7 @@ Diubah (seminimal mungkin): `app/Services/CheckoutService.php` (dua metode priva
 
 Tidak disentuh (diff 0 byte terhadap dasar `9ad934c`): `Transaction`, `TransactionCode`, `TransactionFmsObserver`, `FmsOutboxWriter`, `FmsOutboxSender`, `FmsOutboxActions`, `FmsOutboxTransitions`, `FmsOutbox`, `config/fms.php`, `Kewenangan`, `Policies`, `routes`, `GuestAccountService`, `QueuedResetPassword`, `PaymentReceiptController`, `emails/layout/base.blade.php`, `emails/components/`, `resources/views/vendor`, `composer.*`, `phpunit.xml`, `.github`.
 
-Tes baru (semua di `tests/Feature/Fms/`; **709 tes** pada komit terakhir, dihitung dengan menjalankan semua berkas baru di MariaDB 10.11.14: 0 gagal; hasil suite penuh di MariaDB dan MySQL 8 dilaporkan di deskripsi PR):
+Tes baru (semua di `tests/Feature/Fms/`; **731 tes** pada komit terakhir (709 pada ronde 1 ditambah 22 tes sisi email dari tinjauan ronde 2), dihitung dengan menjalankan semua berkas baru di MariaDB 10.11.14: 0 gagal; hasil suite penuh di MariaDB dan MySQL 8 dilaporkan di deskripsi PR):
 
 | Kelompok | Berkas (jumlah tes) |
 |---|---|
@@ -325,9 +325,9 @@ Tes baru (semua di `tests/Feature/Fms/`; **709 tes** pada komit terakhir, dihitu
 | Admin, finance, dan privasi | `FmsReceiptEmailAdminTest` (32), `FmsReceiptEmailFinanceSummaryTest` (17), `FmsReceiptEmailPrivasiLunasDanAdminTest` (4), `FmsReceiptEmailPanelSakelarMatiTest` (3) |
 | Tes pembunuh mutan | `FmsReceiptEmailMutasiTest` (26), `FmsReceiptEmailMutasiPanelTest` (12) |
 | Dokumen | `FmsReceiptEmailCronDocsTest` (11) |
-| Email (tampilan dan teks) | sembilan berkas `EmailL8*Test` (180 tes; lihat dokumen sisi email) |
+| Email (tampilan dan teks) | sembilan berkas `EmailL8*Test` (202 tes; lihat dokumen sisi email) |
 
-Jumlah per kelompok backend: 104 + 99 + 177 + 44 + 56 + 38 + 11 = 529; ditambah 180 sisi email = 709. Suite penuh = 7.500 (dasar) + 709, bila tidak ada tes lain yang bertambah di `main`.
+Jumlah per kelompok backend: 104 + 99 + 177 + 44 + 56 + 38 + 11 = 529; ditambah 202 sisi email = 731. Suite penuh = 7.500 (dasar) + 731, bila tidak ada tes lain yang bertambah di `main`.
 
 Tes lama yang berisiko dan **tidak diubah** (terukur pada tahap rancangan; mitigasinya lewat penempatan kode, bukan mengubah tes):
 
