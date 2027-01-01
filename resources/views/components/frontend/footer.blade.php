@@ -69,7 +69,7 @@
                             Kami</a></li>
                     <li><a href="{{ url('/certificate/validate') }}"
                             class="text-white/70 hover:text-white transition text-sm">Verifikasi Sertifikat</a></li>
-                    <li><a href="{{ url('/help-center?article=kebijakan-privasi-trilogika-edutama') }}"
+                    <li><a href="{{ route('privacy') }}"
                             class="text-white/70 hover:text-white transition text-sm">Kebijakan Privasi</a></li>
                     <li><a href="{{ url('/help-center') }}"
                             class="text-white/70 hover:text-white transition text-sm">Pusat Bantuan</a></li>

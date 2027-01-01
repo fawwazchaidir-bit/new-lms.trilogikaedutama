@@ -93,6 +93,8 @@
                             @include('checkout.partials.company', ['inputClass' => $inputClass])
                         @endif
                         @include('checkout.partials.ack', ['ackText' => $ackText, 'paid' => $paid])
+                        {{-- L-20: pemberitahuan persetujuan (BUKAN isian/centang; validasi dan alur tidak berubah). Tab baru supaya isian tidak hilang. --}}
+                        <p class="text-[13px] leading-normal text-muted" data-privacy-consent>Dengan melanjutkan, Anda menyetujui <a href="{{ route('privacy') }}" target="_blank" rel="noopener noreferrer" class="text-primary font-bold underline whitespace-nowrap">Kebijakan Privasi</a>.</p>
                         @include('checkout.partials.submit', ['label' => $paid ? 'Lanjut ke Pembayaran' : 'Gabung Sekarang', 'back' => $backUrl])
                     @endif
                 </form>
