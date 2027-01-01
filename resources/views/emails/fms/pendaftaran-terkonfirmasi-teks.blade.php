@@ -65,4 +65,4 @@ Email ini dikirim otomatis karena Anda menyelesaikan pembayaran di LMS {!! confi
 @if (! empty(config('email_brand.alamat')))
 {!! config('email_brand.alamat') !!}
 @endif
-(c) {{ date('Y') }} {!! config('email_brand.nama') !!}. Semua hak dilindungi.
+(c) {{ \App\Support\EmailBrand::tahun() }} {!! config('email_brand.nama') !!}. Semua hak dilindungi.

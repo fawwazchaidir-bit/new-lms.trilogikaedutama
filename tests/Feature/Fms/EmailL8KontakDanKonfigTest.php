@@ -163,9 +163,9 @@ class EmailL8KontakDanKonfigTest extends TestCase
 
         $this->assertStringNotContainsString('Laravel', $html.$teks);
         $this->assertStringContainsString('alt="Logo Lembaga Uji Nusantara"', $html);
-        $this->assertStringContainsString('&copy; '.date('Y').' Lembaga Uji Nusantara. Semua hak dilindungi.', $html);
+        $this->assertStringContainsString('&copy; '.now('Asia/Jakarta')->year.' Lembaga Uji Nusantara. Semua hak dilindungi.', $html);
         $this->assertStringContainsString('Email ini dikirim otomatis karena Anda menyelesaikan pembayaran di LMS Lembaga Uji Nusantara.', $this->teksTerbaca($html));
-        $this->assertStringContainsString('(c) '.date('Y').' Lembaga Uji Nusantara. Semua hak dilindungi.', $teks);
+        $this->assertStringContainsString('(c) '.now('Asia/Jakarta')->year.' Lembaga Uji Nusantara. Semua hak dilindungi.', $teks);
         $this->assertSame(2, substr_count($html, '>Lembaga Uji Nusantara<'), 'Nama di header dan footer.');
         $this->assertSame(1, substr_count($html, 'Trilogika Edutama'), 'Satu-satunya nama tetap: salam penutup "Tim Trilogika Edutama" (sama dengan email lama).');
     }

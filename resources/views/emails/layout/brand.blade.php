@@ -181,7 +181,7 @@
                                 </tr>
                                 <tr>
                                     <td style="padding-top:16px;font-size:12px;line-height:18px;color:#8FA4BA;" class="t-redup">
-                                        &copy; {{ date('Y') }} {{ $b['nama'] }}. Semua hak dilindungi.
+                                        &copy; {{ \App\Support\EmailBrand::tahun() }} {{ $b['nama'] }}. Semua hak dilindungi.
                                     </td>
                                 </tr>
                             </table>

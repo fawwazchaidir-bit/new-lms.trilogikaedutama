@@ -29,4 +29,4 @@ Email ini dikirim otomatis karena kwitansi resmi untuk pembayaran Anda di LMS {!
 @if (! empty(config('email_brand.alamat')))
 {!! config('email_brand.alamat') !!}
 @endif
-(c) {{ date('Y') }} {!! config('email_brand.nama') !!}. Semua hak dilindungi.
+(c) {{ \App\Support\EmailBrand::tahun() }} {!! config('email_brand.nama') !!}. Semua hak dilindungi.

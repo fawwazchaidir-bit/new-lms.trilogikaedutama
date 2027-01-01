@@ -23,6 +23,17 @@ final class EmailBrand
     }
 
     /**
+     * Tahun hak cipta di footer (HTML dan teks polos). Dihitung saat surat dirender, jadi surat yang dikirim sejak 1 Januari 2027 tertulis
+     * 2027 dan tahun berikutnya berganti sendiri tanpa sunting berkas. Memakai WIB, zona yang sama dengan semua tanggal di isi surat
+     * (KonfirmasiPendaftaran::dibayarTeks), bukan zona server: APP_TIMEZONE bawaan .env.example adalah UTC, yang akan menahan footer
+     * di tahun lama selama tujuh jam pertama tahun baru WIB. now() (bukan date()) supaya dapat dibekukan di tes dengan Carbon::setTestNow.
+     */
+    public static function tahun(): int
+    {
+        return now('Asia/Jakarta')->year;
+    }
+
+    /**
      * Nomor WhatsApp untuk tampilan, DIAMBIL dari sumber yang sama dengan tautannya (ProgramContent::whatsappUrl, ADMIN_WHATSAPP), supaya teks
      * dan tautan tidak pernah beda nomor. null bila ADMIN_WHATSAPP kosong (baris disembunyikan, tanpa nomor tiruan).
      * Contoh: 6285701246319 menjadi "+62 857 0124 6319".
