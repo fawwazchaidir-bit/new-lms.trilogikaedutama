@@ -42,7 +42,7 @@ Nilai di bawah **diserahkan langsung kepada orang yang mengubah `.env` produksi*
 | `META_PIXEL_ID`, `META_CAPI_TOKEN` | Kosong = tanpa banner, tanpa skrip, tanpa CAPI. |
 | `META_CAPI_WITHOUT_CONSENT` | Bawaan `true` (keputusan pemilik E2-3). `false` = tanpa persetujuan tidak dikirim sama sekali. |
 | `GA4_MEASUREMENT_ID`, `GA4_API_SECRET`, `GOOGLE_ADS_ID` | Kosong = tanpa Google Tag dan tanpa `purchase` server. |
-| `PRIVACY_POLICY_TEXT` | Teks kebijakan privasi dari pemilik (disarankan dicek legal). |
+| `PRIVACY_POLICY_TEXT` | Teks kebijakan privasi dari pemilik (disarankan dicek legal). Sejak L-20 teks ada di `resources/content/kebijakan-privasi.md`; nilai ini hanya cadangan dan boleh kosong. |
 
 Setelah mengubah `.env`: `php artisan config:clear`.
 
