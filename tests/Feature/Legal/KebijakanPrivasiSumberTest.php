@@ -3,6 +3,7 @@
 namespace Tests\Feature\Legal;
 
 use App\Support\PrivacyPolicy;
+use Illuminate\Support\Facades\Exceptions;
 use Tests\TestCase;
 
 /**
@@ -271,6 +272,107 @@ class KebijakanPrivasiSumberTest extends TestCase
         $this->assertStringContainsString('<a href="/about">relatif</a>', $badan);
     }
 
+    // ------------------------------------------------------------ Hasil render tanpa teks (berkas setengah-sunting)
+
+    public function test_berkas_tidak_kosong_tetapi_tanpa_teks_sesudah_render_jatuh_ke_env_lalu_sedang_disiapkan(): void
+    {
+        $penangkap = Exceptions::fake();
+
+        foreach ([
+            'hanya komentar HTML' => "<!-- hanya komentar -->\n",
+            'hanya script' => "<script>alert(1)</script>\n",
+            'hanya img' => "<img src=x>\n",
+            'hanya H1' => "# Hanya Judul\n",
+            'H1 dan komentar' => "# Hanya Judul\n\n<!-- TODO: isi dari pemilik -->\n",
+        ] as $nama => $isi) {
+            $this->berkas($isi);
+
+            config(['tracking.privacy_policy' => 'ISI-ENV-UNIK']);
+            $html = $this->halaman();
+            $this->assertStringContainsString('ISI-ENV-UNIK', $html, $nama);
+            $this->assertStringNotContainsString('data-kebijakan-privasi', $html, $nama);
+            $this->assertSame(PrivacyPolicy::SUMBER_ENV, PrivacyPolicy::muat()->sumber, $nama);
+
+            config(['tracking.privacy_policy' => null]);
+            $this->assertStringContainsString('sedang disiapkan', $this->halaman(), $nama);
+            $this->assertSame(PrivacyPolicy::SUMBER_KOSONG, PrivacyPolicy::muat()->sumber, $nama);
+        }
+
+        // Keadaan setengah-sunting itu wajar (bukan kegagalan): tidak dicatat sebagai galat.
+        $penangkap->assertNothingReported();
+    }
+
+    public function test_komentar_html_di_baris_pertama_dibuang_dan_sisa_teks_tetap_tampil(): void
+    {
+        $this->berkas("<!-- catatan penyusun -->\n# Judul Uji\n\nISI-BERKAS-UNIK.\n");
+        config(['tracking.privacy_policy' => 'ISI-ENV-UNIK']);
+
+        $html = $this->halaman();
+
+        $this->assertStringContainsString('ISI-BERKAS-UNIK', $html);
+        $this->assertStringNotContainsString('catatan penyusun', $html);
+        $this->assertStringNotContainsString('ISI-ENV-UNIK', $html);
+        $this->assertSame(PrivacyPolicy::SUMBER_BERKAS, PrivacyPolicy::muat()->sumber);
+    }
+
+    // ------------------------------------------------------------ Pelaporan: hilang senyap, rusak dan tidak terbaca dicatat
+
+    public function test_berkas_tidak_dikonfigurasi_hilang_direktori_atau_kosong_jatuh_ke_env_tanpa_dilaporkan(): void
+    {
+        $penangkap = Exceptions::fake();
+        config(['tracking.privacy_policy' => 'ISI-ENV-UNIK']);
+
+        foreach ([null, '', sys_get_temp_dir()] as $jalur) {
+            config(['tracking.privacy_policy_file' => $jalur]);
+            $this->assertSame(PrivacyPolicy::SUMBER_ENV, PrivacyPolicy::muat()->sumber);
+        }
+        $this->tanpaBerkas();
+        $this->assertSame(PrivacyPolicy::SUMBER_ENV, PrivacyPolicy::muat()->sumber);
+        foreach (['', "  \n\t ", "\xEF\xBB\xBF"] as $isi) {
+            $this->berkas($isi);
+            $this->assertSame(PrivacyPolicy::SUMBER_ENV, PrivacyPolicy::muat()->sumber);
+        }
+
+        $penangkap->assertNothingReported();
+    }
+
+    public function test_berkas_bukan_utf8_dilaporkan_sekali_lalu_jatuh_ke_env_tanpa_500(): void
+    {
+        $penangkap = Exceptions::fake();
+        $this->berkas("# Judul\n\nIsi rusak \xC3\x28 \xFF\xFE.\n");
+        config(['tracking.privacy_policy' => 'ISI-ENV-UNIK']);
+
+        $this->assertStringContainsString('ISI-ENV-UNIK', $this->halaman());
+
+        $penangkap->assertReportedCount(1);
+        $penangkap->assertReported(\UnexpectedValueException::class);
+    }
+
+    public function test_berkas_ada_tetapi_tidak_terbaca_dilaporkan_sekali_lalu_jatuh_ke_env_tanpa_500(): void
+    {
+        // root melewati izin berkas, jadi chmod tidak dapat meniru berkas tak terbaca; CI (non-root) menjalankannya.
+        if (! function_exists('posix_geteuid') || posix_geteuid() === 0) {
+            $this->markTestSkipped('Butuh pengguna non-root: root membaca berkas berizin 0000.');
+        }
+
+        $penangkap = Exceptions::fake();
+        $jalur = $this->berkas("# Judul\n\nISI-BERKAS-UNIK.\n");
+        config(['tracking.privacy_policy' => 'ISI-ENV-UNIK']);
+        chmod($jalur, 0000);
+        clearstatcache();
+
+        try {
+            $html = $this->halaman();
+        } finally {
+            chmod($jalur, 0600);
+        }
+
+        $this->assertStringContainsString('ISI-ENV-UNIK', $html);
+        $this->assertStringNotContainsString('ISI-BERKAS-UNIK', $html);
+        $penangkap->assertReportedCount(1);
+        $penangkap->assertReported(fn (\RuntimeException $e) => str_contains($e->getMessage(), 'tidak terbaca'));
+    }
+
     // ------------------------------------------------------------ Baris baru tunggal dan daftar isi
 
     public function test_baris_baru_tunggal_dalam_paragraf_tampil_sebagai_baris_terpisah(): void
@@ -293,6 +395,33 @@ class KebijakanPrivasiSumberTest extends TestCase
 
         $this->berkas("# Judul Uji\n\nPembuka.\n\n## Hanya Satu\n\nIsi.\n");
         $this->assertStringNotContainsString('<nav aria-label="Daftar isi"', $this->halaman());
+    }
+
+    public function test_judul_bagian_kembar_mendapat_id_unik_dan_tiap_tautan_daftar_isi_punya_tepat_satu_sasaran(): void
+    {
+        $this->berkas("# Judul Uji\n\nPembuka.\n\n## Bagian Dua\n\nA.\n\n## Bagian Dua\n\nB.\n\n## Bagian Dua\n\nC.\n\n## Bagian Dua 1\n\nD.\n");
+
+        $html = $this->halaman();
+        $ids = array_column(PrivacyPolicy::muat()->daftarIsi, 'id');
+
+        $this->assertCount(4, $ids);
+        $this->assertSame($ids, array_values(array_unique($ids)), 'Judul kembar tetap mendapat id berbeda.');
+        foreach ($ids as $id) {
+            $this->assertSame(1, substr_count($html, 'id="'.$id.'"'), "id $id harus tepat satu");
+            $this->assertStringContainsString('href="#'.$id.'"', $html);
+        }
+    }
+
+    public function test_judul_bagian_tanpa_teks_tidak_menjadi_tautan_daftar_isi_kosong(): void
+    {
+        $this->berkas("# Judul Uji\n\nPembuka.\n\n## Satu\n\nA.\n\n##\n\nB.\n\n## Dua\n\nC.\n");
+
+        $this->assertSame(['Satu', 'Dua'], array_column(PrivacyPolicy::muat()->daftarIsi, 'judul'));
+
+        $html = $this->halaman();
+        $this->assertSame(1, preg_match('#<nav aria-label="Daftar isi"[^>]*>(.*?)</nav>#s', $html, $nav));
+        preg_match_all('#<a href="\#[^"]+"[^>]*>(.*?)</a>#s', $nav[1], $tautan);
+        $this->assertSame(['Satu', 'Dua'], array_map('trim', $tautan[1]), 'Tidak ada tautan daftar isi tanpa teks.');
     }
 
     // ------------------------------------------------------------ Deskripsi

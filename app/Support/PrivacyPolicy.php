@@ -15,8 +15,11 @@ use Throwable;
  *  2. cadangan PRIVACY_POLICY_TEXT (config tracking.privacy_policy): teks polos, TIDAK di-parse sebagai Markdown (perilaku lama);
  *  3. keduanya kosong: halaman menampilkan "sedang disiapkan".
  *
- * Berkas yang hilang, tidak terbaca, kosong/hanya spasi, bukan UTF-8, atau gagal dirender TIDAK membuat halaman 500: jatuh ke
- * sumber berikutnya (kegagalan selain "berkas tidak ada" dilaporkan lewat report()).
+ * Berkas yang hilang, tidak terbaca, kosong/hanya spasi, tanpa teks sesudah dirender, bukan UTF-8, atau gagal dirender TIDAK membuat
+ * halaman 500: jatuh ke sumber berikutnya. Senyap (keadaan wajar): jalur tidak dikonfigurasi, berkas tidak ada (atau berupa
+ * direktori), berkas kosong/hanya spasi, dan berkas yang hasil rendernya tanpa teks (mis. hanya komentar HTML, <script>, atau hanya H1:
+ * keadaan setengah-sunting). Dilaporkan lewat report() (tercatat di log): berkas ada tetapi tidak terbaca (izin salah di server),
+ * gagal dibaca, bukan UTF-8, atau gagal dirender, supaya halaman wajib-hukum ini tidak diam-diam berubah menjadi cadangan.
  *
  * Keamanan: berkas berasal dari repo (bukan input pengguna), tetapi tetap dirender dengan html_input=strip dan
  * allow_unsafe_links=false; satu-satunya HTML mentah yang boleh dicetak Blade ($html) adalah hasil render itu. Teks judul,
@@ -71,14 +74,19 @@ final class PrivacyPolicy
     private static function dariBerkas(): ?self
     {
         $jalur = config('tracking.privacy_policy_file');
-        if (! is_string($jalur) || $jalur === '' || ! is_file($jalur) || ! is_readable($jalur)) {
+        // Tidak dikonfigurasi atau berkas tidak ada: keadaan wajar (cadangan .env dipakai), tanpa catatan log.
+        if (! is_string($jalur) || $jalur === '' || ! is_file($jalur)) {
             return null;
         }
 
         try {
+            // Berkas ADA tetapi tidak terbaca (mis. izin 0600 oleh pemilik lain di produksi): dicatat, bukan senyap.
+            if (! is_readable($jalur)) {
+                throw new \RuntimeException('Berkas kebijakan privasi tidak terbaca: '.$jalur);
+            }
             $isi = file_get_contents($jalur);
             if (! is_string($isi)) {
-                return null;
+                throw new \RuntimeException('Berkas kebijakan privasi gagal dibaca: '.$jalur);
             }
             $isi = preg_replace('/^\xEF\xBB\xBF/', '', $isi) ?? $isi;
             if (trim($isi) === '') {
@@ -96,7 +104,8 @@ final class PrivacyPolicy
         }
     }
 
-    private static function render(string $markdown): self
+    /** Null bila hasil render tidak memuat teks sama sekali (lihat docblock kelas). */
+    private static function render(string $markdown): ?self
     {
         $html = Str::markdown($markdown, [
             'html_input' => 'strip',
@@ -128,10 +137,20 @@ final class PrivacyPolicy
         // Halaman harus punya tepat satu H1: H1 tambahan di berkas (kalau pemilik menulis lebih dari satu) diturunkan menjadi H2.
         $html = (string) preg_replace(['#<h1(?=[\s>])#', '#</h1>#'], ['<h2', '</h2>'], $html);
 
+        // Berkas tidak kosong tetapi tanpa teks sesudah dirender (hanya komentar HTML, <script>, <img>, atau hanya H1): jangan
+        // menayangkan halaman kosong; perlakukan seperti berkas kosong supaya cadangan .env atau "sedang disiapkan" dipakai.
+        if (self::teksPolos($html) === '') {
+            return null;
+        }
+
         $daftarIsi = [];
         if (preg_match_all('#<h2 id="([^"]+)">(.*?)</h2>#s', $html, $h2, PREG_SET_ORDER) > 0) {
             foreach ($h2 as $judulBagian) {
-                $daftarIsi[] = ['id' => $judulBagian[1], 'judul' => self::teksPolos($judulBagian[2])];
+                $teksJudul = self::teksPolos($judulBagian[2]);
+                // Judul bagian tanpa teks (mis. "##" kosong) tidak menjadi tautan daftar isi yang kosong (tinggi 44 px tanpa kata).
+                if ($teksJudul !== '') {
+                    $daftarIsi[] = ['id' => $judulBagian[1], 'judul' => $teksJudul];
+                }
             }
         }
 
