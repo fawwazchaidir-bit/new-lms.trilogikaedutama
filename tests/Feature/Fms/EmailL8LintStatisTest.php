@@ -424,7 +424,8 @@ class EmailL8LintStatisTest extends TestCase
         $html = $this->htmlSurat($this->suratContoh($bentuk));
 
         $this->assertStringContainsString('href="'.route('help-center.index').'"', $html);
-        $this->assertStringContainsString('href="'.route('help-center.index', ['article' => 'kebijakan-privasi-trilogika-edutama']).'"', $html);
+        $this->assertStringContainsString('href="'.route('privacy').'"', $html, 'Kebijakan Privasi: halaman /kebijakan-privasi (L-20), bukan artikel CMS.');
+        $this->assertStringNotContainsString('kebijakan-privasi-trilogika-edutama', $html, 'Artikel Pusat Bantuan lama tidak lagi ditaut.');
         $this->assertStringContainsString('href="'.route('about').'"', $html);
         $this->assertStringNotContainsString("url('/help-center", (string) file_get_contents(resource_path('views/emails/layout/brand.blade.php')), 'RE-8: gunakan route(), bukan url() literal.');
     }

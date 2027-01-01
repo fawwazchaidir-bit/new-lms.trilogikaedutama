@@ -154,7 +154,7 @@
                                         {{-- Tiap tautan (selain yang pertama) dibungkus bersama pemisahnya, dengan pemisah di DEPAN: pemisah tidak pernah tertinggal di ujung
                                              baris (tinjauan RE-7). Di HP (<=480 px) tautan menumpuk satu per baris dan pemisahnya disembunyikan. --}}
                                         <span class="kaki-blok" style="white-space:nowrap;"><a href="{{ route('help-center.index') }}" style="color:#FFFFFF;text-decoration:underline;">Pusat Bantuan</a></span>
-                                        <span class="kaki-blok" style="white-space:nowrap;"><span class="kaki-sep" style="color:#6F8AA3;">&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;</span><a href="{{ route('help-center.index', ['article' => 'kebijakan-privasi-trilogika-edutama']) }}" style="color:#FFFFFF;text-decoration:underline;">Kebijakan Privasi</a></span>
+                                        <span class="kaki-blok" style="white-space:nowrap;"><span class="kaki-sep" style="color:#6F8AA3;">&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;</span><a href="{{ route('privacy') }}" style="color:#FFFFFF;text-decoration:underline;">Kebijakan Privasi</a></span>
                                         <span class="kaki-blok" style="white-space:nowrap;"><span class="kaki-sep" style="color:#6F8AA3;">&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;</span><a href="{{ route('about') }}" style="color:#FFFFFF;text-decoration:underline;">Tentang Kami</a></span>
                                         @if ($b['sosial_tampil'] && ! empty($b['sosial']))
                                             <br>
