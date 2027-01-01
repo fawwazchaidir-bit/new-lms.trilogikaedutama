@@ -5,8 +5,14 @@ namespace Tests\Feature\Legal;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Services\CheckoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
@@ -48,6 +54,12 @@ class TautanKebijakanPrivasiTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('#<(?:input|select|textarea|button)#i', $baris);
     }
 
+    /** Tidak ada isian (input bernama privacy, kebijakan, consent, atau setuju) di halaman: persetujuan hanya pemberitahuan. */
+    private function assertTanpaIsianPersetujuan(string $html): void
+    {
+        $this->assertDoesNotMatchRegularExpression('#name="[^"]*(?:privac|kebijakan|consent|setuju)[^"]*"#i', $html);
+    }
+
     // ------------------------------------------------------------ Footer
 
     public function test_footer_frontend_menautkan_route_privacy_dan_bukan_lagi_artikel_pusat_bantuan(): void
@@ -59,13 +71,12 @@ class TautanKebijakanPrivasiTest extends TestCase
         $this->assertStringNotContainsString('kebijakan-privasi-trilogika-edutama', $footer);
     }
 
-    public function test_footer_frontend_tidak_menyentuh_alamat_dan_teks_lain(): void
+    public function test_footer_frontend_tetap_memuat_tautan_pusat_bantuan_dan_verifikasi_sertifikat(): void
     {
         $footer = Blade::render('<x-frontend.footer />');
 
-        // Baris alamat lama sengaja TIDAK diubah di PR ini (pemilik memutuskan terpisah); hanya tautan kebijakan yang berubah.
-        $this->assertStringContainsString('Jl. Kabupaten', $footer);
-        $this->assertStringContainsString('Trihanggo', $footer);
+        // Hanya tautan kebijakan yang dipindah; tautan footer lain tidak ikut berubah. Teks alamat sengaja tidak dikunci di sini
+        // (alamat footer dikoreksi pemilik terpisah dari L-20).
         $this->assertStringContainsString('Pusat Bantuan', $footer);
         $this->assertStringContainsString('Verifikasi Sertifikat', $footer);
     }
@@ -120,26 +131,24 @@ class TautanKebijakanPrivasiTest extends TestCase
 
         $this->assertBarisPersetujuanBenar($html);
         $this->assertLessThan(strpos($html, 'data-checkout-submit'), strpos($html, 'data-privacy-consent'), 'Baris persetujuan tepat di atas tombol kirim.');
-        // Centang di formulir tetap dua yang sudah ada (pernyataan e-learning, invoice perusahaan); tidak ada centang persetujuan baru.
-        preg_match_all('#<input [^>]*type="checkbox"[^>]*name="([^"]+)"#', $html, $centang);
-        $this->assertSame(['invoice_requested', 'elearning_ack'], $centang[1]);
-        $this->assertDoesNotMatchRegularExpression('#name="[^"]*(?:privac|kebijakan|consent|setuju)[^"]*"#i', $html);
+        // Tidak ada centang atau isian persetujuan kebijakan yang baru (centang lain di formulir tidak dikunci: itu urusan checkout).
+        $this->assertTanpaIsianPersetujuan($html);
     }
 
-    public function test_checkout_data_gratis_memuat_baris_persetujuan_tanpa_centang(): void
+    public function test_checkout_data_gratis_memuat_baris_persetujuan_tanpa_isian_persetujuan(): void
     {
         $course = $this->course(['price' => 0, 'slug' => 'kelas-gratis']);
 
         $html = $this->get('/checkout/'.$course->slug)->assertOk()->getContent();
 
         $this->assertBarisPersetujuanBenar($html);
-        $this->assertSame(0, substr_count($html, 'type="checkbox"'));
+        $this->assertTanpaIsianPersetujuan($html);
     }
 
     public function test_layar_2_email_terdaftar_tanpa_tombol_kirim_checkout_tidak_menampilkan_baris_persetujuan(): void
     {
         $course = $this->course();
-        \App\Models\User::factory()->create(['email' => 'rina@example.test', 'name' => 'Akun Lama']);
+        User::factory()->create(['email' => 'rina@example.test', 'name' => 'Akun Lama']);
 
         $this->post('/checkout/'.$course->slug.'/tamu', [
             'name' => 'Rina Kusuma',
@@ -147,7 +156,7 @@ class TautanKebijakanPrivasiTest extends TestCase
             'phone' => '812 3456 7890',
             'elearning_ack' => '1',
             'website' => '',
-            '_started' => \Illuminate\Support\Facades\Crypt::encryptString((string) now()->subSeconds(30)->timestamp),
+            '_started' => Crypt::encryptString((string) now()->subSeconds(30)->timestamp),
         ])->assertRedirect(route('checkout.show', $course->slug));
 
         $html = $this->get(route('checkout.show', $course->slug))->assertOk()->getContent();
@@ -157,19 +166,17 @@ class TautanKebijakanPrivasiTest extends TestCase
         $this->assertStringNotContainsString('data-privacy-consent', $html, 'Layar 2 tidak punya tombol lanjut checkout; akun sudah ada.');
     }
 
-    public function test_halaman_daftar_memuat_baris_persetujuan_di_bawah_tombol_tanpa_isian_baru(): void
+    public function test_halaman_daftar_memuat_baris_persetujuan_di_bawah_tombol_tanpa_isian_persetujuan(): void
     {
         $html = $this->get('/register')->assertOk()->getContent();
 
         $this->assertBarisPersetujuanBenar($html);
         $this->assertGreaterThan(strpos($html, '>Daftar</button>') ?: strpos($html, 'Daftar'), strpos($html, 'data-privacy-consent'));
-        // Isian Daftar tetap empat (nama, email, kata sandi, konfirmasi) + token CSRF; tidak ada centang.
-        $this->assertSame(0, substr_count($html, 'type="checkbox"'));
-        preg_match_all('#<input [^>]*name="([^"]+)"#', $html, $nama);
-        $this->assertSame(['_token', 'name', 'email', 'password', 'password_confirmation'], $nama[1]);
+        // Tanpa centang atau isian persetujuan kebijakan yang baru (himpunan isian Daftar lainnya tidak dikunci).
+        $this->assertTanpaIsianPersetujuan($html);
     }
 
-    public function test_pendaftaran_dan_checkout_tetap_tanpa_persetujuan_wajib_di_server(): void
+    public function test_pendaftaran_tetap_tanpa_persetujuan_wajib_di_server(): void
     {
         // Baris persetujuan hanya pemberitahuan: pendaftaran tanpa isian tambahan apa pun tetap sah (tidak ada aturan validasi baru).
         $sandi = \Illuminate\Support\Str::password(16); // dibangkitkan saat tes berjalan; tidak ada kata sandi literal di repo
@@ -181,6 +188,31 @@ class TautanKebijakanPrivasiTest extends TestCase
         ])->assertRedirect();
 
         $this->assertDatabaseHas('users', ['email' => 'uji-daftar@example.test']);
+    }
+
+    public function test_checkout_tamu_akun_baru_tetap_diterima_tanpa_isian_persetujuan_di_server(): void
+    {
+        // Jalur checkout tamu (akun baru) dengan isian yang sama seperti sebelum L-20: tidak ada aturan validasi baru, jadi tetap
+        // diterima dan diteruskan ke pembayaran. Permintaan token Snap diganti (tidak ada permintaan ke Midtrans).
+        $this->partialMock(CheckoutService::class, function ($mock) {
+            $mock->shouldReceive('requestSnapToken')->andReturn('snap-token-uji');
+        });
+        Notification::fake();
+        Mail::fake();
+        $course = $this->course();
+
+        $this->post('/checkout/'.$course->slug.'/tamu', [
+            'name' => 'Sari Uji',
+            'email' => 'sari-uji@example.test',
+            'phone' => '812 3456 7891',
+            'elearning_ack' => '1',
+            'website' => '',
+            '_started' => Crypt::encryptString((string) now()->subSeconds(30)->timestamp),
+        ])->assertSessionHasNoErrors();
+
+        $user = User::where('email', 'sari-uji@example.test')->firstOrFail();
+        $transaksi = Transaction::where('user_id', $user->id)->firstOrFail();
+        $this->assertSame('snap-token-uji', $transaksi->snap_token);
     }
 
     public function test_kelas_css_baris_persetujuan_dan_halaman_kebijakan_ada_di_css_yang_di_commit(): void
