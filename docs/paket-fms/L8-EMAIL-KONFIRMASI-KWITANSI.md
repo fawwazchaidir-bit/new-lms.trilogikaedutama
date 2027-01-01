@@ -151,7 +151,18 @@ Penolakan **tanpa efek samping**: `tidak_ditemukan`, `bukan_penjualan`, `email_b
 
 Mengapa komponen anak dan bukan metode baru di `FmsOutboxDetail`: tiga tes lama (`FmsOutboxActionsPageTest`, `FmsCloseWarningTest`, `FmsAuthHoldPageTest`) mengunci daftar metode dan properti publik komponen itu persis; satu metode publik baru menggagalkan ketiganya (terukur pada rancangan). Parameter `mount` komponen anak sengaja bernama `outbox` dan `render()` aman tanpa baris, karena `PesertaTanpaAksesAdminTest` memuat setiap komponen admin dengan parameter itu dan tanpa data.
 
-**Bukti Chromium** (Chromium 158 / Playwright 1.63, server uji port 8282 dengan database sementara, 43 asersi lulus): kotak dan tombol tampil hanya di baris yang sah (terkirim, gagal) dan kotak tanpa tombol di baris dilewati; baris tanpa baris email tidak menampilkan kotak; halaman dan permintaan Livewire tidak memuat nama atau email pembeli; alur klik (catatan wajib, dialog konfirmasi, status berubah, riwayat di kotak dan di tabel induk); HP 390 px tanpa luapan mendatar; instruktur dan peserta mendapat 403 tanpa tombol; tamu dialihkan. Tangkapan layar: `docs/paket-e/bukti-l8-email/panel-admin-*.jpg` (tiga berkas); harness: `docs/paket-e/harness-l8/siapkan-panel-admin.php` dan `panel-admin.cjs`. Diulang pada kode akhir (server uji dan DB sementara sendiri): 43 asersi lulus, tangkapan layar sama selain waktu. Catatan: harness ini kini wajib memakai `MAIL_MAILER=smtp` (dengan `log` atau `array` jalur dianggap belum siap dan tombol tidak tampil, bagian 3); petunjuk di README harness sudah diperbaiki.
+**Label waktu email konfirmasi (tinjauan F6).** Kiriman gabungan (kasus normal: PDF sudah ada saat cron berjalan) mengisi `confirmation_sent_at` dan `receipt_sent_at` dengan cap yang sama karena itu SATU email yang membawa PDF; panel dulu menulis "Email konfirmasi tanpa lampiran terkirim" dengan waktu yang sama di dua kolom, sehingga admin yang menangani keluhan pembeli dapat mengira dua email sudah keluar dan yang pertama tanpa lampiran. Label kini mengikuti bentuk email yang dapat dipastikan dari baris:
+
+| Keadaan baris | Label kolom email konfirmasi |
+|---|---|
+| dua cap sama (gabungan) | "Email konfirmasi terkirim (satu email bersama PDF)"; kolom PDF menambah keterangan "email yang sama dengan konfirmasi" |
+| konfirmasi sudah keluar, penanda kwitansi kosong, dan nomor kwitansi belum tercatat | "Email konfirmasi tanpa lampiran terkirim" (konfirmasi tanpa lampiran memang tidak mencatat nomor, jadi ini satu-satunya keadaan yang pasti "tanpa lampiran") |
+| dua cap berbeda (konfirmasi, lalu kwitansi susulan) | "Email konfirmasi terkirim (terpisah dari email kwitansi)" |
+| belum terkirim, atau sesudah admin mengirim ulang kiriman gabungan | "Email konfirmasi terkirim" tanpa klaim lampiran |
+
+Keadaan terakhir sengaja netral: "Kirim ulang email" mengosongkan `receipt_sent_at` tetapi nomor kwitansi tetap tercatat, sehingga baris tidak lagi dapat membuktikan bentuk email pertama dan label tidak boleh menebak. Atribut `data-receipt-email-field` tidak berubah. Dikunci `FmsReceiptEmailPanelLabelKirimTest` (4 tes, alur nyata cron) dan tiga asersi Chromium.
+
+**Bukti Chromium** (Chromium 158 / Playwright 1.63, server uji dengan database sementara, 46 asersi lulus pada kode akhir ronde 2): kotak dan tombol tampil hanya di baris yang sah (terkirim, gagal) dan kotak tanpa tombol di baris dilewati; baris tanpa baris email tidak menampilkan kotak; halaman dan permintaan Livewire tidak memuat nama atau email pembeli; alur klik (catatan wajib, dialog konfirmasi, status berubah, riwayat di kotak dan di tabel induk); HP 390 px tanpa luapan mendatar; instruktur dan peserta mendapat 403 tanpa tombol; tamu dialihkan. Tangkapan layar: `docs/paket-e/bukti-l8-email/panel-admin-*.jpg` (tiga berkas); harness: `docs/paket-e/harness-l8/siapkan-panel-admin.php` dan `panel-admin.cjs`. Diulang pada kode akhir ronde 2 (server uji dan DB sementara sendiri) sesudah perubahan label F6: 46 asersi lulus (43 asersi lama ditambah tiga untuk label kiriman gabungan); tiga JPEG dibuat ulang karena label kolom dan keterangan "email yang sama" berubah, selebihnya sama selain waktu. Catatan: harness ini kini wajib memakai `MAIL_MAILER=smtp` (dengan `log` atau `array` jalur dianggap belum siap dan tombol tidak tampil, bagian 3); petunjuk di README harness sudah diperbaiki.
 
 ## 7. Privasi dan keamanan
 
@@ -237,7 +248,7 @@ SELECT COALESCE(e.last_error, '(belum pernah dicoba)') AS kode_galat_terakhir,
 | Pindah `perlu_ditinjau` setelah lunas | tidak di e2e | `FmsReceiptEmailFallbackTest` |
 | Enrollment Web utama | tidak di e2e | `FmsReceiptEmailCheckoutTest::test_enroll_web_utama_...` |
 | Sakelar mati: perilaku sama persis | S6: dua email lama, tanpa baris, cron tidak menambah GET PDF | `FmsReceiptEmailOffTest` |
-| Kirim ulang dari admin | Chromium `panel-admin.cjs`: 43 asersi lulus pada kode akhir (bagian 6) | `FmsReceiptEmailAdminTest` |
+| Kirim ulang dari admin | Chromium `panel-admin.cjs`: 46 asersi lulus pada kode akhir (bagian 6) | `FmsReceiptEmailAdminTest`, `FmsReceiptEmailPanelLabelKirimTest` |
 
 Dua cara membaca bukti ini dengan jujur: (1) FMS dan Midtrans-nya tiruan dan jam disimulasikan dengan menggeser `created_at` dan `next_attempt_at` lewat SQL (rincian dan batas di README harness); (2) satu proses kalah kunci cache pada S5, jadi balapan klaim baris tidak terlihat di sana (dikunci `FmsReceiptEmailConcurrencyTest`).
 

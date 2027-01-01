@@ -76,6 +76,10 @@ async function foto(elemenAtauPage, nama, opsi = {}) {
   const tombol = panel.locator('button[data-action="kirim_ulang_email"]');
   cek(await tombol.count() === 1 && (await tombol.innerText()).trim() === 'Kirim ulang email', 'tombol "Kirim ulang email" tampil untuk admin');
   cek(await panel.locator('label[for="fms-email-catatan"]').count() === 1 && await panel.locator('#fms-email-catatan').count() === 1, 'kolom catatan berlabel');
+  // F6: kiriman gabungan = SATU email bersama PDF (dua cap waktu sama); label tidak boleh mengaku "tanpa lampiran".
+  cek((await panel.locator('[data-receipt-email-label="confirmation-sent"]').innerText()).trim().toLowerCase() === 'email konfirmasi terkirim (satu email bersama pdf)', 'kiriman gabungan: label "Email konfirmasi terkirim (satu email bersama PDF)"');
+  cek(!(await panel.innerText()).toLowerCase().includes('tanpa lampiran'), 'kiriman gabungan: panel tidak menyebut "tanpa lampiran"');
+  cek((await panel.locator('[data-receipt-email-field="receipt-sent"]').innerText()).includes('email yang sama dengan konfirmasi'), 'kiriman gabungan: kolom PDF menyebut email yang sama');
 
   console.log('[2] tanpa data pembeli');
   const isiHalaman = await page.content();

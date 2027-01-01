@@ -12,6 +12,20 @@
                     return (string) $moment;
                 }
             };
+            // Bentuk email konfirmasi dari data baris (F6). Kiriman gabungan mengisi confirmation_sent_at dan receipt_sent_at dengan cap yang SAMA
+            // (satu email yang membawa PDF), jadi label "tanpa lampiran" hanya benar bila konfirmasi memang terpisah dari kwitansi: penanda
+            // konfirmasi sudah terisi, kwitansi belum, dan nomor kwitansi belum tercatat (konfirmasi tanpa lampiran tidak mencatat nomor).
+            // Sesudah kwitansi susulan (dua cap berbeda) atau sesudah admin mengirim ulang, bentuk email pertama tidak dapat dipastikan dari
+            // baris, jadi label tidak menyebut lampiran.
+            $konfirmasiCap = $row->confirmation_sent_at?->toDateTimeString();
+            $kwitansiCap = $row->receipt_sent_at?->toDateTimeString();
+            $satuEmail = $konfirmasiCap !== null && $konfirmasiCap === $kwitansiCap;
+            $labelKonfirmasi = match (true) {
+                $satuEmail => 'Email konfirmasi terkirim (satu email bersama PDF)',
+                $konfirmasiCap !== null && $kwitansiCap !== null => 'Email konfirmasi terkirim (terpisah dari email kwitansi)',
+                $konfirmasiCap !== null && blank($row->receipt_number) => 'Email konfirmasi tanpa lampiran terkirim',
+                default => 'Email konfirmasi terkirim',
+            };
             $tone = match ($row->status) {
                 \App\Models\FmsReceiptEmail::STATUS_PENDING => 'bg-yellow-100 text-yellow-700',
                 \App\Models\FmsReceiptEmail::STATUS_CONFIRMED => 'bg-blue-100 text-blue-700',
@@ -52,12 +66,12 @@
                     <dd class="text-gray-800" data-receipt-email-field="next-attempt">{{ $wib($row->next_attempt_at) ?? '-' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs text-gray-500 uppercase tracking-wide">Email konfirmasi tanpa lampiran terkirim</dt>
+                    <dt class="text-xs text-gray-500 uppercase tracking-wide" data-receipt-email-label="confirmation-sent">{{ $labelKonfirmasi }}</dt>
                     <dd class="text-gray-800" data-receipt-email-field="confirmation-sent">{{ $wib($row->confirmation_sent_at) ?? '-' }}</dd>
                 </div>
                 <div>
                     <dt class="text-xs text-gray-500 uppercase tracking-wide">Email yang membawa PDF terkirim</dt>
-                    <dd class="text-gray-800" data-receipt-email-field="receipt-sent">{{ $wib($row->receipt_sent_at) ?? '-' }}</dd>
+                    <dd class="text-gray-800" data-receipt-email-field="receipt-sent">{{ $wib($row->receipt_sent_at) ?? '-' }}@if ($satuEmail) <span class="block text-xs text-gray-500" data-receipt-email-same-mail>email yang sama dengan konfirmasi</span>@endif</dd>
                 </div>
                 <div>
                     <dt class="text-xs text-gray-500 uppercase tracking-wide">Nomor kwitansi pada email</dt>

@@ -41,7 +41,7 @@ Dua berkas tambahan menguji **halaman rincian outbox FMS** di Chromium. Berbeda 
 | Berkas | Fungsi |
 |---|---|
 | `siapkan-panel-admin.php` | Mengisi DB uji: akun `admin@`, `instruktur@`, `peserta@`, dan pembeli bernama khas di `contoh.test`; satu kelas; empat transaksi lunas: **terkirim** (email gabungan sudah keluar), **gagal** (`FMS_403_IZIN`), **dilewati** (di atas Rp 5.000.000), dan **tanpa baris email**. Menolak jalan bila `APP_ENV=production`, `SANDI_UJI` pendek, nama DB tidak memuat `l8_`/`test`, atau sakelar FMS dan `FMS_RECEIPT_EMAIL_ENABLED` tidak menyala. Menulis peta akun dan id baris ke `$PETA` |
-| `panel-admin.cjs` | 43 asersi Playwright: kotak dan tombol hanya di baris yang sah, tanpa data pembeli (halaman maupun permintaan Livewire), alur klik (catatan wajib, dialog konfirmasi, status berubah, riwayat di kotak dan di tabel induk dengan label "Kirim ulang email"), HP 390 px tanpa luapan mendatar, instruktur dan peserta 403, tamu dialihkan. `SHOTS=<dir>` menyimpan tiga JPEG bukti (`panel-admin-*.jpg` di `docs/paket-e/bukti-l8-email/`) |
+| `panel-admin.cjs` | 46 asersi Playwright: kotak dan tombol hanya di baris yang sah, label kiriman gabungan (satu email bersama PDF, tanpa klaim "tanpa lampiran"), tanpa data pembeli (halaman maupun permintaan Livewire), alur klik (catatan wajib, dialog konfirmasi, status berubah, riwayat di kotak dan di tabel induk dengan label "Kirim ulang email"), HP 390 px tanpa luapan mendatar, instruktur dan peserta 403, tamu dialihkan. `SHOTS=<dir>` menyimpan tiga JPEG bukti (`panel-admin-*.jpg` di `docs/paket-e/bukti-l8-email/`) |
 
 ```bash
 mysql -uroot -e "CREATE DATABASE lms_l8_b CHARACTER SET utf8mb4; GRANT ALL ON lms_l8_b.* TO 'lms'@'127.0.0.1';"
@@ -57,7 +57,7 @@ cd public && PHP_CLI_SERVER_WORKERS=4 php -d variables_order=EGPCS -S 127.0.0.1:
 cd ../docs/paket-e/harness-l8 && SHOTS=/tmp/bukti-panel node panel-admin.cjs http://127.0.0.1:8282
 ```
 
-**`MAIL_MAILER` harus `smtp`** (di sini tanpa server di port 2525: tombol hanya menjadwalkan, tidak ada email yang dikirim). Dengan `log` atau `array` jalur kwitansi dianggap tidak siap (`MAILER_TIDAK_NYATA`, tinjauan TSU-04): kotak menampilkan peringatan "Jalur email kwitansi belum siap" dan tombol "Kirim ulang email" TIDAK tampil, sehingga `panel-admin.cjs` gagal pada asersi tombol. (Petunjuk lama di berkas ini memakai `array` dan membusuk sejak komit 568fd2e (TSU-04); diperbaiki dan dijalankan ulang pada kode akhir: 43 asersi lulus, tangkapan layar sama dengan yang dikomit selain waktu.) Selesai uji, hentikan server berdasarkan PID yang Anda mulai sendiri.
+**`MAIL_MAILER` harus `smtp`** (di sini tanpa server di port 2525: tombol hanya menjadwalkan, tidak ada email yang dikirim). Dengan `log` atau `array` jalur kwitansi dianggap tidak siap (`MAILER_TIDAK_NYATA`, tinjauan TSU-04): kotak menampilkan peringatan "Jalur email kwitansi belum siap" dan tombol "Kirim ulang email" TIDAK tampil, sehingga `panel-admin.cjs` gagal pada asersi tombol. (Petunjuk lama di berkas ini memakai `array` dan membusuk sejak komit 568fd2e (TSU-04); diperbaiki dan dijalankan ulang pada kode akhir. Sesudah perubahan label panel ronde 2 (F6): 46 asersi lulus, dan tiga JPEG bukti dibuat ulang.) Selesai uji, hentikan server berdasarkan PID yang Anda mulai sendiri.
 
 Pakai `SANDI_UJI` dan `PETA` yang SAMA untuk seed dan uji; jalankan ulang seed sebelum mengulang uji (alur klik mengubah baris "gagal"). Hentikan server dan hapus DB sementara sesudahnya.
 
