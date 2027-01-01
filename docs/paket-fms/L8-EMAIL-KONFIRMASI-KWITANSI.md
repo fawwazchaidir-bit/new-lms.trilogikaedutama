@@ -283,10 +283,13 @@ Pilihan bawaan konservatif sudah dipakai supaya pekerjaan tidak berhenti; yang b
 | G-B21 | Konfirmasi sudah terkirim lalu outbox `ditutup` atau fitur dimatikan: hanya Bukti Pembayaran (tanpa "Selamat Bergabung" kedua) | tidak |
 | G-E7, G-E9, G-E11, G-E12 | Tautan sosial footer mati bawaan; nama pengirim/SPF/DKIM tidak diubah di kode; teks tambahan perancang (T) dipakai; logo `trilogika.png` di cakram putih | ya (lihat dokumen sisi email) |
 | U-B1 | Opsi `--dry-run` dikerjakan | tidak |
-| TSU-01 | Satu tes LAMA gagal di HEAD: `RapiRapiLangDokumenTest` mengunci jumlah dokumen HTML = 16, dan layout bermerek menjadi yang ke-17. Aturan keras melarang mengubah tes lama, jadi **belum diubah**; tambalan satu angka (16 menjadi 17, sesuai petunjuk pada pesan galat tes itu) disiapkan terpisah dan terukur membuat seluruh tes itu lulus. Sampai diputuskan, CI merah satu tes (lihat `docs/paket-e/L8E-EMAIL-KONFIRMASI-KWITANSI-FMS.md` bagian 8) | **ya, perlu keputusan sebelum PR dibuka** |
-| TSU-08 | "Kirim ulang email" sesudah `KIRIM_TIDAK_PASTI` pada email gabungan hanya mengirim kwitansi (bukan email akses). Bawaan konservatif: tidak ada kirim ulang "gabungan" (mencegah dua email konfirmasi bila yang pertama sebenarnya sampai); alternatif: izinkan kirim ulang gabungan khusus baris `KIRIM_TIDAK_PASTI` | ya |
+| TSU-01 | Satu tes LAMA gagal: `RapiRapiLangDokumenTest` mengunci jumlah dokumen HTML = 16 (supaya dokumen baru ikut diperiksa `lang`-nya; pesan galatnya sendiri meminta daftar diperbarui sesudah memeriksa `lang`), dan layout bermerek (`<html lang="id">`, lolos pemeriksaan `lang` tes itu) menjadi yang ke-17. **Diterapkan sebagai komit TERSENDIRI** (`L-8 email: RapiRapiLangDokumenTest menghitung layout email bermerek sebagai dokumen HTML ke-17 (TSU-01)`): satu angka, `assertCount(16)` menjadi `assertCount(17)`, tanpa menyentuh asersi lain; terukur 12 tes lulus (245 asersi) di MariaDB dan MySQL 8. Ini **SATU-SATUNYA perubahan pada tes lama** dan **menyimpang dari aturan "tes lama tidak diubah"** (diputuskan orkestrator). Tanpa komit itu CI merah satu tes. **Pemilik dapat membuangnya dengan `git revert`** bila menolak; CI lalu merah satu tes sampai ada jalan lain (opsi menyamarkan tag `<html` di layout ditolak karena meniadakan pagar tes itu) | **ya** |
+| TSU-08 | **Keterbatasan yang sengaja dibiarkan** (terdokumentasi di bagian 6): "Kirim ulang email" sesudah `KIRIM_TIDAK_PASTI` pada email gabungan hanya mengirim kwitansi (bukan email akses). Bawaan konservatif: tidak ada kirim ulang "gabungan" (mencegah dua email konfirmasi bila yang pertama sebenarnya sampai); alternatif: izinkan kirim ulang gabungan khusus baris `KIRIM_TIDAK_PASTI` | ya |
 | TSU-02 | Galat SMTP sesudah isi pesan terkirim = `KIRIM_TIDAK_PASTI`, tanpa kirim ulang otomatis (paling banyak satu email; harganya email hilang tidak otomatis diulang) | ya |
 | TSU-04 | Mailer `log`/`array` (bawaan `.env.example`) menolak jalur kwitansi (`MAILER_TIDAK_NYATA`): pembeli mendapat email lama | tidak |
+| RE-8 (F9) | **Tafsiran aturan 7**: "email baru hanya menaut `classroom.show`, `login`, `password.request`" dibaca sebagai tautan ISI email (badan, tombol, kotak cara masuk, lampiran, bantuan). Header dan footer bermerek memakai kerangka yang sama dengan footer web: beranda, Pusat Bantuan, artikel Kebijakan Privasi, Tentang Kami (tautan sosial mati bawaan), tanpa `checkout.show` dan tanpa tautan token; daftar putihnya dikunci `EmailL8KeamananTest`. Rincian dan usul U-E11 di dokumen sisi email (R2-5) | ya |
+| RE-9 | Tanggal pembayaran memakai hari dua angka ("01 Januari 2027") agar sama dengan `accessLine()` yang dikunci tes lama; diterima sebagai nit (dokumen sisi email, R2-6) | tidak |
+| U-B8 (F4) | Usul spanduk/alarm otomatis untuk baris `menunggu` yang tertahan **tidak dikerjakan**; pengamannya pemeriksaan harian hanya-baca di bagian 9 (alasan dan alternatif hitungan di email finance ada di sana) | ya |
 
 Usul yang **tidak dikerjakan** (bawaan): U-B2 kartu/kolom "Email kwitansi" di daftar Outbox; U-B3 sapuan penjaring transaksi layak tanpa baris (jendela milidetik, setara jalur lama); U-B4 pemeriksaan `%%EOF` pada PDF (berisiko menolak PDF FMS sah); U-B5 tautan unduh kwitansi FMS di halaman sukses atau dasbor; U-B6 kirim ulang dari baris `dilewati` yang outbox-nya akhirnya `terkirim`; U-B7 pangkas baris lama (tanpa data pribadi, satu baris per penjualan); U-B8 spanduk di halaman Outbox bila ada baris `menunggu` lebih dari 20 menit (digantikan pemeriksaan harian hanya-baca di bagian 9; alasan dan alternatif hitungan di email finance ada di sana).
 
@@ -313,7 +316,7 @@ Tidak perlu persetujuan terpisah, tetapi dicatat supaya pemilik dapat menolaknya
 | D-B15 | Entri cron di sel tabel 13d sebelum bagian 14, tanpa `flock`; tes dokumen baru (G-B12) |
 | D-B16 | Log dan `last_error` hanya kode dari daftar tertutup |
 | D-B17 | Tenggat 15 menit dari `created_at` baris L-8; waktu disimpan UTC, tampil WIB |
-| D-B18 | Tes lama tidak diubah; semua mitigasi lewat penempatan kode (satu pengecualian terukur: TSU-01) |
+| D-B18 | Tes lama tidak diubah; semua mitigasi lewat penempatan kode (satu pengecualian: TSU-01, satu angka di komit tersendiri yang dapat dibuang dengan `git revert`) |
 | D-B19 | FMS tiruan lewat trait tes baru yang memakai `$fmsResponder` yang sudah ada |
 | D-B20 | Sakelar dibaca dari `config('services.fms_receipt_email.enabled')`; migrasi tanpa "fms" di nama berkas (G-B13) |
 
@@ -337,7 +340,7 @@ Tidak perlu persetujuan terpisah, tetapi dicatat supaya pemilik dapat menolaknya
 
 | Kode | Temuan | Status |
 |---|---|---|
-| TSU-01 | Satu tes lama gagal karena layout bermerek menjadi dokumen HTML ke-17 | **Terbuka**: keputusan pemilik (bagian 11 di atas; terukur ulang pada komit terakhir: masih 1 gagal) |
+| TSU-01 | Satu tes lama gagal karena layout bermerek menjadi dokumen HTML ke-17 | **Diterapkan sebagai komit terpisah** (satu angka 16 menjadi 17; deviasi atas aturan "tes lama tidak diubah", dapat dibuang dengan `git revert`; bagian 11 di atas). Terukur: 12 tes lulus di MariaDB dan MySQL 8 |
 | TSU-02 | Galat SMTP sesudah isi pesan terkirim dulu dicoba ulang dan menggandakan email | Diperbaiki (`KIRIM_TIDAK_PASTI`); harga yang diterima: email yang benar-benar hilang tidak otomatis diulang |
 | TSU-03 | Respons raksasa dari FMS menghabiskan `memory_limit` dan mematikan proses cron | Diperbaiki (batas unduhan sebelum masuk memori); `docs/paket-e/bukti-l8-email/batas-unduhan.txt` |
 | TSU-04 | Mailer bawaan `log` menulis PDF dan alamat pembeli ke log | Diperbaiki (`MAILER_TIDAK_NYATA`: log, array, dan gabungannya ditolak) |
@@ -365,7 +368,7 @@ Diubah (seminimal mungkin): `app/Services/CheckoutService.php` (dua metode priva
 
 Tidak disentuh (diff 0 byte terhadap dasar `9ad934c`): `Transaction`, `TransactionCode`, `TransactionFmsObserver`, `FmsOutboxWriter`, `FmsOutboxSender`, `FmsOutboxActions`, `FmsOutboxTransitions`, `FmsOutbox`, `config/fms.php`, `Kewenangan`, `Policies`, `routes`, `GuestAccountService`, `QueuedResetPassword`, `PaymentReceiptController`, `emails/layout/base.blade.php`, `emails/components/`, `resources/views/vendor`, `composer.*`, `phpunit.xml`, `.github`.
 
-Tes baru (semua di `tests/Feature/Fms/`; **731 tes** pada komit terakhir (709 pada ronde 1 ditambah 22 tes sisi email dari tinjauan ronde 2), dihitung dengan menjalankan semua berkas baru di MariaDB 10.11.14: 0 gagal; hasil suite penuh di MariaDB dan MySQL 8 dilaporkan di deskripsi PR):
+Tes baru (semua di `tests/Feature/Fms/`; **742 tes** pada komit penyusunan dokumen ini, dihitung dengan menjalankan semua berkas baru di MariaDB 10.11.14: 0 gagal, 0 dilewati; angka ini hanya hitungan berkas baru dan bergerak bila tes ditambah, sedangkan **angka suite penuh di MariaDB dan MySQL 8 tidak dikunci di dokumen: angka terukur ada di badan PR**):
 
 | Kelompok | Berkas (jumlah tes) |
 |---|---|
@@ -373,12 +376,14 @@ Tes baru (semua di `tests/Feature/Fms/`; **731 tes** pada komit terakhir (709 pa
 | Klien dan PDF | `FmsReceiptPdfClientTest` (46), `FmsReceiptPdfVerifierTest` (35), `FmsReceiptPdfUnduhanTest` (18) |
 | Perintah, jadwal, dan keamanan kirim | `KonfirmasiPendaftaranBuilderTest` (12), `FmsReceiptEmailBackoffTest` (10), `FmsReceiptEmailCommandTest` (75), `FmsReceiptEmailConcurrencyTest` (19), `FmsReceiptEmailFallbackTest` (19), `FmsReceiptEmailPrivacyTest` (12), `FmsReceiptEmailKirimTidakPastiTest` (22), `FmsReceiptEmailFaseKirimDanTimeoutTest` (8) |
 | Saat lunas dan end-to-end | `FmsReceiptEmailCheckoutTest` (23), `FmsReceiptEmailOffTest` (8), `FmsReceiptEmailEndToEndTest` (13) |
-| Admin, finance, dan privasi | `FmsReceiptEmailAdminTest` (32), `FmsReceiptEmailFinanceSummaryTest` (17), `FmsReceiptEmailPrivasiLunasDanAdminTest` (4), `FmsReceiptEmailPanelSakelarMatiTest` (3) |
+| Admin, finance, dan privasi | `FmsReceiptEmailAdminTest` (32), `FmsReceiptEmailFinanceSummaryTest` (17), `FmsReceiptEmailPrivasiLunasDanAdminTest` (4), `FmsReceiptEmailPanelSakelarMatiTest` (3), `FmsReceiptEmailPanelLabelKirimTest` (4; label panel untuk kiriman gabungan, F6) |
 | Tes pembunuh mutan | `FmsReceiptEmailMutasiTest` (26), `FmsReceiptEmailMutasiPanelTest` (12) |
-| Dokumen | `FmsReceiptEmailCronDocsTest` (11) |
+| Dokumen | `FmsReceiptEmailCronDocsTest` (12), `FmsReceiptEmailPemeriksaanHarianTest` (6; menjalankan kueri pemeriksaan harian dari dokumen, bagian 9) |
 | Email (tampilan dan teks) | sembilan berkas `EmailL8*Test` (202 tes; lihat dokumen sisi email) |
 
-Jumlah per kelompok backend: 104 + 99 + 177 + 44 + 56 + 38 + 11 = 529; ditambah 202 sisi email = 731. Suite penuh = 7.500 (dasar) + 731, bila tidak ada tes lain yang bertambah di `main`.
+Jumlah per kelompok backend: 104 + 99 + 177 + 44 + 60 + 38 + 18 = 540; ditambah 202 sisi email = 742. Satu-satunya angka suite yang stabil adalah dasarnya: `9ad934c` = 7.500 tes lulus; hasil suite penuh sesudah paket ini dilaporkan di badan PR.
+
+**Audit celah tes ronde 2 (F5 dan F7).** Dua mutan yang dilaporkan lolos pada tinjauan ronde 1 dicoba ulang pada kode akhir dengan mutasi tangan dan filter terarah, dan ternyata sudah terbunuh oleh tes yang ditambahkan pada tahap mutasi, jadi tidak ada tes baru yang diperlukan: **(F5)** penanda kirim bersyarat sewa (`if ($query->update($marks) !== 1)` di `FmsReceiptEmailSender::deliver()` diganti tidak memeriksa hasil) menggagalkan 5 tes di `FmsReceiptEmailMutasiTest` (`test_sewa_diambil_alih_antara_klaim_dan_penanda_membatalkan_kirim`, `test_gabungan_penanda_terisi_antara_klaim_dan_penanda_tidak_mengirim` dua varian, `test_konfirmasi_penanda_terisi_...`, `test_susulan_penanda_kwitansi_terisi_...`); **(F7)** cek sakelar di awal `FmsReceiptEmailPlanner::decide()` dihapus menggagalkan `test_sakelar_mati_pelunasan_dan_planner_tidak_menulis_log_l8_apa_pun` (sakelar mati menulis satu baris log `fms.receipt_email_not_ready` per pelunasan, yang bertentangan dengan "perilaku persis seperti sebelum paket ini"). Kedua berkas dipulihkan dengan `git checkout -- <berkas>` (tersalin identik dengan `cmp`) dan `FmsReceiptEmailMutasiTest` hijau lagi (26 tes).
 
 Tes lama yang berisiko dan **tidak diubah** (terukur pada tahap rancangan; mitigasinya lewat penempatan kode, bukan mengubah tes):
 
@@ -391,8 +396,8 @@ Tes lama yang berisiko dan **tidak diubah** (terukur pada tahap rancangan; mitig
 | `HapusAkunAmanTest` | semua kolom `user_id` dan kunci asing ke `users` | tabel tanpa `user_id` dan tanpa kunci asing |
 | `PesertaTanpaAksesAdminTest` | memuat tiap komponen admin dengan parameter `mount` yang dikenal | parameter komponen anak bernama `outbox`, `render()` aman tanpa baris |
 | `TeksMasaAksesPenjagaTest` | kata klaim masa akses dan tautan `checkout.show` | tidak dipakai di berkas baru (dijaga lint dan tes dokumen) |
-| `RapiRapiLangDokumenTest` | tepat 16 dokumen HTML di `resources/views` | **tidak teratasi tanpa mengubah tes**: TSU-01, keputusan pemilik |
+| `RapiRapiLangDokumenTest` | tepat 16 dokumen HTML di `resources/views` | **tidak teratasi lewat penempatan kode**: layout bermerek adalah dokumen HTML ke-17. Diatasi dengan mengubah SATU angka (16 menjadi 17) di komit tersendiri: TSU-01 |
 
-Pembantu tes: `Concerns/FakesFmsReceiptPdf` (FMS tiruan: POST dan GET PDF dengan skenario gagal, transport email uji), `Concerns/MembuatBarisEmailKwitansi`, `Concerns/MengamatiEmailPembeli` (email nyata sampai ke transport uji, pipeline notifikasi sungguhan). Tes lama **tidak diubah** (`git diff --name-status 9ad934c...HEAD -- tests` hanya berstatus `A`).
+Pembantu tes: `Concerns/FakesFmsReceiptPdf` (FMS tiruan: POST dan GET PDF dengan skenario gagal, transport email uji), `Concerns/MembuatBarisEmailKwitansi`, `Concerns/MengamatiEmailPembeli` (email nyata sampai ke transport uji, pipeline notifikasi sungguhan). Tes lama **tidak diubah**, dengan SATU pengecualian yang disetujui orkestrator (TSU-01, komit tersendiri): `git diff --name-status 9ad934c...HEAD -- tests` berstatus `A` untuk semua berkas kecuali `tests/Feature/Mobile/RapiRapiLangDokumenTest.php` (`M`, satu angka 16 menjadi 17).
 
 Satu catatan jujur tentang pembagian kerja: sejak planner ada, pelunasan lewat alur nyata membuat baris email kwitansinya sendiri, sehingga pembantu tes `MembuatBarisEmailKwitansi::barisUntuk` (yang membuat baris langsung) menabrak kunci unik pada 114 tes. Perbaikannya seminimal mungkin dan hanya di berkas tes BARU paket ini (pembantu membuang baris planner lebih dulu; dua tes dibuat mengukur keadaan yang namanya janjikan; satu asersi menghitung satu notifikasi dalam aplikasi yang kini dibuat saat lunas).
