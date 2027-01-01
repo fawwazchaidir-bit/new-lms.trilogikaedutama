@@ -182,7 +182,7 @@ class EmailL8KeamananTest extends TestCase
     {
         $mail = $this->suratContoh($bentuk);
         $diizinkan = [
-            url('/'), url('/help-center'), url('/help-center?article=kebijakan-privasi-trilogika-edutama'), route('about'),
+            url('/'), route('help-center.index'), route('help-center.index', ['article' => 'kebijakan-privasi-trilogika-edutama']), route('about'),
             'mailto:support@trilogikaedutama.id', 'https://wa.me/6285701246319', route('login'), route('password.request'),
         ];
         $tautanKelas = $bentuk === 'konfirmasi-paket-40'

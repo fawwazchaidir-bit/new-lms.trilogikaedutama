@@ -5,7 +5,7 @@
      Section: judul (judul tab), preheader, label (pil kecil di header), content, alasan (kalimat "mengapa email ini dikirim").
      Muat di layar sempit TANPA <style> (tinjauan ronde 2, RE-2 sampai RE-7): tabel pembungkus membawa overflow-wrap:anywhere dan word-break:break-word
      (diwariskan ke semua isi, jadi email, nomor kwitansi, dan judul satu kata tidak melebarkan email); tidak ada nowrap atau min-width pada data;
-     lencana header hanya tampil di layar lebar. --}}
+     lencana header hanya tampil di layar lebar; tautan footer menumpuk di HP. --}}
 @php
     $b = config('email_brand');
     $merek = $b['warna']['merek'];
@@ -40,6 +40,8 @@
             .lbl { padding-bottom: 2px !important; }
             .bt-lbl { padding-right: 0 !important; padding-top: 8px !important; padding-bottom: 0 !important; }
             .tbl-penuh { width: 100% !important; max-width: none !important; }
+            .kaki-blok { display: block !important; }
+            .kaki-sep { display: none !important; }
             .tombol-penuh { display: block !important; padding-left: 0 !important; padding-right: 0 !important; }
             .rata-hp { text-align: center !important; }
         }
@@ -145,16 +147,16 @@
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:20px;">
                                 <tr>
                                     <td style="border-top:1px solid #2C4863;padding-top:18px;font-size:13px;line-height:24px;color:#B9C7D6;" class="t-redup gr">
-                                        <a href="{{ url('/help-center') }}" style="color:#FFFFFF;text-decoration:underline;white-space:nowrap;">Pusat Bantuan</a>
-                                        <span style="color:#6F8AA3;">&nbsp;&nbsp;|&nbsp;&nbsp;</span>
-                                        <a href="{{ url('/help-center?article=kebijakan-privasi-trilogika-edutama') }}" style="color:#FFFFFF;text-decoration:underline;white-space:nowrap;">Kebijakan Privasi</a>
-                                        <span style="color:#6F8AA3;">&nbsp;&nbsp;|&nbsp;&nbsp;</span>
-                                        <a href="{{ route('about') }}" style="color:#FFFFFF;text-decoration:underline;white-space:nowrap;">Tentang Kami</a>
+                                        {{-- Tiap tautan (selain yang pertama) dibungkus bersama pemisahnya, dengan pemisah di DEPAN: pemisah tidak pernah tertinggal di ujung
+                                             baris (tinjauan RE-7). Di HP (<=480 px) tautan menumpuk satu per baris dan pemisahnya disembunyikan. --}}
+                                        <span class="kaki-blok" style="white-space:nowrap;"><a href="{{ route('help-center.index') }}" style="color:#FFFFFF;text-decoration:underline;">Pusat Bantuan</a></span>
+                                        <span class="kaki-blok" style="white-space:nowrap;"><span class="kaki-sep" style="color:#6F8AA3;">&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;</span><a href="{{ route('help-center.index', ['article' => 'kebijakan-privasi-trilogika-edutama']) }}" style="color:#FFFFFF;text-decoration:underline;">Kebijakan Privasi</a></span>
+                                        <span class="kaki-blok" style="white-space:nowrap;"><span class="kaki-sep" style="color:#6F8AA3;">&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;</span><a href="{{ route('about') }}" style="color:#FFFFFF;text-decoration:underline;">Tentang Kami</a></span>
                                         @if ($b['sosial_tampil'] && ! empty($b['sosial']))
                                             <br>
                                             <span style="color:#B9C7D6;">Ikuti kami:</span>
                                             @foreach ($b['sosial'] as $nama => $tautan)
-                                                <a href="{{ $tautan }}" style="color:#FFFFFF;text-decoration:underline;">{{ $nama }}</a>@if (! $loop->last)<span style="color:#6F8AA3;">&nbsp;&nbsp;|&nbsp;&nbsp;</span>@endif
+                                                <span style="white-space:nowrap;">@if (! $loop->first)<span style="color:#6F8AA3;">&nbsp;|&nbsp;&nbsp;&nbsp;</span>@endif<a href="{{ $tautan }}" style="color:#FFFFFF;text-decoration:underline;">{{ $nama }}</a></span>
                                             @endforeach
                                         @endif
                                     </td>

@@ -221,7 +221,7 @@ class EmailL8LintStatisTest extends TestCase
             if (str_starts_with($kelas, 'bg-') && $kelas !== 'bg-ubin') {
                 $this->assertMatchesRegularExpression('/^\s*\[data-ogsb\][^{]*\.'.preg_quote($kelas, '/').'\b[^{]*\{/m', $gaya[1], "Kelas .$kelas tidak punya padanan [data-ogsb] (Outlook.com mode gelap).");
             }
-            if (in_array($kelas, ['wadah', 'px', 'judul', 'tumpuk', 'lbl', 'bt-lbl', 'tbl-penuh', 'tombol-penuh', 'rata-hp'], true)) {
+            if (in_array($kelas, ['wadah', 'px', 'judul', 'tumpuk', 'lbl', 'bt-lbl', 'kaki-blok', 'kaki-sep', 'tbl-penuh', 'tombol-penuh', 'rata-hp'], true)) {
                 $this->assertStringContainsString('.'.$kelas.' ', $hp[1], "Kelas .$kelas tidak punya padanan responsif.");
             }
             // Lencana header adalah peningkatan layar LEBAR (tersembunyi bawaan): tampil lewat media query min-width, bukan max-width.
@@ -310,6 +310,43 @@ class EmailL8LintStatisTest extends TestCase
         $this->assertSame(1, preg_match('/<a href="https:[^"]+" class="tombol-penuh" style="([^"]*)"/', $html, $a));
         $this->assertStringNotContainsString('min-width', $a[1]);
         $this->assertStringNotContainsString('inline-block', $a[1]);
+    }
+
+    #[DataProvider('bentukSurat')]
+    public function test_pemisah_footer_tidak_menggantung_di_ujung_baris(string $bentuk): void
+    {
+        $html = $this->htmlSurat($this->suratContoh($bentuk));
+
+        // RE-7: pemisah berada DI DEPAN tautan berikutnya di dalam satu unit nowrap (tidak pernah di ujung unit), dan tautan pertama tanpa pemisah.
+        $this->assertSame(2, substr_count($html, 'class="kaki-sep"'));
+        $this->assertSame(0, preg_match('/<\/a>\s*<span[^>]*>(&nbsp;)*\|(&nbsp;)*<\/span>\s*<a/', $html), 'Pemisah berdiri sendiri di antara dua tautan.');
+        $this->assertSame(2, preg_match_all('/<span class="kaki-blok" style="white-space:nowrap;"><span class="kaki-sep"[^>]*>&nbsp;&nbsp;\|&nbsp;&nbsp;&nbsp;<\/span><a href="[^"]+"[^>]*>[^<]+<\/a><\/span>/', $html));
+        $this->assertMatchesRegularExpression('/<span class="kaki-blok" style="white-space:nowrap;"><a href="[^"]+"[^>]*>Pusat Bantuan<\/a><\/span>/', $html);
+        // Di HP tautan menumpuk satu per baris dan pemisahnya disembunyikan.
+        $this->assertSame(1, preg_match('/@media screen and \(max-width: 480px\) \{(.*?)\n        \}/s', $html, $hp));
+        $this->assertStringContainsString('.kaki-blok { display: block !important; }', $hp[1]);
+        $this->assertStringContainsString('.kaki-sep { display: none !important; }', $hp[1]);
+    }
+
+    public function test_pemisah_tautan_sosial_juga_di_depan_dan_tidak_ada_sebelum_yang_pertama(): void
+    {
+        config(['email_brand.sosial_tampil' => true]);
+        $html = $this->htmlSurat($this->suratContoh('konfirmasi-lampiran'));
+
+        $this->assertSame(1, preg_match('/Ikuti kami:.*?<\/td>/s', $html, $sosial));
+        $this->assertSame(3, preg_match_all('/<span style="white-space:nowrap;">(?:<span[^>]*>&nbsp;\|&nbsp;&nbsp;&nbsp;<\/span>)?<a href="https:[^"]+"[^>]*>(Instagram|Facebook|TikTok)<\/a><\/span>/', $sosial[0]));
+        $this->assertStringNotContainsString('white-space:nowrap;"><span style="color:#6F8AA3;">&nbsp;|&nbsp;&nbsp;&nbsp;</span><a href="https://www.instagram', $sosial[0], 'Tautan sosial pertama tidak didahului pemisah.');
+    }
+
+    #[DataProvider('bentukSurat')]
+    public function test_footer_memakai_route_bernama_bukan_url_literal(string $bentuk): void
+    {
+        $html = $this->htmlSurat($this->suratContoh($bentuk));
+
+        $this->assertStringContainsString('href="'.route('help-center.index').'"', $html);
+        $this->assertStringContainsString('href="'.route('help-center.index', ['article' => 'kebijakan-privasi-trilogika-edutama']).'"', $html);
+        $this->assertStringContainsString('href="'.route('about').'"', $html);
+        $this->assertStringNotContainsString("url('/help-center", (string) file_get_contents(resource_path('views/emails/layout/brand.blade.php')), 'RE-8: gunakan route(), bukan url() literal.');
     }
 
     #[DataProvider('bentukSurat')]
