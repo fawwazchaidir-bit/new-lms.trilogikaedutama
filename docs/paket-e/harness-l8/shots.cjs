@@ -1,6 +1,7 @@
 // Tangkapan layar dan gerbang lebar Chromium untuk pratinjau email L-8 (HANYA membaca HTML hasil render-l8.php). Pakai:
 //   node docs/paket-e/harness-l8/shots.cjs <direktori-html> <direktori-png> [jpeg]
 //   node docs/paket-e/harness-l8/shots.cjs <direktori-html> <direktori-png> gerbang
+//   node docs/paket-e/harness-l8/shots.cjs <direktori-html> <direktori-png> tanpa-style
 //
 // Mode bawaan: tiga tampilan per email (desktop 700x1000, HP 375x812 DPR 2, mode gelap prefers-color-scheme: dark 700x1000) disimpan sebagai
 // PNG (atau JPEG). Gagal (kode keluar 1) bila ada tampilan yang meluap mendatar (scrollWidth melebihi lebar layar) atau gambar yang tidak
@@ -15,6 +16,9 @@
 // Lulus bila document.documentElement.scrollWidth sama dengan atau kurang dari lebar layar pada SEMUA kombinasi. Keluaran memuat elemen
 // penyebab (tag, kelas, awal teks) untuk setiap kombinasi yang meluap, supaya perbaikan tidak perlu menebak. Chromium memakai font cadangan
 // Linux; font klien email nyata unverified.
+//
+// Mode `tanpa-style`: dua tangkapan per email (`<nama>-tanpa-style-320.png` dan `-375.png`, HP DPR 2, blok <style> dibuang) untuk bukti visual klien
+// yang membuang <style>; gagal bila meluap.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -26,6 +30,7 @@ const out = path.resolve(process.argv[3]);
 const opsiBaris = process.argv.slice(4);
 const jpeg = opsiBaris.includes('jpeg');
 const gerbang = opsiBaris.includes('gerbang');
+const tanpaStyle = opsiBaris.includes('tanpa-style');
 fs.mkdirSync(out, { recursive: true });
 
 const tampilan = [
@@ -57,6 +62,28 @@ async function bawaan() {
   }
   await browser.close();
   if (gagal > 0) { console.error(gagal + ' tampilan meluap mendatar atau gambarnya tidak termuat'); process.exit(1); }
+}
+
+async function tanpaStyleHP() {
+  let gagal = 0;
+  const browser = await chromium.launch();
+  const berkas = fs.readdirSync(dir).filter((f) => f.endsWith('.html')).sort();
+  for (const f of berkas) {
+    for (const w of [320, 375]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 700 }, deviceScaleFactor: 2, isMobile: true, colorScheme: 'light' });
+      const page = await ctx.newPage();
+      await page.goto('file://' + path.join(dir, f), { waitUntil: 'load' });
+      await page.evaluate(() => document.querySelectorAll('style').forEach((st) => st.remove()));
+      const lebar = await page.evaluate(() => document.documentElement.scrollWidth);
+      const nama = `${f.replace(/\.html$/, '')}-tanpa-style-${w}.png`;
+      await page.screenshot({ path: path.join(out, nama), fullPage: true });
+      if (lebar > w) gagal++;
+      console.log(lebar <= w ? 'LULUS' : 'GAGAL', nama, 'scrollWidth', lebar);
+      await ctx.close();
+    }
+  }
+  await browser.close();
+  if (gagal > 0) { console.error(gagal + ' tampilan tanpa <style> meluap mendatar'); process.exit(1); }
 }
 
 const lebarLayar = [320, 360, 375, 414, 700];
@@ -122,4 +149,4 @@ async function gerbangLebar() {
   if (luap > 0) process.exit(1);
 }
 
-(gerbang ? gerbangLebar() : bawaan()).catch((e) => { console.error(e); process.exit(1); });
+(gerbang ? gerbangLebar() : tanpaStyle ? tanpaStyleHP() : bawaan()).catch((e) => { console.error(e); process.exit(1); });
