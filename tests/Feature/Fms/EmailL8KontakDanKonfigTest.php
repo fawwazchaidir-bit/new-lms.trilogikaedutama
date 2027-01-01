@@ -241,9 +241,10 @@ class EmailL8KontakDanKonfigTest extends TestCase
         foreach ($config['sosial'] as $tautan) {
             $this->assertStringContainsString($tautan, $footer, 'Tautan sosial dari footer web.');
         }
-        $this->assertStringContainsString('Monday - Friday', $footer);
-        $this->assertStringContainsString('08 am - 05 pm', $footer);
-        $this->assertSame('Senin sampai Jumat, 08.00 sampai 17.00', $config['jam_layanan'], 'Terjemahan jam layanan footer web.');
+        // Footer web kini berbahasa Indonesia (permintaan pemilik 1 Januari 2027): jam layanan di web dan di email sama.
+        $this->assertStringContainsString('Senin - Jumat', $footer);
+        $this->assertStringContainsString('08.00 - 17.00', $footer);
+        $this->assertSame('Senin sampai Jumat, 08.00 sampai 17.00', $config['jam_layanan'], 'Jam layanan footer web dalam kalimat untuk email.');
 
         $this->assertStringContainsString("primary: '".$config['warna']['merek']."'", $tailwind);
         $this->assertStringContainsString("'primary-dark': '".$config['warna']['merek_gelap']."'", $tailwind);
