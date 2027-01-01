@@ -12,13 +12,13 @@
         <!-- Navbar Links (Desktop) -->
         <div class="hidden lg:flex items-center space-x-8 ml-4">
             <a href="{{ url('/') }}"
-                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Home</a>
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Beranda</a>
             <a href="{{ url('/courses') }}"
-                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Courses</a>
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Katalog Kelas</a>
             <a href="{{ route('about') }}"
-                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">About</a>
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Tentang Kami</a>
             <a href="{{ url('/help-center') }}"
-                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Help</a>
+                class="text-midnight-navy text-sm dark:text-white font-medium hover:text-primary transition">Bantuan</a>
         </div>
     </div>
 
@@ -51,14 +51,14 @@
                 x-transition:leave-start="scale-100 opacity-100" x-transition:leave-end="scale-95 opacity-0"
                 class="absolute right-0 z-20 w-48 py-2 mt-2 bg-white rounded-md shadow-xl border border-gray-100">
                 <a href="{{ route('dashboard') }}"
-                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Dashboard</a>
+                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Dasbor</a>
                 <a href="{{ route('profile.edit') }}"
-                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Ubah Profil</a>
                 <hr class="my-1 border-gray-100">
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"
-                        class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">Log out</button>
+                        class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">Keluar</button>
                 </form>
             </div>
         </div>
