@@ -13,7 +13,7 @@ use Tests\TestCase;
  * L-8 email: blok bantuan dan identitas lembaga (config/email_brand.php).
  *
  * Kontak yang tampil hanya yang SUDAH ADA di repo: email bantuan (layout email lama), WhatsApp dari ADMIN_WHATSAPP (tautan DAN nomor tampil
- * dari sumber yang sama; disembunyikan bila kosong, tanpa nomor tiruan), jam layanan dan alamat dari footer web. Tidak ada email pribadi
+ * dari sumber yang sama; disembunyikan bila kosong, tanpa nomor tiruan), jam layanan dari footer web dan alamat resmi dari pemilik (Grha Trilogika, Jl. Ontoseno No. 47). Tidak ada email pribadi
  * pemilik. Nilai bawaan config diperiksa terhadap sumbernya supaya tidak ada yang dikarang.
  */
 class EmailL8KontakDanKonfigTest extends TestCase
@@ -139,7 +139,8 @@ class EmailL8KontakDanKonfigTest extends TestCase
         $teks = $this->teksPolos($mail);
 
         $this->assertStringNotContainsString('Jam layanan', $html.$teks);
-        $this->assertStringNotContainsString('Jl. Kabupaten', $html.$teks);
+        $this->assertStringNotContainsString('Ontoseno', $html.$teks);
+        $this->assertStringNotContainsString('Grha Trilogika,', $html.$teks);
         $this->assertStringNotContainsString('Pembelajaran dan pengembangan kompetensi SDM', $html);
         $this->assertStringNotContainsString('Platform pembelajaran', $html);
         $this->assertStringContainsString('support@trilogikaedutama.id', $html, 'Email bantuan tetap ada.');
@@ -201,8 +202,29 @@ class EmailL8KontakDanKonfigTest extends TestCase
         $terbaca = $this->teksTerbaca($html);
 
         $this->assertStringContainsString('Jam layanan Senin sampai Jumat, 08.00 sampai 17.00', $terbaca);
-        $this->assertStringContainsString('Jl. Kabupaten, Jambon 01/21, Trihanggo, Gamping, Sleman, Yogyakarta 55291', $terbaca);
+        $this->assertStringContainsString('Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta', $terbaca);
         $this->assertStringContainsString('Butuh bantuan?', $terbaca);
+    }
+
+    // ------------------------------------------------------------------ alamat resmi dari pemilik
+
+    public function test_alamat_bawaan_adalah_alamat_resmi_grha_trilogika_di_html_dan_teks_semua_bentuk_surat(): void
+    {
+        $resmi = 'Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta';
+        $config = require base_path('config/email_brand.php');
+
+        $this->assertSame($resmi, $config['alamat'], 'Bawaan config = alamat resmi dari pemilik.');
+
+        foreach (self::bentukSurat() as [$bentuk]) {
+            $mail = $this->suratContoh($bentuk);
+            $html = $this->htmlSurat($mail);
+            $teks = $this->teksPolos($mail);
+
+            $this->assertStringContainsString($resmi, $this->teksTerbaca($html), "$bentuk: alamat resmi di HTML.");
+            $this->assertStringContainsString($resmi, $teks, "$bentuk: alamat resmi di teks polos.");
+            $this->assertStringNotContainsString('Jl. Kabupaten', $html.$teks, "$bentuk: alamat lama tidak boleh muncul.");
+            $this->assertStringNotContainsString('55291', $html.$teks, "$bentuk: kode pos lama tidak ikut terbawa.");
+        }
     }
 
     // ------------------------------------------------------------------ bawaan config disalin dari repo (tidak dikarang)
@@ -214,7 +236,6 @@ class EmailL8KontakDanKonfigTest extends TestCase
         $layoutLama = (string) file_get_contents(resource_path('views/emails/layout/base.blade.php'));
         $tailwind = (string) file_get_contents(base_path('tailwind.config.js'));
 
-        $this->assertStringContainsString($config['alamat'], $footer, 'Alamat dari footer web.');
         $this->assertStringContainsString($config['deskripsi'], $footer, 'Kalimat lembaga dari footer web.');
         $this->assertStringContainsString($config['email_bantuan'], $layoutLama, 'Email bantuan dari layout email lama.');
         foreach ($config['sosial'] as $tautan) {
