@@ -55,7 +55,7 @@
                 <tr>
                     <td class="gr" style="padding:13px 22px;border-top:1px solid #E3E8EE;">
                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;">{{ $bundel ? 'Paket' : 'Kelas' }}</td>
+                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;padding-right:8px;overflow-wrap:normal;word-break:normal;">{{ $bundel ? 'Paket' : 'Kelas' }}</td>
                             <td class="tumpuk t-utama" valign="top" style="font-size:15px;line-height:22px;font-weight:700;color:#0F1A2B;">{{ $judul }}</td>
                         </tr></table>
                     </td>
@@ -64,9 +64,9 @@
                 <tr>
                     <td class="gr" style="padding:13px 22px;border-top:1px solid #E3E8EE;">
                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;">Status kepesertaan</td>
+                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;padding-right:8px;overflow-wrap:normal;word-break:normal;">Status kepesertaan</td>
                             <td class="tumpuk" valign="top" style="font-size:14px;line-height:22px;">
-                                <span class="bg-lencana t-lencana" style="display:inline-block;background-color:#E6F5EC;color:#14673A;border:1px solid #B7DFC6;border-radius:999px;padding:2px 12px;font-size:14px;line-height:22px;font-weight:700;">Terkonfirmasi – lunas</span>
+                                <span class="bg-lencana t-lencana" style="display:inline-block;background-color:#E6F5EC;color:#14673A;border:1px solid #B7DFC6;border-radius:14px;padding:2px 10px;font-size:14px;line-height:22px;font-weight:700;">Terkonfirmasi – lunas</span>
                             </td>
                         </tr></table>
                     </td>
@@ -76,7 +76,7 @@
                     <tr>
                         <td class="gr" style="padding:13px 22px;border-top:1px solid #E3E8EE;">
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-                                <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;">Kelas dalam paket</td>
+                                <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;padding-right:8px;overflow-wrap:normal;word-break:normal;">Kelas dalam paket</td>
                                 <td class="tumpuk" valign="top" style="font-size:14px;line-height:22px;">
                                     @foreach ($kelas as $item)
                                         <div style="{{ $loop->first ? '' : 'padding-top:12px;' }}">
@@ -92,7 +92,7 @@
                     <tr>
                         <td class="gr" style="padding:13px 22px;border-top:1px solid #E3E8EE;">
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-                                <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;">Masa akses</td>
+                                <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;padding-right:8px;overflow-wrap:normal;word-break:normal;">Masa akses</td>
                                 <td class="tumpuk t-isi" valign="top" style="font-size:14px;line-height:22px;color:#263347;">{{ $kelas[0]['masaAkses'] }}</td>
                             </tr></table>
                         </td>
@@ -102,9 +102,9 @@
                 <tr>
                     <td class="gr" style="padding:13px 22px;border-top:1px solid #E3E8EE;">
                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;">Nomor kwitansi</td>
+                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;padding-right:8px;overflow-wrap:normal;word-break:normal;">Nomor kwitansi</td>
                             @if ($nomorKwitansi !== null)
-                                <td class="tumpuk t-utama" valign="top" style="font-family:Consolas,'Courier New',monospace;font-size:15px;line-height:22px;font-weight:700;color:#0F1A2B;word-break:break-all;">{{ $nomorKwitansi }}</td>
+                                <td class="tumpuk t-utama" valign="top" style="font-family:Consolas,'Courier New',monospace;font-size:15px;line-height:22px;font-weight:700;color:#0F1A2B;">{{ $nomorKwitansi }}</td>
                             @else
                                 <td class="tumpuk t-isi" valign="top" style="font-size:14px;line-height:22px;color:#263347;">Menyusul, tertera pada kwitansi resmi</td>
                             @endif
@@ -115,7 +115,7 @@
                 <tr>
                     <td class="gr" style="padding:13px 22px;border-top:1px solid #E3E8EE;">
                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;">Metode pembayaran</td>
+                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;padding-right:8px;overflow-wrap:normal;word-break:normal;">Metode pembayaran</td>
                             <td class="tumpuk t-isi" valign="top" style="font-size:14px;line-height:22px;color:#263347;">{{ $metode }}</td>
                         </tr></table>
                     </td>
@@ -124,7 +124,7 @@
                 <tr>
                     <td class="gr" style="padding:13px 22px;border-top:1px solid #E3E8EE;">
                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-                            <td class="tumpuk lbl t-redup" width="36%" valign="middle" style="width:36%;font-size:14px;line-height:22px;color:#596474;">Nominal</td>
+                            <td class="tumpuk lbl t-redup" width="36%" valign="middle" style="width:36%;font-size:14px;line-height:22px;color:#596474;padding-right:8px;overflow-wrap:normal;word-break:normal;">Nominal</td>
                             <td class="tumpuk t-merek" valign="middle" style="font-size:22px;line-height:28px;font-weight:700;color:#8C1C1C;">{{ $nominal }}</td>
                         </tr></table>
                     </td>
@@ -133,7 +133,7 @@
                 <tr>
                     <td class="gr" style="padding:13px 22px 16px;border-top:1px solid #E3E8EE;">
                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;">Tanggal pembayaran</td>
+                            <td class="tumpuk lbl t-redup" width="36%" valign="top" style="width:36%;font-size:14px;line-height:22px;color:#596474;padding-right:8px;overflow-wrap:normal;word-break:normal;">Tanggal pembayaran</td>
                             <td class="tumpuk t-isi" valign="top" style="font-size:14px;line-height:22px;color:#263347;">{{ $dibayar }}</td>
                         </tr></table>
                     </td>

@@ -227,14 +227,14 @@ class EmailL8LintStatisTest extends TestCase
             }
             // Lencana header adalah peningkatan layar LEBAR (tersembunyi bawaan): tampil lewat media query min-width, bukan max-width.
             if ($kelas === 'lencana-lebar') {
-                $this->assertMatchesRegularExpression('/@media screen and \(min-width: 481px\) \{\s*\.lencana-lebar \{ display:table-cell!important; \}/', $gaya[1]);
+                $this->assertMatchesRegularExpression('/@media screen and \(min-width: 521px\) \{\s*\.lencana-lebar \{ display:table-cell!important; \}/', $gaya[1]);
             }
         }
     }
 
     // ------------------------------------------------------------------ ronde 2: muat di layar sempit (RE-2, RE-4, RE-5, RE-6, RE-7, RE-8, F2)
 
-    private const EMAIL_PANJANG = 'muhammad.fadhlurrahman.nugroho@kementerian.go.id';
+    private const EMAIL_PANJANG = 'muhammad.fadhlurrahman.nugroho@dinas.contoh.test';
 
     /** @return array<string, array{string}> */
     public static function suratUjiTekanan(): array
@@ -279,14 +279,57 @@ class EmailL8LintStatisTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/[^-]min-width\s*:\s*[1-9]/', $tanpaStyle, "$jenis: min-width inline memaksa lebar minimum.");
     }
 
-    public function test_nomor_kwitansi_pendek_tidak_dipenggal_baris_tetapi_nomor_panjang_dibungkus(): void
+    /** @return array<string, array{string}> */
+    public static function nomorKwitansiBerbagaiPanjang(): array
     {
-        $pendek = $this->htmlSurat($this->suratContoh('konfirmasi-lampiran'));
-        $panjang = $this->htmlSurat($this->suratTekanan('nomor-80'));
+        return [
+            'sampel 18 karakter' => ['KW-LMS-2027-000123'],
+            '19 karakter' => ['KW-LMS-2027-0000001'],
+            '20 karakter' => ['KW-LMS-2027-00000123'],
+            '22 karakter' => ['KW-LMS-2027-0000123456'],
+            '80 karakter' => ['KW-LMS-2027-'.str_repeat('0123456789', 6).'01234567'],
+        ];
+    }
 
-        $this->assertStringContainsString('<strong style="white-space:nowrap;">KW-LMS-2027-000123</strong>', $pendek);
-        $this->assertStringNotContainsString('white-space:nowrap;">KW-LMS-2027-0123', $panjang);
-        $this->assertStringContainsString('<strong>KW-LMS-2027-0123456789', $panjang);
+    /**
+     * R2E-1 (tinjauan ronde 2): nowrap sampai 22 karakter meluap di layar 320 px tanpa <style> untuk nomor 19 sampai 22 karakter (scrollWidth 321, 330,
+     * dan 348). Semua panjang kini memakai satu pembungkus yang sama: blok sebaris yang pindah utuh ke baris berikutnya selagi muat dan dipecah di
+     * tanda hubung bila lebih lebar dari baris. Tidak ada ambang panjang dan tidak ada nowrap.
+     */
+    #[DataProvider('nomorKwitansiBerbagaiPanjang')]
+    public function test_nomor_kwitansi_di_blok_bantuan_adalah_satu_blok_sebaris_tanpa_nowrap_dan_tanpa_ambang_panjang(string $nomor): void
+    {
+        $konfirmasi = $this->htmlSurat(new PendaftaranTerkonfirmasiMail(self::kelasTunggal(['nomor' => $nomor]), self::pdfContoh(100)));
+        $susulan = $this->htmlSurat(new KwitansiSusulanMail(self::kelasTunggal(['nomor' => $nomor]), self::pdfContoh(100)));
+
+        foreach (['konfirmasi' => $konfirmasi, 'susulan' => $susulan] as $jenis => $html) {
+            $this->assertStringContainsString('Sebutkan nomor kwitansi <strong style="display:inline-block;">'.$nomor.'</strong> saat menghubungi kami.', $html, "$jenis: pembungkus nomor.");
+            $this->assertStringNotContainsString('white-space:nowrap;">'.$nomor, $html, "$jenis: nomor di dalam elemen nowrap.");
+        }
+        // Sel nomor di kartu rincian: dipecah di tanda hubung lebih dulu (pembungkus kata diwariskan dari tabel pembungkus), bukan di mana saja.
+        $this->assertSame(1, preg_match('/<td class="tumpuk t-utama" valign="top" style="font-family:Consolas[^"]*">'.preg_quote($nomor, '/').'<\/td>/', $konfirmasi, $sel));
+        $this->assertStringNotContainsString('break-all', $sel[0], 'break-all memecah di tengah deret angka padahal ada tanda hubung (R2E-2).');
+    }
+
+    /**
+     * R2E-2: tanpa <style> kolom label kartu rincian menyempit dan, karena pembungkus kata diwariskan dari tabel pembungkus, kata label ikut patah
+     * ("kepesertaa/n", "pembayara/n" di 320 sampai 375 px). Sel label memakai pembungkusan normal (kolom boleh melebar ke kata terpanjangnya) dan
+     * jarak kanan 8 px supaya tidak menempel ke nilai.
+     */
+    #[DataProvider('bentukSurat')]
+    public function test_sel_label_tidak_dipecah_di_tengah_kata(string $bentuk): void
+    {
+        $html = $this->htmlSurat($this->suratContoh($bentuk));
+
+        preg_match_all('/<td class="tumpuk (?:bt-)?lbl t-redup"[^>]*>/', $html, $label);
+        // Kartu rincian 7 baris (hanya email konfirmasi), blok bantuan 2 sampai 3 baris (email, WhatsApp bila ada, jam layanan).
+        $this->assertGreaterThanOrEqual(2, count($label[0]), "$bentuk: sel label.");
+        foreach ($label[0] as $sel) {
+            $this->assertStringContainsString('overflow-wrap:normal;word-break:normal;', $sel, "$bentuk: $sel");
+        }
+        if (str_contains($bentuk, 'konfirmasi')) {
+            $this->assertSame(7, preg_match_all('/<td class="tumpuk lbl t-redup"[^>]*padding-right:8px;overflow-wrap:normal;word-break:normal;"/', $html), "$bentuk: tujuh baris kartu rincian.");
+        }
     }
 
     public function test_header_tidak_memaksa_lebar_minimum_nama_boleh_membungkus_dan_lencana_hanya_di_layar_lebar(): void
@@ -311,6 +354,42 @@ class EmailL8LintStatisTest extends TestCase
         $this->assertSame(1, preg_match('/<a href="https:[^"]+" class="tombol-penuh" style="([^"]*)"/', $html, $a));
         $this->assertStringNotContainsString('min-width', $a[1]);
         $this->assertStringNotContainsString('inline-block', $a[1]);
+    }
+
+    /**
+     * R2E-3 dan R2-01: Outlook desktop (mesin Word) mengabaikan max-width dan menuruti width:100%, sehingga latar marun di belakang tombol VML 260 px
+     * bisa melebar sepanjang sel. Tabel hantu 260 px di dalam komentar bersyarat mso mengunci lebar itu; klien lain tidak melihatnya. Perilaku di
+     * Outlook nyata unverified (tidak ada Outlook di sandbox); tes ini hanya menjaga strukturnya.
+     */
+    #[DataProvider('bentukKonfirmasi')]
+    public function test_tombol_dibungkus_tabel_hantu_260_px_khusus_outlook_desktop(string $bentuk): void
+    {
+        $html = $this->htmlSurat($this->suratContoh($bentuk));
+
+        $this->assertSame(1, substr_count($html, '<!--[if mso]><table role="presentation" width="260" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td><![endif]-->'));
+        // Penutup yang sama juga dipakai tabel hantu 600 px milik layout (satu), jadi totalnya dua: layout dan tombol.
+        $this->assertSame(2, substr_count($html, '<!--[if mso]></td></tr></table><![endif]-->'));
+
+        // Urutan: pembuka hantu, tabel tombol fluid, penutup hantu (bukan sebaliknya, dan tidak ada yang menyelip di antaranya).
+        $this->assertSame(1, preg_match('/<!--\[if mso\]><table role="presentation" width="260"[^>]*><tr><td><!\[endif\]-->\s*<table role="presentation" class="tbl-penuh" width="260".*?<\/table>\s*<!--\[if mso\]><\/td><\/tr><\/table><!\[endif\]-->/s', $html));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function bentukKonfirmasi(): array
+    {
+        return ['dengan lampiran' => ['konfirmasi-lampiran'], 'tanpa lampiran' => ['konfirmasi-tanpa-lampiran'], 'paket 40 kelas' => ['konfirmasi-paket-40']];
+    }
+
+    /**
+     * R2E-4: pembungkus kata yang diwariskan dari tabel pembungkus juga mengenai teks alt logo di sel 56 px ("Logo / Trilogi / ka / Edutama" saat
+     * gambar diblokir). Sel logo memakai pembungkusan normal, jadi alt tetap terbaca "Logo / Trilogika / Edutama".
+     */
+    #[DataProvider('bentukSurat')]
+    public function test_sel_logo_header_memakai_pembungkusan_normal_agar_teks_alt_utuh(string $bentuk): void
+    {
+        $html = $this->htmlSurat($this->suratContoh($bentuk));
+
+        $this->assertStringContainsString('<td width="56" valign="middle" style="width:56px;overflow-wrap:normal;word-break:normal;">', $html);
     }
 
     #[DataProvider('bentukSurat')]

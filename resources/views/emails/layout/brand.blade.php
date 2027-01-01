@@ -50,7 +50,7 @@
             .rata-hp { text-align: center !important; }
         }
 
-        @media screen and (min-width: 481px) {
+        @media screen and (min-width: 521px) {
             .lencana-lebar { display:table-cell!important; }
         }
 
@@ -107,7 +107,7 @@
                         <td class="px bg-kartu gr" style="background-color:#FFFFFF;padding:22px 40px;border-bottom:1px solid #E3E8EE;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;">
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                                 <tr>
-                                    <td width="56" valign="middle" style="width:56px;">
+                                    <td width="56" valign="middle" style="width:56px;overflow-wrap:normal;word-break:normal;">
                                         <a href="{{ url('/') }}" style="text-decoration:none;"><img src="{{ \App\Support\EmailBrand::aset('logo-trilogika.png') }}" width="56" height="56" alt="Logo {{ $b['nama'] }}" style="display:block;width:56px;height:56px;border:0;font-size:12px;line-height:14px;color:{{ $merek }};"></a>
                                     </td>
                                     <td valign="middle" style="padding-left:14px;">
