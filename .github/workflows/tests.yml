@@ -1,5 +1,6 @@
 # CI LMS (Paket D8). Dua pekerjaan:
-#   tests        : php artisan test pada MySQL 8 (WAJIB hijau).
+#   tests        : php artisan test pada MySQL 8 (WAJIB hijau). Pada PR hanya PHP 8.2 (versi produksi); pada main dan pada
+#                  run manual (Actions > tests > Run workflow) PHP 8.2 dan 8.3 (hemat kuota CI: satu run PR ~27 menit, bukan ~55).
 #   build-check  : bandingkan public/build yang di-commit dengan hasil `npm run build` (HANYA peringatan; butuh composer install karena
 #                  Tailwind memindai view paginasi di vendor/).
 #
@@ -12,6 +13,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Jalankan matriks penuh (PHP 8.2 dan 8.3) atas permintaan untuk cabang mana pun, mis. sebelum merge perubahan yang condong
+  # bergantung versi PHP.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,11 +36,13 @@ jobs:
     # dibatalkan di menit ke-20 oleh batas waktu, bukan oleh tes, dan CI main sesudah merge akan selalu begitu. Job build-check tetap 10.
     timeout-minutes: 40
     strategy:
-      # Produksi memakai PHP 8.2 (composer.json: ^8.2). 8.3 ikut sebagai matriks karena berjalan PARALEL
-      # (waktu tunggu tidak bertambah); sandbox pengembang memakai 8.3. fail-fast dimatikan agar kedua hasil terlihat.
+      # Produksi memakai PHP 8.2 (composer.json: ^8.2). Run PR hanya 8.2, karena itulah yang dipakai produksi dan run 8.3 menggandakan
+      # menit CI per push (terukur: job 8.2 27,1 menit dan job 8.3 27,3 menit pada satu push PR). Versi 8.3 (yang dipakai sandbox
+      # pengembang) tetap diuji di setiap commit main dan dapat dijalankan untuk PR lewat run manual (workflow_dispatch). Nama job tetap
+      # "Tes (PHP 8.2)". fail-fast dimatikan agar kedua hasil terlihat saat matriks penuh.
       fail-fast: false
       matrix:
-        php: ['8.2', '8.3']
+        php: ${{ fromJSON(github.event_name == 'pull_request' && '["8.2"]' || '["8.2","8.3"]') }}
 
     services:
       mysql:

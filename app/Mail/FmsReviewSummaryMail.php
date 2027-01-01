@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\FmsOutbox;
+use App\Services\Fms\FmsReceiptEmailCodes;
 use App\Services\Fms\FmsTargetHold;
 use Carbon\CarbonInterface;
 use Illuminate\Mail\Mailable;
@@ -20,6 +21,9 @@ use Illuminate\Mail\Mailables\Envelope;
  *
  * L-7c (U-39 sebagian): bagian "Target ditahan" memuat HANYA nama target dan kode sebab tetap (KREDENSIAL_DITOLAK atau URL_TARGET_SALAH)
  * beserta label tetap buatan LMS: tanpa status HTTP, jumlah baris, URL, host, Key ID, sidik, atau data pembeli.
+ *
+ * L-8 email: bagian "Email kwitansi gagal" memuat HANYA hitungan per kode galat (daftar tertutup FmsReceiptEmailCodes), label tetap buatan
+ * LMS, dan tanggal baris tertua: tanpa nama, email, kode transaksi, atau nominal. Subjek lama utuh bila tidak ada baris gagal.
  */
 class FmsReviewSummaryMail extends Mailable
 {
@@ -38,10 +42,31 @@ class FmsReviewSummaryMail extends Mailable
         FmsOutbox::REASON_FMS_CONFLICT => 'FMS sudah punya kwitansi dengan isi berbeda (409)',
     ];
 
+    /** Teks pendek untuk kode galat email kwitansi (L-8 email); kode lain jatuh ke teks umum dan kodenya tetap tampil di samping. */
+    public const RECEIPT_LABELS = [
+        'KIRIM_TIDAK_PASTI' => 'Proses mati atau koneksi putus saat mengirim: email mungkin terkirim, tidak dikirim ulang',
+        'PERCOBAAN_HABIS' => 'Enam percobaan habis',
+        'SMTP_GAGAL' => 'Server surat menolak atau tidak terjangkau',
+        'KIRIM_GALAT' => 'Pengiriman email melempar galat',
+        'FMS_403_IZIN' => 'Kunci FMS tidak punya izin baca kwitansi',
+        'FMS_401_AUTH' => 'Kredensial FMS ditolak',
+        'FMS_404_BELUM_ADA' => 'Kwitansi belum ada di FMS',
+        'NOMOR_TIDAK_COCOK' => 'Nomor pada PDF tidak sama dengan nomor kwitansi',
+        'PDF_KOSONG' => 'PDF dari FMS kosong',
+        'PDF_BASE64_RUSAK' => 'PDF dari FMS rusak',
+        'PDF_TERLALU_BESAR' => 'PDF dari FMS lebih dari 2 MB',
+        'PDF_BUKAN_PDF' => 'Berkas dari FMS bukan PDF',
+        'EMAIL_TIDAK_SAH' => 'Email pembeli tidak sah',
+        'PENGGUNA_HILANG' => 'Akun pembeli tidak ada',
+        'KELAS_HILANG' => 'Kelas pada transaksi tidak ada',
+    ];
+
     /**
      * @param  array<string, int>  $byReason  alasan_kode => jumlah baris penjualan
      * @param  array<string, int>  $byTarget  target => jumlah baris penjualan
      * @param  array<string, string>  $holds  L-7c: target yang sedang ditahan => kode sebab (FmsTargetHold::CODES); kosong = tidak ada
+     * @param  array<string, int>  $receiptFailed  L-8 email: kode galat => jumlah baris email kwitansi yang gagal; kosong = tidak ada
+     * @param  CarbonInterface|null  $receiptOldest  L-8 email: waktu baris email kwitansi tertua yang gagal dibuat
      */
     public function __construct(
         public array $byReason,
@@ -51,20 +76,32 @@ class FmsReviewSummaryMail extends Mailable
         public ?CarbonInterface $oldest,
         public string $url,
         public array $holds = [],
+        public array $receiptFailed = [],
+        public ?CarbonInterface $receiptOldest = null,
     ) {}
 
     public function envelope(): Envelope
     {
-        // Tanpa penahanan: subjek persis seperti sebelum L-7c (dikunci tes). Hanya penahanan: "N target ditahan"; keduanya: gabungan.
+        // Tanpa penahanan dan tanpa email kwitansi gagal: subjek persis seperti sebelum L-7c (dikunci tes). Hanya penahanan: "N target
+        // ditahan"; hanya email kwitansi: "N email kwitansi gagal"; gabungan: bagian-bagian itu dipisah koma.
         $held = count($this->holds);
+        $receipt = array_sum($this->receiptFailed);
 
-        $subject = match (true) {
-            $held === 0 => "Outbox FMS: {$this->total} baris perlu ditinjau",
-            $this->total === 0 => "Outbox FMS: {$held} target ditahan",
-            default => "Outbox FMS: {$this->total} baris perlu ditinjau, {$held} target ditahan",
-        };
+        $parts = [];
 
-        return new Envelope(subject: $subject);
+        if ($this->total > 0 || ($held === 0 && $receipt === 0)) {
+            $parts[] = "{$this->total} baris perlu ditinjau";
+        }
+
+        if ($held > 0) {
+            $parts[] = "{$held} target ditahan";
+        }
+
+        if ($receipt > 0) {
+            $parts[] = "{$receipt} email kwitansi gagal";
+        }
+
+        return new Envelope(subject: 'Outbox FMS: '.implode(', ', $parts));
     }
 
     public function content(): Content
@@ -74,6 +111,9 @@ class FmsReviewSummaryMail extends Mailable
             'byTarget' => $this->byTarget,
             'internalReviews' => $this->internalReviews,
             'holdRows' => $this->holdRows(),
+            'receiptRows' => $this->receiptRows(),
+            'receiptTotal' => (int) array_sum($this->receiptFailed),
+            'receiptOldestLabel' => $this->receiptOldest === null ? null : $this->receiptOldest->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB',
             'total' => $this->total,
             // Nama berbeda dari properti publik $oldest: properti publik Mailable otomatis ikut ke view dan menimpa data 'with'.
             'oldestLabel' => $this->oldest === null ? null : $this->oldest->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB',
@@ -96,6 +136,26 @@ class FmsReviewSummaryMail extends Mailable
             $cause = array_search((string) $code, FmsTargetHold::CODES, true);
             $cause = $cause === false ? FmsTargetHold::CAUSE_CREDENTIAL : $cause;
             $rows[] = ['target' => (string) $target, 'code' => FmsTargetHold::codeFor($cause), 'label' => FmsTargetHold::labelFor($cause)];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * L-8 email: baris email kwitansi yang gagal: kode galat (daftar tertutup), label tetap, dan jumlah. Kode di luar daftar tertutup
+     * diganti TIDAK_DIKENAL: tidak ada teks bebas yang masuk ke email.
+     *
+     * @return list<array{code: string, label: string, count: int}>
+     */
+    private function receiptRows(): array
+    {
+        $rows = [];
+        $failed = $this->receiptFailed;
+        ksort($failed);
+
+        foreach ($failed as $code => $count) {
+            $code = FmsReceiptEmailCodes::isValid((string) $code) ? (string) $code : 'TIDAK_DIKENAL';
+            $rows[] = ['code' => $code, 'label' => self::RECEIPT_LABELS[$code] ?? 'Email kwitansi gagal', 'count' => (int) $count];
         }
 
         return $rows;

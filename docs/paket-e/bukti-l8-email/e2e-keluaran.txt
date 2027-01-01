@@ -1,0 +1,371 @@
+L-8 email: keluaran bukti perilaku alur penuh (docs/paket-e/harness-l8/e2e-alur.sh)
+==================================================================================
+Dijalankan 31 Desember 2026 (UTC) pada kode aplikasi komit 34dbb6b (ujung cabang sebelum komit bukti); harness = komit bukti ini.
+Perintah (dari root repo, lingkungan dibangun dari nol oleh pembungkus):
+  bash docs/paket-e/harness-l8/e2e-alur.sh lms_l8_bukti                          # MariaDB 10.11.14, port 3306
+  E2E_DB_PORT=3307 bash docs/paket-e/harness-l8/e2e-alur.sh lms_l8_bukti8        # MySQL 8.0.46, port 3307
+Kode keluar kedua jalan: 0. Isi di bawah adalah keluaran ASLI kedua jalan, apa adanya (hanya tajuk ini yang ditambahkan; nama pembeli contoh
+memakai alamat @example.test; kata sandi, rahasia FMS, dan isi PDF tidak pernah dicetak). Nomor transaksi (TRX-...) berbeda tiap jalan.
+
+Cara membaca dengan jujur (rincian di docs/paket-e/harness-l8/README.md, bagian "Bukti perilaku"):
+  - NYATA: kode aplikasi, rute webhook dengan tanda tangan SHA-512 sah, pelunasan, outbox, dua perintah cron sebagai proses terpisah,
+    FmsClient (FMS1-HMAC) lewat HTTP lokal, transport SMTP Symfony ke penangkap lokal, MariaDB dan MySQL 8.
+  - DIPALSUKAN: FMS (server tiruan lokal; bentuk respons PDF dari instruksi pemilik, belum diuji terhadap FMS asli), jawaban API status
+    Midtrans, dan JAM ("menit ke-14/16/20" = created_at dan next_attempt_at digeser lewat SQL pada baris uji).
+  - TIDAK TERVERIFIKASI: FMS asli, Midtrans sandbox/produksi, SMTP produksi, klien email nyata (Gmail, Outlook, Apple Mail), PHP 8.2 nyata.
+
+################################################################ JALAN 1: MariaDB 10.11.14 ################################################################
+
+== L-8 email: bukti perilaku alur penuh (lokal) ==
+  PHP 8.3.6, Laravel 11.47.0, DB 10.11.14-MariaDB-0ubuntu0.24.04.1, APP_ENV=local
+  FMS tiruan 127.0.0.1:8287 (tanda tangan FMS1-HMAC diperiksa tiruan itu sendiri), penangkap SMTP 127.0.0.1:8289, Midtrans: jawaban API status dipalsukan
+  sakelar FMS_RECEIPT_EMAIL_ENABLED=true, target kwitansi=produksi, batas tunggu PDF bawaan 900 dtk (15 menit), mailer smtp
+  DB dikosongkan dan dimigrasi ulang (migrate:fresh), tabel fms_receipt_emails ada: ya
+
+== S1. Pembelian lunas biasa: satu email L-8 dengan PDF, dua email lama tidak terkirim ==
+  FMS tiruan: mode 'ok'
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77EJC44CMDHSB68J9WAVPZ)  (HTTP 200, result=paid)
+  [LULUS] akses kelas terbuka saat lunas (enrollment aktif)
+  [LULUS] notifikasi dalam aplikasi dibuat saat lunas (Bukti Pembayaran dan Selamat Bergabung)  (jumlah=2)
+  [LULUS] belum ada email apa pun ke pembeli saat lunas
+  [LULUS] satu baris fms_receipt_emails berstatus menunggu  (status=menunggu attempts=0 last_error=- next_attempt=+0 dtk)
+  [LULUS] webhook Midtrans DUA KALI: jawaban kedua 200 already_paid, tetap satu baris email  (result=already_paid)
+  [LULUS] webhook kedua tidak menggandakan notifikasi dalam aplikasi
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:34 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  [LULUS] outbox penjualan terkirim ke FMS tiruan dan bernomor kwitansi  (status=terkirim)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 1, konfirmasi tanpa lampiran 0, kwitansi susulan 0, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] pembeli menerima TEPAT SATU email  (jumlah=1)
+  [LULUS] subjek: Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak  (Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak)
+  [LULUS] dua email lama (Selamat Bergabung, Bukti Pembayaran) TIDAK terkirim
+  [LULUS] email memuat bagian teks dan HTML
+  [LULUS] teks memuat kalimat lampiran persis dan nomor kwitansi FMS  (nomor=KW-LMS-2027-000001)
+  [LULUS] S1: tepat satu lampiran application/pdf bernama Kwitansi-KW-LMS-2027-000001.pdf
+  [LULUS] S1: lampiran terdekode diawali %PDF- dan berakhir %%EOF  (817 byte)
+  [LULUS] S1: byte lampiran sama persis dengan PDF yang dilayani FMS tiruan (sha256)
+  [LULUS] S1: pdfinfo (poppler) membuka PDF  (halaman=1)
+  [LULUS] baris email: terkirim, bernomor kwitansi, tanpa kode galat  (status=terkirim attempts=1 last_error=- next_attempt=-)
+  [LULUS] FMS tiruan: tepat satu POST penjualan dan satu GET PDF, semua bertanda tangan FMS1-HMAC sah
+  [LULUS] POST memakai Idempotency-Key lms-tx:<id>; GET PDF tanpa Idempotency-Key (GET tidak menulis)  (lms-tx:1)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  $ php artisan fms:send-outbox  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-outbox selesai tanpa galat
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] diulang (cron berkali-kali, webhook ketiga): tetap SATU email dan satu GET PDF
+
+== S2. FMS menjawab 404 untuk PDF lebih dari 15 menit: konfirmasi tanpa lampiran, lalu kwitansi susulan ==
+  FMS tiruan: mode 'pdf404'
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77EKDYAZCZD4ATTBE89D3P)  (HTTP 200, result=paid)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:35 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  [LULUS] outbox terkirim dan bernomor (POST sehat, hanya PDF yang 404)  (nomor=KW-LMS-2027-000002)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 0, kwitansi susulan 0, dijadwalkan ulang 1, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] PDF 404: baris tetap menunggu dengan backoff, kode galat FMS_404_BELUM_ADA, tanpa email  (status=menunggu attempts=1 last_error=FMS_404_BELUM_ADA next_attempt=+59 dtk)
+  jam disimulasikan: baris email digeser ke 14 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 0, kwitansi susulan 0, dijadwalkan ulang 1, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] menit ke-14 (sebelum tenggat): masih 404, masih tanpa email  (status=menunggu attempts=2 last_error=FMS_404_BELUM_ADA next_attempt=+59 dtk)
+  jam disimulasikan: baris email digeser ke 16 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 1, kwitansi susulan 0, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] menit ke-16: terkirim SATU email konfirmasi TANPA lampiran  (jumlah=1)
+  [LULUS] subjek konfirmasi sama dan teks: "Kwitansi resmi akan kami kirim dalam email terpisah."
+  [LULUS] nomor kwitansi pada email tanpa lampiran = "Menyusul, tertera pada kwitansi resmi"
+  [LULUS] baris: konfirmasi_terkirim, penanda konfirmasi terisi, penanda kwitansi kosong  (status=konfirmasi_terkirim attempts=0 last_error=FMS_404_BELUM_ADA next_attempt=+59 dtk)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] cron berikutnya (jadwal susulan belum tiba): tidak ada email ganda
+  FMS tiruan: mode 'ok'
+  jam disimulasikan: baris email digeser ke 20 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 0, kwitansi susulan 1, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] FMS pulih: email KEDUA = kwitansi susulan  (Kwitansi KW-LMS-2027-000002 – Dasar Akuntansi Pajak)
+  [LULUS] S2: tepat satu lampiran application/pdf bernama Kwitansi-KW-LMS-2027-000002.pdf
+  [LULUS] S2: lampiran terdekode diawali %PDF- dan berakhir %%EOF  (817 byte)
+  [LULUS] S2: byte lampiran sama persis dengan PDF yang dilayani FMS tiruan (sha256)
+  [LULUS] S2: pdfinfo (poppler) membuka PDF  (halaman=1)
+  [LULUS] baris: terkirim, bernomor kwitansi, kode galat dibersihkan  (status=terkirim attempts=1 last_error=- next_attempt=-)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  jam disimulasikan: baris email digeser ke 30 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] diulang: tetap dua email (satu konfirmasi, satu kwitansi), tanpa email lama
+  [LULUS] FMS tiruan menjawab GET PDF transaksi ini: tiga kali 404 (menit 0, 14, 16) lalu satu kali 200  (404,404,404,200)
+
+== S3. FMS mati penuh 20 menit (POST dan GET 503): konfirmasi tanpa lampiran di menit ke-16, kwitansi menyusul setelah FMS hidup ==
+  FMS tiruan: mode 'mati'
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77EN4H3JP0HXBDWKC1NCHB)  (HTTP 200, result=paid)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:36 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 0, pengiriman ulang diterima 0, dijadwalkan ulang 1, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  [LULUS] outbox belum terkirim (FMS mati: POST dijawab 503), dijadwalkan ulang oleh pengirim outbox  (status=menunggu attempts=1)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] sebelum tenggat: tidak ada email dan tidak ada permintaan GET PDF (belum ada nomor kwitansi)  (status=menunggu attempts=0 last_error=- next_attempt=-1 dtk)
+  jam disimulasikan: baris email digeser ke 16 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 1, kwitansi susulan 0, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] menit ke-16: satu email konfirmasi tanpa lampiran, walau FMS masih mati  (status=konfirmasi_terkirim attempts=0 last_error=- next_attempt=+59 dtk)
+  [LULUS] akses kelas tidak pernah tertunda: enrollment aktif sejak lunas
+  FMS tiruan: mode 'ok'
+  jam disimulasikan: jadwal coba ulang pengirim outbox digeser ke masa lalu (backoff 1/5/30 menit pengirim outbox)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:37 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  [LULUS] FMS pulih: outbox terkirim dan bernomor kwitansi  (status=terkirim)
+  jam disimulasikan: baris email digeser ke 20 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 0, kwitansi susulan 1, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] email KEDUA = kwitansi susulan dengan PDF  (Kwitansi KW-LMS-2027-000003 – Dasar Akuntansi Pajak)
+  [LULUS] S3: tepat satu lampiran application/pdf bernama Kwitansi-KW-LMS-2027-000003.pdf
+  [LULUS] S3: lampiran terdekode diawali %PDF- dan berakhir %%EOF  (817 byte)
+  [LULUS] S3: byte lampiran sama persis dengan PDF yang dilayani FMS tiruan (sha256)
+  [LULUS] S3: pdfinfo (poppler) membuka PDF  (halaman=1)
+  [LULUS] baris terkirim; total dua email, tanpa email lama  (status=terkirim attempts=1 last_error=- next_attempt=-)
+
+== S4. Transaksi di atas Rp 5.000.000: email lama terkirim, baris L-8 dilewati ==
+  FMS tiruan: mode 'ok'
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77EPAMJB09T51S7HA0V89C)  (HTTP 200, result=paid)
+  [LULUS] dua email lama terkirim saat lunas (Selamat Bergabung dan Bukti Pembayaran)  (✅ Bukti Pembayaran - TRX-01MB77EPAMJB09T51S7HA0V89C | Selamat Bergabung di Kelas Program Intensif Manajer)
+  [LULUS] tidak ada email L-8 (Pendaftaran terkonfirmasi) untuk pembeli ini
+  [LULUS] baris L-8: dilewati dengan kode DILEWATI_OUTBOX_OVER_LIMIT  (status=dilewati attempts=0 last_error=DILEWATI_OUTBOX_OVER_LIMIT next_attempt=-)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] cron kwitansi tidak menambah email untuk transaksi ini
+
+== S5. Dua proses cron berjalan serentak pada baris yang sama: tetap satu email ==
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77EPPA5TSGFFGKY87RY1S3)  (HTTP 200, result=paid)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:38 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  proses A: [2027-01-01 06:37:38 WIB] Eksekusi sebelumnya masih berjalan: tidak ada yang dikerjakan.
+  proses B: Selesai: gabungan 1, konfirmasi tanpa lampiran 0, kwitansi susulan 0, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] dua proses serentak: pembeli menerima TEPAT SATU email dengan satu lampiran PDF  (jumlah=1)
+  [LULUS] baris terkirim dan hanya satu GET PDF ke FMS tiruan  (status=terkirim attempts=1 last_error=- next_attempt=-)
+
+== S6. Sakelar FMS_RECEIPT_EMAIL_ENABLED mati: perilaku persis seperti sebelum paket (dua email lama, tanpa baris, tanpa permintaan FMS) ==
+  sakelar dimatikan pada proses webhook ini (config); proses cron di bawah tetap memakai lingkungan yang menyala, jadi sekaligus membuktikan cron tidak menyentuh transaksi tanpa baris
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77EQ7BTGQFP1VHZ1HMXG70)  (HTTP 200, result=paid)
+  [LULUS] dua email lama terkirim saat lunas  (✅ Bukti Pembayaran - TRX-01MB77EQ7BTGQFP1VHZ1HMXG70 | Selamat Bergabung di Kelas Dasar Akuntansi Pajak)
+  [LULUS] tidak ada baris fms_receipt_emails untuk transaksi ini (nol penulisan tambahan)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:39 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] cron tidak menambah email maupun permintaan GET PDF untuk transaksi ini  (permintaan FMS sebelum S6=12, sesudah=13 (selisih hanya POST outbox milik pengirim penjualan; GET PDF tidak bertambah))
+
+== Privasi dan penyimpanan: PDF dan data pembeli tidak tertulis di mana pun selain kotak masuk uji ==
+  [LULUS] storage aplikasi (log, cache, berkas): tidak ada isi PDF (%PDF-, base64 JVBERi0, teks kwitansi)  (dipindai 24 berkas)
+  [LULUS] log aplikasi: tanpa nama pembeli, email pembeli, rahasia atau Key ID FMS, kata sandi  (bagian yang bocor=0)
+  log aplikasi memuat 9 baris kunci tetap fms.receipt_email_* (id dan kode saja); semuanya:
+    INFO fms.receipt_email_sent {"id":1,"mode":"gabungan"}
+    INFO fms.receipt_email_failed {"id":2,"code":"FMS_404_BELUM_ADA","attempts":1}
+    INFO fms.receipt_email_failed {"id":2,"code":"FMS_404_BELUM_ADA","attempts":2}
+    INFO fms.receipt_email_sent {"id":2,"mode":"konfirmasi"}
+    INFO fms.receipt_email_sent {"id":2,"mode":"susulan"}
+    INFO fms.receipt_email_sent {"id":3,"mode":"konfirmasi"}
+    INFO fms.receipt_email_sent {"id":3,"mode":"susulan"}
+    INFO fms.receipt_email_skipped {"id":4,"code":"DILEWATI_OUTBOX_OVER_LIMIT"}
+    INFO fms.receipt_email_sent {"id":5,"mode":"gabungan"}
+  [LULUS] tabel jobs dan failed_jobs kosong (PDF tidak pernah masuk antrean)
+  [LULUS] tabel fms_receipt_emails tidak punya kolom nama, email, atau isi PDF  (id,transaction_id,status,attempts,next_attempt_at,confirmation_sent_at,receipt_sent_at,last_error,locked_until,last_attempt_at,receipt_number,enrollment_ids,fallback_sent_at,finance_notified_at,created_at,updated_at)
+  [LULUS] last_error hanya berisi kode dari daftar tertutup (huruf besar, angka, garis bawah)  (DILEWATI_OUTBOX_OVER_LIMIT)
+  [LULUS] satu transaksi paling banyak satu baris email dan satu email L-8 per jenis
+
+== Rekap kotak masuk penangkap (subjek dan lampiran; tanpa isi) ==
+  #1 kepada rina.s1@example.test | Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak | lampiran: Kwitansi-KW-LMS-2027-000001.pdf 817 byte
+  #2 kepada bagas.s2@example.test | Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak | lampiran: -
+  #3 kepada bagas.s2@example.test | Kwitansi KW-LMS-2027-000002 – Dasar Akuntansi Pajak | lampiran: Kwitansi-KW-LMS-2027-000002.pdf 817 byte
+  #4 kepada siti.s3@example.test | Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak | lampiran: -
+  #5 kepada siti.s3@example.test | Kwitansi KW-LMS-2027-000003 – Dasar Akuntansi Pajak | lampiran: Kwitansi-KW-LMS-2027-000003.pdf 817 byte
+  #6 kepada dewi.s4@example.test | ✅ Bukti Pembayaran - TRX-01MB77EPAMJB09T51S7HA0V89C | lampiran: -
+  #7 kepada dewi.s4@example.test | Selamat Bergabung di Kelas Program Intensif Manajer | lampiran: -
+  #8 kepada agus.s5@example.test | Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak | lampiran: Kwitansi-KW-LMS-2027-000004.pdf 817 byte
+  #9 kepada hadi.s6@example.test | ✅ Bukti Pembayaran - TRX-01MB77EQ7BTGQFP1VHZ1HMXG70 | lampiran: -
+  #10 kepada hadi.s6@example.test | Selamat Bergabung di Kelas Dasar Akuntansi Pajak | lampiran: -
+  permintaan ke FMS tiruan: 13 (POST 6, GET 7); tanda tangan sah: 13; ditolak karena tanda tangan: 0
+  [LULUS] tidak ada permintaan ke FMS tiruan dengan tanda tangan tidak sah
+
+== Hasil ==
+  lulus: 91, gagal: 0
+  SEMUA ASERSI LULUS
+
+################################################################ JALAN 2: MySQL 8.0.46 ################################################################
+
+== L-8 email: bukti perilaku alur penuh (lokal) ==
+  PHP 8.3.6, Laravel 11.47.0, DB 8.0.46-0ubuntu0.24.04.6, APP_ENV=local
+  FMS tiruan 127.0.0.1:8287 (tanda tangan FMS1-HMAC diperiksa tiruan itu sendiri), penangkap SMTP 127.0.0.1:8289, Midtrans: jawaban API status dipalsukan
+  sakelar FMS_RECEIPT_EMAIL_ENABLED=true, target kwitansi=produksi, batas tunggu PDF bawaan 900 dtk (15 menit), mailer smtp
+  DB dikosongkan dan dimigrasi ulang (migrate:fresh), tabel fms_receipt_emails ada: ya
+
+== S1. Pembelian lunas biasa: satu email L-8 dengan PDF, dua email lama tidak terkirim ==
+  FMS tiruan: mode 'ok'
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77EX2MWJN6MX2BG68HB6X5)  (HTTP 200, result=paid)
+  [LULUS] akses kelas terbuka saat lunas (enrollment aktif)
+  [LULUS] notifikasi dalam aplikasi dibuat saat lunas (Bukti Pembayaran dan Selamat Bergabung)  (jumlah=2)
+  [LULUS] belum ada email apa pun ke pembeli saat lunas
+  [LULUS] satu baris fms_receipt_emails berstatus menunggu  (status=menunggu attempts=0 last_error=- next_attempt=+0 dtk)
+  [LULUS] webhook Midtrans DUA KALI: jawaban kedua 200 already_paid, tetap satu baris email  (result=already_paid)
+  [LULUS] webhook kedua tidak menggandakan notifikasi dalam aplikasi
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:45 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  [LULUS] outbox penjualan terkirim ke FMS tiruan dan bernomor kwitansi  (status=terkirim)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 1, konfirmasi tanpa lampiran 0, kwitansi susulan 0, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] pembeli menerima TEPAT SATU email  (jumlah=1)
+  [LULUS] subjek: Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak  (Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak)
+  [LULUS] dua email lama (Selamat Bergabung, Bukti Pembayaran) TIDAK terkirim
+  [LULUS] email memuat bagian teks dan HTML
+  [LULUS] teks memuat kalimat lampiran persis dan nomor kwitansi FMS  (nomor=KW-LMS-2027-000001)
+  [LULUS] S1: tepat satu lampiran application/pdf bernama Kwitansi-KW-LMS-2027-000001.pdf
+  [LULUS] S1: lampiran terdekode diawali %PDF- dan berakhir %%EOF  (817 byte)
+  [LULUS] S1: byte lampiran sama persis dengan PDF yang dilayani FMS tiruan (sha256)
+  [LULUS] S1: pdfinfo (poppler) membuka PDF  (halaman=1)
+  [LULUS] baris email: terkirim, bernomor kwitansi, tanpa kode galat  (status=terkirim attempts=1 last_error=- next_attempt=-)
+  [LULUS] FMS tiruan: tepat satu POST penjualan dan satu GET PDF, semua bertanda tangan FMS1-HMAC sah
+  [LULUS] POST memakai Idempotency-Key lms-tx:<id>; GET PDF tanpa Idempotency-Key (GET tidak menulis)  (lms-tx:1)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  $ php artisan fms:send-outbox  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-outbox selesai tanpa galat
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] diulang (cron berkali-kali, webhook ketiga): tetap SATU email dan satu GET PDF
+
+== S2. FMS menjawab 404 untuk PDF lebih dari 15 menit: konfirmasi tanpa lampiran, lalu kwitansi susulan ==
+  FMS tiruan: mode 'pdf404'
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77EY619C7KZ4KQ3BAMKRSR)  (HTTP 200, result=paid)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:46 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  [LULUS] outbox terkirim dan bernomor (POST sehat, hanya PDF yang 404)  (nomor=KW-LMS-2027-000002)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 0, kwitansi susulan 0, dijadwalkan ulang 1, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] PDF 404: baris tetap menunggu dengan backoff, kode galat FMS_404_BELUM_ADA, tanpa email  (status=menunggu attempts=1 last_error=FMS_404_BELUM_ADA next_attempt=+59 dtk)
+  jam disimulasikan: baris email digeser ke 14 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 0, kwitansi susulan 0, dijadwalkan ulang 1, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] menit ke-14 (sebelum tenggat): masih 404, masih tanpa email  (status=menunggu attempts=2 last_error=FMS_404_BELUM_ADA next_attempt=+59 dtk)
+  jam disimulasikan: baris email digeser ke 16 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 1, kwitansi susulan 0, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] menit ke-16: terkirim SATU email konfirmasi TANPA lampiran  (jumlah=1)
+  [LULUS] subjek konfirmasi sama dan teks: "Kwitansi resmi akan kami kirim dalam email terpisah."
+  [LULUS] nomor kwitansi pada email tanpa lampiran = "Menyusul, tertera pada kwitansi resmi"
+  [LULUS] baris: konfirmasi_terkirim, penanda konfirmasi terisi, penanda kwitansi kosong  (status=konfirmasi_terkirim attempts=0 last_error=FMS_404_BELUM_ADA next_attempt=+59 dtk)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] cron berikutnya (jadwal susulan belum tiba): tidak ada email ganda
+  FMS tiruan: mode 'ok'
+  jam disimulasikan: baris email digeser ke 20 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 0, kwitansi susulan 1, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] FMS pulih: email KEDUA = kwitansi susulan  (Kwitansi KW-LMS-2027-000002 – Dasar Akuntansi Pajak)
+  [LULUS] S2: tepat satu lampiran application/pdf bernama Kwitansi-KW-LMS-2027-000002.pdf
+  [LULUS] S2: lampiran terdekode diawali %PDF- dan berakhir %%EOF  (817 byte)
+  [LULUS] S2: byte lampiran sama persis dengan PDF yang dilayani FMS tiruan (sha256)
+  [LULUS] S2: pdfinfo (poppler) membuka PDF  (halaman=1)
+  [LULUS] baris: terkirim, bernomor kwitansi, kode galat dibersihkan  (status=terkirim attempts=1 last_error=- next_attempt=-)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  jam disimulasikan: baris email digeser ke 30 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] diulang: tetap dua email (satu konfirmasi, satu kwitansi), tanpa email lama
+  [LULUS] FMS tiruan menjawab GET PDF transaksi ini: tiga kali 404 (menit 0, 14, 16) lalu satu kali 200  (404,404,404,200)
+
+== S3. FMS mati penuh 20 menit (POST dan GET 503): konfirmasi tanpa lampiran di menit ke-16, kwitansi menyusul setelah FMS hidup ==
+  FMS tiruan: mode 'mati'
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77EZXP23X6B7TFR4DKDFX4)  (HTTP 200, result=paid)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:47 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 0, pengiriman ulang diterima 0, dijadwalkan ulang 1, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  [LULUS] outbox belum terkirim (FMS mati: POST dijawab 503), dijadwalkan ulang oleh pengirim outbox  (status=menunggu attempts=1)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] sebelum tenggat: tidak ada email dan tidak ada permintaan GET PDF (belum ada nomor kwitansi)  (status=menunggu attempts=0 last_error=- next_attempt=-1 dtk)
+  jam disimulasikan: baris email digeser ke 16 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 1, kwitansi susulan 0, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] menit ke-16: satu email konfirmasi tanpa lampiran, walau FMS masih mati  (status=konfirmasi_terkirim attempts=0 last_error=- next_attempt=+59 dtk)
+  [LULUS] akses kelas tidak pernah tertunda: enrollment aktif sejak lunas
+  FMS tiruan: mode 'ok'
+  jam disimulasikan: jadwal coba ulang pengirim outbox digeser ke masa lalu (backoff 1/5/30 menit pengirim outbox)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:48 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  [LULUS] FMS pulih: outbox terkirim dan bernomor kwitansi  (status=terkirim)
+  jam disimulasikan: baris email digeser ke 20 menit sejak lunas (created_at dan next_attempt_at diubah lewat SQL)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0: Selesai: gabungan 0, konfirmasi tanpa lampiran 0, kwitansi susulan 1, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] email KEDUA = kwitansi susulan dengan PDF  (Kwitansi KW-LMS-2027-000003 – Dasar Akuntansi Pajak)
+  [LULUS] S3: tepat satu lampiran application/pdf bernama Kwitansi-KW-LMS-2027-000003.pdf
+  [LULUS] S3: lampiran terdekode diawali %PDF- dan berakhir %%EOF  (817 byte)
+  [LULUS] S3: byte lampiran sama persis dengan PDF yang dilayani FMS tiruan (sha256)
+  [LULUS] S3: pdfinfo (poppler) membuka PDF  (halaman=1)
+  [LULUS] baris terkirim; total dua email, tanpa email lama  (status=terkirim attempts=1 last_error=- next_attempt=-)
+
+== S4. Transaksi di atas Rp 5.000.000: email lama terkirim, baris L-8 dilewati ==
+  FMS tiruan: mode 'ok'
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77F12Q0X56956K1B2XC916)  (HTTP 200, result=paid)
+  [LULUS] dua email lama terkirim saat lunas (Selamat Bergabung dan Bukti Pembayaran)  (✅ Bukti Pembayaran - TRX-01MB77F12Q0X56956K1B2XC916 | Selamat Bergabung di Kelas Program Intensif Manajer)
+  [LULUS] tidak ada email L-8 (Pendaftaran terkonfirmasi) untuk pembeli ini
+  [LULUS] baris L-8: dilewati dengan kode DILEWATI_OUTBOX_OVER_LIMIT  (status=dilewati attempts=0 last_error=DILEWATI_OUTBOX_OVER_LIMIT next_attempt=-)
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] cron kwitansi tidak menambah email untuk transaksi ini
+
+== S5. Dua proses cron berjalan serentak pada baris yang sama: tetap satu email ==
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77F1EC2N8Q81Q7BZ3ZDSFV)  (HTTP 200, result=paid)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:49 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  proses A: [2027-01-01 06:37:49 WIB] Eksekusi sebelumnya masih berjalan: tidak ada yang dikerjakan.
+  proses B: Selesai: gabungan 1, konfirmasi tanpa lampiran 0, kwitansi susulan 0, dijadwalkan ulang 0, gagal 0, dikeluarkan ke email lama 0, dilewati tanpa email 0, dimajukan tanpa kirim ulang 0, dilepas 0, dilewati (diklaim proses lain) 0, galat tak terduga 0.
+  [LULUS] dua proses serentak: pembeli menerima TEPAT SATU email dengan satu lampiran PDF  (jumlah=1)
+  [LULUS] baris terkirim dan hanya satu GET PDF ke FMS tiruan  (status=terkirim attempts=1 last_error=- next_attempt=-)
+
+== S6. Sakelar FMS_RECEIPT_EMAIL_ENABLED mati: perilaku persis seperti sebelum paket (dua email lama, tanpa baris, tanpa permintaan FMS) ==
+  sakelar dimatikan pada proses webhook ini (config); proses cron di bawah tetap memakai lingkungan yang menyala, jadi sekaligus membuktikan cron tidak menyentuh transaksi tanpa baris
+  [LULUS] webhook Midtrans pertama dijawab 200 dan transaksi lunas (TRX-01MB77F1Y85FXVDZMFP23VSMFK)  (HTTP 200, result=paid)
+  [LULUS] dua email lama terkirim saat lunas  (✅ Bukti Pembayaran - TRX-01MB77F1Y85FXVDZMFP23VSMFK | Selamat Bergabung di Kelas Dasar Akuntansi Pajak)
+  [LULUS] tidak ada baris fms_receipt_emails untuk transaksi ini (nol penulisan tambahan)
+  $ php artisan fms:send-outbox  -> kode keluar 0: [2027-01-01 06:37:50 WIB] Saklar FMS_SYNC_ENABLED: menyala Batas per eksekusi: 25 Target yang dikirimi: produksi Selesai: terkirim 1, pengiriman ulang diterima 0, dijadwalkan ulang 0, ditolak FMS (perlu ditinjau) 0, tanpa kwitansi (perlu ditinjau) 0, gagal 0, dipindah ke perlu ditinjau 0, dilewati (diklaim proses lain) 0, ditunda 0, galat 0.
+  [LULUS] fms:send-outbox selesai tanpa galat
+  $ php artisan fms:send-receipt-email  -> kode keluar 0 (tanpa keluaran: tidak ada pekerjaan)
+  [LULUS] fms:send-receipt-email selesai tanpa galat
+  [LULUS] cron tidak menambah email maupun permintaan GET PDF untuk transaksi ini  (permintaan FMS sebelum S6=12, sesudah=13 (selisih hanya POST outbox milik pengirim penjualan; GET PDF tidak bertambah))
+
+== Privasi dan penyimpanan: PDF dan data pembeli tidak tertulis di mana pun selain kotak masuk uji ==
+  [LULUS] storage aplikasi (log, cache, berkas): tidak ada isi PDF (%PDF-, base64 JVBERi0, teks kwitansi)  (dipindai 24 berkas)
+  [LULUS] log aplikasi: tanpa nama pembeli, email pembeli, rahasia atau Key ID FMS, kata sandi  (bagian yang bocor=0)
+  log aplikasi memuat 9 baris kunci tetap fms.receipt_email_* (id dan kode saja); semuanya:
+    INFO fms.receipt_email_sent {"id":1,"mode":"gabungan"}
+    INFO fms.receipt_email_failed {"id":2,"code":"FMS_404_BELUM_ADA","attempts":1}
+    INFO fms.receipt_email_failed {"id":2,"code":"FMS_404_BELUM_ADA","attempts":2}
+    INFO fms.receipt_email_sent {"id":2,"mode":"konfirmasi"}
+    INFO fms.receipt_email_sent {"id":2,"mode":"susulan"}
+    INFO fms.receipt_email_sent {"id":3,"mode":"konfirmasi"}
+    INFO fms.receipt_email_sent {"id":3,"mode":"susulan"}
+    INFO fms.receipt_email_skipped {"id":4,"code":"DILEWATI_OUTBOX_OVER_LIMIT"}
+    INFO fms.receipt_email_sent {"id":5,"mode":"gabungan"}
+  [LULUS] tabel jobs dan failed_jobs kosong (PDF tidak pernah masuk antrean)
+  [LULUS] tabel fms_receipt_emails tidak punya kolom nama, email, atau isi PDF  (id,transaction_id,status,attempts,next_attempt_at,confirmation_sent_at,receipt_sent_at,last_error,locked_until,last_attempt_at,receipt_number,enrollment_ids,fallback_sent_at,finance_notified_at,created_at,updated_at)
+  [LULUS] last_error hanya berisi kode dari daftar tertutup (huruf besar, angka, garis bawah)  (DILEWATI_OUTBOX_OVER_LIMIT)
+  [LULUS] satu transaksi paling banyak satu baris email dan satu email L-8 per jenis
+
+== Rekap kotak masuk penangkap (subjek dan lampiran; tanpa isi) ==
+  #1 kepada rina.s1@example.test | Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak | lampiran: Kwitansi-KW-LMS-2027-000001.pdf 817 byte
+  #2 kepada bagas.s2@example.test | Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak | lampiran: -
+  #3 kepada bagas.s2@example.test | Kwitansi KW-LMS-2027-000002 – Dasar Akuntansi Pajak | lampiran: Kwitansi-KW-LMS-2027-000002.pdf 817 byte
+  #4 kepada siti.s3@example.test | Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak | lampiran: -
+  #5 kepada siti.s3@example.test | Kwitansi KW-LMS-2027-000003 – Dasar Akuntansi Pajak | lampiran: Kwitansi-KW-LMS-2027-000003.pdf 817 byte
+  #6 kepada dewi.s4@example.test | ✅ Bukti Pembayaran - TRX-01MB77F12Q0X56956K1B2XC916 | lampiran: -
+  #7 kepada dewi.s4@example.test | Selamat Bergabung di Kelas Program Intensif Manajer | lampiran: -
+  #8 kepada agus.s5@example.test | Pendaftaran terkonfirmasi – Dasar Akuntansi Pajak | lampiran: Kwitansi-KW-LMS-2027-000004.pdf 817 byte
+  #9 kepada hadi.s6@example.test | ✅ Bukti Pembayaran - TRX-01MB77F1Y85FXVDZMFP23VSMFK | lampiran: -
+  #10 kepada hadi.s6@example.test | Selamat Bergabung di Kelas Dasar Akuntansi Pajak | lampiran: -
+  permintaan ke FMS tiruan: 13 (POST 6, GET 7); tanda tangan sah: 13; ditolak karena tanda tangan: 0
+  [LULUS] tidak ada permintaan ke FMS tiruan dengan tanda tangan tidak sah
+
+== Hasil ==
+  lulus: 91, gagal: 0
+  SEMUA ASERSI LULUS

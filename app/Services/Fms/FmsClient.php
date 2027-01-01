@@ -31,6 +31,15 @@ final class FmsClient
     /** Kode 401 FMS yang sementara (bukan kredensial salah). */
     private const RECOVERABLE_AUTH_CODES = ['TIMESTAMP_SKEW', 'NONCE_REPLAYED'];
 
+    /** L-8 email: batas waktu minimal permintaan GET PDF (detik): badan respons memuat PDF dalam base64, lebih besar dari jawaban POST. */
+    public const PDF_MIN_TIMEOUT = 20;
+
+    /**
+     * L-8 email: batas total badan respons PDF (karakter): batas base64 untuk PDF 2 MiB ditambah ruang untuk bidang JSON lain. Lebih
+     * besar dari ini ditolak SEBELUM json_decode (hasil INVALID).
+     */
+    public const PDF_MAX_BODY_BYTES = FmsReceiptPdfVerifier::MAX_BASE64_CHARS + 16384;
+
     private function __construct(
         private readonly string $url,
         private readonly string $path,
@@ -129,6 +138,157 @@ final class FmsClient
             ->connectTimeout($this->connectTimeout())
             ->timeout($this->timeout)
             ->withoutRedirecting();
+    }
+
+    /**
+     * L-8 email: permintaan GET kwitansi PDF siap kirim (belum dikirim): GET {url}/{lms_transaction_id}/pdf, skema FMS1 yang sama
+     * dengan POST (string kanonik memakai metode GET, path yang ditandatangani = path URL koneksi + /{id}/pdf, tanpa query, badan KOSONG
+     * sehingga hash badan = sha256 string kosong), header X-FMS-Key/Timestamp/Nonce/Signature dengan nonce dan cap waktu BARU, User-Agent
+     * yang sama, TANPA Idempotency-Key (GET tidak menulis), tanpa mengikuti redirect, batas waktu max(FMS_HTTP_TIMEOUT, 20). Publik
+     * supaya tes dapat memeriksa header dan opsi yang benar-benar dipakai.
+     */
+    public function receiptPdfPending(int $lmsTransactionId): PendingRequest
+    {
+        return $this->pdfRequest($lmsTransactionId, new FmsDownloadLimit(self::PDF_MAX_BODY_BYTES));
+    }
+
+    /** Permintaan GET PDF dengan batas unduhan $limit (on_headers dan sink php://memory; lihat FmsDownloadLimit). */
+    private function pdfRequest(int $lmsTransactionId, FmsDownloadLimit $limit): PendingRequest
+    {
+        $path = rtrim($this->path, '/').'/'.$lmsTransactionId.'/pdf';
+        $timestamp = Carbon::now()->getTimestamp();
+        $nonce = FmsSignature::newNonce();
+
+        return Http::withHeaders([
+            'X-FMS-Key' => $this->keyId,
+            'X-FMS-Timestamp' => (string) $timestamp,
+            'X-FMS-Nonce' => $nonce,
+            'X-FMS-Signature' => FmsSignature::sign($this->secret, 'GET', $path, [], $timestamp, $nonce, ''),
+        ])
+            ->withUserAgent(self::USER_AGENT)
+            ->acceptJson()
+            ->connectTimeout($this->connectTimeout())
+            ->timeout(max($this->timeout, self::PDF_MIN_TIMEOUT))
+            ->withoutRedirecting()
+            // Batas ukuran sebelum badan masuk memori, dan sink php://memory (sink bawaan php://temp pindah ke berkas sementara di atas 2 MiB).
+            ->withOptions(['sink' => $limit->sink(), 'on_headers' => $limit->onHeaders()]);
+    }
+
+    /**
+     * L-8 email: ambil kwitansi PDF sebuah transaksi dari FMS (GET .../lms-sales/{id}/pdf, scope lms-sales:read). Satu permintaan, tanpa
+     * retry di klien. TIDAK melempar galat dan TIDAK mencatat apa pun (log, URL, host, Key ID, rahasia, atau isi respons): apa pun yang
+     * terjadi dikembalikan sebagai hasil terklasifikasi (FmsReceiptPdfResult). GET tidak pernah menulis fms_outbox dan tidak ikut
+     * penahanan target (FmsTargetHold hanya bereaksi pada hasil POST).
+     */
+    public function receiptPdf(int $lmsTransactionId): FmsReceiptPdfResult
+    {
+        if ($lmsTransactionId <= 0) {
+            return new FmsReceiptPdfResult(FmsReceiptPdfResult::FAILED, null, FmsReceiptEmailCodes::FMS_CLIENT_ERROR);
+        }
+
+        $limit = new FmsDownloadLimit(self::PDF_MAX_BODY_BYTES);
+
+        try {
+            $response = $this->pdfRequest($lmsTransactionId, $limit)->get(rtrim($this->url, '/').'/'.$lmsTransactionId.'/pdf');
+        } catch (\Throwable $e) {
+            // Respons lebih besar dari batas (Content-Length atau badan chunked): diputus sebelum memenuhi memori. Deterministik, seperti
+            // badan terlalu besar yang lolos unduhan: hasil INVALID (jadwal ulang dengan backoff, tanpa menghitung pemutus transport).
+            if ($limit->exceeded) {
+                return new FmsReceiptPdfResult(FmsReceiptPdfResult::INVALID, null, FmsReceiptEmailCodes::FMS_INVALID_RESPONSE);
+            }
+
+            if ($e instanceof ConnectionException) {
+                // Pesan cURL bisa memuat host dan alamat IP: hanya golongannya yang disimpan.
+                return new FmsReceiptPdfResult(
+                    FmsReceiptPdfResult::RETRY,
+                    null,
+                    stripos($e->getMessage(), 'timed out') !== false ? FmsReceiptEmailCodes::FMS_TIMEOUT : FmsReceiptEmailCodes::FMS_CONNECTION,
+                );
+            }
+
+            return new FmsReceiptPdfResult(FmsReceiptPdfResult::RETRY, null, FmsReceiptEmailCodes::FMS_CLIENT_ERROR);
+        }
+
+        return self::interpretPdf($response);
+    }
+
+    /** Klasifikasi respons GET PDF (lihat FmsReceiptPdfResult). Publik supaya tabelnya bisa diuji langsung. */
+    public static function interpretPdf(Response $response): FmsReceiptPdfResult
+    {
+        $status = $response->status();
+
+        if ($status === 200) {
+            return self::interpretPdfBody($response);
+        }
+
+        if ($status === 404) {
+            return new FmsReceiptPdfResult(FmsReceiptPdfResult::NOT_FOUND, 404, FmsReceiptEmailCodes::FMS_NOT_FOUND);
+        }
+
+        if ($status === 401) {
+            $json = $response->json();
+            $error = is_array($json) && is_array($json['error'] ?? null) ? $json['error'] : [];
+
+            return in_array(self::token($error['code'] ?? null), self::RECOVERABLE_AUTH_CODES, true)
+                ? new FmsReceiptPdfResult(FmsReceiptPdfResult::RETRY, 401, FmsReceiptEmailCodes::FMS_AUTH_TEMPORARY)
+                : new FmsReceiptPdfResult(FmsReceiptPdfResult::AUTH, 401, FmsReceiptEmailCodes::FMS_AUTH);
+        }
+
+        if ($status === 403) {
+            return new FmsReceiptPdfResult(FmsReceiptPdfResult::AUTH, 403, FmsReceiptEmailCodes::FMS_FORBIDDEN);
+        }
+
+        if ($status === 429) {
+            return new FmsReceiptPdfResult(FmsReceiptPdfResult::RETRY, 429, FmsReceiptEmailCodes::FMS_RATE_LIMITED);
+        }
+
+        if ($status >= 500) {
+            return new FmsReceiptPdfResult(FmsReceiptPdfResult::RETRY, $status, FmsReceiptEmailCodes::FMS_SERVER_ERROR);
+        }
+
+        // 408/425/409 dan 2xx selain 200 (tidak ada di kontrak): sementara, dicoba lagi.
+        if (in_array($status, [408, 425, 409], true) || ($status >= 200 && $status < 300)) {
+            return new FmsReceiptPdfResult(FmsReceiptPdfResult::RETRY, $status, FmsReceiptEmailCodes::http($status));
+        }
+
+        // 400, 3xx (URL salah: redirect tidak diikuti), dan 4xx lain: deterministik.
+        return new FmsReceiptPdfResult(FmsReceiptPdfResult::FAILED, $status, FmsReceiptEmailCodes::http($status));
+    }
+
+    /** 200: badan dibatasi SEBELUM json_decode; nomor kwitansi dan pdfBase64 harus berupa string (isinya diperiksa verifikator). */
+    private static function interpretPdfBody(Response $response): FmsReceiptPdfResult
+    {
+        $invalid = new FmsReceiptPdfResult(FmsReceiptPdfResult::INVALID, 200, FmsReceiptEmailCodes::FMS_INVALID_RESPONSE);
+
+        if (strlen($response->body()) > self::PDF_MAX_BODY_BYTES) {
+            return $invalid;
+        }
+
+        $json = $response->json();
+
+        if (! is_array($json)) {
+            return $invalid;
+        }
+
+        // Bentuk respons belum terverifikasi terhadap FMS asli: bidang boleh di bawah "data" atau di puncak (seperti interpret()).
+        $data = is_array($json['data'] ?? null) ? $json['data'] : $json;
+        $number = $data['invoiceNumber'] ?? null;
+        $base64 = $data['pdfBase64'] ?? null;
+
+        if (! is_string($number) || $number === '' || strlen($number) > 64 || ! is_string($base64)) {
+            return $invalid;
+        }
+
+        $type = $data['documentType'] ?? null;
+
+        return new FmsReceiptPdfResult(
+            FmsReceiptPdfResult::OK,
+            200,
+            null,
+            $number,
+            is_string($type) && preg_match('/^[A-Za-z0-9_.:-]{1,40}$/', $type) === 1 ? $type : null,
+            $base64,
+        );
     }
 
     /** Kirim payload beku sebuah baris 'sale'. Tidak melempar galat: apa pun yang terjadi dikembalikan sebagai hasil yang terklasifikasi. */

@@ -1,0 +1,25 @@
+Bukti batas unduhan GET PDF (tinjauan TSU-03 dan TSU-06) - L-8 email
+=====================================================================
+Harness: docs/paket-e/harness-l8/probe-batas-unduhan.php (server php -S nyata di 127.0.0.1, handler cURL Guzzle nyata, FmsClient::receiptPdf,
+proses anak dengan memory_limit=128M). Semua nilai FMS palsu; tanpa database. PHP 8.3.6, guzzlehttp/guzzle 7.10.0, curl terpasang.
+Diukur 31 Desember 2026. Skenario: 1 badan kecil sah; 4 PDF 2 MiB sah (base64 sekitar 2,8 MB, di bawah batas tetapi di atas ambang 2 MiB php://temp);
+2 Content-Length 300 MB diumumkan; 3 badan 300 MB tanpa Content-Length.
+
+SEBELUM perbaikan (FmsClient pada HEAD sebelum komit ini)
+  badan kecil sah                                => id=1 jenis=ok kode=- detik=0.0 puncak_memori=26.0MB
+  PDF 2 MiB sah (di atas ambang php://temp)      => id=4 jenis=ok kode=- detik=0.0 puncak_memori=31.3MB
+  Content-Length 300 MB                          => PROSES MATI (kode keluar 255): PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 314585088 bytes)
+  300 MB tanpa Content-Length                    => PROSES MATI (kode keluar 255): PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 314585088 bytes)
+  strace -f -e trace=openat atas seluruh harness: 3 berkas sementara dibuat (openat "/tmp/php...", O_RDWR|O_CREAT|O_EXCL, 0600)
+
+SESUDAH perbaikan
+  badan kecil sah                                => id=1 jenis=ok kode=- detik=0.0 puncak_memori=26.0MB
+  PDF 2 MiB sah (di atas ambang php://temp)      => id=4 jenis=ok kode=- detik=0.0 puncak_memori=34.0MB
+  Content-Length 300 MB                          => id=2 jenis=invalid kode=FMS_RESPONS_TIDAK_SAH detik=0.0 puncak_memori=26.0MB
+  300 MB tanpa Content-Length                    => id=3 jenis=invalid kode=FMS_RESPONS_TIDAK_SAH detik=0.2 puncak_memori=30.0MB
+  strace -f -e trace=openat atas seluruh harness: 0 berkas /tmp/php* dibuat
+
+Catatan jujur: ini perilaku PHP 8.3.6 dengan cURL; PHP 8.2 produksi, versi cURL cPanel, dan FMS asli unverified. Handler cURL Guzzle membatalkan
+unduhan lewat on_headers (Content-Length) atau lewat tulisan sink yang ditolak (badan tanpa Content-Length); unduhan chunked yang ditolak
+sink tidak pernah menyimpan lebih dari batas (PDF_MAX_BODY_BYTES = 2.812.588 byte), walau cURL sendiri dapat terus menerima sisa badan sampai
+FMS_HTTP_TIMEOUT (minimal 20 detik) tanpa menyimpannya.
