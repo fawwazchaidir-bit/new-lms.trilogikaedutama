@@ -177,8 +177,48 @@ Checklist aktivasi (urut; pemilik menyalakan sakelar sesudah uji staging lulus):
 5. Periksa di produksi tanpa mengirim: `php artisan fms:send-receipt-email --dry-run`.
 6. **Pasang entri cron lebih dulu** (`docs/ops/CRON-CPANEL.md` bagian 13d). Selama sakelar mati cron ini tidak melakukan apa pun, jadi aman. Cron `fms:send-outbox` harus sudah berjalan. Urutan ini penting: bila sakelar menyala sebelum cron ada, pembeli yang layak tidak menerima email apa pun (dua email lama dilewati, email baru belum dikirim) sampai cron berjalan.
 7. Nyalakan `FMS_RECEIPT_EMAIL_ENABLED=true` di `.env` produksi lalu `php artisan config:clear` bila konfigurasi di-cache.
+8. **Sesudah menyala, periksa tiap hari kerja** (dua minggu pertama; sesudah itu mingguan bila sehat) dengan kueri hanya-baca di bagian "Pemeriksaan harian" di bawah. Tidak ada alarm otomatis bila cron `fms:send-receipt-email` berhenti.
 
 **Rollback / mematikan cepat**: `FMS_RECEIPT_EMAIL_ENABLED=false` lalu `config:clear`. Pada eksekusi cron berikutnya baris yang masih berjalan dikuras sekali ke dua email lama (tanpa jaringan). Pelunasan, checkout, dan akses kelas tidak terpengaruh. Menghapus entri cron saja tidak cukup (baris berjalan menunggu tanpa email). Tabel dan baris yang sudah ada tidak perlu dihapus; `php artisan migrate:rollback --step=1` hanya bila migrasinya dibatalkan seluruhnya (membuang jejak email).
+
+### Pemeriksaan harian sesudah sakelar menyala (hanya baca; temuan F4)
+
+**Mengapa perlu.** Bila sakelar menyala dan cron `fms:send-receipt-email` berhenti (entri terhapus, PHP cPanel berganti, perintah macet), pembeli yang layak tidak menerima email apa pun: dua email lama sudah dilewati saat lunas dan email baru tidak pernah dikirim. Baris `menunggu` yang cron-nya mati tidak pernah menjadi `gagal`, jadi **tidak** masuk email ringkasan finance (bagian 8 hanya menghitung `gagal` dan `KIRIM_TIDAK_PASTI`). Peringatan lebih dari 15 menit di halaman Outbox FMS hanya untuk baris outbox (cron `fms:send-outbox`), bukan untuk baris email ini. Akses kelas tidak terpengaruh: pembeli tetap dapat masuk dan notifikasi dalam aplikasi sudah dibuat saat lunas; yang hilang adalah email dan kwitansinya.
+
+**Kueri** (phpMyAdmin, tab SQL; hanya `SELECT`, tidak mengubah apa pun, dan hasilnya tanpa data pembeli sehingga boleh ditempel ke tiket). Ganti `'produksi'` menjadi `'staging'` hanya di server staging LMS (target kwitansi server itu, bagian 4). Waktu di tabel disimpan dalam UTC (WIB = UTC + 7):
+
+```sql
+SELECT COALESCE(e.last_error, '(belum pernah dicoba)') AS kode_galat_terakhir,
+       COUNT(*)          AS jumlah_baris,
+       MAX(e.attempts)   AS percobaan_terbanyak,
+       MIN(e.created_at) AS tertua_dibuat_utc
+  FROM fms_receipt_emails AS e
+  JOIN fms_outbox AS o
+    ON o.transaction_id = e.transaction_id
+   AND o.target = 'produksi'
+   AND o.kind = 'sale'
+   AND o.dedupe_key = 'sale'
+ WHERE e.status = 'menunggu'
+   AND e.confirmation_sent_at IS NULL
+   AND o.status = 'terkirim'
+   AND e.created_at < UTC_TIMESTAMP() - INTERVAL 30 MINUTE
+ GROUP BY e.last_error
+ ORDER BY MIN(e.created_at);
+```
+
+**Hasil sehat: nol baris.** Bila cron berjalan dan SMTP sehat, baris `menunggu` yang outbox-nya sudah `terkirim` meninggalkan status itu paling lambat menit ke-16 sesudah lunas (email gabungan bila PDF sudah ada, selain itu konfirmasi tanpa lampiran), jadi yang masih `menunggu` sesudah 30 menit berarti cron tidak berjalan atau setiap percobaan kirimnya gagal. Membaca hasilnya:
+
+| `kode_galat_terakhir` | Arti dan tindakan |
+|---|---|
+| `(belum pernah dicoba)` dengan `percobaan_terbanyak` 0 | Cron tidak pernah menyentuh baris itu. Periksa entri crontab (`docs/ops/CRON-CPANEL.md` bagian 13d), jalur `ea-php82`, dan `tail -n 50 ~/fms-kwitansi.log` |
+| `SMTP_GAGAL`, `KIRIM_GALAT` | Cron berjalan tetapi email tidak dapat dikirim: periksa `MAIL_*` di `.env` dan akun email hosting (kuota per jam) |
+| `FMS_*`, `PDF_*`, `NOMOR_TIDAK_COCOK` | Galat percobaan **terakhir** sebelum baris berhenti dikerjakan, bukan selalu penyebabnya: cron dapat berhenti sesudahnya (periksa log dan `--dry-run` di bawah), atau FMS bermasalah (kunci, izin `lms-sales:read`, FMS mati) dan email konfirmasi tanpa lampiran belum sempat keluar. Daftar kode: bagian 5 |
+
+**Pemeriksaan pendamping** (juga hanya baca): `/usr/local/bin/ea-php82 <APP>/artisan fms:send-receipt-email --dry-run` mencetak "Jalur kwitansi: siap" atau "BELUM siap (kode)" dan "Akan dikerjakan pada eksekusi ini: N". Jalankan dua kali berselang dua menit: **N yang sama dan lebih dari 0** menandakan cron tidak mengerjakannya. Mencetak apa pun bukan syarat eksekusi sehat (eksekusi sehat tanpa pekerjaan tidak mencetak apa pun ke `~/fms-kwitansi.log`), jadi log kosong sendirian bukan tanda cron mati.
+
+**Bila ada baris tertahan karena cron mati**: pulihkan crontab lebih dulu. Mematikan sakelar saja **tidak** mengirim email ke pembeli yang sudah tertahan, karena pengurasan ke dua email lama dilakukan oleh perintah cron itu sendiri (bagian 5, email lama pengganti); bila cron belum dapat dipulihkan, jalankan perintahnya satu kali dari terminal cPanel (`artisan fms:send-receipt-email`) atau lewat entri cron sementara yang segera dihapus (`docs/ops/CRON-CPANEL.md` bagian 13c, baris "Tanpa SSH").
+
+**Mengapa bukan alarm otomatis (usul U-B8, TIDAK dikerjakan; alternatifnya juga tidak).** U-B8 mengusulkan spanduk di halaman Outbox FMS bila ada baris `menunggu` lebih dari 20 menit. Alternatif lain dari tinjauan: satu hitungan "baris `menunggu` lebih tua dari 30 menit dengan outbox `terkirim`" di email ringkasan finance (kueri murah, hanya bila sakelar menyala). Keduanya kode baru (kueri tambahan, tampilan, dan tes) pada jalur yang diminta instruksi tetap sekecil mungkin, dan spanduk hanya terlihat bila admin membuka halaman itu, jadi bukan alarm sungguhan. Bawaan konservatif: pemeriksaan harian di atas menutup celahnya tanpa satu baris kode baru. **Keputusan pemilik**: bila ingin alarm otomatis, hitungan di email ringkasan finance adalah pilihan yang lebih tepat daripada spanduk (email datang sendiri), dikerjakan sebagai perubahan terpisah.
 
 ## 10. Bukti perilaku lokal dan skrip uji staging
 
@@ -237,7 +277,7 @@ Pilihan bawaan konservatif sudah dipakai supaya pekerjaan tidak berhenti; yang b
 | TSU-02 | Galat SMTP sesudah isi pesan terkirim = `KIRIM_TIDAK_PASTI`, tanpa kirim ulang otomatis (paling banyak satu email; harganya email hilang tidak otomatis diulang) | ya |
 | TSU-04 | Mailer `log`/`array` (bawaan `.env.example`) menolak jalur kwitansi (`MAILER_TIDAK_NYATA`): pembeli mendapat email lama | tidak |
 
-Usul yang **tidak dikerjakan** (bawaan): U-B2 kartu/kolom "Email kwitansi" di daftar Outbox; U-B3 sapuan penjaring transaksi layak tanpa baris (jendela milidetik, setara jalur lama); U-B4 pemeriksaan `%%EOF` pada PDF (berisiko menolak PDF FMS sah); U-B5 tautan unduh kwitansi FMS di halaman sukses atau dasbor; U-B6 kirim ulang dari baris `dilewati` yang outbox-nya akhirnya `terkirim`; U-B7 pangkas baris lama (tanpa data pribadi, satu baris per penjualan); U-B8 spanduk di halaman Outbox bila ada baris `menunggu` lebih dari 20 menit.
+Usul yang **tidak dikerjakan** (bawaan): U-B2 kartu/kolom "Email kwitansi" di daftar Outbox; U-B3 sapuan penjaring transaksi layak tanpa baris (jendela milidetik, setara jalur lama); U-B4 pemeriksaan `%%EOF` pada PDF (berisiko menolak PDF FMS sah); U-B5 tautan unduh kwitansi FMS di halaman sukses atau dasbor; U-B6 kirim ulang dari baris `dilewati` yang outbox-nya akhirnya `terkirim`; U-B7 pangkas baris lama (tanpa data pribadi, satu baris per penjualan); U-B8 spanduk di halaman Outbox bila ada baris `menunggu` lebih dari 20 menit (digantikan pemeriksaan harian hanya-baca di bagian 9; alasan dan alternatif hitungan di email finance ada di sana).
 
 ### Keputusan teknis (D-B) dan celah instruksi lain (G-B)
 
