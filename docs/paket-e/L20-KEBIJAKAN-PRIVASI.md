@@ -135,7 +135,7 @@ Header checkout tidak memuat menu maupun tautan baru (diukur dan dijaga tes).
 
 ## 7. Build
 
-`public/build` **tidak berubah**. Semua kelas yang dipakai sudah ada di `app-CQH6zvdH.css` (diperiksa; dijaga tes). Bukti: `git archive HEAD` ke direktori kosong, `vendor` ditautkan (`cp -al`), `npm ci`, `storage/framework/views` dikosongkan, `npm run build`, lalu `diff -rq public/build` dengan yang di-commit: **kosong (identik)**.
+`public/build` **tidak berubah**. Semua kelas yang dipakai sudah ada di `app-CQH6zvdH.css` (diperiksa; dijaga tes). Bukti: `git archive HEAD` ke direktori kosong, `vendor` ditautkan (`cp -al`), `npm ci`, `storage/framework/views` dikosongkan, `npm run build`, lalu `diff -rq public/build` dengan yang di-commit: **kosong (identik)**. Diulang sesudah tautan navbar (item baru memakai kelas tetangganya): `git diff --stat` untuk `public/build` dari `6951754` ke HEAD kosong, dan build segar dari `d9f44a5` (`git archive` ke direktori baru, `npm ci`, `npm run build`) identik dengan yang di-commit.
 
 ## 8. Hasil tes terarah
 
@@ -143,12 +143,14 @@ Sandbox PHP 8.3.6, MariaDB 10.11 (MA) dan MySQL 8.0 (M8).
 
 | Himpunan | MA | M8 |
 |---|---|---|
-| Tes baru (`tests/Feature/Legal`) | 57 lulus, 1 dilewati (tes "tidak terbaca" dilewati sebagai root) | 57 lulus, 1 dilewati |
-| Tes baru, dijalankan sebagai pengguna non-root (`setpriv` ke `nobody`) | 58 lulus (387 asersi), 0 dilewati | tidak diukur (unverified di M8; tes tidak memakai fitur khusus basis data) |
+| Tes baru (`tests/Feature/Legal`, termasuk 14 tes navbar) | 71 lulus, 1 dilewati (tes "tidak terbaca" dilewati sebagai root), 483 asersi | 71 lulus, 1 dilewati |
+| Tes baru, dijalankan sebagai pengguna non-root (`setpriv` ke `nobody`) | 58 lulus (387 asersi), 0 dilewati; diukur sebelum 14 tes navbar ditambah (tes navbar tidak bergantung izin berkas) | tidak diukur (unverified di M8; tes tidak memakai fitur khusus basis data) |
 | Terkait: `Legal`, `Mobile`, `Kewenangan`, `Auth`, `Notifications`, `Unit`, tracking (Meta, Google, audit), checkout tamu, footer/program, pemindai (Blade, klaim e-learning, teks masa akses, struktur akun, CSS build), in-house, dll. | 2269 lulus, 1 dilewati, 0 gagal (26650 asersi) | 2269 lulus, 1 dilewati, 0 gagal |
 | Tambahan: `Kelas`, `Akun`, `Security`, `Fms`, `Certificates`, sertifikat, akses, pratinjau, dll. | 3714 lulus, 0 gagal (31484 asersi) | 3714 lulus, 0 gagal |
 
 Angka di atas diukur ulang sesudah perbaikan tinjauan (sebelumnya: 50 tes baru, 2262 terkait).
+
+Tautan navbar (peran B, diukur pada `e27937d`; komit sesudahnya hanya dokumen dan gambar): himpunan terarah 96 berkas tes (semua yang menyebut navbar, menu, Katalog Kelas, Bantuan, layout program atau symposium, beranda, Blade, atau CSS build, ditambah seluruh `Legal` dan `Mobile`): **2.549 lulus, 1 dilewati, 0 gagal (22.802 asersi)** di MariaDB dan di MySQL 8. Tidak ada tes lama yang diubah atau dilemahkan.
 
 Suite penuh pada `d2888f8` (dua proses bersamaan, basis data terpisah): MariaDB dan MySQL 8 masing-masing 7.557 lulus, 1 dilewati (tes "tidak terbaca" sebagai root), 0 gagal; angka lengkap ada di badan PR. `vendor/bin/pint --test` lulus untuk semua berkas PHP baru (`PrivacyPolicy`, controller, `config/tracking.php`, `tests/Feature/Legal`). **`routes/web.php` dan `tests/Feature/MetaTrackingTest.php` gagal pint sejak sebelum L-20** (terukur pada `9ad934c`: `concat_space`, `no_extra_blank_lines`, `blank_line_before_statement`, `ordered_traits`, dan sejenisnya); tidak dirapikan supaya diff tetap kecil.
 
