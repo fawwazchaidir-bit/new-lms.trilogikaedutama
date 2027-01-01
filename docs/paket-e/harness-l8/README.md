@@ -100,4 +100,3 @@ Yang NYATA: kode aplikasi dan rute webhook (kernel HTTP sungguhan, tanda tangan 
 - **PHP 8.2 produksi, SMTP produksi (Exim cPanel), klien email nyata**: **unverified**.
 
 Pembuktian bahwa asersi bergigi (dijalankan sekali saat harness dikembangkan, tidak diulang otomatis): rahasia tanda tangan FMS tiruan sengaja dibuat berbeda dari milik LMS menghasilkan 401 dari tiruan, 25 asersi gagal, dan kode keluar 1. Keluaran jalan resmi pada kode akhir ada di `docs/paket-e/bukti-l8-email/e2e-keluaran.txt` (MariaDB 10.11.14 dan MySQL 8.0.46).
-
