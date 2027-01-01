@@ -22,6 +22,9 @@
                     class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">About</a>
                 <a href="{{ url('/help-center') }}"
                     class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Help</a>
+                {{-- L-20: sejajar dengan Courses dan Help (permintaan pemilik); footer tetap memuat tautan yang sama. --}}
+                <a href="{{ route('privacy') }}"
+                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Kebijakan Privasi</a>
             </nav>
 
             <!-- Auth Buttons -->
