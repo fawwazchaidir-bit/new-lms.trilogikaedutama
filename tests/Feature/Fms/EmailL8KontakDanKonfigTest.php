@@ -13,7 +13,7 @@ use Tests\TestCase;
  * L-8 email: blok bantuan dan identitas lembaga (config/email_brand.php).
  *
  * Kontak yang tampil hanya yang SUDAH ADA di repo: email bantuan (layout email lama), WhatsApp dari ADMIN_WHATSAPP (tautan DAN nomor tampil
- * dari sumber yang sama; disembunyikan bila kosong, tanpa nomor tiruan), jam layanan dari footer web dan alamat resmi dari pemilik (Grha Trilogika, Jl. Ontoseno No. 47). Tidak ada email pribadi
+ * dari sumber yang sama; disembunyikan bila kosong, tanpa nomor tiruan), jam layanan dari footer web dan alamat resmi dari pemilik (Grha Trilogika, Jl. Ontoseno No. 47, kode pos 55291). Tidak ada email pribadi
  * pemilik. Nilai bawaan config diperiksa terhadap sumbernya supaya tidak ada yang dikarang.
  */
 class EmailL8KontakDanKonfigTest extends TestCase
@@ -202,7 +202,7 @@ class EmailL8KontakDanKonfigTest extends TestCase
         $terbaca = $this->teksTerbaca($html);
 
         $this->assertStringContainsString('Jam layanan Senin sampai Jumat, 08.00 sampai 17.00', $terbaca);
-        $this->assertStringContainsString('Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta', $terbaca);
+        $this->assertStringContainsString('Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta 55291', $terbaca);
         $this->assertStringContainsString('Butuh bantuan?', $terbaca);
     }
 
@@ -210,7 +210,7 @@ class EmailL8KontakDanKonfigTest extends TestCase
 
     public function test_alamat_bawaan_adalah_alamat_resmi_grha_trilogika_di_html_dan_teks_semua_bentuk_surat(): void
     {
-        $resmi = 'Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta';
+        $resmi = 'Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta 55291';
         $config = require base_path('config/email_brand.php');
 
         $this->assertSame($resmi, $config['alamat'], 'Bawaan config = alamat resmi dari pemilik.');
@@ -223,7 +223,7 @@ class EmailL8KontakDanKonfigTest extends TestCase
             $this->assertStringContainsString($resmi, $this->teksTerbaca($html), "$bentuk: alamat resmi di HTML.");
             $this->assertStringContainsString($resmi, $teks, "$bentuk: alamat resmi di teks polos.");
             $this->assertStringNotContainsString('Jl. Kabupaten', $html.$teks, "$bentuk: alamat lama tidak boleh muncul.");
-            $this->assertStringNotContainsString('55291', $html.$teks, "$bentuk: kode pos lama tidak ikut terbawa.");
+            $this->assertStringContainsString('Yogyakarta 55291', $this->teksTerbaca($html), "$bentuk: kode pos 55291 tampil di akhir alamat.");
         }
     }
 

@@ -6,7 +6,7 @@
  *
  * Semua nilai bawaan DISALIN dari yang sudah ada di repo (tidak ada yang dikarang):
  *  - jam layanan, tautan sosial, kalimat singkat lembaga (nomor WhatsApp tidak digandakan: memakai ADMIN_WHATSAPP): resources/views/components/frontend/footer.blade.php;
- *  - alamat: alamat resmi dari pemilik (1 Januari 2027), Grha Trilogika, Jl. Ontoseno No. 47 (bukan dari footer web);
+ *  - alamat: alamat resmi dari pemilik (1 Januari 2027), Grha Trilogika, Jl. Ontoseno No. 47, kode pos 55291 (bukan dari footer web);
  *  - alamat bantuan email: resources/views/emails/layout/base.blade.php (support@trilogikaedutama.id);
  *  - warna: tailwind.config.js (primary #8C1C1C = warna logo hasil ukur, secondary #102C46).
  * Semua boleh ditimpa lewat .env tanpa mengubah kode; nilai kosong menyembunyikan barisnya (tidak diganti nilai tiruan).
@@ -21,7 +21,7 @@ return [
     // Bantuan: email sudah dipakai layout email lama; WhatsApp (tautan DAN nomor tampil) memakai ADMIN_WHATSAPP yang sudah ada (config program_pages.admin_whatsapp).
     'email_bantuan' => env('EMAIL_BRAND_BANTUAN', 'support@trilogikaedutama.id'),
     'jam_layanan' => env('EMAIL_BRAND_JAM', 'Senin sampai Jumat, 08.00 sampai 17.00'),
-    'alamat' => env('EMAIL_BRAND_ALAMAT', 'Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta'),
+    'alamat' => env('EMAIL_BRAND_ALAMAT', 'Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta 55291'),
 
     // Tautan sosial dari footer web. BAWAAN TIDAK TAMPIL (email transaksional tanpa ajakan promosi); EMAIL_BRAND_SOSIAL=true menampilkannya.
     'sosial_tampil' => filter_var(env('EMAIL_BRAND_SOSIAL', false), FILTER_VALIDATE_BOOLEAN),
