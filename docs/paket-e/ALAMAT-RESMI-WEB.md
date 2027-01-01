@@ -60,11 +60,11 @@ Terbukti gagal sebelum perbaikan: dengan dua berkas tampilan dikembalikan ke kea
 
 ## Bukti tampilan
 
-Chromium (Playwright), server lokal, basis data kosong. JPEG kecil dikomit di `docs/bukti-alamat/`; PNG penuh (deviceScaleFactor 2) tidak dikomit. Bilah navigasi tetap disembunyikan saat mengambil gambar elemen agar tidak menimpa gambar. Ikon Font Awesome di halaman Tentang Kami tampak kosong karena CDN-nya diblokir di sandbox tanpa internet; di produksi ikon itu tampil.
+Chromium (Playwright), server lokal, basis data kosong. JPEG kecil dikomit di `docs/paket-e/bukti-alamat/`; PNG penuh (deviceScaleFactor 2) tidak dikomit. Bilah navigasi tetap disembunyikan saat mengambil gambar elemen agar tidak menimpa gambar. Ikon Font Awesome di halaman Tentang Kami tampak kosong karena CDN-nya diblokir di sandbox tanpa internet; di produksi ikon itu tampil.
 
 | Tampilan | Gambar |
 |---|---|
-| Footer beranda, desktop 1280 px | [footer-beranda-desktop.jpg](../bukti-alamat/footer-beranda-desktop.jpg) |
-| Footer beranda, HP 360 px | [footer-beranda-hp360.jpg](../bukti-alamat/footer-beranda-hp360.jpg) |
-| Tentang Kami, "Hubungi Kami", desktop 1280 px | [about-lokasi-desktop.jpg](../bukti-alamat/about-lokasi-desktop.jpg) |
-| Tentang Kami, "Hubungi Kami", HP 360 px | [about-lokasi-hp360.jpg](../bukti-alamat/about-lokasi-hp360.jpg) |
+| Footer beranda, desktop 1280 px | [footer-beranda-desktop.jpg](bukti-alamat/footer-beranda-desktop.jpg) |
+| Footer beranda, HP 360 px | [footer-beranda-hp360.jpg](bukti-alamat/footer-beranda-hp360.jpg) |
+| Tentang Kami, "Hubungi Kami", desktop 1280 px | [about-lokasi-desktop.jpg](bukti-alamat/about-lokasi-desktop.jpg) |
+| Tentang Kami, "Hubungi Kami", HP 360 px | [about-lokasi-hp360.jpg](bukti-alamat/about-lokasi-hp360.jpg) |

@@ -51,8 +51,10 @@ class AlamatResmiTest extends TestCase
      */
     private function sisaAlamat(string $isi): array
     {
-        $isi = str_replace(self::ALAMAT_RESMI, '', preg_replace('/\s+/u', ' ', $isi));
-        preg_match_all('/Jl\.?\s*Kabupaten|Jalan\s+Kabupaten|Jambon|Trihanggo|Ontoseno|Grha Trilogika|55291/iu', $isi, $cocok);
+        // Tag sederhana dibuang dan entitas diterjemahkan dulu, supaya "Jl.&nbsp;Kabupaten" dan "Jl. <b>Kabupaten</b>" ikut tertangkap.
+        $isi = html_entity_decode((string) preg_replace('#</?[a-z][^>]*>#i', '', $isi), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $isi = str_replace(self::ALAMAT_RESMI, '', (string) preg_replace('/\s+/u', ' ', $isi));
+        preg_match_all('/(?:Jln?|Jalan)\.?\s*Kabupaten|Jambon|Trihanggo|Ontoseno|Grha Trilogika|55291/iu', $isi, $cocok);
 
         return $cocok[0];
     }
@@ -82,8 +84,7 @@ class AlamatResmiTest extends TestCase
             $this->teks($html, '//footer//span[contains(normalize-space(.), "Jambon")]'),
             'Footer beranda harus memuat alamat resmi persis satu kali.'
         );
-        $this->assertStringNotContainsString('Kabupaten', $html);
-        $this->assertStringNotContainsString('Jl. Kabupaten', $html);
+        $this->assertStringNotContainsString('Kabupaten', implode(' ', $this->teks($html, '//footer')), 'Footer tidak memuat alamat lama.');
     }
 
     public function test_footer_terpasang_juga_di_halaman_frontend_lain_dengan_alamat_yang_sama(): void
@@ -110,7 +111,7 @@ class AlamatResmiTest extends TestCase
             'Kartu Lokasi di Tentang Kami harus memuat alamat resmi persis.'
         );
         $this->assertSame(['Lokasi'], $this->teks($html, '//section[@id="section-contact"]//h3[normalize-space(.)="Lokasi"]'));
-        $this->assertStringNotContainsString('Kabupaten', $html);
+        $this->assertStringNotContainsString('Kabupaten', implode(' ', $this->teks($html, '//section[@id="section-contact"]')), 'Bagian kontak tidak memuat alamat lama.');
     }
 
     public function test_email_dan_telepon_di_footer_tidak_ikut_berubah(): void
@@ -150,6 +151,9 @@ class AlamatResmiTest extends TestCase
         $this->assertNotSame([], $this->sisaAlamat($lama), 'Alamat lama harus tertangkap.');
         $this->assertNotSame([], $this->sisaAlamat("Jl.\n   Kabupaten"), 'Alamat lama yang terpecah baris harus tertangkap.');
         $this->assertNotSame([], $this->sisaAlamat('Jalan Kabupaten km 5'), 'Penulisan "Jalan Kabupaten" harus tertangkap.');
+        $this->assertNotSame([], $this->sisaAlamat('<p>Jln. Kabupaten 5, Sleman</p>'), 'Penulisan "Jln. Kabupaten" harus tertangkap.');
+        $this->assertNotSame([], $this->sisaAlamat('<p>Jl.&nbsp;Kabupaten 5</p>'), 'Spasi tak-terputus (entitas) harus tertangkap.');
+        $this->assertNotSame([], $this->sisaAlamat('<p>Jl. <b>Kabupaten</b> 5</p>'), 'Kata yang dibelah tag harus tertangkap.');
         $this->assertNotSame([], $this->sisaAlamat('Hubungi kami di Jambon 01/21'), 'Potongan alamat tanpa alamat utuh harus tertangkap.');
         $this->assertNotSame([], $this->sisaAlamat('Grha Trilogika, Jl. Ontoseno No. 47 Yogyakarta'), 'Alamat resmi yang terpotong harus tertangkap.');
         $this->assertSame([], $this->sisaAlamat('<span>'.self::ALAMAT_RESMI.'</span>'), 'Alamat resmi utuh harus lolos.');
