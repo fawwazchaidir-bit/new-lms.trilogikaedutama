@@ -34,7 +34,14 @@ return [
         'timeout' => 5,
     ],
 
-    // Teks kebijakan privasi (disediakan pemilik, disarankan dicek legal). Kosong = halaman menampilkan pesan "sedang disiapkan".
+    // L-20: teks kebijakan privasi (disetujui pemilik) ada di BERKAS repo dan itulah sumber utama halaman /kebijakan-privasi.
+    // Jalurnya sengaja tetap di kode (bukan .env): mengubah teks = mengubah berkas, meninjaunya lewat PR, lalu rilis. Hanya tes
+    // yang menimpanya (jalur sementara atau jalur yang tidak ada).
+    'privacy_policy_file' => resource_path('content/kebijakan-privasi.md'),
+
+    // CADANGAN saja (PRIVACY_POLICY_TEXT di .env): dipakai hanya bila berkas di atas tidak ada, tidak terbaca, atau kosong. Ditampilkan
+    // sebagai teks polos (tidak di-parse sebagai Markdown). Berkas ada dan terisi = nilai ini tidak dipakai. Berkas dan .env kosong =
+    // halaman menampilkan pesan "sedang disiapkan".
     'privacy_policy' => env('PRIVACY_POLICY_TEXT'),
 
     'consent' => [

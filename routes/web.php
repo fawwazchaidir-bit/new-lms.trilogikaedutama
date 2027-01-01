@@ -15,8 +15,8 @@ Route::get('/', function () {
     return view('welcome', compact('featuredCourses'));
 });
 
-// Paket E (E2): kebijakan privasi (teks dari pemilik; banner persetujuan menautkannya).
-Route::view('/kebijakan-privasi', 'legal.privacy')->name('privacy');
+// Paket E (E2) dan L-20: kebijakan privasi (teks dari pemilik, kini berkas Markdown di repo; banner persetujuan menautkannya).
+Route::get('/kebijakan-privasi', \App\Http\Controllers\PrivacyPolicyController::class)->name('privacy');
 
 Route::get('/about', function () {
     return view('about');
