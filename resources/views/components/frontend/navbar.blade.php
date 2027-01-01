@@ -15,14 +15,14 @@
             <!-- Navigation -->
             <nav class="hidden lg:flex items-center space-x-8">
                 <a href="{{ url('/') }}"
-                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Home</a>
+                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Beranda</a>
                 <a href="{{ url('/courses') }}"
-                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Courses</a>
+                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Katalog Kelas</a>
                 <a href="{{ route('about') }}"
-                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">About</a>
+                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Tentang Kami</a>
                 <a href="{{ url('/help-center') }}"
-                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Help</a>
-                {{-- L-20: sejajar dengan Courses dan Help (permintaan pemilik); footer tetap memuat tautan yang sama. --}}
+                    class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Bantuan</a>
+                {{-- L-20: sejajar dengan Katalog Kelas dan Bantuan (permintaan pemilik); footer tetap memuat tautan yang sama. --}}
                 <a href="{{ route('privacy') }}"
                     class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Kebijakan Privasi</a>
             </nav>
@@ -38,7 +38,8 @@
                                 class="w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white text-xs font-bold">
                                 {{ substr(Auth::user()->name, 0, 1) }}
                             </div>
-                            <span class="hidden md:block">{{ Auth::user()->name }}</span>
+                            {{-- L-20: label menu kini bahasa Indonesia (lebih panjang); nama akun dipotong agar navbar tidak patah baris di lebar 1024 px (nama lengkap ada di title). --}}
+                            <span class="hidden md:block truncate max-w-[8rem]" title="{{ Auth::user()->name }}">{{ Auth::user()->name }}</span>
                             <svg class="w-4 h-4 ml-1" :class="{'rotate-180': userDropdownOpen}" fill="none"
                                 stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7">
@@ -54,28 +55,27 @@
                             class="absolute right-0 mt-2 w-48 bg-white dark:bg-secondary rounded-lg shadow-lg py-2 z-50">
                             @can('panel.masuk')
                                 <a href="{{ route('admin.dashboard') }}"
-                                    class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Dashboard</a>
+                                    class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Dasbor</a>
                             @else
                                 <a href="{{ url('/dashboard') }}"
-                                    class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Dashboard</a>
+                                    class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Dasbor</a>
                             @endcan
                             <a href="{{ route('profile.edit') }}"
-                                class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Edit
-                                Profile</a>
+                                class="block px-4 py-2 text-sm text-midnight-navy dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Ubah
+                                Profil</a>
                             <hr class="my-1 border-gray-200 dark:border-gray-700">
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit"
-                                    class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700">Logout</button>
+                                    class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700">Keluar</button>
                             </form>
                         </div>
                     </div>
                 @else
                     <a href="{{ route('login') }}"
-                        class="text-primary font-medium hover:text-primary/80 transition hidden lg:block">Sign In</a>
+                        class="text-primary font-medium hover:text-primary/80 transition hidden lg:block">Masuk</a>
                     <a href="{{ route('register') }}"
-                        class="inline-flex items-center gap-2 bg-primary text-white py-2 px-4 rounded-full font-medium hover:bg-primary/90 transition hidden lg:block">Sign
-                        Up</a>
+                        class="inline-flex items-center gap-2 bg-primary text-white py-2 px-4 rounded-full font-medium hover:bg-primary/90 transition hidden lg:block">Daftar</a>
                     <!-- <a href="{{ route('register') }}"
                                     class="btn-primary text-sm py-2 px-4 !rounded-full !hidden md:!inline-flex items-center justify-center">Sign
                                     Up</a> -->

@@ -18,7 +18,7 @@ use Tests\TestCase;
  *
  * Dua navbar publik, dan keduanya dicakup:
  *  - layout symposium (beranda, Tentang, katalog, promo, Pusat Bantuan): komponen `frontend/navbar` (desktop) dan `frontend/mobile-menu`
- *    (HP). Label aslinya berbahasa Inggris (Home, Courses, About, Help); label itu tidak diubah, jadi "sejajar dengan Courses dan Help".
+ *    (HP). Label beranda sudah berbahasa Indonesia (Beranda, Katalog Kelas, Tentang Kami, Bantuan, Masuk, Daftar; semula Inggris, diubah atas permintaan pemilik 1 Januari 2027), jadi item baru "sejajar dengan Katalog Kelas dan Bantuan".
  *  - layout program (halaman program, kebijakan, in-house): navbar ringkas dengan Katalog Kelas, Bantuan, lalu Masuk/Dasbor; menu HP
  *    memakai <details>.
  * Header checkout (langkah berurutan) sengaja tanpa menu dan tidak diubah. Navbar peserta dan admin (`components/user|admin/navbar`)
@@ -105,13 +105,13 @@ class NavbarKebijakanPrivasiTest extends TestCase
 
         $menu = $this->tautan($xp, self::NAVBAR_SYMPOSIUM);
         $label = $this->labels($menu);
-        // Urutan menu utama: Courses sebelum Help sebelum Kebijakan Privasi (label Inggris dipertahankan; tidak diubah oleh L-20).
-        $this->assertLessThan(array_search('Help', $label, true), array_search('Courses', $label, true));
-        $this->assertBerdampingan($menu, 'Help', 'Kebijakan Privasi', 'navbar beranda (desktop)');
+        // Urutan menu utama: Katalog Kelas sebelum Bantuan sebelum Kebijakan Privasi.
+        $this->assertLessThan(array_search('Bantuan', $label, true), array_search('Katalog Kelas', $label, true));
+        $this->assertBerdampingan($menu, 'Bantuan', 'Kebijakan Privasi', 'navbar beranda (desktop)');
 
-        // Tombol Sign In (tamu) tetap sesudah menu, jadi urutan dokumen: Courses, Help, Kebijakan Privasi, Sign In.
+        // Tombol Masuk (tamu) tetap sesudah menu, jadi urutan dokumen: Katalog Kelas, Bantuan, Kebijakan Privasi, Masuk.
         $semua = $this->labels($this->tautan($xp, '//header[@id="header"]//a[@href]'));
-        $this->assertLessThan(array_search('Sign In', $semua, true), array_search('Kebijakan Privasi', $semua, true));
+        $this->assertLessThan(array_search('Masuk', $semua, true), array_search('Kebijakan Privasi', $semua, true));
     }
 
     public function test_menu_hp_beranda_memuat_kebijakan_privasi_tepat_sesudah_help(): void
@@ -120,17 +120,70 @@ class NavbarKebijakanPrivasiTest extends TestCase
 
         $hp = $this->tautan($xp, self::MENU_HP_SYMPOSIUM);
         $label = $this->labels($hp);
-        $this->assertLessThan(array_search('Help', $label, true), array_search('Courses', $label, true));
-        $this->assertBerdampingan($hp, 'Help', 'Kebijakan Privasi', 'menu HP beranda');
+        $this->assertLessThan(array_search('Bantuan', $label, true), array_search('Katalog Kelas', $label, true));
+        $this->assertBerdampingan($hp, 'Bantuan', 'Kebijakan Privasi', 'menu HP beranda');
         // Tombol masuk dan daftar di menu HP tetap sesudah item menu.
-        $this->assertLessThan(array_search('Sign In', $label, true), array_search('Kebijakan Privasi', $label, true));
+        $this->assertLessThan(array_search('Masuk', $label, true), array_search('Kebijakan Privasi', $label, true));
+    }
+
+    public function test_menu_beranda_berbahasa_indonesia_di_navbar_dan_menu_hp_untuk_tamu(): void
+    {
+        $xp = $this->xpath($this->get('/')->assertOk()->getContent());
+
+        $navbar = $this->labels($this->tautan($xp, self::NAVBAR_SYMPOSIUM));
+        $this->assertSame(['Beranda', 'Katalog Kelas', 'Tentang Kami', 'Bantuan', 'Kebijakan Privasi'], $navbar, 'Navbar desktop beranda.');
+
+        // Tombol masuk dan daftar berada di header tetapi di luar <nav>.
+        $header = $this->labels($this->tautan($xp, '//header[@id="header"]//a[@href]'));
+        $this->assertSame(['Masuk', 'Daftar'], array_slice($header, -2), 'Tombol auth di header beranda.');
+        $navbar = array_merge($navbar, array_slice($header, -2));
+
+        $hp = $this->labels($this->tautan($xp, self::MENU_HP_SYMPOSIUM));
+        $this->assertSame(['Beranda', 'Katalog Kelas', 'Tentang Kami', 'Bantuan', 'Kebijakan Privasi', 'Masuk', 'Daftar'], $hp, 'Menu HP beranda.');
+
+        foreach (['Home', 'Courses', 'About', 'Help', 'Sign In', 'Sign Up'] as $inggris) {
+            $this->assertNotContains($inggris, array_merge($navbar, $hp), "Label Inggris \"$inggris\" masih ada di menu beranda.");
+        }
+    }
+
+    public function test_menu_pengguna_masuk_di_beranda_berbahasa_indonesia(): void
+    {
+        $html = $this->actingAs($this->makeUser('student'))->get('/')->assertOk()->getContent();
+        $teks = (string) preg_replace('/\s+/u', ' ', strip_tags($html));
+
+        foreach (['Dasbor', 'Ubah Profil', 'Keluar'] as $indonesia) {
+            $this->assertStringContainsString($indonesia, $teks, "Menu pengguna memuat \"$indonesia\".");
+        }
+        foreach (['Edit Profile', 'Logout'] as $inggris) {
+            $this->assertStringNotContainsString($inggris, $teks, "Menu pengguna tidak lagi memuat \"$inggris\".");
+        }
+    }
+
+    public function test_nama_akun_di_navbar_beranda_dipotong_dan_nama_lengkap_aman_di_title(): void
+    {
+        $pengguna = $this->makeUser('student');
+        $pengguna->forceFill(['name' => 'Muhammad "Fadh" <b>Nugroho</b> Wicaksono Pratama Hidayat'])->save();
+
+        $html = $this->actingAs($pengguna)->get('/')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<span class="hidden md:block truncate max-w-\[8rem\]" title="Muhammad &quot;Fadh&quot; &lt;b&gt;Nugroho&lt;\/b&gt; Wicaksono Pratama Hidayat">/', $html, 'Nama dipotong (truncate + max-w-[8rem]) dan nama lengkap di title, ter-escape.');
+        $this->assertStringNotContainsString('<b>Nugroho</b>', $html);
+    }
+
+    public function test_kelas_pemotong_nama_sudah_ada_di_css_yang_di_commit(): void
+    {
+        $css = (string) file_get_contents((string) glob(public_path('build/assets/app-*.css'))[0]);
+
+        $this->assertStringContainsString('.max-w-\\[8rem\\]{max-width:8rem}', $css);
+        $this->assertStringContainsString('.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}', $css);
+        $this->assertCount(1, glob(public_path('build/assets/app-*.css')), 'Satu berkas CSS aplikasi di public/build (tanpa sisa hash lama).');
     }
 
     public function test_panel_menu_hp_beranda_dapat_digulir_supaya_tombol_masuk_tidak_terpotong_di_layar_pendek(): void
     {
         $html = $this->get('/')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<div[^>]*class="[^"]*\bfixed right-0 top-0 h-full w-64\b[^"]*\boverflow-y-auto\b[^"]*"/s', $html, 'Panel menu HP tanpa overflow-y-auto memotong Sign In/Sign Up di layar 409 sampai 448 px sejak ada item baru.');
+        $this->assertMatchesRegularExpression('/<div[^>]*class="[^"]*\bfixed right-0 top-0 h-full w-64\b[^"]*\boverflow-y-auto\b[^"]*"/s', $html, 'Panel menu HP tanpa overflow-y-auto memotong Masuk/Daftar di layar 409 sampai 448 px sejak ada item baru.');
     }
 
     public function test_item_baru_tidak_disembunyikan_lewat_atribut_atau_gaya(): void
@@ -166,10 +219,10 @@ class NavbarKebijakanPrivasiTest extends TestCase
         $xp = $this->xpath($this->get('/')->assertOk()->getContent());
 
         $desktop = $this->tautan($xp, self::NAVBAR_SYMPOSIUM);
-        $this->assertSame($this->kelasItem($desktop, 'Help'), $this->kelasItem($desktop, 'Kebijakan Privasi'), 'Gaya navbar desktop.');
+        $this->assertSame($this->kelasItem($desktop, 'Bantuan'), $this->kelasItem($desktop, 'Kebijakan Privasi'), 'Gaya navbar desktop.');
 
         $hp = $this->tautan($xp, self::MENU_HP_SYMPOSIUM);
-        $this->assertSame($this->kelasItem($hp, 'Help'), $this->kelasItem($hp, 'Kebijakan Privasi'), 'Gaya menu HP.');
+        $this->assertSame($this->kelasItem($hp, 'Bantuan'), $this->kelasItem($hp, 'Kebijakan Privasi'), 'Gaya menu HP.');
     }
 
     public function test_halaman_symposium_lain_memuat_item_di_navbar_dan_menu_hp(): void
@@ -177,8 +230,8 @@ class NavbarKebijakanPrivasiTest extends TestCase
         foreach (['/courses', '/about', '/help-center'] as $url) {
             $xp = $this->xpath($this->get($url)->assertOk()->getContent());
 
-            $this->assertBerdampingan($this->tautan($xp, self::NAVBAR_SYMPOSIUM), 'Help', 'Kebijakan Privasi', "$url (navbar)");
-            $this->assertBerdampingan($this->tautan($xp, self::MENU_HP_SYMPOSIUM), 'Help', 'Kebijakan Privasi', "$url (menu HP)");
+            $this->assertBerdampingan($this->tautan($xp, self::NAVBAR_SYMPOSIUM), 'Bantuan', 'Kebijakan Privasi', "$url (navbar)");
+            $this->assertBerdampingan($this->tautan($xp, self::MENU_HP_SYMPOSIUM), 'Bantuan', 'Kebijakan Privasi', "$url (menu HP)");
         }
     }
 
@@ -186,8 +239,8 @@ class NavbarKebijakanPrivasiTest extends TestCase
     {
         $xp = $this->xpath($this->actingAs($this->makeUser('student'))->get('/')->assertOk()->getContent());
 
-        $this->assertBerdampingan($this->tautan($xp, self::NAVBAR_SYMPOSIUM), 'Help', 'Kebijakan Privasi', 'beranda, pengguna masuk');
-        $this->assertBerdampingan($this->tautan($xp, self::MENU_HP_SYMPOSIUM), 'Help', 'Kebijakan Privasi', 'menu HP beranda, pengguna masuk');
+        $this->assertBerdampingan($this->tautan($xp, self::NAVBAR_SYMPOSIUM), 'Bantuan', 'Kebijakan Privasi', 'beranda, pengguna masuk');
+        $this->assertBerdampingan($this->tautan($xp, self::MENU_HP_SYMPOSIUM), 'Bantuan', 'Kebijakan Privasi', 'menu HP beranda, pengguna masuk');
     }
 
     // ------------------------------------------------------------ Layout program (navbar ringkas)
@@ -282,10 +335,10 @@ class NavbarKebijakanPrivasiTest extends TestCase
     {
         // Jalur render komponen langsung (tanpa layout), supaya tes tidak bergantung pada halaman tertentu.
         $navbar = $this->xpath(Blade::render('<x-frontend.navbar />'));
-        $this->assertBerdampingan($this->tautan($navbar, '//nav//a[@href]'), 'Help', 'Kebijakan Privasi', 'x-frontend.navbar');
+        $this->assertBerdampingan($this->tautan($navbar, '//nav//a[@href]'), 'Bantuan', 'Kebijakan Privasi', 'x-frontend.navbar');
 
         $menu = $this->xpath(Blade::render('<x-frontend.mobile-menu />'));
-        $this->assertBerdampingan($this->tautan($menu, '//nav//a[@href]'), 'Help', 'Kebijakan Privasi', 'x-frontend.mobile-menu');
+        $this->assertBerdampingan($this->tautan($menu, '//nav//a[@href]'), 'Bantuan', 'Kebijakan Privasi', 'x-frontend.mobile-menu');
     }
 
     // ------------------------------------------------------------ Penjaga
@@ -301,7 +354,7 @@ class NavbarKebijakanPrivasiTest extends TestCase
             }
             $nama = str_replace(resource_path('views').'/', '', $berkas->getPathname());
             $isi = (string) file_get_contents($berkas->getPathname());
-            // Item menu utama berupa tautan berteks persis "Help" atau "Bantuan" (tautan "Pusat Bantuan" di footer dan kartu tidak dihitung).
+            // Item menu utama berupa tautan berteks persis "Bantuan" (atau "Help" di navbar lama) (tautan "Pusat Bantuan" di footer dan kartu tidak dihitung).
             if (preg_match('#<a\b[^>]*>\s*(?:Help|Bantuan)\s*</a>#', $isi) === 1) {
                 $denganBantuan[] = $nama;
                 if (str_contains($isi, "route('privacy')")) {
@@ -354,7 +407,7 @@ class NavbarKebijakanPrivasiTest extends TestCase
             return $kelas;
         };
 
-        foreach (['/' => 'Help', '/kebijakan-privasi' => 'Bantuan'] as $url => $tetangga) {
+        foreach (['/' => 'Bantuan', '/kebijakan-privasi' => 'Bantuan'] as $url => $tetangga) {
             $xp = $this->xpath($this->get($url)->assertOk()->getContent());
             $baru = $kelasItem($xp, 'Kebijakan Privasi');
             $lama = $kelasItem($xp, $tetangga);

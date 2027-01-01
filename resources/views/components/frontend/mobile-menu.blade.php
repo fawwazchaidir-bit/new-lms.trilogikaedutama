@@ -27,25 +27,25 @@
 
         <nav class="flex flex-col space-y-4">
             <a href="{{ url('/') }}"
-                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Home</a>
+                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Beranda</a>
             <a href="{{ url('/courses') }}"
-                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Courses</a>
+                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Katalog Kelas</a>
             <a href="{{ route('about') }}"
-                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">About</a>
+                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Tentang Kami</a>
             <a href="{{ url('/help-center') }}"
-                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Help</a>
+                class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Bantuan</a>
             <a href="{{ route('privacy') }}"
                 class="text-midnight-navy dark:text-white font-medium hover:text-primary transition">Kebijakan Privasi</a>
             <hr class="my-4 border-gray-200 dark:border-gray-700">
             @auth
                 @can('panel.masuk')
-                    <a href="{{ route('admin.dashboard') }}" class="btn-primary text-center">Dashboard</a>
+                    <a href="{{ route('admin.dashboard') }}" class="btn-primary text-center">Dasbor</a>
                 @else
-                    <a href="{{ url('/dashboard') }}" class="btn-primary text-center">Dashboard</a>
+                    <a href="{{ url('/dashboard') }}" class="btn-primary text-center">Dasbor</a>
                 @endcan
             @else
-                <a href="{{ route('login') }}" class="btn-outline text-center">Sign In</a>
-                <a href="{{ route('register') }}" class="btn-primary text-center">Sign Up</a>
+                <a href="{{ route('login') }}" class="btn-outline text-center">Masuk</a>
+                <a href="{{ route('register') }}" class="btn-primary text-center">Daftar</a>
             @endauth
         </nav>
     </div>
