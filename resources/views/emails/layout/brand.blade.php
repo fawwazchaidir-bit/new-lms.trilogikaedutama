@@ -5,7 +5,11 @@
      Section: judul (judul tab), preheader, label (pil kecil di header), content, alasan (kalimat "mengapa email ini dikirim").
      Muat di layar sempit TANPA <style> (tinjauan ronde 2, RE-2 sampai RE-7): tabel pembungkus membawa overflow-wrap:anywhere dan word-break:break-word
      (diwariskan ke semua isi, jadi email, nomor kwitansi, dan judul satu kata tidak melebarkan email); tidak ada nowrap atau min-width pada data;
-     lencana header hanya tampil di layar lebar; tautan footer menumpuk di HP. --}}
+     lencana header hanya tampil di layar lebar; tautan footer menumpuk di HP.
+     PERHATIAN pemindai Tailwind: tailwind.config.js memindai resources/views/**/*.blade.php. Nilai CSS yang kebetulan juga nama kelas utilitas Tailwind
+     (mis. nilai untuk garis tepi fokus atau tampilan sel tabel) menambah aturan baru ke public/build bila ditulis dengan spasi sesudah titik dua, dan
+     JANGAN menulis kata itu sebagai teks biasa di komentar. Tulis tanpa spasi, persis seperti yang sudah ada di bawah; tes EmailL8LintStatisTest menjaganya
+     dan docs/paket-e/L8E-EMAIL-KONFIRMASI-KWITANSI-FMS.md memuat buktinya (build segar identik dengan public/build). --}}
 @php
     $b = config('email_brand');
     $merek = $b['warna']['merek'];
@@ -28,7 +32,7 @@
         body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
         body, table, td, p, div, span, a, strong, h1 { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif; }
         table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
-        img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+        img { -ms-interpolation-mode: bicubic; border: 0; outline:none; text-decoration: none; }
         a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; }
         u + #isi a { color: inherit; }
 

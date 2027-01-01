@@ -349,6 +349,31 @@ class EmailL8LintStatisTest extends TestCase
         $this->assertStringNotContainsString("url('/help-center", (string) file_get_contents(resource_path('views/emails/layout/brand.blade.php')), 'RE-8: gunakan route(), bukan url() literal.');
     }
 
+    /**
+     * F2 (tinjauan ronde 2): tailwind.config.js memindai semua berkas blade di resources/views. Dua tulisan di layout email (nilai garis tepi fokus dan
+     * tampilan sel tabel dengan spasi) dipungut sebagai kelas utilitas dan membuat build segar berbeda dari public/build yang dikomit. Tulis tanpa spasi.
+     */
+    public function test_layout_tidak_menulis_nilai_css_yang_dipungut_pemindai_tailwind(): void
+    {
+        $sumber = '';
+        foreach (['layout/brand', 'brand/tombol', 'brand/bantuan', 'fms/pendaftaran-terkonfirmasi', 'fms/kwitansi-susulan', 'fms/pendaftaran-terkonfirmasi-teks', 'fms/kwitansi-susulan-teks'] as $tampilan) {
+            $sumber .= (string) file_get_contents(resource_path("views/emails/$tampilan.blade.php"));
+        }
+
+        $this->assertStringContainsString('outline:none;', $sumber);
+        $this->assertStringContainsString('display:table-cell!important;', $sumber);
+        $this->assertDoesNotMatchRegularExpression('/outline\s*:\s+none|display\s*:\s+table-cell|\boutline\b(?!:)/i', $sumber, 'Tulis tanpa spasi atau hindari kata itu (lihat komentar di layout).');
+
+        // Jaring pengaman kedua: bundel CSS yang dikomit tidak boleh memuat aturan turunan dari email.
+        $css = '';
+        foreach (glob(public_path('build/assets/app-*.css')) ?: [] as $berkas) {
+            $css .= (string) file_get_contents($berkas);
+        }
+        $this->assertNotSame('', $css);
+        $this->assertStringNotContainsString('.outline{outline-style:solid}', $css);
+        $this->assertStringNotContainsString('.table-cell{display:table-cell}', $css);
+    }
+
     #[DataProvider('bentukSurat')]
     public function test_teks_polos_tanpa_tag_html_dan_entitas(string $bentuk): void
     {
