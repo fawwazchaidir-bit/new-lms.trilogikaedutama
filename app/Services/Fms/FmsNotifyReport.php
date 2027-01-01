@@ -71,4 +71,24 @@ final class FmsNotifyReport
 
     /** L-7c: baris penanda yang diklaim dan masuk email (nol bila tidak ada pekerjaan, ditunda, atau dry-run). */
     public int $heldNotified = 0;
+
+    /**
+     * L-8 email: baris email kwitansi yang gagal (status gagal, atau KIRIM_TIDAK_PASTI) dan BELUM diumumkan (dry-run: yang AKAN diumumkan).
+     * Nol bila sakelar FMS_RECEIPT_EMAIL_ENABLED mati atau tabel belum ada (nol kueri).
+     */
+    public int $receiptPending = 0;
+
+    /** L-8 email: baris email kwitansi yang diklaim dan masuk email (nol bila tidak ada pekerjaan, ditunda, atau dry-run). */
+    public int $receiptNotified = 0;
+
+    /**
+     * L-8 email: kode galat => jumlah baris email kwitansi yang gagal. Hanya kode dari daftar tertutup (FmsReceiptEmailCodes): tanpa id,
+     * nama, email, kode transaksi, atau nominal.
+     *
+     * @var array<string, int>
+     */
+    public array $receiptFailed = [];
+
+    /** L-8 email: waktu baris email kwitansi tertua dalam ringkasan dibuat. */
+    public ?CarbonInterface $receiptOldest = null;
 }

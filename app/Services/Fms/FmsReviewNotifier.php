@@ -4,6 +4,7 @@ namespace App\Services\Fms;
 
 use App\Mail\FmsReviewSummaryMail;
 use App\Models\FmsOutbox;
+use App\Models\FmsReceiptEmail;
 use App\Support\FmsConfig;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,6 +50,15 @@ use Illuminate\Support\Facades\Mail;
  *    jadi satu kejadian penahanan diumumkan sekali: tanpa pengingat berulang tiap jam. Klaim memakai cap waktu yang sama dengan baris
  *    perlu_ditinjau (satu eksekusi, satu cap, satu email); email gagal melepas keduanya lewat release().
  *  - Penahanan dan baris perlu_ditinjau berbagi jeda anti-banjir yang sama (MAX(finance_notified_at)).
+ *
+ * L-8 email: email juga menyebut email KWITANSI yang gagal (fms_receipt_emails berstatus gagal, atau KIRIM_TIDAK_PASTI), hanya hitungan per
+ * kode galat (daftar tertutup) dan tanggal tertua. Tanpa kanal atau kunci .env baru; tetap mati bila alamat kosong.
+ *  - Dihitung HANYA bila FMS_RECEIPT_EMAIL_ENABLED menyala dan tabelnya ada (sakelar mati = nol kueri tambahan; perilaku email lama tidak
+ *    berubah), seperti penahanan di atas.
+ *  - Tanda "sudah diumumkan" = fms_receipt_emails.finance_notified_at: satu kejadian gagal = satu pengumuman (perintah mengosongkannya saat
+ *    baris menjadi gagal baru, dan aksi admin "Kirim ulang email" juga). Klaim memakai cap waktu yang sama dengan baris lain (satu eksekusi,
+ *    satu cap, satu email); email gagal melepas semuanya lewat release().
+ *  - Jeda anti-banjir dibagi dengan dua bagian lain (maksimum finance_notified_at kedua tabel).
  */
 class FmsReviewNotifier
 {
@@ -93,11 +103,15 @@ class FmsReviewNotifier
 
         $report->heldNew = $holds === [] ? 0 : $this->freshMarkers($fingerprints)->count();
 
-        if ($report->pending === 0 && $report->heldNew === 0) {
+        // L-8 email: email kwitansi yang gagal. Nol kueri bila sakelar mati atau tabel belum ada.
+        $receipt = $this->receiptActive();
+        $report->receiptPending = $receipt ? $this->freshReceipts()->count() : 0;
+
+        if ($report->pending === 0 && $report->heldNew === 0 && $report->receiptPending === 0) {
             return $report;
         }
 
-        $until = $this->deferredUntil();
+        $until = $this->deferredUntil($receipt);
 
         if ($until !== null) {
             $report->deferred = true;
@@ -108,6 +122,7 @@ class FmsReviewNotifier
 
         if ($dryRun) {
             $this->summarize($this->fresh(), $report);
+            $receipt && $this->summarizeReceipts($this->freshReceipts(), $report);
 
             return $report;
         }
@@ -116,14 +131,16 @@ class FmsReviewNotifier
         $stamp = now()->format('Y-m-d H:i:s');
         $report->notified = $this->claim($stamp, $chunk, $max);
         $report->heldNotified = $holds === [] ? 0 : $this->claimMarkers($stamp, $fingerprints);
+        $report->receiptNotified = $receipt ? $this->claimReceipts($stamp, $max) : 0;
         $report->limitReached = $report->notified >= $max && $this->fresh()->exists();
 
-        if ($report->notified === 0 && $report->heldNotified === 0) {
+        if ($report->notified === 0 && $report->heldNotified === 0 && $report->receiptNotified === 0) {
             // Proses lain sudah mengambil semuanya (atau baris berpindah status sejak dihitung): tidak ada yang dikirim.
             return $report;
         }
 
         $this->summarize($this->claimed($stamp), $report);
+        $report->receiptNotified > 0 && $this->summarizeReceipts($this->claimedReceipts($stamp), $report);
 
         try {
             Mail::to($recipient)->send(new FmsReviewSummaryMail(
@@ -134,13 +151,15 @@ class FmsReviewNotifier
                 oldest: $report->oldest,
                 url: route('admin.fms-outbox.index'),
                 holds: $report->holds,
+                receiptFailed: $report->receiptFailed,
+                receiptOldest: $report->receiptOldest,
             ));
             $report->mailSent = true;
         } catch (\Throwable $e) {
             // Hanya kelas galat: pesan galat transport dapat memuat alamat penerima atau host SMTP.
             $report->mailFailed = true;
             Log::warning('fms.notify_failed', ['exception' => $e::class]);
-            $this->release($stamp, $report);
+            $this->release($stamp, $report, $receipt);
         }
 
         return $report;
@@ -243,10 +262,18 @@ class FmsReviewNotifier
             ->where('finance_notified_at', $stamp);
     }
 
-    /** Akhir jeda anti-banjir bila email terakhir masih terlalu baru, selain itu null. */
-    private function deferredUntil(): ?CarbonInterface
+    /** Akhir jeda anti-banjir bila email terakhir masih terlalu baru, selain itu null. $receipt = ikut membaca penanda email kwitansi (L-8 email). */
+    private function deferredUntil(bool $receipt = false): ?CarbonInterface
     {
         $last = FmsOutbox::query()->max('finance_notified_at');
+
+        if ($receipt) {
+            $lastReceipt = DB::table(FmsReceiptEmailSchema::TABLE)->max('finance_notified_at');
+
+            if ($lastReceipt !== null && $lastReceipt !== '' && ($last === null || $last === '' || (string) $lastReceipt > (string) $last)) {
+                $last = $lastReceipt;
+            }
+        }
 
         if ($last === null || $last === '') {
             return null;
@@ -287,15 +314,87 @@ class FmsReviewNotifier
     }
 
     /** Lepas klaim eksekusi ini (email gagal): baris kembali "baru" dan dicoba lagi pada eksekusi berikutnya. */
-    private function release(string $stamp, FmsNotifyReport $report): void
+    private function release(string $stamp, FmsNotifyReport $report, bool $receipt = false): void
     {
         try {
             DB::table('fms_outbox')->where('finance_notified_at', $stamp)->update(['finance_notified_at' => null]);
+
+            if ($receipt) {
+                DB::table(FmsReceiptEmailSchema::TABLE)->where('finance_notified_at', $stamp)->update(['finance_notified_at' => null]);
+            }
         } catch (\Throwable $e) {
             // Galat ganda (email lalu database): tidak ada yang bisa dilakukan di sini selain melaporkannya dengan jelas.
             $report->releaseFailed = true;
             Log::error('fms.notify_release_failed', ['exception' => $e::class]);
         }
+    }
+
+    /** L-8 email: apakah bagian email kwitansi dihitung (sakelar menyala dan tabelnya ada). Sakelar mati = nol kueri. */
+    private function receiptActive(): bool
+    {
+        return FmsConfig::receiptEmailEnabled() && FmsReceiptEmailSchema::ready();
+    }
+
+    /** L-8 email: baris email kwitansi yang gagal (atau tidak pasti terkirim) dan belum diumumkan. */
+    private function freshReceipts(): Builder
+    {
+        return FmsReceiptEmail::query()
+            ->whereNull('finance_notified_at')
+            ->where(fn (Builder $w) => $w->where('status', FmsReceiptEmail::STATUS_FAILED)->orWhere('last_error', FmsReceiptEmailCodes::MAIL_UNCERTAIN));
+    }
+
+    /** L-8 email: baris yang diklaim eksekusi dengan cap ini. */
+    private function claimedReceipts(string $stamp): Builder
+    {
+        return FmsReceiptEmail::query()
+            ->where('finance_notified_at', $stamp)
+            ->where(fn (Builder $w) => $w->where('status', FmsReceiptEmail::STATUS_FAILED)->orWhere('last_error', FmsReceiptEmailCodes::MAIL_UNCERTAIN));
+    }
+
+    /**
+     * L-8 email: klaim atomik (UPDATE bersyarat: masih gagal atau tidak pasti, penanda kosong) dengan cap yang sama dengan baris lain.
+     * Query builder polos: updated_at baris tidak ikut berubah (penanda ini metadata).
+     */
+    private function claimReceipts(string $stamp, int $max): int
+    {
+        $ids = $this->freshReceipts()->orderBy('id')->limit($max)->pluck('id');
+
+        if ($ids->isEmpty()) {
+            return 0;
+        }
+
+        return DB::table(FmsReceiptEmailSchema::TABLE)
+            ->whereIn('id', $ids->all())
+            ->whereNull('finance_notified_at')
+            ->where(fn ($w) => $w->where('status', FmsReceiptEmail::STATUS_FAILED)->orWhere('last_error', FmsReceiptEmailCodes::MAIL_UNCERTAIN))
+            ->update(['finance_notified_at' => $stamp]);
+    }
+
+    /** L-8 email: hitungan per kode galat (hanya kode dari daftar tertutup) dan baris tertua. Tanpa data pembeli. */
+    private function summarizeReceipts(Builder $rows, FmsNotifyReport $report): void
+    {
+        $groups = $rows
+            ->select(['last_error'])
+            ->selectRaw('COUNT(*) AS total, MIN(created_at) AS oldest')
+            ->groupBy('last_error')
+            ->get();
+
+        $oldest = null;
+
+        foreach ($groups as $group) {
+            $code = (string) ($group->last_error ?? '');
+            $code = FmsReceiptEmailCodes::isValid($code) ? $code : 'TIDAK_DIKENAL';
+            $report->receiptFailed[$code] = ($report->receiptFailed[$code] ?? 0) + (int) $group->getAttribute('total');
+
+            $created = $group->getAttribute('oldest');
+
+            if ($created !== null && ($oldest === null || (string) $created < $oldest)) {
+                $oldest = (string) $created;
+            }
+        }
+
+        ksort($report->receiptFailed);
+        $report->receiptOldest = $oldest === null ? null : Carbon::parse($oldest);
     }
 
     /** Hitungan per alasan (penjualan) dan per target, jumlah entri tinjauan internal, dan baris tertua. Tanpa data pembeli. */

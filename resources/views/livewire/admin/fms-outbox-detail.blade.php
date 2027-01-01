@@ -234,6 +234,11 @@
             @endif
         </div>
 
+        {{-- L-8 email: status email konfirmasi dan kwitansi + "Kirim ulang email" (komponen anak; kosong bila transaksi tidak punya baris email) --}}
+        @if ($row->kind === \App\Models\FmsOutbox::KIND_SALE)
+            <livewire:admin.fms-receipt-email-panel :outbox="$outboxId" :key="'l8-'.$outboxId" />
+        @endif
+
         {{-- Tindakan --}}
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 mb-6" data-section="actions">
             <h2 class="text-sm font-bold text-gray-900 mb-1">Tindakan</h2>
@@ -381,7 +386,7 @@
                                         <td class="px-3 py-2 whitespace-nowrap">{{ $wib($entry->created_at) ?? '-' }}</td>
                                         <td class="px-3 py-2">{{ $entry->admin_name ?? ($entry->aksi === \App\Models\FmsTindakanAdmin::AKSI_LEPAS_OTOMATIS ? \App\Models\FmsTindakanAdmin::LABEL_SISTEM : '(admin dihapus)') }}</td>
                                         <td class="px-3 py-2">
-                                            {{ $labels[$entry->aksi] ?? ($entry->aksi === \App\Models\FmsTindakanAdmin::AKSI_LEPAS_OTOMATIS ? \App\Models\FmsTindakanAdmin::LABEL_LEPAS_OTOMATIS : $entry->aksi) }}
+                                            {{ $labels[$entry->aksi] ?? ($entry->aksi === \App\Models\FmsTindakanAdmin::AKSI_LEPAS_OTOMATIS ? \App\Models\FmsTindakanAdmin::LABEL_LEPAS_OTOMATIS : ($entry->aksi === \App\Models\FmsTindakanAdmin::AKSI_KIRIM_ULANG_EMAIL ? \App\Models\FmsTindakanAdmin::LABEL_KIRIM_ULANG_EMAIL : $entry->aksi)) }}
                                             @if ($entry->kunci_idempotensi)
                                                 <span class="block font-mono text-[11px] text-gray-500">{{ $entry->kunci_idempotensi }}</span>
                                             @endif
@@ -389,7 +394,11 @@
                                                 <span class="block text-[11px] text-gray-500">dengan persetujuan periode</span>
                                             @endif
                                         </td>
-                                        <td class="px-3 py-2 whitespace-nowrap">{{ str_replace('_', ' ', $entry->dari_status) }} &rarr; {{ str_replace('_', ' ', $entry->ke_status) }}
+                                        <td class="px-3 py-2 whitespace-nowrap">
+                                            @if ($entry->aksi === \App\Models\FmsTindakanAdmin::AKSI_KIRIM_ULANG_EMAIL)
+                                                <span class="block text-[11px] text-gray-500">status email kwitansi</span>
+                                            @endif
+                                            {{ str_replace('_', ' ', $entry->dari_status) }} &rarr; {{ str_replace('_', ' ', $entry->ke_status) }}
                                             @if ($entry->alasan_sebelum)
                                                 <span class="block font-mono text-[11px] text-gray-500">{{ $entry->alasan_sebelum }}</span>
                                             @endif

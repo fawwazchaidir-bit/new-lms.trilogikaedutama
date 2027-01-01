@@ -55,6 +55,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | L-8 email: email "Pendaftaran terkonfirmasi" + kwitansi resmi FMS
+    |--------------------------------------------------------------------------
+    | Sakelar BAWAAN MATI. Mati = perilaku persis seperti sebelum L-8 email: pembeli yang lunas menerima dua email lama
+    | ("Selamat Bergabung" dan Bukti Pembayaran), tidak ada kueri atau permintaan ke FMS tambahan. Nyalakan hanya setelah migrasi
+    | dijalankan, uji staging lulus, dan kredensial FMS punya izin baca (lms-sales:read). Dibaca lewat FmsConfig::receiptEmailEnabled().
+    | Di sini, bukan di config/fms.php: himpunan kunci env('FMS_*') di berkas itu dikunci FmsL7cDocsTest (preseden: reconcile_notify_email).
+    */
+    'fms_receipt_email' => [
+        'enabled' => filter_var(env('FMS_RECEIPT_EMAIL_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Trilogika Main Website API
     |--------------------------------------------------------------------------
     | Used for certificate integration with main website.

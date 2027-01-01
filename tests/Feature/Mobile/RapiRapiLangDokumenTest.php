@@ -57,7 +57,7 @@ class RapiRapiLangDokumenTest extends TestCase
         $dokumen = $this->dokumenHtml();
 
         // Jumlah dikunci supaya dokumen HTML BARU ikut diperiksa (tes ini gagal bila ada layout baru: tambahkan ke daftar sesudah memeriksa lang-nya).
-        $this->assertCount(16, $dokumen, 'Daftar dokumen HTML berubah: '.implode(', ', array_keys($dokumen)));
+        $this->assertCount(17, $dokumen, 'Daftar dokumen HTML berubah: '.implode(', ', array_keys($dokumen)));
 
         foreach ($dokumen as $jalur => $isi) {
             // Satu baris saja: ungkapan locale memuat `->` (app()->getLocale()) yang memotong pola `[^>]*>` di tengah atribut.
