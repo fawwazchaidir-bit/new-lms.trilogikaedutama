@@ -57,7 +57,7 @@
                 {{ [1 => 'Data diri', 2 => 'Pembayaran', 3 => 'Mulai belajar'][$step] }}</p>
         </header>
     @else
-    {{-- Navbar ringkas (Desain D): logo, Katalog Kelas, Bantuan, Masuk. Tanpa JS: menu ponsel memakai <details>. --}}
+    {{-- Navbar ringkas (Desain D): logo, Katalog Kelas, Bantuan, Kebijakan Privasi (L-20), Masuk. Tanpa JS: menu ponsel memakai <details>. --}}
     <header class="bg-white">
         <div class="max-w-[1200px] mx-auto px-4 lg:px-6 py-2 lg:py-3 flex items-center justify-between gap-3">
             <a href="{{ route('courses.index') }}" class="flex items-center gap-2.5 font-extrabold text-ink text-[16px] lg:text-[18px] min-h-[44px]">
@@ -68,6 +68,7 @@
             <nav class="flex items-center gap-1 lg:gap-2 font-bold text-[15px]" aria-label="Menu utama">
                 <a href="{{ route('courses.index') }}" class="hidden lg:flex items-center min-h-[44px] px-3.5 text-body hover:text-primary">Katalog Kelas</a>
                 <a href="{{ route('help-center.index') }}" class="hidden lg:flex items-center min-h-[44px] px-3.5 text-body hover:text-primary">Bantuan</a>
+                <a href="{{ route('privacy') }}" class="hidden lg:flex items-center min-h-[44px] px-3.5 text-body hover:text-primary">Kebijakan Privasi</a>
 
                 @auth
                     <a href="{{ Gate::allows('panel.masuk') ? route('admin.dashboard') : route('dashboard') }}"
@@ -84,6 +85,7 @@
                     <div class="absolute right-0 top-12 z-40 w-48 bg-white rounded-xl shadow-lg border border-line py-2">
                         <a href="{{ route('courses.index') }}" class="flex items-center min-h-[44px] px-4 text-body hover:bg-soft-gray">Katalog Kelas</a>
                         <a href="{{ route('help-center.index') }}" class="flex items-center min-h-[44px] px-4 text-body hover:bg-soft-gray">Bantuan</a>
+                        <a href="{{ route('privacy') }}" class="flex items-center min-h-[44px] px-4 text-body hover:bg-soft-gray">Kebijakan Privasi</a>
                     </div>
                 </details>
             </nav>
