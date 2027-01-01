@@ -41,3 +41,7 @@ MINOR: test dokumen lama "diakali" (baris cron di dalam tabel, nama migrasi tanp
 ## #84 — CI hemat kuota (merge `513b81a`)
 - PR hanya diuji di PHP 8.2; PHP 8.3 berjalan di push `main` dan run manual. YAML valid.
 - `main` tidak punya branch protection, jadi tidak ada check wajib yang tertahan. Bila kelak diproteksi, wajibkan hanya `Tes (PHP 8.2)`.
+
+## Merge (1 Jan 2027)
+
+Sesuai permintaan pemilik ("kalau oke langsung merge"): #84 `513b81a`, #83 `87ce5b4`, #81 `2462297`, #82 `9f65c42`. #82 di-merge terakhir setelah commit tambahan `e20fc73` diperiksa dan CI GitHub-nya hijau. Kode `main` `9f65c42` identik dengan gabungan lokal yang diuji auditor.
