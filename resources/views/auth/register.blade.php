@@ -74,6 +74,12 @@
                             Daftar
                         </button>
                     </div>
+
+                    <!-- L-20: pemberitahuan persetujuan (bukan centang wajib); tab baru supaya isian tidak hilang -->
+                    <p class="text-center text-xs text-gray-500" data-privacy-consent>
+                        Dengan melanjutkan, Anda menyetujui <a href="{{ route('privacy') }}" target="_blank" rel="noopener noreferrer"
+                            class="text-[#800020] font-semibold underline whitespace-nowrap">Kebijakan Privasi</a>.
+                    </p>
                 </form>
 
                 <!-- Divider -->

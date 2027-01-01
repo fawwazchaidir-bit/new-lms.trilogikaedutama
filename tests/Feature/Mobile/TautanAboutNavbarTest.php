@@ -52,8 +52,10 @@ class TautanAboutNavbarTest extends TestCase
         foreach (['user', 'admin', 'frontend'] as $navbar) {
             // Komentar HTML lama (tautan mati yang dinonaktifkan) tidak dihitung.
             $isi = preg_replace('/<!--.*?-->/s', '', file_get_contents(resource_path("views/components/$navbar/navbar.blade.php")));
-            $this->assertDoesNotMatchRegularExpression('/<a\s+href="#"[^>]*>\s*About\s*<\/a>/s', $isi, "components/$navbar/navbar: tautan About masih '#'.");
-            $this->assertMatchesRegularExpression('/href="\{\{\s*route\(\'about\'\)\s*\}\}"[^>]*>\s*About\s*<\/a>/s', $isi, "components/$navbar/navbar: About harus memakai route('about').");
+            $this->assertDoesNotMatchRegularExpression('/<a\s+href="#"[^>]*>\s*(?:About|Tentang Kami)\s*<\/a>/s', $isi, "components/$navbar/navbar: tautan About masih '#'.");
+            // Navbar publik (frontend) berlabel "Tentang Kami" sejak L-20 (permintaan pemilik: menu beranda berbahasa Indonesia); dua navbar lain tetap "About".
+            $label = $navbar === 'frontend' ? 'Tentang Kami' : 'About';
+            $this->assertMatchesRegularExpression('/href="\{\{\s*route\(\'about\'\)\s*\}\}"[^>]*>\s*'.$label.'\s*<\/a>/s', $isi, "components/$navbar/navbar: $label harus memakai route('about').");
         }
     }
 

@@ -56,6 +56,12 @@
                             Tentang Kami
                         </a>
                     </li>
+                    {{-- L-20: tautan kebijakan privasi di setiap footer publik. --}}
+                    <li>
+                        <a href="{{ route('privacy') }}" class="text-lg hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-orange-50 rounded px-2 py-1">
+                            Kebijakan Privasi
+                        </a>
+                    </li>
                 </ul>
             </div>
 

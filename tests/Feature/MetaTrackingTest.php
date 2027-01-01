@@ -524,6 +524,8 @@ class MetaTrackingTest extends TestCase
 
     public function test_halaman_kebijakan_privasi_ada_dan_menampilkan_teks_pemilik_bila_diisi(): void
     {
+        // L-20: berkas repo kini sumber utama; tes ini menguji cadangan .env, jadi berkasnya ditiadakan (jalur yang tidak ada).
+        config(['tracking.privacy_policy_file' => storage_path('tidak-ada/kebijakan-privasi.md')]);
         config(['tracking.privacy_policy' => null]);
         $this->get('/kebijakan-privasi')->assertOk()->assertSee('sedang disiapkan');
 
