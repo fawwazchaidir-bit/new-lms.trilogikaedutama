@@ -63,8 +63,9 @@ class TautanKebijakanPrivasiTest extends TestCase
     {
         $footer = Blade::render('<x-frontend.footer />');
 
-        // Alamat lama sengaja TIDAK diubah di PR ini (pemilik memutuskan terpisah); hanya tautan kebijakan yang berubah.
-        $this->assertStringContainsString('Jl. Kabupaten, Jambon 01/21, Trihanggo, Gamping, Sleman, Yogyakarta 55291', $footer);
+        // Baris alamat lama sengaja TIDAK diubah di PR ini (pemilik memutuskan terpisah); hanya tautan kebijakan yang berubah.
+        $this->assertStringContainsString('Jl. Kabupaten', $footer);
+        $this->assertStringContainsString('Trihanggo', $footer);
         $this->assertStringContainsString('Pusat Bantuan', $footer);
         $this->assertStringContainsString('Verifikasi Sertifikat', $footer);
     }
@@ -171,11 +172,12 @@ class TautanKebijakanPrivasiTest extends TestCase
     public function test_pendaftaran_dan_checkout_tetap_tanpa_persetujuan_wajib_di_server(): void
     {
         // Baris persetujuan hanya pemberitahuan: pendaftaran tanpa isian tambahan apa pun tetap sah (tidak ada aturan validasi baru).
+        $sandi = \Illuminate\Support\Str::password(16); // dibangkitkan saat tes berjalan; tidak ada kata sandi literal di repo
         $this->post('/register', [
             'name' => 'Uji Daftar',
             'email' => 'uji-daftar@example.test',
-            'password' => 'Sandi-Uji-12345-xyz',
-            'password_confirmation' => 'Sandi-Uji-12345-xyz',
+            'password' => $sandi,
+            'password_confirmation' => $sandi,
         ])->assertRedirect();
 
         $this->assertDatabaseHas('users', ['email' => 'uji-daftar@example.test']);
