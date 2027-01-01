@@ -170,6 +170,19 @@ class NavbarKebijakanPrivasiTest extends TestCase
         $this->assertStringNotContainsString('<b>Nugroho</b>', $html);
     }
 
+    public function test_inisial_avatar_di_navbar_beranda_memakai_karakter_utuh_untuk_nama_non_ascii(): void
+    {
+        foreach (['Élodie Ñandú' => 'É', 'Ñoño Pérez' => 'Ñ', 'Ahmad Zaki' => 'A', '李小龍' => '李'] as $nama => $inisial) {
+            $pengguna = $this->makeUser('student');
+            $pengguna->forceFill(['name' => $nama])->save();
+
+            $html = $this->actingAs($pengguna)->get('/')->assertOk()->getContent();
+
+            $this->assertTrue(mb_check_encoding($html, 'UTF-8'), "$nama: halaman harus UTF-8 sah (tidak ada byte terpotong).");
+            $this->assertMatchesRegularExpression('/<div\s[^>]*rounded-full[^>]*>\s*'.preg_quote($inisial, '/').'\s*<\/div>/u', $html, "$nama: inisial avatar \"$inisial\" utuh.");
+        }
+    }
+
     public function test_kelas_pemotong_nama_sudah_ada_di_css_yang_di_commit(): void
     {
         $css = (string) file_get_contents((string) glob(public_path('build/assets/app-*.css'))[0]);

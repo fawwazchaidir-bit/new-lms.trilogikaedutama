@@ -36,7 +36,7 @@
                             class="flex items-center gap-2 text-midnight-navy dark:text-white text-sm hover:text-primary transition">
                             <div
                                 class="w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white text-xs font-bold">
-                                {{ substr(Auth::user()->name, 0, 1) }}
+                                {{ mb_substr(Auth::user()->name, 0, 1) }}
                             </div>
                             {{-- L-20: label menu kini bahasa Indonesia (lebih panjang); nama akun dipotong agar navbar tidak patah baris di lebar 1024 px (nama lengkap ada di title). --}}
                             <span class="hidden md:block truncate max-w-[8rem]" title="{{ Auth::user()->name }}">{{ Auth::user()->name }}</span>
