@@ -115,7 +115,7 @@ Sandbox PHP 8.3.6, MariaDB 10.11 (MA) dan MySQL 8.0 (M8).
 
 Angka di atas diukur ulang sesudah perbaikan tinjauan (sebelumnya: 50 tes baru, 2262 terkait).
 
-Suite penuh tidak dijalankan di tahap ini (akan dijalankan verifikator). `vendor/bin/pint --test` lulus untuk semua berkas PHP baru (`PrivacyPolicy`, controller, `config/tracking.php`, `tests/Feature/Legal`). **`routes/web.php` dan `tests/Feature/MetaTrackingTest.php` gagal pint sejak sebelum L-20** (terukur pada `9ad934c`: `concat_space`, `no_extra_blank_lines`, `blank_line_before_statement`, `ordered_traits`, dan sejenisnya); tidak dirapikan supaya diff tetap kecil.
+Suite penuh pada `d2888f8` (dua proses bersamaan, basis data terpisah): MariaDB dan MySQL 8 masing-masing 7.557 lulus, 1 dilewati (tes "tidak terbaca" sebagai root), 0 gagal; angka lengkap ada di badan PR. `vendor/bin/pint --test` lulus untuk semua berkas PHP baru (`PrivacyPolicy`, controller, `config/tracking.php`, `tests/Feature/Legal`). **`routes/web.php` dan `tests/Feature/MetaTrackingTest.php` gagal pint sejak sebelum L-20** (terukur pada `9ad934c`: `concat_space`, `no_extra_blank_lines`, `blank_line_before_statement`, `ordered_traits`, dan sejenisnya); tidak dirapikan supaya diff tetap kecil.
 
 ## 9. Isi kebijakan yang tidak sesuai perilaku aplikasi (untuk diputuskan pemilik; teks tidak diubah)
 
