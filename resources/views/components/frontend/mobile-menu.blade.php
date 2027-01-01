@@ -12,7 +12,7 @@
         x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
         x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0"
         x-transition:leave-end="translate-x-full"
-        class="fixed right-0 top-0 h-full w-64 bg-white dark:bg-darkmode p-6 shadow-xl" style="display: none;">
+        class="fixed right-0 top-0 h-full w-64 overflow-y-auto bg-white dark:bg-darkmode p-6 shadow-xl" style="display: none;">
 
         <div class="flex justify-between items-center mb-8">
             <span class="text-lg font-bold text-midnight-navy dark:text-white">Menu</span>

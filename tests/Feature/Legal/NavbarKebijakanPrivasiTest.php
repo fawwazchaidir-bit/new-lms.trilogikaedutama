@@ -126,6 +126,41 @@ class NavbarKebijakanPrivasiTest extends TestCase
         $this->assertLessThan(array_search('Sign In', $label, true), array_search('Kebijakan Privasi', $label, true));
     }
 
+    public function test_panel_menu_hp_beranda_dapat_digulir_supaya_tombol_masuk_tidak_terpotong_di_layar_pendek(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<div[^>]*class="[^"]*\bfixed right-0 top-0 h-full w-64\b[^"]*\boverflow-y-auto\b[^"]*"/s', $html, 'Panel menu HP tanpa overflow-y-auto memotong Sign In/Sign Up di layar 409 sampai 448 px sejak ada item baru.');
+    }
+
+    public function test_item_baru_tidak_disembunyikan_lewat_atribut_atau_gaya(): void
+    {
+        $xp = $this->xpath($this->get('/')->assertOk()->getContent());
+        $xpProgram = $this->xpath($this->get('/kebijakan-privasi')->assertOk()->getContent());
+
+        $item = [
+            $this->tautan($xp, self::NAVBAR_SYMPOSIUM),
+            $this->tautan($xp, self::MENU_HP_SYMPOSIUM),
+            $this->tautan($xpProgram, self::NAVBAR_PROGRAM),
+        ];
+
+        foreach ($item as $daftar) {
+            $baru = array_values(array_filter($daftar, fn (DOMElement $a) => $this->teks($a) === 'Kebijakan Privasi'));
+            $this->assertNotEmpty($baru, 'Item Kebijakan Privasi ada di navbar ini.');
+
+            // Hanya tautan dan pembungkus langsungnya: panel menu HP sendiri memang bersembunyi lewat x-show sampai dibuka.
+            foreach ($baru as $tautanBaru) {
+                foreach ([$tautanBaru, $tautanBaru->parentNode] as $node) {
+                    $this->assertInstanceOf(DOMElement::class, $node);
+                    foreach (['hidden', 'x-show', 'aria-hidden'] as $atribut) {
+                        $this->assertFalse($node->hasAttribute($atribut), "Item Kebijakan Privasi atau pembungkusnya memakai $atribut.");
+                    }
+                    $this->assertStringNotContainsString('display:none', preg_replace('/\s+/', '', $node->getAttribute('style')), 'Item disembunyikan lewat gaya.');
+                }
+            }
+        }
+    }
+
     public function test_item_baru_memakai_kelas_yang_sama_dengan_item_tetangga_di_navbar_dan_menu_hp_beranda(): void
     {
         $xp = $this->xpath($this->get('/')->assertOk()->getContent());

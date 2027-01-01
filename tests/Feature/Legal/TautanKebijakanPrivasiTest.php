@@ -85,7 +85,7 @@ class TautanKebijakanPrivasiTest extends TestCase
     {
         foreach (['/about', '/courses', '/help-center'] as $url) {
             $html = $this->get($url)->assertOk()->getContent();
-            $this->assertStringContainsString('href="'.route('privacy').'"', $html, $url);
+            $this->assertMatchesRegularExpression('#<footer.*?href="'.preg_quote(route('privacy'), '#').'".*?</footer>#s', $html, $url.': tautan ada di dalam <footer>, bukan hanya di navbar.');
             $this->assertStringNotContainsString('article=kebijakan-privasi-trilogika-edutama', $html, $url);
         }
     }
