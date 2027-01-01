@@ -225,7 +225,7 @@
                                 </div>
                                 <h3 class="font-bold text-midnight-navy dark:text-white mb-2">Lokasi</h3>
                                 <p class="text-xs text-slate-blue dark:text-white/60">
-                                    Jl. Kabupaten, Jambon 01/21, Trihanggo, Gamping, Sleman, Yogyakarta 55291
+                                    Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta 55291
                                 </p>
                             </div>
 
