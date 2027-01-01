@@ -13,9 +13,15 @@
 //   tanpa-style     : blok <style> dibuang (Gmail aplikasi untuk akun non-Google dan gerbang surel korporat), jadi tanpa media query;
 //   gelap           : prefers-color-scheme: dark;
 //   gambar-diblokir : semua PNG digagalkan (Outlook desktop bawaan).
-// Lulus bila document.documentElement.scrollWidth sama dengan atau kurang dari lebar layar pada SEMUA kombinasi. Keluaran memuat elemen
-// penyebab (tag, kelas, awal teks) untuk setiap kombinasi yang meluap, supaya perbaikan tidak perlu menebak. Chromium memakai font cadangan
-// Linux; font klien email nyata unverified.
+// Lulus bila SEMUA kombinasi memenuhi tiga pemeriksaan (ronde 2 menambah dua yang terakhir, tinjauan R2E-5):
+//   1. document.documentElement.scrollWidth sama dengan atau kurang dari lebar layar;
+//   2. tidak ada elemen yang tepi kanannya (atau kirinya) keluar dari tabel pembungkus `.wadah`: scrollWidth hanya melihat lebar dokumen, jadi
+//      isi yang menembus kartu tetapi masih muat di layar lebar (mis. 700 px) lolos dari pemeriksaan 1;
+//   3. tidak ada kata pendek (<= 24 karakter, dipecah juga di tanda hubung) yang terputus di tengah antarbaris. Pada keadaan `normal`, `gelap`,
+//      dan `gambar-diblokir` jumlahnya harus NOL; pada `tanpa-style` (tanpa media query, kolom label sempit) yang wajib nol hanya kata di sel
+//      label (`td.lbl`, `td.bt-lbl`), sedangkan kata lain (email panjang di kolom nilai) hanya dilaporkan sebagai INFO karena tak terhindarkan.
+// Keluaran memuat elemen penyebab (tag, kelas, awal teks) untuk setiap kombinasi yang gagal, supaya perbaikan tidak perlu menebak. Chromium
+// memakai font cadangan Linux; font klien email nyata unverified.
 //
 // Mode `tanpa-style`: dua tangkapan per email (`<nama>-tanpa-style-320.png` dan `-375.png`, HP DPR 2, blok <style> dibuang) untuk bukti visual klien
 // yang membuang <style>; gagal bila meluap.
@@ -107,12 +113,56 @@ function penyebab(lebarLayarPx) {
   return hasil;
 }
 
+// Dijalankan DI DALAM halaman (page.evaluate). Mengembalikan elemen terdalam yang keluar dari `.wadah` dan kata pendek yang terputus antarbaris.
+function ukurKualitas() {
+  const wadah = document.querySelector('.wadah');
+  const wr = wadah.getBoundingClientRect();
+  const hasil = { luarWadah: [], kataPutus: [], kataPutusLabel: [] };
+  for (const el of wadah.querySelectorAll('*')) {
+    if (getComputedStyle(el).display === 'none') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    if (r.right <= wr.right + 0.5 && r.left >= wr.left - 0.5) continue;
+    if (Array.from(el.children).some((c) => { const cr = c.getBoundingClientRect(); return cr.right > wr.right + 0.5 || cr.left < wr.left - 0.5; })) continue;
+    hasil.luarWadah.push(`${el.tagName.toLowerCase()}${el.className ? '.' + String(el.className).trim().split(/\s+/).join('.') : ''} kiri=${Math.round(r.left)} kanan=${Math.round(r.right)} "${(el.textContent || '').trim().slice(0, 30)}"`);
+  }
+  const walker = document.createTreeWalker(wadah, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    const txt = n.textContent;
+    const induk = n.parentElement;
+    if (!txt.trim() || !induk || getComputedStyle(induk).display === 'none') continue;
+    if (induk.closest('div[style*="max-height:0"]')) continue; // pre-header tersembunyi
+    const sel = induk.closest('td');
+    const sellabel = !!sel && (sel.classList.contains('lbl') || sel.classList.contains('bt-lbl'));
+    // tautan cadangan (URL) sengaja boleh pecah di mana saja (word-break:break-all)
+    if (getComputedStyle(induk).wordBreak === 'break-all') continue;
+    // kata = potongan tanpa spasi, tanda hubung, atau garis miring (ketiganya titik putus yang sah)
+    const re = /[^\s\-–\/]+/g;
+    let m;
+    while ((m = re.exec(txt))) {
+      if (m[0].length > 24) continue;
+      const rg = document.createRange();
+      rg.setStart(n, m.index);
+      rg.setEnd(n, m.index + m[0].length);
+      const rs = Array.from(rg.getClientRects()).filter((r) => r.width > 0);
+      if (rs.length > 1 && new Set(rs.map((r) => Math.round(r.top / 4))).size > 1) {
+        (sellabel ? hasil.kataPutusLabel : hasil.kataPutus).push(m[0]);
+      }
+    }
+  }
+  return hasil;
+}
+
 async function gerbangLebar() {
   const berkas = fs.readdirSync(dir).filter((f) => f.endsWith('.html')).sort();
   if (berkas.length === 0) { console.error('tidak ada .html di ' + dir); process.exit(2); }
   const browser = await chromium.launch();
   let kombinasi = 0;
   let luap = 0;
+  let luarWadah = 0;
+  let kataPutus = 0;
+  let info = 0;
   const terburuk = {};
   for (const k of keadaan) {
     for (const w of lebarLayar) {
@@ -128,6 +178,7 @@ async function gerbangLebar() {
         await page.goto('file://' + path.join(dir, f), { waitUntil: 'load' });
         if (k.tanpaStyle) await page.evaluate(() => document.querySelectorAll('style').forEach((s) => s.remove()));
         const lebar = await page.evaluate(() => document.documentElement.scrollWidth);
+        const mutu = await page.evaluate(ukurKualitas);
         kombinasi++;
         const kunci = `${k.nama}@${w}`;
         terburuk[kunci] = Math.max(terburuk[kunci] || 0, lebar);
@@ -135,6 +186,18 @@ async function gerbangLebar() {
           luap++;
           const sebab = await page.evaluate(penyebab, w);
           console.log(`LUAP  ${f.padEnd(34)} ${k.nama.padEnd(16)} ${String(w).padStart(3)} px  scrollWidth ${lebar}  ${sebab.join(' | ')}`);
+        }
+        if (mutu.luarWadah.length) {
+          luarWadah++;
+          console.log(`LUAR-WADAH ${f.padEnd(30)} ${k.nama.padEnd(16)} ${String(w).padStart(3)} px  ${mutu.luarWadah.slice(0, 2).join(' | ')}`);
+        }
+        // Kata pendek terputus: wajib nol pada keadaan berstyle; pada tanpa-style hanya kata di sel label yang wajib nol.
+        const wajib = k.tanpaStyle ? mutu.kataPutusLabel : mutu.kataPutus.concat(mutu.kataPutusLabel);
+        if (wajib.length) {
+          kataPutus++;
+          console.log(`KATA-PUTUS ${f.padEnd(30)} ${k.nama.padEnd(16)} ${String(w).padStart(3)} px  ${[...new Set(wajib)].slice(0, 6).join(', ')}`);
+        } else if (k.tanpaStyle && mutu.kataPutus.length) {
+          info++;
         }
       }
       await ctx.close();
@@ -145,8 +208,12 @@ async function gerbangLebar() {
   for (const k of keadaan) {
     console.log('  ' + k.nama.padEnd(16) + lebarLayar.map((w) => `${w}:${terburuk[k.nama + '@' + w]}`).join('  '));
   }
-  console.log(luap === 0 ? `LULUS ${kombinasi} kombinasi tanpa luapan mendatar` : `GAGAL ${luap} dari ${kombinasi} kombinasi meluap mendatar`);
-  if (luap > 0) process.exit(1);
+  console.log(`INFO ${info} kombinasi tanpa-style memuat kata non-label yang terputus (email/nilai lebih panjang dari kolomnya; tak terhindarkan tanpa media query)`);
+  const gagal = luap + luarWadah + kataPutus;
+  console.log(gagal === 0
+    ? `LULUS ${kombinasi} kombinasi: tanpa luapan mendatar, tanpa elemen di luar wadah, tanpa kata pendek terputus`
+    : `GAGAL ${kombinasi} kombinasi: luapan mendatar ${luap}, elemen di luar wadah ${luarWadah}, kata pendek terputus ${kataPutus}`);
+  if (gagal > 0) process.exit(1);
 }
 
 (gerbang ? gerbangLebar() : tanpaStyle ? tanpaStyleHP() : bawaan()).catch((e) => { console.error(e); process.exit(1); });

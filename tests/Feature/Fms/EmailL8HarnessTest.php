@@ -57,12 +57,17 @@ class EmailL8HarnessTest extends TestCase
 
             $this->assertSame(0, $proses->getExitCode(), $proses->getErrorOutput().$proses->getOutput());
 
-            foreach (['v-email-48', 'v-email-48-akun-baru', 'v-email-90', 'v-judul-108', 'v-nomor-80', 'v-url-panjang', 'v-paket-judul-108', 'v-paket-40', 'v-susulan-nomor-80', 'v-susulan-judul-108', 'v-gabungan-ekstrem', 'v-susulan-ekstrem'] as $nama) {
+            foreach (['v-email-48', 'v-email-48-akun-baru', 'v-email-90', 'v-judul-108', 'v-nomor-80', 'v-nomor-19', 'v-nomor-20', 'v-nomor-22', 'v-susulan-nomor-22', 'v-url-panjang', 'v-paket-judul-108', 'v-paket-40', 'v-susulan-nomor-80', 'v-susulan-judul-108', 'v-gabungan-ekstrem', 'v-susulan-ekstrem'] as $nama) {
                 $this->assertFileExists("$keluaran/$nama.html");
             }
-            $this->assertStringContainsString('muhammad.fadhlurrahman.nugroho@kementerian.go.id', (string) file_get_contents("$keluaran/v-email-48.html"));
+            $this->assertStringContainsString('muhammad.fadhlurrahman.nugroho@dinas.contoh.test', (string) file_get_contents("$keluaran/v-email-48.html"));
             $this->assertStringContainsString(str_repeat('Pelatihan', 12), (string) file_get_contents("$keluaran/v-judul-108.html"));
             $this->assertStringContainsString('KW-LMS-2027-'.str_repeat('0123456789', 6).'01234567', (string) file_get_contents("$keluaran/v-nomor-80.html"));
+            // Jendela 19 sampai 22 karakter (R2E-1): dulu lolos dari ambang nowrap dan meluap di 320 px tanpa <style>.
+            $this->assertStringContainsString('<strong style="display:inline-block;">KW-LMS-2027-0000001</strong>', (string) file_get_contents("$keluaran/v-nomor-19.html"));
+            $this->assertStringContainsString('<strong style="display:inline-block;">KW-LMS-2027-00000123</strong>', (string) file_get_contents("$keluaran/v-nomor-20.html"));
+            $this->assertStringContainsString('<strong style="display:inline-block;">KW-LMS-2027-0000123456</strong>', (string) file_get_contents("$keluaran/v-nomor-22.html"));
+            $this->assertStringContainsString('<strong style="display:inline-block;">KW-LMS-2027-0000123456</strong>', (string) file_get_contents("$keluaran/v-susulan-nomor-22.html"));
         } finally {
             foreach (glob("$keluaran/img/*") ?: [] as $berkas) {
                 @unlink($berkas);

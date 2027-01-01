@@ -9,7 +9,7 @@
  * --aset   basis URL gambar (bawaan "img": jalur relatif ke direktori keluaran, supaya Chromium memuatnya dari file://). Ketiga PNG
  *          dari public/img/email disalin otomatis ke <direktori-keluaran>/img bila --aset berupa jalur relatif.
  * --varian  selain empat surat contoh, render juga surat UJI TEKANAN (berkas `v-*.html`): email 48 dan 90 karakter, judul dan nama 108 huruf
- *          tanpa spasi, nomor kwitansi 80 karakter, URL kelas panjang, paket 40 kelas, dan gabungan semuanya. Dipakai `shots.cjs ... gerbang`
+ *          tanpa spasi, nomor kwitansi 19, 20, 22, dan 80 karakter, URL kelas panjang, paket 40 kelas, dan gabungan semuanya. Dipakai `shots.cjs ... gerbang`
  *          untuk membuktikan tidak ada luapan mendatar pada layar 320 sampai 700 px (tinjauan RE-2, RE-4, RE-5, RE-6).
  *
  * Mem-boot aplikasi repo dengan lingkungan sementara (APP_ENV=testing, sqlite :memory: tanpa satu tabel pun, MAIL_MAILER=array,
@@ -99,9 +99,9 @@ $set = [
 
 if ($varian) {
     // Surat uji tekanan: data yang lazim di dunia nyata (email korporat dan instansi) dan yang ekstrem (tanpa spasi). Semua pakai data contoh
-    // `contoh.test`/`kementerian.go.id` (domain rekaan), tidak ada data nyata.
-    $email48 = 'muhammad.fadhlurrahman.nugroho@kementerian.go.id';
-    $email90 = substr(str_repeat('muhammad.fadhlurrahman.', 3), 0, 52).'@direktorat-jenderal.kementerian.go.id';
+    // dengan domain `contoh.test` (termasuk subdomainnya), tidak ada data nyata.
+    $email48 = 'muhammad.fadhlurrahman.nugroho@dinas.contoh.test';
+    $email90 = substr(str_repeat('muhammad.fadhlurrahman.', 3), 0, 52).'@direktorat-jenderal.dinas.contoh.test';
     $huruf108 = str_repeat('Pelatihan', 12);
     $nomor80 = 'KW-LMS-2027-'.str_repeat('0123456789', 6).'01234567';
     $slug = rtrim(str_repeat('kelas-panjang-', 6), '-');
@@ -113,6 +113,12 @@ if ($varian) {
         'v-email-90' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['email' => $email90]), $pdf),
         'v-judul-108' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['judul' => $huruf108, 'nama' => $huruf108, 'metode' => $huruf108]), $pdf),
         'v-nomor-80' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['nomor' => $nomor80]), $pdf),
+        // Nomor 19 sampai 22 karakter: bentuk yang masuk akal dari FMS ('KW-LMS-2027-0000001' dan kerabatnya) dan dulu lolos dari ambang nowrap 22 karakter,
+        // sehingga meluap di layar 320 px tanpa <style> (tinjauan ronde 2, R2E-1).
+        'v-nomor-19' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['nomor' => 'KW-LMS-2027-0000001']), $pdf),
+        'v-nomor-20' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['nomor' => 'KW-LMS-2027-00000123']), $pdf),
+        'v-nomor-22' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['nomor' => 'KW-LMS-2027-0000123456']), $pdf),
+        'v-susulan-nomor-22' => new KwitansiSusulanMail($data::kelasTunggal(['nomor' => 'KW-LMS-2027-0000123456']), $pdf),
         'v-url-panjang' => new PendaftaranTerkonfirmasiMail($data::kelasTunggal(['url' => $urlPanjang]), $pdf),
         'v-paket-judul-108' => new PendaftaranTerkonfirmasiMail($data::paket(3, ['judul' => $huruf108, 'nama' => $huruf108]), $pdf),
         'v-paket-40' => new PendaftaranTerkonfirmasiMail($data::paket(40), $pdf),
