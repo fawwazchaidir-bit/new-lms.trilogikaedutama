@@ -59,8 +59,7 @@ class UiBahasaIndonesiaTest extends TestCase
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS)) as $berkas) {
             $jalur = str_replace('\\', '/', $berkas->getPathname());
 
-            // navbar publik (components/frontend) diperbaiki di paket L-20 (PR terpisah) dengan tes sendiri.
-            if (! str_ends_with($jalur, '.blade.php') || str_ends_with($jalur, 'components/frontend/navbar.blade.php')) {
+            if (! str_ends_with($jalur, '.blade.php')) {
                 continue;
             }
 
