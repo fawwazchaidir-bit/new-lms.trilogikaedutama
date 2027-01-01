@@ -1,5 +1,7 @@
 {{-- Blok bantuan (kontak YANG SUDAH ADA di repo): email dari layout email lama, WhatsApp dari ADMIN_WHATSAPP (ProgramContent::whatsappUrl,
-     disembunyikan bila kosong, tanpa nomor tiruan), jam layanan dari footer web. Parameter: $nomorKwitansi (null = tidak disebut). --}}
+     disembunyikan bila kosong, tanpa nomor tiruan), jam layanan dari footer web. Parameter: $nomorKwitansi (null = tidak disebut).
+     Nomor kwitansi pendek (<= 22 karakter, bentuk lazim) tidak dipenggal baris; nomor panjang atau berspasi dibungkus biasa (tinjauan RE-6:
+     nowrap pada nomor 80 karakter melebarkan seluruh email menjadi 850 px). --}}
 @php
     $b = config('email_brand');
     $wa = \App\Support\ProgramContent::whatsappUrl();
@@ -10,7 +12,7 @@
         <td style="padding:20px 22px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;">
             <div class="t-utama" style="font-size:16px;line-height:22px;font-weight:700;color:#0F1A2B;">Butuh bantuan?</div>
             <p class="t-isi" style="margin:6px 0 0;font-size:14px;line-height:22px;color:#263347;">
-                Tim kami siap membantu.@if ($nomorKwitansi !== null) Sebutkan nomor kwitansi <strong style="white-space:nowrap;">{{ $nomorKwitansi }}</strong> saat menghubungi kami.@endif
+                Tim kami siap membantu.@if ($nomorKwitansi !== null) Sebutkan nomor kwitansi @if (mb_strlen($nomorKwitansi) <= 22)<strong style="white-space:nowrap;">{{ $nomorKwitansi }}</strong>@else<strong>{{ $nomorKwitansi }}</strong>@endif saat menghubungi kami.@endif
             </p>
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:10px;">
                 @if (! empty($b['email_bantuan']))

@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Fms;
 
+use App\Mail\KwitansiSusulanMail;
+use App\Mail\PendaftaranTerkonfirmasiMail;
+use Illuminate\Mail\Mailable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Fms\Concerns\MembuatDataEmailL8;
 use Tests\TestCase;
@@ -166,7 +169,7 @@ class EmailL8LintStatisTest extends TestCase
 
         $this->assertStringContainsString('<v:roundrect', $html, 'Outlook desktop (mesin Word) butuh VML.');
         $this->assertStringContainsString('<![endif]-->', $html);
-        $this->assertMatchesRegularExpression('/<a href="https:[^"]+" class="tombol-penuh" style="[^"]*padding:16px 44px;font-size:17px;line-height:20px;/', $html);
+        $this->assertMatchesRegularExpression('/<a href="https:[^"]+" class="tombol-penuh" style="[^"]*display:block;padding:16px 12px;font-size:17px;line-height:20px;/', $html);
         // 16 + 20 + 16 = 52 px (di atas 44 px) ditambah garis bawah 3 px.
         $this->assertStringContainsString('border-bottom:3px solid #6E1414', $html);
         $this->assertStringContainsString('height:54px', $html, 'Tinggi VML 54 px.');
@@ -218,10 +221,95 @@ class EmailL8LintStatisTest extends TestCase
             if (str_starts_with($kelas, 'bg-') && $kelas !== 'bg-ubin') {
                 $this->assertMatchesRegularExpression('/^\s*\[data-ogsb\][^{]*\.'.preg_quote($kelas, '/').'\b[^{]*\{/m', $gaya[1], "Kelas .$kelas tidak punya padanan [data-ogsb] (Outlook.com mode gelap).");
             }
-            if (in_array($kelas, ['wadah', 'px', 'judul', 'tumpuk', 'lbl', 'bt-lbl', 'sembunyi-hp', 'tbl-penuh', 'tombol-penuh', 'rata-hp'], true)) {
+            if (in_array($kelas, ['wadah', 'px', 'judul', 'tumpuk', 'lbl', 'bt-lbl', 'tbl-penuh', 'tombol-penuh', 'rata-hp'], true)) {
                 $this->assertStringContainsString('.'.$kelas.' ', $hp[1], "Kelas .$kelas tidak punya padanan responsif.");
             }
+            // Lencana header adalah peningkatan layar LEBAR (tersembunyi bawaan): tampil lewat media query min-width, bukan max-width.
+            if ($kelas === 'lencana-lebar') {
+                $this->assertMatchesRegularExpression('/@media screen and \(min-width: 481px\) \{\s*\.lencana-lebar \{ display:table-cell!important; \}/', $gaya[1]);
+            }
         }
+    }
+
+    // ------------------------------------------------------------------ ronde 2: muat di layar sempit (RE-2, RE-4, RE-5, RE-6, RE-7, RE-8, F2)
+
+    private const EMAIL_PANJANG = 'muhammad.fadhlurrahman.nugroho@kementerian.go.id';
+
+    /** @return array<string, array{string}> */
+    public static function suratUjiTekanan(): array
+    {
+        return ['email 48 karakter' => ['email-48'], 'judul 108 huruf tanpa spasi' => ['judul-108'], 'nomor kwitansi 80 karakter' => ['nomor-80'], 'susulan nomor 80 karakter' => ['susulan-nomor-80']];
+    }
+
+    private function suratTekanan(string $jenis): Mailable
+    {
+        $huruf = str_repeat('Pelatihan', 12);
+        $nomor = 'KW-LMS-2027-'.str_repeat('0123456789', 6).'01234567';
+
+        return match ($jenis) {
+            'email-48' => new PendaftaranTerkonfirmasiMail(self::kelasTunggal(['email' => self::EMAIL_PANJANG]), self::pdfContoh(100)),
+            'judul-108' => new PendaftaranTerkonfirmasiMail(self::kelasTunggal(['judul' => $huruf, 'nama' => $huruf, 'metode' => $huruf]), self::pdfContoh(100)),
+            'nomor-80' => new PendaftaranTerkonfirmasiMail(self::kelasTunggal(['nomor' => $nomor]), self::pdfContoh(100)),
+            'susulan-nomor-80' => new KwitansiSusulanMail(self::kelasTunggal(['nomor' => $nomor]), self::pdfContoh(100)),
+        };
+    }
+
+    #[DataProvider('bentukSurat')]
+    public function test_tabel_pembungkus_membawa_pembungkusan_kata_yang_diwariskan_ke_seluruh_isi(string $bentuk): void
+    {
+        $html = $this->htmlSurat($this->suratContoh($bentuk));
+
+        // RE-2 dan RE-6: satu pernyataan inline pada tabel pembungkus (bukan <style>, karena sebagian klien membuangnya). word-break:break-word mengecilkan
+        // lebar minimum isi pada tata letak tabel; overflow-wrap:anywhere melakukan hal yang sama pada mesin yang mendukungnya.
+        $this->assertMatchesRegularExpression('/<table role="presentation" class="wadah"[^>]*style="[^"]*overflow-wrap:anywhere;[^"]*"/', $html);
+        $this->assertMatchesRegularExpression('/<table role="presentation" class="wadah"[^>]*style="[^"]*word-break:break-word;[^"]*"/', $html);
+    }
+
+    #[DataProvider('suratUjiTekanan')]
+    public function test_data_panjang_tidak_pernah_ditahan_oleh_nowrap_atau_lebar_minimum(string $jenis): void
+    {
+        $html = $this->htmlSurat($this->suratTekanan($jenis));
+
+        foreach ([self::EMAIL_PANJANG, str_repeat('Pelatihan', 12), '0123456789012345678901234567890123456789'] as $data) {
+            $this->assertDoesNotMatchRegularExpression('/<[^>]*white-space:\s*nowrap[^>]*>[^<]*'.preg_quote($data, '/').'/', $html, "$jenis: data panjang di dalam elemen nowrap ($data).");
+        }
+        // Lebar minimum dalam piksel memaksa email melebar di layar 320 px (tombol dulu memakai min-width:172px).
+        $tanpaStyle = (string) preg_replace('#<style>.*?</style>#s', '', $html);
+        $this->assertDoesNotMatchRegularExpression('/[^-]min-width\s*:\s*[1-9]/', $tanpaStyle, "$jenis: min-width inline memaksa lebar minimum.");
+    }
+
+    public function test_nomor_kwitansi_pendek_tidak_dipenggal_baris_tetapi_nomor_panjang_dibungkus(): void
+    {
+        $pendek = $this->htmlSurat($this->suratContoh('konfirmasi-lampiran'));
+        $panjang = $this->htmlSurat($this->suratTekanan('nomor-80'));
+
+        $this->assertStringContainsString('<strong style="white-space:nowrap;">KW-LMS-2027-000123</strong>', $pendek);
+        $this->assertStringNotContainsString('white-space:nowrap;">KW-LMS-2027-0123', $panjang);
+        $this->assertStringContainsString('<strong>KW-LMS-2027-0123456789', $panjang);
+    }
+
+    public function test_header_tidak_memaksa_lebar_minimum_nama_boleh_membungkus_dan_lencana_hanya_di_layar_lebar(): void
+    {
+        foreach (['konfirmasi-lampiran', 'kwitansi-susulan'] as $bentuk) {
+            $html = $this->htmlSurat($this->suratContoh($bentuk));
+
+            // RE-4: nama lembaga di header boleh membungkus (nowrap dulu membuat header 331 px lebarnya).
+            $this->assertMatchesRegularExpression('/<div class="t-merek" style="(?![^"]*nowrap)[^"]*">Trilogika Edutama<\/div>/', $html);
+            // RE-5: lencana jenis email tersembunyi bawaan (tanpa <style> ia tidak melebarkan header) dan baru tampil oleh media query layar lebar.
+            $this->assertMatchesRegularExpression('/<td class="lencana-lebar" align="right" valign="middle" style="display:none;mso-hide:all;/', $html);
+            // Outlook desktop tidak mengenal media query: ia mendapat salinan lewat komentar bersyarat, supaya lencana tidak hilang di sana.
+            $this->assertMatchesRegularExpression('/<!--\[if mso\]><td align="right" valign="middle"[^>]*>.*?<\/td><!\[endif\]-->/s', $html);
+        }
+    }
+
+    public function test_tombol_fluid_muat_di_320_px_tanpa_style(): void
+    {
+        $html = $this->htmlSurat($this->suratContoh('konfirmasi-lampiran'));
+
+        $this->assertMatchesRegularExpression('/<table role="presentation" class="tbl-penuh" width="260"[^>]*style="width:100%;max-width:260px;margin:0 auto;"/', $html);
+        $this->assertSame(1, preg_match('/<a href="https:[^"]+" class="tombol-penuh" style="([^"]*)"/', $html, $a));
+        $this->assertStringNotContainsString('min-width', $a[1]);
+        $this->assertStringNotContainsString('inline-block', $a[1]);
     }
 
     #[DataProvider('bentukSurat')]

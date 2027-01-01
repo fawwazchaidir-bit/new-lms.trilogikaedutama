@@ -2,7 +2,10 @@
      Aturan rancangan (lihat docs/paket-e/L8E-EMAIL-KONFIRMASI-KWITANSI-FMS.md): HTML tabel (role=presentation), semua gaya penting INLINE (Gmail untuk akun non-Google
      membuang <style>), <style> hanya untuk peningkatan (responsif <=480 px, mode gelap). Tanpa flex/grid/position/float/script/link css/@import/SVG/font web.
      Semua nilai dari pengguna lewat {{ }} (di-escape). Nama lembaga dan kontak dari config('email_brand'), BUKAN dari APP_NAME.
-     Section: judul (judul tab), preheader, label (pil kecil di header), content, alasan (kalimat "mengapa email ini dikirim"). --}}
+     Section: judul (judul tab), preheader, label (pil kecil di header), content, alasan (kalimat "mengapa email ini dikirim").
+     Muat di layar sempit TANPA <style> (tinjauan ronde 2, RE-2 sampai RE-7): tabel pembungkus membawa overflow-wrap:anywhere dan word-break:break-word
+     (diwariskan ke semua isi, jadi email, nomor kwitansi, dan judul satu kata tidak melebarkan email); tidak ada nowrap atau min-width pada data;
+     lencana header hanya tampil di layar lebar. --}}
 @php
     $b = config('email_brand');
     $merek = $b['warna']['merek'];
@@ -36,10 +39,13 @@
             .tumpuk { display: block !important; width: 100% !important; }
             .lbl { padding-bottom: 2px !important; }
             .bt-lbl { padding-right: 0 !important; padding-top: 8px !important; padding-bottom: 0 !important; }
-            .sembunyi-hp { display: none !important; }
-            .tbl-penuh { width: 100% !important; }
+            .tbl-penuh { width: 100% !important; max-width: none !important; }
             .tombol-penuh { display: block !important; padding-left: 0 !important; padding-right: 0 !important; }
             .rata-hp { text-align: center !important; }
+        }
+
+        @media screen and (min-width: 481px) {
+            .lencana-lebar { display:table-cell!important; }
         }
 
         @media (prefers-color-scheme: dark) {
@@ -83,7 +89,7 @@
         <tr>
             <td align="center" style="padding:28px 12px 36px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;">
                 <!--[if mso]><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" align="center"><tr><td><![endif]-->
-                <table role="presentation" class="wadah" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;border-collapse:separate;">
+                <table role="presentation" class="wadah" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;border-collapse:separate;overflow-wrap:anywhere;word-break:break-word;">
 
                     {{-- Pita merek --}}
                     <tr>
@@ -99,14 +105,18 @@
                                         <a href="{{ url('/') }}" style="text-decoration:none;"><img src="{{ \App\Support\EmailBrand::aset('logo-trilogika.png') }}" width="56" height="56" alt="Logo {{ $b['nama'] }}" style="display:block;width:56px;height:56px;border:0;font-size:12px;line-height:14px;color:{{ $merek }};"></a>
                                     </td>
                                     <td valign="middle" style="padding-left:14px;">
-                                        <div class="t-merek" style="font-size:17px;line-height:22px;font-weight:700;letter-spacing:0.05em;color:{{ $merek }};text-transform:uppercase;white-space:nowrap;">{{ $b['nama'] }}</div>
+                                        <div class="t-merek" style="font-size:17px;line-height:22px;font-weight:700;letter-spacing:0.05em;color:{{ $merek }};text-transform:uppercase;">{{ $b['nama'] }}</div>
                                         @if (! empty($b['tagline']))
                                             <div class="t-redup" style="font-size:13px;line-height:18px;color:#596474;padding-top:2px;">{{ $b['tagline'] }}</div>
                                         @endif
                                     </td>
-                                    <td class="sembunyi-hp" align="right" valign="middle" style="padding-left:12px;">
+                                    {{-- Lencana jenis email: PENINGKATAN layar lebar. Tanpa <style> (Gmail aplikasi akun non-Google) atau di HP ia tersembunyi,
+                                         karena kolom ini memaksa lebar minimum header sebesar lencana itu sendiri dan membuat email meluap di layar 320 sampai 375 px
+                                         (tinjauan RE-4, RE-5). Outlook desktop (tanpa media query) mendapat salinan lewat komentar bersyarat. --}}
+                                    <td class="lencana-lebar" align="right" valign="middle" style="display:none;mso-hide:all;padding-left:12px;">
                                         <span class="t-redup gr" style="display:inline-block;font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#596474;border:1px solid #D8DEE5;border-radius:999px;padding:6px 12px;white-space:nowrap;">@yield('label')</span>
                                     </td>
+                                    <!--[if mso]><td align="right" valign="middle" style="padding-left:12px;"><span style="display:inline-block;font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#596474;border:1px solid #D8DEE5;padding:6px 12px;">@yield('label')</span></td><![endif]-->
                                 </tr>
                             </table>
                         </td>
