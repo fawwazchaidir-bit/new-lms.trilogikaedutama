@@ -16,6 +16,7 @@ Tanggal: 1 Jan 2027 · Basis: `main` @ `9ad934c` · Branch: `claude/l20-kebijaka
 | Footer frontend | "Kebijakan Privasi" menuju `route('privacy')`, bukan lagi artikel Pusat Bantuan. Baris alamat tidak disentuh. | `components/frontend/footer.blade.php` |
 | Footer lama | Satu butir tautan di footer komponen lama (layout `landing`, belum dipakai rute mana pun). | `components/footer.blade.php` |
 | Baris persetujuan | "Dengan melanjutkan, Anda menyetujui Kebijakan Privasi." (tautan ke tab baru) di checkout data dan Daftar. Bukan centang, tanpa input baru. | `checkout/data.blade.php`, `auth/register.blade.php` |
+| Navbar publik | Item "Kebijakan Privasi" sejajar dengan menu utama (beranda: sesudah Help; layout program: sesudah Bantuan), di desktop dan menu HP. Permintaan pemilik 1 Jan 2027. Bagian 6c. | `components/frontend/navbar.blade.php`, `components/frontend/mobile-menu.blade.php`, `layouts/program.blade.php` |
 
 ## 2. Urutan sumber
 
@@ -46,7 +47,7 @@ Satu H1 di semua kasus: untuk sumber berkas, teks H1 diambil dari `# ...` di Mar
 
 ## 4. Tes
 
-Baru (`tests/Feature/Legal/`, 58 tes): `KebijakanPrivasiHalamanTest` (17, berkas repo sungguhan), `KebijakanPrivasiSumberTest` (29, berkas sementara), `TautanKebijakanPrivasiTest` (12). Mencakup semua butir bagian 3 instruksi, ditambah: satu H1 di semua sumber; kesetiaan kata demi kata; contoh nama tersamar utuh; alamat dan kontak sebagai baris terpisah; daftar bersarang bagian 4; URL polos menjadi tautan; daftar isi (12 jangkar, semua punya sasaran, tanpa id ganda); HTML mentah, `javascript:`, `data:`, `vbscript:` dibuang; tautan eksternal memakai `target="_blank" rel="noopener noreferrer"`, sedangkan `mailto:`, internal, dan jangkar tidak; berkas BOM, bukan UTF-8, kosong, direktori; pembaruan berkas langsung terbaca; semua footer ber-`<footer>` di `resources/views` memuat `route('privacy')`; baris persetujuan tanpa isian baru; kelas CSS yang dipakai ada di `public/build`. Sesudah tinjauan ditambah: berkas hilang, direktori, kosong, dan tanpa teks sesudah render (hanya komentar HTML, `<script>`, `<img>`, atau hanya H1) jatuh ke cadangan **tanpa** `report()`; UTF-8 rusak dan berkas tidak terbaca dilaporkan tepat sekali (handler pengecualian palsu `Exceptions::fake()`); judul bagian kembar mendapat `id` unik; judul bagian kosong tidak menjadi tautan daftar isi; checkout tamu akun baru tetap diterima tanpa isian persetujuan.
+Baru (`tests/Feature/Legal/`, 72 tes): `KebijakanPrivasiHalamanTest` (17, berkas repo sungguhan), `KebijakanPrivasiSumberTest` (29, berkas sementara), `TautanKebijakanPrivasiTest` (12), `NavbarKebijakanPrivasiTest` (14, bagian 6c). Mencakup semua butir bagian 3 instruksi, ditambah: satu H1 di semua sumber; kesetiaan kata demi kata; contoh nama tersamar utuh; alamat dan kontak sebagai baris terpisah; daftar bersarang bagian 4; URL polos menjadi tautan; daftar isi (12 jangkar, semua punya sasaran, tanpa id ganda); HTML mentah, `javascript:`, `data:`, `vbscript:` dibuang; tautan eksternal memakai `target="_blank" rel="noopener noreferrer"`, sedangkan `mailto:`, internal, dan jangkar tidak; berkas BOM, bukan UTF-8, kosong, direktori; pembaruan berkas langsung terbaca; semua footer ber-`<footer>` di `resources/views` memuat `route('privacy')`; baris persetujuan tanpa isian baru; kelas CSS yang dipakai ada di `public/build`. Sesudah tinjauan ditambah: berkas hilang, direktori, kosong, dan tanpa teks sesudah render (hanya komentar HTML, `<script>`, `<img>`, atau hanya H1) jatuh ke cadangan **tanpa** `report()`; UTF-8 rusak dan berkas tidak terbaca dilaporkan tepat sekali (handler pengecualian palsu `Exceptions::fake()`); judul bagian kembar mendapat `id` unik; judul bagian kosong tidak menjadi tautan daftar isi; checkout tamu akun baru tetap diterima tanpa isian persetujuan.
 
 Tes "berkas tidak terbaca" memakai `chmod 0000` dan **dilewati (skipped) bila dijalankan sebagai root**, karena root melewati izin berkas. Terukur lulus sebagai pengguna non-root (`setpriv` ke `nobody`); CI GitHub (`ubuntu-24.04`, pengguna `runner`) menjalankannya.
 
@@ -98,6 +99,40 @@ Instruksi 2.6 meminta semua layout publik dan checkout memuat tautan. Terukur (g
 
 Banner cookie (memuat tautan yang sama) ikut tampil di semua layar `x-program-layout`, termasuk yang tanpa footer, selama Meta/GA4 aktif dan pengunjung belum memilih; sesudah memilih, tautannya hilang bersama banner. Instruksi yang sama melarang mengubah alur checkout dan hanya meminta satu baris persetujuan di checkout data dan Daftar, jadi layar di atas tidak diubah. Bila pemilik ingin tautan juga di langkah 2, cukup satu baris kecil yang sama di atas tombol bayar (tanpa mengubah alur); itu keputusan terpisah.
 
+### 6c. Tautan di navbar publik (permintaan pemilik 1 Jan 2027)
+
+Permintaan: tombol Kebijakan Privasi yang lebih menonjol di beranda, "sejajar dengan katalog kelas dan bantuan". Semua navbar di `resources/views` yang memuat menu Bantuan diperiksa (grep, lalu render nyata):
+
+| Navbar | Berkas | Status | Alasan |
+|---|---|---|---|
+| Beranda dan halaman layout symposium (Tentang, katalog, promo, Pusat Bantuan): desktop | `components/frontend/navbar` | **diubah** | item baru tepat sesudah "Help" |
+| Layout symposium: menu HP (panel geser) | `components/frontend/mobile-menu` | **diubah** | sama, sesudah "Help", sebelum Sign In |
+| Layout program (halaman program, kebijakan, in-house): navbar ringkas dan menu HP `<details>` | `layouts/program` | **diubah** | sesudah "Katalog Kelas" dan "Bantuan", sebelum Masuk atau Dasbor |
+| Header checkout (langkah berurutan) | `layouts/program`, cabang `$step` | dilewati | sengaja tanpa menu supaya pembeli tidak keluar dari alur; dijaga tes |
+| Navbar peserta dan navbar admin (Home, Courses, About, Help) | `components/user/navbar`, `components/admin/navbar` | dilewati | area masuk (dasbor dan panel), bukan navbar publik; permintaan pemilik tentang beranda. Bila ingin, satu baris per berkas (pengguna masuk sudah melihat tautan di beranda dan footer) |
+| Navbar lama "Training Center" | `components/navbar` (layout `landing`) | dilewati | tidak dipakai rute mana pun; isinya tautan `#` |
+| `layouts/guest`, `blank`, `app`, `user`, `admin`, `classroom` | (tanpa navbar publik) | dilewati | formulir masuk, sertifikat, dan area masuk |
+
+Tautan footer yang sudah ada tidak dihapus (dijaga tes). Keputusan:
+
+- **N1 Label beranda tidak diubah.** Navbar beranda berlabel Inggris ("Home", "Courses", "About", "Help"), bukan "Katalog Kelas" dan "Bantuan" seperti navbar program. Item baru berlabel "Kebijakan Privasi" (sesuai permintaan) dan menyusul "Help"; label lama dibiarkan (di luar permintaan, dan "About" dikunci tes L-16c). Urutan harfiah Katalog Kelas, Bantuan, Kebijakan Privasi berlaku di layout program; padanannya di beranda Courses, Help, Kebijakan Privasi. Catatan untuk pemilik: label campur Inggris dan Indonesia di navbar beranda bisa diseragamkan di pekerjaan terpisah.
+- **N2 Tanpa kelas Tailwind baru.** Item baru menyalin persis kelas tetangganya, jadi `public/build` tidak berubah (bagian 7). Navbar beranda memakai `font-sm`, yang bukan kelas Tailwind dan tidak berpengaruh; disalin apa adanya supaya gaya sama. Tes menjaga kelas item baru identik dengan tetangga dan tidak membawa kelas yang belum ada di build.
+- **N3 Tanpa penanda halaman aktif.** Tidak ada item di kedua navbar yang memakai `aria-current` atau gaya "aktif", jadi item baru pun tidak; satu tes menjaganya sehingga bila penanda ditambah kelak, item baru ikut diingatkan.
+- **N4 Target sentuh mengikuti tetangga.** Menu HP program: 44 px (`min-h-[44px]`), item baru 44 px. Panel HP beranda: semua item 24 px tingginya sejak sebelum L-20 (tanpa `min-h`), item baru sama. Tidak dibesarkan supaya gaya tetap sama dan tanpa kelas baru; memperbesar seluruh panel adalah pekerjaan terpisah.
+- **N5 Tanpa penyesuaian responsif.** Semua item dan tombol muat di semua lebar yang diukur (tabel berikut), jadi tidak ada item yang disembunyikan di lebar tertentu. Satu batas yang diukur: pengguna **masuk** dengan nama akun sangat panjang. Di navbar beranda pada 1024 px nama sampai 40 karakter muat (celah 4 px ke menu); nama 42 karakter atau lebih membuat tautan baru patah dua baris (tidak meluap ke samping dan tetap dapat ditekan); dari 1060 px semua muat. Sebelum L-20 batasnya sekitar 60 karakter. Tamu dan nama biasa tidak terpengaruh. Tidak diperbaiki: butuh pemotongan nama dengan kelas baru di bagian menu pengguna, di luar permintaan.
+
+Terukur (Chromium, server lokal, tamu): tidak ada geser ke samping (`scrollWidth` sama dengan lebar layar) pada 1280, 1024, 768, 414, 375, 360, dan 320 px untuk beranda, katalog, halaman kebijakan, dan halaman program, serta checkout data.
+
+| Lebar | Navbar beranda (symposium) | Navbar program |
+|---|---|---|
+| 1280 px | satu baris: logo, Home, Courses, About, Help, Kebijakan Privasi, Sign In, Sign Up; celah terkecil antar item 16 px | satu baris: logo, Katalog Kelas, Bantuan, Kebijakan Privasi, Masuk; celah 8 px |
+| 1024 px | satu baris, rentang 28 sampai 996 px, celah terkecil 16 px, tidak ada yang tumpang tindih | satu baris, rentang 24 sampai 1000 px, celah 8 px |
+| 768, 414, 375, 360, 320 px | menu HP dibuka dengan tombol hamburger: item baru di dalam layar, satu baris, terbukti dapat ditekan (`elementFromPoint` di tengah item adalah tautannya), klik menuju `/kebijakan-privasi` | menu `<details>` dibuka: item baru tinggi 44 px, di dalam layar (lebar 190 px), satu baris, dapat ditekan, klik menuju `/kebijakan-privasi` |
+
+Header checkout tidak memuat menu maupun tautan baru (diukur dan dijaga tes).
+
+**Tes** (`NavbarKebijakanPrivasiTest`, 14): urutan dan kedekatan item pada HTML hasil render (DOM) untuk beranda, halaman symposium lain, menu HP, layout program, tamu dan pengguna masuk; kelas sama dengan tetangga dan tanpa kelas baru di build; header checkout tanpa menu; tautan footer tetap ada; tanpa `aria-current`; satu penjaga memindai semua Blade yang memuat menu Help atau Bantuan (navbar publik wajib memuat `route('privacy')`, navbar peserta dan admin dikecualikan secara eksplisit). **Pembunuh mutan** (12 mutasi tangan, semuanya membuat minimal satu tes gagal): item dihapus dari masing-masing dari empat tempatnya, urutan dibalik di kedua navbar, href salah di menu HP, item masuk ke header checkout, kelas berbeda dari tetangga, kelas yang tidak ada di build, tautan footer dialihkan, dan `route('privacy')` masuk ke navbar peserta; tidak ada yang selamat.
+
 ## 7. Build
 
 `public/build` **tidak berubah**. Semua kelas yang dipakai sudah ada di `app-CQH6zvdH.css` (diperiksa; dijaga tes). Bukti: `git archive HEAD` ke direktori kosong, `vendor` ditautkan (`cp -al`), `npm ci`, `storage/framework/views` dikosongkan, `npm run build`, lalu `diff -rq public/build` dengan yang di-commit: **kosong (identik)**.
@@ -138,7 +173,7 @@ Diperiksa terhadap kode pada `9ad934c`. Yang **sesuai** (tidak perlu tindakan): 
 
 ## 11. Bukti tampilan
 
-`docs/paket-e/bukti-l20/` (JPEG kecil, total di bawah 600 kB; PNG resolusi penuh ada di luar repo). Chromium, `deviceScaleFactor` 2, server lokal dengan DB terpisah:
+`docs/paket-e/bukti-l20/` (JPEG kecil, total sekitar 800 kB, 210 kB di antaranya empat berkas `-navbar`; PNG resolusi penuh ada di luar repo). Chromium, `deviceScaleFactor` 2, server lokal dengan DB terpisah:
 
 | Berkas | Isi |
 |---|---|
@@ -147,5 +182,9 @@ Diperiksa terhadap kode pada `9ad934c`. Yang **sesuai** (tidak perlu tindakan): 
 | `kebijakan-hp-360-halaman-penuh.jpg` | HP 360 px, halaman penuh (1x) |
 | `checkout-data-hp-360-bawah.jpg` | HP 360 px, bagian bawah checkout data: baris persetujuan di atas tombol |
 | `daftar-hp-360-bawah.jpg` | HP 360 px, bagian bawah Daftar: baris persetujuan di bawah tombol |
+| `beranda-desktop-1280-atas-navbar.jpg` | desktop 1280 px, navbar beranda: Home, Courses, About, Help, Kebijakan Privasi, Sign In, Sign Up |
+| `beranda-hp-360-menu-terbuka-navbar.jpg` | HP 360 px, beranda dengan menu hamburger terbuka: Kebijakan Privasi sesudah Help |
+| `kebijakan-desktop-1280-atas-navbar.jpg` | desktop 1280 px, halaman kebijakan: Katalog Kelas, Bantuan, Kebijakan Privasi, Masuk |
+| `kebijakan-hp-360-menu-terbuka-navbar.jpg` | HP 360 px, halaman kebijakan dengan menu `<details>` terbuka (bagian atas saja) |
 
 Terukur: tanpa geser ke samping pada 1280, 360, dan 320 px (`scrollWidth` = `clientWidth`); satu H1; H1 40 px desktop dan 30 px HP; tautan `rgb(140,28,28)` bergaris bawah; badan `rgb(38,51,71)`; lebar badan 712 px di desktop (maksimum 760 px dengan padding).
