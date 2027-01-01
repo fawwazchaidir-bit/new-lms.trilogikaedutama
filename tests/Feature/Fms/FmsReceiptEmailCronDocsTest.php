@@ -152,6 +152,38 @@ class FmsReceiptEmailCronDocsTest extends TestCase
         }
     }
 
+    /**
+     * Temuan F3 (tinjauan ronde 1): dokumen latihan migrasi pernah menyebut sakelar lebih dulu, baru cron, padahal sakelar yang menyala sebelum cron
+     * ada membuat pembeli layak tanpa email apa pun. Urutan yang benar (migrate, cron, sakelar) dikunci di SEMUA tempat yang menyebutnya.
+     */
+    public function test_urutan_aktivasi_migrate_lalu_cron_lalu_sakelar_sama_di_semua_dokumen(): void
+    {
+        // Dokumen latihan migrasi: butir "Urutan deploy yang aman".
+        $latihan = $this->baca('docs/paket-fms/L8-LATIHAN-MIGRASI.md');
+        $butir = substr($latihan, (int) strpos($latihan, 'Urutan deploy yang aman'));
+        $this->assertNotSame('', $butir);
+        $this->assertLessThan((int) strpos($butir, 'terakhir nyalakan sakelar'), (int) strpos($butir, 'pasang entri cron'), 'latihan migrasi: cron dipasang sebelum sakelar');
+        $this->assertLessThan((int) strpos($butir, 'pasang entri cron'), (int) strpos($butir, '`php artisan migrate`'), 'latihan migrasi: migrate paling awal');
+        $this->assertStringNotContainsString('baru sakelar `FMS_RECEIPT_EMAIL_ENABLED=true` dan cron', $latihan, 'kalimat lama (sakelar dulu, cron belakangan) sudah tidak ada');
+
+        // Dokumen paket L-8, bagian 9: langkah cron lebih kecil nomornya daripada langkah sakelar.
+        $l8 = $this->baca('docs/paket-fms/L8-EMAIL-KONFIRMASI-KWITANSI.md');
+        $this->assertLessThan((int) strpos($l8, 'Nyalakan `FMS_RECEIPT_EMAIL_ENABLED=true`'), (int) strpos($l8, '**Pasang entri cron lebih dulu**'), 'dokumen L-8: cron sebelum sakelar');
+
+        // CRON-CPANEL 13d, baris "Urutan memasang".
+        $urutan = $this->bagian13d();
+        $this->assertLessThan((int) strpos($urutan, '(5) nyalakan `FMS_RECEIPT_EMAIL_ENABLED=true`'), (int) strpos($urutan, '(4) pasang entri cron'), 'cron 13d: cron sebelum sakelar');
+
+        // .env.example: peringatan urutan ada DI ATAS kunci sakelar (yang dibaca pemilik saat menyalakannya).
+        $env = $this->baca('.env.example');
+        $peringatan = strpos($env, 'pasang cron fms:send-receipt-email LEBIH DULU');
+        $kunci = strpos($env, "\nFMS_RECEIPT_EMAIL_ENABLED=false");
+        $this->assertNotFalse($peringatan, '.env.example memuat peringatan urutan');
+        $this->assertNotFalse($kunci);
+        $this->assertLessThan($kunci, $peringatan, 'peringatan berada di komentar sebelum kunci sakelar');
+        $this->assertStringNotContainsString("\n\n", substr($env, $peringatan, $kunci - $peringatan), 'peringatan satu blok komentar dengan kunci sakelar');
+    }
+
     /** @return array<string, array{0: string}> */
     public static function dokumenL8(): array
     {
