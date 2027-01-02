@@ -29,7 +29,7 @@
             class="kelas-header sticky top-0 z-30 h-[52px] bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] flex-shrink-0 lg:static lg:z-20 lg:h-16 lg:px-4">
             <div class="flex items-center gap-1 min-w-0 flex-1 lg:flex-initial lg:gap-4">
                 <a href="{{ Gate::allows('panel.masuk') ? route('admin.dashboard') : route('dashboard') }}"
-                    aria-label="Kembali ke dashboard"
+                    aria-label="Kembali ke dasbor"
                     class="text-gray-500 hover:text-indigo-600 transition-colors -ml-2 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center lg:ml-0 lg:h-auto lg:w-auto">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

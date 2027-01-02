@@ -310,10 +310,10 @@ class YoutubeLessonTest extends TestCase
         $this->assertStringNotContainsString('contoh.test', $html);
         // Tidak ada pemantau YouTube untuk video yang tidak disematkan. Komponen Alpine lessonVideo hanya dimuat pada
         // lesson YouTube (resources/js/lesson-video.js lewat @push), jadi memanggilnya di sini menghasilkan
-        // "lessonVideo is not defined" dan tombol "Mark Complete" kosong. Perilaku benar: tombol aktif tanpa komponen itu
+        // "lessonVideo is not defined" dan tombol "Tandai Selesai" kosong. Perilaku benar: tombol aktif tanpa komponen itu
         // (lihat juga MarkCompleteButtonTest).
         $this->assertStringNotContainsString('lessonVideo(', $html);
-        $this->assertStringContainsString('Mark Complete', $html);
+        $this->assertStringContainsString('Tandai Selesai', $html);
     }
 
     public function test_uploaded_mp4_lesson_still_renders_a_video_tag(): void

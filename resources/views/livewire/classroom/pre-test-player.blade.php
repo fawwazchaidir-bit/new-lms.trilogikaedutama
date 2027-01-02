@@ -239,7 +239,7 @@
 
             <h3 class="text-xl font-bold text-gray-900 mb-2">Siap Mengerjakan Pre-Test?</h3>
             <p class="text-gray-500 mb-1">{{ $soalCount }} soal pilihan ganda</p>
-            <p class="text-sm text-amber-600 mb-6">Pre-Test ini untuk mengukur pemahaman awal Anda sebelum memulai course.
+            <p class="text-sm text-amber-600 mb-6">Pre-Test ini untuk mengukur pemahaman awal Anda sebelum memulai kursus.
             </p>
 
             <div class="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 mb-6 text-left max-w-md mx-auto">

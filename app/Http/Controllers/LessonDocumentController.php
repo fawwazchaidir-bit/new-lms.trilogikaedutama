@@ -67,6 +67,6 @@ class LessonDocumentController extends Controller
             }
         }
 
-        abort(404, 'Document not found.');
+        abort(404, 'Dokumen tidak ditemukan.');
     }
 }

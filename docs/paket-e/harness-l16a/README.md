@@ -40,7 +40,7 @@ node docs/paket-e/harness-l16a/e2e.cjs http://127.0.0.1:8000 --urls /tmp/l16a-ur
 node docs/paket-e/harness-l16a/e2e.cjs http://127.0.0.1:8000 --urls /tmp/l16a-urls.json --out docs/paket-e/bukti-l16a --shots
 ```
 
-`--app <dir>` dibutuhkan untuk pemeriksaan yang mengubah data (mis. menekan Mark Complete): peserta lalu diatur ulang lewat
+`--app <dir>` dibutuhkan untuk pemeriksaan yang mengubah data (mis. menekan Tandai Selesai): peserta lalu diatur ulang lewat
 `seed-l16a.php --reset`, yang harus bisa terhubung ke database yang SAMA dengan server (variabel `DB_*` dan `APP_ENV=local` di lingkungan).
 Tanpa `--app`, pemeriksaan itu dilewati dan dicetak sebagai `LEWAT`.
 
@@ -56,7 +56,7 @@ Keluaran: ringkasan per suite, daftar pemeriksaan yang GAGAL beserta angkanya, `
 | Suite | Ukuran | Pemeriksaan (angka diukur) |
 |---|---|---|
 | `kerangka` | 320x568, 360x640, 390x844 | hanya satu area gulir vertikal (dokumen) dan nol kotak gulir dalam kartu; `html`/`body` overflow visible; nol leluhur tombol selesai yang overflow hidden/auto; dokumen tidak melebihi lebar layar; header 52 px dan tetap di y=0 setelah digulir; `viewport-fit=cover` tanpa `user-scalable`/`maximum-scale`; kembali/Materi/akun >= 44 px; video selebar layar; judul panjang tetap satu baris; wilayah gulir ke samping materi teks dapat difokus dan berlabel (`tabindex=0`, `role=region`); tanpa galat JS baru |
-| `bar` | idem | Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen; bar menempel di dasar layar di awal, tengah, dan akhir gulir; kontrol >= 48 px; urutan tampil Sebelumnya, Mark Complete, Berikutnya; isi terakhir tidak tertutup; tidak ada bar di halaman tes dan tugas akhir; (dengan `--app`) klik Mark Complete lewat Livewire lalu menu tetap sehat, dan sesudah pembaruan Livewire (Mark Complete pada video) iframe dan pembungkusnya simpul yang sama dengan nol mutasi (`wire:ignore`) |
+| `bar` | idem | Tandai Selesai, Materi Sebelumnya, Materi Berikutnya masing-masing tepat satu elemen; bar menempel di dasar layar di awal, tengah, dan akhir gulir; kontrol >= 48 px; urutan tampil Materi Sebelumnya, Tandai Selesai, Materi Berikutnya; isi terakhir tidak tertutup; tidak ada bar di halaman tes dan tugas akhir; (dengan `--app`) klik Tandai Selesai lewat Livewire lalu menu tetap sehat, dan sesudah pembaruan Livewire (Tandai Selesai pada video) iframe dan pembungkusnya simpul yang sama dengan nol mutasi (`wire:ignore`) |
 | `menu` | idem | tertutup = di luar layar dan `inert`; terbuka dari kiri; dialog berlabel (peran pada `<div>` di dalam `<aside>`, `<aside>` tanpa `role`); fokus masuk ke panel; gulir latar terkunci (roda tidak menggeser halaman); pelajaran aktif tepat di tengah daftar; 48 kali Tab tidak keluar panel; Escape (juga saat fokus jatuh ke `BODY` sesudah menyentuh bagian panel yang tidak dapat difokus), sentuhan di latar, dan tombol X menutup dan fokus kembali ke tombol Materi; diperbesar ke 1100 px saat terbuka melepas kunci; isi panel lengkap; semua kontrol di panel >= 44 px |
 | `miring` | 640x360, 568x320 (tepat 16:9), 740x360, 812x375, 844x390 (lebih lebar, seperti HP nyata) | header dan bar tidak sticky; video 16:9, tidak lebih tinggi dari layar, di tengah; pada layar lebih lebar dari 16:9 lebar video mengikuti TINGGI layar; terlihat 100% setelah digulir ke video; `allowfullscreen` tetap |
 | `putar` | 360x640 <-> 640x360 | simpul iframe/video sama, nol mutasi anak pembungkus, nol permintaan Livewire, nol navigasi bingkai setelah empat kali memutar |

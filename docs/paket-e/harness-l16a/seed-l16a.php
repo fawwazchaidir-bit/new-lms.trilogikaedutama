@@ -512,10 +512,10 @@ $lh = fn (Course $c, string $slug) => "/courses/{$c->slug}/learn/$slug";
 $cert3 = Certificate::where('user_id', u('student1@trilogika.id')->id)->where('course_id', $c3->id)->first();
 $halaman = [
     // --- kelas: pelajaran ---
-    'video_yt_terkunci' => ['student2@trilogika.id', $lh($c1, $l1[0]->slug), 'Video YouTube, progres kosong: tombol "Watch to Complete" terkunci; pelajaran lain terkunci urutan'],
-    'video_yt_selesai' => ['student1@trilogika.id', $lh($c1, $l1[0]->slug), 'Video YouTube, sudah selesai ("Completed"), tombol Next aktif'],
+    'video_yt_terkunci' => ['student2@trilogika.id', $lh($c1, $l1[0]->slug), 'Video YouTube, progres kosong: tombol "Tonton sampai Selesai" terkunci; pelajaran lain terkunci urutan'],
+    'video_yt_selesai' => ['student1@trilogika.id', $lh($c1, $l1[0]->slug), 'Video YouTube, sudah selesai ("Selesai"), tombol Materi Berikutnya aktif'],
     'video_mp4' => ['student1@trilogika.id', $lh($c1, $les('l16-video-mp4')), 'Video unggahan (<video controls>)'],
-    'teks_tabel' => ['student3@trilogika.id', $lh($c1, $l1[1]->slug), 'Materi teks (tabel lebar, tautan panjang, kode), tombol "Mark Complete" AKTIF (belum selesai)'],
+    'teks_tabel' => ['student3@trilogika.id', $lh($c1, $l1[1]->slug), 'Materi teks (tabel lebar, tautan panjang, kode), tombol "Tandai Selesai" AKTIF (belum selesai)'],
     'teks_panjang' => ['student1@trilogika.id', $lh($c1, $les('l16-teks-tabel-panjang')), 'Materi teks panjang, tabel 7 kolom'],
     'pdf' => ['student1@trilogika.id', $lh($c1, $les('l16-pdf-30-halaman')), 'PDF 30 halaman'],
     'tugas' => ['student1@trilogika.id', $lh($c1, $les('l16-tugas-praktik')), 'Tugas harian, form unggah (belum mengirim)'],
