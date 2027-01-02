@@ -11,7 +11,7 @@ const ready = () => { const r = document.querySelector('[x-data]'); const d = wi
       await p.goto(`http://127.0.0.1:8765/${ver}.html?pdf=/sample.pdf`);
       await p.waitForFunction(ready, null, { timeout: 15000 });
       if (ver === 'old') { // 4x zoom-in agar ukuran CSS mendekati "pas lebar" versi baru
-        for (let i = 0; i < 4; i++) { await p.click('button[title="Zoom In"]'); await p.waitForTimeout(400); }
+        for (let i = 0; i < 4; i++) { await p.click('button[title="Perbesar"]'); await p.waitForTimeout(400); }
       }
       await p.waitForTimeout(500);
       const m = await p.evaluate(() => { const c = document.querySelector('#pdf-canvas'); return { bitmapW: c.width, bitmapH: c.height, cssW: c.clientWidth, cssH: c.clientHeight, dpr: devicePixelRatio, label: document.querySelector('[x-text*="%"]')?.textContent }; });

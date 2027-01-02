@@ -362,10 +362,10 @@ async function kelompokA(browser) {
         const hb = await dk.page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height));
         check('A6 1440x900 tinggi bilah atas tetap 73 px (tidak bergeser)', hb === 73, hb);
         await dk.ctx.close();
-        // Masuk: "Lupa Password?" dan "Ingat saya" 44 px di HP tanpa menggeser baris.
+        // Masuk: "Lupa Kata Sandi?" dan "Ingat saya" 44 px di HP tanpa menggeser baris.
         const ms = await buka(browser, '/login', { w: 360, h: 640 });
-        const lp = await ms.page.evaluate(() => { const a = [...document.querySelectorAll('a')].find((x) => /Lupa Password/.test(x.innerText)); const l = document.querySelector('label[for=remember_me]'); const ra = a.getBoundingClientRect(), rl = l.getBoundingClientRect(); return { lupa: Math.round(ra.height), ingat: Math.round(rl.height), baris: Math.round(a.parentElement.getBoundingClientRect().height) }; });
-        check('A6 360x640 masuk: "Lupa Password?" dan "Ingat saya" setinggi 44 px, tinggi baris tetap 28 px (20 + pt-2, margin negatif mengimbangi)', lp.lupa >= 44 && lp.ingat >= 44 && lp.baris === 28, JSON.stringify(lp));
+        const lp = await ms.page.evaluate(() => { const a = [...document.querySelectorAll('a')].find((x) => /Lupa Kata Sandi/.test(x.innerText)); const l = document.querySelector('label[for=remember_me]'); const ra = a.getBoundingClientRect(), rl = l.getBoundingClientRect(); return { lupa: Math.round(ra.height), ingat: Math.round(rl.height), baris: Math.round(a.parentElement.getBoundingClientRect().height) }; });
+        check('A6 360x640 masuk: "Lupa Kata Sandi?" dan "Ingat saya" setinggi 44 px, tinggi baris tetap 28 px (20 + pt-2, margin negatif mengimbangi)', lp.lupa >= 44 && lp.ingat >= 44 && lp.baris === 28, JSON.stringify(lp));
         await ms.ctx.close();
     }
 
@@ -374,11 +374,13 @@ async function kelompokA(browser) {
     {
         for (const [nama, url, peran] of [['peserta', '/dashboard', 'student'], ['admin', '/admin/dashboard', 'admin']]) {
             const { ctx, page } = await buka(browser, url, { w: 1440, h: 900, peran });
-            const href = await page.evaluate(() => { const a = [...document.querySelectorAll('header a')].find((x) => x.innerText.trim() === 'About'); return a ? a.getAttribute('href') : null; });
-            check(`A7 navbar ${nama}: About menuju /about (bukan #)`, href === BASE + '/about' || href === '/about', href);
-            await page.click('header a:text-is("About")');
+            // Navbar peserta berlabel "Tentang Kami" sejak paket bahasa peserta; navbar admin tetap "About".
+            const label = peran === 'student' ? 'Tentang Kami' : 'About';
+            const href = await page.evaluate((lb) => { const a = [...document.querySelectorAll('header a')].find((x) => x.innerText.trim() === lb); return a ? a.getAttribute('href') : null; }, label);
+            check(`A7 navbar ${nama}: ${label} menuju /about (bukan #)`, href === BASE + '/about' || href === '/about', href);
+            await page.click(`header a:text-is("${label}")`);
             await page.waitForLoadState('load');
-            check(`A7 navbar ${nama}: mengklik About membuka halaman Tentang`, new URL(page.url()).pathname === '/about', page.url());
+            check(`A7 navbar ${nama}: mengklik ${label} membuka halaman Tentang`, new URL(page.url()).pathname === '/about', page.url());
             await ctx.close();
         }
     }

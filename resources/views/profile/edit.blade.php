@@ -136,7 +136,7 @@
                         
                         <div>
                             <label class="block text-sm font-medium text-slate-blue dark:text-white/70 mb-1">Perusahaan</label>
-                            <input type="text" name="company" value="{{ old('company', $user->company) }}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:text-white" placeholder="PT. Example">
+                            <input type="text" name="company" value="{{ old('company', $user->company) }}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:text-white" placeholder="PT Contoh">
                         </div>
                     </div>
                     
@@ -158,40 +158,40 @@
                 </div>
                 <h3 class="font-bold text-midnight-navy dark:text-white">{{ $user->name }}</h3>
                 <p class="text-slate-blue dark:text-white/60 text-sm">{{ $user->email }}</p>
-                <p class="text-xs text-slate-blue dark:text-white/40 mt-2">Bergabung sejak {{ $user->created_at->format('d M Y') }}</p>
+                <p class="text-xs text-slate-blue dark:text-white/40 mt-2">Bergabung sejak {{ $user->created_at->translatedFormat('d M Y') }}</p>
             </div>
 
             @can('profil.ubah-foto-fasilitator')
                 <livewire:user.foto-profil-fasilitator />
             @endcan
 
-            <!-- Update Password -->
+            <!-- Ubah Kata Sandi -->
             <div id="password" class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm">
-                <h3 class="text-sm font-bold text-midnight-navy dark:text-white mb-4">Ubah Password</h3>
+                <h3 class="text-sm font-bold text-midnight-navy dark:text-white mb-4">Ubah Kata Sandi</h3>
                 
                 <form method="post" action="{{ route('password.update') }}" class="space-y-4">
                     @csrf
                     @method('put')
                     
                     <div>
-                        <label class="block text-sm font-medium text-slate-blue dark:text-white/70 mb-1">Password Lama</label>
+                        <label class="block text-sm font-medium text-slate-blue dark:text-white/70 mb-1">Kata Sandi Lama</label>
                         <input type="password" name="current_password" autocomplete="current-password" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:text-white">
                         @error('current_password', 'updatePassword') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-slate-blue dark:text-white/70 mb-1">Password Baru</label>
+                        <label class="block text-sm font-medium text-slate-blue dark:text-white/70 mb-1">Kata Sandi Baru</label>
                         <input type="password" name="password" autocomplete="new-password" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:text-white">
                         @error('password', 'updatePassword') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-slate-blue dark:text-white/70 mb-1">Konfirmasi Password</label>
+                        <label class="block text-sm font-medium text-slate-blue dark:text-white/70 mb-1">Konfirmasi Kata Sandi</label>
                         <input type="password" name="password_confirmation" autocomplete="new-password" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:text-white">
                     </div>
                     
                     <button type="submit" class="w-full bg-gray-100 text-gray-800 py-2 px-4 max-md:min-h-touch rounded-lg font-medium hover:bg-gray-200 transition">
-                        Ubah Password
+                        Ubah Kata Sandi
                     </button>
                 </form>
             </div>

@@ -121,7 +121,7 @@
                         </div>
                         <div class="p-6">
                             <span
-                                class="text-sm text-primary font-medium">{{ $course->category->name ?? 'Uncategorized' }}</span>
+                                class="text-sm text-primary font-medium">{{ $course->category->name ?? 'Tanpa Kategori' }}</span>
                             <h3 class="text-lg font-bold text-midnight-navy dark:text-white mt-2 mb-3">{{ $course->title }}
                             </h3>
                             <p class="text-slate-blue dark:text-white/60 text-sm mb-4 line-clamp-2">

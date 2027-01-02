@@ -212,7 +212,7 @@ class TeksMasaAksesPenjagaTest extends TestCase
             // Menawarkan perpanjangan DAN memeriksa syarat (lihat masing-masing berkas).
             'resources/views/components/program/buy-button.blade.php' => [2, 'Perpanjang Akses dan Beli: kasus tidak dapat diperpanjang masuk cabang contactAdmin (tanpa tautan checkout)'],
             'resources/views/livewire/user/dashboard.blade.php' => [2, 'Perpanjang akses: dijaga AccessRenewal::offer (OFFER_ADMIN tidak menampilkan tombol)'],
-            'resources/views/livewire/classroom/show.blade.php' => [2, 'sidebar: dijaga renewableInLms; blok "Beli Full Course" dijaga renewableInLms untuk peserta habis'],
+            'resources/views/livewire/classroom/show.blade.php' => [2, 'sidebar: dijaga renewableInLms; blok "Beli Kursus" dijaga renewableInLms untuk peserta habis'],
             'app/Notifications/ExpiringAccessReminderNotification.php' => [1, 'email pengingat: renewUrl hanya bila renewableInLms'],
             // Bukan tawaran perpanjangan: tamu, transaksi yang sedang berjalan; CheckoutController::show mengalihkan peserta berbatas yang tidak dapat diperpanjang.
             'app/Http/Controllers/GuestCheckoutController.php' => [6, 'alur tamu (belum punya enrollment)'],

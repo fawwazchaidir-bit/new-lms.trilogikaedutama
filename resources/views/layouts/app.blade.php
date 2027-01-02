@@ -139,12 +139,11 @@
                             x-transition:leave-start="scale-100 opacity-100" x-transition:leave-end="scale-95 opacity-0"
                             class="absolute right-0 z-20 w-48 py-2 mt-2 bg-white rounded-md shadow-xl">
                             <a href="{{ route('profile.edit') }}"
-                                class="block px-4 py-2 text-sm text-gray-700 hover:bg-indigo-600 hover:text-white">Profile</a>
+                                class="block px-4 py-2 text-sm text-gray-700 hover:bg-indigo-600 hover:text-white">Ubah Profil</a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit"
-                                    class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-indigo-600 hover:text-white">Log
-                                    out</button>
+                                    class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-indigo-600 hover:text-white">Keluar</button>
                             </form>
                         </div>
                     </div>

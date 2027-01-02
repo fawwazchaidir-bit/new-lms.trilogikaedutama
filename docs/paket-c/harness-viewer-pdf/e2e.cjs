@@ -33,7 +33,7 @@ const nonBlank = () => { const c = document.querySelector('#pdf-canvas'); const 
       await p.waitForTimeout(200); const box = await p.locator('#pdf-canvas').boundingBox();
       await p.screenshot({ path: `e2e-${LABEL}-dpr2.png`, clip: { x: box.x + (50 / 595) * box.width - 8, y: Math.max(0, box.y + (445 / 842) * box.height - 14), width: 360, height: 40 } });
       const before = await p.evaluate(nonBlank);
-      // Livewire me-render ulang komponen (mis. setelah aksi seperti "Mark Complete")
+      // Livewire me-render ulang komponen (mis. setelah aksi seperti "Tandai Selesai")
       await p.evaluate(() => Livewire.all()[0].$wire.$refresh()); await p.waitForTimeout(1500);
       const after = await p.evaluate(() => { const c = document.querySelector('#pdf-canvas'); return { w: c.width, h: c.height, styleW: c.style.width }; });
       const blank = await p.evaluate(nonBlank);

@@ -104,8 +104,8 @@
                         <div class="bg-indigo-600 h-1.5 rounded-full transition-all duration-500"
                             style="width: {{ $percent }}%"></div>
                     </div>
-                    <p class="text-xs text-gray-500 mt-2">{{ $completedLessons }} of {{ $totalLessons }} lessons
-                        completed ({{ round($percent) }}%)</p>
+                    <p class="text-xs text-gray-500 mt-2">{{ $completedLessons }} dari {{ $totalLessons }} materi
+                        selesai ({{ round($percent) }}%)</p>
                 </div>
 
                 <div x-ref="daftarMateri" class="flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
@@ -223,7 +223,7 @@
                                                                         stroke-width="2"
                                                                         d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
                                                                     </path>
-                                                                </svg> {{ floor($lesson->duration / 60) }} min</span>
+                                                                </svg> {{ floor($lesson->duration / 60) }} menit</span>
                                                         @elseif($lesson->type === 'document')
                                                             <span class="flex items-center"><svg class="w-3 h-3 mr-1" fill="none"
                                                                     stroke="currentColor" viewBox="0 0 24 24">
@@ -419,7 +419,7 @@
                                     @endif
                                 </div>
                                 <div class="flex-1">
-                                    <p>Final Assignment</p>
+                                    <p>Tugas Akhir</p>
                                     <p class="text-xs text-gray-400 mt-0.5">
                                         @if($userSubmission)
                                             @if($userSubmission->status === 'graded')
@@ -561,7 +561,7 @@
                 </div>
                 <div>
                     <p class="font-semibold text-amber-800 text-sm">Mode Preview</p>
-                    <p class="text-xs text-amber-600">Anda melihat lesson ini sebagai admin/instruktur. Progress tidak
+                    <p class="text-xs text-amber-600">Anda melihat materi ini sebagai admin/instruktur. Progres tidak
                         akan dicatat.</p>
                 </div>
             </div>
@@ -619,7 +619,7 @@
                                     <video controls class="w-full h-full object-contain">
                                         <source src="{{ \Illuminate\Support\Facades\Storage::url($activeLesson->content) }}"
                                             type="video/mp4">
-                                        Your browser does not support the video tag.
+                                        Peramban Anda tidak mendukung pemutar video.
                                     </video>
                                 @else
                                     <div class="flex items-center justify-center h-full p-6 text-center text-white text-sm">
@@ -685,12 +685,12 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M15 19l-7-7 7-7"></path>
                                             </svg>
-                                            <span class="max-sm:sr-only">Previous</span>
+                                            <span class="max-sm:sr-only">Sebelumnya</span>
                                         </button>
 
                                         <div class="flex items-center gap-1 sm:gap-4 flex-1 justify-center min-w-0">
                                             <span class="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
-                                                <span class="hidden sm:inline">Page</span> <span x-text="currentPage"></span>
+                                                <span class="hidden sm:inline">Halaman</span> <span x-text="currentPage"></span>
                                                 / <span x-text="totalPages"></span>
                                             </span>
                                             <div class="flex max-lg:items-center gap-1 sm:gap-2">
@@ -698,7 +698,7 @@
                                                 <button @click="toggleHandTool()"
                                                     class="p-1.5 sm:p-2 rounded-lg transition-colors border [@media(pointer:coarse)]:hidden"
                                                     :class="isHandToolActive ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'hover:bg-gray-100 border-transparent text-gray-600'"
-                                                    title="Hand Tool (Pan)">
+                                                    title="Alat Geser">
                                                     <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
                                                         viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -709,7 +709,7 @@
                                                 <div class="w-px h-6 bg-gray-300 mx-1 [@media(pointer:coarse)]:hidden"></div>
                                                 <button @click="zoomOut()" :disabled="!canZoomOut"
                                                     class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-lg:flex max-lg:min-h-[44px] max-lg:min-w-[44px] max-lg:items-center max-lg:justify-center max-sm:min-w-[36px]"
-                                                    title="Zoom Out">
+                                                    title="Perkecil">
                                                     <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
                                                         stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -721,7 +721,7 @@
                                                     x-text="Math.round(zoom * 100) + '%'"></span>
                                                 <button @click="zoomIn()" :disabled="!canZoomIn"
                                                     class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed max-lg:flex max-lg:min-h-[44px] max-lg:min-w-[44px] max-lg:items-center max-lg:justify-center max-sm:min-w-[36px]"
-                                                    title="Zoom In">
+                                                    title="Perbesar">
                                                     <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none"
                                                         stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -742,7 +742,7 @@
 
                                         <button @click="nextPage()" :disabled="currentPage >= totalPages" aria-label="Halaman berikutnya"
                                             class="px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 max-lg:min-h-[44px] max-sm:min-w-[44px] max-sm:px-0">
-                                            <span class="max-sm:sr-only">Next</span>
+                                            <span class="max-sm:sr-only">Berikutnya</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 5l7 7-7 7"></path>
@@ -768,7 +768,7 @@
                                                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
                                                 </path>
                                             </svg>
-                                            <p class="text-gray-600">Loading PDF...</p>
+                                            <p class="text-gray-600">Memuat PDF...</p>
                                         </div>
                                     </div>
                                 </div>
@@ -866,7 +866,7 @@
                                                     </div>
                                                     <div class="flex-1 min-w-0">
                                                         <p class="font-semibold text-gray-900 dark:text-white truncate">{{ $studentSubmission->file_name }}</p>
-                                                        <p class="text-xs text-gray-400 mt-0.5">{{ $studentSubmission->file_size_formatted }} • Dikirim pada {{ $studentSubmission->created_at->format('d M Y H:i') }}</p>
+                                                        <p class="text-xs text-gray-400 mt-0.5">{{ $studentSubmission->file_size_formatted }} • Dikirim pada {{ $studentSubmission->created_at->translatedFormat('d M Y H:i') }}</p>
                                                     </div>
                                                     <div class="flex-shrink-0">
                                                         <button wire:click="downloadSubmission" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline max-lg:inline-flex max-lg:min-h-[44px] max-lg:items-center max-lg:px-2">Unduh Berkas</button>
@@ -1020,7 +1020,7 @@
                              yang disembunyikan di bawah lg). Dari lg ke atas blok ini tidak ada; blok di kaki tampil seperti semula. --}}
                         <div class="lg:hidden" data-judul-pelajaran>
                             <p class="text-base font-bold text-gray-900 dark:text-white">{{ $activeLesson->title }}</p>
-                            <p class="mt-1 text-sm text-gray-500">Module: {{ $activeLesson->module->title }}</p>
+                            <p class="mt-1 text-sm text-gray-500">Modul: {{ $activeLesson->module->title }}</p>
                         </div>
 
                         <!-- Lesson Footer -->
@@ -1033,7 +1033,7 @@
                                     <h1 class="text-base font-bold text-gray-900 dark:text-white">
                                         {{ $activeLesson->title }}
                                     </h1>
-                                    <p class="text-gray-500 mt-1">Module: {{ $activeLesson->module->title }}</p>
+                                    <p class="text-gray-500 mt-1">Modul: {{ $activeLesson->module->title }}</p>
                                 </div>
 
                                 <div class="flex-shrink-0 max-lg:contents">
@@ -1112,14 +1112,14 @@
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                                 d="M5 13l4 4L19 7"></path>
                                                         </svg>
-                                                        Completed
+                                                        Selesai
                                                     @else
                                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                         </svg>
                                                         {{-- Teks awal dari server = keadaan awal komponen; x-text menimpanya setelah Alpine siap (tidak ada label kosong). --}}
-                                                        <span x-text="canComplete ? 'Mark Complete' : 'Watch to Complete'">{{ !empty($videoId) ? 'Watch to Complete' : 'Mark Complete' }}</span>
+                                                        <span x-text="canComplete ? 'Tandai Selesai' : 'Tonton sampai Selesai'">{{ !empty($videoId) ? 'Tonton sampai Selesai' : 'Tandai Selesai' }}</span>
                                                     @endif
                                                 </button>
                                             </div>
@@ -1140,7 +1140,7 @@
                                                     d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z">
                                                 </path>
                                             </svg>
-                                            Beli Full Course
+                                            Beli Kursus
                                         </a>
                                     @endif
                                 </div>
@@ -1157,7 +1157,7 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M15 19l-7-7 7-7"></path>
                                         </svg>
-                                        <span class="max-sm:sr-only">Previous Lesson</span>
+                                        <span class="max-sm:sr-only">Materi Sebelumnya</span>
                                     </a>
                                 @else
                                     <div class="max-lg:hidden"></div> {{-- Spacer --}}
@@ -1169,7 +1169,7 @@
                                         {{-- Only show active link if current lesson is completed or admin preview --}}
                                         <a href="{{ route('classroom.show', [$course->slug, $nextLesson->slug]) }}"
                                             class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors shadow-lg shadow-indigo-500/30 max-lg:order-3 max-lg:min-h-[48px] max-sm:w-12 max-sm:justify-center max-sm:px-0">
-                                            <span class="max-sm:sr-only">Next Lesson</span>
+                                            <span class="max-sm:sr-only">Materi Berikutnya</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 5l7 7-7 7"></path>
@@ -1178,7 +1178,7 @@
                                     @else
                                         <button disabled
                                             class="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-400 bg-gray-100 border border-gray-200 rounded-lg cursor-not-allowed dark:bg-gray-800 dark:text-gray-500 dark:border-gray-700 max-lg:order-3 max-lg:min-h-[48px] max-sm:w-12 max-sm:justify-center max-sm:px-0">
-                                            <span class="max-sm:sr-only">Next Lesson</span>
+                                            <span class="max-sm:sr-only">Materi Berikutnya</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M9 5l7 7-7 7"></path>
@@ -1217,7 +1217,7 @@
                                 d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
                             </path>
                         </svg>
-                        <h3 class="text-lg font-medium">Select a lesson to start learning</h3>
+                        <h3 class="text-lg font-medium">Pilih materi untuk mulai belajar</h3>
                     </div>
                 </div>
             @endif
@@ -1315,7 +1315,7 @@
                                         {{ $recCourse->title }}
                                     </p>
                                     <p class="text-sm text-gray-500 dark:text-gray-400">
-                                        {{ $recCourse->category?->name ?? 'Uncategorized' }}
+                                        {{ $recCourse->category?->name ?? 'Tanpa Kategori' }}
                                     </p>
                                 </div>
                                 <svg class="w-5 h-5 text-gray-400 group-hover:text-indigo-600 transition-colors" fill="none"

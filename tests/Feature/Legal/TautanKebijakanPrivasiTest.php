@@ -171,7 +171,9 @@ class TautanKebijakanPrivasiTest extends TestCase
         $html = $this->get('/register')->assertOk()->getContent();
 
         $this->assertBarisPersetujuanBenar($html);
-        $this->assertGreaterThan(strpos($html, '>Daftar</button>') ?: strpos($html, 'Daftar'), strpos($html, 'data-privacy-consent'));
+        // Posisi tombol dicari lewat regex (isi tombol diapit spasi dan baris baru); kata "Daftar" polos kini juga ada di <title>.
+        $this->assertSame(1, preg_match('/<button\b[^>]*>\s*Daftar\s*<\/button>/s', $html, $tombol, PREG_OFFSET_CAPTURE), 'Tombol Daftar tidak ditemukan.');
+        $this->assertGreaterThan($tombol[0][1], strpos($html, 'data-privacy-consent'));
         // Tanpa centang atau isian persetujuan kebijakan yang baru (himpunan isian Daftar lainnya tidak dikunci).
         $this->assertTanpaIsianPersetujuan($html);
     }

@@ -141,11 +141,11 @@ class Show extends Component
         // Check if viewing final assignment page
         if ($lesson === 'final-assignment') {
             if (!$this->isEnrolled) {
-                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses tugas akhir.');
+                return $this->denyAccess('Anda harus bergabung ke kursus ini untuk mengakses tugas akhir.');
             }
 
             if (!$this->course->submission_enabled) {
-                session()->flash('error', 'Tugas akhir belum diaktifkan untuk course ini.');
+                session()->flash('error', 'Tugas akhir belum diaktifkan untuk kursus ini.');
                 return redirect()->route('classroom.show', $this->course->slug);
             }
 
@@ -165,12 +165,12 @@ class Show extends Component
         // Check if viewing Post-Test page
         if ($lesson === 'post-test') {
             if (!$this->isEnrolled) {
-                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses Post-Test.');
+                return $this->denyAccess('Anda harus bergabung ke kursus ini untuk mengakses Post-Test.');
             }
 
             $this->postTest = $this->course->postTest;
             if (!$this->postTest || !$this->postTest->is_active) {
-                session()->flash('error', 'Post-Test belum tersedia untuk course ini.');
+                session()->flash('error', 'Post-Test belum tersedia untuk kursus ini.');
                 return redirect()->route('classroom.show', $this->course->slug);
             }
 
@@ -205,12 +205,12 @@ class Show extends Component
         // Check if viewing Pre-Test page
         if ($lesson === 'pre-test') {
             if (!$this->isEnrolled) {
-                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses Pre-Test.');
+                return $this->denyAccess('Anda harus bergabung ke kursus ini untuk mengakses Pre-Test.');
             }
 
             $this->preTest = $this->course->preTest;
             if (!$this->preTest || !$this->preTest->is_active) {
-                session()->flash('error', 'Pre-Test belum tersedia untuk course ini.');
+                session()->flash('error', 'Pre-Test belum tersedia untuk kursus ini.');
                 return redirect()->route('classroom.show', $this->course->slug);
             }
 
@@ -298,7 +298,7 @@ class Show extends Component
         if (!$this->isEnrolled) {
             // If strictly not enrolled, check if active lesson allows preview
             if ($this->activeLesson && !$this->activeLesson->is_preview) {
-                return $this->denyAccess('Anda harus bergabung ke course ini untuk mengakses materi ini.');
+                return $this->denyAccess('Anda harus bergabung ke kursus ini untuk mengakses materi ini.');
             }
             // If it is a preview, allow access but maybe show a banner?
         }
@@ -549,7 +549,7 @@ class Show extends Component
 
         // Admin/Instructor preview mode — don't track progress
         if ($this->isPreviewMode) {
-            session()->flash('info', 'Mode preview: progress tidak dicatat.');
+            session()->flash('info', 'Mode preview: progres tidak dicatat.');
             return;
         }
 

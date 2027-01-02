@@ -16,29 +16,29 @@ async function open(b, { dpr = 2, w = 1300, h = 900, pdf = '/sample.pdf' } = {})
 
   // T2: klik zoom cepat
   { const { ctx, p } = await open(b); await p.waitForFunction(ready);
-    await p.evaluate(() => { const zi = document.querySelector('button[title="Zoom In"]'), zo = document.querySelector('button[title="Zoom Out"]'); for (let i = 0; i < 5; i++) zi.click(); for (let i = 0; i < 6; i++) zo.click(); for (let i = 0; i < 6; i++) zi.click(); });
+    await p.evaluate(() => { const zi = document.querySelector('button[title="Perbesar"]'), zo = document.querySelector('button[title="Perkecil"]'); for (let i = 0; i < 5; i++) zi.click(); for (let i = 0; i < 6; i++) zo.click(); for (let i = 0; i < 6; i++) zi.click(); });
     await p.waitForFunction(ready, null, { timeout: 15000 }); await p.waitForTimeout(500);
     const s = await p.evaluate(state);
     const expectCss = (s.containerW - 32) * s.zoom;
     check('T2 klik zoom cepat: tanpa error konsol', p.errs.length === 0, p.errs.join(' | '));
     check('T2 zoom akhir 300% & ukuran sesuai', s.label === '300%' && Math.abs(s.cssW - expectCss) <= 2, JSON.stringify(s));
-    check('T2 tombol zoom-in nonaktif di 300%', await p.evaluate(() => document.querySelector('button[title="Zoom In"]').disabled));
-    for (let i = 0; i < 5; i++) await p.click('button[title="Zoom Out"]'); await p.waitForTimeout(600);
+    check('T2 tombol zoom-in nonaktif di 300%', await p.evaluate(() => document.querySelector('button[title="Perbesar"]').disabled));
+    for (let i = 0; i < 5; i++) await p.click('button[title="Perkecil"]'); await p.waitForTimeout(600);
     const s2 = await p.evaluate(state);
-    check('T2 zoom-out ke 75% & tombol nonaktif', s2.label === '75%' && await p.evaluate(() => document.querySelector('button[title="Zoom Out"]').disabled), s2.label);
+    check('T2 zoom-out ke 75% & tombol nonaktif', s2.label === '75%' && await p.evaluate(() => document.querySelector('button[title="Perkecil"]').disabled), s2.label);
     await ctx.close(); }
 
   // T3: pindah halaman cepat pada 60 halaman
   { const { ctx, p } = await open(b, { pdf: '/multi.pdf' }); await p.waitForFunction(ready);
     const heap0 = await p.evaluate(() => performance.memory?.usedJSHeapSize || 0);
-    await p.evaluate(() => { const n = [...document.querySelectorAll('button')].find(x => x.textContent.includes('Next')); for (let i = 0; i < 30; i++) n.click(); });
+    await p.evaluate(() => { const n = [...document.querySelectorAll('button')].find(x => x.textContent.includes('Berikutnya')); for (let i = 0; i < 30; i++) n.click(); });
     await p.waitForFunction(ready, null, { timeout: 20000 }); await p.waitForTimeout(500);
     const s = await p.evaluate(state);
-    check('T3 klik Next 30x cepat: halaman akhir 31, tanpa error', s.page === 31 && p.errs.length === 0, `page=${s.page} errs=${p.errs.join('|')}`);
-    for (let i = 0; i < 59; i++) { await p.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent.includes('Next')).click()); if (i % 10 === 0) await p.waitForTimeout(50); }
+    check('T3 klik Berikutnya 30x cepat: halaman akhir 31, tanpa error', s.page === 31 && p.errs.length === 0, `page=${s.page} errs=${p.errs.join('|')}`);
+    for (let i = 0; i < 59; i++) { await p.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent.includes('Berikutnya')).click()); if (i % 10 === 0) await p.waitForTimeout(50); }
     await p.waitForFunction(ready, null, { timeout: 30000 }); await p.waitForTimeout(500);
     const s3 = await p.evaluate(state); const heap1 = await p.evaluate(() => performance.memory?.usedJSHeapSize || 0);
-    check('T3 sampai halaman 60 (tombol Next nonaktif)', s3.page === 60, `page=${s3.page}`);
+    check('T3 sampai halaman 60 (tombol Berikutnya nonaktif)', s3.page === 60, `page=${s3.page}`);
     check('T3 heap JS wajar setelah 60 halaman', heap1 < 200 * 1024 * 1024, `${(heap0 / 1048576).toFixed(0)} MB -> ${(heap1 / 1048576).toFixed(0)} MB`);
     await ctx.close(); }
 
@@ -60,7 +60,7 @@ async function open(b, { dpr = 2, w = 1300, h = 900, pdf = '/sample.pdf' } = {})
   { const { ctx, p } = await open(b, { pdf: '/tidak-ada.pdf' });
     await p.waitForFunction(() => { const d = document.querySelector('[x-data]')._x_dataStack?.[0]; return d && d.error; }, null, { timeout: 15000 }); await p.waitForTimeout(300);
     const txt = await p.evaluate(() => [...document.querySelectorAll('[role=alert]')].map(e => e.offsetParent !== null ? e.textContent.trim() : '').join(''));
-    const loadingVisible = await p.evaluate(() => [...document.querySelectorAll('[x-show]')].some(e => e.textContent.includes('Loading PDF') && e.offsetParent !== null));
+    const loadingVisible = await p.evaluate(() => [...document.querySelectorAll('[x-show]')].some(e => e.textContent.includes('Memuat PDF') && e.offsetParent !== null));
     check('T5 galat: pesan Indonesia inline, tanpa alert, spinner hilang', txt.includes('Dokumen tidak dapat dimuat') && p.dialogs === 0 && !loadingVisible, `pesan="${txt}" dialogs=${p.dialogs} spinner=${loadingVisible}`);
     await ctx.close(); }
 

@@ -11,7 +11,7 @@ Semua PDF dibuat sintetis oleh `mkpdf.py` (jangan memakai materi asli/berbayar).
 | `build_harness.py` | mengambil blok viewer (markup + JS) **langsung dari** `show.blade.php` dan memasangnya di halaman uji dengan CSS build yang sama; dipakai untuk versi lama (`git show <commit>:...`) dan baru |
 | `rangeserver.py` | server statis kecil yang mendukung `Range` dan mencatat permintaan PDF (port 8765) |
 | `t1.cjs` | ketajaman lama vs baru pada DPR 1/2/3 + tangkapan layar |
-| `t2.cjs` | klik zoom cepat, klik Next 30x cepat (60 halaman), ubah ukuran/rotasi, galat muat, listener keydown, Range |
+| `t2.cjs` | klik zoom cepat, klik Berikutnya 30x cepat (60 halaman), ubah ukuran/rotasi, galat muat, listener keydown, Range |
 | `seed.php` | data uji lokal untuk uji end-to-end (siswa + kursus + 3 lesson dokumen) |
 | `e2e.cjs` | uji end-to-end di aplikasi sungguhan: login, halaman kelas asli, Livewire `$refresh`, header endpoint PDF, PDF besar lewat Laravel |
 

@@ -62,7 +62,7 @@
         @endif
         <div class="flex items-center gap-4 mt-2 text-sm text-gray-500">
             <span>{{ $soalCount }} Soal</span>
-            <span>Passing: {{ $postTest->passing_score }}%</span>
+            <span>Nilai min: {{ $postTest->passing_score }}%</span>
             @if($postTest->duration_minutes)
                 <span>Durasi: {{ $postTest->duration_minutes }} menit</span>
             @endif
@@ -192,7 +192,7 @@
                     @if($gain > 20)
                         🎉 Peningkatan yang luar biasa! Anda telah banyak belajar.
                     @elseif($gain > 0)
-                        📈 Bagus! Pemahaman Anda meningkat setelah mengikuti course ini.
+                        📈 Bagus! Pemahaman Anda meningkat setelah mengikuti kursus ini.
                     @elseif($gain == 0)
                         ➡️ Skor Anda tetap sama. Coba review materi yang belum dikuasai.
                     @else

@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login - {{ config('app.name', 'Trilogika Edutama') }}</title>
+    <title>Masuk - {{ config('app.name', 'Trilogika Edutama') }}</title>
     @include('layouts.partials.identitas')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -46,15 +46,15 @@
                         @error('email') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
-                    <!-- Password -->
+                    <!-- Kata Sandi -->
                     <div>
-                        <input id="password" type="password" name="password" placeholder="Password" required
+                        <input id="password" type="password" name="password" placeholder="Kata Sandi" required
                             autocomplete="current-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
-                    <!-- Remember Me & Forgot Password -->
+                    <!-- Ingat Saya & Lupa Kata Sandi -->
                     <div class="flex items-center justify-between pt-2">
                         <label for="remember_me" class="inline-flex items-center cursor-pointer max-md:-my-3 max-md:py-3">
                             <input id="remember_me" type="checkbox" name="remember"
@@ -65,7 +65,7 @@
                         @if (Route::has('password.request'))
                             <a class="text-sm font-semibold text-[#800020] hover:underline max-md:-my-3 max-md:py-3"
                                 href="{{ route('password.request') }}">
-                                Lupa Password?
+                                Lupa Kata Sandi?
                             </a>
                         @endif
                     </div>
@@ -124,7 +124,7 @@
                     <source media="(min-width: 1024px)" type="image/webp" sizes="max(50vw, 100vh)"
                         srcset="{{ asset('img/symposium/images/hero/hero3-640.webp') }} 640w, {{ asset('img/symposium/images/hero/hero3-960.webp') }} 960w, {{ asset('img/symposium/images/hero/hero3-1024.webp') }} 1024w">
                     <source media="(min-width: 1024px)" srcset="{{ asset('img/symposium/images/hero/hero3.jpeg') }}">
-                    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Background" width="1024" height="1024"
+                    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="1024" height="1024"
                         decoding="async" fetchpriority="high" class="w-full h-full object-cover object-center filter brightness-[0.95]">
                 </picture>
                 <!-- Optional highlight overlay -->

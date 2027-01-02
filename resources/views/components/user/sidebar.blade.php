@@ -33,7 +33,7 @@
             @endif
         </div>
         <h3 class="text-gray-900 font-bold text-center text-sm leading-tight">{{ Auth::user()->name }}</h3>
-        <p class="text-gray-500 text-xs mt-1 capitalize">Student</p>
+        <p class="text-gray-500 text-xs mt-1 capitalize">Peserta</p>
     </div>
 
     <!-- Navigation -->
@@ -41,7 +41,7 @@
         <h4 class="text-xs text-gray-900 mb-4 px-4 uppercase tracking-wider">Menu</h4>
         <nav class="space-y-2">
 
-            <!-- Dashboard -->
+            <!-- Dasbor -->
             <a href="{{ route('dashboard') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('dashboard') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('dashboard') ? 'text-white' : 'text-gray-500' }}" fill="none"
@@ -49,10 +49,10 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                 </svg>
-                <span class="mx-8 text-sm">Dashboard</span>
+                <span class="mx-8 text-sm">Dasbor</span>
             </a>
 
-            <!-- Browse Courses -->
+            <!-- Semua Kelas -->
             <a href="{{ route('courses.index') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('courses.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('courses.*') ? 'text-white' : 'text-gray-500' }}" fill="none"
@@ -60,10 +60,10 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                 </svg>
-                <span class="mx-8 text-sm">All Courses</span>
+                <span class="mx-8 text-sm">Semua Kelas</span>
             </a>
 
-            <!-- Profile Settings -->
+            <!-- Pengaturan Profil -->
             <a href="{{ route('profile.edit') }}"
                 class="flex space-x-4 px-4 py-4 rounded-lg transition-colors duration-200 {{ request()->routeIs('profile.*') ? 'bg-secondary text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 {{ request()->routeIs('profile.*') ? 'text-white' : 'text-gray-500' }}" fill="none"
@@ -73,10 +73,10 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
-                <span class="mx-8 text-sm">Settings</span>
+                <span class="mx-8 text-sm">Pengaturan</span>
             </a>
 
-            <!-- Logout -->
+            <!-- Keluar -->
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit"
@@ -86,7 +86,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                     </svg>
-                    <span class="mx-8 text-sm">Log Out</span>
+                    <span class="mx-8 text-sm">Keluar</span>
                 </button>
             </form>
 

@@ -1,7 +1,7 @@
 <footer class="bg-secondary text-white pt-8 pb-8 relative">
     <div class="container mx-auto px-7 max-w-[75rem]">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-            <!-- 1. Brand & Follow Us -->
+            <!-- 1. Brand & Ikuti Kami -->
             <div class="space-y-8">
                 <!-- Brand -->
                 <div>
@@ -16,9 +16,9 @@
                     </p>
                 </div>
 
-                <!-- Follow Us -->
+                <!-- Ikuti Kami -->
                 <div>
-                    <h4 class="font-bold text-lg mb-4">Follow Us</h4>
+                    <h4 class="font-bold text-lg mb-4">Ikuti Kami</h4>
                     <div class="flex space-x-3">
                         <!-- Facebook -->
                         <a href="https://www.facebook.com/trilogikaedutama?locale=id_ID" target="_blank" rel="noopener" aria-label="Facebook Trilogika Edutama"
@@ -61,9 +61,9 @@
                 </div>
             </div>
 
-            <!-- 2. Tentang Kami -->
+            <!-- 2. Informasi -->
             <div>
-                <h4 class="font-bold text-lg mb-6">About Us</h4>
+                <h4 class="font-bold text-lg mb-6">Informasi</h4>
                 <ul class="space-y-4">
                     <li><a href="{{ route('about') }}" class="text-white/70 hover:text-white transition text-sm">Tentang
                             Kami</a></li>
@@ -76,18 +76,18 @@
                 </ul>
             </div>
 
-            <!-- 3. Learning -->
+            <!-- 3. Pembelajaran -->
             <div>
-                <h4 class="font-bold text-lg mb-6">Learning</h4>
+                <h4 class="font-bold text-lg mb-6">Pembelajaran</h4>
                 <ul class="space-y-4">
-                    <li><a href="#" class="text-white/70 hover:text-white transition text-sm">Training</a></li>
+                    <li><a href="#" class="text-white/70 hover:text-white transition text-sm">Pelatihan</a></li>
                     <li><a href="#" class="text-white/70 hover:text-white transition text-sm">Webinar</a></li>
                 </ul>
             </div>
 
-            <!-- 4. Get In Touch -->
+            <!-- 4. Hubungi Kami -->
             <div>
-                <h4 class="font-bold text-lg mb-6">Get In Touch</h4>
+                <h4 class="font-bold text-lg mb-6">Hubungi Kami</h4>
                 <ul class="space-y-6">
                     <!-- Address -->
                     <li class="flex items-start gap-3">
@@ -136,8 +136,8 @@
                                 d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                         <div class="text-white/70 text-sm">
-                            <p>Monday - Friday</p>
-                            <p>08 am - 05 pm</p>
+                            <p>Senin - Jumat</p>
+                            <p>08.00 - 17.00</p>
                         </div>
                     </li>
                 </ul>
@@ -145,7 +145,7 @@
         </div>
 
         <div class="border-t border-white/10 pt-8 mt-8 text-center relative">
-            <p class="text-white/60 text-sm">&copy; {{ date('Y') }}. TRILOGIKA EDUTAMA All rights reserved.</p>
+            <p class="text-white/60 text-sm">&copy; {{ date('Y') }}. TRILOGIKA EDUTAMA. Hak cipta dilindungi.</p>
 
             <!-- Back to Top Button: Bottom Right inside footer -->
             <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" aria-label="Kembali ke atas"

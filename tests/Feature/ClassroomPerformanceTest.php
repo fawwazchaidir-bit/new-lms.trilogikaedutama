@@ -130,7 +130,7 @@ class ClassroomPerformanceTest extends TestCase
 
         // Teks di Blade terpotong baris; samakan spasi sebelum dicocokkan.
         $html = preg_replace('/\s+/', ' ', $this->open($student, $course, $expected[6])->html());
-        $this->assertStringContainsString('6 of 12 lessons completed (50%)', $html);
+        $this->assertStringContainsString('6 dari 12 materi selesai (50%)', $html);
     }
 
     public function test_sequential_lock_still_sends_a_student_back_to_the_first_unfinished_lesson(): void

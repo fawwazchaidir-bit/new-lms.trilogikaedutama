@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Register - {{ config('app.name', 'Trilogika Edutama') }}</title>
+    <title>Daftar - {{ config('app.name', 'Trilogika Edutama') }}</title>
     @include('layouts.partials.identitas')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -51,17 +51,17 @@
                         @error('email') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
-                    <!-- Password -->
+                    <!-- Kata Sandi -->
                     <div>
-                        <input id="password" type="password" name="password" placeholder="Password" required autocomplete="new-password"
+                        <input id="password" type="password" name="password" placeholder="Kata Sandi" required autocomplete="new-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
-                    <!-- Confirm Password -->
+                    <!-- Konfirmasi Kata Sandi -->
                     <div>
                         <input id="password_confirmation" type="password" name="password_confirmation"
-                            placeholder="Konfirmasi Password" required autocomplete="new-password"
+                            placeholder="Konfirmasi Kata Sandi" required autocomplete="new-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password_confirmation') <span class="text-red-500 text-xs mt-1">{{ $message }}</span>
                         @enderror
@@ -128,7 +128,7 @@
                     <source media="(min-width: 1024px)" type="image/webp" sizes="max(50vw, 100vh)"
                         srcset="{{ asset('img/symposium/images/hero/hero22-640.webp') }} 640w, {{ asset('img/symposium/images/hero/hero22-960.webp') }} 960w, {{ asset('img/symposium/images/hero/hero22-1440.webp') }} 1440w">
                     <source media="(min-width: 1024px)" srcset="{{ asset('img/symposium/images/hero/hero22.png') }}">
-                    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Background" width="2048" height="2048"
+                    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="2048" height="2048"
                         decoding="async" fetchpriority="high" class="w-full h-full object-cover object-center filter brightness-[0.95]">
                 </picture>
                 <!-- Optional highlight overlay -->

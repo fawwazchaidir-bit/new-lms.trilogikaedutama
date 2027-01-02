@@ -18,7 +18,7 @@ class TautanAboutNavbarTest extends TestCase
     use BuildsLmsFixtures;
     use RefreshDatabase;
 
-    private function tautanAbout(string $html): array
+    private function tautanAbout(string $html, string $label = 'About'): array
     {
         $dom = new DOMDocument;
         libxml_use_internal_errors(true);
@@ -26,7 +26,7 @@ class TautanAboutNavbarTest extends TestCase
         libxml_clear_errors();
 
         $hasil = [];
-        foreach ((new DOMXPath($dom))->query('//a[normalize-space()="About"]') as $a) {
+        foreach ((new DOMXPath($dom))->query('//a[normalize-space()="'.$label.'"]') as $a) {
             $hasil[] = $a->getAttribute('href');
         }
 
@@ -37,7 +37,8 @@ class TautanAboutNavbarTest extends TestCase
     {
         $html = $this->actingAs($this->makeUser('student'))->get(route('dashboard'))->assertOk()->getContent();
 
-        $this->assertSame([route('about')], $this->tautanAbout($html));
+        // Navbar peserta berlabel "Tentang Kami" sejak paket bahasa peserta (permintaan pemilik 1 Januari 2027).
+        $this->assertSame([route('about')], $this->tautanAbout($html, 'Tentang Kami'));
     }
 
     public function test_navbar_admin_menuju_halaman_tentang(): void
@@ -53,8 +54,8 @@ class TautanAboutNavbarTest extends TestCase
             // Komentar HTML lama (tautan mati yang dinonaktifkan) tidak dihitung.
             $isi = preg_replace('/<!--.*?-->/s', '', file_get_contents(resource_path("views/components/$navbar/navbar.blade.php")));
             $this->assertDoesNotMatchRegularExpression('/<a\s+href="#"[^>]*>\s*(?:About|Tentang Kami)\s*<\/a>/s', $isi, "components/$navbar/navbar: tautan About masih '#'.");
-            // Navbar publik (frontend) berlabel "Tentang Kami" sejak L-20 (permintaan pemilik: menu beranda berbahasa Indonesia); dua navbar lain tetap "About".
-            $label = $navbar === 'frontend' ? 'Tentang Kami' : 'About';
+            // Navbar publik (frontend) berlabel "Tentang Kami" sejak L-20 dan navbar peserta (user) sejak paket bahasa peserta (permintaan pemilik: menu berbahasa Indonesia); navbar admin tetap "About".
+            $label = $navbar === 'admin' ? 'About' : 'Tentang Kami';
             $this->assertMatchesRegularExpression('/href="\{\{\s*route\(\'about\'\)\s*\}\}"[^>]*>\s*'.$label.'\s*<\/a>/s', $isi, "components/$navbar/navbar: $label harus memakai route('about').");
         }
     }
