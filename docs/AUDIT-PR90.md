@@ -21,6 +21,6 @@ Tanggal: 2 Jan 2027 · head `3e5c8cb` (memuat `main` `06b9265`) · pemilik: "lan
 **Sebelum saklar dinyalakan (untuk pemilik):**
 1. Tambahkan kalimat Google Translate (usulan di `docs/paket-e/PILIHAN-BAHASA.md`) ke `resources/content/kebijakan-privasi.md`, termasuk cookie `lms_bahasa` (1 tahun) dan `googtrans` (sesi). Ini perubahan teks kebijakan, perlu persetujuan pemilik.
 2. Uji di staging/produksi: kualitas terjemahan, serta Pusat Bantuan dan verifikasi sertifikat (komponen Livewire bisa bermasalah saat teks diterjemahkan Google).
-3. Skrip Website Translator Google berstatus lama dan tidak lagi dikembangkan Google; fitur bisa berhenti sewaktu-waktu. Bila gagal, situs otomatis kembali ke Indonesia.
+3. Skrip Website Translator Google (`element.js`) adalah layanan lama yang tidak didukung resmi dan bisa berubah atau berhenti sewaktu-waktu. Bila skrip gagal dimuat, situs otomatis kembali ke Indonesia.
 
 **Putusan: tidak ada temuan yang menghalangi; di-merge.**
