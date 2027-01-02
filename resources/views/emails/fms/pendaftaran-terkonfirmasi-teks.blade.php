@@ -28,9 +28,9 @@ MULAI BELAJAR
 
 CARA MASUK KE KELAS
 @if ($akunBaru)
-Akun LMS Anda dibuat otomatis saat pendaftaran dengan email {!! $email !!}. Buat kata sandi lewat tautan di email "Atur Kata Sandi Akun Baru" yang kami kirim sebelumnya (periksa juga folder spam). Tautannya sudah tidak berlaku? Pilih "Lupa Password?" di halaman masuk.
+Akun LMS Anda dibuat otomatis saat pendaftaran dengan email {!! $email !!}. Buat kata sandi lewat tautan di email "Atur Kata Sandi Akun Baru" yang kami kirim sebelumnya (periksa juga folder spam). Tautannya sudah tidak berlaku? Pilih "Lupa Kata Sandi?" di halaman masuk.
 @else
-Masuk ke LMS dengan email {!! $email !!} dan kata sandi Anda. Lupa kata sandi? Pilih "Lupa Password?" di halaman masuk.
+Masuk ke LMS dengan email {!! $email !!} dan kata sandi Anda. Lupa kata sandi? Pilih "Lupa Kata Sandi?" di halaman masuk.
 @endif
 Halaman masuk: {!! route('login') !!}
 Lupa kata sandi: {!! route('password.request') !!}

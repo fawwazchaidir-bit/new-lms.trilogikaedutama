@@ -37,7 +37,7 @@
         <td style="background-color: #ffffff; padding: 14px 40px 6px;" class="dark-bg-card">
             <p style="color: #64748b; font-size: 14px; margin: 0 0 12px; line-height: 1.6;" class="dark-text-secondary">
                 @if($newAccount)
-                    Tautan ini berlaku selama {{ $expire }} menit. Setelah itu, Anda dapat meminta tautan yang baru lewat "Lupa Password?" di halaman masuk.
+                    Tautan ini berlaku selama {{ $expire }} menit. Setelah itu, Anda dapat meminta tautan yang baru lewat "Lupa Kata Sandi?" di halaman masuk.
                 @else
                     Tautan ini berlaku selama {{ $expire }} menit. Setelah itu, Anda perlu meminta tautan yang baru.
                 @endif

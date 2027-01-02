@@ -46,15 +46,15 @@
                         @error('email') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
-                    <!-- Password -->
+                    <!-- Kata Sandi -->
                     <div>
-                        <input id="password" type="password" name="password" placeholder="Password" required
+                        <input id="password" type="password" name="password" placeholder="Kata Sandi" required
                             autocomplete="current-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
-                    <!-- Remember Me & Forgot Password -->
+                    <!-- Ingat Saya & Lupa Kata Sandi -->
                     <div class="flex items-center justify-between pt-2">
                         <label for="remember_me" class="inline-flex items-center cursor-pointer max-md:-my-3 max-md:py-3">
                             <input id="remember_me" type="checkbox" name="remember"
@@ -65,7 +65,7 @@
                         @if (Route::has('password.request'))
                             <a class="text-sm font-semibold text-[#800020] hover:underline max-md:-my-3 max-md:py-3"
                                 href="{{ route('password.request') }}">
-                                Lupa Password?
+                                Lupa Kata Sandi?
                             </a>
                         @endif
                     </div>

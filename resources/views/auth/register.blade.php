@@ -51,17 +51,17 @@
                         @error('email') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
-                    <!-- Password -->
+                    <!-- Kata Sandi -->
                     <div>
-                        <input id="password" type="password" name="password" placeholder="Password" required autocomplete="new-password"
+                        <input id="password" type="password" name="password" placeholder="Kata Sandi" required autocomplete="new-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                     </div>
 
-                    <!-- Confirm Password -->
+                    <!-- Konfirmasi Kata Sandi -->
                     <div>
                         <input id="password_confirmation" type="password" name="password_confirmation"
-                            placeholder="Konfirmasi Password" required autocomplete="new-password"
+                            placeholder="Konfirmasi Kata Sandi" required autocomplete="new-password"
                             class="w-full px-4 py-3.5 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors shadow-sm">
                         @error('password_confirmation') <span class="text-red-500 text-xs mt-1">{{ $message }}</span>
                         @enderror
