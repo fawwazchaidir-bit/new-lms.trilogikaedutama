@@ -15,7 +15,7 @@ class PilihanBahasaTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const HALAMAN = ['/', '/about', '/courses', '/help-center'];
+    private const HALAMAN = ['/', '/about', '/courses', '/help-center', '/certificate/validate'];
 
     public function test_bawaan_mati_tidak_ada_pilihan_bahasa_dan_tidak_ada_jejak_google_translate(): void
     {
@@ -39,9 +39,23 @@ class PilihanBahasaTest extends TestCase
 
             $this->assertSame(1, preg_match_all('/data-pilihan-bahasa(?!-)/', $html), "$url: satu dropdown desktop.");
             $this->assertSame(1, substr_count($html, 'data-pilihan-bahasa-hp'), "$url: satu blok pilihan di panel HP.");
-            foreach (['Bahasa Indonesia', 'English', 'aria-label="Pilih bahasa / Select language"', 'window.lmsBahasa.pilih(\'en\')', 'window.lmsBahasa.pilih(\'id\')'] as $isi) {
-                $this->assertStringContainsString($isi, $html, "$url: memuat \"$isi\".");
+            $this->assertStringContainsString('Bahasa Indonesia', $html);
+            // Pola disclosure sederhana (bukan role="menu"): tombol aria-expanded + aria-controls, tanpa janji aria-haspopup.
+            $this->assertSame(1, substr_count($html, 'aria-controls="panel-bahasa"'), "$url: tombol dropdown mengendalikan panel.");
+            $this->assertSame(1, substr_count($html, 'id="panel-bahasa"'), "$url: satu panel.");
+            foreach (['role="menu"', 'menuitemradio', 'aria-haspopup'] as $terlarang) {
+                $this->assertStringNotContainsString($terlarang, $html, "$url: tanpa \"$terlarang\" (tidak menjanjikan navigasi panah).");
             }
+            // Nama aksesibel memuat teks yang terlihat ("ID"/"EN"), dan bahasa pilihan bertanda aria-current (desktop) atau aria-pressed (HP).
+            $this->assertStringContainsString(":aria-label=\"(bahasa === 'en' ? 'EN' : 'ID') + ': Pilih bahasa / Select language'\"", $html);
+            $this->assertSame(2, substr_count($html, ':aria-current='), "$url: dua tombol bahasa di dropdown.");
+            $this->assertSame(2, substr_count($html, ':aria-pressed='), "$url: dua tombol bahasa di panel HP.");
+            // Masing-masing tombol bahasa ditandai lang-nya sendiri (pembaca layar melafalkan "English" dengan benar) dan memanggil lmsBahasa.pilih.
+            $this->assertSame(2, substr_count($html, 'lang="en"'), "$url: dua tombol English (desktop dan HP).");
+            $this->assertSame(2, substr_count($html, "window.lmsBahasa.pilih('en')"));
+            $this->assertSame(2, substr_count($html, "window.lmsBahasa.pilih('id')"));
+            // Kegagalan memuat Google: dua pendengar (desktop dan HP) dan satu pengirim peristiwa.
+            $this->assertSame(3, substr_count($html, 'lms-bahasa-gagal'));
             // Dropdown desktop hanya dari lg (navbar desktop); di HP pilihannya ada di panel menu, bukan di header yang sempit.
             $this->assertMatchesRegularExpression('/<div class="relative hidden lg:block"[^>]*data-pilihan-bahasa/', $html, "$url: dropdown desktop hidden lg:block.");
             // Label pilihan tidak ikut diterjemahkan: kedua wadah translate="no".
@@ -80,6 +94,24 @@ class PilihanBahasaTest extends TestCase
         }
     }
 
+    public function test_navbar_menyesuaikan_jarak_dan_nama_akun_hanya_saat_sakelar_hidup(): void
+    {
+        $pengguna = \App\Models\User::factory()->create(['name' => 'Muhammad Fadhlurrahman Nugroho Wicaksono']);
+
+        config(['terjemahan.aktif' => false]);
+        $mati = $this->actingAs($pengguna)->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('<nav class="hidden lg:flex items-center space-x-8">', $mati, 'Sakelar mati: navbar tidak berubah.');
+        $this->assertStringContainsString('class="hidden md:block truncate max-w-[8rem]"', $mati);
+
+        config(['terjemahan.aktif' => true]);
+        $hidup = $this->actingAs($pengguna)->get('/')->assertOk()->getContent();
+        // Pilihan bahasa menambah sekitar 83 px: jarak tautan 24 px (gap-6) dan nama akun 5,5 rem di 1024-1279 px (8 rem dari xl) supaya menu tidak patah baris.
+        $this->assertStringContainsString('<nav class="hidden lg:flex items-center gap-6">', $hidup);
+        $this->assertStringContainsString('class="hidden md:block truncate max-w-[5.5rem] xl:max-w-[8rem]"', $hidup);
+        $this->assertMatchesRegularExpression('/<button @click="userDropdownOpen = !userDropdownOpen" @click\.away="userDropdownOpen = false" translate="no"/', $hidup, 'Tombol akun (inisial dan nama) tidak diterjemahkan.');
+        $this->assertStringContainsString('<div class="flex items-center gap-4">', $hidup, 'gap-4 menggantikan space-x-4: elemen display:none (dropdown desktop di HP) tidak menambah margin.');
+    }
+
     public function test_halaman_program_dan_kebijakan_privasi_tidak_memuat_pilihan_bahasa(): void
     {
         config(['terjemahan.aktif' => true]);
@@ -112,6 +144,13 @@ class PilihanBahasaTest extends TestCase
                         $hilang[$token] = true;
                     }
                 }
+            }
+        }
+
+        // Kelas yang hanya muncul di navbar saat sakelar hidup (ditulis sebagai literal di ekspresi Blade).
+        foreach (['gap-6', 'gap-4', 'max-w-[5.5rem]', 'xl:max-w-[8rem]'] as $token) {
+            if (! str_contains($css, '.'.preg_replace('/([^a-zA-Z0-9_-])/', '\\\\$1', $token))) {
+                $hilang[$token] = true;
             }
         }
 

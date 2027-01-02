@@ -40,6 +40,9 @@
              menutupi regresi nyata; dikunci seperti API_AUTH_ALLOW_GET (variabel lingkungan shell tetap mengalahkan berkas .env, jadi
              jangan mengekspor APP_TIMEZONE saat menjalankan tes). Dijaga tests/Unit/Fms/FmsTestTimezoneTest. -->
         <env name="APP_TIMEZONE" value="UTC" force="true"/>
+        <!-- Pilihan bahasa (Google Translate): bawaan mati. Dikunci supaya .env pengembang/server yang menyalakannya tidak membuat tes bawaan gagal;
+             tes yang butuh menyala memasang config('terjemahan.aktif') sendiri. -->
+        <env name="TRANSLATE_SWITCHER_ENABLED" value="false" force="true"/>
         <env name="APP_KEY" value="base64:WDS4AEK7UACIK+QNXlC2Rbtxn8dVMcPn3aLPePO7qh4="/>
         <env name="MAIL_MAILER" value="array"/>
         <!-- Paket E (E7): bagian "Dibayar oleh perusahaan" hanya tampil bila ada alamat finance; tes yang menguji keadaan kosong mengaturnya sendiri. -->

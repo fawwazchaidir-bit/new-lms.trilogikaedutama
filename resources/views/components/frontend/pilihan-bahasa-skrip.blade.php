@@ -7,8 +7,9 @@
 --}}
 <style>
     /* Antarmuka bawaan Google (bilah atas, balon, sorotan) disembunyikan: pilihan bahasa kita sendiri yang tampil. */
-    iframe.goog-te-banner-frame, .goog-te-banner-frame.skiptranslate, iframe.skiptranslate, .goog-te-balloon-frame, #goog-gt-tt, .goog-tooltip { display: none !important; }
-    .goog-text-highlight { background: none !important; box-shadow: none !important; }
+    iframe.goog-te-banner-frame, .goog-te-banner-frame.skiptranslate, iframe.skiptranslate, body > .skiptranslate, .goog-te-balloon-frame, #goog-gt-tt, .goog-tooltip,
+    body > [class*="VIpgJd-"], iframe[class*="VIpgJd-"], .goog-te-spinner-pos { display: none !important; }
+    .goog-text-highlight, [class*="VIpgJd-yAWNEb-VIpgJd-EIHYAb"] { background: none !important; box-shadow: none !important; }
     body { top: 0 !important; }
 </style>
 <script>
@@ -51,6 +52,12 @@
             var skrip = document.createElement('script');
             skrip.src = 'https://translate.google.com/translate_a/element.js?cb=lmsTerjemahanSiap';
             skrip.async = true;
+            // Google tidak terjangkau (pemblokir iklan, jaringan kantor, negara pemblokir): kembali ke Indonesia dan beri tahu pilihan bahasa.
+            skrip.onerror = function () {
+                hapusKuki(PILIHAN);
+                hapusKuki('googtrans');
+                window.dispatchEvent(new CustomEvent('lms-bahasa-gagal'));
+            };
             document.head.appendChild(skrip);
         }
 
