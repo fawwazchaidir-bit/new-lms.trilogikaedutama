@@ -318,7 +318,7 @@ class EmailL8TeksTest extends TestCase
         $terbaca = $this->teksTerbaca($html);
 
         $this->assertStringContainsString('Cara masuk ke kelas', $terbaca);
-        $this->assertStringContainsString('Masuk ke LMS dengan email rina.kusumawardani@contoh.test dan kata sandi Anda. Lupa kata sandi? Pilih “Lupa Password?” di halaman masuk.', $terbaca);
+        $this->assertStringContainsString('Masuk ke LMS dengan email rina.kusumawardani@contoh.test dan kata sandi Anda. Lupa kata sandi? Pilih “Lupa Kata Sandi?” di halaman masuk.', $terbaca);
         $this->assertStringNotContainsString('dibuat otomatis', $terbaca, 'Akun lama tidak boleh dibilang dibuat otomatis.');
         $this->assertStringContainsString('href="'.route('login').'"', $html);
         $this->assertStringContainsString('href="'.route('password.request').'"', $html);

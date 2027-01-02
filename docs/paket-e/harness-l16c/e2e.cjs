@@ -362,10 +362,10 @@ async function kelompokA(browser) {
         const hb = await dk.page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height));
         check('A6 1440x900 tinggi bilah atas tetap 73 px (tidak bergeser)', hb === 73, hb);
         await dk.ctx.close();
-        // Masuk: "Lupa Password?" dan "Ingat saya" 44 px di HP tanpa menggeser baris.
+        // Masuk: "Lupa Kata Sandi?" dan "Ingat saya" 44 px di HP tanpa menggeser baris.
         const ms = await buka(browser, '/login', { w: 360, h: 640 });
-        const lp = await ms.page.evaluate(() => { const a = [...document.querySelectorAll('a')].find((x) => /Lupa Password/.test(x.innerText)); const l = document.querySelector('label[for=remember_me]'); const ra = a.getBoundingClientRect(), rl = l.getBoundingClientRect(); return { lupa: Math.round(ra.height), ingat: Math.round(rl.height), baris: Math.round(a.parentElement.getBoundingClientRect().height) }; });
-        check('A6 360x640 masuk: "Lupa Password?" dan "Ingat saya" setinggi 44 px, tinggi baris tetap 28 px (20 + pt-2, margin negatif mengimbangi)', lp.lupa >= 44 && lp.ingat >= 44 && lp.baris === 28, JSON.stringify(lp));
+        const lp = await ms.page.evaluate(() => { const a = [...document.querySelectorAll('a')].find((x) => /Lupa Kata Sandi/.test(x.innerText)); const l = document.querySelector('label[for=remember_me]'); const ra = a.getBoundingClientRect(), rl = l.getBoundingClientRect(); return { lupa: Math.round(ra.height), ingat: Math.round(rl.height), baris: Math.round(a.parentElement.getBoundingClientRect().height) }; });
+        check('A6 360x640 masuk: "Lupa Kata Sandi?" dan "Ingat saya" setinggi 44 px, tinggi baris tetap 28 px (20 + pt-2, margin negatif mengimbangi)', lp.lupa >= 44 && lp.ingat >= 44 && lp.baris === 28, JSON.stringify(lp));
         await ms.ctx.close();
     }
 

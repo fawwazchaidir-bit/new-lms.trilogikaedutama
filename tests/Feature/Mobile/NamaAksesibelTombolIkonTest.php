@@ -177,16 +177,16 @@ class NamaAksesibelTombolIkonTest extends TestCase
         $publik = $this->halaman('beranda');
         $this->assertMatchesRegularExpression('/class="lg:hidden p-2\.5 -m-0\.5" aria-label="Buka menu"/', $publik);
 
-        // Aksi utama lain (HP saja): katalog Filter, profil Simpan/Ubah Password, masuk Lupa Password dan Ingat saya.
+        // Aksi utama lain (HP saja): katalog Filter, profil Simpan/Ubah Kata Sandi, masuk Lupa Kata Sandi dan Ingat saya.
         $this->assertMatchesRegularExpression('/max-md:min-h-touch[^"]*"[^>]*>\s*Filter/', $this->halaman('katalog'));
-        $this->assertSame(4, preg_match_all('/max-md:min-h-touch[^"]*"[^>]*>\s*(?:Simpan|Ubah Password)/', $this->halaman('profil')));
+        $this->assertSame(4, preg_match_all('/max-md:min-h-touch[^"]*"[^>]*>\s*(?:Simpan|Ubah Kata Sandi)/', $this->halaman('profil')));
     }
 
     public function test_halaman_masuk_lupa_password_dan_ingat_saya_berarea_sentuh_44px_di_hp(): void
     {
         $masuk = $this->get('/login')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/max-md:-my-3 max-md:py-3"\s+href="[^"]*forgot-password">\s*Lupa Password\?/', $masuk);
+        $this->assertMatchesRegularExpression('/max-md:-my-3 max-md:py-3"\s+href="[^"]*forgot-password">\s*Lupa Kata Sandi\?/', $masuk);
         $this->assertStringContainsString('<label for="remember_me" class="inline-flex items-center cursor-pointer max-md:-my-3 max-md:py-3">', $masuk);
     }
 }
