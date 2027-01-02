@@ -74,8 +74,8 @@ class RapiRapiLangDokumenTest extends TestCase
     {
         $isi = (string) file_get_contents(resource_path('views/layouts/symposium.blade.php'));
 
-        // translate="no" ditambahkan di paket UI (permintaan pemilik 1 Januari 2027): bahasa tetap id, tanpa tawaran terjemahan peramban.
-        $this->assertSame(1, substr_count($isi, '<html lang="id" translate="no">'));
+        // Bahasa tetap id. translate="no" dari paket UI dicabut (pemilik justru ingin pilihan bahasa, 2 Januari 2027): peramban boleh menawarkan terjemahan.
+        $this->assertSame(1, substr_count($isi, '<html lang="id">'));
         $this->assertStringNotContainsString('lang="en"', $isi);
     }
 
@@ -84,7 +84,8 @@ class RapiRapiLangDokumenTest extends TestCase
         // Potongan teks berbahasa lain (mis. kutipan) boleh memakai lang sendiri; yang tidak boleh: lang="en" di mana pun pada view.
         $akar = resource_path('views');
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($akar, RecursiveDirectoryIterator::SKIP_DOTS)) as $berkas) {
-            if (str_ends_with($berkas->getFilename(), '.blade.php')) {
+            // Pengecualian: tombol "English" di pilihan bahasa memang berbahasa Inggris dan benar bertanda lang="en".
+            if (str_ends_with($berkas->getFilename(), '.blade.php') && ! str_ends_with(str_replace('\\', '/', $berkas->getPathname()), 'components/frontend/pilihan-bahasa.blade.php')) {
                 $this->assertStringNotContainsString('lang="en"', (string) file_get_contents($berkas->getPathname()), $berkas->getPathname());
             }
         }

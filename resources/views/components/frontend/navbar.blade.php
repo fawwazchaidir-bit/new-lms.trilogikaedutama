@@ -1,3 +1,6 @@
+@if(config('terjemahan.aktif'))
+    <x-frontend.pilihan-bahasa-skrip />
+@endif
 <header id="header" class="fixed top-0 left-0 w-full z-50 transition-all duration-300 py-4" x-data="{ 
         scrolled: false,
         mobileMenuOpen: false, 
@@ -9,11 +12,12 @@
             <!-- Logo -->
             <a href="{{ url('/') }}" class="flex items-center space-x-2">
                 <img src="{{ asset('img/TE.png') }}" alt="Logo" class="w-10 h-10">
-                <span class="text-md font-bold text-midnight-navy dark:text-white">LMS Trilogika</span>
+                <span class="text-md font-bold text-midnight-navy dark:text-white" translate="no">LMS Trilogika</span>
             </a>
 
             <!-- Navigation -->
-            <nav class="hidden lg:flex items-center space-x-8">
+            {{-- Pilihan bahasa menyala: jarak antartautan 24 px (bukan 32 px) supaya menu tidak patah baris di 1024 px; gap flex tidak menghitung elemen display:none. --}}
+            <nav class="hidden lg:flex items-center {{ config('terjemahan.aktif') ? 'gap-6' : 'space-x-8' }}">
                 <a href="{{ url('/') }}"
                     class="text-midnight-navy dark:text-white font-sm hover:text-primary transition">Beranda</a>
                 <a href="{{ url('/courses') }}"
@@ -28,18 +32,20 @@
             </nav>
 
             <!-- Auth Buttons -->
-            <div class="flex items-center space-x-4">
+            <div class="flex items-center {{ config('terjemahan.aktif') ? 'gap-4' : 'space-x-4' }}">
+                <x-frontend.pilihan-bahasa />
                 @auth
                     <!-- User Dropdown -->
                     <div class="relative">
-                        <button @click="userDropdownOpen = !userDropdownOpen" @click.away="userDropdownOpen = false"
+                        <button @click="userDropdownOpen = !userDropdownOpen" @click.away="userDropdownOpen = false" translate="no"
                             class="flex items-center gap-2 text-midnight-navy dark:text-white text-sm hover:text-primary transition">
                             <div
                                 class="w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white text-xs font-bold">
                                 {{ mb_substr(Auth::user()->name, 0, 1) }}
                             </div>
                             {{-- L-20: label menu kini bahasa Indonesia (lebih panjang); nama akun dipotong agar navbar tidak patah baris di lebar 1024 px (nama lengkap ada di title). --}}
-                            <span class="hidden md:block truncate max-w-[8rem]" title="{{ Auth::user()->name }}">{{ Auth::user()->name }}</span>
+                            {{-- Pilihan bahasa menyala: nama akun dipotong lebih pendek (5,5 rem) di 1024-1279 px supaya menu tidak patah baris; dari 1280 px tetap 8 rem. --}}
+                            <span class="hidden md:block truncate {{ config('terjemahan.aktif') ? 'max-w-[5.5rem] xl:max-w-[8rem]' : 'max-w-[8rem]' }}" title="{{ Auth::user()->name }}">{{ Auth::user()->name }}</span>
                             <svg class="w-4 h-4 ml-1" :class="{'rotate-180': userDropdownOpen}" fill="none"
                                 stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7">
