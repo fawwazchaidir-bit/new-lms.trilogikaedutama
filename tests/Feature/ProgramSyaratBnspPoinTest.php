@@ -101,11 +101,9 @@ class ProgramSyaratBnspPoinTest extends TestCase
     public function test_isian_admin_tetap_di_escape_di_dalam_daftar(): void
     {
         $kartu = $this->kartu($this->kursus("<script>alert(1)</script>\n<img src=x onerror=alert(2)> Usia 21."));
-        $html = $kartu;
-
-        $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
-        $this->assertStringNotContainsString('<img src=x', $html);
-        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $kartu);
+        $this->assertStringNotContainsString('<img src=x', $kartu);
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $kartu);
         $this->assertCount(2, $this->poin($kartu));
     }
 
