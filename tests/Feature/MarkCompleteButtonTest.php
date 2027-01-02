@@ -16,7 +16,7 @@ use Tests\Feature\Security\BuildsLmsFixtures;
 use Tests\TestCase;
 
 /**
- * Tombol "Mark Complete" harus tampil dan aktif pada semua tipe lesson non-quiz/non-tugas.
+ * Tombol "Tandai Selesai" harus tampil dan aktif pada semua tipe lesson non-quiz/non-tugas.
  *
  * Akar masalah yang dikunci di sini: komponen Alpine `lessonVideo` hanya dimuat (resources/js/lesson-video.js lewat
  * @push('scripts')) pada lesson YouTube. Dulu tombol SELALU memakai x-data="lessonVideo(...)", sehingga pada lesson teks,
@@ -73,12 +73,12 @@ class MarkCompleteButtonTest extends TestCase
     /** Teks awal label tombol (yang tampil sebelum/tanpa Alpine). */
     private function labelText(string $html): ?string
     {
-        preg_match('/<span x-text="canComplete \? \'Mark Complete\' : \'Watch to Complete\'">\s*(.*?)\s*<\/span>/s', $html, $m);
+        preg_match('/<span x-text="canComplete \? \'Tandai Selesai\' : \'Tonton sampai Selesai\'">\s*(.*?)\s*<\/span>/s', $html, $m);
 
         return $m[1] ?? null;
     }
 
-    /** Tag pembuka <button> tombol Mark Complete / Completed (atribut saja, tanpa isi). */
+    /** Tag pembuka <button> tombol Tandai Selesai / Selesai (atribut saja, tanpa isi). */
     private function buttonTag(string $html): string
     {
         $this->assertSame(
@@ -107,8 +107,8 @@ class MarkCompleteButtonTest extends TestCase
         $this->assertStringNotContainsString('lessonVideo(', $html);
         $this->assertStringNotContainsString('typeof lessonVideo', $html);
         $this->assertStringContainsString('x-data="{ canComplete: true }"', $html);
-        $this->assertStringContainsString('Mark Complete', $html);
-        $this->assertSame('Mark Complete', $this->labelText($html), 'Label awal dari server harus "Mark Complete", bukan kosong.');
+        $this->assertStringContainsString('Tandai Selesai', $html);
+        $this->assertSame('Tandai Selesai', $this->labelText($html), 'Label awal dari server harus "Tandai Selesai", bukan kosong.');
         $button = $this->buttonTag($html);
         $this->assertStringContainsString('wire:click="toggleComplete(true)"', $button);
         $this->assertStringContainsString(':disabled="!canComplete"', $button);
@@ -126,8 +126,8 @@ class MarkCompleteButtonTest extends TestCase
         $this->assertStringNotContainsString('lessonVideo(', $html);
         // JANGAN assertStringContainsString('Completed', ...): wire:snapshot selalu memuat "hasCompletedPreTest", jadi
         // substring itu ada walau label tombol berubah/hilang. Ikat label ke tombolnya (teks setelah ikon <svg>).
-        $this->assertMatchesRegularExpression('/<\/svg>\s*Completed\s*<!--/', $html);
-        $this->assertNull($this->labelText($html), 'Pada keadaan selesai tidak ada label x-text "Mark Complete".');
+        $this->assertMatchesRegularExpression('/<\/svg>\s*Selesai\s*<!--/', $html);
+        $this->assertNull($this->labelText($html), 'Pada keadaan selesai tidak ada label x-text "Tandai Selesai".');
         $this->assertStringContainsString('wire:click="toggleComplete(false)"', $this->buttonTag($html));
     }
 
@@ -141,9 +141,9 @@ class MarkCompleteButtonTest extends TestCase
 
         $this->assertStringContainsString('lessonVideo({ videoId: \''.self::ID.'\' })', $html);
         $this->assertStringNotContainsString('x-data="{ canComplete: true }"', $html);
-        $this->assertStringContainsString('Watch to Complete', $html);
+        $this->assertStringContainsString('Tonton sampai Selesai', $html);
         // Keadaan awal = terkunci: teks awal dari server mengikuti komponen (canComplete=false sampai video selesai).
-        $this->assertSame('Watch to Complete', $this->labelText($html));
+        $this->assertSame('Tonton sampai Selesai', $this->labelText($html));
         $button = $this->buttonTag($html);
         $this->assertStringContainsString('wire:click="toggleComplete(true)"', $button);
         $this->assertStringContainsString(':disabled="!canComplete"', $button);
@@ -153,7 +153,7 @@ class MarkCompleteButtonTest extends TestCase
     /**
      * lessonVideo selalu mulai terkunci (canComplete=false) setelah halaman dimuat, termasuk pada lesson yang SUDAH selesai.
      * Dulu ekspresi `!canComplete && '{{ !isset(...) }}'` menjadi `!canComplete && ''` = '' pada lesson selesai, dan Alpine
-     * memasang atribut disabled untuk string kosong: tombol "Completed" tampak aktif tetapi mati (tidak bisa dibatalkan).
+     * memasang atribut disabled untuk string kosong: tombol "Selesai" tampak aktif tetapi mati (tidak bisa dibatalkan).
      * Ekspresi harus literal boolean dari server, tanpa bergantung pada canComplete.
      */
     public function test_completed_youtube_lesson_button_is_never_locked(): void
@@ -253,8 +253,8 @@ class MarkCompleteButtonTest extends TestCase
         $component->call('toggleComplete');
         $this->assertDatabaseHas('lesson_progress', ['user_id' => $student->id, 'lesson_id' => $lesson->id, 'is_completed' => true]);
 
-        // Setelah selesai, tombol menampilkan "Completed" dan klik berikutnya membatalkan (perilaku yang sudah ada).
-        $this->assertStringContainsString('Completed', $component->html());
+        // Setelah selesai, tombol menampilkan "Selesai" dan klik berikutnya membatalkan (perilaku yang sudah ada).
+        $this->assertMatchesRegularExpression('/<\/svg>\s*Selesai\s*<!--/', $component->html());
         $component->call('toggleComplete');
         $this->assertDatabaseMissing('lesson_progress', ['user_id' => $student->id, 'lesson_id' => $lesson->id]);
     }
@@ -273,7 +273,7 @@ class MarkCompleteButtonTest extends TestCase
         $component->call('toggleComplete', true)->call('toggleComplete', true);
 
         $this->assertSame(1, LessonProgress::where(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'is_completed' => true])->count());
-        $this->assertMatchesRegularExpression('/<\/svg>\s*Completed\s*<!--/', $component->html());
+        $this->assertMatchesRegularExpression('/<\/svg>\s*Selesai\s*<!--/', $component->html());
         $this->assertStringContainsString('wire:click="toggleComplete(false)"', $this->buttonTag($component->html()));
     }
 

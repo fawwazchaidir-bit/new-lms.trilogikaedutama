@@ -83,12 +83,12 @@ const missing = (h) => Object.entries(WANT).filter(([k, v]) => h[k] !== v).map((
   const frame = p.frames().find((f) => f.url().includes('youtube-nocookie.com/embed/'));
   check('3e iframe dimuat (tidak diblokir X-Frame-Options/Permissions-Policy)', !!frame && (await frame.locator('body').innerText()).includes('stub youtube embed'));
   await p.evaluate(() => window.__yt.instances[0].events.onStateChange({ data: 0 }));
-  await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Mark Complete'), null, { timeout: 3000 });
+  await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Tandai Selesai'), null, { timeout: 3000 });
 
-  // ---- 4. Respons Livewire (/livewire/update) setelah Mark Complete ----
+  // ---- 4. Respons Livewire (/livewire/update) setelah Tandai Selesai ----
   const lwMark = resp.length;
   await p.locator('button[wire\\:click^="toggleComplete"]').click();
-  await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Completed'), null, { timeout: 8000 });
+  await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Selesai'), null, { timeout: 8000 });
   const lw = resp.slice(lwMark).find((x) => x.url.startsWith('/livewire/update'));
   check('4 /livewire/update (POST nyata) membawa empat header', !!lw && hasAll(lw.h), lw ? `status=${lw.status} ${missing(lw.h)}` : 'tidak ada');
   const lwJs = resp.find((x) => x.url.startsWith('/livewire/livewire') || x.url.includes('livewire.js'));

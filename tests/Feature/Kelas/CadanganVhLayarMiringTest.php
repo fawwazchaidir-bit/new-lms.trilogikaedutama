@@ -169,7 +169,7 @@ class CadanganVhLayarMiringTest extends TestCase
         $this->assertStringContainsString('aria-label="Halaman berikutnya"', $berikutnya[0]);
 
         // Tulisan yang terlihat di desktop tidak berubah.
-        $this->assertStringContainsString('>Previous</span>', $blade);
-        $this->assertStringContainsString('>Next</span>', $blade);
+        $this->assertStringContainsString('>Sebelumnya</span>', $blade);
+        $this->assertStringContainsString('>Berikutnya</span>', $blade);
     }
 }

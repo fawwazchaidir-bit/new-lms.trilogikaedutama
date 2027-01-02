@@ -148,11 +148,11 @@ class ViewerPdfHpStrukturTest extends TestCase
     {
         [$html, $xp] = $this->halamanDokumen();
 
-        $tombol = $this->satu($xp, '//button[@title="Hand Tool (Pan)"]');
+        $tombol = $this->satu($xp, '//button[@title="Alat Geser"]');
         $this->assertContains('[@media(pointer:coarse)]:hidden', $this->tokenKelas($tombol), 'Hand Tool harus disembunyikan pada pointer kasar (layar sentuh).');
         $this->assertStringContainsString('@click="toggleHandTool()"', $html);
         // Pemisah di sebelah Hand Tool ikut hilang supaya tidak tersisa garis yatim.
-        $pemisah = $this->satu($xp, '//button[@title="Hand Tool (Pan)"]/following-sibling::div[contains(concat(" ", normalize-space(@class), " "), " w-px ")]');
+        $pemisah = $this->satu($xp, '//button[@title="Alat Geser"]/following-sibling::div[contains(concat(" ", normalize-space(@class), " "), " w-px ")]');
         $this->assertContains('[@media(pointer:coarse)]:hidden', $this->tokenKelas($pemisah));
         // Handler mouse Hand Tool pada kontainer tidak dilepas.
         $kontainer = $this->tagPembuka($html, 'x-ref="container"');
@@ -168,8 +168,8 @@ class ViewerPdfHpStrukturTest extends TestCase
     {
         [, $xp] = $this->halamanDokumen();
 
-        $sebelumnya = $this->satu($xp, '//*[contains(concat(" ", normalize-space(@class), " "), " pdf-bar ")]//button[.//span[normalize-space(.)="Previous"]]');
-        $berikutnya = $this->satu($xp, '//*[contains(concat(" ", normalize-space(@class), " "), " pdf-bar ")]//button[.//span[normalize-space(.)="Next"]]');
+        $sebelumnya = $this->satu($xp, '//*[contains(concat(" ", normalize-space(@class), " "), " pdf-bar ")]//button[.//span[normalize-space(.)="Sebelumnya"]]');
+        $berikutnya = $this->satu($xp, '//*[contains(concat(" ", normalize-space(@class), " "), " pdf-bar ")]//button[.//span[normalize-space(.)="Berikutnya"]]');
         foreach ([$sebelumnya, $berikutnya] as $tombol) {
             $token = $this->tokenKelas($tombol);
             // 44 px di bawah lg (HP DAN tablet potret 640-1023 px, temuan peninjau R3); lebar 44 px hanya di bawah sm (label sr-only).
@@ -180,11 +180,11 @@ class ViewerPdfHpStrukturTest extends TestCase
             $this->assertContains('max-sm:sr-only', $this->tokenKelas($label));
             $this->assertNotContains('hidden', $this->tokenKelas($label));
         }
-        $this->assertSame('Previous', trim($this->satu($xp, './/span', $sebelumnya)->textContent), 'Teks viewer tetap Inggris di paket ini (U4).');
-        $this->assertSame('Next', trim($this->satu($xp, './/span', $berikutnya)->textContent));
+        $this->assertSame('Sebelumnya', trim($this->satu($xp, './/span', $sebelumnya)->textContent), 'Teks tombol halaman sebelumnya di viewer.');
+        $this->assertSame('Berikutnya', trim($this->satu($xp, './/span', $berikutnya)->textContent));
 
         // Zoom +/-: 44x44 di bawah lg (tablet potret), lebar 36 px di bawah sm supaya lima kontrol muat di 320 px.
-        foreach (['Zoom Out', 'Zoom In'] as $judul) {
+        foreach (['Perkecil', 'Perbesar'] as $judul) {
             $zoom = $this->tokenKelas($this->satu($xp, '//button[@title="'.$judul.'"]'));
             $this->assertContains('max-lg:min-h-[44px]', $zoom);
             $this->assertContains('max-lg:min-w-[44px]', $zoom);

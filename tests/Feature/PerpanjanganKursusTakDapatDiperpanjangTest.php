@@ -331,12 +331,12 @@ class PerpanjanganKursusTakDapatDiperpanjangTest extends TestCase
         $user = $this->daftarWeb($kursus);
         $this->atDay(731);
 
-        // Pelajaran pratinjau tetap terbuka bagi peserta yang aksesnya habis; blok "Beli Full Course" diganti teks + tautan admin.
+        // Pelajaran pratinjau tetap terbuka bagi peserta yang aksesnya habis; blok "Beli Kursus" diganti teks + tautan admin.
         $kelas = $this->teks($this->halamanKelas($user, $kursus)->assertOk());
 
         $this->assertStringContainsString('data-access-admin', $kelas);
         $this->assertStringContainsString(self::KALIMAT, $kelas);
-        $this->assertStringNotContainsString('Beli Full Course', $kelas);
+        $this->assertStringNotContainsString('Beli Kursus', $kelas);
         $this->assertStringNotContainsString('/checkout/'.$kursus->slug, $kelas);
         $this->assertStringContainsString('data-contact-admin', $kelas);
         $this->periksaTautanWhatsapp($kelas, $kursus, $user);

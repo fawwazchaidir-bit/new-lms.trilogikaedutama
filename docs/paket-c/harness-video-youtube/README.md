@@ -8,7 +8,7 @@ diuji manual (matriks 4 video di `docs/INSTRUKSI-DEV-PAKET-C.md` C7.7).
 | Berkas | Fungsi |
 |---|---|
 | `seed.php` | siswa uji + 3 kursus (YouTube, Vimeo lama, MP4 unggahan) di DB uji `lms_c7` |
-| `e2e.cjs` | 34 pemeriksaan Playwright: embed nocookie + origin, ENDED → "Mark Complete", Livewire re-render, `YT` ada tetapi `YT.Player` belum siap, kode error 100/101/150/153/lainnya, API diblokir, placeholder data lama, MP4 |
+| `e2e.cjs` | 34 pemeriksaan Playwright: embed nocookie + origin, ENDED → "Tandai Selesai", Livewire re-render, `YT` ada tetapi `YT.Player` belum siap, kode error 100/101/150/153/lainnya, API diblokir, placeholder data lama, MP4 |
 
 ## Menjalankan (dari root repo, DB uji lokal, BUKAN produksi)
 

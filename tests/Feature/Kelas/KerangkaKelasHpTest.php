@@ -134,7 +134,7 @@ class KerangkaKelasHpTest extends TestCase
         $this->assertStringContainsString(mb_substr($k['siswa']->name, 0, 1), $this->satu($xp, '//header//div[contains(@class,"bg-primary")]')->textContent);
 
         // Tombol kembali: tombol ikon berlabel, 44 px.
-        $kembali = $this->satu($xp, '//header//a[@aria-label="Kembali ke dashboard"]');
+        $kembali = $this->satu($xp, '//header//a[@aria-label="Kembali ke dasbor"]');
         $this->assertContains('h-11', $this->tokenKelas($kembali));
         $this->assertContains('w-11', $this->tokenKelas($kembali));
     }
@@ -157,7 +157,7 @@ class KerangkaKelasHpTest extends TestCase
         $xp = $this->domKelas($html);
         $this->assertSame('Kursus Tanpa Pelajaran', trim($this->satu($xp, '//header//div[contains(concat(" ", normalize-space(@class), " "), " lg:hidden ")]//h1')->textContent));
         $this->assertSame(0, $xp->query('//*[@data-bar-pelajaran]')->length, 'Tanpa pelajaran tidak boleh ada bar navigasi.');
-        $this->assertStringContainsString('Select a lesson to start learning', $html);
+        $this->assertStringContainsString('Pilih materi untuk mulai belajar', $html);
     }
 
     public function test_judul_lengkap_pelajaran_tetap_terbaca_di_hp_di_luar_header_yang_terpotong(): void
@@ -168,7 +168,7 @@ class KerangkaKelasHpTest extends TestCase
         $blok = $this->satu($xp, '//*[@data-judul-pelajaran]');
         $this->assertContains('lg:hidden', $this->tokenKelas($blok));
         $this->assertStringContainsString('Materi Teks Uji', $blok->textContent);
-        $this->assertStringContainsString('Module: Modul Uji Satu', $blok->textContent);
+        $this->assertStringContainsString('Modul: Modul Uji Satu', $blok->textContent);
         // Tidak menambah <h1> kedua: judul halaman tetap satu di tiap ukuran (header HP atau blok kaki desktop).
         $this->assertSame(0, $xp->query('descendant::h1', $blok)->length);
     }
@@ -339,7 +339,7 @@ class KerangkaKelasHpTest extends TestCase
 
         foreach ([
             'Kursus Uji Kelas HP',          // judul kursus
-            'lessons completed',            // progres
+            'materi selesai',               // progres
             'Akses berlaku s.d.',           // masa akses
             'Pre-Test',
             'Modul Uji Satu',
@@ -508,12 +508,12 @@ class KerangkaKelasHpTest extends TestCase
         foreach (['max-lg:mb-0', 'max-lg:rounded-none', 'max-lg:border-x-0'] as $t) {
             $this->assertContains($t, $banner);
         }
-        $this->assertSame(route('admin.dashboard'), $this->satu($xp, '//header//a[@aria-label="Kembali ke dashboard"]')->getAttribute('href'));
+        $this->assertSame(route('admin.dashboard'), $this->satu($xp, '//header//a[@aria-label="Kembali ke dasbor"]')->getAttribute('href'));
 
         // Peserta kembali ke dashboard peserta dan tidak melihat banner preview.
         $htmlSiswa = $this->halamanKelas($k['siswa'], $k['course'], 'video-yt')->getContent();
         $this->assertStringNotContainsString('Mode Preview', $htmlSiswa);
-        $this->assertSame(route('dashboard'), $this->satu($this->domKelas($htmlSiswa), '//header//a[@aria-label="Kembali ke dashboard"]')->getAttribute('href'));
+        $this->assertSame(route('dashboard'), $this->satu($this->domKelas($htmlSiswa), '//header//a[@aria-label="Kembali ke dasbor"]')->getAttribute('href'));
     }
 
     public function test_pesan_flash_menempel_di_bawah_header_di_hp(): void

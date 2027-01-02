@@ -84,7 +84,7 @@ const PROBE = `(() => {
   P.targetSentuh = () => {
     const ambil = (e) => (e && terlihat(e)) ? { w: R(e).w, h: R(e).h } : null;
     return {
-      kembali: ambil(document.querySelector('header a[aria-label="Kembali ke dashboard"]')),
+      kembali: ambil(document.querySelector('header a[aria-label="Kembali ke dasbor"]')),
       materi: ambil(document.querySelector('#tombol-materi')),
       akun: ambil(document.querySelector('header button[aria-haspopup]:not(#tombol-materi)')),
     };
@@ -120,8 +120,8 @@ const PROBE = `(() => {
       adaBar: !!bar,
       jumlah: {
         selesai: tombolSelesai.length,
-        sebelumnya: hitung(/Previous Lesson/, 'a,button'),
-        berikutnya: hitung(/Next Lesson/, 'a,button'),
+        sebelumnya: hitung(/Materi Sebelumnya/, 'a,button'),
+        berikutnya: hitung(/Materi Berikutnya/, 'a,button'),
       },
     };
     if (!bar) return out;
@@ -186,7 +186,7 @@ const PROBE = `(() => {
     return {
       header: per('header'), aside: per('aside'), main: per('main'),
       video: per('.aspect-video'), iframe: per('iframe#youtube-player'), prose: per('article.prose'), pdf: per('[x-data="pdfViewer()"]'),
-      sebelumnya: dariTeks(/Previous Lesson/), selesai: dariTeks(/Mark Complete|Watch to Complete|Completed/), berikutnya: dariTeks(/Next Lesson|Lanjut ke Post-Test/),
+      sebelumnya: dariTeks(/Materi Sebelumnya/), selesai: dariTeks(/Tandai Selesai|Tonton sampai Selesai|Selesai/), berikutnya: dariTeks(/Materi Berikutnya|Lanjut ke Post-Test/),
       opsi1: per('[wire\\\\:click^="selectOption"]'),
       doc: { w: root().scrollWidth, h: root().scrollHeight },
     };
@@ -479,7 +479,7 @@ async function suiteBar(env, lap) {
       const { ctx, page } = await buka(env, uk, kunci);
       const id = `${uk} ${kunci}`;
       const b0 = await P(page, 'bar');
-      lap.cek('bar', `${id}: Mark Complete, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)`,
+      lap.cek('bar', `${id}: Tandai Selesai, Sebelumnya, Berikutnya masing-masing tepat satu elemen (tanpa salinan kedua)`,
         b0.jumlah.selesai === jumlah.selesai && b0.jumlah.sebelumnya === jumlah.sebelumnya && b0.jumlah.berikutnya === jumlah.berikutnya, JSON.stringify(b0.jumlah));
       const k = await P(page, 'kerangka');
       const posisi = [['awal', 0], ['tengah', Math.max(0, Math.floor((k.docH - k.H) / 2))], ['akhir', 'akhir']];
@@ -490,11 +490,11 @@ async function suiteBar(env, lap) {
         lap.cek('bar', `${id}: bar menempel di dasar layar (${nama})`, b.adaBar && b.bar.pos === 'sticky' && Math.abs(b.bar.b - k.H) <= 1, `bawah=${b.bar && b.bar.b} H=${k.H} pos=${b.bar && b.bar.pos}`);
         if (nama === 'awal') {
           lap.cek('bar', `${id}: semua kontrol tinggi >= 48 px`, b.minTinggiKontrol >= 48, `min=${b.minTinggiKontrol} kontrol=${b.kontrol.map((c) => c.nama.slice(0, 14) + ':' + c.h).join(', ')}`);
-          // Urutan DOM: Mark Complete lebih dulu, lalu Sebelumnya/Berikutnya; urutan TAMPIL diatur CSS (order), jadi dinilai dari posisi x.
+          // Urutan DOM: Tandai Selesai lebih dulu, lalu Sebelumnya/Berikutnya; urutan TAMPIL diatur CSS (order), jadi dinilai dari posisi x.
           const xDari = (re) => { const c = b.kontrol.find((k) => re.test(k.nama)); return c ? c.x : null; };
-          const xp = xDari(/Previous Lesson/), xs = xDari(/Mark Complete|Watch to Complete|Completed|Quiz|Tugas/), xn = xDari(/Next Lesson|Lanjut ke Post-Test|Post-Test/);
+          const xp = xDari(/Materi Sebelumnya/), xs = xDari(/Tandai Selesai|Tonton sampai Selesai|Selesai|Quiz|Tugas/), xn = xDari(/Materi Berikutnya|Lanjut ke Post-Test|Post-Test/);
           const ada = [xp, xs, xn].filter((v) => v !== null);
-          lap.cek('bar', `${id}: urutan tampil kiri ke kanan: Sebelumnya, Mark Complete, Berikutnya`, ada.length >= 2 && ada.every((v, i) => i === 0 || v > ada[i - 1]), `x(sebelumnya,selesai,berikutnya)=${xp},${xs},${xn}`);
+          lap.cek('bar', `${id}: urutan tampil kiri ke kanan: Sebelumnya, Tandai Selesai, Berikutnya`, ada.length >= 2 && ada.every((v, i) => i === 0 || v > ada[i - 1]), `x(sebelumnya,selesai,berikutnya)=${xp},${xs},${xn}`);
           lap.cek('bar', `${id}: bar memakai padding bawah safe-area (struktur; nilai env() tidak terukur di Chromium)`, /safe-area|px/.test(b.bar.pbBawah), b.bar.pbBawah);
         }
         if (nama === 'akhir' && b.kontenSebelumnya) {
@@ -515,10 +515,10 @@ async function suiteBar(env, lap) {
 
   // Perilaku: tombol selesai tetap bekerja lewat Livewire, bar dan menu tetap sehat sesudah pembaruan.
   if (!env.app) {
-    console.log('LEWAT  [bar] uji klik Mark Complete memerlukan --app (mengubah data peserta lalu mengaturnya ulang)');
+    console.log('LEWAT  [bar] uji klik Tandai Selesai memerlukan --app (mengubah data peserta lalu mengaturnya ulang)');
     return;
   }
-  // Pembaruan Livewire (Mark Complete) tidak boleh menyentuh pembungkus video: iframe tetap simpul yang sama dan nol mutasi (wire:ignore).
+  // Pembaruan Livewire (Tandai Selesai) tidak boleh menyentuh pembungkus video: iframe tetap simpul yang sama dan nol mutasi (wire:ignore).
   // Suite putar hanya memutar layar (tanpa permintaan Livewire), jadi wire:ignore baru teruji di sini.
   {
     const emailV = env.halaman.video_yt_selesai.siapa;
@@ -529,7 +529,7 @@ async function suiteBar(env, lap) {
       await page.waitForResponse((r) => /\/livewire\/update/.test(r.url()), { timeout: 15000 }).catch(() => {});
       await page.waitForTimeout(1500);
       const v = await P(page, 'hasilPantauVideo');
-      lap.cek('bar', 'video_yt_selesai: sesudah pembaruan Livewire (Mark Complete) iframe dan pembungkus video simpul yang sama, 0 mutasi (wire:ignore)', ada && v.kotakSama && v.iframeSama && v.mutasi === 0, JSON.stringify(v));
+      lap.cek('bar', 'video_yt_selesai: sesudah pembaruan Livewire (Tandai Selesai) iframe dan pembungkus video simpul yang sama, 0 mutasi (wire:ignore)', ada && v.kotakSama && v.iframeSama && v.mutasi === 0, JSON.stringify(v));
       await ctx.close();
     } finally {
       L.aturUlangPeserta(env.app, emailV);
@@ -538,13 +538,13 @@ async function suiteBar(env, lap) {
   const siapa = env.halaman.teks_tabel.siapa;
   try {
     const { ctx, page, galat } = await buka(env, '360x640', 'teks_tabel');
-    lap.cek('bar', 'teks_tabel: awalnya "Mark Complete" aktif', await page.locator('button[wire\\:click^="toggleComplete"]').innerText().then((t) => /Mark Complete/.test(t)));
+    lap.cek('bar', 'teks_tabel: awalnya "Tandai Selesai" aktif', await page.locator('button[wire\\:click^="toggleComplete"]').innerText().then((t) => /Tandai Selesai/.test(t)));
     await page.locator('button[wire\\:click^="toggleComplete"]').tap();
-    await page.waitForFunction(() => /Completed/.test(document.querySelector('button[wire\\:click^="toggleComplete"]')?.innerText || ''), null, { timeout: 15000 });
+    await page.waitForFunction(() => /Selesai/.test(document.querySelector('button[wire\\:click^="toggleComplete"]')?.innerText || ''), null, { timeout: 15000 });
     await page.waitForTimeout(500);
     const sesudah = await P(page, 'bar');
-    lap.cek('bar', 'teks_tabel: sesudah klik menjadi "Completed" dan tetap satu tombol, satu bar sticky di dasar', sesudah.jumlah.selesai === 1 && sesudah.bar.pos === 'sticky' && Math.abs(sesudah.bar.b - 640) <= 1, JSON.stringify(sesudah.jumlah));
-    lap.cek('bar', 'teks_tabel: sesudah Livewire memperbarui halaman, tombol Berikutnya aktif (bukan disabled)', await page.evaluate(() => { const a = [...document.querySelectorAll('[data-bar-pelajaran] a')].find((e) => /Next Lesson/.test(e.innerText)); return !!a; }));
+    lap.cek('bar', 'teks_tabel: sesudah klik menjadi "Selesai" dan tetap satu tombol, satu bar sticky di dasar', sesudah.jumlah.selesai === 1 && sesudah.bar.pos === 'sticky' && Math.abs(sesudah.bar.b - 640) <= 1, JSON.stringify(sesudah.jumlah));
+    lap.cek('bar', 'teks_tabel: sesudah Livewire memperbarui halaman, tombol Berikutnya aktif (bukan disabled)', await page.evaluate(() => { const a = [...document.querySelectorAll('[data-bar-pelajaran] a')].find((e) => /Materi Berikutnya/.test(e.innerText)); return !!a; }));
     // menu tetap hidup setelah morph
     await page.locator('#tombol-materi').tap();
     await page.waitForTimeout(700);
@@ -656,7 +656,7 @@ async function suiteMenu(env, lap) {
   await page.locator('#tombol-materi').tap();
   await page.waitForTimeout(700);
   const teks = await P(page, 'teksPanel');
-  const wajib = ['lessons completed', 'Akses berlaku s.d.', 'Perpanjang Akses', 'Pre-Test', 'Post-Test', 'Tugas Akhir', 'Syarat Kelulusan'];
+  const wajib = ['materi selesai', 'Akses berlaku s.d.', 'Perpanjang Akses', 'Pre-Test', 'Post-Test', 'Tugas Akhir', 'Syarat Kelulusan'];
   const hilang = wajib.filter((s) => !teks.includes(s));
   lap.cek('menu', 'menu_lengkap: progres, masa akses, Perpanjang, Pre-Test, Post-Test, Tugas Akhir, Syarat Kelulusan tetap ada', hilang.length === 0, `hilang=${JSON.stringify(hilang)}`);
   lap.cek('menu', 'menu_lengkap: tombol sertifikat tetap ada', /Sertifikat/.test(teks));

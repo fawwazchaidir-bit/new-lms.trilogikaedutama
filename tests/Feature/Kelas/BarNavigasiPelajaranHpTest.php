@@ -11,7 +11,7 @@ use Tests\TestCase;
 /**
  * L-16a (3.3): bar navigasi pelajaran yang menempel di bawah layar HP.
  *
- * Syarat dari instruksi: Sebelumnya, Mark Complete, Berikutnya diatur ulang dengan CSS pada ELEMEN YANG SAMA (tanpa salinan kedua,
+ * Syarat dari instruksi: Sebelumnya, Tandai Selesai, Berikutnya diatur ulang dengan CSS pada ELEMEN YANG SAMA (tanpa salinan kedua,
  * supaya komponen `lessonVideo` dan MarkCompleteButtonTest tidak terpecah); tinggi >= 48 px; tidak tampil di halaman tes; tidak
  * menutupi isi terakhir (bar ada di aliran dokumen sebagai elemen terakhir, bukan `fixed`). Nilai piksel diukur harness Chromium.
  */
@@ -53,14 +53,14 @@ class BarNavigasiPelajaranHpTest extends TestCase
         $this->assertSame($selesai, $xp->query($this->denganAtribut('button', 'wire:click', 'toggleComplete'))->length, 'Tombol selesai harus tepat satu (atau nol pada tugas/kuis), tanpa salinan kedua untuk HP.');
         $this->assertSame($selesai, $xp->query($this->denganAtribut('button', 'wire:click', 'toggleComplete'), $bar)->length, 'Tombol selesai harus berada DI DALAM bar.');
 
-        $this->assertSame($sebelumnya, $this->hitungTautan($xp, 'Previous Lesson'), 'Previous Lesson');
-        $this->assertSame($berikutnya, $this->hitungTautan($xp, 'Next Lesson'), 'Next Lesson (aktif atau disabled)');
-        $this->assertSame($sebelumnya, $this->hitungTautan($xp, 'Previous Lesson', $bar), 'Previous Lesson harus di dalam bar.');
-        $this->assertSame($berikutnya, $this->hitungTautan($xp, 'Next Lesson', $bar), 'Next Lesson harus di dalam bar.');
+        $this->assertSame($sebelumnya, $this->hitungTautan($xp, 'Materi Sebelumnya'), 'Materi Sebelumnya');
+        $this->assertSame($berikutnya, $this->hitungTautan($xp, 'Materi Berikutnya'), 'Materi Berikutnya (aktif atau disabled)');
+        $this->assertSame($sebelumnya, $this->hitungTautan($xp, 'Materi Sebelumnya', $bar), 'Materi Sebelumnya harus di dalam bar.');
+        $this->assertSame($berikutnya, $this->hitungTautan($xp, 'Materi Berikutnya', $bar), 'Materi Berikutnya harus di dalam bar.');
 
         // Teks tombol yang dijaga tes lama tidak berubah (jangan diterjemahkan di paket ini).
         if ($selesai === 1) {
-            $this->assertMatchesRegularExpression('/Mark Complete|Watch to Complete|Completed/', $bar->textContent);
+            $this->assertMatchesRegularExpression('/Tandai Selesai|Tonton sampai Selesai|Selesai/', $bar->textContent);
         }
     }
 
@@ -82,16 +82,16 @@ class BarNavigasiPelajaranHpTest extends TestCase
         $anak = array_values(array_filter(iterator_to_array($induk->childNodes), fn ($n) => $n instanceof \DOMElement));
         $this->assertTrue($anak[count($anak) - 1]->hasAttribute('data-bar-pelajaran'), 'Bar harus elemen terakhir di kolom isi.');
 
-        // Tiga kontrol: tinggi >= 48 px (Sebelumnya, Mark Complete, Berikutnya).
+        // Tiga kontrol: tinggi >= 48 px (Materi Sebelumnya, Tandai Selesai, Materi Berikutnya).
         $tombolSelesai = $this->satu($xp, $this->denganAtribut('button', 'wire:click', 'toggleComplete'));
         $this->assertContains('max-lg:min-h-[48px]', $this->tokenKelas($tombolSelesai));
-        $sebelumnya = $this->satu($xp, '//*[@data-bar-pelajaran]//a[contains(normalize-space(.), "Previous Lesson")]');
-        $berikutnya = $this->satu($xp, '//*[@data-bar-pelajaran]//a[contains(normalize-space(.), "Next Lesson")] | //*[@data-bar-pelajaran]//button[@disabled][contains(normalize-space(.), "Next Lesson")]');
+        $sebelumnya = $this->satu($xp, '//*[@data-bar-pelajaran]//a[contains(normalize-space(.), "Materi Sebelumnya")]');
+        $berikutnya = $this->satu($xp, '//*[@data-bar-pelajaran]//a[contains(normalize-space(.), "Materi Berikutnya")] | //*[@data-bar-pelajaran]//button[@disabled][contains(normalize-space(.), "Materi Berikutnya")]');
         foreach ([$sebelumnya, $berikutnya] as $kontrol) {
             $this->assertContains('max-lg:min-h-[48px]', $this->tokenKelas($kontrol));
         }
 
-        // Urutan tampil diatur CSS (order) pada elemen yang sama: Sebelumnya 1, Mark Complete 2, Berikutnya 3.
+        // Urutan tampil diatur CSS (order) pada elemen yang sama: Sebelumnya 1, Tandai Selesai 2, Berikutnya 3.
         $this->assertContains('max-lg:order-1', $this->tokenKelas($sebelumnya));
         $this->assertContains('max-lg:order-3', $this->tokenKelas($berikutnya));
         $pembungkusSelesai = $tombolSelesai->parentNode;
@@ -113,7 +113,7 @@ class BarNavigasiPelajaranHpTest extends TestCase
         $judulKaki = $this->satu($xp, '//*[@data-bar-pelajaran]/div[1]/div[1]');
         $this->assertContains('max-lg:hidden', $this->tokenKelas($judulKaki));
         $this->assertStringContainsString('Materi Teks Uji', $judulKaki->textContent);
-        $this->assertStringContainsString('Module: Modul Uji Satu', $judulKaki->textContent);
+        $this->assertStringContainsString('Modul: Modul Uji Satu', $judulKaki->textContent);
     }
 
     public function test_pada_layar_sangat_sempit_sebelumnya_dan_berikutnya_menjadi_ikon_dengan_teks_untuk_pembaca_layar(): void
@@ -121,7 +121,7 @@ class BarNavigasiPelajaranHpTest extends TestCase
         $k = $this->kursusKelasHp(['teks']);
         $xp = $this->domKelas($this->halamanKelas($k['siswa'], $k['course'], 'materi-teks')->getContent());
 
-        foreach (['Previous Lesson', 'Next Lesson'] as $teks) {
+        foreach (['Materi Sebelumnya', 'Materi Berikutnya'] as $teks) {
             $span = $this->satu($xp, '//*[@data-bar-pelajaran]//span[normalize-space(.)="'.$teks.'"]');
             $this->assertContains('max-sm:sr-only', $this->tokenKelas($span), "Teks `{$teks}` harus tetap ada untuk pembaca layar.");
             $tombol = $span->parentNode;
@@ -136,7 +136,7 @@ class BarNavigasiPelajaranHpTest extends TestCase
         // Kuis adalah pelajaran terakhir; sesudah selesai semua, tautan Post-Test muncul menggantikan Berikutnya.
         $html = $this->halamanKelas($k['siswa'], $k['course'], 'kuis-uji')->getContent();
         $xp = $this->domKelas($html);
-        $this->assertSame(0, $this->hitungTautan($xp, 'Next Lesson'));
+        $this->assertSame(0, $this->hitungTautan($xp, 'Materi Berikutnya'));
 
         $k2 = $this->kursusKelasHp([]);
         $xp2 = $this->domKelas($this->halamanKelas($k2['siswa'], $k2['course'], $k2['pelajaran']['kuis']->slug)->getContent());
@@ -158,8 +158,8 @@ class BarNavigasiPelajaranHpTest extends TestCase
             $xp = $this->domKelas($html);
             $this->assertSame(0, $xp->query('//*[@data-bar-pelajaran]')->length, "{$irisan}: bar navigasi pelajaran tidak boleh tampil (tes punya bar sendiri).");
             $this->assertSame(0, $xp->query($this->denganAtribut('button', 'wire:click', 'toggleComplete'))->length, "{$irisan}: tidak ada tombol selesai pelajaran.");
-            $this->assertSame(0, $this->hitungTautan($xp, 'Previous Lesson'));
-            $this->assertSame(0, $this->hitungTautan($xp, 'Next Lesson'));
+            $this->assertSame(0, $this->hitungTautan($xp, 'Materi Sebelumnya'));
+            $this->assertSame(0, $this->hitungTautan($xp, 'Materi Berikutnya'));
         }
     }
 
@@ -175,17 +175,17 @@ class BarNavigasiPelajaranHpTest extends TestCase
         $this->assertStringContainsString("{ 'opacity-50 cursor-not-allowed': !canComplete }", $m[0]);
         $this->assertStringNotContainsString('canComplete', preg_replace('/:disabled="[^"]*"|:class="[^"]*"/', '', explode('>', $m[0])[0]));
         $this->assertStringContainsString('x-data="{ canComplete: true }"', $html);
-        $this->assertStringContainsString('<span x-text="canComplete ? \'Mark Complete\' : \'Watch to Complete\'">', $html);
+        $this->assertStringContainsString('<span x-text="canComplete ? \'Tandai Selesai\' : \'Tonton sampai Selesai\'">', $html);
 
         // Pembungkus x-data membawa class SEBELUM @if x-data (urutan atribut tetap), dan YouTube tetap memakai lessonVideo.
         $htmlYt = $this->halamanKelas($k['siswa'], $k['course'], 'video-yt')->getContent();
         $this->assertMatchesRegularExpression('/<div class="max-lg:order-2 max-lg:min-w-0 max-lg:flex-1"\s+x-data="typeof lessonVideo === \'function\' \? lessonVideo\(\{ videoId: \'dQw4w9WgXcQ\' \}\) : \{ canComplete: false \}"\s*>/', $htmlYt);
-        $this->assertStringContainsString('Watch to Complete', $htmlYt);
+        $this->assertStringContainsString('Tonton sampai Selesai', $htmlYt);
 
-        // Sudah selesai: label "Completed" tepat setelah ikon, tanpa kata canComplete di tag tombol.
+        // Sudah selesai: label "Selesai" tepat setelah ikon, tanpa kata canComplete di tag tombol.
         $k2 = $this->kursusKelasHp([]);
         $htmlSelesai = $this->halamanKelas($k2['siswa'], $k2['course'], $k2['pelajaran']['teks']->slug)->getContent();
-        $this->assertMatchesRegularExpression('/<\/svg>\s*Completed\s*<!--/', $htmlSelesai);
+        $this->assertMatchesRegularExpression('/<\/svg>\s*Selesai\s*<!--/', $htmlSelesai);
         $this->assertSame(1, preg_match('/<button\s+wire:click="toggleComplete\(false\)"[^>]*>/s', $htmlSelesai, $mm));
         $this->assertStringContainsString(':disabled="false"', $mm[0]);
     }
