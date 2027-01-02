@@ -155,7 +155,7 @@ Hanya setelah uji manual lulus. Jalankan di `<APP>`.
 ```bash
 bash ~/backup-lms.sh <VERSI> --db-saja                # ~/backup-db-pra-migrasi-<tag>.sql.gz
 cd <APP>
-php artisan migrate --pretend > ~/migrate-pretend.txt
+php artisan migrate --pretend --force > ~/migrate-pretend.txt   # --force hanya melewati pertanyaan produksi yang tak terlihat; tetap simulasi
 grep -ciE 'drop|truncate|delete' ~/migrate-pretend.txt   # tinjau: rilis aditif tidak boleh menghapus apa pun
 php artisan migrate --force
 php artisan migrate:status | grep -c Pending          # harus 0

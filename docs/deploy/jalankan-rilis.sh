@@ -121,7 +121,12 @@ if [ "$MIGRASI" -gt 0 ]; then
   unzip -oq "$RILIS/0-migrasi-dulu.zip" -d "$APP/database/migrations"
   P1=$(pending "$APP")
   [ "$P1" = "$MIGRASI" ] || henti "migrasi tertunda $P1, seharusnya $MIGRASI" "TIDAK diubah (hanya berkas migrasi tersalin)"
-  (cd "$APP" && "$PHP" artisan migrate --pretend > "$HOME/migrate-pretend-$VERSI.txt" 2>&1) || henti "migrate --pretend gagal" "TIDAK diubah (hanya berkas migrasi tersalin)"
+  (cd "$APP" && "$PHP" artisan migrate --pretend --force > "$HOME/migrate-pretend-$VERSI.txt" 2>&1) || henti "migrate --pretend gagal" "TIDAK diubah (hanya berkas migrasi tersalin)"
+  # --force hanya melewati pertanyaan "Are you sure?" produksi (tanpa itu perintah menunggu jawaban yang tidak terlihat,
+  # karena keluarannya dialihkan ke berkas); --pretend tetap hanya mencetak SQL. Simulasi yang batal tidak boleh lolos.
+  if grep -qiE 'cancelled|are you sure' "$HOME/migrate-pretend-$VERSI.txt"; then
+    henti "migrate --pretend tidak berjalan (dibatalkan)" "TIDAK diubah (hanya berkas migrasi tersalin)"
+  fi
   BAHAYA=$(grep -ciE 'drop (table|column)|truncate|delete from|rename ' "$HOME/migrate-pretend-$VERSI.txt" || true)
   [ "$BAHAYA" = "0" ] || henti "--pretend memuat $BAHAYA operasi drop/truncate/delete/rename (lihat ~/migrate-pretend-$VERSI.txt)" "TIDAK diubah (hanya berkas migrasi tersalin)"
   ok "simulasi: $MIGRASI migrasi, 0 operasi berbahaya"
