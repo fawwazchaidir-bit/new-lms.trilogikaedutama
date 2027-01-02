@@ -169,7 +169,7 @@
                                 <div class="flex items-center gap-3 overflow-hidden">
                                     <div
                                         class="w-10 h-10 bg-gray-200 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-gray-500">
-                                        {{ substr($enrollment->user->name ?? 'U', 0, 1) }}
+                                        {{ mb_substr($enrollment->user->name ?? 'U', 0, 1) }}
                                     </div>
                                     <div class="min-w-0">
                                         <p class="font-medium text-gray-800 truncate">

@@ -108,7 +108,7 @@
                         <td class="px-4 py-3 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:bg-white max-lg:shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]">
                             <div class="flex items-center gap-3 max-lg:max-w-[9rem]">
                                 <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-medium text-sm max-lg:flex-shrink-0">
-                                    {{ strtoupper(substr($grade->user->name, 0, 1)) }}
+                                    {{ mb_strtoupper(mb_substr($grade->user->name, 0, 1)) }}
                                 </div>
                                 <div class="max-lg:min-w-0">
                                     <p class="text-sm font-medium text-gray-900 max-lg:break-words">{{ $grade->user->name }}</p>

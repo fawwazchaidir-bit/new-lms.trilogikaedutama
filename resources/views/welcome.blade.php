@@ -151,7 +151,7 @@
             <div class="text-center mt-12">
                 <a href="{{ url('/courses') }}"
                     class="inline-flex items-center gap-2 border border-primary text-primary py-3 px-6 rounded-lg font-medium hover:bg-primary hover:text-white transition">
-                    Lihat Semua Course
+                    Lihat Semua Kelas
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                     </svg>

@@ -200,7 +200,7 @@
 
                             <div class="border-t border-indigo-100/50 pt-2 flex items-center gap-3">
                                 <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center font-bold text-indigo-700 text-sm">
-                                    {{ substr($currentSubmission->user->name, 0, 1) }}
+                                    {{ mb_substr($currentSubmission->user->name, 0, 1) }}
                                 </div>
                                 <div>
                                     <span class="text-sm font-bold text-gray-900 block leading-tight">{{ $currentSubmission->user->name }}</span>
