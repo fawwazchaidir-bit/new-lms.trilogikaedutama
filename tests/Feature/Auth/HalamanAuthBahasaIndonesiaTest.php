@@ -30,6 +30,11 @@ class HalamanAuthBahasaIndonesiaTest extends TestCase
         'Too Many Requests' => 'Terlalu Banyak Permintaan',
         'Server Error' => 'Terjadi Gangguan pada Server',
         'Service Unavailable' => 'Layanan Sedang Tidak Tersedia',
+        'Invalid signature.' => 'Tautan tidak valid atau sudah kedaluwarsa.',
+        'User does not have the right roles.' => 'Anda tidak memiliki peran yang diperlukan untuk membuka halaman ini.',
+        'User does not have the right permissions.' => 'Anda tidak memiliki izin yang diperlukan untuk melakukan tindakan ini.',
+        'User does not have any of the necessary access rights.' => 'Anda tidak memiliki hak akses yang diperlukan.',
+        'User is not logged in.' => 'Anda belum masuk. Silakan masuk terlebih dahulu.',
         'Log Out' => 'Keluar',
         'Resend Verification Email' => 'Kirim Ulang Verifikasi',
         'Verify Email Address' => 'Verifikasi Alamat Email',
@@ -91,6 +96,19 @@ class HalamanAuthBahasaIndonesiaTest extends TestCase
 
         $this->assertStringContainsString('Anda tidak berwenang melakukan tindakan ini.', $teks);
         $this->assertStringNotContainsString('This action is unauthorized', $teks);
+    }
+
+    public function test_tautan_verifikasi_tanpa_tanda_tangan_dan_instruktur_di_rute_admin_memakai_pesan_indonesia(): void
+    {
+        $pengguna = User::factory()->unverified()->create();
+        $teks = (string) preg_replace('/\s+/u', ' ', strip_tags($this->actingAs($pengguna)->get('/verify-email/'.$pengguna->id.'/'.sha1($pengguna->email))->assertForbidden()->getContent()));
+        $this->assertStringContainsString('Tautan tidak valid atau sudah kedaluwarsa.', $teks);
+        $this->assertStringNotContainsString('Invalid signature', $teks);
+
+        // Instruktur membuka rute khusus admin (middleware role:admin dari Spatie).
+        $teks = (string) preg_replace('/\s+/u', ' ', strip_tags($this->actingAs($this->makeUser('instructor'))->get(route('admin.promo-codes.index'))->assertForbidden()->getContent()));
+        $this->assertStringContainsString('Anda tidak memiliki peran yang diperlukan untuk membuka halaman ini.', $teks);
+        $this->assertStringNotContainsString('User does not have', $teks);
     }
 
     public function test_halaman_kedaluwarsa_419_berbahasa_indonesia(): void

@@ -4,7 +4,7 @@ Permintaan pemilik, 2 Januari 2027 ("kerjakan keduanya"): halaman verifikasi ema
 
 ## Koreksi atas catatan sebelumnya
 
-Dokumen dan badan PR paket menu peserta (`BAHASA-PESERTA-FOOTER.md`) menyebut halaman verifikasi email "dilihat peserta yang belum memverifikasi email". **Itu keliru.** `App\Models\User` tidak mengimplementasikan `MustVerifyEmail` (deklarasinya dikomentari di `app/Models/User.php`), sehingga middleware `verified` tidak pernah mengalihkan ke halaman itu dan pendaftaran tidak mengirim email verifikasi. Halaman `/verify-email` hanya terbuka bila diketik manual, dan email verifikasi hanya terkirim bila tombol "Kirim Ulang Verifikasi" di halaman itu ditekan. Terjemahannya tetap berguna (halaman ada, dapat dibuka, dan siap bila verifikasi email kelak diaktifkan), tetapi dampaknya ke peserta saat ini kecil.
+Dokumen dan badan PR paket menu peserta dan footer (PR 86, `docs/paket-e/BAHASA-PESERTA-FOOTER.md` di cabangnya) menyebut halaman verifikasi email "dilihat peserta yang belum memverifikasi email". **Itu keliru.** `App\Models\User` tidak mengimplementasikan `MustVerifyEmail` (deklarasinya dikomentari di `app/Models/User.php`), sehingga middleware `verified` tidak pernah mengalihkan ke halaman itu dan pendaftaran tidak mengirim email verifikasi. Halaman `/verify-email` hanya terbuka bila diketik manual, dan email verifikasi hanya terkirim bila tombol "Kirim Ulang Verifikasi" di halaman itu ditekan. Terjemahannya tetap berguna (halaman ada, dapat dibuka, dan siap bila verifikasi email kelak diaktifkan), tetapi dampaknya ke peserta saat ini kecil.
 
 ## Yang diubah
 
@@ -13,6 +13,8 @@ Dokumen dan badan PR paket menu peserta (`BAHASA-PESERTA-FOOTER.md`) menyebut ha
 | Halaman `/verify-email` | paragraf pembuka, pesan "link sent", tombol "Resend Verification Email", tombol "Log Out" (tanpa terjemahan) | "Terima kasih sudah mendaftar! ...", "Tautan verifikasi baru sudah dikirim ...", "Kirim Ulang Verifikasi" (lebih pendek dari aslinya), "Keluar" |
 | Email verifikasi bawaan Laravel (`VerifyEmail`) | subjek/tombol "Verify Email Address", "Please click the button below ...", "If you did not create an account ..." | "Verifikasi Alamat Email", "Silakan klik tombol di bawah ini untuk memverifikasi alamat email Anda.", "Jika Anda tidak merasa membuat akun, abaikan saja email ini." |
 | Halaman galat framework (tidak ada `resources/views/errors`) | 401 Unauthorized, 402 Payment Required, 403 Forbidden (dan "This action is unauthorized."), 404 Not Found, 419 Page Expired, 429 Too Many Requests, 500 Server Error, 503 Service Unavailable | Tidak Diizinkan, Pembayaran Diperlukan, Akses Ditolak (dan "Anda tidak berwenang melakukan tindakan ini."), Halaman Tidak Ditemukan, Halaman Kedaluwarsa, Terlalu Banyak Permintaan, Terjadi Gangguan pada Server, Layanan Sedang Tidak Tersedia |
+| Tautan verifikasi kedaluwarsa atau dirusak (403) | "Invalid signature." | "Tautan tidak valid atau sudah kedaluwarsa." |
+| Instruktur membuka rute khusus admin, atau sesi habis (403, pesan Spatie) | "User does not have the right roles." dan tiga pesan sejenis | "Anda tidak memiliki peran yang diperlukan untuk membuka halaman ini." dan padanannya |
 | Judul tab | "Login - ...", "Register - ..." | "Masuk - ...", "Daftar - ..." |
 | Gambar latar login dan daftar | `alt="Background"` | `alt=""` (dekoratif) |
 

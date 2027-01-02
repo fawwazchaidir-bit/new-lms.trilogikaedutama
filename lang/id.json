@@ -34,5 +34,10 @@
     "Page Expired": "Halaman Kedaluwarsa",
     "Too Many Requests": "Terlalu Banyak Permintaan",
     "Server Error": "Terjadi Gangguan pada Server",
-    "Service Unavailable": "Layanan Sedang Tidak Tersedia"
+    "Service Unavailable": "Layanan Sedang Tidak Tersedia",
+    "Invalid signature.": "Tautan tidak valid atau sudah kedaluwarsa.",
+    "User does not have the right roles.": "Anda tidak memiliki peran yang diperlukan untuk membuka halaman ini.",
+    "User does not have the right permissions.": "Anda tidak memiliki izin yang diperlukan untuk melakukan tindakan ini.",
+    "User does not have any of the necessary access rights.": "Anda tidak memiliki hak akses yang diperlukan.",
+    "User is not logged in.": "Anda belum masuk. Silakan masuk terlebih dahulu."
 }
