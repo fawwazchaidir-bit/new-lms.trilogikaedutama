@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Laravel') }} - Classroom</title>
+    <title>{{ config('app.name', 'Laravel') }} - Ruang Kelas</title>
     @include('layouts.partials.identitas')
 
     <!-- Fonts -->
@@ -36,14 +36,14 @@
                             d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                     </svg>
                 </a>
-                {{-- L-16a: di bawah lg judul pelajaran (dan modul/kursus) dari komponen kelas; dari lg ke atas h1 "Classroom" seperti semula. --}}
+                {{-- L-16a: di bawah lg judul pelajaran (dan modul/kursus) dari komponen kelas; dari lg ke atas h1 "Ruang Kelas". --}}
                 <div class="min-w-0 flex-1 lg:hidden">
-                    <h1 class="truncate text-[15px] font-bold leading-tight text-gray-900 dark:text-white">@yield('judul-kelas', 'Classroom')</h1>
+                    <h1 class="truncate text-[15px] font-bold leading-tight text-gray-900 dark:text-white">@yield('judul-kelas', 'Ruang Kelas')</h1>
                     @if(trim($__env->yieldContent('subjudul-kelas')) !== '')
                         <p class="truncate text-xs leading-tight text-gray-500 dark:text-gray-400">@yield('subjudul-kelas')</p>
                     @endif
                 </div>
-                <h1 class="font-bold text-lg hidden lg:block truncate max-w-md">@yield('title', 'Classroom')</h1>
+                <h1 class="font-bold text-lg hidden lg:block truncate max-w-md">@yield('title', 'Ruang Kelas')</h1>
             </div>
 
             <div class="flex items-center gap-2 flex-shrink-0 lg:gap-3">
@@ -77,12 +77,11 @@
                         class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700 py-1 z-50 overflow-hidden"
                         style="display: none;">
                         <a href="{{ Gate::allows('panel.masuk') ? route('admin.dashboard') : route('dashboard') }}"
-                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Dashboard</a>
+                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Dasbor</a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit"
-                                class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50">Log
-                                Out</button>
+                                class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50">Keluar</button>
                         </form>
                     </div>
                 </div>
