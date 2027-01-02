@@ -1,6 +1,6 @@
 # Kebijakan Privasi LMS Trilogika Edutama
 
-Berlaku sejak: 1 Januari 2027 · Terakhir diperbarui: 1 Januari 2027
+Berlaku sejak: 1 Januari 2027 · Terakhir diperbarui: 2 Januari 2027
 
 Kebijakan Privasi ini menjelaskan bagaimana Trilogika Edutama Training Institute ("kami"), selaku Pengendali Data Pribadi, mengumpulkan, menggunakan, membagikan, dan melindungi data pribadi Anda saat memakai platform e-learning **LMS Trilogika Edutama** (lms.trilogikaedutama.id). Kebijakan ini melengkapi Kebijakan Privasi umum Trilogika Edutama di https://trilogikaedutama.id/privacy-policy dan disusun berdasarkan Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
 
@@ -24,6 +24,7 @@ d. Data belajar
 e. Data teknis dan cookie
 - Alamat IP, jenis perangkat dan peramban, serta cookie yang **wajib** agar situs berfungsi dan aman (sesi masuk, keamanan formulir, dan pilihan persetujuan cookie Anda).
 - Cookie dan piksel **pengukuran iklan** (Meta Pixel dan Google Analytics/Google Ads). Keduanya **hanya dimuat setelah Anda menekan "Setuju"** pada banner cookie (lihat bagian 5).
+- Cookie **pilihan bahasa** (lms_bahasa dan googtrans), **hanya bila Anda memilih "English"** di menu bahasa (lihat bagian 4).
 
 f. Data permintaan penawaran in-house (bila Anda mengisi formulir "Minta penawaran in-house")
 - Nama, instansi/perusahaan, perkiraan jumlah peserta, nomor WhatsApp, email, dan catatan.
@@ -57,6 +58,7 @@ Kami hanya membagikan data sebatas yang diperlukan kepada:
   - bila Anda **menolak**, kami hanya mengirim kode transaksi yang di-hash, tanpa data pribadi, untuk menghitung jumlah pembelian.
   - Kebijakan Meta: https://www.facebook.com/privacy/policy
 - **Google** (Google Analytics 4 dan Google Ads), hanya dengan persetujuan cookie: data penggunaan situs dan nilai pembelian, tanpa nama, email, atau nomor telepon. Materi video yang berasal dari YouTube tunduk pada kebijakan Google. Kebijakan Google: https://policies.google.com/privacy
+- **Pilihan bahasa (English).** Bila Anda memilih "English" di menu bahasa, peramban Anda memuat layanan Google Translate untuk menerjemahkan halaman yang sedang Anda buka, pada kunjungan itu dan pada kunjungan berikutnya sampai Anda kembali ke Bahasa Indonesia. Google menerima teks halaman yang sedang dibuka (termasuk nama pemegang tersamarkan dan judul kelas pada halaman verifikasi sertifikat dan katalog) dan alamat IP Anda. Peramban Anda menyimpan cookie lms_bahasa (pilihan bahasa, berlaku 1 tahun) dan googtrans (perintah terjemahan bagi Google, hilang saat peramban ditutup atau bila Anda memilih Bahasa Indonesia lagi). Layanan ini tidak dimuat selama Anda memakai Bahasa Indonesia dan hanya berjalan atas pilihan Anda sendiri; terjemahannya otomatis (mesin) sehingga dapat keliru, dan teks Indonesia tetap yang berlaku. Kebijakan Google: https://policies.google.com/privacy
 - **Penyedia server/hosting dan layanan pengiriman email** yang menjalankan LMS, berdasarkan kewajiban kerahasiaan.
 - **Sistem internal Trilogika Edutama** (website utama dan sistem keuangan) untuk pencatatan pendaftaran, kwitansi, dan pembukuan. Sistem ini dikelola Trilogika Edutama sendiri.
 - **Instansi berwenang** bila diwajibkan peraturan perundang-undangan.
@@ -68,6 +70,7 @@ Kami hanya membagikan data sebatas yang diperlukan kepada:
 - **Tolak:** keduanya tidak dimuat, dan tidak ada permintaan dari peramban Anda ke Meta maupun Google untuk pengukuran iklan.
 - Pilihan Anda disimpan selama **180 hari**. Anda dapat mengubahnya kapan saja melalui tombol **"Atur preferensi cookie"** di halaman ini.
 - Cookie wajib (sesi dan keamanan) tetap dipakai karena situs tidak dapat berfungsi tanpanya.
+- **Pilihan bahasa (English)** terpisah dari banner cookie ini: layanan terjemahan Google dimuat hanya atas pilihan Anda sendiri di menu bahasa, bukan karena Anda menekan "Setuju" atau "Tolak" pada banner (lihat bagian 4).
 
 ## 6. Keamanan Data
 
@@ -85,6 +88,7 @@ Kami menerapkan langkah keamanan teknis dan administratif, antara lain:
 - **Berkas tugas:** selama kelas dan sertifikat terkait masih berlaku; versi lama yang diganti saat kirim ulang dihapus.
 - **Akun yang dibuat saat checkout tetapi tidak pernah dipakai dan tanpa transaksi:** dapat dihapus setelah 30 hari.
 - **Pilihan persetujuan cookie:** 180 hari.
+- **Cookie pilihan bahasa:** lms_bahasa selama **1 (satu) tahun**; googtrans hanya selama sesi peramban (hilang saat peramban ditutup atau bila Anda memilih Bahasa Indonesia lagi).
 
 Data yang tidak lagi diperlukan dihapus atau dimusnahkan secara aman.
 
