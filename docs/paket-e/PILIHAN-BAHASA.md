@@ -17,20 +17,22 @@ Permintaan awal ("bisa tidak beri gambar globe untuk translate ke bahasa Inggris
 
 ## Sakelar: bawaan MATI (dan dikunci mati di `phpunit.xml`)
 
-`TRANSLATE_SWITCHER_ENABLED=false` di `.env.example` dan `config/terjemahan.php`. Alasan: memilih English membuat peramban pengunjung menghubungi Google dan menyimpan cookie `googtrans`, sedangkan Kebijakan Privasi yang disetujui belum menyebut layanan ini (bagian 5 menyatakan tidak ada permintaan ke Google tanpa persetujuan cookie untuk pengukuran iklan; layanan ini berbeda: dijalankan atas pilihan pengunjung sendiri). **Teks kebijakan tidak saya ubah**; itu keputusan pemilik.
+`TRANSLATE_SWITCHER_ENABLED=false` di `.env.example` dan `config/terjemahan.php`. Alasan: memilih English membuat peramban pengunjung menghubungi Google dan menyimpan cookie `googtrans`, sedangkan Kebijakan Privasi yang disetujui belum menyebut layanan ini (bagian 5 menyatakan tidak ada permintaan ke Google tanpa persetujuan cookie untuk pengukuran iklan; layanan ini berbeda: dijalankan atas pilihan pengunjung sendiri). **Tahap 1 (2 Januari 2027): pemilik menyetujui paragraf di bawah dan memintanya dimasukkan** lewat PR terpisah (`resources/content/kebijakan-privasi.md`, dijaga `tests/Feature/Legal/KebijakanPrivasiPilihanBahasaTest.php`). Sakelar tetap mati sampai Tahap 2.
 
 ### Urutan mengaktifkan
 
-1. Setujui (atau ubah) kalimat usulan di bawah dan tambahkan ke `resources/content/kebijakan-privasi.md` (bagian pihak ketiga dan bagian cookie).
-2. Di `.env` produksi: `TRANSLATE_SWITCHER_ENABLED=true`, lalu `php artisan config:clear` (atau `optimize:clear`, bagian deploy baku).
+1. **Tahap 1:** paragraf Kebijakan Privasi (teks di bawah) sudah digabung dan **dirilis** ke produksi (berkas ikut deploy; cek di `/kebijakan-privasi` bahwa "Terakhir diperbarui: 2 Januari 2027" dan butir "Pilihan bahasa (English)" tampil di bagian 4).
+2. **Tahap 2:** di `.env` produksi: `TRANSLATE_SWITCHER_ENABLED=true`, lalu `php artisan config:clear` (atau `optimize:clear`, bagian deploy baku).
 3. Uji di Chrome: pilih English di beranda; cek bahwa judul, menu, dan tombol berbahasa Inggris, dan bahwa merek dan kontak tidak berubah; pilih Bahasa Indonesia untuk kembali.
 4. Mematikan: `TRANSLATE_SWITCHER_ENABLED=false` + `config:clear`. Pengunjung yang masih memegang cookie tidak memuat Google lagi (skrip tidak ada di halaman) dan cookie habis sendiri.
 
-### Usulan kalimat untuk Kebijakan Privasi (belum dimasukkan)
+### Teks di Kebijakan Privasi (Tahap 1; bagian 4, Pihak yang Menerima Data)
 
-> **Pilihan bahasa (English).** Bila Anda memilih "English" di menu bahasa, peramban Anda memuat layanan **Google Translate** untuk menerjemahkan halaman yang sedang Anda buka, pada kunjungan itu dan pada kunjungan berikutnya sampai Anda kembali ke Bahasa Indonesia. Google menerima teks halaman yang sedang dibuka (termasuk nama pemegang tersamarkan dan judul kelas pada halaman verifikasi sertifikat dan katalog) dan alamat IP Anda. Peramban Anda menyimpan cookie `lms_bahasa` (pilihan bahasa, berlaku 1 tahun) dan `googtrans` (perintah terjemahan bagi Google, hilang saat peramban ditutup atau bila Anda memilih Bahasa Indonesia lagi). Layanan ini tidak dimuat selama Anda memakai Bahasa Indonesia dan hanya berjalan atas pilihan Anda sendiri; terjemahannya otomatis (mesin) sehingga dapat keliru, dan teks Indonesia tetap yang berlaku. Kebijakan Google: policies.google.com/privacy.
+> **Pilihan bahasa (English).** Bila Anda memilih "English" di menu bahasa, peramban Anda memuat layanan **Google Translate** untuk menerjemahkan halaman yang sedang Anda buka, pada kunjungan itu dan pada kunjungan berikutnya sampai Anda kembali ke Bahasa Indonesia. Google menerima teks halaman yang sedang dibuka (termasuk nama pemegang tersamarkan dan judul kelas pada halaman verifikasi sertifikat dan katalog) dan alamat IP Anda. Peramban Anda menyimpan cookie `lms_bahasa` (pilihan bahasa, berlaku 1 tahun) dan `googtrans` (perintah terjemahan bagi Google, hilang saat peramban ditutup atau bila Anda memilih Bahasa Indonesia lagi). Layanan ini tidak dimuat selama Anda memakai Bahasa Indonesia dan hanya berjalan atas pilihan Anda sendiri; terjemahannya otomatis (mesin) sehingga dapat keliru, dan teks Indonesia tetap yang berlaku. Kebijakan Google: https://policies.google.com/privacy
 
-Selain kalimat di atas, tabel cookie wajib (bagian 1e) dan daftar masa simpan (bagian 7) di `resources/content/kebijakan-privasi.md` perlu satu baris untuk `lms_bahasa` (1 tahun) dan `googtrans` (sesi), supaya daftar itu tetap lengkap.
+Tiga baris pendukung dan tanggal ikut berubah: bagian 1e (satu butir cookie pilihan bahasa, merujuk bagian 4), bagian 5 (satu butir yang menyatakan pilihan bahasa terpisah dari banner cookie, karena butir "Tolak" di bagian itu hanya menyangkut pengukuran iklan dan tetap benar), bagian 7 (masa simpan `lms_bahasa` 1 tahun dan `googtrans` sesi), serta "Terakhir diperbarui: 2 Januari 2027" ("Berlaku sejak" tetap 1 Januari 2027). Masa berlaku cookie di kebijakan dijaga terhadap kode skrip oleh `KebijakanPrivasiPilihanBahasaTest` (365 hari dan cookie sesi): bila umur cookie diubah di kode, tes gagal sampai kebijakan disesuaikan.
+
+**Belum terbukti dengan skrip Google asli:** bahwa `googtrans` benar-benar berupa cookie sesi dan tidak ditulis ulang Google dengan umur lain; periksa di DevTools (Application, Cookies) saat menguji Tahap 2 dan, bila umurnya ternyata berbeda, ubah kalimat di bagian 4 dan 7.
 
 ## Batasan yang jujur
 
