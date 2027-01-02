@@ -13,7 +13,7 @@ use Tests\TestCase;
  * Permintaan pemilik (2 Januari 2027): halaman verifikasi email dan teks bawaan framework yang masih Inggris diindonesiakan lewat
  * lang/id.json (tanpa menerbitkan views/vendor): halaman /verify-email, email VerifyEmail bawaan Laravel, dan halaman galat
  * (401, 402, 403, 404, 419, 429, 500, 503). Judul tab login dan daftar memakai "Masuk" dan "Daftar".
- * Yang SENGAJA tidak diubah: istilah "Password" di halaman masuk, daftar, profil, dan email (keputusan pemilik; menyentuh email L-8).
+ * Istilah "Password" vs "Kata Sandi" dikerjakan di paket terpisah (PR Kata Sandi) dan tidak dikunci di sini.
  */
 class HalamanAuthBahasaIndonesiaTest extends TestCase
 {
@@ -142,13 +142,5 @@ class HalamanAuthBahasaIndonesiaTest extends TestCase
             $this->assertStringNotContainsString('<title>Login', $html);
             $this->assertStringNotContainsString('<title>Register', $html);
         }
-    }
-
-    public function test_istilah_password_di_halaman_masuk_sengaja_tidak_diubah(): void
-    {
-        // Penyeragaman "Password" menjadi "Kata Sandi" menyentuh email L-8 dan menunggu keputusan pemilik; label masuk dan email harus berubah bersama.
-        $login = (string) file_get_contents(resource_path('views/auth/login.blade.php'));
-        $this->assertStringContainsString('Lupa Password?', $login);
-        $this->assertStringContainsString('Lupa Password?', (string) file_get_contents(resource_path('views/emails/reset-password.blade.php')));
     }
 }

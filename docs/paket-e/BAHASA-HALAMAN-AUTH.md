@@ -22,7 +22,7 @@ Halaman galat paling terlihat oleh tamu: 404 untuk tautan salah, 419 bila formul
 
 ## Sengaja tidak diubah (keputusan pemilik)
 
-- **"Password" vs "Kata Sandi".** Halaman masuk, daftar, profil, dan beberapa email memakai "Password" (mis. tautan "Lupa Password?"), sedangkan `lang/id.json`, pesan galat, email reset, dan checkout memakai "kata sandi". Penyeragaman ke "Kata Sandi" disarankan (istilah dominan di bahasa, pesan galat, dan tes), tetapi label "Lupa Password?" dikutip persis di tiga berkas email (`emails/reset-password`, `emails/fms/pendaftaran-terkonfirmasi` HTML dan teks) yang baru digabung di L-8 dan punya catatan bandingan piksel, jadi label masuk dan email harus berubah **bersamaan**. Tes yang ikut berubah: `NamaAksesibelTombolIkonTest` (dua tempat), `EmailL8TeksTest:321`, harness L-16c (A6), lalu ukur ulang di 320 dan 360 px. Menunggu persetujuan pemilik.
+- **"Password" vs "Kata Sandi".** Dikerjakan di **PR terpisah** ("Kata Sandi": halaman masuk, daftar, profil, formulir akun admin, dan kutipan label di tiga berkas email, diubah bersamaan). Tes di PR ini tidak mengunci istilah itu, sehingga kedua PR dapat digabung dalam urutan apa pun.
 - **Panel admin** ("Change Password", "Profile", "Log out" di navbar admin; "Password" di formulir ubah akun): di luar permintaan, bisa ikut paket admin.
 - Berkas mati yang tidak dirujuk di mana pun dan berisi Inggris: `layouts/navigation.blade.php`, `profile/partials/update-password-form.blade.php`, `update-profile-information-form.blade.php`. Tidak tampak bagi siapa pun; pertimbangkan dihapus di PR pembersihan.
 - `layouts/guest.blade.php` tidak punya judul per halaman (hanya nama aplikasi): butuh perubahan komponen, bukan sekadar teks. Pastikan `APP_NAME` produksi terisi.
