@@ -28,7 +28,7 @@
 
                 <div
                     class="w-full h-full bg-primary rounded-full object-cover flex items-center justify-center text-white text-xl font-bold">
-                    {{ substr(Auth::user()->name, 0, 1) }}
+                    {{ mb_substr(Auth::user()->name, 0, 1) }}
                 </div>
             @endif
         </div>

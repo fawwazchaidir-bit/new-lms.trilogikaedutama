@@ -15,7 +15,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                 </svg>
             </a>
-            <h1 class="text-base md:text-base font-bold text-midnight-navy dark:text-white">Edit Profile</h1>
+            <h1 class="text-base md:text-base font-bold text-midnight-navy dark:text-white">Ubah Profil</h1>
         </div>
     </div>
 
@@ -154,7 +154,7 @@
             <!-- Profile Picture -->
             <div class="bg-white dark:bg-secondary rounded-xl p-6 shadow-sm text-center">
                 <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center text-white text-xl font-bold mx-auto mb-4">
-                    {{ substr($user->name, 0, 1) }}
+                    {{ mb_substr($user->name, 0, 1) }}
                 </div>
                 <h3 class="font-bold text-midnight-navy dark:text-white">{{ $user->name }}</h3>
                 <p class="text-slate-blue dark:text-white/60 text-sm">{{ $user->email }}</p>

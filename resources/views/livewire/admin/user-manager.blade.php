@@ -92,7 +92,7 @@
                                 <div class="flex items-center gap-3">
                                     <div
                                         class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg shadow-indigo-500/20 flex-shrink-0 text-white font-bold text-sm">
-                                        {{ substr($user->name, 0, 1) }}
+                                        {{ mb_substr($user->name, 0, 1) }}
                                     </div>
                                     <span class="text-sm font-semibold text-gray-900">{{ $user->name }}</span>
                                 </div>

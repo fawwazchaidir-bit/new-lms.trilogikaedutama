@@ -70,7 +70,7 @@
                             alt="Avatar"> -->
                         <div
                             class="w-6 h-6 bg-primary rounded-full flex items-center justify-center text-white text-xs font-bold">
-                            {{ substr(Auth::user()->name, 0, 1) }}
+                            {{ mb_substr(Auth::user()->name, 0, 1) }}
                         </div>
                     </button>
                     <div x-show="open" @click.away="open = false"

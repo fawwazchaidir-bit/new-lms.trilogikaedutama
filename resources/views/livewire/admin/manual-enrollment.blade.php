@@ -98,7 +98,7 @@
                                 <button wire:click="selectUser({{ $user->id }})" type="button"
                                     class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-indigo-50 transition-colors text-left">
                                     <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-gray-600 text-xs font-bold flex-shrink-0">
-                                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                                        {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
                                     </div>
                                     <div>
                                         <p class="text-sm font-medium text-gray-900">{{ $user->name }}</p>
@@ -206,7 +206,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2 text-sm">
                     <div class="flex items-center gap-2">
                         <div class="w-6 h-6 bg-indigo-200 rounded-full flex items-center justify-center text-indigo-700 text-[10px] font-bold">
-                            {{ strtoupper(substr($selectedUserName, 0, 1)) }}
+                            {{ mb_strtoupper(mb_substr($selectedUserName, 0, 1)) }}
                         </div>
                         <span class="font-medium text-gray-900">{{ $selectedUserName }}</span>
                     </div>
@@ -332,7 +332,7 @@
                             <td class="px-4 py-3 max-lg:p-0 max-lg:col-span-2 max-lg:row-start-1 max-lg:min-w-0">
                                 <div class="flex items-center gap-3">
                                     <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-gray-600 text-xs font-bold flex-shrink-0">
-                                        {{ strtoupper(substr($enrollment->user->name ?? '?', 0, 1)) }}
+                                        {{ mb_strtoupper(mb_substr($enrollment->user->name ?? '?', 0, 1)) }}
                                     </div>
                                     <div class="max-lg:min-w-0">
                                         <p class="font-medium text-gray-900 text-sm">{{ $enrollment->user->name ?? '-' }}</p>

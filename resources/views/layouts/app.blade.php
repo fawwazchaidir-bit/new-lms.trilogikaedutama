@@ -127,7 +127,7 @@
                             class="relative z-10 block w-8 h-8 overflow-hidden rounded-full shadow focus:outline-none">
                             <div
                                 class="w-full h-full bg-indigo-600 flex items-center justify-center text-white font-bold text-sm">
-                                {{ substr(auth()->user()->name, 0, 1) }}</div>
+                                {{ mb_substr(auth()->user()->name, 0, 1) }}</div>
                         </button>
 
                         <div x-show="dropdownOpen" @click="dropdownOpen = false"

@@ -3,8 +3,8 @@
         <!-- Header -->
         <!-- <section class="pt-32 pb-12 bg-gradient-to-br from-white to-blue-50 dark:from-darkmode dark:to-secondary">
         <div class="container mx-auto px-7 max-w-[75rem]">
-            <h1 class="text-4xl font-bold text-midnight-navy dark:text-white mb-4">Semua Course</h1>
-            <p class="text-slate-blue dark:text-white/70">Temukan course yang sesuai dengan minat dan kebutuhan Anda</p>
+            <h1 class="text-4xl font-bold text-midnight-navy dark:text-white mb-4">Semua Kelas</h1>
+            <p class="text-slate-blue dark:text-white/70">Temukan kelas yang sesuai dengan minat dan kebutuhan Anda</p>
         </div>
     </section> -->
 
