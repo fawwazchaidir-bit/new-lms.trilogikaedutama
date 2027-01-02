@@ -10,7 +10,7 @@
                             class="w-12 h-12 object-contain bg-white rounded-full p-1">
                     </a>
                     <p class="text-white/80 text-sm leading-relaxed">
-                        <strong>Trilogika Edutama</strong>
+                        <strong translate="no">Trilogika Edutama</strong>
                         <br>
                         Platform pembelajaran dan pengembangan kompetensi SDM berbasis kebutuhan industri.
                     </p>
@@ -99,7 +99,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
                         </svg>
-                        <span class="text-white/70 text-sm">
+                        <span class="text-white/70 text-sm" translate="no">
                             Grha Trilogika, Jl. Ontoseno No. 47, Jambon 01/21, Trihanggo, Gamping, Sleman, Daerah Istimewa Yogyakarta 55291
                         </span>
                     </li>
@@ -112,7 +112,7 @@
                                 d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z">
                             </path>
                         </svg>
-                        <a href="mailto:info@trilogikaedutama.id"
+                        <a href="mailto:info@trilogikaedutama.id" translate="no"
                             class="text-white/70 hover:text-white transition text-sm max-lg:-my-0.5 max-lg:py-0.5">info@trilogikaedutama.id</a>
                     </li>
 
@@ -124,7 +124,7 @@
                                 d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z">
                             </path>
                         </svg>
-                        <a href="tel:+6285701246319" class="text-white/70 hover:text-white transition text-sm max-lg:-my-0.5 max-lg:py-0.5">+62 857
+                        <a href="tel:+6285701246319" translate="no" class="text-white/70 hover:text-white transition text-sm max-lg:-my-0.5 max-lg:py-0.5">+62 857
                             0124 6319</a>
                     </li>
 

@@ -1,3 +1,6 @@
+@if(config('terjemahan.aktif'))
+    <x-frontend.pilihan-bahasa-skrip />
+@endif
 <header id="header" class="fixed top-0 left-0 w-full z-50 transition-all duration-300 py-4" x-data="{ 
         scrolled: false,
         mobileMenuOpen: false, 
@@ -9,7 +12,7 @@
             <!-- Logo -->
             <a href="{{ url('/') }}" class="flex items-center space-x-2">
                 <img src="{{ asset('img/TE.png') }}" alt="Logo" class="w-10 h-10">
-                <span class="text-md font-bold text-midnight-navy dark:text-white">LMS Trilogika</span>
+                <span class="text-md font-bold text-midnight-navy dark:text-white" translate="no">LMS Trilogika</span>
             </a>
 
             <!-- Navigation -->
@@ -29,6 +32,7 @@
 
             <!-- Auth Buttons -->
             <div class="flex items-center space-x-4">
+                <x-frontend.pilihan-bahasa />
                 @auth
                     <!-- User Dropdown -->
                     <div class="relative">

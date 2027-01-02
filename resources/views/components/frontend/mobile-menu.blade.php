@@ -48,5 +48,6 @@
                 <a href="{{ route('register') }}" class="btn-primary text-center">Daftar</a>
             @endauth
         </nav>
+        <x-frontend.pilihan-bahasa hp />
     </div>
 </div>
