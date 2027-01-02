@@ -23,10 +23,10 @@ Alamat resmi, email, telepon, dan tautan sosial di footer tidak berubah. Tes ema
 
 ## Yang sengaja tidak diubah
 
-- **Pemutar pelajaran** (`livewire/classroom/*`): Previous/Next Lesson, Zoom In/Out, Submit Quiz, Loading PDF. Panjang teksnya dikunci tes tata letak HP L-16 (bar navigasi pelajaran, kuis, viewer PDF) dan sudah dicatat sebagai keputusan terpisah (U4 di `INSTRUKSI-DEV-L16-MOBILE-ANDROID-IOS.md`). Bila diminta, dikerjakan sebagai PR sendiri dengan uji di layar 320 px.
+- **Pemutar pelajaran** (`livewire/classroom/*`): Previous/Next Lesson, Zoom In/Out, Submit Quiz, Loading PDF. Panjang teksnya dikunci tes tata letak HP L-16, jadi dikerjakan di **paket terpisah** (PR berikutnya) dengan uji di layar 320 px; tidak dikunci oleh tes paket ini.
 - **Menu admin** (navbar dan sidebar admin): di luar permintaan.
 - **"Dashboard siswa"** (judul kecil di atas sapaan dasbor peserta) dan `aria-label="Kembali ke dashboard"` di layout kelas: dikunci tes yang ada (`DashboardUrutanHpTest`, `KerangkaKelasHpTest`).
-- **Halaman verifikasi email** (`auth/verify-email`): seluruhnya masih Inggris lewat `__()` tanpa terjemahan di `lang/id.json`, termasuk tombol "Log Out". Dilihat peserta yang belum memverifikasi email; layak dikerjakan sebagai paket sendiri.
+- **Halaman verifikasi email** (`auth/verify-email`): dikerjakan di paket terpisah (PR berikutnya). Koreksi: halaman ini **dorman** (`User` tidak mengimplementasikan `MustVerifyEmail`), hanya terbuka bila diketik manual, jadi klaim awal bahwa peserta yang belum memverifikasi email melihatnya keliru.
 
 ## Catatan untuk pemilik
 

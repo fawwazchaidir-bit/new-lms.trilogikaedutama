@@ -8,8 +8,8 @@ use Tests\TestCase;
 
 /**
  * Permintaan pemilik (1 Januari 2027): menu area peserta dan footer beranda berbahasa Indonesia, seragam dengan menu beranda
- * (Beranda, Katalog Kelas, Tentang Kami, Bantuan, Dasbor, Ubah Profil, Keluar). Yang sengaja TIDAK diubah di paket ini: pemutar pelajaran
- * (Previous/Next Lesson, Zoom, Submit Quiz, Loading PDF; terkunci tes tata letak HP L-16) dan menu admin.
+ * (Beranda, Katalog Kelas, Tentang Kami, Bantuan, Dasbor, Ubah Profil, Keluar). Yang sengaja TIDAK diubah di paket ini: menu admin.
+ * Pemutar pelajaran (Previous/Next Lesson, Zoom, dst.) dikerjakan di paket terpisah dan tidak dikunci di sini.
  */
 class MenuPesertaFooterBahasaIndonesiaTest extends TestCase
 {
@@ -133,13 +133,9 @@ class MenuPesertaFooterBahasaIndonesiaTest extends TestCase
         $this->assertStringNotContainsString('Setelah enroll', $teks);
     }
 
-    public function test_pemutar_pelajaran_dan_menu_admin_sengaja_tidak_diubah(): void
+    public function test_menu_admin_sengaja_tidak_diubah(): void
     {
-        // Label bar navigasi pelajaran dikunci tes tata letak HP (L-16a); menu admin di luar permintaan.
-        $show = (string) file_get_contents(resource_path('views/livewire/classroom/show.blade.php'));
-        $this->assertStringContainsString('Next Lesson', $show);
-        $this->assertStringContainsString('Previous Lesson', $show);
-
+        // Menu admin di luar permintaan paket ini.
         $admin = (string) file_get_contents(resource_path('views/components/admin/sidebar.blade.php'));
         $this->assertStringContainsString('Settings', $admin);
     }
