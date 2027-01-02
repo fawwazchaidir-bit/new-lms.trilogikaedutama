@@ -9,7 +9,6 @@
             </div>
             <div>
                 <h3 class="text-lg font-bold text-white">Tugas Akhir</h3>
-                <p class="text-sm text-white/80">Final Assignment</p>
             </div>
         </div>
     </div>
