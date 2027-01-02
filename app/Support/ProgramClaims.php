@@ -255,6 +255,70 @@ class ProgramClaims
         return $amount > 0 ? $amount : null;
     }
 
+    /**
+     * Syarat program BNSP (teks bebas admin, `courses.certification_requirements`) sebagai daftar poin untuk kartu "Program terpisah"
+     * di blok perbandingan, supaya tidak tampil sebagai satu paragraf panjang. Hanya penyajian: teks di database tidak diubah.
+     *
+     * Urutan aturan:
+     *  1. Admin menulis SATU SYARAT PER BARIS: tiap baris satu poin, persis seperti ditulis (penanda daftar di awal baris seperti
+     *     "-", "*", "•", atau "1." dibuang).
+     *  2. Satu baris saja: dipecah pada pemisah " · " atau "•" (bentuk contoh lama: "WNI min. 21 th · min. D3 atau SMA ..."), lalu
+     *     pada batas KALIMAT (titik, tanda tanya, atau seru, spasi, huruf besar atau kurung buka).
+     *  3. Titik singkatan tidak dianggap batas kalimat ("min.", "maks.", "dll.", "s.d.", "No.", inisial satu huruf, dst.); pecahan
+     *     yang diawali sesudah singkatan digabung kembali. Bila ragu, poinnya lebih panjang, bukan terpotong.
+     *  4. Awalan "Syarat:" di teks admin dibuang (labelnya sudah ada di kartu). Poin kosong dibuang.
+     *
+     * @return list<string> poin polos (belum di-escape; view memakai {{ }}), kosong bila tidak ada teks.
+     */
+    public static function requirementItems(?string $text): array
+    {
+        $text = trim((string) $text);
+
+        if ($text === '') {
+            return [];
+        }
+
+        // Aturan 1: satu syarat per baris.
+        $lines = [];
+        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            $line = trim((string) preg_replace('/^\s*(?:[-*•·–—]|\d{1,2}[.)])\s+/u', '', $line));
+
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+
+        if (count($lines) > 1) {
+            $items = $lines;
+        } else {
+            // Aturan 2 dan 3: teks menerus.
+            $items = [];
+            foreach (preg_split('/\s+[·•]\s+|\s*•\s*/u', $lines[0] ?? '') ?: [] as $part) {
+                $pieces = preg_split('/(?<=[.!?])\s+(?=[\p{Lu}(])/u', trim($part)) ?: [];
+                $merged = [];
+
+                foreach ($pieces as $piece) {
+                    $last = count($merged) - 1;
+
+                    if ($last >= 0 && preg_match('/(?<!\p{L})(?:\p{L}|min|maks|dll|dsb|dst|dsj|no|hlm|rp|s\.d|sd|dr|drs|ir|prof|mis|yg|dgn|tsb|spt|th|thn|kl|tgl|jl)\.$/iu', $merged[$last]) === 1) {
+                        $merged[$last] .= ' '.$piece;
+                    } else {
+                        $merged[] = $piece;
+                    }
+                }
+
+                array_push($items, ...$merged);
+            }
+        }
+
+        // Aturan 4.
+        if ($items !== []) {
+            $items[0] = trim((string) preg_replace('/^\s*syarat\s*:\s*/iu', '', $items[0]));
+        }
+
+        return array_values(array_filter(array_map('trim', $items), fn (string $item): bool => $item !== ''));
+    }
+
     /** "Rp1.822.500", tanpa spasi, seperti tulisan harga di desain. */
     public static function rupiah(int|float $amount): string
     {
