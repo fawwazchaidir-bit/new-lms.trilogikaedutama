@@ -18,3 +18,7 @@ Tanggal: 1 Jan 2027 · head `66c324f` (memuat `main` `9f65c42`)
 **Dampak untuk pemilik:** pengunjung berperamban bahasa asing tidak lagi ditawari terjemahan otomatis di halaman-halaman tersebut. Hilangnya ikon terjemahan baru bisa dipastikan di Chrome asli setelah rilis.
 
 **Putusan: layak merge.**
+
+## Merge (2 Jan 2027)
+
+Pemilik menyetujui; di-merge `d095312`. Kode `main` identik dengan head `66c324f` yang diuji.
