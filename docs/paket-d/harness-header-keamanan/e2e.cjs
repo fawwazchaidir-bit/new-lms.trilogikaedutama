@@ -88,7 +88,7 @@ const missing = (h) => Object.entries(WANT).filter(([k, v]) => h[k] !== v).map((
   // ---- 4. Respons Livewire (/livewire/update) setelah Tandai Selesai ----
   const lwMark = resp.length;
   await p.locator('button[wire\\:click^="toggleComplete"]').click();
-  await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Selesai'), null, { timeout: 8000 });
+  await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.trim() === 'Selesai', null, { timeout: 8000 });
   const lw = resp.slice(lwMark).find((x) => x.url.startsWith('/livewire/update'));
   check('4 /livewire/update (POST nyata) membawa empat header', !!lw && hasAll(lw.h), lw ? `status=${lw.status} ${missing(lw.h)}` : 'tidak ada');
   const lwJs = resp.find((x) => x.url.startsWith('/livewire/livewire') || x.url.includes('livewire.js'));

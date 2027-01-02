@@ -866,7 +866,7 @@
                                                     </div>
                                                     <div class="flex-1 min-w-0">
                                                         <p class="font-semibold text-gray-900 dark:text-white truncate">{{ $studentSubmission->file_name }}</p>
-                                                        <p class="text-xs text-gray-400 mt-0.5">{{ $studentSubmission->file_size_formatted }} • Dikirim pada {{ $studentSubmission->created_at->format('d M Y H:i') }}</p>
+                                                        <p class="text-xs text-gray-400 mt-0.5">{{ $studentSubmission->file_size_formatted }} • Dikirim pada {{ $studentSubmission->created_at->translatedFormat('d M Y H:i') }}</p>
                                                     </div>
                                                     <div class="flex-shrink-0">
                                                         <button wire:click="downloadSubmission" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline max-lg:inline-flex max-lg:min-h-[44px] max-lg:items-center max-lg:px-2">Unduh Berkas</button>

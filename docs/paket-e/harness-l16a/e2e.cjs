@@ -540,7 +540,7 @@ async function suiteBar(env, lap) {
     const { ctx, page, galat } = await buka(env, '360x640', 'teks_tabel');
     lap.cek('bar', 'teks_tabel: awalnya "Tandai Selesai" aktif', await page.locator('button[wire\\:click^="toggleComplete"]').innerText().then((t) => /Tandai Selesai/.test(t)));
     await page.locator('button[wire\\:click^="toggleComplete"]').tap();
-    await page.waitForFunction(() => /Selesai/.test(document.querySelector('button[wire\\:click^="toggleComplete"]')?.innerText || ''), null, { timeout: 15000 });
+    await page.waitForFunction(() => /^\s*Selesai\s*$/.test(document.querySelector('button[wire\\:click^="toggleComplete"]')?.innerText || ''), null, { timeout: 15000 });
     await page.waitForTimeout(500);
     const sesudah = await P(page, 'bar');
     lap.cek('bar', 'teks_tabel: sesudah klik menjadi "Selesai" dan tetap satu tombol, satu bar sticky di dasar', sesudah.jumlah.selesai === 1 && sesudah.bar.pos === 'sticky' && Math.abs(sesudah.bar.b - 640) <= 1, JSON.stringify(sesudah.jumlah));

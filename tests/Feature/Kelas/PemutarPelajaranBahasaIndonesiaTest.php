@@ -152,7 +152,7 @@ class PemutarPelajaranBahasaIndonesiaTest extends TestCase
             'resources/views/livewire/course/completion.blade.php',
             'resources/views/livewire/course/completion-not-passed.blade.php',
         ];
-        $terlarang = ['Previous Lesson', 'Next Lesson', 'Mark Complete', 'Watch to Complete', 'Loading PDF', 'Select a lesson', 'Hand Tool', 'Beli Full Course', 'lessons completed', 'Final Assignment</p>', 'Module: ', 'Uncategorized', 'Passing:', 'Your browser does not support'];
+        $terlarang = ['Previous Lesson', 'Next Lesson', 'Mark Complete', 'Watch to Complete', 'Loading PDF', 'Select a lesson', 'Hand Tool', 'Beli Full Course', 'lessons completed', 'Final Assignment</p>', 'Module: ', 'Uncategorized', 'Passing:', 'Your browser does not support', 'Submission Terakhir'];
 
         foreach ($berkas as $jalur) {
             $isi = (string) preg_replace('/\{\{--.*?--\}\}|<!--.*?-->/s', '', (string) file_get_contents(base_path($jalur)));
@@ -160,6 +160,16 @@ class PemutarPelajaranBahasaIndonesiaTest extends TestCase
                 $this->assertStringNotContainsString($inggris, $isi, "$jalur memuat \"$inggris\".");
             }
         }
+    }
+
+    public function test_tanggal_di_pemutar_memakai_nama_bulan_bahasa_aplikasi(): void
+    {
+        // format() selalu menulis bulan Inggris (May, Aug, Oct, Dec); translatedFormat() mengikuti locale id (Mei, Agu/Agt, Okt, Des).
+        foreach (['livewire/classroom/submission-form.blade.php', 'livewire/classroom/show.blade.php', 'livewire/course/completion.blade.php'] as $berkas) {
+            $isi = (string) preg_replace('/\{\{--.*?--\}\}/s', '', (string) file_get_contents(resource_path("views/$berkas")));
+            $this->assertDoesNotMatchRegularExpression("/->format\\('d M/", $isi, "$berkas: tanggal tampak memakai format() berbahasa Inggris.");
+        }
+        $this->assertSame('05 Mei 2027, 10:00', \Illuminate\Support\Carbon::parse('2027-05-05 10:00')->translatedFormat('d M Y, H:i'));
     }
 
     public function test_istilah_serapan_dan_judul_terkunci_sengaja_tidak_diubah(): void

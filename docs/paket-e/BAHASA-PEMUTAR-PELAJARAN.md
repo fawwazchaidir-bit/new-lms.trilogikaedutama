@@ -13,7 +13,8 @@ Permintaan pemilik, 2 Januari 2027 ("kerjakan keduanya"): teks pemutar pelajaran
 | Kaki pelajaran | "Module: ..." (dua tempat) | "Modul: ..." |
 | Keadaan kosong | "Select a lesson to start learning" | "Pilih materi untuk mulai belajar" |
 | Header Post-Test | "Passing: 60%" | "Nilai min: 60%" |
-| Kartu Tugas Akhir | subjudul "Final Assignment" di bawah judul "Tugas Akhir" | subjudul dihapus (kembar dengan judul di atasnya) |
+| Kartu Tugas Akhir | subjudul "Final Assignment" di bawah judul "Tugas Akhir"; blok "Submission Terakhir" | subjudul dihapus (kembar dengan judul di atasnya); "Pengumpulan Terakhir" |
+| Tanggal di kartu tugas (batas waktu, dikumpulkan, dikirim pada) | `format()`: Mei, Agustus, Oktober, Desember tampil May, Aug, Oct, Dec | `translatedFormat()`: mengikuti bahasa aplikasi (mis. "05 Mei 2027"), sama dengan email |
 | Kalimat Pre-Test dan Post-Test, dan 7 pesan di `Show.php` | "course ini" | "kursus ini" (sama dengan `Completion.php`) |
 | Banner Mode Preview dan pesannya | "lesson ini ... Progress tidak akan dicatat", "progress tidak dicatat" | "materi ini ... Progres tidak akan dicatat", "progres tidak dicatat" (judul "Mode Preview" tetap) |
 | Video unggahan, konten cadangan | "Your browser does not support the video tag." | "Peramban Anda tidak mendukung pemutar video." |
@@ -29,6 +30,12 @@ Permintaan pemilik, 2 Januari 2027 ("kerjakan keduanya"): teks pemutar pelajaran
 - **Istilah serapan yang lazim dalam kalimat Indonesia sengaja dibiarkan**: Quiz (Mulai Quiz, Submit Quiz), Submit, Upload, Feedback, Review Jawaban, Pre-Test, Post-Test, Mode Preview, "drag & drop". "Submit Quiz" juga dikunci tes tata letak (tombol satu baris di 320 px).
 - **Predikat sertifikat** ("Very Good", "Good", "Sufficient") adalah nilai data yang tersimpan dan tercetak di PDF sertifikat dwibahasa (keputusan E12); mengubahnya butuh migrasi data dan perubahan sertifikat, bukan PR bahasa.
 
+## Yang dikerjakan paket lain atau sengaja ditunda
+
+- **Layout ruang kelas** (`layouts/classroom`): judul tab dan header desktop "Classroom", menu akun "Dashboard" dan "Log Out" diindonesiakan di PR paket menu peserta dan footer (PR 86: "Ruang Kelas", "Dasbor", "Keluar"). PR ini hanya mengubah `aria-label` tombol kembali di baris yang berbeda, sehingga kedua PR digabung tanpa konflik.
+- **Kata "course" di katalog dan beranda** ("Cari course...", "Course Populer", "Jelajahi Course", "Belum ada course tersedia"): istilah "course" sudah lazim, sedangkan menu memakai "Kelas" dan pesan memakai "kursus". Memilih satu istilah (kelas, kursus, atau course) adalah keputusan pemilik; di luar PR ini.
+- **Keseragaman istilah tes dan kuis** ("Post Test" tanpa tanda hubung di daftar syarat dan halaman selesai, "Kuis" di halaman tidak lulus, "Selanjutnya" di kuis vs "Berikutnya", "Nilai minimum" vs "Nilai min" vs "Min:", "File" vs "berkas"): kebiasaan lama, tidak memecahkan tes; dapat diseragamkan di paket istilah bila diinginkan.
+
 ## Pengukuran di Chromium
 
 Harness L-16a dan L-16b dijalankan pada kode baru (database lokal khusus uji):
@@ -39,6 +46,6 @@ Harness L-16a dan L-16b dijalankan pada kode baru (database lokal khusus uji):
 
 ## Pengujian
 
-- `tests/Feature/Kelas/PemutarPelajaranBahasaIndonesiaTest.php` (9 tes): bar dan panel, label selesai/tunggu video, toolbar PDF dan pembedaan dari bar, header kelas dan video cadangan, keadaan kosong dan pesan PHP, kalimat Pre/Post-Test, subjudul Tugas Akhir dan kategori kosong, pemindai teks Inggris yang dikenal di tujuh berkas pemutar, dan penjaga istilah serapan. Uji mutasi: mengembalikan sembilan berkas view dan PHP ke keadaan `main` menggagalkan delapan dari sembilan tes (yang kesembilan adalah penjaga istilah serapan).
+- `tests/Feature/Kelas/PemutarPelajaranBahasaIndonesiaTest.php` (10 tes): bar dan panel, label selesai/tunggu video, toolbar PDF dan pembedaan dari bar, header kelas dan video cadangan, keadaan kosong dan pesan PHP, kalimat Pre/Post-Test, subjudul Tugas Akhir dan kategori kosong, pemindai teks Inggris yang dikenal di tujuh berkas pemutar, dan penjaga istilah serapan. Uji mutasi (diukur pada sembilan tes pertama): mengembalikan sembilan berkas view dan PHP ke keadaan `main` menggagalkan delapan dari sembilan (yang kesembilan adalah penjaga istilah serapan). Tes kesepuluh (format tanggal) bersifat pemindai statis.
 - Tes lama yang mengunci teks Inggris diperbarui: `BarNavigasiPelajaranHpTest`, `ViewerPdfHpStrukturTest`, `CadanganVhLayarMiringTest`, `KerangkaKelasHpTest`, `MarkCompleteButtonTest`, `YoutubeLessonTest`, `ClassroomPerformanceTest`, `TeksMasaAksesPenjagaTest`, `PerpanjanganKursusTakDapatDiperpanjangTest` (asersi "tidak ada Beli Full Course" kini mengarah ke teks baru supaya tidak lulus sia-sia).
 - Harness Chromium yang memakai teks lama diperbarui dan dicek sintaksnya: L-16a (`e2e.cjs`, `seed-l16a.php`, README), L-16b (`e2e-pdf.cjs`), paket-c (`harness-viewer-pdf`, `harness-video-youtube`), paket-d (`harness-header-keamanan`). Yang **tidak** dijalankan ulang: harness paket-c video YouTube dan paket-d header keamanan (butuh peramban yang dapat memuat YouTube atau peniruan khusus), dan suite `kunci` L-16a (layar terkunci 65 detik nyata).

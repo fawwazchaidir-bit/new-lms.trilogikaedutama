@@ -70,7 +70,7 @@ const emit = (p, fn) => p.evaluate(fn);
     await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Tandai Selesai'), null, { timeout: 3000 });
     check('E1h ENDED membuka tombol "Tandai Selesai"', !(await btnDisabled(p)));
     await p.locator('button[wire\\:click^="toggleComplete"]').click();
-    await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.includes('Selesai'), null, { timeout: 8000 });
+    await p.waitForFunction(() => document.querySelector('button[wire\\:click^="toggleComplete"]').innerText.trim() === 'Selesai', null, { timeout: 8000 });
     check('E1i Livewire me-render ulang: iframe asli bertahan & pemutar tidak dihancurkan', await p.evaluate(() => document.getElementById('youtube-player')?.getAttribute('data-marker') === 'asli' && window.__yt.destroyed === 0));
     const embeds = p.reqs.filter((u) => u.includes('youtube.com/embed'));
     check('E1j tidak ada permintaan ke www.youtube.com/embed (hanya nocookie)', embeds.length === 0, JSON.stringify(embeds));

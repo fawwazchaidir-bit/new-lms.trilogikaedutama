@@ -39,7 +39,7 @@
             </svg>
             <div>
                 <p class="text-sm font-medium {{ $isExpired ? 'text-red-700' : 'text-blue-700' }}">
-                    Batas Waktu: {{ $deadline->format('d M Y, H:i') }} WIB
+                    Batas Waktu: {{ $deadline->translatedFormat('d M Y, H:i') }} WIB
                 </p>
                 @if($isExpired)
                     <p class="text-xs text-red-600 mt-0.5">⚠️ Batas waktu pengumpulan sudah lewat.</p>
@@ -65,7 +65,7 @@
         <div class="border border-gray-200 rounded-lg p-4 mb-4">
             <div class="flex items-start justify-between">
                 <div class="flex-1">
-                    <p class="text-sm font-medium text-gray-900 mb-1">Submission Terakhir</p>
+                    <p class="text-sm font-medium text-gray-900 mb-1">Pengumpulan Terakhir</p>
                     <div class="flex items-center gap-2 mb-2">
                         <a href="{{ route('submission.download', $submission) }}" target="_blank" 
                            class="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-700 text-sm font-medium max-lg:min-h-[44px]">
@@ -77,7 +77,7 @@
                         <span class="text-xs text-gray-400">({{ $submission->file_size_formatted }})</span>
                     </div>
                     <p class="text-xs text-gray-500">
-                        Dikumpulkan: {{ $submission->created_at->format('d M Y, H:i') }}
+                        Dikumpulkan: {{ $submission->created_at->translatedFormat('d M Y, H:i') }}
                         @if($submission->is_late)
                             <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700 ml-1">Terlambat</span>
                         @endif
