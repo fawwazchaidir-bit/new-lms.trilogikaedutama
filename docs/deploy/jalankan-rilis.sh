@@ -91,8 +91,14 @@ echo "   ruang bebas partisi (bukan kuota akun): ${BEBAS} MB"
 
 MIGRASI=0
 if [ -s "$RILIS/0-migrasi-dulu.zip" ]; then
-  MIGRASI=$(unzip -Z1 "$RILIS/0-migrasi-dulu.zip" | grep -c '\.php$' || true)
-  echo "   paket membawa $MIGRASI migrasi (dijalankan SEBELUM kode)"
+  # Hanya migrasi yang BELUM ada di server dihitung: paket yang dibangun dari versi lebih lama daripada yang terpasang
+  # (mis. rilis sebelumnya sudah membawa migrasi yang sama) tidak boleh membuat jumlah tertunda tampak salah.
+  TOTAL=0
+  for m in $(unzip -Z1 "$RILIS/0-migrasi-dulu.zip" | grep '\.php$' || true); do
+    TOTAL=$((TOTAL + 1))
+    [ -f "$APP/database/migrations/$m" ] || MIGRASI=$((MIGRASI + 1))
+  done
+  echo "   paket membawa $TOTAL migrasi: $MIGRASI baru (dijalankan SEBELUM kode), $((TOTAL - MIGRASI)) sudah ada di server"
 fi
 
 # ---- 3. Cadangan ---------------------------------------------------------------------------------
