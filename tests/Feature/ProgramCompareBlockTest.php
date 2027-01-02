@@ -201,7 +201,9 @@ class ProgramCompareBlockTest extends TestCase
         $this->assertStringContainsString('Beli Kelas Sekarang', $html);
         $this->assertStringContainsString('Program terpisah · web utama', $html);
         $this->assertStringContainsString('mulai Rp2.025.000', $html);
-        $this->assertStringContainsString('Syarat: WNI min. 21 th', $html);
+        // Syarat tampil sebagai poin (detail di ProgramSyaratBnspPoinTest): contoh di fixture dipecah pada " · ".
+        $this->assertStringContainsString('data-compare-requirements', $html);
+        $this->assertMatchesRegularExpression('#<li>WNI min\. 21 th</li>#', $html);
         $this->assertStringContainsString('Lihat di Web Utama', $html);
         $this->assertStringContainsString('Sertifikat penyelesaian ber-QR', $html);
     }

@@ -17,6 +17,8 @@
     $certificationUrl = \App\Support\ProgramClaims::certificationUrl($course);
     $alumni = \App\Support\ProgramClaims::alumniDiscount($course);
     $lines = (array) \App\Support\ProgramContent::get($course, 'certification_lines', []);
+    // Syarat program BNSP: teks admin ditampilkan sebagai poin (satu poin bila hanya satu syarat), bukan satu paragraf panjang.
+    $requirements = \App\Support\ProgramClaims::requirementItems($course->certification_requirements);
     $page ??= \App\Support\ProgramPage::forCourse($course, $enrolled);
     $isFree = $page->isFree;
     // Klaim kartu e-learning dari ProgramClaims/data, bukan teks tetap: "kuis" hanya bila kursus punya kuis, tanpa "2 halaman"
@@ -68,8 +70,17 @@
                         @foreach ($lines as $line)
                             <li>{{ $line }}</li>
                         @endforeach
-                        @if (filled($course->certification_requirements))
-                            <li data-compare-requirements>Syarat: {{ $course->certification_requirements }}</li>
+                        @if (count($requirements) === 1)
+                            <li data-compare-requirements>Syarat: {{ $requirements[0] }}</li>
+                        @elseif ($requirements !== [])
+                            <li data-compare-requirements>
+                                <span class="font-bold text-white">Syarat:</span>
+                                <ul data-compare-requirements-list class="mt-1 list-disc pl-5 space-y-1">
+                                    @foreach ($requirements as $requirement)
+                                        <li>{{ $requirement }}</li>
+                                    @endforeach
+                                </ul>
+                            </li>
                         @endif
                     </ul>
                     <a href="{{ $certificationUrl }}" target="_blank" rel="noopener" data-compare-bnsp-link

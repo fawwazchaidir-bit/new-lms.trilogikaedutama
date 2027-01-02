@@ -260,10 +260,11 @@
 
                         <div>
                             <label for="certification_requirements" class="block text-sm font-semibold text-gray-700 mb-2">Syarat program BNSP (singkat)</label>
-                            <input type="text" wire:model="certification_requirements" id="certification_requirements" maxlength="500"
+                            <textarea wire:model="certification_requirements" id="certification_requirements" rows="5" maxlength="500"
                                 class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all outline-none"
-                                placeholder="WNI min. 21 th · min. D3 atau SMA + 3 th kerja · mengajar min. 2 th">
+                                placeholder="Warga Negara Indonesia (WNI)&#10;Berusia minimal 21 tahun&#10;Pendidikan minimal D3, atau SMA dengan pengalaman kerja 3 tahun"></textarea>
                             @error('certification_requirements') <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500 mt-1">Tulis satu syarat per baris; di halaman kursus tampil sebagai poin-poin. Teks yang ditulis menerus tetap dipecah per kalimat.</p>
                         </div>
 
                         <div>

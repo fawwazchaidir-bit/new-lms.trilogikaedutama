@@ -255,6 +255,77 @@ class ProgramClaims
         return $amount > 0 ? $amount : null;
     }
 
+    /**
+     * Syarat program BNSP (teks bebas admin, `courses.certification_requirements`) sebagai daftar poin untuk kartu "Program terpisah"
+     * di blok perbandingan, supaya tidak tampil sebagai satu paragraf panjang. Hanya penyajian: teks di database tidak diubah.
+     *
+     * Urutan aturan:
+     *  1. Admin menulis SATU SYARAT PER BARIS: tiap baris satu poin, persis seperti ditulis.
+     *  2. Satu baris saja: dipecah pada pemisah " · " atau "•" (bentuk contoh lama: "WNI min. 21 th · min. D3 atau SMA ..."), lalu
+     *     pada batas KALIMAT: titik, tanda tanya, atau seru, spasi, lalu huruf besar, angka, kurung buka, atau tanda kutip.
+     *  3. Titik singkatan yang lazim diikuti huruf besar atau angka dalam kalimat yang sama ("min. D3", "maks. 40", "No. KTP",
+     *     "Rp. 1.000", "Dr. Ahmad", "Jl.", "s.d.") bukan batas kalimat; pecahannya digabung kembali. Singkatan yang sering
+     *     MENGAKHIRI kalimat ("dll.", "dsb.", "th.", "SD.", inisial satu huruf) sengaja tidak dilindungi, sehingga kalimat
+     *     berikutnya tetap menjadi poin sendiri. Nomor urut sebaris ("1. ... 2. ...") menjadi poin berurutan tanpa nomornya.
+     *  4. Penanda daftar di awal poin ("-", "*", "•", "1.", "2)") dan awalan "Syarat:" dibuang (labelnya sudah ada di kartu).
+     *     Poin tanpa huruf atau angka dibuang. Teks bukan UTF-8 yang sah tidak dipecah (satu poin).
+     *
+     * @return list<string> poin polos (belum di-escape; view memakai {{ }}), kosong bila tidak ada teks.
+     */
+    public static function requirementItems(?string $text): array
+    {
+        $text = trim((string) $text);
+
+        if ($text === '') {
+            return [];
+        }
+
+        // Teks rusak (bukan UTF-8): jangan dipecah; view meng-escape dan mengganti byte yang rusak.
+        if (! mb_check_encoding($text, 'UTF-8')) {
+            return [$text];
+        }
+
+        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', $text) ?: []), fn (string $line): bool => $line !== ''));
+
+        if (count($lines) > 1) {
+            // Aturan 1.
+            $items = $lines;
+        } else {
+            // Aturan 2 dan 3.
+            $abbreviation = '/(?<!\p{L})(?:min|maks|no|rp|dr|drs|ir|prof|mis|jl|hlm|tgl|s\.d)\.$/iu';
+            $items = [];
+
+            foreach (preg_split('/\s+[·•]\s+|\s*•\s*/u', $lines[0] ?? '') ?: [] as $part) {
+                $pieces = preg_split('/(?<=[.!?])\s+(?=[\p{Lu}\p{N}(\[“‘"])/u', trim($part)) ?: [];
+                $merged = [];
+
+                foreach ($pieces as $piece) {
+                    $last = count($merged) - 1;
+
+                    // Singkatan di ujung potongan sebelumnya, atau nomor urut ("1.") yang berdiri sendiri: gabung dengan potongan berikutnya.
+                    if ($last >= 0 && (preg_match($abbreviation, $merged[$last]) === 1 || preg_match('/^\d{1,2}[.)]$/', $merged[$last]) === 1)) {
+                        $merged[$last] .= ' '.$piece;
+                    } else {
+                        $merged[] = $piece;
+                    }
+                }
+
+                array_push($items, ...$merged);
+            }
+        }
+
+        // Aturan 4.
+        $items = array_map(fn (string $item): string => trim((string) preg_replace('/^\s*(?:[-*•·–—]|\d{1,2}[.)])(?:\s+|$)/u', '', $item)), $items);
+
+        if ($items !== []) {
+            $items[0] = trim((string) preg_replace('/^\s*syarat\s*:\s*/iu', '', $items[0]));
+            // Awalan "Syarat:" sering diikuti nomor urut pertama ("Syarat: 1. Punya KTP").
+            $items[0] = trim((string) preg_replace('/^\d{1,2}[.)](?:\s+|$)/u', '', $items[0]));
+        }
+
+        return array_values(array_filter($items, fn (string $item): bool => preg_match('/[\p{L}\p{N}]/u', $item) === 1));
+    }
+
     /** "Rp1.822.500", tanpa spasi, seperti tulisan harga di desain. */
     public static function rupiah(int|float $amount): string
     {
