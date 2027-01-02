@@ -93,15 +93,16 @@ class UiBahasaIndonesiaTest extends TestCase
         $this->assertStringContainsString('Semua Kelas', (string) file_get_contents(resource_path('views/courses/index.blade.php')));
     }
 
-    // ------------------------------------------------------------------ tanpa tawaran terjemahan peramban
+    // ------------------------------------------------------------------ terjemahan peramban tidak diblokir
 
-    public function test_layout_publik_beranda_menolak_tawaran_terjemahan_peramban(): void
+    public function test_layout_publik_beranda_tidak_memblokir_terjemahan_peramban(): void
     {
+        // PR 85 semula memasang translate="no" dan meta notranslate; pemilik ternyata ingin pilihan bahasa (2 Januari 2027), jadi blokir itu dicabut.
         foreach (['/', '/about', '/courses', '/help-center'] as $url) {
             $html = $this->get($url)->assertOk()->getContent();
 
-            $this->assertStringContainsString('<html lang="id" translate="no">', $html, "$url: atribut translate=\"no\" pada <html>.");
-            $this->assertStringContainsString('<meta name="google" content="notranslate">', $html, "$url: meta notranslate.");
+            $this->assertStringContainsString('<html lang="id">', $html, "$url: <html> tanpa translate=\"no\".");
+            $this->assertStringNotContainsString('name="google" content="notranslate"', $html, "$url: tanpa meta notranslate.");
         }
     }
 

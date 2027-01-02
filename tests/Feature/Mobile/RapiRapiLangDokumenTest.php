@@ -74,8 +74,8 @@ class RapiRapiLangDokumenTest extends TestCase
     {
         $isi = (string) file_get_contents(resource_path('views/layouts/symposium.blade.php'));
 
-        // translate="no" ditambahkan di paket UI (permintaan pemilik 1 Januari 2027): bahasa tetap id, tanpa tawaran terjemahan peramban.
-        $this->assertSame(1, substr_count($isi, '<html lang="id" translate="no">'));
+        // Bahasa tetap id. translate="no" dari paket UI dicabut (pemilik justru ingin pilihan bahasa, 2 Januari 2027): peramban boleh menawarkan terjemahan.
+        $this->assertSame(1, substr_count($isi, '<html lang="id">'));
         $this->assertStringNotContainsString('lang="en"', $isi);
     }
 
